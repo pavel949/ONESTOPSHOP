@@ -1,5 +1,5 @@
+import {StayFields,BookingAction} from './StayFields'
 import {StayDates} from './ResortListing'
-import {useContext as readContext} from 'react'
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
 import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
@@ -43,11 +43,13 @@ export function Layantara() {
       ? value
       : "";
   };
-  const stay=readContext(StayDates)
+  const stay=useContext(StayDates)
   const [from, start] = useState(() => initial("villaIn")||stay?.from||""),
     [until, end] = useState(() => initial("villaOut")||stay?.until||"");
   const [adults, setAdults] = useState(String(stay?.guests||2)),
     [children, setChildren] = useState("0");
+  const updateStay=stay?.update
+  useEffect(()=>{if(from&&until&&adults&&children)updateStay?.(from,until,Number(adults)+Number(children))},[from,until,adults,children])
   const [result, show] = useState<Search>(),
     [selection, choose] = useState<Option[]>([]);
   const [note, say] = useState(""),
@@ -248,73 +250,9 @@ export function Layantara() {
           </button>
         ))}
       </div>
-      <label className="min-w-0 grid gap-1">
-        {t("Заезд", "Check-in")}
-        <input
-          form="layantara"
-          className={field}
-          type="date"
-          required
-          min={min}
-          disabled={busy}
-          value={from}
-          onChange={(e) => {
-            reset();
-            prefer("");
-            if (until <= e.target.value) end("");
-            start(e.target.value);
-          }}
-        />
-      </label>
-      <label className="min-w-0 grid gap-1">
-        {t("Выезд", "Check-out")}
-        <input
-          form="layantara"
-          className={field}
-          type="date"
-          required
-          min={
-            from && from >= min
-              ? new Date(Date.parse(from) + 86400000).toISOString().slice(0, 10)
-              : min
-          }
-          disabled={busy}
-          value={until}
-          onChange={(e) => {
-            reset();
-            end(e.target.value);
-          }}
-        />
-      </label>
-      <label className="min-w-0 grid gap-1">
-        {t("Взрослые", "Adults")}
-        <input
-          form="layantara"
-          required
-          min={1}
-          max={500}
-          type="number"
-          disabled={busy}
-          className={field}
-          value={adults}
-          onChange={(e) => setAdults(e.target.value)}
-        />
-      </label>
-      <label className="min-w-0 grid gap-1">
-        {t("Дети", "Children")}
-        <input
-          form="layantara"
-          required
-          min={0}
-          max={499}
-          type="number"
-          disabled={busy}
-          className={field}
-          value={children}
-          onChange={(e) => setChildren(e.target.value)}
-        />
-      </label>
-
+      <StayFields wide t={t} min={min} form="layantara" from={from} until={until} guests={adults} childrenCount={children} busy={busy} maxGuests={500}
+        onArrival={value=>{reset();prefer("");if(until<=value)end("");start(value)}}
+        onDeparture={value=>{reset();end(value)}} onGuests={setAdults} onChildren={setChildren}/>
       <button
         type="button"
         disabled={busy}
@@ -659,14 +597,7 @@ export function Layantara() {
                 ? t("По запросу", "On request")
                 : money(selected.reduce((n, o) => n + o.total!, 0))}
             </p>
-            <button
-              className={button}
-              disabled={busy || !contact || !validParty}
-            >
-              {contact?.authenticated
-                ? t("Запросить бронирование", "Request a booking")
-                : t("Войти для отправки запроса", "Sign in to request")}
-            </button>
+            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty} mode="request"/>
             {!validParty && (
               <p role="alert">
                 {t(

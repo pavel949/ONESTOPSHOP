@@ -1,3 +1,4 @@
+import {StayFields} from './StayFields'
 import {StayDates} from './ResortListing'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 import {Layantara} from './Layantara'
@@ -559,12 +560,8 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
     .join(' · ');
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
-      {rent&&<div className="grid gap-2">
-        <label>{t('Заезд','Check-in')}<input className="block w-full rounded-xl p-2" type="date" min={today} value={arrival} onChange={e=>arrive(e.target.value)}/></label>
-        <label>{t('Выезд','Check-out')}<input className="block w-full rounded-xl p-2" type="date" min={arrival||today} value={departure} onChange={e=>depart(e.target.value)}/></label>
-        <label>{t('Гости','Guests')}<input className="block w-full rounded-xl p-2" type="number" min={1} max={39} value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
-        {invalid&&<p>{t('Проверьте даты и число гостей','Check your dates and party size')}</p>}
-      </div>}
+      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={39}
+          onArrival={v=>{arrive(v);if(departure<=v)depart('')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       <label>
         {item.cuisine
           ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')

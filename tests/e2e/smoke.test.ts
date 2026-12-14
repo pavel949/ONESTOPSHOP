@@ -207,3 +207,22 @@ describe('search history and constraints', () => {
     } finally { await page.close(); }
   });
 });
+
+it('preserves checkout dates and five guests from stay results to the resort', async () => {
+  const page = await browser.newPage(MOBILE);
+  try {
+    await open(page, 'tab=stays&lang=ru');
+    const fields = page.locator('#stay-criteria');
+    if (!await fields.isVisible()) await page.locator('[aria-controls=stay-criteria]').first().click();
+    await fields.locator('select').selectOption('5');
+    const dates = fields.locator('input[type=date]');
+    const arrival = await dates.first().inputValue();
+    const departure = await dates.last().inputValue();
+    assert.ok(arrival && departure > arrival);
+    await page.getByRole('button', {name:/Layantara Villa Resort/i}).first().click();
+    const resort = page.locator('#villa-dates');
+    assert.equal(await resort.getByLabel('Взрослые').inputValue(), '5');
+    assert.equal(await resort.locator('input[type=date]').first().inputValue(), arrival);
+    assert.equal(await resort.locator('input[type=date]').last().inputValue(), departure);
+  } finally { await page.close(); }
+});

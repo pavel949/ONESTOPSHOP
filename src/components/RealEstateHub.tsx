@@ -1,3 +1,4 @@
+import {StayFields,BookingAction} from './StayFields'
 import {ResortListing,StayDates} from './ResortListing'
 import {Facet} from './Facet';
 import {usePage} from './Storefront'
@@ -496,9 +497,11 @@ export default function RealEstateHub({
     if (!externalSearch) return;
     setAreas([]);setClasses([]);setSearchArea(externalSearch.query);
     setBudgetInput('');setOwnershipFilter('all');
+    if(externalSearch.checkInDate>=destinationDay(destinationId)&&externalSearch.checkOutDate>externalSearch.checkInDate){
     setCheckInDate(externalSearch.checkInDate);
     setCheckOutDate(externalSearch.checkOutDate);
     setDurationCount(diffDays(externalSearch.checkInDate, externalSearch.checkOutDate));
+    }
     setGuestsCount(externalSearch.guests);
     setMarketMode(externalSearch.marketMode === 'rent' ? (externalSearch.rentalMode ?? 'rent_short') : externalSearch.marketMode);
     if (typeof window !== 'undefined') {
@@ -1177,7 +1180,10 @@ export default function RealEstateHub({
       : [];
 
   const resortId='layantara-villa-resort'
-  const dates={from:checkInDate,until:checkOutDate,guests:guestsCount,bedrooms:minBedrooms}
+  const dates={from:checkInDate,until:checkOutDate,guests:guestsCount,bedrooms:minBedrooms,update:(from:string,until:string,guests:number)=>{
+    if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>16||!Number.isInteger(guests))return
+    setCheckInDate(from);setCheckOutDate(until);setDurationCount(diffDays(from,until));setGuestsCount(guests)
+  }}
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(v)
   const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||compatible(searchArea)||'layantara villa resort лайантара лаянтара виллы'.includes(searchArea.trim().toLowerCase()))&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
   const resortCard=showResort?<ResortListing t={t} dates={dates} open={()=>openProjectProfile(resortId)}/>:null
@@ -1189,7 +1195,7 @@ export default function RealEstateHub({
         aria-label={t('О жилом комплексе', 'Residential Project Profile')}
         className="bg-white text-ink rounded-3xl p-5 md:p-7 border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
-        <ProjectProfilePage
+        <ProjectProfilePage initialStay={dates}
           project={selectedFullProject}
           bookings={bookings}
           destinationName={destinationName}
@@ -1441,32 +1447,10 @@ export default function RealEstateHub({
         </div>
         <div id="stay-criteria" hidden={!editingStay||marketMode==='buy'}>
           {marketMode!=='rent_short'&&<p className="px-2 pt-2 text-xs text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
-          <div className="grid gap-2 p-2 text-xs sm:grid-cols-3">
-            <label>
-              {t('Заезд', 'Check-in')}
-              <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkInDate}
-                min={destinationDay(destinationId)}
-                onChange={e => { if (e.target.value && e.target.validity.valid) {useNightlyDates();handleCheckInChange(e.target.value);} }} />
-            </label>
-            <label>
-              {t('Выезд', 'Check-out')}
-              <input className="block w-full min-w-0 rounded-lg border p-2" type="date" value={checkOutDate}
-                min={addDaysIso(checkInDate, 1)} max={addDaysIso(checkInDate, 180)}
-                onChange={e => {
-                  const end = e.target.value;
-                  if (!end || !e.target.validity.valid) return;
-                  useNightlyDates();setCheckOutDate(end);
-                  if (modalActionMode === 'rent_short') setDurationCount(diffDays(checkInDate, end));
-                }} />
-            </label>
-            <label>
-              {t('Гости', 'Guests')}
-              <select className="block w-full rounded-lg border p-2" value={guestsCount}
-                onChange={e => setGuestsCount(Number(e.target.value))}>
-                {Array.from({ length: 16 }, (_, i) => <option key={i + 1} value={i + 1}>{i + 1}</option>)}
-              </select>
-            </label>
-          </div>
+          <StayFields t={t} min={destinationDay(destinationId)} from={checkInDate} until={checkOutDate} guests={guestsCount} maxNights={180}
+            onArrival={v=>{useNightlyDates();handleCheckInChange(v)}}
+            onDeparture={v=>{useNightlyDates();setCheckOutDate(v);if(modalActionMode==='rent_short')setDurationCount(diffDays(checkInDate,v))}}
+            onGuests={v=>setGuestsCount(Number(v))}/>
         </div>
 
         <div id="stay-more-filters" className="contents">
@@ -2820,7 +2804,10 @@ export default function RealEstateHub({
                       )}
 
                       {/* Inputs */}
-                      {modalActionMode !== 'buy' ? (
+                      {modalActionMode === 'rent_short' ? (
+                        <StayFields t={t} min={destinationDay(destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationCount)} guests={guestsCount} maxNights={180}
+                          onArrival={handleCheckInChange} onDeparture={v=>{setCheckOutDate(v);setDurationCount(diffDays(checkInDate,v))}} onGuests={v=>setGuestsCount(Number(v))}/>
+                      ) : modalActionMode !== 'buy' ? (
                         <div className="border border-ink/[0.14] rounded-xl divide-y divide-[#14171A]/[0.1] bg-white">
                           <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.1]">
                             <div className="p-3">
@@ -2837,16 +2824,14 @@ export default function RealEstateHub({
                             </div>
                             <div className="p-3">
                               <label className="text-[10px] uppercase tracking-wider text-muted block">
-                                {modalActionMode === 'rent_short'
-                                  ? t('Количество ночей','Nights')
-                                  : t('Месяцев', 'Months')}
+                                {t('Месяцев', 'Months')}
                               </label>
                               <div className="flex items-center gap-1.5 mt-1">
                                 <input
                                   type="number"
                                   min={1}
-                                  aria-label={modalActionMode==='rent_short'?t('Количество ночей','Nights'):t('Месяцев','Months')}
-                                  max={modalActionMode === 'rent_short' ? 180 : 12}
+                                  aria-label={t('Месяцев','Months')}
+                                  max={12}
                                   value={
                                     activeStay && modalActionMode === 'rent_long'
                                       ? stayDurationMonths
@@ -2854,23 +2839,18 @@ export default function RealEstateHub({
                                   }
                                   onChange={(e) => {
                                     const val = Number(e.target.value) || 1;
-                                    if (!Number.isSafeInteger(val) || val < 1 || val > (modalActionMode === 'rent_short' ? 180 : 12)) return;
+                                    if (!Number.isSafeInteger(val) || val < 1 || val > (12)) return;
                                     if (activeStay && modalActionMode === 'rent_long') {
                                       setStayDurationMonths(val);
                                     } else {
                                       setDurationCount(val);
-                                      if (modalActionMode === 'rent_short') {
-                                        setCheckOutDate(addDaysIso(checkInDate, val));
-                                      }
                                     }
                                   }}
                                   className="w-16 bg-[#F7F8F6] border border-ink/[0.14] rounded px-2 py-0.5 text-ink font-mono outline-none"
                                 />
                               </div>
                               <p className="text-[11px] text-muted font-mono mt-1">
-                                {t('Выезд', 'Check-out')} {modalActionMode === 'rent_short'
-                                  ? addDaysIso(checkInDate, durationCount)
-                                  : stayRange(checkInDate, activeStay ? stayDurationMonths : durationCount, 'months')?.end}
+                                {t('Выезд', 'Check-out')} {stayRange(checkInDate, activeStay ? stayDurationMonths : durationCount, 'months')?.end}
                               </p>
                             </div>
                           </div>
@@ -3172,41 +3152,11 @@ export default function RealEstateHub({
                       )}
 
                       {/* Primary Reserve CTA */}
-                      <button
-                        type="button"
-                        disabled={
-                          !!issue || !hasQuote || exceedsGuests || actionLoading ||
-                          Boolean(activeStay && bookingLoading === activeStay.id) ||
-                          belowMinNights ||
-                          aboveMaxNights ||
-                          violatesAdvanceNotice ||
-                          hasUnavailableDates
-                        }
-                        onClick={() =>
-                          activeComplex
-                            ? void handleConfirmComplexBooking()
-                            : void handleConfirmSingleStayBooking()
-                        }
-                        className="w-full py-3 bg-[#075E59] hover:bg-brand-hover text-white font-bold text-sm rounded-xl transition-colors cursor-pointer disabled:opacity-55"
-                      >
-                        {actionLoading
-                          ? t('Проверяем оплату и бронирование…', 'Verifying Payment & Booking...')
-                          : !isAuthenticated
-                            ? modalActionMode === 'buy'
-                              ? t('Войти и записаться на просмотр', 'Sign In to Request Viewing')
-                              : t('Войти и забронировать', 'Sign In to Reserve')
-                            : modalActionMode === 'buy'
-                              ? t('Запросить просмотр и расчёт', 'Schedule Private Viewing & Inquiry')
-                              : checkoutPaymentMethod === 'manager_invoice'
-                                ? t('Забронировать и получить счёт', 'Reserve & Issue Deferred Invoice')
-                                : activeComplex &&
-                                    getEffectiveCalendarOwnership(activeComplex) === 'partner_external'
-                                  ? t(
-                                      `Оплатить и отправить запрос (ответ до ${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4} ч)`,
-                                      `Pay · Request (${activeComplex.partnerConfirmationSlaHours ?? commissionsRegistry?.defaultPartnerSlaHours ?? 4}h SLA)`
-                                    )
-                                  : t('Оплатить и забронировать', 'Pay · Instant Reserve')}
-                      </button>
+                      <BookingAction t={t} signedIn={isAuthenticated} busy={actionLoading||Boolean(activeStay&&bookingLoading===activeStay.id)}
+                          disabled={!!issue||!hasQuote||exceedsGuests||belowMinNights||aboveMaxNights||violatesAdvanceNotice||hasUnavailableDates}
+                          mode={modalActionMode==='buy'?'viewing':checkoutPaymentMethod==='manager_invoice'?'invoice':activeComplex&&getEffectiveCalendarOwnership(activeComplex)==='partner_external'?'partner':'pay'}
+                          hours={activeComplex?.partnerConfirmationSlaHours??commissionsRegistry?.defaultPartnerSlaHours}
+                          onClick={()=>activeComplex?void handleConfirmComplexBooking():void handleConfirmSingleStayBooking()}/>
 
                       </RentalCheckout>
                         </>

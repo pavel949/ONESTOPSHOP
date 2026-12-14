@@ -1,3 +1,4 @@
+import {StayFields} from './StayFields'
 import {Facet} from './Facet';
 import {CatalogState} from '../domain/catalogState';
 import {publishedPrice} from '../domain/catalogPresentation';
@@ -403,44 +404,9 @@ export default function FirstScreenConcierge({
                 {expanded?t('Свернуть даты и гостей','Hide dates and guests'):
                   t('Даты','Dates')+' · '+checkInDate.slice(5).split('-').reverse().join('.')+' – '+checkOutDate.slice(5).split('-').reverse().join('.')+' · '+t('Гостей','Guests')+' '+guests}
               </button>}
-              {ui.dates && (
-              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
-                <Calendar className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
-                <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-semibold text-muted block">
-                    {t('Заезд и выезд', 'Dates')}
-                  </span>
-                  <div className="flex items-center gap-1 mt-0.5">
-                    <input
-                      type="date"
-                      aria-label={t('Дата заезда', 'Check-in date')}
-                      value={checkInDate}
-                      required
-                      min={getDefaultIsoOffset(0)}
-                      onChange={(e) => {
-                        const next = e.target.value;
-                        setCheckInDate(next);
-                        if (checkOutDate <= next) {
-                          setCheckOutDate(nextDay(next, 5));
-                        }
-                      }}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59]"
-                    />
-                    <span className="text-[#596966] text-xs">–</span>
-                    <input
-                      type="date"
-                      aria-label={t('Дата выезда', 'Check-out date')}
-                      value={checkOutDate}
-                      required
-                      min={nextDay(checkInDate)}
-                      onChange={(e) => setCheckOutDate(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-xs font-mono font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59]"
-                    />
-                  </div>
-                </div>
-              </div>
-              )}
-
+              <>{ui.dates&&<StayFields hero t={t} min={getDefaultIsoOffset(0)} from={checkInDate} until={checkOutDate} guests={guests} maxNights={180}
+                onArrival={next=>{setCheckInDate(next);if(checkOutDate<=next||checkOutDate>nextDay(next,180))setCheckOutDate(nextDay(next,5))}}
+                onDeparture={setCheckOutDate} onGuests={n=>setGuests(Number(n))}/>}</>
               {ui.date && (
                 <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                   <Calendar className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
@@ -465,7 +431,7 @@ export default function FirstScreenConcierge({
                 </div>
               )}
 
-              {ui.guests && (
+              {ui.guests && !ui.dates && (
               <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Users className="w-4 h-4 text-[#075E59] shrink-0" strokeWidth={1.75} />
                 <div className="min-w-0 flex-1">
@@ -481,7 +447,7 @@ export default function FirstScreenConcierge({
                     onChange={(e) => setGuests(Number(e.target.value))}
                     className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-[#075E59] mt-0.5 cursor-pointer"
                   >
-                    {[1, 2, 3, 4, 6, 8, 10].map((num) => (
+                    {Array.from({length:16},(_,i)=>i+1).map((num) => (
                       <option key={num} value={num}>
                         {num}{' '}
                         {t(

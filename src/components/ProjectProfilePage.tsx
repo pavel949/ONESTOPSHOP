@@ -1,3 +1,5 @@
+import {getEffectiveCalendarOwnership} from '../utils/platformRegistries'
+import {StayFields,BookingAction} from './StayFields'
 import {BuyerService} from './BrokerRequest'
 import {LocalTranslation} from './LocalTranslation';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
@@ -102,6 +104,7 @@ import { useCurrency } from '../currency';
 import { enumLabel } from '../utils/enumLabels';
 
 interface ProjectProfilePageProps {
+  initialStay?: {from:string;until:string;guests:number;update?:(from:string,until:string,guests:number)=>void};
   project: PropertyComplex;
   bookings?: BookingRecord[];
   destinationName: string;
@@ -206,6 +209,7 @@ function addDaysIso(dateStr: string, days: number): string {
 }
 
 export default function ProjectProfilePage({
+  initialStay,
   project: rawProject,
   bookings = [],
   destinationName,
@@ -341,11 +345,11 @@ export default function ProjectProfilePage({
 
   // Booking Panel inputs
   const [checkInDate, setCheckInDate] = useState(
-    () => destinationDay(project.destinationId,new Date(Date.now()+7*86400000))
+    () => initialStay?.from || destinationDay(project.destinationId,new Date(Date.now()+7*86400000))
   );
   const [durationMonths, setDurationMonths] = useState(3);
-  const [durationNights, setDurationNights] = useState(7);
-  const [guestsCount, setGuestsCount] = useState(2);
+  const [durationNights, setDurationNights] = useState(initialStay?Math.max(1,diffDaysIso(initialStay.from,initialStay.until)):7);
+  const [guestsCount, setGuestsCount] = useState(initialStay?.guests||2);
   const [includeTransfer, setIncludeTransfer] = useState(false);
   const [bookingNotes, setBookingNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
@@ -861,7 +865,7 @@ export default function ProjectProfilePage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <button
             type="button"
-            onClick={onBack}
+            onClick={()=>{if(effectiveBookingMode==='rent_short')initialStay?.update?.(checkInDate,addDaysIso(checkInDate,durationNights),guestsCount);onBack()}}
             className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-brand transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -2035,7 +2039,10 @@ export default function ProjectProfilePage({
                 </div>
 
                 {/* Booking Parameters */}
-                {effectiveBookingMode !== 'buy' && (
+                {effectiveBookingMode==='rent_short'?(
+                  <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180}
+                   onArrival={v=>{const n=diffDaysIso(v,addDaysIso(checkInDate,durationNights));setCheckInDate(v);if(n>0&&n<=180)setDurationNights(n)}} onDeparture={v=>setDurationNights(diffDaysIso(checkInDate,v))} onGuests={v=>setGuestsCount(Number(v))}/>
+                ):effectiveBookingMode !== 'buy' && (
                   <div className="border border-ink/[0.1] rounded-xl divide-y divide-[#14171A]/[0.08] bg-mist">
                     <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.08]">
                       <div className="p-3">
@@ -2054,37 +2061,25 @@ export default function ProjectProfilePage({
                       </div>
                       <div className="p-3">
                         <label className="text-[10px] uppercase tracking-wider text-muted block">
-                          {effectiveBookingMode === 'rent_short'
-                            ? t('Количество ночей', 'Nights')
-                            : t('Срок аренды в месяцах', 'Lease Months')}
+                          {t('Срок аренды в месяцах', 'Lease Months')}
                         </label>
                         <div className="flex items-center gap-2 mt-1">
                           <input
                             type="number"
                             min={1}
-                            aria-label={effectiveBookingMode==='rent_short'?t('Количество ночей','Nights'):t('Месяцев','Months')}
-                            max={effectiveBookingMode === 'rent_short' ? 180 : 12}
+                            aria-label={t('Месяцев','Months')}
+                            max={12}
                             value={
-                              effectiveBookingMode === 'rent_short'
-                                ? durationNights
-                                : durationMonths
+                              durationMonths
                             }
                             onChange={(e) => {
                               const val = Number(e.target.value) || 1;
-                              if(!Number.isSafeInteger(val)||val<1||val>(effectiveBookingMode==="rent_short"?180:12))return;
-                              if (effectiveBookingMode === 'rent_short') {
-                                setDurationNights(val);
-                              } else {
-                                setDurationMonths(val);
-                              }
+                              if(!Number.isSafeInteger(val)||val<1||val>(12))return;
+                              setDurationMonths(val);
                             }}
                             className="w-16 bg-white border border-ink/[0.1] rounded px-2 py-0.5 text-ink font-mono outline-none"
                           />
-                          {effectiveBookingMode === 'rent_short' && (
-                            <span className="text-[10px] font-mono text-muted truncate">
-                              → {addDaysIso(checkInDate, durationNights)}
-                            </span>
-                          )}
+
                         </div>
                       </div>
                     </div>
@@ -2285,22 +2280,9 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  disabled={submitting||invalidRental}
-                  onClick={handleSubmitUnitBooking}
-                  className="w-full py-3 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
-                >
-                  {submitting
-                    ? t('Проверяем оплату и бронирование…', 'Verifying Payment & Booking...')
-                    : !isAuthenticated
-                      ? effectiveBookingMode==='buy'?t('Войти и записаться на просмотр','Sign in to request a viewing'):t('Войти и забронировать','Sign in to reserve')
-                      : effectiveBookingMode === 'buy'
-                        ? t('Запросить просмотр и расчёт стоимости', 'Request Viewing & Purchase Terms')
-                        : paymentMethod === 'manager_invoice'
-                          ? t('Забронировать и получить счёт', 'Reserve & Issue Deferred Invoice')
-                          : t('Оплатить и забронировать', 'Pay & reserve unit')}
-                </button>
+                <BookingAction t={t} signedIn={isAuthenticated} busy={submitting} disabled={invalidRental}
+                  mode={effectiveBookingMode==='buy'?'viewing':paymentMethod==='manager_invoice'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
+                  onClick={handleSubmitUnitBooking}/>
 
                 <p className="text-[11px] text-muted text-center">
                   {t(

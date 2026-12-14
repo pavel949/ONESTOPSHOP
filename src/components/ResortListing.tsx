@@ -5,6 +5,7 @@ type Selection = {
   until: string;
   guests: number;
   bedrooms: number;
+  update?:(from:string,until:string,guests:number)=>void;
 };
 export const StayDates = createContext<Selection | null>(null);
 export function ResortListing({
