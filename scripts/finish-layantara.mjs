@@ -19,7 +19,7 @@ async function call(path,method='GET',body,optional=false){
   assert.ok(path.startsWith(base+'/'));
   const auth=path.startsWith(base+'/config');
   const url=(path===base+'/defaultBucket'?'https://firebasestorage.googleapis.com/v1alpha/':auth?'https://identitytoolkit.googleapis.com/admin/v2/':'https://firebaserules.googleapis.com/v1/')+path;
-  const r=await fetch(url,{method,redirect:'error',headers:{Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const r=await fetch(url,{method,redirect:'error',headers:{...(auth?{'X-Goog-User-Project':config.projectId}:{}),Authorization:'Bearer '+access,'Content-Type':'application/json'},body:JSON.stringify(body)});
   if(optional && r.status===404)return null;
   if(!r.ok)throw Error(method+' '+path+' HTTP '+r.status+' '+((await r.json().catch(()=>({}))).error?.message||'').slice(0,280));
   return r.json();

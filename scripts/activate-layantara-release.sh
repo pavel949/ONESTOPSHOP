@@ -158,7 +158,7 @@ for(const [name,file] of [['cloud.firestore/'+config.firestoreDatabaseId,'firest
   const {source}=await api(rulesetName);
   if(source.files.length!==1||source.files[0].content!==readFileSync(file,'utf8'))throw Error('Review and publish matching '+file+' before opening public access');
 }
-const auth=await fetch('https://identitytoolkit.googleapis.com/admin/v2/'+base+'/config',{headers});
+const auth=await fetch('https://identitytoolkit.googleapis.com/admin/v2/'+base+'/config',{headers:{...headers,'X-Goog-User-Project':config.projectId},redirect:'error'});
 if(!auth.ok)throw Error('Cannot check Firebase Authentication configuration');
 const host=new URL(process.env.CLOUD_URL).hostname;
 if(!(await auth.json()).authorizedDomains?.includes(host))throw Error('Add '+host+' to Firebase Authentication authorized domains before publication');
