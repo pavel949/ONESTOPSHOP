@@ -317,7 +317,7 @@ export default function FirstScreenConcierge({
                       if(next.length===1&&next[0]!==destId)void onDestinationSelect(next[0]);
                     }}/>
                 </div>:<span className="text-sm font-semibold text-brand px-2">{destName}</span>}
-              <div className="relative min-w-0 sm:hidden">
+              <div className="relative min-w-0 lg:hidden sm:flex-1">
                 <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs"><span className="min-w-0 break-words">{searchModes.find(m=>m.id===(marketMode==='buy'?'rent':marketMode))?.label}</span>⌄</span>
                 <select aria-label={t('Область поиска','Search category')}
                   value={marketMode==='buy'?'rent':marketMode}
@@ -326,7 +326,7 @@ export default function FirstScreenConcierge({
                   {searchModes.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}
                 </select>
               </div>
-              <div className="intro-modes hidden sm:flex flex-wrap max-w-full items-center sm:gap-1 overflow-x-auto">
+              <div className="intro-modes hidden lg:flex flex-wrap max-w-full items-center sm:gap-1 overflow-x-auto">
                 {searchModes.map((tab) => {
                   const selected=marketMode===tab.id||(tab.id==='rent'&&marketMode==='buy');
                   return (

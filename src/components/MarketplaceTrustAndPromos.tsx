@@ -36,7 +36,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
     hero.targetType === 'experience'
       ? t('Смотреть программы', 'View experiences')
       : hero.targetType === 'service'
-        ? t('Все услуги', 'View services')
+        ? t('Посмотреть услугу', 'View service')
         : hero.targetType === 'destination'
           ? t('Открыть предложение', 'View offer')
           : t('Смотреть объекты', 'View homes');
@@ -51,7 +51,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
           {badge}
         </span>
         <span className="text-ink/20" aria-hidden="true">·</span>
-        <span className="font-display font-bold text-ink truncate">
+        <span className="font-display font-bold text-ink text-sm break-words">
           {title}
         </span>
         {hero.promoCode && (

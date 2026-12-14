@@ -43,6 +43,7 @@ export function buildSitemap(
 ): string {
   const urls = [
     `${origin}/`,
+    ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
     ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
     ...projectIds

@@ -110,6 +110,7 @@ export const niches = [
   ['services', 'flowers', 'Цветы', 'Flowers', 'svc', 'flowers', 'p12'],
   ['services', 'legal', 'Юристы', 'Legal help', 'svc', 'legal', 'c04'],
   ['services', 'visas', 'Визы', 'Visas', 'svc', 'visa', 'c02'],
+  ['services', 'cleaning', 'Уборка', 'Cleaning', 'svc', 'cleaning', 'c00'],
   ['services', 'transfers', 'Трансферы', 'Transfers', 'svc', 'transfer', 'c01'],
 ] as const;
 export type Niche = (typeof niches)[number];

@@ -1,3 +1,6 @@
+import {createElement} from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {SafetyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
 import {marketRoute} from '../src/domain/marketHubs';
 import type { Express, Request, Response } from 'express';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
@@ -155,6 +158,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_phuket_villa_[\w-]+\.webp)"[^>]*>/);
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
+  const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
   if (home && preload) {
     const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
     const intro = `<div id="root"><header class="launch-header">One-Stop Abroad</header>
@@ -163,13 +167,29 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a></nav>
+          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}</nav>
         </div>
       </main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
   }
-  const block = `<div id="root"><main><h1>${h1}</h1><p>${desc}</p>${extra ? `<p>${extra}</p>` : ''}</main></div>`;
+  const block = `<div id="root"><main><h1>${h1}</h1><p>${desc}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}</main></div>`;
   return html.replace('<div id="root"></div>', () => block);
+}
+
+export function safetyHtml(template:string,origin:string,raw:unknown){
+  const locale=safetyLang(raw);
+  const title=escapeHtml(safetyCopy(locale,'title')+' · '+safetyCopy(locale,'place')+' | OneStopShop');
+  const description=escapeHtml(safetyCopy(locale,'hint')+' · '+safetyCopy(locale,'urgent'));
+  const url=escapeHtml(origin+safetyUrl(locale));
+  const alternates=safetyLocales.map(lang=>`<link rel="alternate" hreflang="${lang}" href="${escapeHtml(origin+safetyUrl(lang))}" />`).join('');
+  const body=renderToStaticMarkup(createElement(SafetyPage,{locale}));
+  return template.replace(/<html lang="[^"]*"/,`<html lang="${locale}"`)
+    .replace(/<link rel="preload" as="image"[^>]*>/g,'')
+    .replace(/<title>.*?<\/title>/,`<title>${title}</title>`)
+    .replace(/<link rel="canonical"[^>]*>/,()=>`<link rel="canonical" href="${url}" />${alternates}`)
+    .replace(/(<meta (?:name|property)="(?:og:|twitter:)?(title|description|url)" content=")[^"]*"/g,
+      (_,prefix,key)=>prefix+(key==='url'?url:key==='title'?title:description)+'"')
+    .replace('<div id="root"></div>',()=>`<div id="root">${body}</div>`)
 }
 
 export function registerPrerender(
@@ -178,6 +198,12 @@ export function registerPrerender(
   loadProject: (id: string) => Promise<ProjectSummary | null>,
   appUrl: string | undefined
 ): void {
+  app.get('/phuket/safety',async(req,res,next)=>{
+    try{
+      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
+      res.type('html').send(safetyHtml(await readTemplate(),origin,req.query.lang));
+    }catch(error){next(error)}
+  });
   app.get(['/','/index.html',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);

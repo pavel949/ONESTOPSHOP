@@ -169,11 +169,12 @@ export function Suggestions({
   const ctx=useContext(BrowseContext);
   const state=useContext(CatalogState);
   if(state!=='ready'||!ctx)return null;
-  const {picks,interests}=recommendationShelf([...services,...tours],[...items.services,...items.experiences],ctx.region);
+  const mixed=Array.from({length:Math.max(services.length,tours.length)},(_,i)=>[services[i],tours[i]]).flat().filter(Boolean)
+  const {picks,interests}=recommendationShelf(mixed,[...items.services,...items.experiences],ctx.region);
   if (!picks.length) return null;
   return (
-    <section className="mt-6">
-      <h2 className="text-lg font-semibold mb-3">
+    <section>
+      <h2 className="text-xl font-semibold tracking-tight mb-3">
         {interests.has(picks[0].verticalId)
           ? t('По вашим интересам', 'Based on your interests')
           : t('Рекомендуем', 'Recommended for you')}

@@ -29,16 +29,8 @@ export function NicheLinks({
   }, [active, menu]);
   const rows = hub
     ? niches.filter((n) => parentHub(n[0])?.id === hub)
-    : niches.filter((n) =>
-        [
-          'yachts',
-          'restaurants',
-          'car-rental',
-          'flowers',
-          'fast-track',
-          'visas',
-        ].includes(n[1]),
-      );
+    : ['transfers','car-rental','cleaning','tours','fast-track','visas']
+        .flatMap(slug=>niches.filter(n=>n[1]===slug));
   return (
     <nav ref={nav}
       aria-label={
@@ -62,17 +54,17 @@ export function NicheLinks({
           onClick={() => open(n)}
           className={
             'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-teal-600 ' +
-            (hub ? 'flex items-center gap-2 px-2 border shrink-0 snap-center ' : 'pb-2 border flex flex-col items-center ') +
+            (hub ? 'flex items-center gap-2 px-2 border shrink-0 snap-center ' : 'py-1 px-1 border flex flex-wrap gap-1 justify-center items-center ') +
             (active === n[1]
               ? 'bg-teal-900 text-white'
               : 'bg-white text-teal-950 border-stone-200 hover:bg-teal-50')
           }
         >
-          {!menu && (
+          {!menu && hub && (
             <img
               src={'/demo/' + n[6] + '.webp'}
               alt=""
-              className={hub ? "size-8 rounded-lg object-cover" : "w-full aspect-[5/3] object-cover mb-2"}
+              className="size-8 rounded-lg object-cover"
             />
           )}
           {n[1]==='rentals'?t('Посуточная аренда','Nightly rentals'):t(n[2], n[3])}
@@ -89,7 +81,7 @@ export default function MarketplaceGrid({
 }: Props & { children?: ReactNode; concierge: () => void }) {
   const { t } = useLanguage();
   return (
-    <section className="space-y-4 mt-5 sm:mt-7">
+    <section className="home-sections flex flex-col gap-6 md:gap-8">
       <nav
         className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-4"
         aria-label={t('Маркетплейсы', 'Marketplaces')}
@@ -121,11 +113,8 @@ export default function MarketplaceGrid({
           </button>
         ))}
       </nav>
-      {children}
-      <h2 className="pt-3 text-xl sm:text-2xl font-bold tracking-tight">
-        {t('Популярные категории', 'Popular categories')}
-      </h2>
       <NicheLinks open={open} />
+      {children}
     </section>
   );
 }

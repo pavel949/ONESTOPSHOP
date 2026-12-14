@@ -1,3 +1,7 @@
+import {Safety,safetyCopy,safetyUrl} from './components/Safety';
+import {HomeOffers} from './components/HomeOffers';
+import {linkedPromotion} from './domain/homeOffers';
+import {getPropertyDisplayCode} from './utils/contactRouting';
 import {DatePicker} from "./components/DatePicker";
 import {languages,type Locale} from './locales';
 import Resolution from './components/Resolution';
@@ -429,6 +433,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   >(initialParams.sit);
   const [visaType, setVisaType] = useState<VisaType>('nomad');
   const [showQuiz, setShowQuiz] = useState(false);
+  const [safetyOpen,setSafetyOpen]=useState(false);
+  useEffect(()=>setSafetyOpen(false),[activeTab,activeDestinationId]);
   const [showSosModal, setShowSosModal] = useState(false);
   const [retryingCatalog, setRetryingCatalog] = useState(false);
   const [online,setOnline]=useState(()=>navigator.onLine);
@@ -1853,30 +1859,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  function openHomeProject(id:string){
+    openMarket('stays');
+    setRealEstateView('projects');
+    setActiveProjectId(id);
+  }
+
   const handleSelectPromo = (promo: PlatformPromotion) => {
-    if (promo.targetType === 'property') {
-      setActiveTab('stays');
-      if (promo.targetId) {
-        const matched = propertyComplexes.find((c) => c.id === promo.targetId);
-        if (matched) {
-          setRealEstateView('projects');
-          setActiveProjectId(matched.id);
-          return;
-        }
-      }
-      setRealEstateView('listings');
-      setActiveProjectId(null);
-      return;
-    }
-    if (promo.targetType === 'experience') {
-      setActiveTab('experiences');
-      return;
-    }
-    if (promo.targetType === 'service') {
-      setActiveTab('services');
-      return;
-    }
-    setActiveTab('stays');
+    if(!linkedPromotion(promo,market))return;
+    if(promo.targetType==='property')return openHomeProject(promo.targetId);
+    const service=promo.targetType==='service';
+    const row=(service?market.services:market.tours).find(r=>r.id===promo.targetId);
+    if(row)routeHeroSearch({marketMode:service?'services':'experiences',query:row.title,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
   };
 
   const handleSaveOnboardingProfile = async (params: {
@@ -2429,7 +2423,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   ) : (
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
-                  <span className="text-xs font-semibold text-ink hidden sm:inline">
+                  <span className="text-xs font-semibold text-ink hidden sm:inline lg:hidden xl:inline max-w-32 truncate">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
@@ -2872,13 +2866,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <NicheLinks menu hub={activeHub.id} active={currentNiche?.[1]} open={openMarket}/>
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket · RU')}</button>}
+              {activeDestinationId==='phuket'&&<button type="button" className="min-h-11 font-semibold px-2" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket · RU')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>
+              {activeDestinationId==='phuket'&&activeTab==='home'?
+                <button type="button" aria-expanded={safetyOpen} aria-controls="urgent-search" className="order-[-1] min-h-11 font-semibold text-brand" onClick={()=>setSafetyOpen(v=>!v)}>
+                  {safetyCopy(locale,'title')} {safetyOpen?'−':'+'}
+                </button>:
+                <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
 
+            {activeTab==='home'&&activeDestinationId==='phuket'&&<div id="urgent-search" hidden={!safetyOpen} className="mb-4">
+              {safetyOpen&&<Safety locale={locale} compact/>}
+            </div>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
@@ -2960,7 +2961,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="space-y-5"
+                  className="space-y-6 md:space-y-8"
                 >
                       <FirstScreenConcierge
                         initialSearch={window.history.state?.draft}
@@ -3019,29 +3020,25 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       />
 
                       <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
-                      <Suggestions items={shelf.items} services={market.services} tours={market.tours}
-                        search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
-                      {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
+                        {catalogNotice}
+                        {!dbLoading&&!catalogError&&<PromoSpotlightBand
+                          promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
+                          onSelectPromo={handleSelectPromo}
+                        />}
+                        <HomeOffers projects={market.projects} region={activeDestinationId}
+                          more={lane=>openMarket(lane==='rentals'?'stays':niches.find(n=>n[1]===lane)!)}
+                          open={(p,lane)=>{
+                            if(lane==='rentals')return openHomeProject(p.id);
+                            routeHeroSearch({marketMode:'buy',query:getPropertyDisplayCode(p),checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
+                          }}/>
+                        <Suggestions items={shelf.items} services={market.services} tours={market.tours}
+                          search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
+                        {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
                       </MarketplaceGrid>
-                      {catalogNotice}
                       {activeDestinationId==='phuket' && <DestinationDiscovery
-                        projects={market.projects}
                         openGuide={openGuide}
                         openSituation={openSituation}
-                        openProject={id=>{
-                          openMarket('stays');
-                          setRealEstateView('projects');
-                          setActiveProjectId(id);
-                        }}
                       />}
-
-                      <PromoSpotlightBand
-                        promotions={getActivePromosForDestination(
-                          promotions,
-                          activeDestinationId
-                        )}
-                        onSelectPromo={handleSelectPromo}
-                      />
                                     </motion.div>
               )}
 
@@ -3514,7 +3511,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
-          <div className="sm:hidden h-[calc(68px+env(safe-area-inset-bottom))]">
+          <div className="sm:hidden">
             <nav aria-label={t('Быстрая навигация','Quick navigation')}
               className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-[#E2E8E5] pb-[env(safe-area-inset-bottom)] text-[#596966]">
               {([
@@ -3596,7 +3593,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
-        <footer className="site-footer border-t border-line bg-mist mt-16 shrink-0">
+        <footer className={`site-footer border-t border-line bg-mist shrink-0 ${activeTab==="home"?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":"mt-16"}`}>
           <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="lg:col-span-4 space-y-4">
@@ -3744,6 +3741,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <span>{t('SOS', 'Emergency SOS')}</span>
                 </button>
 
+                {activeDestinationId==='phuket'&&<a href={safetyUrl(locale)} className="block text-brand font-semibold py-3 underline">{safetyCopy(locale,'title')} · {safetyCopy(locale,'hint')}</a>}
                 {preview && isAdmin && (
                   <button
                     type="button"

@@ -1,3 +1,4 @@
+import {SafetyPage,safetyLang} from './components/Safety';
 import {TranslationProvider} from './components/Translations';
 import {captureTouch} from './domain/attribution';
 captureTouch();
@@ -16,7 +17,9 @@ fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,w
 document.head.append(fonts);
 
 const root = document.getElementById('root')!;
+const safety=/^\/phuket\/safety\/?$/.test(location.pathname)
 const mount = () => createRoot(root).render(
+  safety?<SafetyPage locale={safetyLang(new URLSearchParams(location.search).get('lang'))}/>:
   <StrictMode>
     <ErrorBoundary>
       <LanguageProvider>

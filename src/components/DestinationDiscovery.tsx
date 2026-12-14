@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
-import type { LifeSituationCategoryId, PropertyComplex } from '../types';
+import type { LifeSituationCategoryId } from '../types';
 
 const situations = [
   ['arrival_everyday','Приезжаю на остров','Arriving on the island'],
@@ -16,33 +16,14 @@ const districts = [
 ] as const;
 
 type Props = {
-  projects: Pick<PropertyComplex,'id'|'galleryImages'|'title'|'area'>[];
-  openProject: (id:string)=>void;
   openSituation: (id:LifeSituationCategoryId)=>void;
   openGuide: (id:string)=>void;
 };
 
-export default function DestinationDiscovery({projects,openProject,openSituation,openGuide}:Props){
+export default function DestinationDiscovery({openSituation,openGuide}:Props){
   const {t}=useLanguage();
-  const cards=projects.flatMap(project=>{
-    const photo=project.galleryImages?.find(src=>/^(https:\/\/|\/(?!\/))/.test(src));
-    return photo?[{project,photo}]:[];
-  }).slice(0,3);
   const heading='text-xl sm:text-2xl font-bold tracking-tight mb-4';
-  return <div className="space-y-8 pt-3">
-    {cards.length>0 && <section>
-      <h2 className={heading}>{t('Жилые комплексы','Residential developments')}</h2>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {cards.map(({project,photo})=><button type="button" key={project.id}
-          className="text-left rounded-xl hover:underline" onClick={()=>openProject(project.id)}>
-          <img src={photo} loading="lazy" referrerPolicy="no-referrer" alt=""
-            onError={e=>{e.currentTarget.hidden=true}}
-            className="w-full rounded-xl aspect-[2/1] object-cover mb-2"/>
-          <strong>{project.title}</strong>
-          <span className="block text-sm text-[#596966]">{project.area}</span>
-        </button>)}
-      </div>
-    </section>}
+  return <div className="space-y-6 md:space-y-8">
     <section>
       <h2 className={heading}>{t('Чем можем помочь?', 'How can we help?')}</h2>
       <div className="grid sm:grid-cols-2 gap-3">

@@ -89,3 +89,19 @@ test('first visit matches server language and explicit URL overrides saved prefe
     get localStorage() { throw Error('storage disabled'); },
   }), serverLang);
 });
+
+test('Safety is available in public HTML without scripts and scoped to Phuket',()=>{
+  const {safetyHtml}=require('../server/prerender.ts',import.meta.url)
+  const sitemap=buildSitemap(origin,[])
+  for(const lang of ['ru','en','fr','de','th','zh']){
+    const html=safetyHtml(template,origin,lang)
+    assert.ok(html.includes('<html lang="'+lang+'"'))
+    const url=origin+'/phuket/safety?lang='+lang
+    assert.ok(sitemap.includes('<loc>'+url+'</loc>'))
+    assert.equal(one(html,/rel="canonical" href="([^"]+)"/g),url)
+    for(const phone of ['1669','191','199','1155','1178'])assert.ok(html.includes('href="tel:'+phone+'"'))
+    for(const id of ['danger','medical','legal','immigration'])assert.ok(html.includes('id="'+id+'"'))
+  }
+  assert.match(renderPage(template,origin,{lang:'ru'}),/href="\/phuket\/safety\?lang=ru"/)
+  assert.doesNotMatch(renderPage(template,origin,{lang:'ru',dest:'bali'}),/\/phuket\/safety/)
+})

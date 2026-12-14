@@ -24,7 +24,7 @@ test('OSS-02 empty, spaces and one letter trigger hint and focus',()=>{
   for (const query of ['', '  ', 'a', ' я ']) {
     let hint, focused;
     extract('FirstScreenConcierge',['handleSubmitSearch'],{
-      marketMode:'all',query,setHint:v=>hint=v,
+      marketMode:'all',multi:false,query,setHint:v=>hint=v,
       document:{getElementById:id=>({focus:()=>focused=id})},
     })({preventDefault(){}});
     assert.equal(hint,true);
@@ -64,7 +64,7 @@ test('OSS-10 diagnostics hide synthetic details',async()=>{
   assert.deepEqual(logged,[['Firestore','create','permission-denied'],['Firestore','create','unknown']]);
 });
 test('OSS-18 totals and lowest positive price use the selected market inputs',()=>{
-  const market={projects:[{minPricePerNight:0},{minPricePerNight:99}],sales:[{minSalePrice:40000}],tours:[{priceAmount:44}],yachts:[{pricePerDay:245}],providers:[{priceAmount:26}],services:[],cars:[{pricePerDay:15}]};
+  const market={projects:[{dealModes:['rent_long'],minPricePerNight:0},{dealModes:['rent_short'],minPricePerNight:99},{dealModes:['buy_new'],minPricePerNight:1}],sales:[{minSalePrice:40000}],tours:[{priceAmount:44}],yachts:[{pricePerDay:245}],providers:[{priceAmount:26}],services:[],cars:[{pricePerDay:15}]};
   const stats=extract('App',['marketplaceStats'],{market,useMemo:f=>f(),LIFE_SITUATIONS_CATALOG:[]});
   assert.deepEqual(['stays','investments','experiences','services'].map(key=>[stats[key].count,stats[key].fromUsd]),[[2,99],[1,40000],[2,44],[2,15]]);
 });
@@ -100,10 +100,10 @@ test('HIST-27-P1 receipt action requires matching customer, booking and paid inv
   receipt(booking,invoice);
   assert.equal(clicks,1);
 });
-test('OSS-04 five draft payloads and history restoration for each routed marketplace',()=>{
+test('OSS-04 six draft payloads and history restoration for each routed marketplace',()=>{
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
-  const controls=['setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
-  for(const [i, marketMode] of ['rent','buy','experiences','services','all'].entries()) {
+  const controls=['setSituationQuery','setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
+  for(const [i, marketMode] of ['rent','buy','experiences','services','situations','all'].entries()) {
     const draft=extract('FirstScreenConcierge',['criteria'],{query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'night',buy:{areas:['Kata']}})();
     assert.equal(draft.query,'Test');
     assert.equal(draft.marketMode,marketMode);
@@ -116,6 +116,11 @@ test('OSS-04 five draft payloads and history restoration for each routed marketp
     })();
     assert.equal(values.dest,'bangkok');
     assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
+    assert.equal(values.setSituationQuery,marketMode==='situations'?'Test':'');
+    if(marketMode==='situations'){
+      assert.ok(fields.every(k=>values[k]===null));
+      continue;
+    }
     assert.equal(values[fields[i]].query,'Test');
     assert.equal(values[fields[i]].guests,4);
     assert.equal(fields.filter(k=>values[k]).length,1);
