@@ -1,3 +1,4 @@
+import {drainInbox} from "../server/resortInbox";
 import { initLedger, ledgerDb } from "../server/ledger";
 import { syncGuests, readSource, loadPartnerRates } from "../server/layantaraSync";
 async function run() {
@@ -13,6 +14,7 @@ async function run() {
   }
   if (!initLedger() || !ledgerDb() || process.env.LAYANTARA_CRM_SYNC !== "true")
     throw Error();
+  await drainInbox(ledgerDb()!);
   console.log(await syncGuests(ledgerDb()!));
 }
 run().catch(() => {

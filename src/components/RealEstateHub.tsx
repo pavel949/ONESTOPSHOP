@@ -1,3 +1,4 @@
+import {ResortListing,StayDates} from './ResortListing'
 import {Facet} from './Facet';
 import {usePage} from './Storefront'
 import {CatalogState} from '../domain/catalogState';
@@ -1175,7 +1176,12 @@ export default function RealEstateHub({
       ? resolvePropertyGallery(activeStay.id, activeStay.area, activeStay.destinationId)
       : [];
 
-  if(reference&&!selectedFullProject)return <div key={reference.item.id}><ResidenceLanding item={reference.item} back={()=>{setCurrentProjectId(null);setCurrentHubView('projects');window.scrollTo(0,0)}}/></div>;
+  const resortId='layantara-villa-resort'
+  const dates={from:checkInDate,until:checkOutDate,guests:guestsCount,bedrooms:minBedrooms}
+  const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(v)
+  const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||compatible(searchArea)||'layantara villa resort лайантара лаянтара виллы'.includes(searchArea.trim().toLowerCase()))&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
+  const resortCard=showResort?<ResortListing t={t} dates={dates} open={()=>openProjectProfile(resortId)}/>:null
+  if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={()=>{setCurrentProjectId(null);setCurrentHubView('projects');window.scrollTo(0,0)}}/></div></StayDates.Provider>;
   if (selectedFullProject) {
     return (
       <section
@@ -1278,6 +1284,7 @@ export default function RealEstateHub({
       </div>}
       {currentHubView === 'projects' ? (
         <div className="bg-transparent">
+          {resortCard}
           <ProjectsDirectoryView
             complexes={complexes}
             destinationId={destinationId}
@@ -1575,7 +1582,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t('Найдено','Results')} · {filteredItems.length}
+            {t('Найдено','Results')} · {filteredItems.length+Number(showResort)}
           </span>
 
           {hasActiveFilters && (
@@ -1616,7 +1623,8 @@ export default function RealEstateHub({
       </div>
 
       {/* Unified Warm Resort Listing Grid */}
-      {filteredItems.length === 0 ? (
+      {resortCard}
+      {filteredItems.length === 0 && showResort?null:filteredItems.length === 0 ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-[#8A929A] mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">

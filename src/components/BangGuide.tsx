@@ -1,3 +1,5 @@
+import {StayDates} from './ResortListing'
+import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 import {Layantara} from './Layantara'
 import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
@@ -531,6 +533,14 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
 export function GuideRequest({ item,intent,selection,initialNote="" }: { selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
+  const stay=React.useContext(StayDates)
+  const rent=intent==='rent' && item.id!=='layantara-villa-resort' && !!item.project
+  const [arrival,arrive]=useState(stay?.from||'')
+  const [departure,depart]=useState(stay?.until||'')
+  const [party,count]=useState(stay?.guests||2)
+  const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
+  const invalid=rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>39)
+  const summary=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
@@ -549,6 +559,12 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
     .join(' · ');
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
+      {rent&&<div className="grid gap-2">
+        <label>{t('Заезд','Check-in')}<input className="block w-full rounded-xl p-2" type="date" min={today} value={arrival} onChange={e=>arrive(e.target.value)}/></label>
+        <label>{t('Выезд','Check-out')}<input className="block w-full rounded-xl p-2" type="date" min={arrival||today} value={departure} onChange={e=>depart(e.target.value)}/></label>
+        <label>{t('Гости','Guests')}<input className="block w-full rounded-xl p-2" type="number" min={1} max={39} value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
+        {invalid&&<p>{t('Проверьте даты и число гостей','Check your dates and party size')}</p>}
+      </div>}
       <label>
         {item.cuisine
           ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')
@@ -566,7 +582,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
       </label>
       <button
         type="button"
-        disabled={status === 'busy'}
+        disabled={invalid||status === 'busy'}
         className="w-full min-h-11 rounded-xl bg-teal-900 text-white"
         onClick={async () => {
           if (lock.current) return;
@@ -582,7 +598,8 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
               subjectTitle,
               ...(item.project
                 ? {
-                    enquiryType: 'property_question',
+                    enquiryType: rent?'booking_inquiry':'property_question',
+                    ...(rent?{checkInDate:arrival,checkOutDate:departure,guests:party}:{}),
                     propertyId:
                       contact.linkedProject?.(item.id)?.propertyId ?? item.id,
                   }
@@ -598,6 +615,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
                   'Please check availability and terms',
                 ),
                 subjectTitle,
+                summary,
                 selection,
                 note.trim(),
                 item.project && item.source,
@@ -617,6 +635,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
           ? t('Отправить запрос', 'Send enquiry')
           : t('Войти для отправки запроса', 'Sign in to enquire')}
       </button>
+      {item.project&&!invalid&&<a className="block text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
       {status === 'error' && (
         <p role="alert">
           {t(

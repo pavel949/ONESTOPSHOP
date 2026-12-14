@@ -1,3 +1,4 @@
+import {ResortRequest} from './ResortRequest'
 import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
 import { profilePhone } from '../domain/profilePhone';
@@ -1513,6 +1514,7 @@ export default function CrmProfileHub({
                         </span>
                       </div>
 
+                      <ResortRequest row={enq} t={t}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-[11px] text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}

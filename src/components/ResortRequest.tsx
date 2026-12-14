@@ -1,0 +1,259 @@
+import { useState } from "react";
+import type { CustomerEnquiry } from "../types";
+const labels: Record<string, string[]> = {
+  requested: ["Новая заявка", "Requested"],
+  working: ["В работе", "In progress"],
+  review: ["Проверка курортом", "Resort review"],
+  offered: ["Предложение", "Offer"],
+  accepted: ["Предложение принято", "Accepted"],
+  payment: ["Ожидаем предоплату", "Awaiting deposit"],
+  confirmed: ["Подтверждено", "Confirmed"],
+  declined: ["Отклонено", "Declined"],
+};
+const money = (n: number) => (n == null ? "—" : (n / 100).toFixed(2) + " THB");
+export function ResortRequest({
+  row,
+  admin = false,
+  t,
+}: {
+  row: CustomerEnquiry;
+  admin?: boolean;
+  t: (a: string, b: string) => string;
+}) {
+  const [data, set] = useState<any>(),
+    [busy, lock] = useState(false),
+    [error, warn] = useState(false),
+    [options, list] = useState<any[]>(),
+    [fields, change] = useState<Record<string, string>>({});
+  if (
+    row.propertyId !== "layantara-villa-resort" ||
+    row.enquiryType !== "booking_inquiry"
+  )
+    return null;
+  async function run(step: string) {
+    if (busy) return;
+    lock(true);
+    warn(false);
+    try {
+      const headers = await (
+        await import("../services/ledgerClient")
+      ).authHeaders();
+      async function post(step: string) {
+        const r = await fetch("/api/layantara/flow", {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            id: row.id,
+            step,
+            revision: data?.revision,
+            ...fields,
+            note: step === "reject" ? fields.reason : fields.note,
+            verified: fields.verified === "yes",
+            net: Math.round(Number(fields.net) * 100),
+            deposit: Math.round(Number(fields.deposit) * 100),
+          }),
+        });
+        if (!r.ok) throw Error();
+        return r.json();
+      }
+      if (step === "check") {
+        list((await post(step)).options);
+        return;
+      }
+      if (step !== "view") await post(step);
+      set(await post("view"));
+      change({});
+      list(undefined);
+    } catch {
+      warn(true);
+    } finally {
+      lock(false);
+    }
+  }
+  const action = (step: string, label: string) => (
+    <button
+      type="button"
+      disabled={busy}
+      className="rounded-xl bg-brand px-3 py-2 text-white disabled:opacity-50"
+      onClick={() => run(step)}
+    >
+      {label}
+    </button>
+  );
+  const field = (key: string, title: string) => (
+    <label className="block">
+      {title}
+      <input
+        className="block w-full border rounded-lg p-2"
+        value={fields[key] || ""}
+        onChange={(e) => change({ ...fields, [key]: e.target.value })}
+      />
+    </label>
+  );
+  const s = data?.state,
+    l = labels[s];
+  const summary =
+    data &&
+    [
+      "Layantara Villa Resort",
+      data.category,
+      data.units,
+      data.from + " → " + data.until,
+      t("Гости", "Guests") + " · " + data.guests,
+      money(data.price),
+      data.terms,
+    ]
+      .filter(Boolean)
+      .join("\n");
+  return (
+    <details
+      className="rounded-xl bg-white border border-line p-3 text-sm space-y-2"
+      onToggle={(e) => {
+        if (e.currentTarget.open) run("view");
+      }}
+    >
+      <summary className="cursor-pointer font-semibold text-brand">
+        {t("Управление заявкой", "Booking request")} · Layantara
+      </summary>
+      {busy && <p>…</p>}
+      {error && (
+        <p role="alert">
+          {t(
+            "Не удалось выполнить действие. Обновите статус, проверьте данные и подтверждение курорта.",
+            "Action failed. Refresh and verify details and resort confirmation.",
+          )}
+        </p>
+      )}
+      {action("view", t("Обновить", "Refresh"))}
+      {data && (
+        <>
+          <h4 className="font-bold">{l ? t(l[0], l[1]) : s}</h4>
+          <p className="whitespace-pre-line">{summary}</p>
+          {data.deposit > 0 && (
+            <p>
+              {t("Предоплата", "Deposit")} · {money(data.deposit)}
+            </p>
+          )}
+          {data.voucher && (
+            <a
+              className="underline"
+              download={data.voucher + ".txt"}
+              href={
+                "data:text/plain;charset=utf-8," +
+                encodeURIComponent(
+                  "OneStopShop · " +
+                    data.voucher +
+                    "\n" +
+                    row.clientName +
+                    "\n" +
+                    summary,
+                )
+              }
+            >
+              {t("Скачать ваучер", "Download voucher")} · {data.voucher}
+            </a>
+          )}
+          {!admin &&
+            s === "offered" &&
+            action(
+              "accept",
+              t("Принимаю предложение и условия", "Accept offer and terms"),
+            )}
+          {admin && (
+            <div className="space-y-2">
+              <p>
+                Нетто {money(data.quote?.netSatang)} · Комиссия{" "}
+                {money(data.quote?.commissionSatang)}
+              </p>
+              <p>
+                {data.adults} взр. · {data.children} дет. · {data.ref}{" "}
+                {data.paymentRef}
+              </p>
+              <p>
+                Уведомление {data.bell ? "✓" : "в очереди"} · Email{" "}
+                {data.email ? "✓" : "в очереди"}
+              </p>
+              {s === "requested" && action("claim", "Принять в работу")}
+              {["working", "review"].includes(s) && (
+                <>
+                  {action("check", "Проверить доступность")}
+                  {options && (
+                    <p>
+                      {options
+                        .map((o) => o.code + " · " + money(o.total))
+                        .join(", ") || "Нет доступных вилл"}
+                    </p>
+                  )}
+                  {field("units", "Новый состав вилл через запятую")}
+                  {action("revise", "Заменить виллы и пересчитать")}
+                </>
+              )}
+              {s === "working" && action("review", "Начать сверку с курортом")}
+              {s === "review" && (
+                <>
+                  <label className="block">
+                    Скопируйте запрос для Reyaa и получите номер записи
+                    <textarea
+                      readOnly
+                      onFocus={(e) => e.target.select()}
+                      className="block w-full border rounded-lg p-2"
+                      value={[
+                        "Please verify and reserve",
+                        data.units,
+                        data.from,
+                        data.until,
+                        row.clientName,
+                        row.clientEmail,
+                        row.clientPhone,
+                        data.adults + " adults",
+                        data.children + " children",
+                      ].join(" · ")}
+                    />
+                  </label>
+                  {field("reference", "Номер Reyaa RES-…")}
+                  {!data.price && field("net", "Нетто за весь период в THB")}
+                  {field("note", "Условия оплаты и отмены для гостя")}
+                  {action("offer", "Отправить предложение гостю")}
+                </>
+              )}
+              {s === "accepted" && (
+                <>
+                  {field("deposit", "Предоплата в THB")}
+                  {field("note", "Инструкция по оплате")}
+                  {action("deposit", "Запросить предоплату")}
+                </>
+              )}
+              {s === "payment" && (
+                <>
+                  {field("note", "Номер платежа")}
+                  <label className="block">
+                    <input
+                      type="checkbox"
+                      checked={fields.verified === "yes"}
+                      onChange={(e) =>
+                        change({
+                          ...fields,
+                          verified: e.target.checked ? "yes" : "",
+                        })
+                      }
+                    />{" "}
+                    Поступление проверено
+                  </label>
+                  {action("confirm", "Сверить с Reyaa и подтвердить")}
+                </>
+              )}
+              {!["confirmed", "declined"].includes(s) && (
+                <details>
+                  <summary>Отклонить заявку</summary>
+                  <p>Сначала отмените связанную запись у Reyaa.</p>
+                  {field("reason", "Причина для гостя")}
+                  {action("reject", "Подтвердить отказ")}
+                </details>
+              )}
+            </div>
+          )}
+        </>
+      )}
+    </details>
+  );
+}

@@ -1,3 +1,4 @@
+import {ResortRequest} from './ResortRequest'
 import React, { useState } from 'react';
 import type { CustomerEnquiry } from '../types';
 import { useLanguage } from '../i18n';
@@ -60,6 +61,7 @@ export default function CrmCases({
       key={r.id}
       className="rounded-xl border border-line bg-white p-3 space-y-2 text-sm [overflow-wrap:anywhere]"
     >
+      <ResortRequest row={r} admin t={t}/>
       <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
         <span className="font-mono">{r.id}</span>
         {list && <span>{stages[r.status]}</span>}

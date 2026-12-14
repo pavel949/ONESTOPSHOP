@@ -1,0 +1,249 @@
+import { getAuth } from "firebase-admin/auth";
+import {
+  FieldValue,
+  type Firestore,
+  type Transaction,
+  type DocumentData,
+} from "firebase-admin/firestore";
+import { initial, draft } from "../src/domain/crm106";
+import { createHash, randomUUID } from "node:crypto";
+import { getApps } from "firebase-admin/app";
+export const recipient = "pavel@ignatevestate.com";
+const now = () => FieldValue.serverTimestamp();
+const clean = (x: unknown, n: number) =>
+  String(x ?? "")
+    .trim()
+    .slice(0, n);
+const hash = (v: string) => createHash("sha256").update(v).digest("hex");
+export async function ownerUid() {
+  try {
+    const app = getApps().find((a) => a.name === "ledger");
+    if (!app) return "";
+    const owner = await getAuth(app).getUserByEmail(recipient);
+    return owner.emailVerified && !owner.disabled ? owner.uid : "";
+  } catch {
+    return "";
+  }
+}
+export function alertOwner(
+  db: Firestore,
+  tx: Transaction,
+  id: string,
+  uid: string,
+  subject: string,
+  body: string,
+  evt: string,
+) {
+  const key = "stay_" + hash(id + ":" + evt);
+  if (uid)
+    tx.create(db.doc("users/" + uid + "/notifications/" + key), {
+      id: key,
+      read: false,
+      createdAt: now(),
+      kind: "enquiry_new",
+      referenceId: id,
+      titleRu: subject,
+      titleEn: subject,
+      bodyRu: body.slice(0, 140),
+      bodyEn: body.slice(0, 140),
+    });
+  tx.create(db.doc("resortOutbox/" + key), {
+    id,
+    subject,
+    body,
+    createdAt: now(),
+    next: Date.now(),
+    bell: !!uid,
+    email: false,
+    telegram: false,
+    attempt: 0,
+  });
+}
+// Called after all other transaction reads. One enquiry, one deal, one account contact.
+export async function intake(
+  db: Firestore,
+  tx: Transaction,
+  id: string,
+  row: DocumentData,
+  uid: string,
+  amount = 0,
+) {
+  const crm = db.doc("crmClients/u_" + row.userId),
+    deal = db.doc("crmOpportunities/" + id),
+    marker = db.doc("resortIntake/" + id);
+  const [done, person, prior, pipe] = await tx.getAll(
+    marker,
+    crm,
+    deal,
+    db.doc("crmPipelines/" + row.destinationId),
+  );
+  if (done.exists) return;
+  const stamp = { editor: "onestopshop", rev: 1, updated: now() };
+  if (!person.exists) {
+    const email = clean(row.clientEmail, 160).toLowerCase(),
+      phone = clean(row.clientPhone, 50);
+    const keys = [
+      email ? "0:" + email : "",
+      phone.replace(/\D/g, "") ? "1:" + phone.replace(/\D/g, "") : "",
+    ]
+      .filter(Boolean)
+      .map((k) => db.doc("crmContactKeys/" + hash(k)));
+    const locks = keys.length ? await tx.getAll(...keys) : [];
+    const conflict = locks.some((s) => s.exists && s.get("contact") !== crm.id);
+    // Never transfer an existing contact or its marketing permissions based on supplied details.
+    tx.create(crm, {
+      ...stamp,
+      uid: row.userId,
+      name: clean(row.clientName, 140),
+      email,
+      phone,
+      kind: "person",
+      company: "",
+      roles: ["Гость"],
+      tags: conflict ? "Проверить совпадение" : "OneStopShop",
+      preferences: "",
+      contact: "",
+    });
+  }
+  if (!prior.exists) {
+    const data = {
+      ...draft(row as any, (pipe.data() as typeof initial) || initial),
+      ...stamp,
+      source: "OneStopShop",
+      amount,
+      action: "Проверить наличие и ответить гостю",
+      note: clean(row.message, 1500),
+      event: "intake",
+    };
+    tx.create(deal, data);
+    tx.create(deal.collection("history").doc("intake"), data);
+  }
+  tx.create(marker, { at: now() });
+  alertOwner(
+    db,
+    tx,
+    id,
+    uid,
+    "Новая заявка · " + clean(row.subjectTitle, 120),
+    [row.clientName, row.clientEmail, row.clientPhone, row.message, id]
+      .filter(Boolean)
+      .join("\n"),
+    "new",
+  );
+}
+export async function registerIncoming(db: Firestore, id: string, uid: string) {
+  if (!/^[\w-]{1,128}$/.test(id)) return;
+  await db.runTransaction(async (tx) => {
+    const r = (await tx.get(db.doc("enquiries/" + id))).data();
+    if (
+      !r ||
+      !["booking_inquiry", "rental_booking", "property_question"].includes(
+        r.enquiryType,
+      ) ||
+      !r.userId ||
+      !r.destinationId
+    )
+      return;
+    await intake(db, tx, id, r, uid);
+  });
+}
+export async function drainInbox(db: Firestore, id?: string) {
+  const tasks = id
+    ? await db.collection("resortOutbox").where("id", "==", id).get()
+    : await db
+        .collection("resortOutbox")
+        .where("next", "<=", Date.now())
+        .limit(40)
+        .get();
+  if (tasks.empty) return;
+  const owner = await ownerUid();
+  for (const task of tasks.docs) {
+    const lease = randomUUID();
+    const r = await db.runTransaction(async (tx) => {
+      const s = await tx.get(task.ref),
+        data = s.data();
+      if (!data || !data.next || data.next > Date.now()) return;
+      tx.update(task.ref, {
+        lease,
+        next: Date.now() + 120000,
+        attempt: FieldValue.increment(1),
+      });
+      return data;
+    });
+    if (!r) continue;
+    if (!r.bell && owner) {
+      await db
+        .doc("users/" + owner + "/notifications/" + task.id)
+        .create({
+          id: task.id,
+          read: false,
+          createdAt: now(),
+          kind: "enquiry_new",
+          referenceId: r.id,
+          titleRu: r.subject,
+          titleEn: r.subject,
+          bodyRu: "Открыть CRM",
+          bodyEn: "Open CRM",
+        })
+        .catch((e) => {
+          if (e.code !== 6) throw e;
+        });
+      await task.ref.update({ bell: true });
+      r.bell = true;
+    }
+    const {
+      BREVO_API_KEY,
+      RESORT_MAIL_FROM,
+      RESORT_TELEGRAM_TOKEN,
+      RESORT_TELEGRAM_CHAT,
+    } = process.env;
+    if (!r.email && BREVO_API_KEY && RESORT_MAIL_FROM) {
+      const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": BREVO_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          sender: { email: RESORT_MAIL_FROM },
+          to: [{ email: recipient }],
+          subject: r.subject.replace(/[\r\n]/g, " "),
+          textContent: r.body,
+          headers: { idempotencyKey: task.id },
+        }),
+        signal: AbortSignal.timeout(9000),
+      }).catch(() => null);
+      if (resp?.ok) {
+        await task.ref.update({ email: true });
+        r.email = true;
+      }
+    }
+    if (!r.telegram && RESORT_TELEGRAM_TOKEN && RESORT_TELEGRAM_CHAT) {
+      const resp = await fetch(
+        "https://api.telegram.org/bot" + RESORT_TELEGRAM_TOKEN + "/sendMessage",
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            chat_id: RESORT_TELEGRAM_CHAT,
+            text: r.subject + " · CRM " + r.id,
+          }),
+          signal: AbortSignal.timeout(8000),
+        },
+      ).catch(() => null);
+      if (resp?.ok) {
+        await task.ref.update({ telegram: true });
+        r.telegram = true;
+      }
+    }
+    const complete =
+      r.email && r.bell && (!RESORT_TELEGRAM_TOKEN || r.telegram);
+    await task.ref.update({
+      next: complete
+        ? FieldValue.delete()
+        : Date.now() + Math.min(3600000, 60000 * 2 ** Math.min(r.attempt, 6)),
+      state: complete ? "sent" : "pending",
+      ...(complete ? { body: FieldValue.delete() } : {}),
+    });
+  }
+}

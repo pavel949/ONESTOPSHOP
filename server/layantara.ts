@@ -1,3 +1,5 @@
+import {intake,ownerUid,drainInbox} from "./resortInbox";
+import {resortStep} from "./resortFlow";
 import type { Express } from "express";
 import { createHash } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
@@ -62,6 +64,12 @@ export function registerLayantara(app: Express) {
     const action = req.params.action;
     const input = req.body ?? {};
     try {
+      if(action==="flow"){
+       const actor=await requireUser(req)
+       if(!actor)return res.sendStatus(401)
+       try{return res.json(await resortStep(db,actor.uid,await isLedgerAdmin(actor),input))}
+       catch{return res.sendStatus(409)}
+      }
       const rates = db.doc("layantaraConfig/rates");
       if (["manage", "save", "sync"].includes(action)) {
         const actor = await requireUser(req);
@@ -198,6 +206,7 @@ export function registerLayantara(app: Express) {
         total === null ? "Quote requested" : (total / 100).toFixed(2) + " THB",
         "Subject to occupancy and resort confirmation",
       ].join(" · ");
+      const owner=await ownerUid();
       const now = FieldValue.serverTimestamp();
       const ok = await db.runTransaction(async (tx) => {
         const [prior, latest] = await tx.getAll(record, rates);
@@ -210,19 +219,12 @@ export function registerLayantara(app: Express) {
             until,
           );
           if ((quote?.grossSatang ?? null) !== total) return false;
-          tx.create(db.collection("layantaraQuotes").doc(id), {
-            quote,
-            from,
-            until,
-            units,
-            createdAt: now,
-            state: "requested",
-          });
-          tx.create(record, {
+          const enquiry={
             id,
             userId: user.uid,
             destinationId: "phuket",
             propertyId: "layantara-villa-resort",
+            ...(owner ? {targetOwnerId:owner}:{}),
             enquiryType: "booking_inquiry",
             subjectTitle: "Layantara Villa Resort · " + units,
             unitName: units,
@@ -247,10 +249,22 @@ export function registerLayantara(app: Express) {
             createdAtText: today(),
             createdAt: now,
             updatedAt: now,
+          };
+          await intake(db,tx,id,enquiry,owner,total??0)
+          tx.create(record,enquiry)
+          tx.create(db.collection("layantaraQuotes").doc(id), {
+            quote,adults,children,rev:0,
+            from,
+            until,
+            units,
+            createdAt: now,
+            state: "requested",
           });
+
         }
         return true;
       });
+      if(ok)await drainInbox(db,id).catch(()=>{});
       return ok ? res.json({ id }) : res.sendStatus(409);
     } catch {
       return res.sendStatus(503);

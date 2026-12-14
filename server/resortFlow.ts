@@ -1,0 +1,422 @@
+import { FieldValue, type Firestore } from "firebase-admin/firestore";
+import {
+  canonical,
+  availability,
+  parseRates,
+  serial,
+  settlement,
+  today,
+} from "./layantaraModel";
+import { guestRecord, readSource, loadPartnerRates } from "./layantaraSync";
+import { alertOwner, ownerUid, drainInbox } from "./resortInbox";
+import villas from "../src/data/layantara.json";
+import { THB_PER_USD } from "../src/domain/seasonRules";
+const next: Record<string, string[]> = {
+  claim: ["requested"],
+  check: ["working", "review"],
+  revise: ["working", "review"],
+  review: ["working"],
+  offer: ["review"],
+  accept: ["offered"],
+  deposit: ["accepted"],
+  confirm: ["payment"],
+  reject: ["requested", "working", "review", "offered", "accepted", "payment"],
+};
+const stages: Record<string, string> = {
+  claim: "working",
+  review: "review",
+  offer: "offered",
+  accept: "accepted",
+  deposit: "payment",
+  confirm: "confirmed",
+  reject: "declined",
+  revise: "working",
+};
+const normalize = (s: string) =>
+  String(s || "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+export async function resortStep(
+  db: Firestore,
+  uid: string,
+  admin: boolean,
+  input: any,
+) {
+  const { id, step, revision } = input;
+  if (typeof id !== "string" || !/^enq_[a-f0-9]{40}$/.test(id)) throw Error();
+  const ref = db.doc("layantaraQuotes/" + id),
+    thread = db.doc("enquiries/" + id);
+  const [snap, caseSnap] = await db.getAll(ref, thread);
+  const q = snap.data(),
+    row = caseSnap.data();
+  if (!q || !row || (!admin && row.userId !== uid)) throw Error();
+  const rev = q.rev ?? 0;
+  const view = {
+    state: q.state,
+    revision: rev,
+    units: q.units,
+    from: q.from,
+    until: q.until,
+    price: q.quote?.grossSatang ?? null,
+    deposit: q.deposit,
+    terms: q.terms,
+    voucher: q.voucher,
+    guests: row.guests,
+    category: q.units
+      .split(", ")
+      .map((u: string) => villas.find((c) => c.units.includes(u))?.name)
+      .join(", "),
+  };
+  if (step === "view") {
+    if (!admin) return view;
+    if (!(await db.doc("resortIntake/" + id).get()).exists) {
+      const { intake } = await import("./resortInbox");
+      const owner = await ownerUid();
+      await db.runTransaction((tx) =>
+        intake(db, tx, id, row, owner, q.quote?.grossSatang ?? 0),
+      );
+    }
+    const delivery = (
+      await db.collection("resortOutbox").where("id", "==", id).get()
+    ).docs.map((d) => d.data());
+    return {
+      ...view,
+      quote: q.quote,
+      manager: q.manager,
+      ref: q.reference,
+      adults: q.adults,
+      children: q.children,
+      paymentRef: q.paymentRef,
+      email: delivery.length > 0 && delivery.every((r) => r.email),
+      bell: delivery.length > 0 && delivery.every((r) => r.bell),
+    };
+  }
+  if (
+    !Object.hasOwn(next, step) ||
+    !next[step].includes(q.state) ||
+    revision !== rev
+  )
+    throw Error();
+  const accepting = step === "accept";
+  if (
+    accepting
+      ? uid !== row.userId
+      : !admin || uid === row.userId || (q.manager && q.manager !== uid)
+  )
+    throw Error();
+  const manager = accepting ? q.manager : uid;
+  const patch: any = { rev: rev + 1, state: stages[step], manager };
+  const changes: any = {};
+  const units: string[] = q.units.split(", ");
+  const todayIso = today();
+  const stamp = FieldValue.serverTimestamp();
+  const nights = serial(q.until) - serial(q.from);
+  let message = "";
+  let reference = "";
+  let tariffRevision: number | undefined;
+  const note = String(input.note || "")
+    .trim()
+    .slice(0, 500);
+  if (step === "check" || step === "revise" || step === "review") {
+    const [{ inventory }, base, config] = await Promise.all([
+      readSource(),
+      loadPartnerRates(),
+      db.doc("layantaraConfig/rates").get(),
+    ]);
+    const csv = config.get("csv");
+    const rates = [...(csv ? parseRates(csv) : []), ...base];
+    tariffRevision = config.get("revision") ?? 0;
+    const { options, minimum } = availability(
+      inventory,
+      rates,
+      q.from,
+      q.until,
+    );
+    if (step === "check") return { options, minimum };
+    const codes =
+      step === "revise"
+        ? String(input.units || "")
+            .toUpperCase()
+            .split(",")
+            .map((x) => x.trim())
+        : units;
+    if (
+      codes.length > 39 ||
+      q.from < todayIso ||
+      new Set(codes).size !== codes.length ||
+      !codes.every((c) => options.some((o) => o.code === c))
+    )
+      throw Error();
+    const quote = settlement(rates, codes, q.from, q.until);
+    if (step === "review" && quote?.grossSatang !== q.quote?.grossSatang)
+      throw Error();
+    patch.quote = quote;
+    patch.units = codes.join(", ");
+    changes.unitName = patch.units;
+    changes.subjectTitle = "Layantara Villa Resort · " + patch.units;
+  }
+  if (["offer", "accept", "deposit", "confirm"].includes(step)) {
+    reference =
+      step === "offer"
+        ? String(input.reference || "")
+            .trim()
+            .toUpperCase()
+        : q.reference;
+    if (!/^RES-\d+$/.test(reference) || q.from < todayIso) throw Error();
+    const { inventory, values } = await readSource(true);
+    const found = inventory.bookings.find((b) => b.id === reference);
+    if (
+      !found ||
+      !["Pending", "Confirmed"].includes(found.status) ||
+      found.arrival !== q.from ||
+      found.departure !== q.until ||
+      found.units.length !== units.length ||
+      !units.every((u) => found.units.includes(u) && inventory.active.has(u))
+    )
+      throw Error();
+    if (
+      values.closures.some(
+        ([code, start, end]) =>
+          units.includes(canonical(String(code))) &&
+          Number(start) < serial(q.until) &&
+          Number(end) > serial(q.from),
+      )
+    )
+      throw Error();
+    if (
+      inventory.bookings.some(
+        (b) =>
+          b.id !== reference &&
+          b.status !== "Cancelled" &&
+          b.arrival < q.until &&
+          b.departure > q.from &&
+          b.units.some((u: string) => units.includes(u)),
+      )
+    )
+      throw Error();
+    const guest = guestRecord(found, values);
+    const sameEmail = guest.email && guest.email === normalize(row.clientEmail);
+    const samePhone =
+      guest.phone &&
+      guest.phone.replace(/\D/g, "") ===
+        String(row.clientPhone).replace(/\D/g, "");
+    if (!sameEmail && !samePhone) throw Error();
+    if (guest.adults && q.adults != null && Number(guest.adults) !== q.adults)
+      throw Error();
+    if (
+      guest.children &&
+      q.children != null &&
+      Number(guest.children) !== q.children
+    )
+      throw Error();
+    if (step === "offer") {
+      if (!note) throw Error();
+      patch.reference = reference;
+      patch.terms = note;
+      if (!q.quote) {
+        const net = Number(input.net);
+        if (!Number.isSafeInteger(net) || net <= 0 || net > 800000000000)
+          throw Error();
+        const gross = Math.round(net * 1.2);
+        patch.quote = {
+          netSatang: net,
+          grossSatang: gross,
+          commissionSatang: gross - net,
+          currency: "THB",
+          markupPercent: 20,
+        };
+      }
+      message =
+        "Предложение / Offer · " +
+        q.units +
+        " · " +
+        q.from +
+        " — " +
+        q.until +
+        " · " +
+        ((patch.quote ?? q.quote).grossSatang / 100).toFixed(2) +
+        " THB\n" +
+        note;
+    }
+    if (step === "accept")
+      message = "Предложение принято гостем / Guest accepted the offer";
+    if (step === "deposit") {
+      if (
+        !Number.isSafeInteger(input.deposit) ||
+        input.deposit <= 0 ||
+        input.deposit > q.quote.grossSatang ||
+        !note
+      )
+        throw Error();
+      patch.deposit = input.deposit;
+      message =
+        "Предоплата / Prepayment · " +
+        (input.deposit / 100).toFixed(2) +
+        " THB\n" +
+        note;
+    }
+    if (step === "confirm") {
+      if (
+        found.status !== "Confirmed" ||
+        !note ||
+        input.verified !== true ||
+        !q.deposit
+      )
+        throw Error();
+      patch.paymentRef = note;
+      patch.voucher = "OSS-" + id.slice(4, 16).toUpperCase();
+      message =
+        "Бронирование подтверждено / Booking confirmed · " +
+        patch.voucher +
+        " · Layantara Villa Resort · " +
+        q.units +
+        " · " +
+        q.from +
+        " — " +
+        q.until +
+        " · " +
+        (q.quote.grossSatang / 100).toFixed(2) +
+        " THB";
+      changes.relatedBookingId = "stay_" + id;
+      changes.status = "scheduled";
+    }
+  }
+  if (step === "reject") {
+    if (!note) throw Error();
+    if (q.reference) {
+      const { inventory } = await readSource();
+      if (
+        !inventory.bookings.some(
+          (b) => b.id === q.reference && b.status === "Cancelled",
+        )
+      )
+        throw Error();
+    }
+    message = "Заявка отклонена / Request declined · " + note;
+    changes.status = "closed";
+  }
+  const owner = await ownerUid();
+  await db.runTransaction(async (tx) => {
+    const deal = db.doc("crmOpportunities/" + id);
+    const [current, e, d] = await tx.getAll(ref, thread, deal);
+    if (
+      !snap.updateTime?.isEqual(current.updateTime!) ||
+      !e.exists ||
+      !d.exists ||
+      e.get("status") === "closed"
+    )
+      throw Error();
+    if (
+      tariffRevision !== undefined &&
+      ((await tx.get(db.doc("layantaraConfig/rates"))).get("revision") ?? 0) !==
+        tariffRevision
+    )
+      throw Error();
+    if (reference) {
+      const link = db.doc("resortLinks/" + reference);
+      const prior = await tx.get(link);
+      if (prior.exists && prior.get("id") !== id) throw Error();
+      tx.set(link, { id, uid: row.userId, at: stamp });
+    }
+    const event = "step" + patch.rev;
+    const value = {
+      ...d.data(),
+      assigned: manager,
+      currency: "THB",
+      amount:
+        (patch.quote === undefined ? q.quote : patch.quote)?.grossSatang ?? 0,
+      rev: d.get("rev") + 1,
+      updated: stamp,
+      editor: uid,
+      event,
+      action: (
+        {
+          working: "Проверить наличие",
+          review: "Получить номер RES от курорта",
+          offered: "Получить ответ гостя",
+          accepted: "Запросить предоплату",
+          payment: "Проверить поступление оплаты",
+          confirmed: "Подготовить заезд",
+          declined: "",
+        } as Record<string, string>
+      )[patch.state],
+      ...(step === "confirm"
+        ? { stage: "won" }
+        : step === "reject"
+          ? { stage: "lost", due: "", reason: note.slice(0, 240) }
+          : {}),
+    };
+    tx.set(deal, value);
+    tx.create(deal.collection("history").doc(event), value);
+    tx.update(ref, { ...patch, updatedAt: stamp });
+    if (message) {
+      changes.messages = [
+        ...(e.get("messages") || []),
+        {
+          senderRole: accepting ? "client" : "admin",
+          senderName: accepting ? row.clientName : "OneStopShop",
+          sentAtText: todayIso,
+          text: message,
+        },
+      ];
+      changes.status ??= accepting ? "new" : "replied";
+      if (!accepting) {
+        const key = "msg_" + id + "_" + changes.messages.length;
+        tx.set(db.doc("users/" + row.userId + "/notifications/" + key), {
+          id: key,
+          read: false,
+          kind: "enquiry_message",
+          referenceId: id,
+          createdAt: stamp,
+          titleRu: "Layantara Villa Resort",
+          titleEn: "Layantara Villa Resort",
+          bodyRu: message.slice(0, 140),
+          bodyEn: message.slice(0, 140),
+        });
+      }
+    }
+    tx.update(thread, { ...changes, updatedAt: stamp });
+    alertOwner(
+      db,
+      tx,
+      id,
+      owner,
+      "Layantara · " + patch.state,
+      [patch.units || q.units, q.from, q.until, row.clientName, id].join(" · "),
+      event,
+    );
+    if (step === "confirm") {
+      const totalAmount = Number(
+        (q.quote.grossSatang / 100 / THB_PER_USD).toFixed(2),
+      );
+      tx.create(db.doc("bookings/" + changes.relatedBookingId), {
+        id: changes.relatedBookingId,
+        userId: row.userId,
+        stayId: row.propertyId,
+        stayTitle: row.subjectTitle,
+        stayOwnerId: owner || manager,
+        destinationId: row.destinationId,
+        clientName: row.clientName,
+        clientEmail: row.clientEmail,
+        durationMonths: nights,
+        durationUnit: "days",
+        monthlyRate: totalAmount / nights,
+        totalAmount,
+        currencyCode: "USD",
+        grossSatang: q.quote.grossSatang,
+        guestsCount: row.guests,
+        status: "active",
+        checkInDate: q.from,
+        checkOutDate: q.until,
+        createdAt: stamp,
+        updatedAt: stamp,
+        notes: message,
+        externalReservation: reference,
+        sourceEnquiry: id,
+      });
+    }
+  });
+  await drainInbox(db, id).catch(() => {});
+  return { ok: true };
+}

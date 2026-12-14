@@ -42,3 +42,81 @@ test("Sync is idempotent and links repeated stays without merging names or optin
     await deleteApp(app);
   }
 });
+
+import { intake } from "../server/resortInbox";
+import { resortStep } from "../server/resortFlow";
+import { randomBytes } from "node:crypto";
+test("Resort request creates one CRM trail, keeps net private and rejects stale or unauthorized actions", async () => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || "", /^127\.0\.0\.1:/);
+  const app = initializeApp({ projectId: "demo-resort-flow" }, "flow");
+  try {
+    const db = getFirestore(app),
+      id = "enq_" + randomBytes(20).toString("hex");
+    const row = {
+      id,
+      userId: id,
+      destinationId: "phuket",
+      clientName: "Test",
+      clientEmail: "",
+      clientPhone: "",
+      subjectTitle: "Layantara",
+      message: "Test",
+      status: "new",
+      guests: 2,
+    };
+    await db.doc("enquiries/" + id).create(row);
+    await db
+      .doc("layantaraQuotes/" + id)
+      .create({
+        units: "B27",
+        state: "requested",
+        quote: { netSatang: 10000, grossSatang: 12000 },
+        from: "2030-05-01",
+        until: "2030-05-04",
+      });
+    const register = () =>
+      db.runTransaction((tx) => intake(db, tx, id, row, "manager", 12000));
+    await Promise.all([register(), register()]);
+    assert((await db.doc("crmClients/u_" + id).get()).exists);
+    assert.equal(
+      (await db.doc("crmOpportunities/" + id).get()).get("amount"),
+      12000,
+    );
+    assert.equal(
+      (
+        await db
+          .collection("users/manager/notifications")
+          .where("referenceId", "==", id)
+          .get()
+      ).size,
+      1,
+    );
+    assert.equal(
+      (await db.collection("resortOutbox").where("id", "==", id).get()).size,
+      1,
+    );
+    const view = await resortStep(db, id, false, { id, step: "view" });
+    assert(!JSON.stringify(view).includes("netSatang"));
+    await assert.rejects(resortStep(db, "other", false, { id, step: "view" }));
+    const claim = { id, step: "claim", revision: 0 };
+    await assert.rejects(resortStep(db, id, false, claim));
+    await resortStep(db, "manager", true, claim);
+    await assert.rejects(resortStep(db, "manager", true, claim));
+    await assert.rejects(
+      resortStep(db, "manager", true, { id, step: "confirm", revision: 1 }),
+    );
+    await resortStep(db, "manager", true, {
+      id,
+      step: "reject",
+      revision: 1,
+      note: "Unavailable",
+    });
+    assert.equal(
+      (await db.doc("crmOpportunities/" + id).get()).get("stage"),
+      "lost",
+    );
+    assert(!(await db.doc("bookings/stay_" + id).get()).exists);
+  } finally {
+    await deleteApp(app);
+  }
+});

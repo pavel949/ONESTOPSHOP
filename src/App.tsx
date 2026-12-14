@@ -1,3 +1,4 @@
+import {ResortListing} from './components/ResortListing'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeOffers} from './components/HomeOffers';
@@ -3031,6 +3032,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
                         />}
+                        {activeDestinationId==='phuket'&&<ResortListing t={t} open={()=>{setActiveTab('stays');setRealEstateView('projects');setActiveProjectId('layantara-villa-resort');window.scrollTo(0,0)}}/>}
                         <HomeOffers all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})} projects={market.projects} region={activeDestinationId}
                           more={lane=>openMarket(lane==='rentals'?'stays':niches.find(n=>n[1]===lane)!)}
                           open={(p,lane,unitId)=>{

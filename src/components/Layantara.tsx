@@ -1,3 +1,5 @@
+import {StayDates} from './ResortListing'
+import {useContext as readContext} from 'react'
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
 import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
@@ -41,9 +43,10 @@ export function Layantara() {
       ? value
       : "";
   };
-  const [from, start] = useState(() => initial("villaIn")),
-    [until, end] = useState(() => initial("villaOut"));
-  const [adults, setAdults] = useState("2"),
+  const stay=readContext(StayDates)
+  const [from, start] = useState(() => initial("villaIn")||stay?.from||""),
+    [until, end] = useState(() => initial("villaOut")||stay?.until||"");
+  const [adults, setAdults] = useState(String(stay?.guests||2)),
     [children, setChildren] = useState("0");
   const [result, show] = useState<Search>(),
     [selection, choose] = useState<Option[]>([]);
@@ -51,7 +54,7 @@ export function Layantara() {
     [busy, lock] = useState(false),
     [sent, done] = useState(false);
   const [preferred, prefer] = useState("");
-  const [beds, filter] = useState(0);
+  const [beds, filter] = useState(stay?.bedrooms===3?3:0);
   const [problem, warn] = useState("");
   const current = React.useRef(selection);
   current.current = selection;

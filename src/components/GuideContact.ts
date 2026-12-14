@@ -1,6 +1,9 @@
 import React from 'react';
 type GuideMessage = {
-  enquiryType: 'property_question' | 'experience_enquiry' | 'service_enquiry';
+  checkInDate?: string;
+  checkOutDate?: string;
+  guests?: number;
+  enquiryType: 'booking_inquiry' | 'property_question' | 'experience_enquiry' | 'service_enquiry';
   subjectTitle: string;
   message: string;
   propertyId?: string;

@@ -1,3 +1,4 @@
+import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms';
 import {addDaysToIso} from '../src/utils/pricingCalendar';
@@ -1268,6 +1269,12 @@ function startNotifier(): void {
         seenCounts.set(ch.doc.id, count);
         const subject = e.subjectTitle || '';
         if (prev === undefined && count <= 1) {
+          const db=adminDb!
+          const kind=ch.doc.get('enquiryType')
+          if(kind==='booking_inquiry' && ch.doc.get('propertyId')==='layantara-villa-resort') continue;
+          if(['booking_inquiry','rental_booking','property_question'].includes(kind)){
+            void ownerUid().then(owner=>registerIncoming(db,ch.doc.id,owner)).then(()=>drainInbox(db,ch.doc.id)).catch(()=>console.warn("CRM intake pending"))
+          }
           notify(e.targetOwnerId, `enq_${ch.doc.id}`, {
             kind: 'enquiry_new', referenceId: ch.doc.id,
             titleRu: 'Новая заявка', titleEn: 'New request', bodyRu: subject, bodyEn: subject,

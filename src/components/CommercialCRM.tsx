@@ -1,3 +1,4 @@
+import {ResortRequest} from './ResortRequest'
 import {ResortDesk} from './Layantara'
 import {authHeaders} from '../services/ledgerClient';
 import CrmMarketing from './CrmMarketing';
@@ -891,6 +892,7 @@ export default function CommercialCRM(props: Props) {
           <p className="text-xs text-muted">
             {d.contactId ? 'Из контактов' : groupNames[r.enquiryType]} · {id}
           </p>
+          <ResortRequest row={r} admin t={(ru)=>ru}/>
           {d.contactId ? (
             <Input
               label="Название сделки"
