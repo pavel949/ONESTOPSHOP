@@ -2573,7 +2573,7 @@ export default function AdminPropertyStudioModal({
                   <div>
                     <span className="text-ink font-semibold block">
                       {isSingleUnitScope
-                        ? t('Характеристики жилья', 'Unit / Residence Details (Airbnb Parity)')
+                        ? t('Характеристики жилья', 'Property details')
                         : t('Квартиры, виллы и категории номеров', 'Portfolio Units & Room Categories')}
                     </span>
                     <span className="text-[11px] text-muted">
@@ -3176,7 +3176,7 @@ export default function AdminPropertyStudioModal({
                 {/* Airbnb Length-of-Stay & Promotional Discounts */}
                 <div className="bg-mist border border-ink/[0.1] p-4 rounded-xl space-y-3">
                   <span className="text-ink font-semibold block">
-                    {t('Скидки за длительность проживания и срок бронирования', 'Airbnb Discounts (LOS, Early-Bird & Last-Minute)')}
+                    {t('Скидки за длительность проживания и срок бронирования', 'Discounts by stay length and booking date')}
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
                     <div>
@@ -3275,7 +3275,7 @@ export default function AdminPropertyStudioModal({
                         />
                       </div>
                       <div>
-                        <label className="text-muted block mb-1">{t('Депозит, USD', 'Security Deposit (USD)')}</label>
+                        <label className="text-muted block mb-1">{t('Страховой депозит, USD', 'Security Deposit (USD)')}</label>
                         <input
                           type="number"
                           min={0}

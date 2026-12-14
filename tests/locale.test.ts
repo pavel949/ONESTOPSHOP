@@ -25,3 +25,14 @@ test('each bundle localizes all four markets and preserves unknown user copy',as
  assert.equal(localText(dict,'Booking QZ-09'),'Booking QZ-09')
  }
 })
+
+test('translation preserves amounts, currencies, percentages and provider identities',async()=>{
+ const tokens=(s:string)=>(s.match(/\d+|THB|USD|EUR|RUB|%|฿|\$|Stripe|Google|Gemini|Airbnb|Booking\.com|WhatsApp|OneStopShop/g)??[]).sort()
+ for(const code of ['fr','de','th','zh'] as const){
+ const dict=await dictionary(code)
+ for(const [k,v] of Object.entries(dict))assert.deepEqual(tokens(v),tokens(k),code+' '+k)
+ for(const [a,b] of [['Freehold','Leasehold'],['Booking request sent','Booking confirmed'],['Record full refund','Record partial refund'],['Check-in','Check-out'],['Refund recorded','Refunded'],['Price: High to Low','Price: Low to High']]){
+ assert.ok(dict[a]&&dict[b]);assert.notEqual(dict[a],dict[b])
+ }
+ }
+})

@@ -222,14 +222,14 @@ function getClassLabel(
   return map[cls]?.[lang] || cls;
 }
 
-function getOwnershipLabel(own: OwnershipType, lang: AppLang): string {
+function getOwnershipLabel(own: OwnershipType, t: (ru:string,en:string)=>string): string {
   const map: Record<OwnershipType, { ru: string; en: string }> = {
-    freehold: { ru: 'Право собственности (Freehold)', en: 'Foreign Freehold' },
-    leasehold: { ru: 'Долгосрочная аренда (Leasehold)', en: 'Registered Leasehold' },
+    freehold: { ru: 'Право собственности (Freehold)', en: 'Freehold' },
+    leasehold: { ru: 'Долгосрочная аренда (Leasehold)', en: 'Leasehold' },
     mixed_quota: { ru: 'Freehold и Leasehold', en: 'Freehold & Leasehold' },
-    hotel_managed: { ru: 'Под управлением отеля', en: 'Hotel-Managed Suite' },
+    hotel_managed: { ru: 'Под управлением отеля', en: 'Hotel-managed' },
   };
-  return map[own][lang];
+  return t(map[own].ru,map[own].en);
 }
 
 type CategoryTab =
@@ -1533,8 +1533,8 @@ export default function RealEstateHub({
                     className="w-full px-3 py-2 bg-white border border-line rounded-lg text-ink"
                   >
                     <option value="all">{t('Любая форма владения', 'Any ownership')}</option>
-                    <option value="freehold">{t('Право собственности (Freehold)', 'Foreign Freehold')}</option>
-                    <option value="leasehold">{t('Аренда от 30 лет (Leasehold)', 'Registered Leasehold')}</option>
+                    <option value="freehold">{t('Право собственности (Freehold)', 'Freehold')}</option>
+                    <option value="leasehold">{t('Долгосрочная аренда (Leasehold)', 'Leasehold')}</option>
                   </select>
                 </div>}
 
@@ -1908,7 +1908,7 @@ export default function RealEstateHub({
                     <p className="text-xs text-[#8A929A] truncate">
                       {item.highlights[0]
                         ? translateAmenity(item.highlights[0], lang)
-                        : getOwnershipLabel(item.ownershipType, lang)}
+                        : getOwnershipLabel(item.ownershipType, t)}
                     </p>
 
                     {!selling && !showSalePrice && (item.minPricePerNight>0 || item.minPricePerMonth>0) && (
@@ -1993,7 +1993,7 @@ export default function RealEstateHub({
                         <span className="font-mono font-semibold text-ochre">
                           ID: {getPropertyDisplayCode(activeComplex)}
                         </span>
-                        {modalActionMode==='buy'&&<span>{getOwnershipLabel(activeComplex.ownershipType, lang)}</span>}
+                        {modalActionMode==='buy'&&<span>{getOwnershipLabel(activeComplex.ownershipType, t)}</span>}
                       </>
                     )}
                   </p>
@@ -2919,7 +2919,7 @@ export default function RealEstateHub({
                                 {t('Форма владения', 'Ownership')}
                               </span>
                               <span className="font-medium">
-                                {getOwnershipLabel(activeComplex.ownershipType, lang)}
+                                {getOwnershipLabel(activeComplex.ownershipType, t)}
                               </span>
                             </div>
                             {activeComplex.completionQuarter && (
