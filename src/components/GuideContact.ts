@@ -10,6 +10,7 @@ export const GuideContact = React.createContext<{
   linkedProject?: (
     id: string,
   ) => { propertyId: string; completed: boolean } | undefined;
+  openDevelopments?: () => void;
   openProject?: (pid: string) => void;
   authenticated: boolean;
   signIn: () => Promise<void>;

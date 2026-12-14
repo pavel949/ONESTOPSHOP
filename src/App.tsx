@@ -2086,6 +2086,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const primaryNavItems=[...hubs.map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:null}];
   const activeHub=parentHub(activeTab);
+  const viewingDevelopment=activeTab==='stays' && !!editorialDevelopment(activeProjectId);
   const footerCopy=Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer:null;
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
@@ -2204,7 +2205,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
-              const isActive=(activeHub?.id??activeTab)===item.id;
+              const isActive=!viewingDevelopment && (activeHub?.id??activeTab)===item.id;
                 const menuKey = item.hasSubmenu;
                 const isMenuOpen = Boolean(menuKey && openNavMenu === menuKey);
 
@@ -2722,7 +2723,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
-              const isActive=(activeHub?.id??activeTab)===item.id;
+              const isActive=!viewingDevelopment && (activeHub?.id??activeTab)===item.id;
               return (
                 <button
                   key={item.id}
@@ -2840,7 +2841,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* MAIN VIEWPORT */}
-        <AccountShelf.Provider value={shelf}><GuideContact.Provider value={{authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        <AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           linkedProject: id => {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;

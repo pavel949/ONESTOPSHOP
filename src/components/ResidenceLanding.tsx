@@ -25,6 +25,8 @@ export default function ResidenceLanding({
   back: () => void;
 }) {
   const { lang, locale, t } = useLanguage();
+  const openDevelopments = React.useContext(GuideContact)?.openDevelopments;
+  const catalog = item.development && openDevelopments;
   const [selection,setSelection]=useState("")
   const [slide, show] = useState(0);
   const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
@@ -34,8 +36,8 @@ export default function ResidenceLanding({
     show((slide + n + item.images.length) % item.images.length);
   return (
     <article className="space-y-6 pb-24 min-w-0">
-      <button type="button" onClick={back} className="text-teal-800 min-h-11">
-        ← {t('Все комплексы', 'All residences')}
+      <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
+        ← {catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
       <header>
         <p className="text-sm text-teal-800 mb-2">
