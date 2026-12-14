@@ -26,7 +26,16 @@ npm ci --no-audit --no-fund
 npm run build
 node --test tests/release.test.mjs tests/marketAccept.test.mjs
 OSS_STAGE="$stage" node scripts/publish104.mjs --check
-run deploy "$svc" --source="$stage" --no-traffic --tag="$tag" --update-labels="commit-sha=$rev" --update-env-vars="APP_URL=$url,ALLOW_SIMULATED_PAYMENTS=false"
+prior=$(describe | jq -r '.status.latestCreatedRevisionName')
+if ! run deploy "$svc" --source="$stage" --no-traffic --tag="$tag" --update-labels="commit-sha=$rev" --update-env-vars="APP_URL=$url,ALLOW_SIMULATED_PAYMENTS=false"; then
+  failed=$(describe | jq -r '.status.latestCreatedRevisionName')
+  if [[ $failed != "$prior" && $failed =~ ^onestopshop-[a-z0-9-]+$ ]]; then
+    echo "Startup diagnostics for $failed"
+    g logging read "resource.type=cloud_run_revision AND resource.labels.revision_name=$failed AND (logName:stderr OR severity>=ERROR)" --freshness=1h --limit=60 --format='value(textPayload)' |
+      grep -Ei 'Error:|EACCES|MODULE_NOT_FOUND|ENOENT|EADDRINUSE|Cannot find module|Permission denied' | cut -c1-200 | head -12 || true
+  fi
+  exit 1
+fi
 state=$(describe)
 candidate=$(jq -er --arg t "$tag" '.status.traffic[]|select(.tag==$t)|.revisionName' <<<"$state")
 preview=$(jq -er --arg t "$tag" '.status.traffic[]|select(.tag==$t)|.url' <<<"$state")
