@@ -1,4 +1,4 @@
-import {DevelopmentContact} from './Development'
+import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { directions, homes } from '../data/bangGuide';
@@ -25,6 +25,7 @@ export default function ResidenceLanding({
   back: () => void;
 }) {
   const { lang, locale, t } = useLanguage();
+  const [selection,setSelection]=useState("")
   const [slide, show] = useState(0);
   const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
   const [zoom, expand] = useState(false);
@@ -48,6 +49,7 @@ export default function ResidenceLanding({
         </h1>
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
       </header>
+      {item.development && <DevelopmentSummary item={item}/>}
       <section className="grid gap-2 grid-cols-2 lg:grid-cols-4 rounded-2xl overflow-hidden">
         {item.images.slice(0, 5).map((src, i) => (
           <button
@@ -74,7 +76,7 @@ export default function ResidenceLanding({
         ))}
       </section>
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
-        {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),terms:t('Условия покупки','Purchase terms'),media:t('Видео и 360°','Videos & 360°'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
+        {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
          <button key={id} type="button" className={'min-h-11 px-4 rounded-xl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
           const section=document.getElementById(id)
           if(section instanceof HTMLDetailsElement)section.open=true
@@ -139,17 +141,18 @@ export default function ResidenceLanding({
             ))}
           </div>
           <a
+            id="location"
             href={directions(item)}
             target="_blank"
             rel="noreferrer"
-            className="block rounded-xl p-4 border hover:border-teal-700"
+            className="block scroll-mt-36 rounded-xl p-4 border hover:border-teal-700"
           >
             {item.address}
             <span className="block mt-2 text-teal-800">
               {t('Построить маршрут', 'Directions')} ↗
             </span>
           </a>
-          <ProfileFields item={item} />
+          <ProfileFields item={item} onChoice={setSelection} />
           {!item.development&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
           </h2>
@@ -161,7 +164,7 @@ export default function ResidenceLanding({
           </p></>}
         </div>
         <aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
-          {item.development?<DevelopmentContact item={item}/>:<>
+          {item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>
@@ -190,7 +193,7 @@ export default function ResidenceLanding({
                 )}
           </p>
           </>}
-          <GuideRequest item={item} intent={intent} />
+          <GuideRequest selection={selection} item={item} intent={intent} />
         </aside>
       </div>
       <section className="space-y-3">

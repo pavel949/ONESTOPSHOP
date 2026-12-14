@@ -4,14 +4,14 @@ import { dining } from './bangDining';
 import { flowers } from './bangFlowers';
 import type { BangCard } from './bangTypes';
 import { phuketHomes } from './phuketHomes';
-import { sudara } from './sudara';
+import { developments } from './developments';
 export const homes = [
   ...residences.map((row) => ({
     ...row,
     project: facts[row.id],
   })),
   ...phuketHomes,
-  sudara,
+  ...developments,
 ];
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;

@@ -1,3 +1,5 @@
+import { developments } from '../src/data/developments';
+import { languages } from '../src/locales';
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
@@ -46,6 +48,8 @@ export function buildSitemap(
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
     ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
+    ...developments.flatMap(item => Object.keys(languages).map(lang =>
+      origin+'/?tab=stays&project='+encodeURIComponent(item.id)+'&lang='+lang)),
     ...projectIds
       .filter((id) => SAFE_ID.test(id))
       .map((id) => `${origin}/?tab=stays&project=${encodeURIComponent(id)}`),

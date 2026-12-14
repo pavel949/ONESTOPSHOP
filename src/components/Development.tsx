@@ -10,7 +10,7 @@ const link='inline-flex items-center min-h-11 px-3 rounded-xl text-brand border 
 const chip=link+' aria-pressed:bg-brand aria-pressed:text-white'
 const box='rounded-2xl border border-line p-4 space-y-3 min-w-0'
 const heading='text-lg font-semibold'
-export function Development({item}:{item:BangCard}){
+export function Development({item,onChoice}:{item:BangCard;onChoice?:(s:string)=>void}){
  const {locale,t}=useLanguage()
  const kit=item.development!
  const blocks=[...new Set(kit.plans.map(p=>p.block))]
@@ -30,6 +30,14 @@ export function Development({item}:{item:BangCard}){
  const [code,setCode]=useState(kit.units[0]?.code)
  const [furnished,furnish]=useState(false)
  const [house,include]=useState(false)
+ const chooseUnit=(value:string)=>{
+   const unit=kit.units.find(u=>u.code===value)
+   if(!unit)return
+   setCode(value)
+   setStockBlock(value.split('-')[0])
+   setStockBeds(0)
+   onChoice?.([unit.code,unit.sqm+' '+area,money(unit.price),kit.asOf].join(' · '))
+ }
  const cost=developmentCosts(kit,code,furnished,house)
  const name=(s:string)=>s.replace(/(\d) Bedroom/,(_,n)=>n+' '+(n==='1'?t('спальня','bedroom'):t('спальни','bedrooms'))+' ·').replace('Standard',t('стандарт','Standard')).replace('Garden',t('с садом','Garden')).replace('Pool',t('с бассейном','Pool')).replace('End Corner',t('угловая','End Corner')).replace('Special',t('особая','Special')).replace('Type',t('тип','Type'))
  const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте! Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
@@ -41,17 +49,22 @@ export function Development({item}:{item:BangCard}){
   [docs.andara,'Andara'],[docs.lkf,'Lan Kwai Fong'],[docs.wellness,'Sustainability & Wellness'],[docs.awards,t('Награды','Awards')]
  ]
  return <section className="space-y-4 text-sm min-w-0" data-development={item.id}>
-  <div className="grid grid-cols-2 gap-3">
+  <div id="progress" className="grid grid-cols-2 gap-3 scroll-mt-36">
    {[[t('Очередь','Phase'),kit.phase],[t('Участок','Site'),kit.siteSqm.toLocaleString(locale)+' '+area],[t('Окончание строительства','Construction target'),new Date(kit.completionMonth+'-01T12:00:00').toLocaleDateString(locale,{month:'long',year:'numeric',calendar:'gregory'})],[t('Передача ключей','Target handover'),kit.handoverQuarter.replace(/(\d+)-Q(\d)/,ru?'$2 кв. $1':'Q$2 $1')]].map(([title,value])=><div key={title} className="bg-mist rounded-xl p-3"><span className="block text-xs text-muted">{title}</span><strong>{value}</strong></div>)}
   </div>
+  {item.sourceDefaults?.construction&&<a href={item.sourceDefaults.construction} className={link} target="_blank" rel="noreferrer">{t('Ход строительства','Construction progress')} ↗</a>}
   <div id="plans"  className={box+' scroll-mt-36'}>
    <h3 className={heading}>{t('Планировки','Floor plans')} · {kit.plans.length}</h3>
    <details><summary className="cursor-pointer text-brand py-2 font-semibold">{t('Генплан','Master plan')}</summary>
      <a href={kit.masterplan} target="_blank" rel="noreferrer"><img loading="lazy" className="w-full" src={kit.masterplan} alt={t('Генплан','Master plan')}/></a>
    </details>
-   <div className="flex flex-wrap gap-2">{blocks.map(b=><button type="button" key={b} className={chip} aria-pressed={b===block} onClick={()=>{select(b);show('')}}>{t('Корпус','Block')} {b}</button>)}</div>
-   <div className="flex items-center flex-wrap gap-2">{t('Спальни','Bedrooms')}{[0,1,2,3].map(n=><button type="button" key={n} className={chip+' min-w-11 justify-center'} aria-pressed={n===beds} onClick={()=>{filter(n);show('')}}>{n||t('Все','All')}</button>)}</div>
-   {plan?<><select aria-label={t('Планировка','Layout')} className="w-full bg-mist rounded-xl min-h-12 px-2 text-base" value={plan.id} onChange={e=>show(e.target.value)}>
+   <div className="flex flex-wrap gap-2">{blocks.map(b=><button type="button" key={b} className={chip} aria-pressed={b===block} onClick={()=>{select(b);onChoice?.("");show('')}}>{t('Корпус','Block')} {b}</button>)}</div>
+   <div className="flex items-center flex-wrap gap-2">{t('Спальни','Bedrooms')}{[0,1,2,3].map(n=><button type="button" key={n} className={chip+' min-w-11 justify-center'} aria-pressed={n===beds} onClick={()=>{filter(n);onChoice?.("");show('')}}>{n||t('Все','All')}</button>)}</div>
+   {plan?<><select aria-label={t('Планировка','Layout')} className="w-full bg-mist rounded-xl min-h-12 px-2 text-base" value={plan.id} onChange={e=>{
+     show(e.target.value)
+     const p=plans.find(x=>x.id===e.target.value)
+     if(p)onChoice?.([block,name(p.name),p.area+' '+area].join(' · '))
+   }}>
      {plans.map(p=><option key={p.id} value={p.id}>{p.area} {area} · {name(p.name)}</option>)}
    </select>
    <a href={file(plan.id)} target="_blank" rel="noreferrer" className="block text-brand"><img className="w-full rounded-xl mb-2" loading="lazy" src={plan.image} alt={block+' · '+name(plan.name)+' · '+plan.area+' '+area}/>{t('Увеличить планировку','Enlarge floor plan')} · PDF ↗</a>
@@ -74,16 +87,17 @@ export function Development({item}:{item:BangCard}){
     <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
     <span className="text-brand">{t('Проверить наличие','Check availability')} · WhatsApp ↗</span></a>
     <button type="button" className={link} onClick={e=>{
-      setCode(u.code)
+      chooseUnit(u.code)
       const calc=e.currentTarget.closest('details')?.nextElementSibling
       if(calc instanceof HTMLDetailsElement){calc.open=true;calc.scrollIntoView({block:'start'})}
     }}>{t('Рассчитать бюджет покупки','Estimate purchase costs')}</button>
    </div>)}</details>
    {cost&&<details className="scroll-mt-36 bg-mist rounded-xl p-3">
     <summary className="font-semibold cursor-pointer py-2">{t('Рассчитать бюджет покупки','Estimate purchase costs')}</summary>
-    <select aria-label={t('Квартира','Unit')} className="w-full rounded-xl p-3 bg-white my-2" value={code} onChange={e=>setCode(e.target.value)}>
+    <select aria-label={t('Квартира','Unit')} className="w-full rounded-xl p-3 bg-white my-2" value={code} onChange={e=>chooseUnit(e.target.value)}>
      {kit.units.map(u=><option key={u.code} value={u.code}>{u.code} · {u.sqm} {area} · {money(u.price)}</option>)}
     </select>
+    {kit.units.filter(u=>u.code===code).map(u=><p key={u.code} className="font-semibold">{money(Math.round(u.price/u.sqm))} / {area}</p>)}
     <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={furnished} onChange={e=>furnish(e.target.checked)}/>{t('Мебель','Furniture')}</label>
     <label className="flex items-center gap-2 min-h-11"><input type="checkbox" checked={house} onChange={e=>include(e.target.checked)}/>{t('Предметы обихода','Housewares')}</label>
     <dl>{[[t('Комплектация','Packages'),cost.extras],[t('Резервный фонд','Sinking fund'),cost.fund],[t('Содержание за год','Annual maintenance'),cost.annual]].map(([title,val])=><div key={title} className="flex flex-wrap gap-2 justify-between py-2"><dt>{title}</dt><dd>{money(Number(val))}</dd></div>)}</dl>
@@ -110,17 +124,36 @@ export function Development({item}:{item:BangCard}){
    <h4 className="font-semibold">{t('Видеообзоры квартир','Video walkthroughs')}</h4>
    <div className="flex flex-wrap gap-2">{kit.videos.map(v=><a key={v.id} href={file(v.id)} target="_blank" rel="noreferrer" className={link}>▷ {v.name}</a>)}</div>
   </div>
-  <details className={box}><summary className="cursor-pointer font-semibold py-2">{t('Документы застройщика','Developer documents')}</summary>
+  <details id="documents" className={box+' scroll-mt-36'}><summary className="cursor-pointer font-semibold py-2">{t('Документы застройщика','Developer documents')}</summary>
    <div className="flex flex-wrap gap-2">{resources.map(([key,label])=><a key={key} href={file(key)} target="_blank" rel="noreferrer" className={link}>{label} ↗</a>)}</div>
   </details>
  </section>
 }
 
-export function DevelopmentContact({item}:{item:BangCard}){
+export function DevelopmentContact({item,selection}:{item:BangCard;selection?:string}){
  const {t}=useLanguage()
- const message=t('Здравствуйте! Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name
+ const message=t('Здравствуйте! Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name+(selection?' · '+selection:'')
  return <div className="space-y-3">
   <h2 className={heading}>{t('Консультация и просмотр','Consultation and viewing')}</h2>
+  {selection&&<p aria-live="polite" className="text-sm text-brand">{selection}</p>}
   <div className="flex flex-wrap gap-2"><a className={chip+' grow justify-center'} href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer">WhatsApp</a><a className={link+' grow justify-center'} href={buildAdminMailtoUrl(item.name,message)}>{t('Написать на почту','Email us')}</a></div>
  </div>
+}
+
+export function DevelopmentSummary({item}:{item:BangCard}) {
+ const {locale,t}=useLanguage()
+ const {currency,ratesPerUsd,formatPrice}=useCurrency()
+ const kit=item.development
+ if(!kit?.ranges.length)return null
+ const min=Math.min(...kit.ranges.map(r=>r.price))
+ const span=(values:number[])=>[...new Set([Math.min(...values),Math.max(...values)])].join('–')
+ return <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-mist text-sm">
+   <div><dt>{t('Цена от','Price from')}</dt>
+     <dd className="text-brand font-semibold text-lg">{min.toLocaleString(locale)} ฿</dd>
+     {currency!=='THB'&&ratesPerUsd.THB>0&&<dd>≈ {formatPrice(min/ratesPerUsd.THB)}</dd>}
+   </div>
+   <div><dt>{t('Спальни','Bedrooms')}</dt><dd className="text-lg font-semibold">{span(kit.ranges.map(r=>r.beds))}</dd></div>
+   <div><dt>{t('Площадь','Unit area')}</dt><dd className="text-lg font-semibold">{span(kit.ranges.flatMap(r=>[r.low,r.high]))} {t('м²','m²')}</dd></div>
+   <div><dt>{t('Цены застройщика','Developer prices')}</dt><dd className="font-semibold text-lg">{kit.asOf}</dd></div>
+ </dl>
 }

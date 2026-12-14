@@ -1,4 +1,7 @@
 {
+ "Price from": "ราคาเริ่มต้น",
+ "Construction progress": "ความคืบหน้าการก่อสร้าง",
+ "Target completion": "กำหนดก่อสร้างแล้วเสร็จ",
  "Developer materials": "เอกสารจากโครงการ",
  "Construction updates": "ความคืบหน้าการก่อสร้าง",
  "Prices and availability": "ราคาและห้องว่าง",

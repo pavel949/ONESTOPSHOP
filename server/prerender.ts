@@ -1,3 +1,10 @@
+import { editorialDevelopment } from '../src/data/developments';
+import { language, languages, localText, type Locale } from '../src/locales';
+import de from '../src/locales/de.json';
+import fr from '../src/locales/fr.json';
+import th from '../src/locales/th.json';
+import zh from '../src/locales/zh.json';
+const serverCatalogs = { de, fr, th, zh, en: {}, ru: {} };
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {SafetyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
@@ -13,6 +20,7 @@ import { PUBLIC_TABS, publicOrigin } from './seo';
  */
 
 export interface ProjectSummary {
+  editorialLocale?: Locale;
   id: string;
   title: string;
   destinationId?: string;
@@ -107,13 +115,14 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     if(route)return origin+req.market+'?lang='+language;
     return `${origin}/?${params}`;
   };
-  const url = forLang(lang);
+  const displayLocale = useProject?.editorialLocale ?? lang;
+  const url = forLang(displayLocale);
 
   const title = escapeHtml(meta.title);
   const desc = escapeHtml(description);
   const safeUrl = escapeHtml(url);
   let html = template;
-  html = setTag(html, /<html lang="[^"]*"/, `<html lang="${lang}"`);
+  html = setTag(html, /<html lang="[^"]*"/, `<html lang="${displayLocale}"`);
   html = setTag(html, /<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
   html = setTag(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/>/, `<meta name="description" content="${desc}" />`);
   html = setTag(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, `<link rel="canonical" href="${safeUrl}" />`);
@@ -128,7 +137,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     `<script type="application/ld+json">${jsonLd({
       '@context': 'https://schema.org', '@type': 'WebSite', name: 'One-Stop Abroad', url: origin + '/',
     })}</script>`);
-  let extraHead = ['ru', 'en'].map(language =>
+  let extraHead = (useProject?.editorialLocale ? Object.keys(languages) : ['ru', 'en']).map(language =>
     `<link rel="alternate" hreflang="${language}" href="${escapeHtml(forLang(language))}" />`).join('\n');
 
   if (useProject) {
@@ -221,7 +230,16 @@ export function registerPrerender(
         return notFound(req, res);
       }
       let project: ProjectSummary | null = null;
-      if (projectId) {
+      const entry = editorialDevelopment(projectId);
+      if (entry) {
+        const locale = language(String(req.query.lang ?? firstLanguage ?? '')) ?? preferred;
+        q.lang = locale === 'ru' ? 'ru' : 'en';
+        project = {
+          id: entry.id, title: entry.name, area: entry.area, destinationId: 'phuket',
+          editorialLocale: locale, image: new URL(entry.images[0], origin).href,
+          description: locale === 'ru' ? entry.description : localText(serverCatalogs[locale], entry.en),
+        };
+      } else if (projectId) {
         try {
           project = await loadProject(projectId);
         } catch {

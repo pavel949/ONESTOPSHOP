@@ -440,7 +440,7 @@ export function BangGuide({
   );
 }
 
-export function ProfileFields({ item }: { item: BangCard }) {
+export function ProfileFields({ item,onChoice }: { onChoice?:(s:string)=>void; item: BangCard }) {
   const { lang, t } = useLanguage();
   const p = item.project;
   return (
@@ -466,7 +466,7 @@ export function ProfileFields({ item }: { item: BangCard }) {
               </div>
             ))}
           </dl>
-          {item.development&&<Development item={item}/>}
+          {item.development&&<Development item={item} onChoice={onChoice}/>}
           {p.details?.map(d=>{
             const body=t(d.ru,d.en)
             const cut=body.indexOf('. ')
@@ -526,7 +526,7 @@ export function ProfileFields({ item }: { item: BangCard }) {
   );
 }
 
-export function GuideRequest({ item,intent,initialNote="" }: { initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ item,intent,selection,initialNote="" }: { selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const [note, edit] = useState(initialNote);
@@ -596,6 +596,7 @@ export function GuideRequest({ item,intent,initialNote="" }: { initialNote?:stri
                   'Please check availability and terms',
                 ),
                 subjectTitle,
+                selection,
                 note.trim(),
                 item.project && item.source,
               ]

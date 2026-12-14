@@ -1,3 +1,4 @@
+import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
@@ -2000,13 +2001,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     lastPageKeyRef.current = pageKey;
     restoringHistoryRef.current = false;
 
-    const { title: baseTitle, description: nextDesc } = pageMeta(
+    const editorial = activeTab === 'stays' ? editorialDevelopment(activeProjectId) : undefined;
+    const { title: baseTitle, description: baseDesc } = pageMeta(
       activeTab as MetaTab,
       lang,
       activeDestinationName,
       activeDestinationCountry
     );
-    const nextTitle=route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | OneStopShop':baseTitle;
+    const nextDesc = editorial ? t(editorial.description, editorial.en) : baseDesc;
+    const nextTitle=editorial ? editorial.name + ' | OneStopShop' : route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | OneStopShop':baseTitle;
     document.title = nextTitle;
 
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -2031,7 +2034,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     };
     canonical.setAttribute('href', publicUrl(locale));
     document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach(link => {
-      if (['ru', 'en'].includes(link.hreflang)) link.href = publicUrl(link.hreflang);
+      if (editorial || ['ru', 'en'].includes(link.hreflang)) link.href = publicUrl(link.hreflang);
+      else link.remove();
     });
   }, [
     activeDestinationId,

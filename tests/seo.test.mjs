@@ -105,3 +105,24 @@ test('Safety is available in public HTML without scripts and scoped to Phuket',(
   assert.match(renderPage(template,origin,{lang:'ru'}),/href="\/phuket\/safety\?lang=ru"/)
   assert.doesNotMatch(renderPage(template,origin,{lang:'ru',dest:'bali'}),/\/phuket\/safety/)
 })
+
+test('published development links resolve in every language without an inventory lookup', async () => {
+  const { registerPrerender } = require('../server/prerender.ts', import.meta.url);
+  const { developments } = require('../src/data/developments.ts', import.meta.url);
+  let handler;
+  registerPrerender({get(path, fn){ if(Array.isArray(path)) handler=fn }}, async()=>template,
+    async()=>{throw Error('offline')}, origin);
+  const sitemap=buildSitemap(origin,[]);
+  for(const item of developments) for(const lang of ['ru','en','th','de','zh','fr']){
+    const query={tab:'stays',project:item.id,lang};
+    let html;
+    const res={vary(){},set(){return this},type(){return this},send(content){html=content}};
+    await handler({path:'/',query,get:()=>undefined,protocol:'http'},res,e=>{throw e});
+    const url=origin+'/?'+new URLSearchParams(query).toString().replaceAll('&','&amp;');
+    assert.ok(sitemap.includes(url));
+    assert.ok(html.includes('rel="canonical" href="'+url+'"'));
+    assert.ok(html.includes('<html lang="'+lang+'"'));
+    assert.ok(html.includes(item.name));
+    assert.ok(!html.includes('"@type":"Offer"'));
+  }
+});
