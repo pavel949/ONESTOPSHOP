@@ -40,3 +40,27 @@ export function partyFit(rules:Rule[],codes:string[],from:string,until:string,ad
  if(adults>maxAdults||children>maxChildren||adults+children>maxPeople)return 'exceeds'
  return unknown||codes.length>1?'review':'fits'
 }
+
+export type Allocation={code:string;adults:number;children:number}
+// Canonicalize in inventory order. Reject missing, duplicate, foreign or inconsistent entries.
+export function allocationFor(codes:string[],party:unknown,adults:number,children:number):Allocation[]|null{
+ if(!Array.isArray(party)||party.length!==codes.length||!codes.length||new Set(codes).size!==codes.length)return null
+ const result:Allocation[]=[]
+ for(const code of codes){
+   const unit=party.find(row=>row?.code===code)
+   if(!unit||!Number.isSafeInteger(unit.adults)||unit.adults<1||unit.adults>500||
+      !Number.isSafeInteger(unit.children)||unit.children<0||unit.children>500)return null
+   result.push({code,adults:unit.adults,children:unit.children})
+   adults-=unit.adults
+   children-=unit.children
+ }
+ return adults===0&&children===0?result:null
+}
+export function allocationFit(rules:Rule[],codes:string[],from:string,until:string,adults:number,children:number,party?:unknown):Fit{
+ const fit=partyFit(rules,codes,from,until,adults,children)
+ if(fit==='exceeds'||party==null)return fit
+ const units=allocationFor(codes,party,adults,children)
+ if(!units)return 'exceeds'
+ const states=units.map(row=>partyFit(rules,[row.code],from,until,row.adults,row.children))
+ return states.includes('exceeds')?'exceeds':states.includes('review')?'review':'fits'
+}

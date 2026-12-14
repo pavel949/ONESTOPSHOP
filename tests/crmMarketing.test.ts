@@ -46,3 +46,21 @@ test('only exact campaign attribution from valid touch', () => {
   assert.ok(!attributed('spr', touch));
   assert.ok(!attributed('spring', touch + '!'));
 });
+
+import {allowInboxOffer} from '../src/domain/crmMarketing';
+test('inbox delivery fails closed after unsubscribe, re-opt-in, region mismatch, revision change or lost consent',()=>{
+  const consent={seconds:300,nanoseconds:20};
+  const expected={uid:'a',rev:2,consent};
+  const opt={enabled:true,updated:consent};
+  const source={userId:'a',destinationId:'phuket'};
+  const approved={state:'active',rev:2,destinationId:'phuket'};
+  assert.ok(allowInboxOffer(expected,opt,source,approved));
+  for(const v of [undefined,{enabled:true},{...opt,enabled:false},
+    {...opt,updated:{...consent,nanoseconds:21}}]){
+    assert.equal(allowInboxOffer(expected,v,source,approved),false);
+  }
+  assert.ok(!allowInboxOffer(expected,opt,{...source,userId:'b'},approved));
+  assert.ok(!allowInboxOffer(expected,opt,{...source,destinationId:'bali'},approved));
+  assert.ok(!allowInboxOffer(expected,opt,source,{...approved,rev:3}));
+  assert.ok(!allowInboxOffer(expected,opt,source,{...approved,state:'closed'}));
+});

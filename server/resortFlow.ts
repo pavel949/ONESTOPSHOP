@@ -1,4 +1,4 @@
-import {partyFit,parseCapacity} from '../src/domain/resortCapacity'
+import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import {
   canonical,
@@ -61,6 +61,7 @@ export async function resortStep(
     state: q.state,
     revision: rev,
     units: q.units,
+    allocation:q.allocation,
     from: q.from,
     until: q.until,
     price: q.quote?.grossSatang ?? null,
@@ -164,7 +165,11 @@ export async function resortStep(
       !codes.every((c) => options.some((o) => o.code === c))
     )
       throw Error();
-    if(partyFit(parseCapacity(config.get('capacityCsv')??''),codes,q.from,q.until,q.adults,q.children)==='exceeds')throw Error()
+    // Preserve the approved split across unit substitutions. Guests must review the revised offer.
+    const allocation:Allocation[]|undefined=q.allocation?.map((r:Allocation,i:number)=>({...r,code:codes[i]}))
+    if(allocation)patch.allocation=allocation
+    patch.capacityStatus=allocationFit(parseCapacity(config.get('capacityCsv')??''),codes,q.from,q.until,q.adults,q.children,allocation)
+    if(patch.capacityStatus==='exceeds')throw Error()
     const quote = settlement(rates, codes, q.from, q.until);
     if (step === "review" && quote?.grossSatang !== q.quote?.grossSatang)
       throw Error();
@@ -214,7 +219,7 @@ export async function resortStep(
       throw Error();
     const limits=await db.doc("layantaraConfig/rates").get()
     tariffRevision=limits.get("revision")??0
-    const fit=partyFit(parseCapacity(limits.get('capacityCsv')??''),units,q.from,q.until,q.adults,q.children)
+    const fit=allocationFit(parseCapacity(limits.get('capacityCsv')??''),units,q.from,q.until,q.adults,q.children,q.allocation)
     const guest = guestRecord(found, values);
     if(fit==='exceeds'||(fit==='review'&&(!guest.adults||Number(guest.adults)!==q.adults||Number(guest.children||0)!==q.children)))throw Error()
     const sameEmail = guest.email && guest.email === normalize(row.clientEmail);

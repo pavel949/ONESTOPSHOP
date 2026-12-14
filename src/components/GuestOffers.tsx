@@ -12,6 +12,9 @@ import {
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
 export function GuestOffers({ uid }: { uid: string; key?: string }) {
+  return <GuestSubscription key={uid} uid={uid}/>;
+}
+function GuestSubscription({uid}:{uid:string;key?:string}){
   const { t } = useLanguage();
   const [sub, set] = useState<Timestamp | null | undefined>(),
     [offers, show] = useState<any[]>([]),
@@ -24,12 +27,15 @@ export function GuestOffers({ uid }: { uid: string; key?: string }) {
         ref,
         { includeMetadataChanges: true },
         (s) => {
-          if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) {
+          if (s.metadata.fromCache || s.metadata.hasPendingWrites) {
+            show([]);
+            set(undefined);
+          } else {
             show([]);
             set(s.data()?.enabled ? s.data()?.updated : null);
           }
         },
-        () => fail(true),
+        () => { show([]); set(null); fail(true); },
       ),
     [uid],
   );
@@ -37,7 +43,8 @@ export function GuestOffers({ uid }: { uid: string; key?: string }) {
     if (sub)
       return onSnapshot(
         query(collection(ref, 'offers'), where('consent', '==', sub)),
-        (s) => show(s.docs.map((d) => ({ ...d.data(), code: d.id }))),
+        { includeMetadataChanges:true },
+        (s) => show(s.metadata.fromCache ? [] : s.docs.map((d) => ({ ...d.data(), code: d.id }))),
         () => show([]),
       );
   }, [sub, uid]);
@@ -67,7 +74,7 @@ export function GuestOffers({ uid }: { uid: string; key?: string }) {
       </label>
       {error &&
         t('Не удалось изменить подписку', 'Could not change subscription')}
-      {sub &&
+      {sub && pending===null && !error &&
         offers.map((o) => (
           <a
             key={o.code}

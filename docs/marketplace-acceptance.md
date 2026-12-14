@@ -1,6 +1,6 @@
 # Marketplace acceptance register · 14 December 2026
 
-[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Starting main `a38a9faeb5d4ae45ae93c32bf085d655c850b3e9`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
+[Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `e2f5e387f388367672ecbc642c1d49007f3ee508`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 **Decision: hold public release.** Four unauthenticated probes to the numeric Cloud Run service returned 403 from the audit network. No live revision, calendar freshness, external message receipt or payment readiness is certified. Local pass denotes the named test scope only. Partial includes work still possible without credentials. Blocked identifies missing operational access, authoritative data or an external decision.
 
@@ -9,8 +9,8 @@
 | ID | State | Evidence and next action |
 |---|---|---|
 | P0-01 | Blocked | GET /, /api/release, /healthz/ and /phuket/experiences/yachts returned 403. Operator to compare authorized candidate, intended public domain, ingress, proxy and IAM. Keep admin authorization intact. |
-| P0-02 | Partial | Release probe now checks 14 HTML paths, source identity, JavaScript and admin denial. Test stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
-| P0-03 | Partial | Property update checks reordered with all original predicates retained. Local Firestore and Storage suites passed. Some denied writes still log the 1,000-expression limit including properties and bookings. Optimize and verify failure reasons, compiled size, named DB, bucket and deployed versions before release. |
+| P0-02 | Partial | Release probe now checks 14 HTML paths, source identity, JavaScript and admin denial. Reject different JS entries across routes, HTML masquerading as JS, stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
+| P0-03 | Partial | Property update and booking create checks reordered with all original predicates retained. Local Firestore and Storage suites passed. Some denied writes still log the 1,000-expression limit including properties and bookings. Optimize and verify failure reasons, compiled size, named DB, bucket and deployed versions before release. |
 | P0-04 | Blocked | Local calendar and tariff tests cover holidays, checkout and holds. Resort manager to verify source permissions, scheduler and current samples against Reyaa. |
 | P0-05 | Local pass / live blocked | Emulator creates a linked request, rejects stale submissions and supports withdrawal. Run controlled guest request against designated live test inventory and clean up. |
 | P0-06 | Local pass / live blocked | Resort integration and delivery tests cover CRM trail, deduplication, private costs and manager controls. Confirm live assignment, operator readback and guest reply. |
@@ -27,24 +27,24 @@
 
 | ID | State | Delivered or verified | Remaining work |
 |---|---|---|---|
-| P1-01 | Partial | Dated category and villa capacity CSV with preview, source, revision and history. Shared partyFit on server and fit indicators in results. Unknown and multi-villa cases need review. | Obtain verified policy rows, implement age bands, extra beds, explicit per-unit allocation and structured exception editor. |
+| P1-01 | Partial | Dated category and villa capacity CSV with preview, source, revision and history. Shared partyFit on server and fit indicators in results. Multi-villa requests collect explicit allocation and check adults, children and dated limits per villa. Unknown capacity requires review. | Obtain verified policy rows, implement age bands, extra beds, full browser allocation tests and structured exception editor. |
 | P1-02 | Partial | Home and rental searches tested, party sent to availability API, guest-specific results, outside-calendar and quote-only messaging. | Full map/count parity, alternative dates, destination edge cases and live inventory comparison. |
 | P1-03 | Partial | Existing shared stay controls, date transfer and inventory flows tested. | Verify all policies, amendments, overrides above 30, FX and complete sign-in recovery across accommodation types. |
 | P1-04 | Partial | Unpriced and removed routes guarded, single private trip enforcement, dedicated yacht route and preserved search case. | Full marina/route extras, contracts, calendar reconciliation and supplier confirmation. |
 | P1-05 | Partial | Family pricing accessible across experience paths. Group pricing and missing child rate tests. | Complete departure scheduling, operator-issued ticket classes, seat allocation and replay-safe redemption. |
-| P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. | Manager shift and table inventory, concurrency, waitlist and provider confirmation. |
-| P1-07 | Partial | Local pickup and return validation and vehicle terms. | Timestamp-based tariff rules, inspections, driver documents and deposits. |
+| P1-06 | Partial | Seating preferences included in restaurant enquiry. Exact party/time filters tested. Managers can close dated shifts with server checks for active reservations. | Complete table planning, waitlist and live provider confirmation. |
+| P1-07 | Partial | Paired local pickup and return dates and times. Late return routed to supplier quote. | Timestamp-based tariff rules, inspections, driver documents and deposits. |
 | P1-08 | Partial | Flower occasion, substitution consent and photo preference. | Enforce actual supplier cutoff, stock, private photo delivery and proof of receipt. |
-| P1-09 | Partial | Rate-limited POST /api/transfers/estimate returns public THB ranges only. Form falls back to enquiry on lookup failure. 13 zones, overnight, seats, invalid inputs and missing tariff covered. | Add authoritative operator tariff registry, final server price on acceptance, luggage and dispatch, driver confirmation and verified overnight terms. Historic net values remain in internal documentation and repository history. |
+| P1-09 | Partial | Rate-limited POST /api/transfers/estimate returns public THB ranges only. Form falls back to enquiry on lookup failure. Bag count and optional reverse leg with separate manual quote. 13 zones, overnight, seats, invalid inputs and missing tariff covered. | Add authoritative operator tariff registry, final server price on acceptance, baggage capacity and dispatch, driver confirmation and verified overnight terms. Historic net values remain in internal documentation and repository history. |
 | P1-10 | Partial | Service preferences captured in order/enquiry paths. | Versioned quote comparison, acceptance, expiry, provider matching and protected documents. |
 | P1-11 | Partial | Eligibility filters remove ambiguous and unavailable units. Inquiry checks live unit mode and price. Editing restores canonical record. | Reconcile Sudara units, media rights, construction reports and availability with approved sources. |
-| P1-12 | Partial | Developer source change preview, redirect restrictions and stale refresh controls. | Structured parsing, OCR, import quarantine, scheduled monitoring and reversible publication. |
+| P1-12 | Partial | Developer source change preview, redirect restrictions and stale refresh controls. | Local CSV/TSV comparison available in property editor. Automatic ingestion, OCR, import quarantine, scheduled monitoring and reversible publication. |
 | P1-13 | Partial | Browser checks cover menus, deep-link categories and routing. | Complete all footer, Back and localized CTA permutations. |
 | P1-14 | Partial | Added English/Russian resort admin capacity and tariff strings. | Complete untranslated supplier/admin, SEO and transactional text audit and professional review in six languages. |
 | P1-15 | Partial | Locale-aware resort THB amount and explicit quote-only fallback. | Cross-currency checkout, receipt and rate timestamp reconciliation across all verticals. |
-| P1-16 | Partial | Manager-visible delivery state and authorized retry. CRM queue and privacy emulation. | Live receipts, two-way external messaging, assignment and consent automation, admin publish/rollback coverage. |
+| P1-16 | Partial | Manager-visible delivery state and authorized retry. CRM queue and privacy emulation. Recheck consent, region, account and revision at delivery. | Live receipts, two-way external messaging, assignment and consent automation, admin publish/rollback coverage. |
 | P1-17 | Partial | Official Phuket contacts prioritized, unsupported availability promises removed. | Verify current official sources, timestamps and on-call escalation owners. |
-| P1-18 | Partial | Blocked stale agreement acceptance after escalation, separated agreement from financial refund. Agent ran server assertions from resolution.mjs in isolation. | Browser dispute flow, deadlines, failed refund and provider readback. |
+| P1-18 | Partial | Blocked stale agreement acceptance after escalation, separated agreement from financial refund. Assigned coordinator can set next update time. Overdue queue and deadline validation covered by focused tests. | Browser dispute flow, reminder delivery, failed refund and provider readback. |
 | P1-19 | Partial | Phone and desktop Chromium checks and specialist navigation. | All eight widths on final build, keyboard, screen reader, hardware and complete card audit. |
 | P1-20 | Partial | Confirmed guest can explicitly open an editable arrival transfer draft. One-time session data expires in 60 seconds. No booking is placed. | Suppress already purchased transfers, consent-safe attribution and other cross-sell pairs. |
 
@@ -54,7 +54,19 @@
 - Capacity history and outbox fields are additive. No destructive migration. Keep the Sheets connector read-only. Retain the previous app and rules revisions together. A downgrade may stop enforcing the new capacity policy. Suspend affected confirmations during rollback and reconcile pending requests before resuming.
 - Client now requires the transfer estimate API. Publish API and client together. During outage a transfer request is an enquiry only. Keep demo payments disabled. The public sales site is not approved for checkout by this register.
 
-## Reproduction and evidence
+## Continuation evidence
+
+Production build source fingerprint `0ebe3e63a936607c24e896568e01e3bc76c814acaf665ec2ed11cc86bb4f5be8`. TypeScript and build passed after correcting component prop types. Release tests initially detected the stale local bundle and all four passed against the rebuild. Large chunk warning remains.
+
+- Chromium fixture suite passed 17 tests. Airport transfer form checked for horizontal overflow, visible primary action of at least 44 px height at all eight specified widths and keyboard return toggle. No hardware or screen reader verification. Browser bundle preceded two type-only prop annotations.
+- tests/slots71.test.ts passed on isolated Firestore and Auth emulators. Covered closed shift exclusion, protection of existing reservations, pooled delivery and CRM consistency. The emulator logged transaction lock contention during the race.
+- Focused selection below plus diningShifts and resolutionDeadline passed 87 tests. Booking emulator passed 33 with 12 log lines indicating expression limits. No budget improvement claimed. Ledger/Stripe/stay/retention/resort selection passed 73.
+- P0-14 operator procedure. Keep evidence outside Git. Use the field layout in tests/recoveryEvidence.test.mjs. Export a verified backup and record ID, UTC completion and count. Restore only into an isolated project, compare counts and check protected records under representative roles. Rehearse revision rollback to 100% in staging, verify readback, trigger an alert and verify the next scheduler success. Record residual risks and owner. Run `node scripts/recovery-evidence.mjs /path/to/redacted-record.json`. This checks consistency only. Synthetic evidence test passed. No actual recovery, remote IAM, production alerts or provider callbacks verified.
+- Booking.com room-search fields and Trip.com rental guidance informed the occupancy and timestamp review. Real Estate Agent comparison guidance informed inventory reconciliation. No partner data was sourced through these tools. Approved inventory, local capacity evidence and verified rates remain authoritative.
+
+## Previous pass evidence (e2f5e38)
+
+
 
 Source fingerprint for the compiled candidate: `9b58ac40ce0bf854eef34ef14be4becd39f7944beda8e7ee725b5b42c9db2bb5`. Use the repository runtime, installed dependencies, Java and Firebase emulator tools. Run isolated suites sequentially where ports collide. Do not point tests at production. Counts are per run, not a deduplicated total.
 
@@ -86,10 +98,10 @@ The commands are repository equivalents for reruns. This run used isolated custo
 
 ### Traceability to acceptance cases
 
-- A01–A05: browser lookup, date preservation and capacity tests. Missing explicit multi-villa allocation and full alias/region matrix.
+- A01–A05: browser lookup, date preservation and capacity tests. Allocation added in continuation. Full browser split and alias/region matrix pending.
 - A06–A10: rate, inventory, transfer and ledger suites. Real supplier races and distributed holds are unverified.
 - A11–A14: resort integration and outbox checks. External confirmation, reference reconciliation and cancellation need controlled supplier acceptance.
 - A15–A20: outage labels, mixed cart, yacht navigation, property routing, admin settings and stale catalogue checks. Full language matrix and admin rollback drill remain open.
 - A21–A24: synthetic import and consent checks, assistance and settlement guards. No live emergency dispatch or rollback drill.
 
-Next engineering priorities are eliminating rule-budget denials, explicit villa allocations, closing specialist fulfillment gaps and automating safe source reconciliation. Live sign-off belongs to the release operator, resort, finance and provider owners.
+Next engineering priorities are eliminating rule-budget denials, browser verification of villa allocations, closing specialist fulfillment gaps and automating safe source reconciliation. Live sign-off belongs to the release operator, resort, finance and provider owners.

@@ -1,3 +1,4 @@
+import {DeveloperInventoryReview} from './DeveloperInventoryReview'
 import {SourceEditor} from './DeveloperSources'
 import {fields as sourceFields,publicLink,type DeveloperSources} from '../domain/developerSources'
 import {THB_PER_USD,validThb} from '../domain/seasonRules';
@@ -1940,6 +1941,7 @@ export default function AdminPropertyStudioModal({
                       </div>
 
                       {isAdmin&&<SourceEditor projectId={initialComplex?.id||'new'} data={sources} change={setSources} describe={setDescription}/>}
+                      {isAdmin&&<DeveloperInventoryReview key={initialComplex?.id||"new"} units={units}/>}
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         <div>
                           <label className="text-muted block mb-1">

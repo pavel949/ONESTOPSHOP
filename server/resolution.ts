@@ -3,6 +3,7 @@ import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { ledgerDb, isLedgerAdmin, requireUser } from './ledger';
 import {
   allowed,
+  updateDeadline,
   issues,
   outcomes,
   type CaseRow,
@@ -154,7 +155,16 @@ export async function resolveCommand(
     const privateNote = action === 'note';
     const event = ref.collection(privateNote ? 'notes' : 'events').doc();
     const time = Date.now();
+    if (action === 'schedule') {
+      const deadline = updateDeadline(input.hours, time);
+      if (!deadline || !text) throw new Invalid();
+      c.nextUpdateAt = deadline;
+    } else if (['done','close','reopen'].includes(action) ||
+               (action === 'message' && c.assigned === uid)) {
+      delete c.nextUpdateAt;
+    }
     tx.create(event, {
+      ...(action === 'schedule' ? {nextUpdateAt:c.nextUpdateAt} : {}),
       time,
       by: uid,
       action,

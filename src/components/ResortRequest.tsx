@@ -103,6 +103,7 @@ export function ResortRequest({
       "Layantara Villa Resort",
       data.category,
       data.units,
+      ...((data.allocation??[]).map((r:{code:string;adults:number;children:number})=>r.code+' · '+r.adults+' '+t('взр.','adults')+' · '+r.children+' '+t('дет.','children'))),
       data.from + " → " + data.until,
       t("Гости", "Guests") + " · " + data.guests,
       money(data.price),

@@ -2381,11 +2381,11 @@ service cloud.firestore {
       allow list: if isVerifiedUser()
         && (resource.data.userId == request.auth.uid || resource.data.stayOwnerId == request.auth.uid || isAdmin());
       function bookingCreate(data) {
-        return isValidBooking(data) && ownRelatedBooking(data)
-        && !data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
+        return !data.keys().hasAny(['calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy'])
         && data.id == bookingId
         && data.userId == request.auth.uid
         && (data.status == 'pending' || (data.status == 'escrow' && !ledgerEnforced() && !serverPayment(data)))
+        && isValidBooking(data) && ownRelatedBooking(data)
         && notSupplierBlocked(data.stayId, data.checkInDate)
         && independentCalendar(data)
         && bookingPlatformAllowed(data.stayId)

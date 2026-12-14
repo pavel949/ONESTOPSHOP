@@ -1,4 +1,4 @@
-import {parseCapacity,partyFit} from '../src/domain/resortCapacity'
+import {parseCapacity,partyFit,allocationFit,allocationFor} from '../src/domain/resortCapacity'
 import {intake,ownerUid,drainInbox} from "./resortInbox";
 import {resortStep} from "./resortFlow";
 import type { Express } from "express";
@@ -191,7 +191,10 @@ export function registerLayantara(app: Express) {
         selected.some((s) => s?.code === o.code && s.total === o.total),
       );
 
-      const fit=partyFit(policy,options.map(o=>o.code),from,until,adults,children)
+      const codes=options.map(o=>o.code)
+      const allocation=codes.length>1?allocationFor(codes,input.allocation,adults,children):null
+      if(codes.length>1&&!allocation)return res.sendStatus(400)
+      const fit=allocationFit(policy,codes,from,until,adults,children,allocation)
       if(fit==='exceeds'||selected.some(s=>s.fit==='fits')&&fit==='review'&&options.length===1)return res.sendStatus(409)
       const units = options.map((o) => o.code).join(", ");
       const total = options.some((o) => o.total === null)
@@ -207,6 +210,7 @@ export function registerLayantara(app: Express) {
               from,
               until,
               options,
+              ...(allocation?[allocation]:[]),
               adults,
               children,
             ]),
@@ -224,6 +228,7 @@ export function registerLayantara(app: Express) {
         from + " – " + until,
         adults + " adults",
         children + " children",
+        ...(allocation?allocation.map(r=>r.code+" · "+r.adults+" adults + "+r.children+" children"):[]),
         total === null ? "Quote requested" : (total / 100).toFixed(2) + " THB",
         "Subject to occupancy and resort confirmation",
       ].join(" · ");
@@ -274,7 +279,7 @@ export function registerLayantara(app: Express) {
           await intake(db,tx,id,enquiry,owner,total??0)
           tx.create(record,enquiry)
           tx.create(db.collection("layantaraQuotes").doc(id), {
-            quote,adults,children,rev:0,capacityStatus:fit,capacityRevision:config.get("revision")??0,
+            quote,adults,children,allocation,rev:0,capacityStatus:fit,capacityRevision:config.get("revision")??0,
             from,
             until,
             units,

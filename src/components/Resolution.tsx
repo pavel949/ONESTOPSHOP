@@ -4,6 +4,7 @@ import { authHeaders } from '../services/ledgerClient';
 import { useLanguage } from '../i18n';
 import {
   allowed,
+  overdue,
   actions,
   issues,
   outcomes,
@@ -26,6 +27,7 @@ type Start = { source: string; id: string };
 type Entry = {
   id: string;
   time: number;
+  nextUpdateAt?: number;
   by: string;
   action: Action | 'create';
   text: string;
@@ -113,9 +115,16 @@ function Panel({
       ]),
   ];
   const staff = !!(admin && c && !c.members.includes(uid!));
+  const [hours,setHours] = useState('');
+  const [clock,tick] = useState(Date.now);
+  useEffect(()=>{
+    const timer = window.setInterval(()=>tick(Date.now()),60000);
+    return ()=>window.clearInterval(timer);
+  },[]);
   const [queue, setQueue] = useState('all');
   const matching = rows
     .filter((r) => {
+      if (queue === 'overdue' && !overdue(r,clock)) return false;
       if (queue === 'mine' && r.assigned !== uid) return false;
       if (
         queue === 'unassigned' &&
@@ -138,7 +147,7 @@ function Panel({
     })
     .sort((a, b) => b.updated - a.updated);
   const mayLeave = () =>
-    (!text && !amount && !file) ||
+    (!text && !amount && !file && !hours) ||
     window.confirm(
       t('Выйти без сохранения введённых данных?', 'Discard unsent changes?'),
     );
@@ -153,6 +162,7 @@ function Panel({
     )
     .slice(0, 3);
   function reset() {
+    setHours('');
     write('');
     price('');
     image('');
@@ -217,6 +227,7 @@ function Panel({
         action: c ? action : 'create',
         id: c?.id || requestId,
         version: c?.version,
+        ...(action==='schedule'?{hours:Number(hours)}:{}),
         source,
         destination,
         issue,
@@ -396,6 +407,7 @@ function Panel({
                       <option value="unassigned">
                         {t('Ждут координатора', 'Awaiting assignment')}
                       </option>
+                      <option value="overdue">{t('Просроченные обновления','Overdue updates')}</option>
                       <option value="mine">
                         {t('Назначены мне', 'Assigned to me')}
                       </option>
@@ -422,6 +434,9 @@ function Panel({
                     <span className="block text-brand">
                       {l(stages[r.stage])} · {format(r.updated)}
                     </span>
+                    {r.nextUpdateAt && <span className={overdue(r,clock)?'block text-red-700':'block'}>
+                      {overdue(r,clock)?t('Обновление просрочено','Update overdue'):t('Следующее обновление','Next update')} · {format(r.nextUpdateAt)}
+                    </span>}
                     {r.mediated && (
                       <span>
                         {r.assigned
@@ -509,6 +524,9 @@ function Panel({
                   : t('Передано команде', 'Sent to our team')}
               </p>
             )}
+            {c.nextUpdateAt && <p role="status" className={overdue(c,clock)?'text-red-700':'text-brand'}>
+              {overdue(c,clock)?t('Обновление просрочено','Update overdue'):t('Следующее обновление','Next update')} · {format(c.nextUpdateAt)}
+            </p>}
             {detail.events.map((e) => (
               <article
                 key={e.id}
@@ -533,6 +551,7 @@ function Panel({
                   {e.action === 'create'
                     ? l(outcomes[c.outcome])
                     : l(actions[e.action])}{' '}
+                  {e.nextUpdateAt && format(e.nextUpdateAt)}
                   {e.amount && e.amount + ' ' + e.currency}
                 </p>
                 {e.text}<LocalTranslation text={e.text}/>
@@ -614,13 +633,17 @@ function Panel({
                       'Only you and staff see this text.',
                     )}
             </p>
+            {action==='schedule' && <label className="block">
+              {t('Через сколько часов вы сообщите о ходе дела? (1–720)','Hours until your next case update (1–720)')}
+              <input type="number" min="1" max="720" step="1" required value={hours} onChange={e=>setHours(e.target.value)} className="block rounded-xl border p-3"/>
+            </label>}
             <textarea
               className="w-full border rounded-xl p-3"
               maxLength={2500}
               rows={4}
               required={
                 creating ||
-                ['message', 'offer', 'reopen', 'note'].includes(action)
+                ['message', 'offer', 'reopen', 'note', 'schedule'].includes(action)
               }
               value={text}
               onChange={(e) => write(e.target.value)}

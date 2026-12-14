@@ -18,3 +18,16 @@ test('multi-villa stays need a confirmed allocation and policy provenance',()=>{
  assert.throws(()=>parseCapacity(csv.replace('fixture','')))
  assert.throws(()=>parseCapacity(csv.replace('gr2','unknown')))
 })
+import {allocationFit,allocationFor} from '../src/domain/resortCapacity'
+test('explicit occupancy per unit cannot be replaced by summed capacity',()=>{
+ const codes=['V1','V7']
+ const fit=(rows:unknown)=>allocationFit(policy,codes,'2030-02-01','2030-02-06',2,2,rows)
+ const valid=[{code:'V7',adults:1,children:2},{code:'V1',adults:1,children:0}]
+ assert.equal(fit(valid),'fits')
+ assert.deepEqual(allocationFor(codes,valid,2,2)?.map(v=>v.code),codes)
+ assert.equal(fit(valid.map(row=>({...row,children:1}))),'exceeds')
+ assert.equal(fit(valid.map(row=>({...row,children:0}))),'exceeds')
+ assert.equal(fit([valid[0],valid[0]]),'exceeds')
+ assert.equal(fit([{...valid[0],adults:2},{...valid[1],adults:0}]),'exceeds')
+ assert.equal(allocationFit([],codes,'2030-02-01','2030-02-06',2,2,valid),'review')
+})

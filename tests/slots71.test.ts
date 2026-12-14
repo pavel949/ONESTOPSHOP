@@ -132,7 +132,13 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
     { ...base, ...config, resources: [{ ...resource, capacity: 7 }] },
     400,
   );
-  await call(owner, 'configure', { ...base, ...config });
+  const closureDate = destinationDay('phuket', new Date(Date.now() + 4 * 86400000));
+  const special = { ...resource, closedShifts: { [closureDate]: [9] } };
+  await call(owner, 'configure', { ...base, ...config, resources: [special] });
+  const holiday = await call(a, 'read', { ...base, date:closureDate });
+  assert.deepEqual(holiday.slots.map((s:{hour:number})=>s.hour), [11]);
+  assert.equal(holiday.resources[0].closedShifts, undefined);
+  await call(a, 'reserve', { ...base, ...slot, date:closureDate, requestId:'closedshift' }, 409);
   await call(owner, 'configure', { ...base, ...config }, 409);
   const read = await call(a, 'read', { ...base, date });
   assert.equal(read.zone, 'Asia/Bangkok');
@@ -187,6 +193,9 @@ test('Auth + Firestore: table exclusivity, pooled delivery, closures and CRM con
       blocked: true,
     });
   assert.equal(await close(), 409);
+  await call(admin, 'configure', { ...base, version: 1, resources: [
+    { ...resource, closedShifts: { [date]: [9] } }
+  ] }, 409);
   await call(admin, 'configure', { ...base, version: 1, resources: [] }, 409);
   await call(other, 'cancel', { id }, 403);
   await call(user, 'cancel', { id });

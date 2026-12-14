@@ -1,3 +1,4 @@
+import {acceptsShift,validShifts,type DiningShifts} from '../src/domain/diningShifts';
 import {slotInvoice} from './slotInvoice87';
 import {touchPattern} from '../src/domain/attribution';
 import { slotGroup } from './physicalCalendar';
@@ -17,7 +18,7 @@ import {
   ADMIN_WHATSAPP_DISPLAY,
 } from '../src/utils/contactRouting';
 
-type Resource = { id: string; name: string; capacity: number; hours: number[] };
+type Resource = DiningShifts & { id: string; name: string; capacity: number; hours: number[] };
 type Actor = { uid: string; email?: string; admin: boolean };
 const hash = (...args: unknown[]) =>
   createHash('sha256').update(JSON.stringify(args)).digest('hex');
@@ -53,7 +54,7 @@ function adjustParts(parts:Ingredient[],delta:number){
     return {...p,free};
   });
 }
-function parseResources(rows: Resource[], limit: number) {
+function parseResources(rows: Resource[], limit: number, table:boolean, previous:Resource[], today:string):Resource[] {
   check(Array.isArray(rows) && rows.length <= 24);
   const ids = new Set<string>();
   return rows.map((r) => {
@@ -71,9 +72,14 @@ function parseResources(rows: Resource[], limit: number) {
         r.hours.every(hour) &&
         new Set(r.hours).size === r.hours.length,
     );
+    const exceptions = r.closedShifts === undefined
+      ? previous.find(old=>old.id===r.id)?.closedShifts : r.closedShifts;
+    check(exceptions===undefined || (table&&validShifts(exceptions)));
+    const closedShifts = Object.fromEntries(Object.entries(exceptions??{}).filter(([day])=>day>=today));
     ids.add(r.id);
     return {
       id: r.id,
+      ...(Object.keys(closedShifts).length?{closedShifts}:{}),
       name: r.name.trim(),
       capacity: r.capacity,
       hours: [...r.hours].sort((a, b) => a - b),
@@ -520,7 +526,7 @@ export async function slotCommand(
     if (action === 'configure') {
       check(admin || (uid === ownerId && !listing.managedByInHouseTeam), 403);
       check(version === revision, 409);
-      const next = parseResources(body.resources, limit);
+      const next = parseResources(body.resources, limit, table, resources, today);
       for (const r of resources) if(groups.get(r.id)) {
         check(next.some(n => n.id===r.id && n.capacity===r.capacity),409);
       }
@@ -541,7 +547,7 @@ export async function slotCommand(
           current?.pool === pool &&
             match &&
             match.capacity === row.capacity &&
-            match.hours.includes(row.hour),
+            acceptsShift(match,row.date,row.hour),
           409,
         );
       }
@@ -576,7 +582,7 @@ export async function slotCommand(
         ? []
         : resources.flatMap((r) =>
             r.hours
-              .filter((h) => h > nowHour && r.capacity <= limit)
+              .filter((h) => h > nowHour && r.capacity <= limit && acceptsShift(r,date,h))
               .map((h) => ({ r, h })),
           );
       const refs = [...new Map(entries.flatMap(({r,h})=>lockSet(r.id,h)).map(ref=>[ref.id,ref])).values()];
@@ -592,7 +598,9 @@ export async function slotCommand(
           remaining: Math.max(0,Math.min(freeBouquets, r.capacity - lockSet(r.id,h).reduce((n,ref)=>n+(used.get(ref.id)??0),0))),
         }))
         .filter((s) => s.remaining > 0);
-      return { resources, slots, zone, version: revision,
+      const visibleResources=table && !admin && uid!==ownerId
+        ? resources.map(({closedShifts,...row})=>row) : resources;
+      return { resources:visibleResources, slots, zone, version: revision,
         ...(manageStock?{stock:{available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
     }
     check(
@@ -640,7 +648,7 @@ export async function slotCommand(
       !closed &&
         r &&
         version === revision &&
-        r.hours.includes(body.hour) &&
+        acceptsShift(r,date,body.hour) &&
         body.hour > nowHour &&
         r.capacity <= limit,
       409,

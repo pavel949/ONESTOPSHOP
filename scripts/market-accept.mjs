@@ -14,15 +14,19 @@ export async function checkMarket(url,id,token='',request=fetch){
  assert.equal((await (await probe('/api/release')).json()).sourceId,id,'Wrong API build');
  assert.equal((await (await probe('/healthz/')).json()).ok,true);
  const routes=['','phuket/real-estate/rentals','phuket/experiences/tours','phuket/experiences/restaurants','phuket/experiences/yachts','phuket/experiences/shows','phuket/services/car-rental','phuket/services/flowers','phuket/services/transfers','phuket/real-estate/new-developments','phuket/real-estate/resale','phuket/real-estate/assignments','phuket/real-estate/projects','phuket/real-estate/developers']
+ let entry;
  for(const slug of routes){
    const html=await (await probe('/'+slug)).text();
    assert.ok(html.includes('<meta name="oss-release" content="'+id+'">'),'Wrong client build at /'+slug);
-   if(!slug){
-     const asset=html.match(/<script[^>]*src="(\/assets\/[a-zA-Z0-9_.-]+\.js)"/)?.[1];
-     assert.ok(asset,'Missing JS entry');
+   const asset=html.match(/<script[^>]*src="(\/assets\/[a-zA-Z0-9_.-]+\.js)"/)?.[1];
+   assert.ok(asset,'Missing JS entry at /'+slug);
+   if(slug)assert.equal(asset,entry,'Different JS build at /'+slug);
+   else{
+     entry=asset;
      const script=await probe(asset);
      assert.match(script.headers.get('content-type')||'',/javascript/);
-     await script.body?.cancel();
+     const body=(await script.text()).trimStart()
+     assert.ok(body.length>0&&!body.startsWith('<'),'Invalid JS entry')
    }
  }
  await probe('/api/admin/readiness',[401,403]);

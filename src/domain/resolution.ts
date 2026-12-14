@@ -69,6 +69,7 @@ export const actions = {
   done: ['Подтвердить исполнение', 'Confirm fulfillment'],
   close: ['Закрыть без соглашения', 'Close without agreement'],
   reopen: ['На пересмотр', 'Reopen'],
+  schedule: ['Назначить следующее обновление', 'Schedule next update'],
   note: ['Внутренняя заметка', 'Internal note'],
 };
 export type CaseRow = {
@@ -83,6 +84,7 @@ export type CaseRow = {
   stage: keyof typeof stages;
   version: number;
   updated: number;
+  nextUpdateAt?: number;
   assigned: string;
   mediated: boolean;
   author: string;
@@ -102,6 +104,7 @@ export function allowed(c: CaseRow, uid: string, admin: boolean): Action[] {
   const list: Action[] = ['message'];
   if (staff)
     list.push('note', ...(c.assigned === uid ? [] : ['claim' as const]));
+  if (staff && c.assigned === uid) list.push('schedule');
   if (member && !c.mediated) list.push('escalate');
   if (c.stage === 'agreed') {
     if (owner) list.push('done');
@@ -119,3 +122,13 @@ export const openCenter = (source = '', id = '') =>
   window.dispatchEvent(
     new CustomEvent('open-resolution', { detail: { source, id } }),
   );
+
+
+// Relative time is measured on the server. No implied SLA before an agent sets it.
+export function updateDeadline(hours: unknown, now: number) {
+  return typeof hours === 'number' && Number.isInteger(hours) && hours >= 1 && hours <= 30*24
+    ? now + hours * 3600000 : undefined;
+}
+export function overdue(c:CaseRow, now=Date.now()){
+  return !!c.nextUpdateAt && c.nextUpdateAt <= now && !['closed','done'].includes(c.stage);
+}

@@ -21,6 +21,8 @@ test('guest release probe refuses stale clients, public admin endpoints, simulat
  const probe=(path,res)=>checkMarket('https://example.invalid','expected','test',fixture(path,res))
  await probe()
  for(const [path,response] of [
+   ['/assets/site.js',new Response('<html/>',{headers:{'content-type':'application/javascript'}})],
+   ['/phuket/services/flowers',new Response('<meta name="oss-release" content="expected"><script src="/assets/old.js"></script>')],
    ['/api/admin/readiness',new Response('private')],
    ['/phuket/services/car-rental',new Response('stale')],
    ['/api/public-config',Response.json({paymentRails:{demo:true}})],

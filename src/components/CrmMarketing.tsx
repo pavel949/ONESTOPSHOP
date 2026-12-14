@@ -16,6 +16,7 @@ import {
   states,
   tags,
   audience,
+  allowInboxOffer,
   attributed,
   type Member,
 } from '../domain/crmMarketing';
@@ -191,6 +192,13 @@ export default function CrmMarketing({
       try {
         const created = await runTransaction(db, async (tx) => {
           if ((await tx.get(ref)).exists()) return false;
+          const [subscription,source,version]=await Promise.all([
+            tx.get(doc(db,'crmSubscriptions',member.uid)),
+            tx.get(doc(db,'enquiries',member.caseId)),
+            tx.get(doc(db,'crmCampaigns',id)),
+          ]);
+          if(!allowInboxOffer({uid:member.uid,consent:subs.get(member.uid),rev:c.rev},
+               subscription.data(),source.data(),version.data()))return false;
           tx.set(ref, {
             caseId: member.caseId,
             editor: actor,
@@ -210,7 +218,7 @@ export default function CrmMarketing({
       say(
         'Размещено ' +
           sent +
-          ' · Уже было ' +
+          ' · Пропущено или уже доставлено ' +
           skipped +
           ' · Не удалось ' +
           errors,

@@ -1,3 +1,4 @@
+import {allowInboxOffer} from '../src/domain/crmMarketing';
 import {FieldValue,Timestamp,type Firestore} from 'firebase-admin/firestore';
 const valid=(id:unknown): id is string=>typeof id==='string' && /^[a-zA-Z0-9_-]{1,128}$/.test(id);
 
@@ -13,10 +14,10 @@ export async function runCampaignQueue(db:Firestore){
         if(job?.state!=='pending')return false;
         const finish=(state:string,delivered=0,existing=0)=>{
           tx.update(row.ref,{state,delivered,existing,finished:FieldValue.serverTimestamp(),
-            skipped:job.count-delivered-existing,recipients:FieldValue.delete()});
+            skipped:Number.isSafeInteger(job.count)?Math.max(0,job.count-delivered-existing):0,recipients:FieldValue.delete()});
           return true;
         };
-        if(!valid(job.editor)||!valid(job.campaign)||!Array.isArray(job.recipients)||
+        if(!(job.created instanceof Timestamp)||!Number.isSafeInteger(job.rev)||!valid(job.editor)||!valid(job.campaign)||!Array.isArray(job.recipients)||
            job.recipients.length!==job.count||job.count>100||job.count<1)return finish('invalid');
         const [admin,campaign]=await tx.getAll(db.collection('admins').doc(job.editor),db.collection('crmCampaigns').doc(job.campaign));
         if(!admin.exists||admin.get('active')===false || campaign.get('state')!=='active' ||
@@ -38,8 +39,8 @@ export async function runCampaignQueue(db:Firestore){
         for(const [i,{sub,enquiry,offer}] of refs.entries()){
           const person=targets[i], consent=byPath.get(sub.path), source=byPath.get(enquiry.path);
           if(byPath.get(offer.path)?.exists){existing++;continue}
-          if(consent?.get('enabled')!==true||!person.consent.isEqual(consent.get('updated'))||
-             source?.get('userId')!==person.uid||source.get('destinationId')!==campaign.get('destinationId'))continue;
+          if(!(consent?.get('updated') instanceof Timestamp) ||
+             !allowInboxOffer({...person,rev:job.rev},consent.data(),source?.data(),campaign.data()))continue;
           tx.create(offer,{caseId:person.caseId,consent:person.consent,editor:job.editor,
             title:campaign.get('title'),body:campaign.get('body'),path:campaign.get('path'),sent:FieldValue.serverTimestamp()});
           delivered++;

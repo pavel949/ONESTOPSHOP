@@ -18,8 +18,8 @@ import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
 import {invalidServiceTime,emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment71';
-import {vehiclePeriod} from '../domain/vehicleRental';
-import {destinationDay} from '../domain/destinationClock';
+import {vehiclePeriod,vehicleTiming} from '../domain/vehicleRental';
+import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
@@ -350,6 +350,8 @@ export default function ServicesMarketplace({
   const periodRental=!!bookingForCar||unit==='monthly'||unit==='per_day';
   const rentalPeriod=periodRental?vehiclePeriod(targetDate,today,bookingForCar?carRentalDays:qty,unit==='monthly'?'months':'days',bookingForCar??undefined):null;
   const duration=rentalPeriod?.days??1;
+  const timing=vehicleTiming(rentalPeriod,preferences.time,preferences.returnTime??'');
+  const unpricedTime=timing?.status==='quote'||timing?.status==='incomplete';
   const invalidRental=(periodRental&&!rentalPeriod)||!!vehicle&&(!Number.isInteger(qty)||qty<1||qty>maxUnits||!targetDate||targetDate<today);
   const closed = useListingClosed(bookingForCar?.id || bookingForProvider?.id || bookingForOffering?.id,
     targetDate, duration);
@@ -686,7 +688,7 @@ export default function ServicesMarketplace({
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
-    if (invalidServiceTime(targetDate,preferences.time,destinationId) || missingDelivery || tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
+    if (unpricedTime || invalidServiceTime(targetDate,preferences.time,destinationId) || missingDelivery || tooLong || invalidRental || (vehicle&&!options(vehicle).platform) || closed || !canSubmitPlatform || checkoutLock.current || submittingPayment || !checkoutReady || loading) return;
     if (bookingForCar && !sameFleetQuote(bookingForCar,localCars)){
       setBookingError(t('Автомобиль или тариф изменился. Выберите автомобиль заново.','Availability or pricing changed. Select the vehicle again.'));
       return;
@@ -1725,18 +1727,37 @@ export default function ServicesMarketplace({
 
                   {periodRental&&<div className="space-y-2 rounded-xl bg-mist p-3 text-sm text-ink">
                     {rentalPeriod?<p>{t('Возврат','Return')} · <strong>{new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(rentalPeriod.end+'T00:00:00Z'))}</strong>
-                      {bookingForCar&&<span className="block">{carRentalDays>=7?t('По недельному тарифу','Weekly rate applied'):t('По суточному тарифу','Daily rate applied')} · {t('до скидок','before discounts')} · <strong>{formatPrice(rentalPeriod.gross!)}</strong></span>}
+                      {bookingForCar&&!unpricedTime&&<span className="block">{carRentalDays>=7?t('По недельному тарифу','Weekly rate applied'):t('По суточному тарифу','Daily rate applied')} · {t('до скидок','before discounts')} · <strong>{formatPrice(rentalPeriod.gross!)}</strong></span>}
                     </p>:<p role="alert">{t('Проверьте дату и срок аренды. Если тариф не указан, уточните его у поставщика.','Check pickup date and rental duration. Ask the supplier about missing rates.')}</p>}
                     <p className="text-xs text-muted">{t('До оплаты уточните время выдачи и возврата, категорию прав, залог, страховку, франшизу и лимит пробега.','Before paying, confirm pickup and return times, licence class, deposit, insurance, excess and mileage limits.')}</p>
                   </div>}
-                  {vehicle&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+                  {vehicle&&!unpricedTime&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
                     {t('Аренда без учёта скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
                   </output>}
                   {platformItem && !vehicle && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
-                  <RentalCheckout
+                  {timing&&timing.status!=='incomplete'&&<p className="text-sm tabular-nums">
+                    {timing.pickupLocal.replace('T',' ')} → {timing.returnLocal.replace('T',' ')} · {destinationZone(destinationId)}
+                  </p>}
+                  {timing?.status==='incomplete'?<p role="alert" className="text-sm">
+                    {t('Укажите оба времени или оставьте оба поля пустыми.','Set both pickup and return times or leave both blank.')}
+                  </p>:timing?.status==='quote'?<div className="rounded-xl bg-mist p-3 space-y-2">
+                    <p role="status">{t('Поздний возврат может изменить стоимость. Уточните условия и наличие у поставщика.',
+                      'A later return may change the total. Ask the supplier to confirm availability and charges.')}</p>
+                    <button type="button" className="min-h-11 rounded-xl bg-brand text-white px-3 disabled:opacity-60"
+                      disabled={invalidTime||invalidRental||tooLong||closed||loading||submittingPayment}
+                      onClick={()=>{
+                        const item=bookingForCar??vehicle;
+                        if(!item)return;
+                        handleOpenEnquiry(item.title,item.id,item.ownerId,vehicle?.partnerId);
+                        setEnquiryDate(targetDate);
+                        setEnquiryMessage([quoteRequest,timing.pickupLocal.replace('T',' ')+' → '+timing.returnLocal.replace('T',' ')+' ('+destinationZone(destinationId)+')',fullOrderNotes].join('\n'));
+                        setBookingForCar(null);
+                        setBookingForOffering(null);
+                      }}>{t('Уточнить цену с поздним возвратом','Request a late-return quote')}</button>
+                  </div>:<RentalCheckout
                     draftAction={bookingForCar && <AddToTrip pillar="services" close={()=>setBookingForCar(null)} disabled={!!(invalidTime||!targetDate||targetDate<today||invalidRental||closed||loading||submittingPayment||!canSubmitPlatform||tooLong||findDateRangeOverlap({bookings:userBookings,targetId:bookingForCar.id,startDate:targetDate,daysOrNights:carRentalDays}).hasConflict)} payload={{kind:"charter",charter:bookingForCar,bookingDate:targetDate,durationDays:carRentalDays,notes:fullOrderNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
                     source={bookingForCar?'charters':vehicle?'mobility':undefined} item={bookingForCar??vehicle} durationUnit={unit==='monthly'?'months':'days'}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
@@ -1788,7 +1809,7 @@ export default function ServicesMarketplace({
                         : t('Отправить заявку', 'Submit request')}
                     </button>
                   </div>
-                  </RentalCheckout>
+                  </RentalCheckout>}
                 </fieldset>
               )}
             </motion.div>

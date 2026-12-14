@@ -266,12 +266,13 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await page.getByRole('button',{name:'Выбрать время'}).click()
   assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
   await form.getByLabel('Пассажиры').selectOption('4')
+  await form.getByLabel('Мест багажа').selectOption('3')
   await form.getByLabel('Отель').fill('Test hotel')
   await form.getByRole('status').filter({hasText:'980 ฿'}).waitFor()
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await form.getByRole('button').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
-  assert.match(await page.locator('textarea:visible').last().inputValue(),/980 ฿/)
+  assert.match(await page.locator('textarea:visible').last().inputValue(),/Мест багажа · 3[\s\S]*980 ฿/)
  }finally{await page.close()}
 })
 
@@ -375,5 +376,24 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('oss_arrival_transfer_v1')),null)
   await page.reload()
   assert.equal(await form.getByLabel('Passengers').inputValue(),'1')
+ }finally{await page.close()}
+})
+
+it('transfer request fits all target widths and exposes keyboard-labelled return controls',async()=>{
+ const page=await browser.newPage()
+ try{
+  await page.goto(BASE+'/phuket/services/transfers?lang=en')
+  const form=page.locator('[data-transfer]')
+  const round=form.getByRole('checkbox',{name:'Also request a return trip'})
+  await round.focus()
+  await page.keyboard.press('Space')
+  await form.getByLabel('Return date').waitFor()
+  for(const width of [360,390,430,768,1024,1280,1440,1920]){
+   await page.setViewportSize({width,height:900})
+   await page.waitForTimeout(200)
+   const box=await form.locator('button[type=submit]').boundingBox()
+   assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1,'Action at '+width)
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow at '+width)
+  }
  }finally{await page.close()}
 })

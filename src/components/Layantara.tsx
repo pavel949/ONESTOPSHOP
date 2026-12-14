@@ -1,4 +1,4 @@
-import {parseCapacity} from '../domain/resortCapacity'
+import {allocationFor,parseCapacity} from '../domain/resortCapacity'
 import {StayFields,BookingAction} from './StayFields'
 import {StayDates} from './ResortListing'
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
@@ -58,6 +58,7 @@ export function Layantara() {
     [sent, done] = useState(false);
   const [preferred, prefer] = useState("");
   const [beds, filter] = useState(stay?.bedrooms===3?3:0);
+  const [split,setSplit]=useState<Record<string,{adults?:string;children?:string}>>({})
   const [problem, warn] = useState("");
   const current = React.useRef(selection);
   current.current = selection;
@@ -80,7 +81,7 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
-    setShare("");
+    setSplit({});setShare("");
     warn("");
     show(undefined);
     choose([]);
@@ -153,6 +154,10 @@ export function Layantara() {
     /^[0-9]+$/.test(children) &&
     Number(adults) > 0 &&
     Number(adults) + Number(children) <= 500;
+  const allocation=selected.length>1?allocationFor(selected.map(o=>o.code),selected.map(({code})=>({
+    code,adults:Number(split[code]?.adults),children:Number(split[code]?.children||0)
+  })),Number(adults),Number(children)):null
+  const invalidSplit=selected.length>1&&!allocation
   const quoteText = [
     t(
       "Запрос на бронирование · Layantara Villa Resort",
@@ -166,6 +171,7 @@ export function Layantara() {
       t("Дети", "Children") +
       " " +
       children,
+    ...(allocation||[]).map(r=>r.code+' · '+r.adults+' '+t('взр.','adults')+' · '+r.children+' '+t('дет.','children')),
     ...selected.map((o) =>
       [
         o.code,
@@ -180,7 +186,7 @@ export function Layantara() {
   ].join("\n");
   async function request(e: React.FormEvent) {
     e.preventDefault();
-    if (!contact || !selected.length || busy || (selected.length===1&&selected[0].fit==="exceeds")) return;
+    if (!contact || !selected.length || busy || invalidSplit || (selected.length===1&&selected[0].fit==="exceeds")) return;
     lock(true);
     try {
       if (!contact.authenticated) {
@@ -191,6 +197,7 @@ export function Layantara() {
         from,
         until,
         selected,
+        allocation,
         adults: Number(adults),
         children: Number(children),
       });
@@ -600,9 +607,21 @@ export function Layantara() {
                 ? t("По запросу", "On request")
                 : money(selected.reduce((n, o) => n + o.total!, 0))}
             </p>
-            {selected.length>1&&<p>{t('Курорт должен подтвердить распределение гостей по виллам.','The resort must confirm guest allocation across villas.')}</p>}
+            {selected.length>1&&<fieldset className="space-y-2" disabled={busy}>
+              <legend>{t('Распределите гостей по виллам','Assign guests to each villa')}</legend>
+              {selected.map(({code})=><div key={code} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
+                <strong>{code}</strong>
+                {(['adults','children'] as const).map(k=><label key={k} className="min-w-0">
+                  <span className="sr-only">{code} </span>{k==='adults'?t('Взрослые','Adults'):t('Дети','Children')}
+                  <input className={field+' w-full'} type="number" inputMode="numeric" min={k==='adults'?1:0}
+                    max={k==='adults'?adults:children} value={split[code]?.[k]??(k==='children'?'0':'')}
+                    onChange={e=>{const v=e.currentTarget.value;setSplit(prev=>({...prev,[code]:{...prev[code],[k]:v}}))}}/>
+                </label>)}
+              </div>)}
+              <p role="status">{invalidSplit?t('Распределите всех гостей, минимум один взрослый на виллу.','Assign all guests with at least one adult per villa.'):t('Распределение должен подтвердить курорт.','The resort must confirm the allocation.')}</p>
+            </fieldset>}
             {selected.length===1&&selected[0].fit==='exceeds'?<p role="alert">{t('Нужна ещё одна вилла или меньшая группа','Select another villa or reduce the group')}</p>:
-            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty} mode="request"/>}
+            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty||invalidSplit} mode="request"/>}
             {!validParty && (
               <p role="alert">
                 {t(
@@ -611,7 +630,7 @@ export function Layantara() {
                 )}
               </p>
             )}
-            {validParty && !busy && (
+            {validParty && !busy && !invalidSplit && (
               <div>
                 <a
                   className="inline-flex items-center text-brand min-h-11 underline"

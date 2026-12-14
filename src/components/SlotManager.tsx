@@ -1,3 +1,4 @@
+import {acceptsShift,toggleShift,type DiningShifts} from '../domain/diningShifts';
 import {VisitBill,BouquetStock,type BillRow,type BouquetInventory} from './SlotCommerce86';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
 import {DeliveryPointLink} from './DeliveryPointLink';
@@ -7,7 +8,7 @@ import { useLanguage } from '../i18n';
 import { destinationDay, destinationZone } from '../domain/destinationClock';
 import { slotCall } from '../services/slotsClient';
 
-interface Resource {
+interface Resource extends DiningShifts {
   id: string;
   name: string;
   capacity: number;
@@ -343,6 +344,20 @@ export function SlotManager({
                         );
                       })}
                     </div>
+                    {table && date && date>=today && !!r.hours.length && <div>
+                      <p className="font-semibold">{t('Исключения на дату','Date exceptions')} · {date}</p>
+                      <p>{t('Закройте интервалы только для этого предложения. Бронирования сохраняются.','Close hours for this listing only. Existing reservations are protected.')}</p>
+                      <div className="flex flex-wrap gap-2 mt-2">
+                        {r.hours.map(h=>{
+                          const closed=!acceptsShift(r,date,h)
+                          return <button key={h} type="button" className="min-h-11 px-3 border rounded-xl aria-pressed:bg-rose-50"
+                            aria-pressed={closed} disabled={date===today&&h<=currentHour}
+                            onClick={()=>update(i,{closedShifts:toggleShift(r,date,h)})}>
+                            {clock(h)} · {closed?t('Закрыто','Closed'):t('Открыто','Open')}
+                          </button>
+                        })}
+                      </div>
+                    </div>}
                     <button
                       type="button"
                       className="text-red-800 p-2"

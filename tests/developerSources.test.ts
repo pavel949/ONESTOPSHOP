@@ -42,3 +42,16 @@ test('preview flags missing and changed documents without deleting approved reco
  assert.equal(materialChange(a,[a],[a]),'same')
  assert.equal(materialChange(a,[],[a]),'added')
 })
+import {inventoryColumns,stageDeveloperInventory} from '../src/domain/developerInventory'
+test('developer sheet compares exact matches, quarantines conflicting rows and never infers sale on omission',()=>{
+ const old=[{unitCode:'A',areaSqm:55,salePrice:1000,availableCount:1},{unitCode:'B',areaSqm:51,salePrice:990,availableCount:1}]
+ const run=(row:string)=>stageDeveloperInventory(inventoryColumns+'\n'+row,old)
+ assert.equal(run('A,55,USD,1000,1').rows[0].state,'same')
+ assert.equal(run('A,55,USD,1000,0').rows[0].state,'changed')
+ assert.equal(run('A,55,USD,,1').rows[0].state,'unknown')
+ assert.equal(run('A,55,THB,98000,1').rows[0].state,'currency')
+ assert.equal(run('A,55,USD,=12,1').rows[0].state,'invalid')
+ assert.deepEqual(run('A,55,USD,1000,1\nA,55,USD,1200,1').rows.map(r=>r.state),['duplicate','duplicate'])
+ assert.deepEqual(run('A,55,USD,1000,1').missing,['B'])
+ assert.equal(old[0].availableCount,1)
+})

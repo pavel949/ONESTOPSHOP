@@ -7,6 +7,8 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  const {t}=useLanguage()
  const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
  const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
+ const [bags,setBags]=useState(''),[round,setRound]=useState(false)
+ const [returnDate,setReturnDate]=useState(''),[returnTime,setReturnTime]=useState('')
  const [address,place]=useState(''),[flight,code]=useState(''),[error,warn]=useState(false)
  useEffect(()=>{
    const draft=consumeArrival()
@@ -38,13 +40,15 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  const car=van?t('Минивэн','Van'):t('Седан','Sedan')
  const amount=q?.price
  const price=amount?(amount.min===amount.max?amount.min:amount.min+'–'+amount.max)+' ฿':t('Цена по запросу','Price on request')
+ const bagInfo=t('Мест багажа','Bags')+' · '+(bags||t('Уточнить','To be confirmed'))
+ const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',t('Обратная поездка рассчитывается отдельно','Return leg quoted separately')].join(' · '):''
  const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
  const opts=(n:number,start:number)=>Array.from({length:n},(_,i)=><option key={i} value={i+start}>{i+start}</option>)
  return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={e=>{
    e.preventDefault()
-   if(!key||q===undefined||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
+   if((round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))||!key||q===undefined||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
    warn(false)
-   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price].filter(Boolean).join('\n'))
+   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
  }}>
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>
  <p>{t('Одна поездка в одну сторону. Топливо включено. Время местное.','One-way trip including fuel. All times are local.')}</p>
@@ -54,6 +58,13 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  <label>{back?t('Откуда','Pickup area'):t('Куда','Destination')}<select required className={field} value={zone<0?'':zone} onChange={e=>setZone(Number(e.target.value))}><option disabled value="">{t('Выберите район','Choose area')}</option>{routes.map(([ru,en],i)=><option key={en} value={i}>{t(ru,en)}</option>)}</select></label>
  <label>{t('Дата поездки','Pickup date')}<input required type="date" min={today} className={field} value={date} onChange={e=>day(e.target.value)}/></label>
  <label>{t('Время подачи','Pickup time')}<input required type="time" className={field} value={time} onChange={e=>hour(e.target.value)}/></label>
+ <label>{t('Мест багажа','Bags')}<select className={field} value={bags} onChange={e=>setBags(e.target.value)}><option value="">{t('Уточню позже','Confirm later')}</option>{opts(16,0)}<option value="16+">16+</option></select></label>
+ <label className="flex gap-2 items-center min-h-11"><input type="checkbox" checked={round} onChange={e=>setRound(e.target.checked)}/>{t('Запросить и обратную поездку','Also request a return trip')}</label>
+ {round&&<>
+ <label>{t('Дата обратной поездки','Return date')}<input required type="date" min={date||today} className={field} value={returnDate} onChange={e=>setReturnDate(e.target.value)}/></label>
+ <label>{t('Время обратной поездки','Return time')}<input required type="time" className={field} value={returnTime} onChange={e=>setReturnTime(e.target.value)}/></label>
+ <p className="self-center">{t('Обратно по тому же маршруту. Стоимость второй поездки уточнит менеджер.','Same route in reverse. A manager will quote the second trip separately.')}</p>
+ </>}
  <label>{t('Номер рейса, если известен','Flight number if known')}<input className={field} value={flight} maxLength={20} onChange={e=>code(e.target.value)}/></label>
  <label>{t('Пассажиры, включая детей','Passengers including children')}<select className={field} value={people} onChange={e=>{const n=Number(e.target.value);count(n);if(n>3)setVan(true);chairs(Math.min(seats,n))}}>{opts(8,1)}</select></label>
  <label>{t('Автомобиль','Vehicle')}<select className={field} value={Number(van)} onChange={e=>setVan(e.target.value==='1')}><option value="0" disabled={people>3}>{t('Седан','Sedan')} · 1–3</option><option value="1">{t('Минивэн','Van')} · 1–8</option></select></label>
@@ -62,8 +73,8 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  </div>
  <p>{t('Для детей до 6 лет заранее закажите кресло. Стоимость за каждое','Please reserve seats for children under 6 in advance. Each seat costs')} 280–420 ฿.</p>
  {q?.night&&<p>{t('Возврат в аэропорт с 22:00 до 06:00 рассчитан по тарифу за 8 часов. Уточним условия до подтверждения.','Airport returns from 22:00 to 06:00 use the 8-hour rate. We will verify terms before confirmation.')}</p>}
- <div role="status" className="font-semibold text-lg text-brand">{q?t('Ориентир за поездку','Estimated trip total')+' · '+price:q===null?t('Цена по запросу','Price on request'):key?t('Рассчитываем стоимость…','Calculating fare…'):t('Выберите район и время для расчёта','Choose an area and time for a quote')}</div>
- {error&&<p role="alert">{t('Проверьте адрес и укажите будущее время подачи.','Check the address and choose a future pickup time.')}</p>}
+ <div role="status" className="font-semibold text-lg text-brand">{q?t('Ориентир за одну поездку','One-way estimate')+' · '+price:q===null?t('Цена по запросу','Price on request'):key?t('Рассчитываем стоимость…','Calculating fare…'):t('Выберите район и время для расчёта','Choose an area and time for a quote')}</div>
+ {error&&<p role="alert">{t('Проверьте адрес и время. Обратная поездка должна быть позже первой.','Check the address and future pickup time. Return must follow pickup.')}</p>}
  {q===null&&<button type="button" className="min-h-11 underline" onClick={()=>again(i=>i+1)}>{t('Повторить расчёт','Retry quote')}</button>}
  <button disabled={!!key&&q===undefined} type="submit"  className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{t('Перейти к заявке','Continue to request')} →</button>
  <p>{t('На следующем шаге проверьте контакты и отправьте заявку. Поездку подтвердит менеджер.','Review contact details and send your request next. A manager will confirm the trip.')}</p>
