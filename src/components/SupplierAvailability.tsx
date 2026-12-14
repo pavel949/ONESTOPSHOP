@@ -44,14 +44,14 @@ export function SupplierAvailability({ admin, verticals, uid, destinationId, pro
     </select>
     {selected && <div key={key}>
       {selected.row.ownerId===uid && !('managedByInHouseTeam' in selected.row && selected.row.managedByInHouseTeam) &&
-        <Schedule uid={uid} source={selected.source} resourceId={selected.row.id}/>}
+        <Schedule capacity={'pricingUnit' in selected.row&&selected.row.pricingUnit==='per_person'?selected.row.capacity:undefined} uid={uid} source={selected.source} resourceId={selected.row.id}/>}
       {timed(selected.row) && !isDemoDocument(selected.source,selected.row.id) && <SlotManager source={selected.source} listingId={selected.row.id}
         destinationId={destinationId} vertical={'verticalId' in selected.row ? selected.row.verticalId : ('offerType' in selected.row && ['bouquet','basket'].includes(selected.row.offerType??'') ? 'flowers' : '')}/>}
     </div>}
   </section>;
 }
 
-function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:string}) {
+function Schedule({uid,source,resourceId,capacity}: {capacity?:number;uid:string;source:string;resourceId:string}) {
   const { t } = useLanguage();
   const today = new Date().toISOString().slice(0,10);
   const max = new Date(Date.now()+730*86400000).toISOString().slice(0,10);
@@ -66,7 +66,8 @@ function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:
     setDays(snap.docs.filter(d => d.data().supplierBlock && d.data().source === source).map(d => d.data().slot));
   }, () => setFailed(true)),[source,resourceId,today,max]);
   const valid = from >= today && through >= from && through <= max && Date.parse(through)-Date.parse(from)<90*86400000;
-  async function save(blocked:boolean) {
+  const [quota,setQuota]=useState('');
+  async function save(blocked:boolean|undefined, seats?:number|null) {
     setMessage('');
     setBusy(true);
     try {
@@ -74,7 +75,7 @@ function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:
       if (!user || user.uid !== uid) throw new Error();
       const response = await fetch('/api/ledger/direct/availability', {
         method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer ' + await user.getIdToken()},
-        body:JSON.stringify({source,resourceId,from,through,blocked}),
+        body:JSON.stringify({source,resourceId,from,through,blocked,quota:seats}),
       });
       if (response.status === 409) return setMessage(t('Есть занятые даты. Выберите другой период.',
         'Dates already reserved. Choose a different period.'));
@@ -98,6 +99,13 @@ function Schedule({uid,source,resourceId}: {uid:string;source:string;resourceId:
         className="rounded-lg border p-3 disabled:opacity-50" onClick={()=>save(blocked)}>
         {blocked ? t('Закрыть даты','Close dates') : t('Открыть даты','Reopen dates')}
       </button>)}
+      {!!capacity&&<div className="basis-full flex flex-wrap gap-2 items-end">
+        <label>{t('Мест на каждый день, включая подтверждённые','Daily seats including confirmed bookings')}
+          <input type="number" className="block border rounded-lg p-2 w-32" min={0} max={capacity} value={quota} onChange={e=>{setQuota(e.target.value);setMessage('')}}/>
+        </label>
+        <button type="button" className="rounded-lg border p-3 disabled:opacity-50" disabled={!valid||!quota||!Number.isInteger(+quota)||+quota<0||+quota>capacity} onClick={()=>save(undefined,+quota)}>{t('Применить лимит','Set quota')}</button>
+        <button type="button" className="rounded-lg border p-3" disabled={!valid} onClick={()=>save(undefined,null)}>{t('Вернуть вместимость','Restore capacity')} · {capacity}</button>
+      </div>}
     </fieldset>
     <p role="status">{valid ? message : t('Проверьте даты и длительность.', 'Check the dates and duration.')}</p>
   </div>;

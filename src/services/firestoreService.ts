@@ -1,3 +1,5 @@
+import {childTotal} from '../domain/tourPrograms'
+import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
 import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
@@ -832,6 +834,7 @@ function deliveryFields(point?: DeliveryPoint) {
 export async function createCharterBooking(params: {
   bundleLine?: import('../domain/bundle83').BundleLine;
   charter: CharterListing;
+    yachtRoute?: {name:string;quotedThb:number};
     guestsCount?: number;
   durationDays: number;
   startDate: string;
@@ -865,10 +868,9 @@ export async function createCharterBooking(params: {
   const bookingId = sanitizeId(`chbk_${params.bundleLine?.key ?? Date.now()}`);
   const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
-  const grossAmount =
-    days >= 7
-      ? Math.round((charter.pricePerWeek / 7) * days)
-      : Math.round(charter.pricePerDay * days);
+  const grossAmount = params.yachtRoute ? routeUsd(params.yachtRoute) :
+    days >= 7 ? Math.round((charter.pricePerWeek/7)*days) : Math.round(charter.pricePerDay*days);
+  if(params.yachtRoute&&(!grossAmount||charter.category!=='yacht'||days!==durationDays))throw Error('Invalid route')
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
   const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: 'experience_charter' });
@@ -886,6 +888,7 @@ export async function createCharterBooking(params: {
       id: bookingId,
       userId: uid,
       stayId: charter.id,
+      ...(params.yachtRoute?{yachtRoute:params.yachtRoute}:{}),
       ...(params.guestsCount!==undefined?{guestsCount:charterGuests(params.guestsCount,charter.capacity)}:{}),
       stayTitle: clampStr(charter.title, 160),
       stayOwnerId: charter.ownerId,
@@ -3034,6 +3037,7 @@ export async function createCatalogOffering(
 }
 
 export async function bookCatalogOffering(params: {
+    childrenCount?:number; childUsd?:number; childMaxAge?:number;
   bundleLine?: import('../domain/bundle83').BundleLine;
   offering: CatalogOffering;
   vertical?: CatalogVertical;
@@ -3074,7 +3078,14 @@ export async function bookCatalogOffering(params: {
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > 60 ||
       !Number.isFinite(offering.priceAmount) || offering.priceAmount <= 0) throw new Error('Invalid quantity or price');
   const qty = quantity;
-  const grossAmount = Math.round(offering.priceAmount * qty);
+  let grossAmount = Math.round(offering.priceAmount * qty);
+  if(params.childrenCount!==undefined){
+    if(vertical?.group==='services'||params.bundleLine)throw Error('Unsupported family order')
+    const config=(await getDocFromServer(doc(db,'platformRegistries','tour_programs_'+offering.destinationId))).data()?.payload?.programs?.[offering.id]
+    const amount=childTotal(offering,qty,params.childrenCount,config)
+    if(!amount||config?.childUsd!==params.childUsd||config?.maxAge!==params.childMaxAge)throw Error('Child tariff changed')
+    grossAmount=amount
+  }
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
   const isServiceTrack = vertical?.group === 'services';
@@ -3169,6 +3180,8 @@ export async function bookCatalogOffering(params: {
         durationMonths: qty,
         durationUnit: 'days',
         monthlyRate: offering.priceAmount,
+        ...(offering.pricingUnit==='per_person'?{guestsCount:qty}:{}),
+        ...(params.childrenCount?{childrenCount:params.childrenCount,childUsd:params.childUsd,childMaxAge:params.childMaxAge}:{}),
         totalAmount,
         status: !isDeferred && calendarOwnership === 'platform_owned' ? 'escrow' : 'pending',
         checkInDate: clampStr(scheduledDate || today, 32),

@@ -32,6 +32,10 @@ type Availability = {
   slots: { resourceId: string; hour: number; remaining: number }[];
 };
 type Reservation = IncidentRow & BillRow & {
+  title?:string
+  zone?:string
+  mayReview?:boolean
+  reviewed?:boolean
   id: string;
   date: string;
   resourceId: string;
@@ -339,9 +343,10 @@ function Picker({
                 <DeliveryPointLink point={row.deliveryPoint} />
                 <BouquetChange row={row} disabled={busy} saved={refresh} ended={row.date<today||(row.date===today&&row.hour<Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))}/>
                 <SlotInvoice row={row} disabled={busy} saved={refresh}/>
+                {dining&&<VisitAftercare row={row} busy={busy} saved={refresh}/>}
                 <VisitBill row={row} disabled={busy} saved={refresh}/>
                 <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
-                {incidentState(row.status)?null:row.status === 'completed' ? t('Получение подтверждено','Delivery confirmed') :
+                {incidentState(row.status)?null:row.status === 'completed' ? dining?t('Посещение подтверждено','Visit confirmed'):t('Получение подтверждено','Delivery confirmed') :
                  row.status === 'fulfilled' ? (
                    <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={()=>{
                      if(window.confirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.'))) void submit(row.id,true);
@@ -506,4 +511,41 @@ function Picker({
       </fieldset>
     </dialog>
   );
+}
+
+
+function VisitAftercare({row,busy,saved}:{row:Reservation;busy:boolean;saved:()=>void}){
+ const {t}=useLanguage()
+ const [rating,rate]=useState(0)
+ const [comment,change]=useState('')
+ const [sending,send]=useState(false)
+ const [error,fail]=useState(false)
+ if(row.status==='confirmed'&&row.title){
+   const voucher=['One Stop Shop',t('Бронь столика','Table reservation'),row.id,
+     row.title,row.date+' · '+clock(row.hour)+' '+(row.zone||''),row.resourceName,
+     t('Гостей','Guests')+' · '+row.quantity,
+     t('Перед визитом проверьте статус брони. Ваучер не подтверждает оплату.','Check reservation status before visiting. This voucher is not proof of payment.')
+   ].filter(Boolean).join('\n')
+   return <a download={'table-'+row.id+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(voucher)}
+     className="min-h-11 inline-flex items-center text-brand underline">{t('Скачать ваучер на столик','Download table voucher')}</a>
+ }
+ if(row.reviewed)return <p>{t('Спасибо за отзыв!','Thank you for your review!')}</p>
+ if(!row.mayReview)return null
+ return <fieldset className="space-y-2" disabled={busy||sending}>
+  <legend>{t('Оцените посещение','Rate your visit')}</legend>
+  <select aria-label={t('Оценка','Rating')} className={field} value={rating} onChange={e=>rate(Number(e.target.value))}>
+   <option value={0}>{t('Выберите оценку','Select rating')}</option>
+   {[1,2,3,4,5].map(v=><option key={v} value={v}>{v} / 5</option>)}
+  </select>
+  <label>{t('Публичный отзыв без личных данных','Public review without personal details')}
+   <textarea maxLength={600} className={field} value={comment} onChange={e=>change(e.target.value)}/>
+  </label>
+  <button type="button" disabled={!rating||comment.trim().length<3} className="min-h-11 text-brand underline disabled:opacity-50"
+    onClick={async()=>{
+      fail(false);send(true)
+      try{await slotCall('review',{id:row.id,rating,comment});saved()}
+      catch{fail(true)}finally{send(false)}
+    }}>{t('Опубликовать отзыв','Publish review')}</button>
+  {error&&<p role="alert">{t('Не удалось опубликовать. Обновите расписание.','Could not publish. Refresh the schedule.')}</p>}
+ </fieldset>
 }

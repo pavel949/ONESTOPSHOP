@@ -1,3 +1,4 @@
+import {saveTerms,migrateTerms} from '../domain/vehicleInventory'
 import {useState,useEffect} from 'react'
 import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
 import {db} from '../firebase'
@@ -17,7 +18,7 @@ const fields=[
  ['delivery','Выдача и возврат','Pickup and return'],['engine','Двигатель','Engine'],['cancel','Отмена','Cancellation']
 ] as const
 const input='w-full min-h-11 border rounded-xl px-2 text-sm bg-white'
-export function VehicleDetails({id,region,data,admin,capacity}:{key?:string;id:string;region:string;data?:VehicleTerms;admin:boolean;capacity?:number}){
+export function VehicleDetails({id,legacy,region,data,admin,capacity}:{legacy:string[];key?:string;id:string;region:string;data?:VehicleTerms;admin:boolean;capacity?:number}){
  const {t}=useLanguage()
  const [edit,set]=useState<VehicleTerms|null>(null)
  const [pending,busy]=useState(false)
@@ -32,8 +33,8 @@ export function VehicleDetails({id,region,data,admin,capacity}:{key?:string;id:s
    await runTransaction(db,async tx=>{
     const ref=path(region)
     const terms=(await tx.get(ref)).data()?.payload?.terms||{}
-    if(JSON.stringify(terms[id]||{})!==base)throw Error()
-    tx.set(ref,{id:ref.id,registryType:'taxonomies',payload:{terms:{...terms,[id]:edit}},updatedAt:serverTimestamp()})
+
+    tx.set(ref,{id:ref.id,registryType:'taxonomies',payload:{terms:saveTerms(terms,id,legacy,base,edit)},updatedAt:serverTimestamp()})
    })
    set(null);fail(false)
   }catch{fail(true)}finally{busy(false)}
@@ -55,4 +56,30 @@ export function VehicleDetails({id,region,data,admin,capacity}:{key?:string;id:s
  </details>
  {!data?.insurance||!data?.deposit||!data?.driver?<p className="text-xs text-muted">{t('До оплаты уточните страховку, залог и требования к водителю.','Confirm insurance, deposit and licence requirements before payment.')}</p>:null}
  </div>
+}
+
+export function MigrateVehicleTerms({region,registry,bindings}:{region:string;registry:Registry;bindings:Parameters<typeof migrateTerms>[1]}){
+ const {t}=useLanguage()
+ const [busy,setBusy]=useState(false)
+ const [error,setError]=useState(false)
+ const plan=migrateTerms(registry,bindings)
+ if(!plan.moved&&!plan.conflicts.length)return null
+ async function migrate(){
+   setBusy(true);setError(false)
+   try{
+     await runTransaction(db,async tx=>{
+       const ref=path(region)
+       const snap=await tx.get(ref)
+       if(!snap.exists()||JSON.stringify(snap.data().payload?.terms)!==JSON.stringify(registry))throw Error('Registry changed')
+       tx.update(ref,{'payload.terms':plan.terms,updatedAt:serverTimestamp()})
+     })
+   }catch{setError(true)}finally{setBusy(false)}
+ }
+ return <section className="rounded-xl bg-mist p-3 text-sm break-words">
+   {plan.moved>0&&<button type="button" className="min-h-11 font-semibold text-brand" disabled={busy} onClick={migrate}>
+    {t('Перенести совпадающие условия аренды','Migrate matching rental terms')} ({plan.moved})
+   </button>}
+   {!!plan.conflicts.length&&<p>{t('Оставлены без изменений из-за разных условий','Skipped due to conflicting terms')} · {plan.conflicts.join(', ')}</p>}
+   {error&&<p role="alert">{t('Обновите страницу и проверьте доступ','Refresh and check permissions')}</p>}
+ </section>
 }

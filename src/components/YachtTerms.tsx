@@ -57,7 +57,7 @@ export function BoatDetail({boat,terms,admin}:{boat:CharterListing;terms?:YachtT
     report(t('Сохранено','Saved'))
    }catch{report(t('Обновите данные и проверьте доступ','Refresh and check permissions'))}finally{saving(false)}
  }}>
- <label>{t('По одному маршруту в строке. Для особого тарифа укажите Маршрут | THB за день (по запросу)','One route per line. For custom quotes use Route | THB per day (on request)')}<textarea className={field} name="routes" defaultValue={terms?.routes.map(x=>terms.rates?.[x]?x+' | '+terms.rates[x]:x).join('\n')}/></label>
+ <label>{t('По одному маршруту в строке. Для особого тарифа укажите Маршрут | THB за день','One route per line. For custom quotes use Route | THB per day')}<textarea className={field} name="routes" defaultValue={terms?.routes.map(x=>terms.rates?.[x]?x+' | '+terms.rates[x]:x).join('\n')}/></label>
  <label><input type="checkbox" name="crew" defaultChecked={terms?.crew}/> {t('Экипаж включён','Crew included')}</label>
  <label><input type="checkbox" name="fuel" defaultChecked={terms?.fuel}/> {t('Топливо включено','Fuel included')}</label>
  <label>{t('Доплаты, депозит и отмена','Extras, deposit and cancellation')}<textarea name="conditions" maxLength={600} className={field} defaultValue={terms?.conditions}/></label>

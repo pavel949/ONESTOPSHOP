@@ -1,3 +1,6 @@
+import {childTotal} from '../src/domain/tourPrograms'
+import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
+import {poolUsage} from './marketPool'
 import type {Firestore} from 'firebase-admin/firestore'
 import {stayRange} from '../src/domain/realEstate'
 import {addDaysToIso} from '../src/utils/pricingCalendar'
@@ -19,6 +22,22 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const start=order.get(service?'dateScheduled':'checkInDate')
  const qty=order.get(service?'quantity':'durationMonths')??1
  if(!Number.isSafeInteger(qty)||qty<1||typeof start!=='string')return 'Invalid reservation'
+ const route=order.get('yachtRoute')
+ if(route){
+   if(service||!direct.exists||listing.get('category')!=='yacht'||!order.get('guestsCount'))return 'Invalid vessel'
+   const registry=await read(db.collection('platformRegistries').doc('yachts_'+listing.get('destinationId')))
+   const gross=validateRoute(parseTerms(registry.data()?.payload?.boats?.[id]),route,qty)
+   if(!gross||order.get('totalAmount')+(order.get('promoDiscountAmount')??0)!==gross)return 'Route price changed'
+ }
+ const kids=order.get('childrenCount')
+ if(kids!==undefined){
+   if(service||!catalog.exists||!listing.get('destinationId')||order.get('guestsCount')!==qty)return 'Invalid family booking'
+   const registry=await read(db.collection('platformRegistries').doc('tour_programs_'+listing.get('destinationId')))
+   const info=registry.data()?.payload?.programs?.[id]
+   const total=childTotal({pricingUnit:listing.get('pricingUnit'),priceAmount:listing.get('priceAmount'),capacity:listing.get('capacity')},qty,kids,info)
+   if(!total||info.childUsd!==order.get('childUsd')||info.maxAge!==order.get('childMaxAge')||
+     order.get('totalAmount')+(order.get('promoDiscountAmount')??0)!==total)return 'Child tariff changed'
+ }
  const unit=listing.get('pricingUnit')
  let exclusive=!service&&direct.exists
  if(catalog.exists){
@@ -36,6 +55,10 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const count=exclusive&&(direct.exists||unit==='per_day'||unit==='monthly')?qty:1
  const range=stayRange(start,count,unit==='monthly'?'months':'days')
  if(!range||range.days>480)return 'Invalid reservation interval'
+ if(!service&&!exclusive&&catalog.exists&&unit==='per_person'){
+   const pool=await poolUsage(db,listing,start,tx,order)
+   if(qty>pool.remaining)return 'Not enough seats for this party'
+ }
  const resource=id.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)
  const refs=Array.from({length:range.days},(_,i)=>db.collection('inventoryLocks').doc(resource+'__'+addDaysToIso(start,i)))
  const locks=await (tx?tx.getAll(...refs):db.getAll(...refs))

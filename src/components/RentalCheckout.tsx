@@ -6,6 +6,7 @@ import { usePaymentPolicy } from '../services/paymentPolicy';
 import { usePaymentRails } from '../services/paymentRails';
 
 type Props = {
+  platformRoute?:boolean;
   source?: 'properties' | 'stays' | 'charters' | 'mobility';
   item?: { destinationId?:string; id: string; ownerId: string; approvalStatus?: string; managedByInHouseTeam?: boolean; managedByTeam?: boolean } | null;
   buyerId?: string;
@@ -43,7 +44,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   const internal = item.managedByInHouseTeam || item.managedByTeam;
   const platform = !!mode && (mode !== 'supplier' || internal) &&
     !!(rails.bankWire || rails.managerInvoice || rails.card);
-  const supplier = !!mode && mode !== 'platform' && !internal &&
+  const supplier = !props.platformRoute && !!mode && mode !== 'platform' && !internal &&
     rails.directSupplier && item.approvalStatus === 'approved' && !!item.ownerId && item.ownerId !== buyerId;
   const [chooseSupplier, setChooseSupplier] = useState(false);
   const [sending, setSending] = useState(false);

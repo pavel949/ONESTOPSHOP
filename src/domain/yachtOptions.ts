@@ -24,3 +24,15 @@ export function parseTerms(data:any):YachtTerms|undefined{
  }
  return {rates,routes,crew:data.crew===true,fuel:data.fuel===true,conditions:data.conditions}
 }
+
+import {THB_PER_USD} from './seasonRules'
+export type RouteQuote={name:string;quotedThb:number}
+export function routeUsd(quote:RouteQuote){
+ if(!Number.isSafeInteger(quote.quotedThb)||quote.quotedThb<=0)return 0
+ return Math.round(quote.quotedThb/THB_PER_USD)
+}
+export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:number){
+ if(!Number.isInteger(days)||days<1||days>60||!terms?.routes.includes(quote.name))return 0
+ const daily=terms.rates?.[quote.name]
+ return daily&&daily*days===quote.quotedThb?routeUsd(quote):0
+}

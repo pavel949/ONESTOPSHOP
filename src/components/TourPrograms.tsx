@@ -15,7 +15,7 @@ export function useTourPrograms(dest:string):TourMap{
  },[dest])
  return state.dest===dest?state.items:{}
 }
-export function TourProgramEditor({dest,id,info}:{dest:string;id:string;info?:TourInfo}){
+export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;dest:string;id:string;info?:TourInfo}){
  const {t}=useLanguage()
  const [status,set]=useState('')
  const cls='block min-h-11 bg-white border rounded-lg px-2 w-full'
@@ -26,7 +26,9 @@ export function TourProgramEditor({dest,id,info}:{dest:string;id:string;info?:To
    const form=new FormData(e.currentTarget)
    const raw=String(form.get('langs')).trim()
    if(raw&&!/^[a-z]{2}(\s*,\s*[a-z]{2}){0,11}$/i.test(raw)){set(t('Укажите коды через запятую','Enter comma-separated codes'));return}
-   const next=tourInfo({program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
+   const child=form.get('child'),age=form.get('age')
+   if(Boolean(child)!==Boolean(age)){set(t('Укажите и тариф, и возраст','Specify both child rate and age'));return}
+   const next=tourInfo({...(child&&age?{childUsd:Number(child),maxAge:Number(age)}:{}),program:form.get('program'),languages:raw.split(','),cancelHours:Number(form.get('hours'))})
    set('…')
    try{
     const key=registry(dest)
@@ -42,6 +44,10 @@ export function TourProgramEditor({dest,id,info}:{dest:string;id:string;info?:To
    <label>{t('Общий код для вариантов одной экскурсии','Shared program code for variants')}<input className={cls} name="program" maxLength={80} defaultValue={info?.program}/></label>
    <label>{t('Языки гида','Guide languages')}<input className={cls} name="langs" placeholder="RU, EN, TH" defaultValue={info?.languages.join(', ')}/></label>
    <label>{t('Бесплатная отмена за сколько часов до начала','Free cancellation deadline in hours before start')}<input className={cls} name="hours" type="number" min="1" max="720" defaultValue={info?.cancelHours}/></label>
+   {perPerson&&<>
+    <label>{t('Цена за ребёнка, USD (для бесплатного участия укажите 0)','Child rate, USD (0 for free)')}<input className={cls} type="number" name="child" min="0" max="100000" defaultValue={info?.childUsd}/></label>
+    <label>{t('До какого возраста включительно','Child age up to and including')}<input className={cls} type="number" name="age" min="1" max="17" defaultValue={info?.maxAge}/></label>
+   </>}
    <button className={cls} disabled={status==='…'}>{t('Сохранить','Save')}</button><span role="status">{status}</span>
   </form>
  </details>

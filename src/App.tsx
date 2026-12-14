@@ -1010,6 +1010,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleBookCharter = async (params: {
     bundleLine?: import('./domain/bundle83').BundleLine;
     charter: CharterListing;
+    yachtRoute?: {name:string;quotedThb:number};
     guestsCount?: number;
     durationDays: number;
     startDate: string;
@@ -1031,6 +1032,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     try {
       await createCharterBooking({
         charter: params.charter,
+        yachtRoute:params.yachtRoute,
         guestsCount: params.guestsCount,
         durationDays: params.durationDays,
         startDate: params.startDate,
@@ -1161,6 +1163,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleBookOffering = async (params: {
+    childrenCount?:number; childUsd?:number; childMaxAge?:number;
     bundleLine?: import('./domain/bundle83').BundleLine;
     offering: CatalogOffering;
     vertical?: CatalogVertical;

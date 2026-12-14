@@ -117,6 +117,30 @@ export async function slotCommand(
     if (action==='invoices'||action==='link') {
       return slotInvoice(db,tx,uid,body.id,body.invoiceId,action==='link',check);
     }
+    if (action === 'review') {
+      const {id,rating,comment}=body
+      check(valid(id)&&Number.isInteger(rating)&&rating>=1&&rating<=5&&text(comment,600,3))
+      const ref=bookings.doc(id)
+      const row=(await tx.get(ref)).data()
+      check(row&&row.buyerId===uid&&row.ownerId!==uid,403)
+      check(row.kind==='restaurant'&&row.source==='catalogOfferings'&&row.status==='completed'&&
+        row.fulfilledBy===row.ownerId&&row.fulfilledAt&&row.acknowledgedBy===uid&&row.acknowledgedAt,409)
+      const referenceId=hash('visit',id)
+      const review=db.collection('reviews').doc('visit_'+referenceId)
+      if(row.reviewId){
+        check(row.reviewId===review.id&&row.reviewHash===hash(rating,comment.trim()),409)
+        return {id:review.id}
+      }
+      check(!(await tx.get(review)).exists,409)
+      tx.create(review,{
+        id:review.id,userId:hash('visitor',uid,referenceId),authorName:'Guest',
+        referenceType:'restaurant_visit',referenceId,targetType:'experience',targetId:row.listingId,
+        targetTitle:row.title,destinationId:row.destinationId,rating,comment:comment.trim(),
+        createdAtText:new Date().toISOString().slice(0,10),createdAt:stamp(),updatedAt:stamp()
+      })
+      tx.update(ref,{reviewId:review.id,reviewHash:hash(rating,comment.trim())})
+      return {id:review.id}
+    }
     // A restaurant bill is evidence of on-site spend, never money received by the platform.
     if (action === 'bill') {
       const {id,step,revision} = body;
@@ -380,7 +404,7 @@ export async function slotCommand(
         reservations: rows.map(
           ({
             id,
-            kind, supplierReport, customerReport, decision, substitution, ownerId, visitBill, buyerId, fulfilledBy, invoiceId, ticketId,
+            kind, supplierReport, customerReport, decision, substitution, ownerId, visitBill, buyerId, fulfilledBy, invoiceId, ticketId, reviewId, acknowledgedBy, title,
             date,
             hour,
             resourceId,
@@ -397,6 +421,9 @@ export async function slotCommand(
           }) => ({
             id,
             kind, decision, substitution, invoiceId, ticketId,
+            ...(kind==='restaurant'&&buyerId===uid?{
+              title,reviewed:!!reviewId,mayReview:!reviewId&&status==='completed'&&fulfilledBy===ownerId&&acknowledgedBy===uid
+            }:{}),
             ...(kind==='restaurant'&&status==='completed'&&fulfilledBy===ownerId?{
               billRole:uid===buyerId?'customer':uid===ownerId?'supplier':admin?'admin':null,
               ...(visitBill?{bill:{state:visitBill.state,revision:visitBill.revision,satang:visitBill.satang}}:{})

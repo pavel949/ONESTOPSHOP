@@ -1,6 +1,8 @@
+import {useTourPool} from '../services/useTourPool'
+import {routeUsd} from '../domain/yachtOptions'
 import {BoatFilters,BoatDetail,useBoatTerms} from './YachtTerms'
 import {anyBoat,yachtMatches} from '../domain/yachtOptions'
-import {tourTotal,variants} from '../domain/tourPrograms'
+import {childTotal,tourTotal,variants} from '../domain/tourPrograms'
 import {TourProgramEditor,useTourPrograms} from './TourPrograms'
 import {diningCounts} from '../domain/diningSearch';
 import {LocalTranslation} from './LocalTranslation';
@@ -95,6 +97,7 @@ interface ExperiencesAndCatalogProps {
   canPublish?: boolean;
   onRequireAuth: () => void;
   onBookOffering: (params: {
+    childrenCount?:number; childUsd?:number; childMaxAge?:number;
     offering: CatalogOffering;
     vertical?: CatalogVertical;
     quantity: number;
@@ -113,6 +116,7 @@ interface ExperiencesAndCatalogProps {
   ) => Promise<void>;
   onBookCharter: (params: {
     charter: CharterListing;
+    yachtRoute?: {name:string;quotedThb:number};
     guestsCount?: number;
     durationDays: number;
     startDate: string;
@@ -303,6 +307,7 @@ export default function ExperiencesAndCatalog({
   const [bookingOffering, setBookingOffering] = useState<CatalogOffering | null>(null);
   const dining=bookingOffering?.verticalId==='restaurants';
   const [tableTime,setTableTime]=useState('');
+  const [kids,setKids]=useState(0)
   const [quantity, setQuantity] = useState(1);
   const [scheduledDate, setScheduledDate] = useState(
     new Date(Date.now() + 2 * 86400000).toISOString().split('T')[0]
@@ -555,10 +560,17 @@ export default function ExperiencesAndCatalog({
   const limit=mobility || bookingOffering?.pricingUnit==='per_person'?mobilityLimit:40;
   const closed=useListingClosed(bookingCharter?.id || bookingOffering?.id,scheduledDate,
     bookingCharter?charterDays:mobility && bookingOffering?.pricingUnit==='per_day'?quantity:1);
-  const invalidOffer=closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
+  const family=bookingOffering&&toursOnly&&bookingOffering.pricingUnit==='per_person'?programs[bookingOffering.id]:undefined
+  const kidsQuote=kids&&bookingOffering?childTotal(bookingOffering,quantity,kids,family):undefined
+  const bookingGross=kidsQuote??(bookingOffering?.priceAmount??0)*quantity
+  const seatsRemaining=useTourPool(!dining&&!mobility&&bookingOffering?.pricingUnit==='per_person'&&isAuthenticated?bookingOffering.id:undefined,scheduledDate)
+  const insufficient=seatsRemaining!==null&&seatsRemaining<quantity
+  const invalidOffer=insufficient||(kids>0&&kidsQuote===undefined)||closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
   const routeDaily=boatTerms[bookingCharter?.id||'']?.rates?.[chosenRoute]
   const routeTotal=routeDaily?routeDaily*charterDays:0
-  const invalidYacht=!!(chosenRoute&&!boatTerms[bookingCharter?.id||'']?.routes.includes(chosenRoute))||!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
+  const yachtRoute=routeTotal?{name:chosenRoute,quotedThb:routeTotal}:undefined
+  const yachtGross=yachtRoute?routeUsd(yachtRoute):bookingCharter?charterGrossUsd(bookingCharter,charterDays):0
+  const invalidYacht=!yachtGross||!Number.isInteger(charterDays)||charterDays<1||charterDays>60||!!(chosenRoute&&!boatTerms[bookingCharter?.id||'']?.routes.includes(chosenRoute))||!partyValid || closed || !scheduledDate || scheduledDate<today || !bookingCharter || !sameFleetQuote(bookingCharter,localYachts) || !charterGrossUsd(bookingCharter,charterDays);
   const bookingHint=closed?t('Даты заняты. Выберите другие даты.','Dates unavailable. Choose different dates.'):
     t('Проверьте дату, тариф и количество. Если условия изменились, откройте предложение заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
@@ -571,7 +583,7 @@ export default function ExperiencesAndCatalog({
     setSubmittingBook(true);
     try {
       const vert = verticals.find((v) => v.id === bookingOffering.verticalId);
-      const gross = bookingOffering.priceAmount * quantity;
+      const gross = bookingGross;
       const promoPct = resolvePromoDiscountPct(promoCode, promotions);
       const payment = await verifyAndConfirmPayment({
         grossAmountUsd: gross,
@@ -583,6 +595,7 @@ export default function ExperiencesAndCatalog({
       });
       await onBookOffering({
         offering: bookingOffering,
+        ...(kids?{childrenCount:kids,childUsd:family?.childUsd,childMaxAge:family?.maxAge}:{}),
         vertical: vert,
         quantity,
         scheduledDate,
@@ -643,7 +656,7 @@ export default function ExperiencesAndCatalog({
     }
   };
 
-  const handleConfirmCharterBooking = async () => {
+  const handleConfirmCharterBooking = async (requestOnly=false) => {
     if (!bookingCharter || invalidYacht || submittingCharter) return;
     setCharterError(null);
     if (!scheduledDate) {
@@ -668,7 +681,7 @@ export default function ExperiencesAndCatalog({
     }
     setSubmittingCharter(true);
     try {
-      if(routeTotal){
+      if(routeTotal&&requestOnly){
         if(!onCreateEnquiry)throw Error(t('Заявки недоступны','Requests unavailable'))
         await onCreateEnquiry({
           enquiryType:'experience_enquiry',serviceId:bookingCharter.id,targetOwnerId:bookingCharter.ownerId,
@@ -680,7 +693,7 @@ export default function ExperiencesAndCatalog({
         return
       }
       const gross =
-        charterGrossUsd(bookingCharter,charterDays);
+        yachtGross;
       const promoPct = resolvePromoDiscountPct(promoCode, promotions);
       const payment = await verifyAndConfirmPayment({
         grossAmountUsd: gross,
@@ -691,7 +704,7 @@ export default function ExperiencesAndCatalog({
         referenceType: 'charter_booking',
       });
       await onBookCharter({
-        charter: bookingCharter,
+        charter: bookingCharter,yachtRoute,
         guestsCount:party,
         durationDays: charterDays,
         startDate: scheduledDate,
@@ -769,7 +782,7 @@ export default function ExperiencesAndCatalog({
                         onRequireAuth();
                         return;
                       }
-                      setBookingOffering(off);
+                      setKids(0); setBookingOffering(off);
                       setDeliveryPoint(undefined); setPickupAddress('');
                       setPromoCode('');
                       setOfferingActionMode(off.verticalId==='restaurants'?'ask':'book');
@@ -1069,7 +1082,8 @@ export default function ExperiencesAndCatalog({
                     {toursOnly&&<>
                      {!!info?.languages.length&&<p className="text-sm">{t('Язык гида','Guide language')} · {info.languages.join(', ')}</p>}
                      {info?.cancelHours&&<p className="text-sm">{t('Бесплатная отмена минимум за ','Free cancellation at least ')}{info.cancelHours}{t(' ч до начала',' h before start')}</p>}
-                     {total!==undefined&&<p className="text-brand font-semibold">{t('За группу','Group total')} ({guests}) · {formatPrice(total)}</p>}
+                     {isPerGuest&&info?.childUsd!==undefined&&<p className="text-sm">{t('Дети до ','Children up to ')}{info.maxAge}{t(' лет включительно',' years inclusive')} · {formatPrice(info.childUsd)}</p>}
+                     {total!==undefined&&<p className="text-brand font-semibold">{info?.childUsd!==undefined?t('За взрослых','Adults total'):t('За группу','Group total')} ({guests}) · {formatPrice(total)}</p>}
                      {otherTours.length>0&&<details className="text-sm">
                       <summary className="cursor-pointer py-3">{t('Другие варианты программы','Other packages')} ({otherTours.length})</summary>
                       {otherTours.map(x=><button key={x.id} type="button" disabled={!publishedPrice(x.priceAmount)} onClick={()=>chooseExperience(x)} className="block w-full min-h-11 text-left border-t py-2">
@@ -1077,7 +1091,7 @@ export default function ExperiencesAndCatalog({
                        {tourTotal(x,guests)!==undefined&&<strong className="block">{t('За группу','Group total')} · {formatPrice(tourTotal(x,guests)!)}</strong>}
                       </button>)}
                      </details>}
-                     {isAdmin&&<TourProgramEditor id={off.id} dest={destinationId} info={info}/>}
+                     {isAdmin&&<TourProgramEditor perPerson={isPerGuest} id={off.id} dest={destinationId} info={info}/>}
                     </>}
                     <p className="text-xs text-muted leading-relaxed line-clamp-2">
                       {pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/>
@@ -1494,18 +1508,24 @@ export default function ExperiencesAndCatalog({
                         </div>
                         <div>
                           <label className="text-muted font-medium block mb-1">
-                            {t('Количество', 'Units')} ({PRICING_LABELS[bookingOffering.pricingUnit]})
+                            {family?.childUsd!==undefined?t('Всего участников, включая детей','Guests including children'):t('Количество', 'Units')} ({PRICING_LABELS[bookingOffering.pricingUnit]})
                           </label>
                           <input
                             type="number"
                             min={1}
                             max={limit}
                             value={quantity}
-                            onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
+                            onChange={(e) => {const q=Math.max(1,Number(e.target.value)||1);setQuantity(q);setKids(Math.min(kids,Math.floor(q)-1))}}
                             className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono focus:border-brand outline-none"
                           />
                         </div>
                       </div>
+                      {family?.childUsd!==undefined&&<label className="block">{t('Из них детей до ','Children up to ')}{family.maxAge}{t(' лет включительно',' years inclusive')} · {formatPrice(family.childUsd)}
+                        <select disabled={submittingBook} value={kids} className="block w-full min-h-11 rounded-xl border" onChange={e=>setKids(Number(e.target.value))}>
+                         {Array.from({length:Math.min(60,Math.floor(quantity))},(_,i)=><option key={i}>{i}</option>)}
+                        </select>
+                        <span>{t('Взрослые','Adults')} · {quantity-kids} × {formatPrice(bookingOffering.priceAmount)} + {kids} × {formatPrice(family.childUsd)}</span>
+                       </label>}
                       {personalStays.length > 0 && (
                         <div>
                           <label className="text-muted font-medium block mb-1">
@@ -1555,20 +1575,21 @@ export default function ExperiencesAndCatalog({
                           className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
                         />
                       </div>
-                      {invalidOffer&&<p role="status">{bookingHint}</p>}
+                       {seatsRemaining!==null&&<p role="status">{seatsRemaining===-1?t('Проверяем места…','Checking seats…'):seatsRemaining<0?t('Наличие не подтверждено. Повторим проверку через 30 секунд.','Availability unconfirmed. Retrying in 30 seconds.'):t('Свободных мест на дату','Seats left on this date')+' · '+seatsRemaining}</p>}
+                      {invalidOffer&&!insufficient&&<p role="status">{bookingHint}</p>}
                       <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
                   <RentalCheckout
                         source={mobility ? 'mobility' : undefined} item={bookingOffering}
                         buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                         busy={submittingBook} date={scheduledDate} quantity={quantity} notes={fullNotes} deliveryPoint={deliveryPoint}
                         durationUnit={bookingOffering.pricingUnit === 'monthly' ? 'months' : 'days'}
-                        amountUsd={Math.round(bookingOffering.priceAmount * quantity)}
+                        amountUsd={Math.round(bookingGross)}
                         invalid={invalidOffer}
                       >
-                      {!mobility && <AddToTrip pillar="experiences" close={()=>setBookingOffering(null)} disabled={invalidOffer||submittingBook} payload={{kind:"offering",offering:bookingOffering,bookingDate:scheduledDate,participants:quantity,notes:fullNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
+                      {!mobility && !kids && <AddToTrip pillar="experiences" close={()=>setBookingOffering(null)} disabled={invalidOffer||submittingBook} payload={{kind:"offering",offering:bookingOffering,bookingDate:scheduledDate,participants:quantity,notes:fullNotes,linkedBookingId:activeLink,deliveryPoint}}/>}
                       <CheckoutSettlementPanel
                         tone="light"
-                        grossAmountUsd={bookingOffering.priceAmount * quantity}
+                        grossAmountUsd={bookingGross}
                         paymentMethod={paymentMethod}
                         onChangePaymentMethod={setPaymentMethod}
                         promoCode={promoCode}
@@ -1578,11 +1599,11 @@ export default function ExperiencesAndCatalog({
                       <CurrencyConverterWidget
                         compact
                         showRateHint
-                        usdReferenceAmount={bookingOffering.priceAmount * quantity}
+                        usdReferenceAmount={bookingGross}
                       />
                       <div className="flex items-center justify-between pt-2 border-t border-line">
                         <span className="font-mono font-bold text-base text-brand tabular-nums">
-                          {formatPrice(bookingOffering.priceAmount * quantity)} {currency}
+                          {formatPrice(bookingGross)} {currency}
                         </span>
                         <button
                           type="button"
@@ -1726,17 +1747,17 @@ export default function ExperiencesAndCatalog({
                   </fieldset>
                   {invalidYacht&&partyValid&&<p role="status">{bookingHint}</p>}
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
-                  {routeTotal>0?<div className="space-y-3 p-3 rounded-xl bg-mist">
+                  {routeTotal>0&&<div className="space-y-3 p-3 rounded-xl bg-mist">
                     <strong>{routeDaily} ฿ × {charterDays} = {routeTotal} ฿</strong>
-                    <p>{t('Специальный маршрут. Стоимость и наличие подтвердит оператор. Оплата не взимается.','Custom route. The operator will confirm price and availability. No charge now.')}</p>
-                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidYacht||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking()}>{t('Запросить маршрут','Request route')}</button>
-                  </div>:<RentalCheckout
-                    draftAction={<AddToTrip pillar="experiences" close={()=>setBookingCharter(null)} disabled={invalidYacht||submittingCharter||bookingLoading===bookingCharter.id||findDateRangeOverlap({bookings:userBookings,targetId:bookingCharter.id,startDate:scheduledDate,daysOrNights:charterDays}).hasConflict} payload={{kind:"charter",guestsCount:party,charter:bookingCharter,bookingDate:scheduledDate,durationDays:charterDays,notes:charterNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
+                    <p>{t('При оплате через платформу сумма округляется до целого доллара. Можно сначала запросить подтверждение без оплаты.','Platform payments round to whole USD. You can request confirmation first without paying.')}</p>
+                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidYacht||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить маршрут','Request route')}</button>
+                  </div>}<RentalCheckout platformRoute={!!routeTotal}
+                    draftAction={!routeTotal&&<AddToTrip pillar="experiences" close={()=>setBookingCharter(null)} disabled={invalidYacht||submittingCharter||bookingLoading===bookingCharter.id||findDateRangeOverlap({bookings:userBookings,targetId:bookingCharter.id,startDate:scheduledDate,daysOrNights:charterDays}).hasConflict} payload={{kind:"charter",guestsCount:party,charter:bookingCharter,bookingDate:scheduledDate,durationDays:charterDays,notes:charterNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
                     source="charters" item={bookingCharter}
                     buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                     busy={submittingCharter || bookingLoading === bookingCharter.id}
                     date={scheduledDate} quantity={charterDays} guestsCount={party} notes={charterNotes} deliveryPoint={deliveryPoint}
-                    amountUsd={charterGrossUsd(bookingCharter, charterDays)}
+                    amountUsd={yachtGross}
                     invalid={invalidYacht || (!!scheduledDate && charterDays > 0 && findDateRangeOverlap({
                       bookings: userBookings, targetId: bookingCharter.id, startDate: scheduledDate, daysOrNights: charterDays
                     }).hasConflict)}
@@ -1744,7 +1765,7 @@ export default function ExperiencesAndCatalog({
                   <CheckoutSettlementPanel
                     tone="light"
                     grossAmountUsd={
-                      charterGrossUsd(bookingCharter,charterDays)
+                      yachtGross
                     }
                     paymentMethod={paymentMethod}
                     onChangePaymentMethod={setPaymentMethod}
@@ -1756,13 +1777,13 @@ export default function ExperiencesAndCatalog({
                     compact
                     showRateHint
                     usdReferenceAmount={
-                      charterGrossUsd(bookingCharter,charterDays)
+                      yachtGross
                     }
                   />
                   <div className="flex items-center justify-between pt-2 border-t border-line">
                     <span className="font-mono font-bold text-base text-brand tabular-nums">
                       {formatPrice(
-                        charterGrossUsd(bookingCharter,charterDays)
+                        yachtGross
                       )}{' '}
                       {currency}
                     </span>
@@ -1779,7 +1800,7 @@ export default function ExperiencesAndCatalog({
                           : t('Оплатить и забронировать', 'Pay & Reserve')}
                     </button>
                   </div>
-                  </RentalCheckout>}
+                  </RentalCheckout>
                 </>
               )}
             </motion.div>

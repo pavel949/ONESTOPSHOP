@@ -1,3 +1,6 @@
+import {poolUsage} from './marketPool'
+import {routeUsd} from '../src/domain/yachtOptions'
+import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
@@ -239,6 +242,8 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
       durationUnit?: string;
       monthlyRate: number;
     };
+    const route=bookingSnap.get('yachtRoute')
+    if(route&&bookingSnap.id.startsWith('chbk_')&&(await db.collection('charters').doc(b.stayId).get()).exists)return routeUsd(route)||null
     const exact = await projectPriceFloor(b);
     if (exact !== undefined) return exact > 0 ? exact : null;
     const units = Math.max(1, Number(b.durationMonths) || 1);
@@ -250,6 +255,15 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
     for (const [col, rateOf] of lookups) {
       const snap = await db.collection(col).doc(b.stayId).get();
       if (snap.exists) {
+        const kids=bookingSnap.get('childrenCount')
+        if(kids!==undefined){
+          const d=snap.data()!
+          if(col!=='catalogOfferings'||!d.destinationId||bookingSnap.get('guestsCount')!==units)return Infinity
+          const config=(await db.collection('platformRegistries').doc('tour_programs_'+d.destinationId).get()).data()?.payload?.programs?.[b.stayId]
+          const total=childTotal(d,units,kids,config)
+          if(!total||config?.childUsd!==bookingSnap.get('childUsd')||config?.maxAge!==bookingSnap.get('childMaxAge'))return Infinity
+          return total
+        }
         const rate = rateOf(snap.data()!);
         return rate ? Math.floor(rate * units * (1 - MAX_DISCOUNT_RATIO)) : null;
       }
@@ -356,9 +370,15 @@ async function loadSessionInvoices(sessionId: string, uid: string) {
   return (await invoiceRows(sessionId, uid)).map(d => d.data() as InvoiceDoc);
 }
 
-async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: string, sessionExtra: Record<string, unknown> = {}): Promise<void> {
+async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: string, sessionExtra: Record<string, unknown> = {}): Promise<boolean> {
   const db = adminDb!;
-  const batch = db.batch();
+  return db.runTransaction(async batch=>{
+  const pending=invoices.filter(i=>i.status==='unpaid')
+  for(const inv of pending){
+    const snapshot=await batch.get(db.collection('invoices').doc(inv.id))
+    if(snapshot.get('status')!=='unpaid'||snapshot.get('cancelledAt')||await bookingRuleViolation(inv,batch))return false
+  }
+  const orders=await Promise.all(pending.map(i=>batch.get(db.collection(i.billingType==='service'?'serviceTickets':'bookings').doc(i.referenceId))))
   for (const inv of invoices) {
     if (inv.status !== 'unpaid') continue;
     batch.update(db.collection('invoices').doc(inv.id), {
@@ -367,7 +387,7 @@ async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: stri
       updatedAt: FieldValue.serverTimestamp(),
     });
     const bookingRef = db.collection('bookings').doc(inv.referenceId);
-    const bookingSnap = await bookingRef.get();
+    const bookingSnap = orders.find(o=>o.ref.path===bookingRef.path);
     if (bookingSnap?.exists && bookingSnap.data()!.status === 'pending') {
       batch.update(bookingRef, { status: 'escrow', updatedAt: FieldValue.serverTimestamp() });
     }
@@ -390,7 +410,8 @@ async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: stri
     paidAt: FieldValue.serverTimestamp(),
     ...sessionExtra,
   });
-  await batch.commit();
+  return true;
+  });
 }
 
 async function flagForReview(invoices: InvoiceDoc[]): Promise<void> {
@@ -551,7 +572,7 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   if (!ONLINE_METHODS.includes(session.paymentMethod)) return { state: 'awaiting_transfer' };
   if (stripeKey()) return { state: 'awaiting_payment' };
   if (simulatedPaymentsAllowed()) {
-    await moveToEscrow(invoices, sessionId, 'simulated_gateway');
+    if(!await moveToEscrow(invoices, sessionId, 'simulated_gateway'))return {state:'review',message:'Order or availability changed'};
     return { state: 'escrow' };
   }
   return { state: 'awaiting_payment', message: 'Online payments are not configured' };
@@ -772,7 +793,12 @@ async function confirmTransfer(req: Request, res: Response) {
               order.guestsCount <= listing.capacity, 'Passenger count exceeds vessel capacity');
           }
           const price = col === 'charters' ? (qty >= 7 ? listing.pricePerWeek / 7 : listing.pricePerDay) : listing.priceAmount;
-          checkTransfer(base === cents(Math.round(price * qty)), 'Listing price changed');
+          if(order.childrenCount!==undefined){
+            checkTransfer(!service&&col==='catalogOfferings'&&listing.destinationId&&order.guestsCount===qty,'Invalid family booking')
+            const config=(await tx.get(db.collection('platformRegistries').doc('tour_programs_'+listing.destinationId))).data()?.payload?.programs?.[listingId]
+            const total=childTotal(listing,qty,order.childrenCount,config)
+            checkTransfer(total&&config.childUsd===order.childUsd&&config.maxAge===order.childMaxAge&&base===cents(total),'Child tariff changed')
+          }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?routeUsd(order.yachtRoute):Math.round(price * qty)), 'Listing price changed');
         }
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
         const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
@@ -822,6 +848,21 @@ async function offlineConfirmed(db: Firestore, inv: InvoiceDoc): Promise<boolean
 }
 
 export function registerLedgerRoutes(app: Express): void {
+  app.get('/api/ledger/tour-seats/:id/:date',async(req,res)=>{
+    res.set('Cache-Control','no-store');
+    const {id,date}=req.params;
+    if(!adminDb)return res.sendStatus(503);
+    if(!/^[a-zA-Z0-9_-]{1,128}$/.test(id)||!stayRange(date,1,'days'))return res.sendStatus(400);
+    try{
+      if(!await requireUser(req))return res.sendStatus(401);
+      const db=adminDb;
+      const listing=await db.collection('catalogOfferings').doc(id).get();
+      if(listing.get('approvalStatus')!=='approved'||listing.get('pricingUnit')!=='per_person')return res.sendStatus(404);
+      const lock=await db.collection('inventoryLocks').doc(id.slice(0,80)+'__'+date).get();
+      const remaining=lock.exists?0:(await poolUsage(db,listing,date)).remaining;
+      return res.json({remaining});
+    }catch{return res.sendStatus(503)}
+  });
   app.get('/api/ledger/stripe-reviews', async (req, res) => {
     res.set('Cache-Control', 'private, no-store');
     if (!adminDb) return res.sendStatus(503);

@@ -1,3 +1,4 @@
+import {checkMarket} from '../scripts/market-accept.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -20,6 +21,7 @@ test('built API and rendered homepage identify the same checkout', async () => {
       await new Promise(resolve=>setTimeout(resolve,100));
     }
     await verify(origin,id);
+    await checkMarket(origin,id);
     for (const [path,language,expected] of [['/','en-US','en'],['/','ru-RU,en;q=0.8','ru'],['/?lang=en','ru','en'],['/?lang=ru','en','ru']]) {
       const result = await fetch(origin+path,{headers:{'Accept-Language':language}});
       if (path === '/') assert.match(result.headers.get('vary'), /Accept-Language/i);

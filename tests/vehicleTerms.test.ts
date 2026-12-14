@@ -14,3 +14,33 @@ test('vehicle facets work across fleet, bike and provider namespaces',()=>{
  assert.ok(validTerms({deposit:'0 THB',seats:3}))
  assert.ok(!validTerms({seats:-1}))
 })
+import {vehicleInventory,saveTerms} from '../src/domain/vehicleInventory'
+test('inventory joins same supplier and asset, migrates terms once and rejects stale writes',()=>{
+ const listing:any={approvalStatus:'approved',id:'1',ownerId:'alice',destinationId:'phuket'}
+ const offer={...listing}
+ const provider={...listing,ownerId:'bob'}
+ const inputs=[{listing,key:'fleet_1',kind:'cars'},{listing:offer,key:'catalog_1',kind:'cars'},{listing:provider,key:'provider_1',kind:'cars'}]
+ const old={catalog_1:{deposit:'3000'}}
+ const inventory=vehicleInventory(inputs,old)
+ assert.ok(inventory.visible(listing)&&!inventory.visible(offer)&&inventory.visible(provider))
+ assert.deepEqual(inventory.terms.fleet_1,old.catalog_1)
+ assert.equal(inventory.terms.provider_1,undefined)
+ const {id,legacy}=inventory.bindings.fleet_1
+ const base=JSON.stringify(old.catalog_1)
+ const next=saveTerms(old,id,legacy,base,{deposit:'1000'})
+ assert.deepEqual(Object.keys(next),[id])
+ assert.throws(()=>saveTerms(next,id,legacy,base,{}))
+ assert.equal(vehicleInventory(inputs.slice(1),next).terms.catalog_1.deposit,'1000')
+})
+
+import {migrateTerms} from '../src/domain/vehicleInventory'
+import {test as migrationTest} from 'node:test'
+migrationTest('bulk migration is repeatable, preserving disputed and unpublished records',()=>{
+ const terms={fleet:{insurance:'a'},provider:{insurance:'b'},catalog:{insurance:'c'},hidden:{insurance:'h'}}
+ const bindings={fleet:{id:'one',legacy:['fleet']},provider:{id:'two',legacy:['provider','catalog']}}
+ const plan=migrateTerms(terms,bindings)
+ assert.equal(plan.moved,1)
+ assert.deepEqual(plan.conflicts,['provider','catalog'])
+ assert.deepEqual(plan.terms,{one:terms.fleet,provider:terms.provider,catalog:terms.catalog,hidden:terms.hidden})
+ assert.equal(migrateTerms(plan.terms,bindings).moved,0)
+})

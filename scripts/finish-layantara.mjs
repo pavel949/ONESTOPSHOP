@@ -12,7 +12,9 @@ const base='projects/'+config.projectId;
 const origin=new URL(process.env.CLOUD_URL);
 assert.match(origin.origin,/^https:\/\/onestopshop-[a-z0-9-]+\.a\.run\.app$|^https:\/\/onestopshop-393591625742\.asia-southeast1\.run\.app$/);
 const token=type=>execFileSync('gcloud',['auth','print-'+type+'-token'],{encoding:'utf8'}).trim();
-const build=await fetch(origin.origin+'/api/release',{headers:{'X-Serverless-Authorization':'Bearer '+token('identity')},redirect:'error'});
+const candidate=process.env.MARKET_CANDIDATE||origin.origin;
+if(candidate!==origin.origin)assert.match(candidate,new RegExp('^https://mp-[a-f0-9]{12}---'+origin.hostname.replaceAll('.', '[.]')+'$'));
+const build=await fetch(candidate+'/api/release',{headers:{'X-Serverless-Authorization':'Bearer '+token('identity')},redirect:'error'});
 assert.ok(build.ok && (await build.json()).sourceId===sourceId(),'Cloud Run and the pinned release differ. Stopping.');
 const access=token('access');
 async function call(path,method='GET',body,optional=false){
@@ -79,6 +81,15 @@ try {
     assert.deepEqual(await domains(),old,'Concurrent domain change');
     await call(authPath+'?updateMask=authorizedDomains','PATCH',{authorizedDomains:[...old,origin.hostname]});
     assert.ok((await domains()).includes(origin.hostname));
+  }
+  if(process.env.MARKET_CANDIDATE){
+    for(const [suffix,file] of [['cloud.firestore/'+config.firestoreDatabaseId,'firestore.rules'],['firebase.storage/'+config.storageBucket,'storage.rules']]){
+      const active=await current(base+'/releases/'+suffix);
+      const files=(await call(active)).source.files;
+      assert.ok(files.length===1&&files[0].content===readFileSync(file,'utf8'),'Active rule mismatch: '+file);
+    }
+    assert.ok((await domains()).includes(origin.hostname));
+    execFileSync('bash',['scripts/market-cutover.sh'],{stdio:'inherit'});
   }
 } catch(error){
   for(const c of applied.reverse()){

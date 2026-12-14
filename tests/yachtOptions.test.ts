@@ -21,3 +21,13 @@ test('custom route is priced separately and survives registry roundtrip',()=>{
  assert.deepEqual(parseTerms(parsed),parsed)
  for(const routes of [['A | -1'],['A | 0'],['A | 1','A | 2'],['A | invalid']])assert.equal(parseTerms({...input,routes}),undefined)
 })
+import {validateRoute} from '../src/domain/yachtOptions'
+test('route total from authoritative terms, no weekly substitution or stale rates',()=>{
+ const terms=parseTerms({routes:['Coral | 3450'],conditions:''})
+ const quote={name:'Coral',quotedThb:24150}
+ assert.equal(validateRoute(terms,quote,7),700)
+ assert.equal(validateRoute(terms,quote,8),0)
+ assert.equal(validateRoute(terms,{...quote,quotedThb:24000},7),0)
+ assert.equal(validateRoute(undefined,quote,7),0)
+ assert.equal(validateRoute(terms,{...quote,name:'Other'},7),0)
+})

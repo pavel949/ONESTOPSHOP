@@ -659,7 +659,7 @@ service cloud.firestore {
           'calendarOwnership', 'calendarDecision', 'calendarReviewedAt', 'calendarReviewedBy', 'protectionGuaranteeActive', 'partnerConfirmationSlaHours',
           'appliedCommissionPct', 'commissionSource', 'verticalKey', 'platformCommission', 'providerPayout', 'currencyCode',
           'promoId', 'promoDiscountAmount',
-          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason', 'rentalTerms', 'guestsCount',
+          'promoCode', 'paymentMethod', 'paymentReference', 'receiptNumber', 'cancellationReason', 'rentalTerms', 'guestsCount', 'yachtRoute', 'childrenCount', 'childUsd', 'childMaxAge',
           'unitId', 'createdAt', 'updatedAt'
         ])
         && (!('unitId' in data) || data.unitId.matches('^[a-zA-Z0-9_-]{1,128}$'))
@@ -696,6 +696,8 @@ service cloud.firestore {
         && (!('paymentMethod' in data) || data.paymentMethod in ['card', 'promptpay_qr', 'apple_pay', 'bank_wire', 'manager_invoice'])
         && (!('paymentReference' in data) || (data.paymentReference.matches('(?s)^.{0,128}$')))
         && (!('receiptNumber' in data) || (data.receiptNumber.matches('(?s)^.{0,64}$')))
+        && (!data.keys().hasAny(['childrenCount','childUsd','childMaxAge']) || (data.id.matches('^expbk_.*') && data.childrenCount is int && data.childrenCount>0 && data.childrenCount<data.durationMonths && data.durationMonths==data.guestsCount && data.childUsd is int && data.childUsd>=0 && data.childMaxAge is int && data.childMaxAge>=1 && data.childMaxAge<=17))
+        && (!('yachtRoute' in data) || (data.id.matches('^chbk_.*') && data.yachtRoute is map && data.yachtRoute.keys().hasOnly(['name','quotedThb']) && data.yachtRoute.name is string && data.yachtRoute.name.size() <= 100 && data.yachtRoute.quotedThb is int && data.yachtRoute.quotedThb > 0))
         && (!('guestsCount' in data) || (data.guestsCount is int && data.guestsCount >= 1 && data.guestsCount <= 100))
         && (!('rentalTerms' in data) || (data.rentalTerms is map && data.rentalTerms.size() <= 11
           && (!('quotedThb' in data.rentalTerms) || (data.rentalTerms.quotedThb is number && data.rentalTerms.quotedThb > 0)) && data.rentalTerms.date == data.checkInDate))

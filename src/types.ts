@@ -161,7 +161,9 @@ export interface BookingRecord {
   paymentMethod?: PaymentMethodId;
   paymentReference?: string;
   receiptNumber?: string;
+  yachtRoute?: {name:string;quotedThb:number};
   guestsCount?: number;
+  childrenCount?:number; childUsd?:number; childMaxAge?:number;
   rentalTerms?: ReturnType<typeof import('./domain/residenceTerms').rentalSnapshot> & {quotedThb?:number};
   cancellationReason?: string;
   /** Booked unit type (property bookings); the server checks capacity and stay length against it. */
@@ -1310,7 +1312,7 @@ export interface ReviewRecord {
   targetId: string;
   targetTitle: string;
   destinationId: string;
-  referenceType: 'booking' | 'service_ticket';
+  referenceType: 'booking' | 'service_ticket' | 'restaurant_visit';
   referenceId: string;
   rating: number;
   comment: string;

@@ -1,4 +1,5 @@
-import {VehicleDetails,useVehicleTerms} from './VehicleTerms'
+import {vehicleInventory} from '../domain/vehicleInventory'
+import {VehicleDetails,useVehicleTerms,MigrateVehicleTerms} from './VehicleTerms'
 import {vehicleKey,vehicleMatches} from '../domain/vehicleTerms'
 import {AirportTransfer} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
@@ -309,9 +310,8 @@ export default function ServicesMarketplace({
   const [teamFilter, setTeamFilter] = useState<'all' | 'inhouse' | 'partner'>('all');
   const [billingFilter, setBillingFilter] = useState<'all' | 'one_off' | 'monthly'>('all');
 
-  const terms=useVehicleTerms(destinationId)
+  const termRegistry=useVehicleTerms(destinationId)
   const [gear,setGear]=useState('all')
-  const vehicleCard=(id:string,capacity?:number)=>id?<VehicleDetails key={destinationId+id} region={destinationId} id={id} admin={isAdmin} data={terms[id]} capacity={capacity}/>:null
   const carKey=(id:string)=>vehicleKey('cars','fleet',id)
   const offerKey=(o:CatalogOffering)=>vehicleKey(offeringPath(o)[0].id,'catalog',o.id)
   const providerKey=(o:ServiceProvider)=>vehicleKey(servicePath(o)[0].id,'provider',o.id)
@@ -436,7 +436,7 @@ export default function ServicesMarketplace({
   const missingDelivery=kind==='flowers'&&!deliveryPoint&&serviceAddress.trim().length<3;
   const {text:fullOrderNotes,tooLong}=supplierNotes(kind,destinationId,serviceAddress,preferences,orderNotes,t);
   const [sortBy,setSortBy]=useState<ServiceSort>('featured');
-  const scopedOfferings = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
+  const rawOffers = serviceOfferings(catalogOfferings, catalogVerticals, destinationId);
 
   const matchesOfferingFilter = (o:CatalogOffering) => {
     if(selectedCategory==='All')return true;
@@ -450,9 +450,19 @@ export default function ServicesMarketplace({
 
   const q = searchQuery.trim().toLowerCase();
 
-  const scopedProviders = uniqueProviders(providers, scopedOfferings, destinationId);
+  const rawProviders = uniqueProviders(providers, rawOffers, destinationId);
   const [quickDate,setQuickDate]=useState('');
-  const localCars=activeFleet(carCharters,destinationId,'car');
+  const rawCars=activeFleet(carCharters,destinationId,'car')
+  const {terms,bindings,visible}=vehicleInventory([
+    ...rawCars.map(listing=>({listing,key:carKey(listing.id),kind:'cars'})),
+    ...rawOffers.map(listing=>({listing,key:offerKey(listing),kind:offeringPath(listing)[0].id})),
+    ...rawProviders.map(listing=>({listing,key:providerKey(listing),kind:servicePath(listing)[0].id}))
+  ],termRegistry)
+  const scopedOfferings=rawOffers.filter(visible)
+  const scopedProviders=rawProviders.filter(visible)
+  const localCars=rawCars.filter(visible)
+  const vehicleCard=(key:string,capacity?:number)=>bindings[key]?<VehicleDetails key={destinationId+bindings[key].id} region={destinationId} id={bindings[key].id} legacy={bindings[key].legacy} admin={isAdmin} data={terms[key]} capacity={capacity}/>:null
+
   const matchesProviderFilter=(prov:ServiceProvider)=>{
     if (selectedCategory !== 'All') {
       if(selectedCategory==='flowers'){if(servicePath(prov)[0].id!=='flowers')return false;}else if (selectedCategory.startsWith('group:')) {
@@ -925,6 +935,7 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Услуги','Services'))}
+      {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
       {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer today={today} request={(title,date,message)=>{handleOpenEnquiry(title);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×

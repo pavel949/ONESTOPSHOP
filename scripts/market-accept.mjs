@@ -1,0 +1,39 @@
+// Public checks and authenticated preflight for the exact same Cloud Run build.
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {sourceId} from './release.mjs';
+import {pathToFileURL} from 'node:url';
+
+export async function checkMarket(url,id,token='',request=fetch){
+ const headers=token?{'X-Serverless-Authorization':'Bearer '+token}:{};
+ const probe=async (path,allowed=[200])=>{
+   const res=await request(new URL(path,url),{headers,redirect:'error',cache:'no-store',signal:AbortSignal.timeout(60000)});
+   if(!allowed.includes(res.status))throw Error(path+' HTTP '+res.status);
+   return res;
+ };
+ assert.equal((await (await probe('/api/release')).json()).sourceId,id,'Wrong API build');
+ assert.equal((await (await probe('/healthz')).json()).ok,true);
+ for(const slug of ['','phuket/experiences/tours','phuket/experiences/restaurants','phuket/experiences/yachts','phuket/services/car-rental']){
+   const html=await (await probe('/'+slug)).text();
+   assert.ok(html.includes('<meta name="oss-release" content="'+id+'">'),'Wrong client build at /'+slug);
+   if(!slug){
+     const asset=html.match(/<script[^>]*src="(\/assets\/[a-zA-Z0-9_.-]+\.js)"/)?.[1];
+     assert.ok(asset,'Missing JS entry');
+     const script=await probe(asset);
+     assert.match(script.headers.get('content-type')||'',/javascript/);
+     await script.body?.cancel();
+   }
+ }
+ await probe('/api/admin/readiness',[401,403]);
+ const ready=await probe('/readyz',[200,503]);
+ const rails=(await (await probe('/api/public-config')).json()).paymentRails;
+ assert.ok(rails&&rails.demo===false,'Unexpected payment configuration');
+ console.log('Client, API, anonymous admin denial and 4 marketplace routes OK. Payments:',ready.ok?'ready':'NOT READY','card:',!!rails.card);
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+ const [, ,origin,mode]=process.argv;
+ assert.match(origin,/^https:\/\/(?:mp-[a-f0-9]{12}---)?onestopshop-(?:[a-z0-9-]+\.a|393591625742\.asia-southeast1)\.run\.app$/);
+ assert.ok(['private','public'].includes(mode));
+ const token=mode==='private'?execFileSync('gcloud',['auth','print-identity-token'],{encoding:'utf8'}).trim():'';
+ await checkMarket(origin,sourceId(),token);
+}

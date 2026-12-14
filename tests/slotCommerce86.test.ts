@@ -203,8 +203,22 @@ test('Auth + Firestore: restaurant bills and concurrent flower inventory', async
     await call(owner, 'bill', bill, 409);
     const ref = db.doc('slotReservations/' + id);
     await ref.update({ date: '2020-01-01' });
+    const feedback={id,rating:4,comment:'Great lunch'}
+    await call(a,'review',feedback,409)
     await call(owner, 'fulfill', { id });
+    await call(a,'review',feedback,409)
     await call(a, 'acknowledge', { id });
+    await call(b,'review',feedback,403)
+    await call(owner,'review',feedback,403)
+    await call(a,'review',{...feedback,rating:6},400)
+    const review=await call(a,'review',feedback)
+    assert.equal((await call(a,'review',feedback)).id,review.id)
+    await call(a,'review',{...feedback,rating:2},409)
+    const record=(await db.doc('reviews/'+review.id).get()).data()!
+    assert.equal(record.targetId,base.listingId)
+    assert.equal(record.rating,4)
+    assert.notEqual(record.userId,a.uid)
+    assert.notEqual(record.referenceId,id)
     if (i) {
       await call(owner, 'bill', bill, 409);
       continue;
