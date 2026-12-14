@@ -26,6 +26,13 @@ g iam service-accounts describe "$reader" >/dev/null
 work=$(mktemp -d)
 git archive "$release" | tar -x -C "$work"
 cd "$work"
+resume=false
+if [[ ${1:-} == --resume ]]; then resume=true; shift; fi
+if [[ $# -gt 1 || ( $# -eq 1 && $1 != --public ) ]]; then stop 'Usage: [--resume] [--public]'; fi
+if $resume; then
+  echo 'Resuming with the deployed service. Skipping build and IAM setup.'
+  opts=()
+else
 echo '1/5 Building a clean local copy'
 npm ci --no-audit --no-fund
 npm run build
@@ -63,18 +70,28 @@ done
 opts=()
 if (( ${#bindings[@]} )); then opts=("--update-secrets=$(IFS=,;echo "${bindings[*]}")"); fi
 g iam service-accounts add-iam-policy-binding "$reader" --member="serviceAccount:$sa" --role=roles/iam.serviceAccountTokenCreator >/dev/null
+fi
 services=$(run services list --format=json)
 if jq -e --arg s "$svc" 'any(.[]; .metadata.name==$s)' <<<"$services" >/dev/null; then
   jq -e --arg s "$svc" 'any(.[]; .metadata.name==$s and .metadata.labels.layantara=="direct")' <<<"$services" >/dev/null || stop 'Unmanaged service exists'
 fi
 jobs=$(run jobs list --format=json)
 jq -e --arg j "$job" 'all(.[]; .metadata.name!=$j or .metadata.labels.layantara=="direct")' <<<"$jobs" >/dev/null || stop 'Unmanaged job exists'
+if $resume; then
+  run services describe "$svc" --format=json | jq -e --arg sa "$sa" '.metadata.labels.layantara=="direct" and .spec.template.spec.serviceAccountName==$sa' >/dev/null || stop "Missing managed service or unexpected runtime identity"
+  url=$(run services describe "$svc" --format='value(status.url)')
+  [[ $url =~ ^https://[a-z0-9.-]+\.run\.app$ ]] || stop 'Missing service URL'
+  # Reuse only notification secret bindings already configured for this service.
+  bindings=$(run services describe "$svc" --format=json | jq -r '[.spec.template.spec.containers[0].env[]? | select(.name=="BREVO_API_KEY" or .name=="RESORT_MAIL_FROM" or .name=="RESORT_TELEGRAM_TOKEN" or .name=="RESORT_TELEGRAM_CHAT") | select(.valueFrom.secretKeyRef.name==.name) | .name+"="+.name+":"+.valueFrom.secretKeyRef.key] | join(",")')
+  if [[ -n $bindings ]]; then opts=("--update-secrets=$bindings"); fi
+else
 echo '3/5 Deploying private service'
 envs="LAYANTARA_READER=$reader,LAYANTARA_ENABLED=true,LAYANTARA_CRM_SYNC=false,ALLOW_SIMULATED_PAYMENTS=false"
 run deploy "$svc" "${opts[@]}" --source="$stage" --service-account="$sa" --no-allow-unauthenticated --min-instances=0 --max-instances=5 --memory=1Gi --update-labels=layantara=direct --update-env-vars="$envs"
 url=$(run services describe "$svc" --format='value(status.url)')
 [[ $url =~ ^https://[a-z0-9.-]+\.run\.app$ ]] || stop 'Missing service URL'
 run services update "$svc" --update-env-vars="APP_URL=$url"
+fi
 image=$(run revisions describe "$(run services describe "$svc" --format='value(status.latestReadyRevisionName)')" --format='value(status.imageDigest)')
 [[ $image == *@sha256:* ]] || stop 'Missing image digest'
 echo '4/5 Verifying private calendar and rate lookup'
@@ -85,7 +102,7 @@ jq -e '(.units|length)==39 and (.dates|length)>=5 and any(.units[].nights[];type
 api search "$(jq -c '{from:.dates[0],until:.dates[4]}' calendar.json)" | jq -e '.options|type=="array"' >/dev/null
 unset token
 echo '5/5 First import and 15-minute schedule'
-run jobs deploy "$job" "${opts[@]}" --image="$image" --service-account="$sa" --command=node --args=dist/sync.cjs,--apply --set-env-vars="LAYANTARA_ENABLED=true,LAYANTARA_READER=$reader,LAYANTARA_CRM_SYNC=true" --update-labels=layantara=direct --tasks=1 --max-retries=0 --task-timeout=540s --memory=1Gi
+run jobs deploy "$job" "${opts[@]}" --image="$image" --service-account="$sa" --command=node --args=dist/sync.cjs,--apply --set-env-vars="LAYANTARA_ENABLED=true,LAYANTARA_READER=$reader,LAYANTARA_CRM_SYNC=true" --labels=layantara=direct --tasks=1 --max-retries=0 --task-timeout=540s --memory=1Gi
 run jobs execute "$job" --wait
 run jobs add-iam-policy-binding "$job" --member="serviceAccount:$timer" --role=roles/run.invoker >/dev/null
 uri="https://run.googleapis.com/v2/projects/$p/locations/$r/jobs/$job:run"
