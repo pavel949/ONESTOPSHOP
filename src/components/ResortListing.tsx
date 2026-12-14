@@ -19,10 +19,12 @@ export function ResortListing({
   verify?: (key:string)=>void;
   selectionKey?:string;
 }) {
-  const [summary, set] = useState("");
+  const [result, updateResult] = useState({key:"",text:""});
   const { from, until, bedrooms } = dates || {};
+  const key = JSON.stringify([from,until,bedrooms,selectionKey]);
+  const summary = result.key === key ? result.text : t("Проверяем даты…","Checking dates…");
   useEffect(() => {
-    set("");
+    const set = (text:string) => updateResult({key,text});
     verify?.("");
     if (!from || !until || until <= from) return;
     const c = new AbortController();
@@ -35,7 +37,13 @@ export function ResortListing({
           signal: c.signal,
         });
         if (!r.ok) throw Error();
-        const { options } = await r.json();
+        const { options, minimum } = await r.json();
+        const nights = (Date.parse(until) - Date.parse(from)) / 86400000;
+        if (c.signal.aborted) return;
+        if (nights < minimum) {
+          set(t("Минимум ночей", "Minimum nights") + " · " + minimum);
+          return;
+        }
         const matches = options.filter((o: { code: string }) =>
           categories.some(
             (v) => v.bedrooms >= (bedrooms || 0) && v.units.includes(o.code),
@@ -69,15 +77,16 @@ export function ResortListing({
       c.abort();
       clearTimeout(timer);
     };
-  }, [from, until, bedrooms, t, verify, selectionKey]);
+  }, [from, until, bedrooms, t, verify, selectionKey, key]);
   return (
     <button
       type="button"
+      data-offer-card=""
       onClick={open}
       className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-2xl overflow-hidden hover:shadow-md"
     >
       <img
-        className="w-full sm:w-1/3 h-44 object-cover"
+        className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"
         src="/bang/layantara/hero.jpg"
         alt=""
       />
@@ -89,7 +98,12 @@ export function ResortListing({
             "39 pool villas · 2 or 3 bedrooms",
           )}
         </span>
-        {summary && <span className="block text-sm">{summary}</span>}
+        {from && until && until > from && (
+          <span role="status" className="block text-sm tabular-nums">
+            <span className="block text-muted">{from.split("-").reverse().join(".")} – {until.split("-").reverse().join(".")}</span>
+            {summary}
+          </span>
+        )}
         <span className="block font-semibold text-brand">
           {t("Выбрать виллу и даты", "Choose a villa and dates")} →
         </span>

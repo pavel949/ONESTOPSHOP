@@ -939,9 +939,9 @@ export default function LifeSituationsHub({
             const isEmergency = sit.actionType === 'sos';
 
             return (
-              <article
+              <article data-offer-card="" data-urgent={isEmergency}
                 key={sit.id}
-                className={`bg-white border rounded-2xl p-6 flex flex-col justify-between gap-5 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
+                className={`bg-white border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
                   isEmergency
                     ? 'border-[#C53030]/30 hover:border-[#C53030]/60'
                     : 'border-line hover:border-brand/35'
@@ -1000,7 +1000,7 @@ export default function LifeSituationsHub({
                     {sit.linkedMarketplace && (
                       <button
                         type="button"
-                        onClick={() => onNavigateMarketplace(sit.linkedMarketplace!)}
+                        data-offer-action="" onClick={() => onNavigateMarketplace(sit.linkedMarketplace!)}
                         className="px-3.5 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <span>
@@ -1014,7 +1014,7 @@ export default function LifeSituationsHub({
                     {isEmergency ? (
                       <button
                         type="button"
-                        onClick={onOpenSos}
+                        data-offer-action="" onClick={onOpenSos}
                         className="px-4 py-2 bg-[#C53030] hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />

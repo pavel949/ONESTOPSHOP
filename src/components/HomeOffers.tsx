@@ -28,7 +28,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   </div>
   <div className="flex items-center flex-wrap gap-x-4 mb-2">
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
-   <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё и ресейл':labels.resale}</button>
+   <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
    {cards.length>3&&<div className="hidden md:flex ml-auto gap-2">
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}
@@ -36,9 +36,9 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   {cards.length>0&&<div ref={rail} key={region} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 motion-safe:scroll-smooth">
    {cards.map(({p,lane,unit})=>{
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
-     return <button key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
+     return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
       className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist">
-      {photo&&<img src={photo} loading="lazy" alt="" className="w-full h-40 object-cover"/>}
+      {photo&&<img src={photo} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
       <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>
        <strong className="text-sm md:text-base line-clamp-2 break-words">{unit?unit.name:p.title}</strong>{unit&&<span className="text-xs text-muted line-clamp-2">{p.title}</span>}
@@ -48,7 +48,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    })}
   </div>}
   {region==='phuket'&&<HomePurchase/>}
-  {rental&&<button type="button" className="mt-6 flex items-center w-full gap-3 text-left rounded-2xl border border-line overflow-hidden pr-3" onClick={()=>open(rental.p,'rentals')}>
+  {rental&&<button data-offer-card="" type="button" className="mt-6 flex items-center w-full gap-3 text-left rounded-2xl border border-line overflow-hidden pr-3" onClick={()=>open(rental.p,'rentals')}>
     {rental.photo&&<img alt="" src={rental.photo} className="size-24 object-cover"/>}
     <span className="flex-1 py-2 text-sm"><strong>{t('Аренда жилья','Stays')}</strong><span className="block line-clamp-2">{rental.p.title}</span>{t('от ','from ')}{formatPrice(rental.price)}{rental.night?t(' / ночь',' / night'):t(' / месяц',' / month')}</span><ChevronRight size={18}/>
   </button>}

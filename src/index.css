@@ -380,3 +380,40 @@ input[type=date] {cursor:pointer}
 .home-sections > nav + nav {margin-top:-12px}
 .home-sections > [data-discover] > h2 {font-size:1.25rem;line-height:1.4}
 .home-sections > nav:nth-child(2) button {overflow-wrap:anywhere}
+
+/* Shared marketplace cards, including the compact home rails and resort. */
+[data-offer-card] {
+  border: 1px solid var(--color-line);
+  box-shadow: 0 2px 10px rgb(7 70 63 / 4%);
+  transition: border-color .16s, box-shadow .16s;
+}
+[data-offer-card] :is(h3, strong:not([class*="price"])) {
+  font-family: inherit;
+  font-size: 1.0625rem;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -.015em;
+}
+[data-offer-card] :is(.font-mono.tabular-nums, .font-mono.font-bold) {
+  font-family: inherit;
+  font-variant-numeric: tabular-nums;
+}
+[data-offer-card] :is([data-offer-action], button.bg-brand, button.bg-teal-900) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  border-radius: 12px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+[data-offer-card][data-selected=true], [data-offer-card]:focus-within {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 2px rgb(7 94 89 / 15%);
+}
+[data-offer-card][data-urgent=true] { border-color: rgb(197 48 48 / 45%); }
+@media (min-width: 768px) {
+  [data-offer-card] h3 { font-size: 1.125rem }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-offer-card] { transition: none }
+}

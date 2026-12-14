@@ -486,7 +486,7 @@ export default function InvestmentRealEstate({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {companies.map(p=>{
             const stored = storedDevelopers.find(d=>d.id===p.developerId);
-            return <article key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
+            return <article data-offer-card="" key={p.developerId} className="rounded-2xl bg-white p-5 space-y-3 border">
             <a className="text-lg font-semibold underline text-teal-900" target="_blank" rel="noreferrer" href={p.developerWebsite}>{stored?.name || p.developerOrBrand}</a>
             <p className="text-sm">{t(stored?.trackRecordSummaryRu || p.developerDescription,stored?.trackRecordSummary || p.developerDescriptionEn)}</p>
             {homes.filter(r=>r.project.developerId===p.developerId).map(r=><button key={r.id} className="block min-h-11 text-teal-900 underline" onClick={()=>{
@@ -502,7 +502,7 @@ export default function InvestmentRealEstate({
                 : dev.trackRecordSummary;
 
             return (
-              <article
+              <article data-offer-card=""
                 key={dev.id}
                 className="bg-white border border-line rounded-2xl p-6 flex flex-col justify-between gap-5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:border-brand/35 transition-colors"
               >
@@ -761,11 +761,11 @@ export default function InvestmentRealEstate({
                 const devSpecs = p.newDevelopmentSpecs;
 
                 return (
-                  <article
+                  <article data-offer-card=""
                     key={p.id}
                     className="bg-white border border-line rounded-2xl overflow-visible flex flex-col sm:flex-row items-stretch hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.08)] transition-all duration-200 group"
                   >
-                    <div className="sm:w-48 aspect-[16/9] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
+                    <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
                       <PropertyMedia
                         id={p.id}
                         imageSrc={p.galleryImages?.[0]}
@@ -923,7 +923,7 @@ export default function InvestmentRealEstate({
                         {onOpenProjectProfile && (
                           <button
                             type="button"
-                            onClick={() => viewProject(p.id)}
+                            data-offer-action="" onClick={() => viewProject(p.id)}
                             className="px-3 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold cursor-pointer transition-colors"
                           >
                             {t('О проекте', 'Project Profile')}

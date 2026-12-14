@@ -220,7 +220,7 @@ export default function ProjectsDirectoryView({
       proj.id === selectedMapProjectId || proj.id === hoveredProjectId;
 
     return (
-      <article
+      <article data-offer-card="" data-selected={isHighlighted}
         key={proj.id}
         onMouseEnter={() => setHoveredProjectId(proj.id)}
         onMouseLeave={() => setHoveredProjectId((curr) => (curr === proj.id ? null : curr))}
@@ -326,7 +326,7 @@ export default function ProjectsDirectoryView({
             </div>
 
             <div>
-              <h3 className="text-card text-ink group-hover:text-brand transition-colors line-clamp-1">
+              <h3 className="text-card text-ink group-hover:text-brand transition-colors line-clamp-2">
                 {proj.title}
               </h3>
               {proj.developerOrBrand && (
