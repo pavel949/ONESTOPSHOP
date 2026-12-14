@@ -1033,7 +1033,7 @@ export interface RentOffer {
 
 export interface SaleOffer {
   mode: 'sale';
-  kind: 'new' | 'resale';
+  kind: 'new' | 'resale' | 'assignment';
   price: number;
   tenures: Tenure[];
 }

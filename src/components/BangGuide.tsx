@@ -440,7 +440,7 @@ export function BangGuide({
   );
 }
 
-export function ProfileFields({ item,onChoice }: { onChoice?:(s:string)=>void; item: BangCard }) {
+export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNode; onChoice?:(s:string)=>void; item: BangCard }) {
   const { lang, t } = useLanguage();
   const p = item.project;
   return (
@@ -466,7 +466,7 @@ export function ProfileFields({ item,onChoice }: { onChoice?:(s:string)=>void; i
               </div>
             ))}
           </dl>
-          {item.development&&<Development item={item} onChoice={onChoice}/>}
+          {item.development&&<Development item={item} onChoice={onChoice} offers={offers}/>}
           {p.details?.map(d=>{
             const body=t(d.ru,d.en)
             const cut=body.indexOf('. ')

@@ -78,7 +78,7 @@ export default function ResidenceLanding({
         ))}
       </section>
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
-        {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
+        {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),broker:t('Сравнить предложения','Compare offers'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
          <button key={id} type="button" className={'min-h-11 px-4 rounded-xl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
           const section=document.getElementById(id)
           if(section instanceof HTMLDetailsElement)section.open=true

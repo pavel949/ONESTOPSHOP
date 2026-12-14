@@ -1,3 +1,4 @@
+import {BuyerService} from './BrokerRequest'
 import {LocalTranslation} from './LocalTranslation';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import RentalCheckout from './RentalCheckout';
@@ -356,6 +357,22 @@ export default function ProjectProfilePage({
   const [questionPhone, setQuestionPhone] = useState(profile?.phone || '');
   const [questionMessage, setQuestionMessage] = useState('');
 
+  const listingsPanel=(
+      <ProjectListingsPanel
+        project={project}
+        phases={phases}
+        buildings={buildings}
+        physicalUnits={physicalUnits}
+        onApproved={() => refreshStructure(n => n+1)}
+        onSaleIds={setOwnerSaleIds}
+        phaseFilter={phaseFilter}
+        buildingFilter={buildingFilter}
+        uid={profile?.userId}
+        isOperator={canEdit}
+        isAuthenticated={isAuthenticated}
+        onRequireAuth={onRequireAuth}
+      />
+  )
   const reference=useResidence(project.id,project.destinationId)?.item;
   const gallery = useMemo(() => {
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
@@ -1114,7 +1131,7 @@ export default function ProjectProfilePage({
             </p>
           </div>
 
-          {reference&&<ProfileFields item={reference}/>}
+          {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
           <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2">
             <h3 className="text-lg font-semibold">{t('Общие правила проживания','Property rules')}</h3>
             {project.houseRules?.length?<ul className="space-y-2 list-disc pl-5">{project.houseRules.map((r,i)=><li key={i}>{r}</li>)}</ul>:<p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>}
@@ -1338,20 +1355,10 @@ export default function ProjectProfilePage({
         </section>
       )}
 
-      <ProjectListingsPanel
-        project={project}
-        phases={phases}
-        buildings={buildings}
-        physicalUnits={physicalUnits}
-        onApproved={() => refreshStructure(n => n+1)}
-        onSaleIds={setOwnerSaleIds}
-        phaseFilter={phaseFilter}
-        buildingFilter={buildingFilter}
-        uid={profile?.userId}
-        isOperator={canEdit}
-        isAuthenticated={isAuthenticated}
-        onRequireAuth={onRequireAuth}
-      />
+      {!reference?.development&&<>
+        {(project.dealModes.includes('buy_new')||project.newDevelopmentSpecs)&&<BuyerService title={project.title} propertyId={project.id}/>}
+        {listingsPanel}
+      </>}
 
       {canEdit && (
         <div className="flex justify-end">

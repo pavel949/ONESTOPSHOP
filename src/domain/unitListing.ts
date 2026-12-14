@@ -17,6 +17,7 @@ export interface UnitListingInput {
   areaSqm: number;
   viewType?: string;
   /** Sale price, 0 = not for sale. */
+  saleKind?: 'resale' | 'assignment';
   salePrice: number;
   tenure: Tenure;
   /** Monthly rent, 0 = not for rent. */
@@ -92,7 +93,7 @@ export function buildListingBody(params: {
   if (input.salePrice > 0) {
     const allowed = foreignTenureOptions(params.propertyClass, params.quota, input.areaSqm);
     if (!allowed.includes(input.tenure)) errors.push('tenure_not_allowed');
-    offers.push({ mode: 'sale', kind: 'resale', price: Math.round(input.salePrice), tenures: [input.tenure] });
+    offers.push({ mode: 'sale', kind: input.saleKind === 'assignment' ? 'assignment' : 'resale', price: Math.round(input.salePrice), tenures: [input.tenure] });
   }
 
   let nightlyRefused = false;

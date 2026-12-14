@@ -132,7 +132,7 @@ export async function stageResaleUnits(
   const keep = new Set<string>();
 
   for (const r of rows) {
-    const sale = r.extras.offers.find((o) => o.mode === 'sale' && o.kind === 'resale');
+    const sale = r.extras.offers.find((o) => o.mode === 'sale' && (o.kind === 'resale' || o.kind === 'assignment'));
     if (!sale || !r.unitCode) continue;
     const body = buildResaleUnitBody(propertyId, ownerId, r, sale);
     const id = body.id;

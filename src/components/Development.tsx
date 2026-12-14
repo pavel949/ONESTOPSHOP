@@ -1,3 +1,6 @@
+import {BuyerService} from './BrokerRequest'
+import {GuideContact} from './GuideContact'
+import React,{useContext} from 'react'
 import {developmentCosts} from '../domain/developmentCosts'
 import {useCurrency} from '../currency'
 import {useState} from 'react'
@@ -10,7 +13,10 @@ const link='inline-flex items-center min-h-11 px-3 rounded-xl text-brand border 
 const chip=link+' aria-pressed:bg-brand aria-pressed:text-white'
 const box='rounded-2xl border border-line p-4 space-y-3 min-w-0'
 const heading='text-lg font-semibold'
-export function Development({item,onChoice}:{item:BangCard;onChoice?:(s:string)=>void}){
+export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?:React.ReactNode;onChoice?:(s:string)=>void}){
+ const [choice,setChoice]=useState('')
+ const propertyId=useContext(GuideContact)?.linkedProject?.(item.id)?.propertyId??item.id
+ const onChoice=(s:string)=>{setChoice(s);notify?.(s)}
  const {locale,t}=useLanguage()
  const kit=item.development!
  const blocks=[...new Set(kit.plans.map(p=>p.block))]
@@ -107,6 +113,10 @@ export function Development({item,onChoice}:{item:BangCard;onChoice?:(s:string)=
     <a href={ask(code)} target="_blank" rel="noreferrer" className={link+' mt-3'}>{t('Уточнить цену','Check price')} · WhatsApp</a>
    </details>}
    <a className={link} href={kit.pricing} target="_blank" rel="noreferrer">{t('Текущий прайс застройщика','Current developer price list')} ↗</a>
+  </div>
+  <div id="broker" className="scroll-mt-36 space-y-4">
+    {offers}
+    <BuyerService title={item.name} propertyId={propertyId} selection={choice} website={item.sourceDefaults?.website} salesKit={item.sourceDefaults?.salesKit}/>
   </div>
   <details className={box+" scroll-mt-36"} id="terms"><summary className="cursor-pointer py-2 font-semibold">{t('Как купить · Оплата и расходы','Buying process · Payments and fees')}</summary>
    <p>{kit.tenures.join(' / ')} · {t('Проверьте доступность иностранной квоты для конкретной квартиры.','Check the foreign ownership quota for the chosen home.')}</p>

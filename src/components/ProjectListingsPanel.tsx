@@ -1,3 +1,4 @@
+import { BrokerRequest } from './BrokerRequest';
 import { sameUnit, unitSuggestions } from '../domain/unitRegistry';
 import { hasPublicOffer } from '../domain/projectInventory';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -111,7 +112,7 @@ export default function ProjectListingsPanel({
 
   const emptyForm = {
     unitCode: '', floor: '', buildingId: '', bedrooms: '1', bathrooms: '1', areaSqm: '', viewType: '',
-    salePrice: '', tenure: 'leasehold_30' as Tenure, pricePerMonth: '', minStayDays: '30', pricePerNight: '',
+    saleKind: 'resale', salePrice: '', tenure: 'leasehold_30' as Tenure, pricePerMonth: '', minStayDays: '30', pricePerNight: '',
   };
   const [f, setF] = useState(emptyForm);
   const openEditor = (row?: UnitListing) => {
@@ -127,7 +128,7 @@ export default function ProjectListingsPanel({
     setF({
       unitCode: row.unitCode, buildingId: row.buildingId ?? '', floor: String(row.floor ?? ''),
       bedrooms: String(row.bedrooms ?? ''), bathrooms: String(row.bathrooms ?? ''), areaSqm: String(row.areaSqm ?? ''),
-      viewType: row.viewType ?? '', salePrice: String(sale?.price ?? ''), tenure: sale?.tenures[0] ?? 'leasehold_30',
+      viewType: row.viewType ?? '', saleKind:sale?.kind==='assignment'?'assignment':'resale', salePrice: String(sale?.price ?? ''), tenure: sale?.tenures[0] ?? 'leasehold_30',
       pricePerMonth: String(monthly?.pricePerMonth ?? ''), pricePerNight: String(nightly?.pricePerNight ?? ''),
       minStayDays: String(nightly?.minStayDays ?? monthly?.minStayDays ?? 30),
     });
@@ -183,6 +184,7 @@ export default function ProjectListingsPanel({
   const rows = useMemo<Row[]>(() => {
     const registry = new Map(physicalUnits.map(u => [u.id, u]));
     const linked = approved.filter(unit => {
+      if (unit.approvalStatus !== 'approved' || unit.propertyId !== project.id) return false;
       if (!unit.physicalUnitId) return true;
       const record = registry.get(unit.physicalUnitId);
       return record?.status === 'available' && sameUnit(record, unit);
@@ -233,6 +235,7 @@ export default function ProjectListingsPanel({
       bathrooms: Number(f.bathrooms) || 0,
       areaSqm: Number(f.areaSqm) || 0,
       viewType: f.viewType.trim() || undefined,
+      saleKind:f.saleKind==='assignment'?'assignment':'resale',
       salePrice: Number(f.salePrice) || 0,
       tenure: editing || tenureOptions.includes(f.tenure) ? f.tenure : tenureOptions[0],
       pricePerMonth: Number(f.pricePerMonth) || 0,
@@ -272,10 +275,14 @@ export default function ProjectListingsPanel({
     }
   };
 
-  const priceLine = (u: PhysicalUnit) =>
+  const saleLabel=(offer:SaleOffer)=>offer.kind==='assignment'?t('Переуступка прав','Assignment of rights'):offer.kind==='new'?t('Застройщик','Developer'):t('Перепродажа','Resale');
+  // Owner listings are entered in THB. Physical offers from the project studio use USD.
+  const salePrice=(price:number,owner:boolean)=>owner?price.toLocaleString()+' ฿':formatPrice(price);
+
+  const priceLine = (u: PhysicalUnit, owner=true) =>
     u.offers
       .map((o) => {
-        if (o.mode === 'sale') return `${formatPrice((o as SaleOffer).price)}`;
+        if (o.mode === 'sale') return saleLabel(o)+' · '+salePrice(o.price,owner);
         const r = o as RentOffer;
         if (r.pricePerNight) return `${formatPrice(r.pricePerNight)} / ${t('ночь', 'night')}`;
         return `${formatPrice(r.pricePerMonth ?? 0)} / ${t('мес', 'mo')}`;
@@ -321,24 +328,38 @@ export default function ProjectListingsPanel({
           <Home className="w-5 h-5" />
           <h2 className="text-section text-ink">{t('Квартиры в этом комплексе', 'Apartments in this complex')}</h2>
         </div>
-        {(!isOperator || (editing && showForm)) && (
+        {(
           <button
             type="button"
             disabled={busy}
             onClick={() => !isAuthenticated ? onRequireAuth?.() : showForm ? setShowForm(false) : openEditor()}
             className="px-4 py-2 rounded-lg text-sm bg-ink text-white cursor-pointer"
           >
-            {showForm ? t('Закрыть форму', 'Close form') : t('Разместить мою квартиру', 'List my apartment')}
+            {showForm ? t('Закрыть форму', 'Close form') : isOperator ? t('Добавить предложение', 'Add offer') : t('Разместить мою квартиру', 'List my apartment')}
           </button>
         )}
       </div>
 
+      {!loadFailed && rows.some(({unit})=>unit.offers.some(o=>o.mode==='sale'&&o.kind!=='new'&&o.price>0))&&
+        <details open className="rounded-2xl bg-mist p-4">
+          <summary className="cursor-pointer font-semibold">{t('Предложения собственников','Owner offers')}</summary>
+          <div className="mt-3 grid gap-3 md:grid-cols-2">
+          {rows.flatMap(({unit,badge})=>unit.offers.map((offer,i)=>{
+            if(offer.mode!=='sale'||offer.kind==='new'||!(offer.price>0))return null
+            const subtitle=[saleLabel(offer),buildings.find(b=>b.id===unit.buildingId)?.name,unit.unitCode,unit.areaSqm&&unit.areaSqm+' '+t('м²','m²')].filter(Boolean).join(' · ')
+            return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-xl border border-line p-4 bg-white space-y-2">
+              <h3 className="font-semibold">{subtitle}</h3>
+              <p className="text-lg text-brand font-semibold">{salePrice(offer.price,!!badge)}</p>
+              <BrokerRequest title={project.title} propertyId={project.id} selection={subtitle+' · '+salePrice(offer.price,!!badge)} />
+            </article>
+          }))}</div>
+        </details>}
       {loadFailed && <div role="alert" className="text-sm text-red-800">
         {t('Не удалось обновить список квартир.', 'Could not refresh the apartment list.')}
         <button type="button" className="ml-2 underline" disabled={busy} onClick={() => void reload()}>{t('Повторить', 'Retry')}</button>
       </div>}
       {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
-      {showForm && isAuthenticated && (!isOperator || editing) && (
+      {showForm && isAuthenticated && (
         <div ref={editor} tabIndex={-1} className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
           {editing && <p className="text-sm">{t('После сохранения объявление снова пройдёт проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -374,6 +395,12 @@ export default function ProjectListingsPanel({
             </section>
           )}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <label className="text-xs space-y-1">{t('Тип продажи','Sale type')}
+              <select className={inputCls} value={f.saleKind} onChange={e=>setF({...f,saleKind:e.target.value})}>
+                <option value="resale">{t('Перепродажа','Resale')}</option>
+                <option value="assignment">{t('Переуступка прав','Assignment of rights')}</option>
+              </select>
+            </label>
             {field(t('Цена продажи, ฿', 'Sale price, ฿'), 'salePrice')}
             <label className="text-xs space-y-1">
               <span>{t('Форма владения', 'Tenure')}</span>
@@ -498,7 +525,7 @@ export default function ProjectListingsPanel({
                   <td className="p-2">{unit.floor ?? '—'}</td>
                   <td className="p-2">{unit.bedrooms ?? '—'}</td>
                   <td className="p-2">{unit.areaSqm ?? '—'}</td>
-                  <td className="p-2 tabular-nums">{priceLine(unit)}</td>
+                  <td className="p-2 tabular-nums">{priceLine(unit,!!badge)}</td>
                 </tr>
               ))}
             </tbody>

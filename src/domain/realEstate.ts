@@ -111,7 +111,7 @@ export function dealModesFromOffers(offers: UnitOffer[]): DealMode[] {
   const modes = new Set<DealMode>();
   for (const o of offers) {
     if (o.mode === 'rent') modes.add(o.minStayDays >= 90 ? 'rent_long' : 'rent_short');
-    else modes.add(o.kind === 'new' ? 'buy_new' : 'buy_resale');
+    else modes.add(o.kind === 'new' ? 'buy_new' : o.kind === 'assignment' ? 'buy_assignment' : 'buy_resale');
   }
   return [...modes];
 }
@@ -240,10 +240,10 @@ export function offersFromPrices(p: {
     offers.push({ mode: 'rent', minStayDays: Math.max(THAI_RULES.hotelActMinStayDays, months * 30), pricePerMonth: p.pricePerMonth });
   }
   const wantsNew = p.dealModes.includes('buy_new');
-  if ((wantsNew || p.dealModes.includes('buy_resale')) && p.salePrice > 0) {
+  if ((wantsNew || p.dealModes.includes('buy_resale') || p.dealModes.includes('buy_assignment')) && p.salePrice > 0) {
     offers.push({
       mode: 'sale',
-      kind: wantsNew ? 'new' : 'resale',
+      kind: wantsNew ? 'new' : p.dealModes.includes('buy_resale') ? 'resale' : 'assignment',
       price: p.salePrice,
       tenures: foreignTenureOptions(p.propertyClass, p.quota, p.unitSqm ?? 0),
     });

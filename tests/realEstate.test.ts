@@ -988,3 +988,13 @@ test('only available offers belonging to the current complex appear', () => {
   assert.equal(hasPublicOffer('q',unit), false);
   for(const status of ['sold','rented','reserved'] as const) assert.equal(hasPublicOffer('p',{...unit,status}),false);
 });
+
+test('owner sales preserve assignment or resale without creating a second unit', () => {
+  const versions = (['assignment','resale'] as const).map(saleKind =>
+    buildListingBody({propertyId:'p1',uid:'owner',propertyClass:'condo',
+      input:{...listingBase,saleKind,salePrice:9_500_000}}).body!)
+  assert.equal(versions[0].id,versions[1].id)
+  assert.equal(versions[0].approvalStatus,'pending')
+  assert.deepEqual(dealModesFromOffers(versions[0].offers),['buy_assignment'])
+  assert.deepEqual(dealModesFromOffers(versions[1].offers),['buy_resale'])
+})
