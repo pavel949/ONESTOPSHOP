@@ -262,6 +262,7 @@ export default function FirstScreenConcierge({
     },
   };
   const copy = MODE_COPY[marketMode];
+  const emptyAll = !multi && marketMode === 'all' && marketStats?.rent?.count === 0 && marketStats.buy?.count === 0 && marketStats.services?.count === 0 && marketStats.experiences?.count === 0;
   const stat = multi||marketMode === 'all'||marketMode==='situations' ? undefined : marketStats?.[marketMode];
   const searchForm = React.useRef<HTMLFormElement>(null);
   const validFor = (group: MarketGroup) =>
@@ -604,8 +605,8 @@ export default function FirstScreenConcierge({
           </form>
           {catalogState==='loading' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Обновляем каталог…','Updating the catalogue…')}</p>}
           {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')}</p>}
-          {catalogState==='ready' && stat?.count===0 && query.trim().length<2 &&
-            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('В этом разделе пока нет предложений.','No offers in this category yet.')} <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button></p>}
+          {catalogState==='ready' && (emptyAll || stat?.count===0) && query.trim().length<2 &&
+            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"
