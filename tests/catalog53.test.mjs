@@ -259,9 +259,9 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
 const city = {
   phuket: [
     'prop_phuket_resort_1 prop_phuket_condo_layan prop_phuket_newbuild_1 prop_phuket_newbuild_2 prop_phuket_villa_resale',
-    'off_sea_catamaran_phuket off_sea_yacht_phuket off_show_carnival_phuket off_food_chef_phuket off_wellness_villa_phuket off_nature_golf_phuket ch_yacht_1',
-    'off_care_clean_phuket off_care_repair_phuket off_care_pest_phuket off_care_turnkey_phuket off_concierge_fasttrack_phuket off_concierge_transfer_phuket off_biz_company_phuket off_biz_tax_phuket prov_1 prov_2 prov_household_phuket ch_car_1 ch_car_2',
-    [215, 185000, 115, 65],
+    'off_sea_catamaran_phuket off_sea_yacht_phuket off_show_carnival_phuket off_food_chef_phuket off_wellness_villa_phuket off_nature_golf_phuket ch_yacht_1 off_beachclub_phuket off_cookclass_phuket off_dive_phuket off_elephants_phuket off_fishing_phuket off_foodtour_phuket off_icebath_phuket off_island_phuket off_jungle_phuket off_massage_phuket off_mtfitness_phuket off_muaythai_phuket off_sunsetdinner_phuket off_temples_phuket off_wine_phuket off_yoga_phuket',
+    'off_care_clean_phuket off_care_repair_phuket off_care_pest_phuket off_care_turnkey_phuket off_concierge_fasttrack_phuket off_concierge_transfer_phuket off_biz_company_phuket off_biz_tax_phuket prov_1 prov_2 prov_household_phuket ch_car_1 ch_car_2 off_boattransfer_phuket off_poolgarden_phuket off_rentalbike_phuket off_visafiling_phuket',
+    [215, 185000, 22, 28],
   ],
   bali: [
     'prop_bali_newbuild_1 prop_bali_resort_1',

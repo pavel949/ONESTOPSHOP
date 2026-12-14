@@ -394,7 +394,7 @@ export default function ExperiencesAndCatalog({
     if (selectedVerticalId === 'hub:yachts') return yacht;
     if (yacht || o.verticalId === 'restaurants' || o.verticalId === 'shows_events') return false;
     const nature = o.verticalId === 'wellness_nature' && ['Ethical Sanctuaries','Jungle & Waterfall'].includes(o.subcategory);
-    return marine || nature || o.verticalId === 'tours' || /tour|excursion|экскурси/i.test(o.subcategory);
+    return marine || nature || o.verticalId === 'tours' || o.verticalId === 'tours_excursions' || /tour|excursion|экскурси/i.test(o.subcategory);
   });
   const toursOnly=selectedVerticalId==='hub:tours'
   const programs=useTourPrograms(destinationId)
