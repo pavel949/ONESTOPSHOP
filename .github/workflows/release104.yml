@@ -43,6 +43,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint && npm run build && node --test tests/release.test.mjs
       - run: node scripts/publish104.mjs --check
+      - name: Install PDF extraction tools for launch checks
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils util-linux
       - name: Check launch configuration and catalogue
         run: |
           node scripts/launch85.mjs --template
