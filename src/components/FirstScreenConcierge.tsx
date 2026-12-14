@@ -8,7 +8,7 @@ import {CatalogState} from '../domain/catalogState';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useShelf} from './Shelf';
 import { hitCriteria, nextDay, stayDefaults } from '../domain/heroNavigation';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Search,
   MapPin,
@@ -29,7 +29,8 @@ import { useCurrency } from '../currency';
 import { SERVICE_GROUPS_META } from '../utils/platformRegistries';
 import { EMPTY_BUY_CRITERIA, isForSale, PRICE_BANDS, type BuyCriteria, type BuyHomeType, type BuyKind } from '../domain/buySearch';
 import { DESTINATION_HERO_MEDIA } from '../assets/media';
-import GooglePlacesSearchInput from './GooglePlacesSearchInput';
+// The Places input pulls in the Google Maps SDK (~130 kB); the default "all" mode never needs it.
+const GooglePlacesSearchInput = lazy(() => import('./GooglePlacesSearchInput'));
 import FederatedResults from './FederatedResults';
 import { rentalIntent, federatedSearch, type MarketGroup, type SearchHit, type SearchSources } from '../utils/federatedSearch';
 
@@ -383,7 +384,7 @@ export default function FirstScreenConcierge({
                   </p>}
                   {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
                     value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район, услуга или название','Area, service or name')}
-                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<GooglePlacesSearchInput
+                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<Suspense fallback={<input type="search" id="hero-search-query" aria-label={copy.label} value={query} onChange={e=>setQuery(e.target.value)} placeholder={copy.placeholder} className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted rounded"/>}><GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
                     ariaLabel={copy.label}
@@ -396,7 +397,7 @@ export default function FirstScreenConcierge({
                     tone="light"
                     placeholder={copy.placeholder}
                     inputClassName="w-full bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-2 focus-visible:ring-brand rounded pr-7"
-                  />}
+                  /></Suspense>}
                 </div>
               </div>
 
