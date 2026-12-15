@@ -32,6 +32,17 @@ try{
  assert.equal(await form.locator('select').first().inputValue(),'4')
  await next.tap()
  assert.equal(await form.locator('input').last().inputValue(),'Test hotel')
+ if(width===390){
+ await p.reload()
+ await form.locator('[data-schedule] button').first().tap()
+ assert.equal(await form.locator('input[type=date]').first().inputValue(),'2032-06-20')
+ assert.equal(await form.locator('input[type=time]').first().inputValue(),'10:30')
+ await next.tap()
+ assert.equal(await form.locator('select').first().inputValue(),'4')
+ await next.tap()
+ assert.equal(await form.locator('input').last().inputValue(),'')
+ await form.locator('input').last().fill('Test hotel')
+ }
  await next.tap()
  await p.locator('#service-enquiry-Message').waitFor()
  assert((await p.locator('#service-enquiry-Message').inputValue()).includes('Test hotel'))

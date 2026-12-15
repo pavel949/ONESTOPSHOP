@@ -1,3 +1,4 @@
+import {clearSchedules} from './domain/requestDraft'
 import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
@@ -819,6 +820,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleSignOut = async () => {
     await signOut(auth);
+    clearSchedules();
     setActiveTab('stays');
   };
 

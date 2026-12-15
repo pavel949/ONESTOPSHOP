@@ -1,3 +1,4 @@
+import {ScheduleDraft} from './RequestReview'
 import {BookingDate} from './RequestFields'
 import {consumeArrival} from '../domain/arrivalTransfer'
 import {useEffect,useState} from 'react'
@@ -25,7 +26,7 @@ function useLegEstimate(key:string,retry:number){
  return q
 }
 
-export function AirportTransfer({today,request}:{today:string;request:(title:string,date:string,message:string)=>void}){
+export function AirportTransfer({today,request,submitted}:{submitted?:boolean;today:string;request:(title:string,date:string,message:string)=>void}){
  const {t}=useLanguage()
  const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
  const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
@@ -78,12 +79,19 @@ export function AirportTransfer({today,request}:{today:string;request:(title:str
  }}>
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>
  <p>{t('Топливо включено. Время местное.','Fuel included. All times are local.')}</p>
+ {!submitted&&<ScheduleDraft id="airport-hkt" today={today} data={{date,start:time,zone:String(zone),van:String(+van),adults:String(people),seats:String(seats),bags,round:String(+round),back:String(+back),domestic:String(+domestic),...(round?{returnDate,end:returnTime}:{})}} apply={d=>{
+   const n=Math.min(8,Number(d.adults)||1)
+   setZone(d.zone!==undefined&&+d.zone<routes.length?+d.zone:-1)
+   reverse(d.back==='1');terminal(d.domestic==='1');day(d.date||'');hour(d.start||'')
+   setRound(d.round==='1');setReturnDate(d.returnDate||'');setReturnTime(d.end||'')
+   count(n);chairs(Math.min(n,Number(d.seats)||0));setVan(n>3||d.van==='1');setBags(d.bags||'');go(1)
+ }}/>}
  <h3 tabIndex={-1} data-step="" className="font-semibold text-base scroll-mt-32">{step}/3 · {step===1?t('Маршрут и время','Route and time'):step===2?t('Пассажиры и автомобиль','Passengers and vehicle'):t('Детали встречи','Meeting details')}</h3>
  {step>1&&<p>{title} · {date} · {time}</p>}
  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>label]:min-w-0">
  {step===1&&<>
  <label>{t('Направление','Direction')}<select className={field} value={Number(back)} onChange={e=>reverse(e.target.value==='1')}><option value="0">{t('Из аэропорта','From airport')}</option><option value="1">{t('В аэропорт','To airport')}</option></select></label>
- <label>{t('Терминал HKT','HKT terminal')}<select className={field} onChange={e=>terminal(e.target.value==='1')}><option value="0">{t('Международный','International')}</option><option value="1">{t('Внутренний','Domestic')}</option></select></label>
+ <label>{t('Терминал HKT','HKT terminal')}<select className={field} value={Number(domestic)} onChange={e=>terminal(e.target.value==='1')}><option value="0">{t('Международный','International')}</option><option value="1">{t('Внутренний','Domestic')}</option></select></label>
  <label>{back?t('Откуда','Pickup area'):t('Куда','Destination')}<select required className={field} value={zone<0?'':zone} onChange={e=>setZone(Number(e.target.value))}><option disabled value="">{t('Выберите район','Choose area')}</option>{routes.map(([ru,en],i)=><option key={en} value={i}>{t(ru,en)}</option>)}</select></label>
  <label>{t('Дата поездки','Pickup date')}<BookingDate required type="date" min={today} className={field} value={date} onChange={e=>day(e.target.value)}/></label>
  <label>{t('Время подачи','Pickup time')}<input required type="time" className={field} value={time} onChange={e=>hour(e.target.value)}/></label>

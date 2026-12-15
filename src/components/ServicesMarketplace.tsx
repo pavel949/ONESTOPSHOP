@@ -1,3 +1,5 @@
+import {RequestReview,ScheduleDraft} from './RequestReview'
+import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
 import {RequestFields,describe,serviceKind,type Kind,type Answers} from './RequestFields'
 import {vehicleInventory} from '../domain/vehicleInventory'
@@ -388,8 +390,10 @@ export default function ServicesMarketplace({
   const [enquiryMessage, setEnquiryMessage] = useState('');
   const [enquirySending, setEnquirySending] = useState(false);
   const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
+  const [transferReview,transferMode]=useState(false)
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
+  const draftKey=JSON.stringify([destinationId,requestKind,enquiryServiceId])
   const details=describe(requestKind,answers,t)
   const enquiryBody=[enquiryMessage.trim()||(requestKind?t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.') : ''),details,
     brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
@@ -691,7 +695,7 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    thread('');setKind(serviceKind(category));answer({});
+    transferMode(false);thread('');setKind(serviceKind(category));answer({});
     setBrief({language:'',area:'',time:'',urgent:false});
     setEnquiryDate(quickDate && quickDate >= today ? quickDate : '');
     setEnquiryTopic((topic || destinationName).slice(0,160));
@@ -915,6 +919,8 @@ export default function ServicesMarketplace({
         checkInDate: enquiryDate || undefined,
         message: enquiryBody,
       });
+      forgetSchedule(draftKey)
+      if(transferReview)forgetSchedule('airport-hkt')
       setEnquirySent(true);
     } catch (err) {
       console.error('ServicesMarketplace operation failed');
@@ -987,7 +993,7 @@ export default function ServicesMarketplace({
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):t('Услуги','Services'))}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
-      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer today={today} request={(title,date,message)=>{handleOpenEnquiry(title);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
+      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer submitted={transferReview&&enquirySent} today={today} request={(title,date,message)=>{handleOpenEnquiry(title);transferMode(true);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {selectedCategory!=='All'&&<button className="min-h-11 underline" onClick={()=>{resetCategory?.();setSelectedCategory('All');resetFilters()}}>
         {t('Все услуги','All services')} · {selectedCategory==='flowers'?t('Цветы','Flowers'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']} ×
       </button>}
@@ -1924,6 +1930,7 @@ export default function ServicesMarketplace({
               ) : (
                 <form onSubmit={handleSubmitEnquiry} className="p-4 space-y-3 text-sm [&_input]:text-base [&_textarea]:text-base">
                   <p>{t('Уточним стоимость и доступность. Заявка не требует оплаты и не означает подтверждение заказа.','We will check pricing and availability. This is not a paid or confirmed order.')}</p>
+                  {requestKind&&enquiryServiceId&&!enquirySent&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date:enquiryDate}} apply={({date,...rest})=>{setEnquiryDate(date||'');answer({...answers,...rest})}}/>}
                   {enquiryError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
@@ -2038,10 +2045,7 @@ export default function ServicesMarketplace({
                     </button>}
                   </div>
 
-                  <div className="rounded-xl bg-mist p-3 break-words"><b>{enquiryTopic}</b> {enquiryDate}
-                    <p className="whitespace-pre-line">{enquiryBody}</p>
-                    <p>{t('Уточним цену и доступность. Оплата не требуется.','We will check price and availability. No payment required.')}</p>
-                  </div>
+                  <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-red-800">{enquiryError}</p>}
                   <button
                     type="submit"

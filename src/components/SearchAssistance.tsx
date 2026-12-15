@@ -1,3 +1,5 @@
+import {RequestReview,ScheduleDraft} from './RequestReview'
+import {forgetSchedule} from '../domain/requestDraft'
 import {RequestFields,describe,BookingDate,type Kind,type Answers} from './RequestFields'
 import {destinationDay} from '../domain/destinationClock'
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
@@ -40,6 +42,7 @@ export function SearchAssistance({
   const lock = useRef(false);
   const [answers,change]=useState<Answers>({})
   const [chosen,pick]=useState('')
+  const draftKey=JSON.stringify([destinationId,kind,serviceId])
   const date=chosen||initialDate||''
   const today=destinationDay(destinationId)
   const [expanded,expand]=useState(false)
@@ -74,16 +77,17 @@ export function SearchAssistance({
       </summary>
       {!specific && <p>{topic}</p>}
       {kind&&expanded&&<>
+        {serviceId&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date}} apply={({date,...rest})=>{pick(date||'');change({...answers,...rest})}}/>}
         <label className="block mt-3">{t('Желаемая дата','Preferred date')}<BookingDate min={today} value={date} onChange={e=>pick(e.target.value)}/></label>
         <RequestFields kind={kind} data={answers} change={change} min={today}/>
       </>}
-      {context && <p className="break-words whitespace-pre-line text-sm my-2">{context}</p>}
-      <p className="my-2">
+      {kind?<RequestReview title={topic} body={[context,message.trim()].filter(Boolean).join('\n')}/>:context && <p className="break-words whitespace-pre-line text-sm my-2">{context}</p>}
+      {!kind&&<p className="my-2">
         {t(
           'Передадим команде параметры выше и ваши пожелания. Заявка не требует оплаты и не закрепляет даты.',
           'Our team will receive these search details and your preferences. No payment or reservation is made.',
         )}
-      </p>
+      </p>}
       {invalid?<p role="alert">{t('Проверьте дату, число гостей и длину сообщения.','Check date, party size and message length.')}</p>:<a href={buildAdminWhatsAppUrl([topic,context,message.trim()||suggestion].filter(Boolean).join('\n'))}
         className="flex items-center justify-center min-h-11 rounded-xl bg-teal-900 text-white font-semibold px-3 my-2"
         target="_blank" rel="noopener noreferrer">
@@ -112,7 +116,7 @@ export function SearchAssistance({
                 subjectTitle: topic.slice(0, 180),
                 message: [context, message.trim()||suggestion].filter(Boolean).join('\n'),
               });
-              set('sent');
+              forgetSchedule(draftKey);set('sent');
             } catch {
               set('error');
               lock.current = false;

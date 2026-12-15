@@ -1,3 +1,5 @@
+import {RequestReview,ScheduleDraft} from './RequestReview'
+import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
 import {useStock,refreshStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
@@ -579,11 +581,16 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
         )}
       <RequestReceipt id={threadId}/></p>
     );
+  const draftKey=JSON.stringify(['guide',item.id,unitName,intent])
   const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
   return (
     <div className="space-y-3 rounded-xl bg-teal-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
+      {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
+        data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day,...(dining?{start:timeWindow,adults:String(party)}:{})}}
+        apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'');if(dining)setWindow(d.start||'')}
+        if(d.adults)count(Number(d.adults))}}/>}
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
@@ -625,6 +632,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
+      {!invalid&&summary&&<RequestReview title={subjectTitle} body={[summary,selection,note.trim()].filter(Boolean).join('\n')}/>}
       <button
         type="button"
         disabled={invalid||status === 'busy'}
@@ -677,7 +685,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
                 .filter(Boolean)
                 .join('\n'),
             });
-            set('sent');
+            forgetSchedule(draftKey);set('sent');
           } catch {
             set('error');
           } finally {
