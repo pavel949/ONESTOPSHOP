@@ -14,6 +14,12 @@ export function createFirestoreEmulatorCatalogueStore(db,{projectId,channel}){
    const ref=db.collection('catalogueHubDrafts').doc(scope.key),acl=db.collection('catalogueHubPrincipals').doc(scope.actorId);
    return db.runTransaction(async tx=>{
     const grant=(await tx.get(acl)).data();
+    // Native review needs an explicit active platform-admin document in the
+    // same transaction. An email bootstrap or a stale client claim is not enough.
+    if(role==='review'){
+     const platformAdmin=(await tx.get(db.collection('admins').doc(scope.actorId))).data();
+     if(platformAdmin?.active!==true)return fn({authorized:false});
+    }
     if(grant?.active!==true||!Array.isArray(grant.roles)||!grant.roles.includes(role)||!Array.isArray(grant.channels)||!grant.channels.includes(channel)||!Array.isArray(grant.suppliers)||!grant.suppliers.includes(scope.supplierId))return fn({authorized:false});
     const current=(await tx.get(ref)).data()??null;
     if(current&&(current.key!==scope.key||current.supplierId!==scope.supplierId||current.channel!==channel))throw Error('scope mismatch');

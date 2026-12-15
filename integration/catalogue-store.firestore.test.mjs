@@ -27,6 +27,7 @@ test('native Firestore private queue, immutable revisions, ACL, review and anony
   await env.clearFirestore();
   await db.doc('catalogueHubPrincipals/robot').set({active:true,roles:['intake'],channels:['oss'],suppliers:['TEST']});
   await db.doc('catalogueHubPrincipals/owner').set({active:true,roles:['review'],channels:['oss'],suppliers:['TEST']});
+  await db.doc('admins/owner').set({active:true});
   const store=createFirestoreEmulatorCatalogueStore(db,{projectId,channel});
   let snapshot=fixture();
   const authenticate=async authorization=>['robot','owner'].includes(authorization)?{id:authorization}:null;

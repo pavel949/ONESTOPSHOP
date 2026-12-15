@@ -27,7 +27,7 @@ jobs:
           java-version: 21
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: npx -y firebase-tools@14 emulators:exec --only firestore --project demo-catalogue-hub "node --test integration/catalogue-store.firestore.test.mjs"
+      - run: npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-catalogue-hub "node --test --test-concurrency=1 integration/catalogue-store.firestore.test.mjs integration/catalogue-platform-auth.firestore.test.mjs"
         env:
           CATALOGUE_HUB_BROWSER: '1'
   postgres-adapter-parity:

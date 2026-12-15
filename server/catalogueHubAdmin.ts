@@ -2,6 +2,7 @@ import type { Express, Request } from 'express';
 import { getApps } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { makeCatalogueHubHandler } from './catalogueHubHandler.mjs';
+import { readCatalogueIdentity } from './catalogueHubIdentity.mjs';
 import { GoogleAuth } from 'google-auth-library';
 import { isLedgerAdmin } from './ledger';
 import { projectCatalogueHub } from './catalogueHubProjection.mjs';
@@ -12,13 +13,8 @@ const ranges = ["'Предложения'!A1:X","'Тарифы'!A1:H","'Комм
 
 // Keep revocation checks local to this private endpoint; do not change the shared ledger.
 async function requireCatalogueUser(req: Request) {
-  const header=req.headers.authorization??'';
   const app=getApps().find(a=>a.name==='ledger');
-  if(!app||!header.startsWith('Bearer ')||!header.slice(7))return null;
-  try {
-    const user=await getAuth(app).verifyIdToken(header.slice(7),true);
-    return user.email_verified?{uid:user.uid,email:user.email}:null;
-  } catch {return null;}
+  return app?readCatalogueIdentity(getAuth(app),req.headers.authorization??''):null;
 }
 
 export function registerCatalogueHubAdmin(app: Express) {
