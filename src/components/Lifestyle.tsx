@@ -5,6 +5,7 @@ import IslandLibrary from './IslandLibrary';
 import {useLanguage} from '../i18n';
 import {lifestyle,type LifestylePageId} from '../domain/lifestyle';
 import {safetyUrl} from './Safety';
+import LifestyleReader from './LifestyleReader';
 
 const stripes = [
   ['weekend','Куда сходить','Things to do','Маршруты, места и идеи на выходные.','Itineraries, places and weekend ideas.'],
@@ -30,7 +31,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
   function changeLanguage(next:'ru'|'en'){
     const params=new URLSearchParams(sameQuery);
     params.set('lang',next);
-    return copy.path+'?'+params.toString();
+    return location.pathname+'?'+params.toString();
   }
 
   return <div className="min-h-screen bg-mist text-ink">
@@ -57,12 +58,8 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
           <h2 className="text-xl font-semibold"><a href={query(lifestyle[id].path)}>{lifestyle[id].label} →</a></h2><p className="mt-2 text-muted">{t(lifestyle[id].introRu,lifestyle[id].introEn)}</p>
         </article>)}
       </div>}
-      {page==='bali' && <section className="bg-white border border-line p-5 rounded-2xl" aria-label={t('Материалы о Бали','Bali stories')}>
-        <h2 className="text-xl font-semibold">{t('Редакция готовит первые материалы','Our first Bali stories are in preparation')}</h2>
-        <p className="mt-2 text-muted">{t('Здесь будут отдельные гиды и подборки по Бали. Материалы о Пхукете не подмешиваются.','Bali will have its own guides and collections. Phuket material is kept separate.')}</p>
-        <a className="mt-4 min-h-11 inline-flex items-center text-brand underline" href={home}>{t('Вернуться в раздел Бали','Back to the Bali marketplace')}</a>
-      </section>}
-      {page==='phuket' && <>
+      {page!=='home' && <LifestyleReader destination={page} locale={lang}/>}
+      {page==='phuket' && <details className="mt-8"><summary className="cursor-pointer text-brand min-h-11">{t('Архив путеводителя Пхукета','Phuket guide archive')}</summary>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-5">
           {stripes.map(([key,ru,en,descRu,descEn])=><a href={guideFilter(key)} key={key} className="min-w-0 rounded-2xl border border-line bg-white p-3 sm:p-4 hover:border-brand focus-visible:outline-brand">
             <strong className="text-brand">{t(ru,en)} →</strong><span className="block text-sm mt-1 text-muted">{t(descRu,descEn)}</span>
@@ -78,7 +75,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
         <IslandLibrary page uid={uid} editor={false} close={()=>{}} login={()=>{setAuthError(false);void signInWithPopup(auth,googleProvider).catch(()=>setAuthError(true))}}
           explore={(mode,area,vertical)=>{const qs=new URLSearchParams({dest:'phuket',lang,tab:mode==='rent'?'stays':'services'});if(area){qs.set('q',area);if(mode==='rent')qs.set('area',area);}if(vertical)qs.set('svc',vertical);location.assign('/?'+qs);}}
           onNavigate={onTab}/>
-      </>}
+      </details>}
     </main>
   </div>;
 }

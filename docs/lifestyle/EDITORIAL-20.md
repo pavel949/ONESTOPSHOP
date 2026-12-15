@@ -1,3 +1,63 @@
+# Editorial acceptance, 15 December 2026
+
+This audit supplements the 20 source drafts; none constitutes evidence of a visit. No photographs, video rights, personal correspondence or children’s data were used. No production publication was performed.
+
+## First issue: four candidates, pending publisher approval
+
+1. **Phuket: a family day** (`phuket-with-kids-five-family-activities`). Existing RU/EN seed is usable. Aquaria, Andamanda and Hanuman official pages open and describe their respective venues. Keep operator restriction checks; do not add numerical restrictions without verification. Old Town/viewpoint suggestions are editorial planning advice, not tested routes.
+2. **Phuket: life without a car** (`phuket-life-without-a-car`). Existing RU/EN seed is usable as an editorial checklist. TAT OneMap article opens. Do not claim to have walked the route, current timetable accuracy or universal car-free access.
+3. **Bali: family day** (`bali-family-activities-five-ideas`). Amend before approval: remove Bali Zoo because the accessible official response contains only a GTM shell. Replace that section with a separate Sanur planning checklist, change title from five to four ideas or remove numeric promise. Waterbom official slide-restrictions page confirms that ride-specific height/weight limits exist. Bird Park, Taman Safari and Indonesia Travel Sanur pages open. Do not assert animal welfare standards based on operator marketing.
+4. **Bali: Jimbaran dinner checklist** (`bali-jimbaran-seafood-table`). Existing RU/EN seed usable. Bawang Merah menu page opens, identifies Kelan Beach and discloses tax/service conditions. Keep prices and rates out of evergreen body, link readers to current menu. No best-restaurant ranking.
+
+The Kan Eang/Laem Hin comparison is held: Kan Eang official menu verifies Chalong Bay, but TAT Laem Hin page returns a shell without restaurant details. Rewrite as a Kan Eang planning checklist or obtain a substantive primary source. Rental-conversion story is held as market analysis: no dataset; it may later publish as explicitly labelled editorial methodology with no market claims.
+
+## Twenty-draft review
+
+| Draft | Editorial disposition before release |
+|---|---|
+| 01 Bang Tao/Rawai | Hold: route advice needs exact destinations; broad TAT source does not prove family suitability. |
+| 02 Laguna/Layan | Hold: verify beach official source and exact listing CTA; no walkability guarantee. |
+| 03 Phuket families | Candidate above; verify individual venue details, no visit badge. |
+| 04 Phuket seafood | Hold comparison; Laem Hin source shell. |
+| 05 Without car | Candidate above; checklist, no measured journey claims. |
+| 06 Phuket schools | Hold: current admissions pages, school year and specialist review; no personal child data. |
+| 07 Late Phuket arrival | Hold: airport source and date-specific transport remain unchecked. |
+| 08 Old Town | Hold standalone: generic checklist needs substantial route detail. |
+| 09 Viewpoints | Hold: verify each access and official place description. |
+| 10 Rental conversion | Hold market claims; methodology only, no private owner reports imported. |
+| 11 Bali bases | Hold: broad tourism sources do not validate specific property access. |
+| 12 Sanur family walk | Hold standalone: route not personally tested. |
+| 13 Ubud three days | Hold: expand beyond generic planning advice. |
+| 14 Nusa Dua/Seminyak | Hold: independent factual comparison and exact access evidence needed. |
+| 15 Bali families | Candidate after Zoo/numeric-title correction above. |
+| 16 Jimbaran | Candidate above, retain menu source and no ranking. |
+| 17 DPS arrival | Hold: mail.bali-airport.com endpoint needs official verification. |
+| 18 Uluwatu | Hold: verify temple operator, performance organiser and independent ticket conditions. |
+| 19 Bali school | Hold: school-year-specific PDF, recheck relevant year and admissions. |
+| 20 Bali views | Hold: verify accessible official locations, avoid implying safe routes. |
+
+## Primary sources actually checked
+
+- https://aquaria-phuket.com/ — substantive venue page, Central Phuket Floresta location.
+- https://www.andamandaphuket.com/plan/get-ready — substantive official preparation page.
+- https://hanumanworldphuket.com/ — substantive operator course page.
+- https://kaneang.com/food-menu — menu and Chalong Bay identification.
+- https://www.tatnews.org/2025/07/phuket-onemap-a-convenient-guide-to-getting-around-by-public-bus/ — substantive TAT article; not live schedule verification.
+- https://www.waterbom-bali.com/slide-restrictions — official indexed restrictions page; root open failed, not proof of closure.
+- https://www.balibirdpark.com/ — substantive official park page.
+- https://rusia.tamansafaribali.com/en — substantive regional operator page; third-party ticket link is not a publication endorsement.
+- https://www.indonesia.travel/id/en/destination/bali-nusa-tenggara/bali/pantai-sanur — official tourism place page.
+- https://jimbaranbayrestaurant.com/menu/ — substantive current menu, Kelan Beach.
+
+## Seed contract
+
+Use destination-scoped immutable IDs and slugs, complete RU/EN title/summary/blocks, category, audience[], sources[{label,url,checkedAt,claim}], checkedAt, author attribution, revision, status=draft and visitEvidence=null. Set media=[] until rights/alt are reviewed. Neither checkedAt nor imported=true authorizes publication. Only publisher transition creates public projection. Keep this seed emulator-only until explicit release approval. Publication timestamps and public version IDs must be generated by the publishing server; no invented historical publication time.
+
+
+---
+
+## Original twenty drafts (not approved publications)
+
 # Lifestyle: первые 20 редакционных черновиков
 Все материалы — черновики, не опубликованы. EN — рабочий заголовок, а не готовый перевод. Источники ниже подтверждают указанные объекты или сами процедуры операторов; советы о выборе — редакционные. Перед публикацией: подтвердить детали на дату выпуска, проверить нужные CTA, права на иллюстрации и подписи. Визы, страховое покрытие, законодательство, безопасность купания, цены и доступность не обещаем.
 

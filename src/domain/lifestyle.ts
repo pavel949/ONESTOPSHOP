@@ -6,6 +6,7 @@ export const lifestyle = {
 export type LifestylePageId = keyof typeof lifestyle;
 export function lifestylePage(path: string): LifestylePageId | null {
   const clean = path.replace(/\/$/, '');
+  if (/^\/lifestyle\/(phuket|bali)\/(?:articles\/[a-z0-9-]+|category\/[^/]+|archive)$/.test(clean)) return clean.split('/')[2] as LifestylePageId;
   return (Object.keys(lifestyle) as LifestylePageId[]).find(id => lifestyle[id].path === clean) ?? null;
 }
 const topicAliases = new Map([
@@ -22,3 +23,6 @@ export const lifestyleRank = (title:string, query:string) => {
   if(n===q)return 100;
   return (n.startsWith(q)?30:n.includes(q)?15:0)+q.split(' ').filter(w=>n.split(' ').some(token=>token.startsWith(w))).length*3;
 };
+export type LifestyleArticle = {id:string;destination:'phuket'|'bali';locale:'ru'|'en';slug:string;title:string;summary:string;body:string;topic:string;audience:string[];kind:string;area:string;author:string;checkedAt:string;sources:{title:string;url:string}[];media:{kind:'image'|'pdf'|'video';url:string;alt:string;license:string;transcript?:string}[];relatedCategories:string[];revision:number;status:string;updatedAt:number|null;publishedAt?:number|null;event?:{startsAt:string;endsAt:string}};
+export function lifestyleArticleUrl(article:Pick<LifestyleArticle,'destination'|'slug'|'locale'>) {return '/lifestyle/'+article.destination+'/articles/'+article.slug+'?lang='+article.locale;}
+export function safeLifestyleUrl(value:string){try{const u=new URL(value, 'https://local.invalid');return u.protocol==='https:'&&(u.hostname!=='local.invalid'||value.startsWith('/'))?value:null;}catch{return null;}}

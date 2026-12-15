@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import {lazy,Suspense} from 'react';
 import {lifestylePage} from './domain/lifestyle';
+const LifestyleEditorialDesk=lazy(()=>import('./components/LifestyleEditorialDesk'));
 const Lifestyle=lazy(()=>import('./components/Lifestyle'));
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { LanguageProvider } from './i18n.tsx';
@@ -28,7 +29,7 @@ const mount = () => createRoot(root).render(
     <ErrorBoundary>
       <LanguageProvider>
         <TranslationProvider><CurrencyProvider>
-          {landingLifestyle ? <Suspense fallback={null}><Lifestyle page={landingLifestyle}/></Suspense> : <App />}
+          {location.pathname==='/lifestyle/editorial' ? <Suspense fallback={null}><LifestyleEditorialDesk/></Suspense> : landingLifestyle ? <Suspense fallback={null}><Lifestyle page={landingLifestyle}/></Suspense> : <App />}
         </CurrencyProvider></TranslationProvider>
       </LanguageProvider>
     </ErrorBoundary>

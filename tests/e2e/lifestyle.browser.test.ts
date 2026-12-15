@@ -13,7 +13,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'],
   });
   try {
-    for (const width of [360, 1440]) {
+    for (const width of [360, 390, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 844 } });
       try {
         await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
@@ -37,7 +37,9 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Bali/i);
         assert.doesNotMatch(await page.getByRole('main').innerText(), /Choosing a Phuket school|Bangtao|Layantara|\bTHB\b/i);
         await open('/lifestyle/phuket?lang=en');
-        const search = page.getByRole('textbox', { name: /search/i }).first();
+        const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});
+        await archive.locator('summary').click();
+        const search = page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' });
         await search.fill('school');
         const title = page.getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();
         await title.waitFor();
@@ -52,6 +54,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         await search.waitFor();
         assert.equal(await search.inputValue(), 'school');
         await open(deep.pathname + deep.search);
+        await archive.locator('summary').click();
         await title.waitFor();
         // Existing bookmarks still reach the old reader while the new primary entry is a page.
         await page.goto(origin + '/?dest=phuket&lang=en&read=phuket-school-shortlist');

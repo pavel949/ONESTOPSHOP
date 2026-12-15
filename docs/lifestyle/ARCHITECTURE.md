@@ -1,3 +1,42 @@
+# Lifestyle CMS candidate — architecture and release gates
+
+Candidate is layered on PR #43 at `8eaf163af998717bb5fd266eec086e2d7779436f`. No production deployment, live data, real subscriptions, YouTube account, advertising network or billing changes are included.
+
+## Implemented
+
+- Existing React/Express application and Firebase project architecture are retained. `/lifestyle` → island → category/archive → article, RU/EN, audience/topic/search query retained on return. Legacy `/phuket/guides/:id` and the Phuket guide library remain supported.
+- New server-owned `lifestyleBooks/{destination}/drafts|published/{id}` documents contain validated plain-text content. `drafts/{id}/revisions|events/{revision}` form append-only history; `slugs/{locale}-{slug}` prevents duplicate published URLs. Client access remains default-deny under existing rules. No rules migration was made.
+- Auth uses existing verified Firebase ID tokens. Every mutation rechecks current admin/grant in the transaction. Existing delegated `author`/`publisher` grants remain Phuket-only, email-bound and expiring. Bali requires an existing admin. No role elevation is introduced.
+- Draft → review → publication requires a different publisher from the last editing author. Optimistic `expectedRevision` rejects stale changes with 409. Archive removes the public projection. Published URL identity remains reserved; edits do not change the current public revision until republished.
+- Guest APIs return only the validated published projection. Internal actor IDs, history and visit evidence are excluded. SSR metadata, canonical, factual Article/NewsArticle schema, source citations and published-only sitemap entries are generated from this projection. Empty/filtered pages are noindex; unknown articles are 404. LinkedIn share links carry UTM; canonical does not.
+- CMS UI loads persisted server drafts, edits content/sources/media, offers preview and server history. Media validation requires alt/rights; videos require transcript. No browser storage is used as CMS persistence.
+
+## Safe local preview
+
+Official Firebase agent skills were not available in the supplied catalog; repository authentication instructions were read. Emulator evidence is separate from live verification.
+
+1. `npm ci && npm run lint && npm run build`
+2. `npm run test:lifestyle` runs validation, default-deny rules and real Auth/Firestore browser workflow against `demo-onestop` only.
+3. For the editorial issue, run Firebase emulators on `127.0.0.1:8585` and Auth `9595`, then `FIRESTORE_EMULATOR_HOST=127.0.0.1:8585 GCLOUD_PROJECT=demo-onestop npm run preview:lifestyle:seed`. The script refuses another host/project; it uses synthetic local actors and records draft/review/publication history. It never grants real users access.
+
+Four source-checked story candidates have full RU/EN text (eight locale documents), no unlicensed images, no asserted visits, no private messages or child data. See [EDITORIAL-20.md](EDITORIAL-20.md). Synthetic acceptance articles are clearly labelled and are used only inside emulators.
+
+## Open release gates and limits
+
+This is a reviewable implementation candidate, not a declaration of a complete editorial operation. Media URLs and rights metadata are supported; managed upload/scanning, rich gallery controls and independently licensed assets still need staging acceptance. News/events use typed content and dates; an ongoing editorial schedule and dedicated issue/ad campaign CRUD are not yet implemented. The Releases and Advertising screens disclose their inactive state. Advertising network/billing and real Island Pulse delivery remain disabled. Weekly digest is the intended default; immediate delivery needs separate explicit opt-in before any future activation.
+
+Before deployment require exact-head CI, browser/CLI author login → persisted save → reload → independent publisher preview, private history isolation, stale edit and unauthorized denials, direct/unknown routes and 360/390/1440 evidence. Local tests cannot establish production Google provider/domain configuration or media delivery. A real editorial publisher must approve the four stories; no story is automatically published to live Firestore.
+
+## Deployment handoff
+
+1. Review candidate PR against PR #43, retain immutable reviewed SHA and wait for required checks on that exact SHA. Do not merge main or change AI Studio sync during review.
+2. Deploy the reviewed code to an isolated staging target with emulators/test project; keep `LIFESTYLE_CMS_ENABLED` absent. Verify production-build SSR, all legacy guide routes, auth/roles, source links, media rights and mobile flows.
+3. Obtain the release decision and verified existing destination roles. Prepare a backup/rollback snapshot and a separate, audited editorial import via author/review/publisher workflow. No role widening for Bali.
+4. Only after the release decision, configure the approved target and explicitly enable CMS writes. AI Studio is a deployment destination only. No rules changes are required by this candidate; future rule changes need their own tested version.
+5. Publish approved material through the workflow, recheck public projection/sitemap/404s, then monitor errors and revert code/disable the CMS gate if needed. Real notifications and advertising require separate release decisions.
+
+## Original editorial design reference
+
 # OneStopShop Lifestyle: редакционная архитектура
 
 Начинаем с редакции, не с витрины. Запрещено создавать пустые индексируемые рубрики, искусственные новости, рейтинги без методики или дубли одного материала на соседних URL. Факты и мнения подписываются отдельно.
