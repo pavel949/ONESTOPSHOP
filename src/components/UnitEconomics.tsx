@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {breakdown,economics,measures,summarize,verticalLabel,type Breakdown,type OrderRow} from '../domain/unitEconomics'
+import {customerContribution,breakdown,economics,measures,summarize,verticalLabel,type Breakdown,type OrderRow} from '../domain/unitEconomics'
 import type {Results,Model} from '../domain/businessResults'
 import {displayStatus} from '../domain/ownerCustomers'
 
@@ -25,9 +25,15 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
  const [focus,select]=useState<string|null>(null),[limit,more]=useState(20)
  const {rows,unallocated}=useMemo(()=>economics(data,month,model),[data,month,model])
  const filters=Array.from(new Set<string>(rows.map(r=>r.vertical)))
- const matching=rows.filter(r=>(vertical==='*'||r.vertical===vertical)&&
+ const [segment,setSegment]=useState('all')
+ const filtered=rows.filter(r=>(vertical==='*'||r.vertical===vertical)&&
   ((!min&&!max)||(r.value!==null&&(!min||r.value>=Math.round(Number(min)*100))&&(!max||r.value<=Math.round(Number(max)*100))))&&
   [r.id,r.name,r.customer,r.asset,r.unit,r.title,verticalLabel(r.vertical),displayStatus(r.state)].join(' ').toLowerCase().includes(q.trim().toLowerCase()))
+ const cohort=customerContribution(filtered)
+ const matching=filtered.filter(r=>segment==='all'||(segment==='review'?r.review:
+  segment==='unposted'?r.channel==='unposted':segment==='due'?r.due>0:
+  segment==='repeat'?cohort.repeat.has(r.customer)&&r.recognized&&r.earned>0:r.recognized&&r.earned>0))
+ const contribution=customerContribution(matching)
  const groups=breakdown(matching,by).sort((a,b)=>b[sort]-a[sort])
  const selected=focus===null?matching:matching.filter(r=>r[by]===focus)
  const total=summarize(selected)
@@ -38,18 +44,24 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
  return <section className="space-y-4 rounded-2xl border border-line p-4 min-w-0 bg-white" aria-label="Экономика заказов">
   <h3 className="text-xl font-semibold">Экономика заказов · {data.report.destination}</h3>
   <p>Период и модель бизнеса выбраны выше. Цены в USD. Стоимость заказа до возвратов и начисленная комиссия показаны отдельно.</p>
-  {!data.orders&&<p role="alert">Нет полной детализации по клиентам и услугам. Показаны только финансовые записи.</p>}
+  {!data.orders&&<p role="alert">При превышении 20 000 исходных записей детализация отключается. Нет полной детализации по клиентам и услугам. Показаны только финансовые записи.</p>}
   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" onChangeCapture={reset}>
    <label className="min-w-0">Группировать по<select className={field} value={by} onChange={e=>group(e.target.value as Breakdown)}>{Object.entries(dimensions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
    <label className="min-w-0">Вертикаль<select className={field} value={vertical} onChange={e=>choose(e.target.value)}><option value="*">Все вертикали</option>{filters.map(v=><option key={v} value={v}>{verticalLabel(v)}</option>)}</select></label>
    <label>Клиент, заказ, услуга или объект<input className={field} type="search" value={q} onChange={e=>search(e.target.value)}/></label>
    <label>Стоимость от, USD<input className={field} type="number" min="0" step="0.01" value={min} onChange={e=>from(e.target.value)}/></label>
    <label>Стоимость до, USD<input className={field} type="number" min="0" step="0.01" value={max} onChange={e=>to(e.target.value)}/></label>
+   <label>Состав заказов<select className={field} value={segment} onChange={e=>setSegment(e.target.value)}>
+    <option value="all">Все заказы</option><option value="earned">Есть доход</option>
+    <option value="repeat">Повторные клиенты с доходом</option><option value="due">Есть долг поставщика</option>
+    <option value="review">Нужна сверка</option><option value="unposted">Без финансовой записи</option>
+   </select></label>
    <label>По убыванию<select className={field} value={sort} onChange={e=>rank(e.target.value as keyof typeof metrics)}>{measures.map(k=><option key={k} value={k}>{metrics[k]}</option>)}</select></label>
   </div>
-  <button className="min-h-11 underline" onClick={()=>{reset();search('');choose('*');from('');to('')}}>Сбросить фильтры заказов</button>
+  <button className="min-h-11 underline" onClick={()=>{reset();setSegment('all');search('');choose('*');from('');to('')}}>Сбросить фильтры заказов</button>
   {min&&max&&Number(min)>Number(max)&&<p role="alert">Минимальная цена выше максимальной.</p>}
   <dl className="grid gap-2 grid-cols-2 xl:grid-cols-5">{measures.map(k=><div key={k} className="rounded-xl bg-mist p-3 break-words"><dt>{metrics[k]}</dt><dd className="font-semibold text-base">{show(k,total[k])}</dd></div>)}</dl>
+  {focus===null&&contribution.average!==null&&<p>Клиенты с положительной комиссией · {contribution.customers}. Из них с двумя и более такими заказами в выборке · {contribution.repeat.size}. Средняя комиссия на клиента · {amount(contribution.average)}. Учитываются только заказы с идентификатором клиента.</p>}
   {priced.orders>0&&<p>По заказам с положительной стоимостью ({priced.orders}) · Средний чек {amount(priced.value/priced.orders)} · Начисленная комиссия на заказ {amount(priced.earned/priced.orders)} · Доля начисленной комиссии в стоимости {(100*priced.earned/priced.value).toLocaleString('ru-RU',{maximumFractionDigits:2})}%</p>}
   <p>Прямые расходы включают затраты с привязкой к заказу и вознаграждения посредников. Вне распределения за период по всей модели · {amount(unallocated)}. Это не чистая прибыль.</p>
   <p>Заказы без финансовой записи не увеличивают доход. Для них используется месяц создания, для финансовых записей — месяц признания. При выборе месяца строки без даты исключены. В продажах недвижимости возврат означает сторно комиссии.</p>

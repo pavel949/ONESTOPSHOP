@@ -18,3 +18,22 @@ test('owner projection isolates regions, suppresses direct order mirrors and ski
   assert.doesNotMatch(JSON.stringify(data),/private|never-report/)
  }finally{await deleteApp(app)}
 })
+
+test('owner projection crosses the former per-source cap with stable unique keys',async()=>{
+ assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^127\.0\.0\.1:\d+$/)
+ const app=initializeApp({projectId:'demo-owner-volume'},'volume')
+ try{
+  const db=getFirestore(app)
+  for(let start=0;start<5001;start+=500){
+   const batch=db.batch()
+   for(let i=start;i<Math.min(start+500,5001);i++)batch.set(db.doc('bookings/o'+i),{
+    destinationId:'phuket',verticalKey:'short_term_rental',category:'villa',userId:'g'+i})
+   await batch.commit()
+  }
+  const report={destination:'phuket',rows:[]} as unknown as BusinessReport
+  const rows=await db.runTransaction(tx=>ownerOrders(db,tx,report),{readOnly:true})
+  assert.equal(rows?.length,5001)
+  assert.equal(new Set(rows?.map(r=>r.key)).size,5001)
+  assert.ok(rows?.every(r=>r.vertical==='short_term_rental'))
+ }finally{await deleteApp(app)}
+})
