@@ -8,7 +8,8 @@ function assessCatalogueDraft(d,policy){
  const missing=[],check=(ok,k)=>{if(!ok)missing.push(k)};
  check(known(d?.id),"id");check(known(d?.supplierId),"supplierId");check(Number.isSafeInteger(d?.version)&&d.version>0,"version");check(typeof d?.digest==="string"&&/^[a-f0-9]{64}$/.test(d.digest),"digest");
  check(known(d?.category),"category");for(const lang of ["en","ru"]){check(known(d?.title?.[lang]),"title."+lang);check(known(d?.description?.[lang]),"description."+lang)}
- check(known(d?.supplierContact),"supplierContact");check(Array.isArray(d?.evidence)&&d.evidence.length>0&&d.evidence.every(e=>known(e?.field)&&known(e?.sourceId)&&known(e?.verifiedAt)),"evidence");
+ check(known(d?.supplierContact),"supplierContact");check(Array.isArray(d?.evidence)&&d.evidence.length>0&&d.evidence.every(e=>known(e?.field)&&known(e?.sourceId)&&(known(e?.verifiedAt)||known(e?.observedAt))),"evidence");
+ check(d?.sourceState!=="observed"&&Array.isArray(d?.evidence)&&d.evidence.every(e=>known(e?.verifiedAt)&&!known(e?.observedAt)),"evidence.verified");
  const l=d?.location;
  if(l?.mode==="fixed"){check(known(l.address),"location.address");check(googleMap(l.mapsUrl),"location.mapsUrl");check((number(l.lat)&&number(l.lng)&&Math.abs(l.lat)<=90&&Math.abs(l.lng)<=180)||known(l.placeId),"location.position");check(l.status==="verified","location.status")}
  else if(l?.mode==="mobile"){check(known(l.serviceArea),"location.serviceArea");check(l.status==="verified","location.status");check(l.address==null&&l.lat==null&&l.lng==null,"location.noInventedAddress")}

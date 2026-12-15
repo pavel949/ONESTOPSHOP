@@ -28,24 +28,25 @@ export function makeServiceAuthenticator({tokenHash,principalId}){
 function normalize(s,c){
  if(!plain(s)||s.id!==c.offerId||s.supplierId!==c.supplierId||s.version!==c.version||!id(s.category)||!text(s.supplierName,160)||
     !Array.isArray(s.evidence)||!s.evidence.length||s.evidence.length>256||!Array.isArray(s.tariffs)||s.tariffs.length>128)return null;
- if(s.evidence.some(e=>!plain(e)||!text(e.field,128)||!id(e.sourceId)||typeof e.verifiedAt!=='string'||!Number.isFinite(Date.parse(e.verifiedAt))))return null;
- if(s.tariffs.some(t=>!plain(t)||!id(t.id)||t.currency!=='THB'||!number(t.amount)||t.amount<0||t.amount>100000000||Math.abs(t.amount*100-Math.round(t.amount*100))>1e-5)||new Set(s.tariffs.map(t=>t.id)).size!==s.tariffs.length)return null;
+ if(s.evidence.some(e=>!plain(e)||!text(e.field,128)||!id(e.sourceId)||(['verifiedAt','observedAt'].filter(k=>typeof e[k]==='string'&&Number.isFinite(Date.parse(e[k]))).length!==1)||Object.hasOwn(e,'verifiedAt')&&Object.hasOwn(e,'observedAt')))return null;
+ const price=v=>v===null||number(v)&&v>=0&&v<=100000000&&Math.abs(v*100-Math.round(v*100))<=1e-5;
+ if(s.tariffs.some(t=>!plain(t)||!id(t.id)||t.currency!=='THB'||!price(t.amount)||Object.hasOwn(t,'netAmount')&&!price(t.netAmount))||new Set(s.tariffs.map(t=>t.id)).size!==s.tariffs.length)return null;
  if(['mobile','online'].includes(s.location?.mode)&&['address','lat','lng','mapsUrl','placeId'].some(k=>s.location[k]!=null))return null;
  const d={id:s.id,supplierId:s.supplierId,version:s.version,category:s.category,supplierName:s.supplierName,
-  ...stringPick(s,['supplierContact','fulfilment']),title:stringPick(s.title,['en','ru']),description:stringPick(s.description,['en','ru']),
+  ...stringPick(s,['supplierContact','fulfilment']),...pick(s,['sourceState']),title:stringPick(s.title,['en','ru']),description:stringPick(s.description,['en','ru']),
   location:pick(s.location,['mode','address','mapsUrl','lat','lng','placeId','serviceArea','status']),
-  tariffs:s.tariffs.map(t=>pick(t,['id','amount','currency','unit','status','taxes','validity','priceKind','from','to'])),
-  commercial:pick(s.commercial,['model','status','percent','base','settlement','netTerms','reason','paymentRecipient','paymentMethods','deposit','paymentTiming','cancellation','refund','validity']),
+  tariffs:s.tariffs.map(t=>pick(t,['id','label','amount','netAmount','currency','unit','status','taxes','validity','priceKind','from','to','bookingCutoff','sourceStatus'])),
+  commercial:pick(s.commercial,['model','status','percent','base','settlement','netTerms','reason','paymentRecipient','paymentMethods','deposit','paymentTiming','cancellation','refund','validity','scope','paymentRecipientText','paymentMethodsText','documents','cancellationRefundText','validityText','sourceStatus']),
   rights:Object.fromEntries(['oss','myuno'].map(ch=>[ch,pick(s.rights?.[ch],['status','sourceId'])])),
   safety:pick(s.safety,['status','reason']),attributes:plain(s.attributes)?Object.fromEntries(Object.entries(s.attributes).filter(([k,v])=>id(k)&&text(v))):{},
-  evidence:s.evidence.map(e=>pick(e,['field','sourceId','verifiedAt']))};
+  evidence:s.evidence.map(e=>pick(e,['field','sourceId','verifiedAt','observedAt']))};
  const raw=canonical(d);if(Buffer.byteLength(raw,'utf8')>131072)return null;
  return {...d,digest:hash(raw)};
 }
-function matches(v,d,key,channel){
+function matches(v,d,key,channel,missing){
  if(!v||v.key!==key||v.channel!==channel||v.id!==d.id||v.supplierId!==d.supplierId||
     v.version!==d.version||v.digest!==d.digest||v.visibility!=='private'||v.active!==false||v.verified!==false||v.publicationAllowed!==false)return false;
- try{return hash(canonical(pick(v.draft,Object.keys(d).filter(k=>k!=='digest'))))===d.digest;}catch{return false}
+ try{return canonical(v.draft)===canonical(d)&&canonical(v.missing)===canonical(missing);}catch{return false}
 }
 // Server-only, not a deployed route. The authoritative loader must resolve evidence,
 // category policy, geo, expiry and rights from verified records, not from request data.
@@ -70,13 +71,13 @@ export function createCatalogueIngress({channel,authenticate,loadSnapshot,store,
     if(old){
      if(old.key!==key||old.id!==d.id||old.supplierId!==d.supplierId||old.channel!==channel||old.visibility!=='private'||old.active!==false||old.publicationAllowed!==false)return 'conflict';
      if(old.version>d.version)return 'stale';
-     if(old.version===d.version)return old.digest!==d.digest?'conflict':matches(old,d,key,channel)?'noop':'readback_mismatch';
+     if(old.version===d.version)return old.digest!==d.digest?'conflict':matches(old,d,key,channel,missing)?'noop':'readback_mismatch';
     }
     await tx.save(record);await tx.audit({key,version:d.version,digest:d.digest,action:old?'revision':'create'});return 'staged';
    });
    if(code==='forbidden')return reply(403,'forbidden');
    if(!['staged','noop'].includes(code))return fail(code,409);
-   const verified=await store.transact(scope,tx=>tx.authorized!==true?'forbidden':matches(tx.current,d,key,channel)?'verified':'readback_mismatch');
+   const verified=await store.transact(scope,tx=>tx.authorized!==true?'forbidden':matches(tx.current,d,key,channel,missing)?'verified':'readback_mismatch');
    if(verified!=='verified')return fail(verified,verified==='forbidden'?403:409);
    return reply(200,code,{key,version:d.version,digest:d.digest,missingCount:missing.length,visibility:'private'});
   }catch{return fail('unavailable',503)}

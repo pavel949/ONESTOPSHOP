@@ -7,6 +7,8 @@ import {initializeTestEnvironment,assertFails} from '@firebase/rules-unit-testin
 import {doc,getDocFromServer,setDoc,collection,getDocsFromServer} from 'firebase/firestore';
 import {createCatalogueIngress,draftKey} from './catalogue-ingress.mjs';
 import {createCatalogueReview} from './catalogue-review.mjs';
+import {createCrmSnapshotLoader} from './catalogue-crm-loader.mjs';
+import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
 import {createFirestoreEmulatorCatalogueStore} from './catalogue-store.firestore.mjs';
 const projectId='demo-catalogue-hub',ref={supplierId:'TEST',offerId:'S01',version:1},channel='oss',key=draftKey(channel,ref.supplierId,ref.offerId);
 const fixture=()=>({id:ref.offerId,supplierId:ref.supplierId,version:1,supplierName:'Synthetic',category:'test',title:{en:'Example',ru:'Пример'},description:{en:'Example',ru:'Пример'},supplierContact:'test@example.invalid',evidence:[{field:'title',sourceId:'fixture-1',verifiedAt:'2026-12-15'}],location:{mode:'mobile',serviceArea:'Test area',status:'verified'},tariffs:[{id:'T01',amount:1100.5,currency:'THB',unit:'hour',status:'confirmed',taxes:'included',validity:'2027-01-01'}],commercial:{model:'none',status:'confirmed',percent:0,paymentRecipient:'supplier',paymentMethods:['cash'],deposit:'none',paymentTiming:'after',cancellation:'24h',refund:'supplier',validity:'2027-01-01'},safety:{status:'verified'},fulfilment:'request',attributes:{duration:'60 minutes'},rights:{oss:{status:'approved',sourceId:'fixture-1'}}});
@@ -50,6 +52,13 @@ test('native Firestore private queue, immutable revisions, ACL, review and anony
   assert.equal((await db.doc('catalogueHubDrafts/'+key).get()).get('active'),false);
   assert.equal((await db.collection('serviceProviders').get()).size,0);
   assert.equal((await db.collection('catalogOfferings').get()).size,0);
+  const crmIngress=createCatalogueIngress({channel,authenticate,store,reportError:store.reportError,loadSnapshot:createCrmSnapshotLoader({readTables:async()=>syntheticCrmTables(),resolveCategory:syntheticPolicy})});
+  const crmSend=()=>crmIngress({authorization:'robot',body:syntheticRef});
+  const crmReceipt=await crmSend();assert.equal(crmReceipt.body.code,'staged');assert.equal((await crmSend()).body.code,'noop');
+  const crmKey=draftKey(channel,syntheticRef.supplierId,syntheticRef.offerId);
+  const fromCrm=(await db.doc('catalogueHubDrafts/'+crmKey).get()).data();
+  assert.equal(fromCrm.draft.tariffs[1].amount,null);assert.equal(fromCrm.draft.tariffs[0].netAmount,800.25);assert.equal(fromCrm.active,false);assert.ok(fromCrm.missing.includes('evidence.verified'));
+  assert.equal((await review.issue({authorization:'owner',body:syntheticRef})).status,409);
   await db.doc('catalogueHubPrincipals/robot').update({active:false});
   assert.equal((await send({...ref,version:2})).status,403);
  }finally{await env.cleanup();await deleteApp(app)}
