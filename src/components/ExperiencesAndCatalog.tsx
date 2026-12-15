@@ -1,3 +1,4 @@
+import {BookingDate} from './RequestFields'
 import {useTourPool} from '../services/useTourPool'
 import {routeUsd,routeSelection} from '../domain/yachtOptions'
 import {BoatFilters,BoatDetail,useBoatTerms} from './YachtTerms'
@@ -890,7 +891,7 @@ export default function ExperiencesAndCatalog({
 
             <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-xl text-ink">
               <span className="text-muted">{restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on')}</span>
-              <input
+              <BookingDate
                 type="date"
                 aria-label={restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on date')}
                 value={dateFilter}
@@ -1225,9 +1226,9 @@ export default function ExperiencesAndCatalog({
                     className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book')}
-                  </button> : <SearchAssistance specific destinationId={destinationId}
-                    type="experience_enquiry" topic={pickText(lang,off.title,off.titleRu)+' · '+off.id}
-                    criteria={[destinationName,dateFilter]} authenticated={isAuthenticated}
+                  </button> : <SearchAssistance specific destinationId={destinationId} initialDate={dateFilter}
+                    type="experience_enquiry" serviceId={off.id} owner={off.ownerId} partner={off.partnerId} topic={pickText(lang,off.title,off.titleRu)}
+                    kind={off.verticalId==='restaurants'?'dining':'tour'} criteria={[destinationName]} authenticated={isAuthenticated}
                     login={onRequireAuth} send={onCreateEnquiry}/>}
                 </div>
               </article>
@@ -1317,9 +1318,9 @@ export default function ExperiencesAndCatalog({
                     className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
                     {t('Забронировать', 'Book')}
-                  </button> : <SearchAssistance specific destinationId={destinationId}
-                    type="experience_enquiry" topic={pickText(lang,ch.title,ch.titleRu)+' · '+ch.id}
-                    criteria={[destinationName,dateFilter,guests ? t(`Гостей: ${guests}`,`Guests: ${guests}`) : ''].filter(Boolean)} authenticated={isAuthenticated}
+                  </button> : <SearchAssistance specific destinationId={destinationId} initialDate={dateFilter}
+                    type="experience_enquiry" serviceId={ch.id} owner={ch.ownerId} topic={pickText(lang,ch.title,ch.titleRu)}
+                    kind="yacht" criteria={[destinationName,guests ? t(`Гостей: ${guests}`,`Guests: ${guests}`) : ''].filter(Boolean)} authenticated={isAuthenticated}
                     login={onRequireAuth} send={onCreateEnquiry}/>}
                 </div>
               </article>
@@ -1340,8 +1341,8 @@ export default function ExperiencesAndCatalog({
               <h3 className="text-lg font-semibold">{t(r.ru,r.en)}</h3>
               <p className="text-sm text-stone-600 grow">{t(r.detailRu,r.detailEn)}</p>
               <strong>{r.price?t('От ','From ')+formatPrice(r.price / ratesPerUsd.THB):t('Цена по запросу','Price on request')}</strong>
-              <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId,r.id])}
-                type="experience_enquiry" topic={t(r.ru,r.en)+' · '+r.id} criteria={[destinationName]}
+              <SearchAssistance destinationId={destinationId} key={r.id} serviceId={r.id} initialDate={dateFilter} kind={r.sub==='Sailing Catamarans'?'yacht':'tour'}
+                type="experience_enquiry" topic={t(r.ru,r.en)} criteria={[destinationName]}
                 specific authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
             </div>
           </article>)}
@@ -1510,7 +1511,7 @@ export default function ExperiencesAndCatalog({
                         <label className="text-muted font-medium block mb-1">
                           {t('Желаемая дата', 'Preferred date')}
                         </label>
-                        <input
+                        <BookingDate
                           type="date" min={today}
                           value={scheduledDate}
                           onChange={(e) => {pickTicket('');setTripTime('');setScheduledDate(e.target.value)}}
@@ -1581,7 +1582,7 @@ export default function ExperiencesAndCatalog({
                           <label className="text-muted font-medium block mb-1 flex items-center gap-1">
                             <Calendar className="w-3.5 h-3.5 text-brand" /> {t('Дата', 'Date')}
                           </label>
-                          <input
+                          <BookingDate
                             type="date" min={today}
                             value={scheduledDate}
                             onChange={(e) => setScheduledDate(e.target.value)}
@@ -1783,7 +1784,7 @@ export default function ExperiencesAndCatalog({
                       <label htmlFor="charter-start" className="text-muted font-medium block mb-1">
                         {t('Дата начала', 'Start Date')}
                       </label>
-                      <input
+                      <BookingDate
                         id="charter-start" type="date" min={today}
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}

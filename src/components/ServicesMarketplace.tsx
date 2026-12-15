@@ -1,3 +1,5 @@
+import {BookingDate,RequestReceipt} from './RequestFields'
+import {RequestFields,describe,serviceKind,type Kind,type Answers} from './RequestFields'
 import {vehicleInventory} from '../domain/vehicleInventory'
 import { useUrlFilters, oneOf } from '../hooks/useUrlFilters';
 import {VehicleDetails,useVehicleTerms,MigrateVehicleTerms} from './VehicleTerms'
@@ -171,6 +173,7 @@ interface ServicesMarketplaceProps {
     description: string;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
+    onCreated?:(id:string)=>void; checkOutDate?:string; guests?:number;
     enquiryType: EnquiryType;
     subjectTitle: string;
     serviceId?: string;
@@ -372,6 +375,7 @@ export default function ServicesMarketplace({
 
   // Service Enquiry modal (routed to Firestore + pavel@ignatevestate.com & WhatsApp)
   const [showEnquiryModal, setShowEnquiryModal] = useState(false);
+  const [threadId,thread]=useState('');
   const [enquiryTopic, setEnquiryTopic] = useState('');
   const [enquiryServiceId, setEnquiryServiceId] = useState<string | undefined>(undefined);
   const [enquiryTargetOwnerId, setEnquiryTargetOwnerId] = useState<string | undefined>(undefined);
@@ -384,7 +388,10 @@ export default function ServicesMarketplace({
   const [enquiryMessage, setEnquiryMessage] = useState('');
   const [enquirySending, setEnquirySending] = useState(false);
   const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
-  const enquiryBody=[enquiryMessage.trim(),
+  const [requestKind,setKind]=useState<Kind>()
+  const [answers,answer]=useState<Answers>({})
+  const details=describe(requestKind,answers,t)
+  const enquiryBody=[enquiryMessage.trim()||(requestKind?t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.') : ''),details,
     brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
     brief.area.trim()&&t('Район','Area')+' · '+brief.area.trim(),
     brief.time&&t('Местное время','Local time')+' · '+brief.time,
@@ -402,7 +409,7 @@ export default function ServicesMarketplace({
       setEnquiryPhone(profile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
       setEnquiryMessage('');
-      setEnquiryTopic('');
+      thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
       setEnquiryDate('');
     }
     previousCustomer.current = profile?.userId;
@@ -681,8 +688,10 @@ export default function ServicesMarketplace({
     topic?: string,
     serviceId?: string,
     targetOwnerId?: string,
-    partnerId?: string
+    partnerId?: string,
+    category:string=selectedCategory
   ) => {
+    thread('');setKind(serviceKind(category));answer({});
     setBrief({language:'',area:'',time:'',urgent:false});
     setEnquiryDate(quickDate && quickDate >= today ? quickDate : '');
     setEnquiryTopic((topic || destinationName).slice(0,160));
@@ -875,7 +884,10 @@ export default function ServicesMarketplace({
       setEnquiryError(enquiryBody.length>1800?t('Сократите запрос до 1 800 символов.','Shorten the request to 1,800 characters.'):t('Выберите дату и будущее время.','Choose a date and future local time.'));
       return;
     }
-    if (enquiryMessage.trim().length<2) {
+    if(requestKind==='vehicle'&&answers.returnDate&&(!enquiryDate||answers.returnDate<enquiryDate||(answers.returnDate===enquiryDate&&answers.start&&answers.end&&answers.end<=answers.start))){
+      setEnquiryError(t('Выберите получение до возврата.','Choose pickup before return.'));return
+    }
+    if (!requestKind&&enquiryMessage.trim().length<2) {
       setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
       return;
     }
@@ -889,6 +901,9 @@ export default function ServicesMarketplace({
     try {
       await onCreateEnquiry({
         enquiryType: 'service_enquiry',
+        onCreated:thread,
+        ...(requestKind==='vehicle'&&answers.returnDate&&answers.returnDate>enquiryDate?{checkOutDate:answers.returnDate}:{}),
+        ...(answers.adults?{guests:Number(answers.adults)+Number(answers.children||0)}:{}),
         subjectTitle: enquiryTopic.trim() || `${destinationName} Service Enquiry`,
         serviceId: enquiryServiceId,
         targetOwnerId: enquiryTargetOwnerId,
@@ -1012,7 +1027,7 @@ export default function ServicesMarketplace({
               </select>
               <label className="flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
                 {t('Дата услуги','Service date')}
-                <input className="min-w-0 flex-1" type="date" min={today} value={quickDate}
+                <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
                   onChange={e=>setQuickDate(e.target.value)}/>
               </label>
               <select
@@ -1183,7 +1198,7 @@ export default function ServicesMarketplace({
                   {paymentActions(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
                   <button
                     type="button"
-                    onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId)}
+                    onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId)}
                     className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
                     {t('Уточнить условия', 'Check terms')}
@@ -1239,7 +1254,7 @@ export default function ServicesMarketplace({
                           /> : t('Цена по запросу','Price on request')}
                           <button
                             type="button"
-                            onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId)}
+                            onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId,undefined,'cars')}
                             className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
                             {publishedPrice(car.pricePerDay)?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
@@ -1370,7 +1385,7 @@ export default function ServicesMarketplace({
                       unitSuffix)}
                     <button
                       type="button"
-                      onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId)}
+                      onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category)}
                       className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
                       {t('Уточнить условия', 'Check terms')}
@@ -1649,7 +1664,7 @@ export default function ServicesMarketplace({
                         <Calendar className="w-3.5 h-3.5 text-brand" />
                         <span>{t('Дата начала', 'Preferred date')}</span>
                       </label>
-                      <input
+                      <BookingDate
                         type="date"
                         min={today}
                         aria-label={t('Дата начала', 'Preferred date')}
@@ -1851,7 +1866,7 @@ export default function ServicesMarketplace({
             >
               <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-ink">
-                  {t('Заявка консьержу', 'Service Enquiry')}
+                  {requestKind==='vehicle'?t('Запрос аренды','Rental request'):requestKind==='flight'?t('Встреча в аэропорту','Airport assistance'):requestKind==='flowers'?t('Доставка цветов','Flower delivery'):t('Заявка консьержу', 'Service Enquiry')}
                 </span>
                 <button
                   type="button"
@@ -1878,6 +1893,7 @@ export default function ServicesMarketplace({
                     </p>
                   </div>
                   <div className="flex flex-col gap-2">
+                    <RequestReceipt id={threadId}/>
                     <a
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
@@ -1906,7 +1922,7 @@ export default function ServicesMarketplace({
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmitEnquiry} className="p-6 space-y-3.5 text-xs">
+                <form onSubmit={handleSubmitEnquiry} className="p-4 space-y-3 text-sm [&_input]:text-base [&_textarea]:text-base">
                   <p>{t('Уточним стоимость и доступность. Заявка не требует оплаты и не означает подтверждение заказа.','We will check pricing and availability. This is not a paid or confirmed order.')}</p>
                   {enquiryError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
@@ -1947,7 +1963,7 @@ export default function ServicesMarketplace({
                       <label htmlFor="service-enquiry-Date" className="text-muted block mb-1">
                         {t('Желаемая дата, если известна', 'Preferred date (optional)')}
                       </label>
-                      <input
+                      <BookingDate
                         type="date"
                         min={today} id="service-enquiry-Date" value={enquiryDate}
                         onChange={(e) => setEnquiryDate(e.target.value)}
@@ -1984,10 +2000,11 @@ export default function ServicesMarketplace({
                   </div>
 
                   <div>
+                    {requestKind&&<RequestFields kind={requestKind} data={answers} change={answer} min={enquiryDate||today}/>}
                     <details className="mb-3">
                       <summary className="min-h-11 cursor-pointer font-semibold">{t('Уточнить условия услуги','Add service preferences')}</summary>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {(['area','language','time'] as const).map(key=><label key={key}>
+                        {(['area','language','time'] as const).filter(k=>!requestKind||k==='language').map(key=><label key={key}>
                           {key==='area'?t('Район','Area'):key==='language'?t('Предпочитаемый язык','Preferred language'):t('Местное время','Local time')}
                           <input type={key==='time'?'time':'text'} maxLength={80} value={brief[key]} onChange={e=>setBrief({...brief,[key]:e.target.value})}
                             className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"/>
@@ -2000,31 +2017,36 @@ export default function ServicesMarketplace({
                       <p>{t('Поставщик подтвердит время и стоимость. Не вводите паспортные или платёжные данные.','Time and price require supplier confirmation. Omit passport and payment details.')}</p>
                     </details>
                     <label htmlFor="service-enquiry-Message"  className="text-muted block mb-1">
-                      {t('Детали запроса *', 'Details & requirements *')}
+                      {requestKind?t('Пожелания','Preferences'):t('Детали запроса *', 'Details & requirements *')}
                     </label>
                     <textarea
-                      required
+                      required={!requestKind}
                       rows={3}
                       maxLength={1800}
                       placeholder={t(
-                        'Укажите район и пожелания. Для трансфера добавьте номер рейса и число пассажиров.',
-                        'Specify area, number of guests/bedrooms, flight number, or special requests...'
+                        'Что ещё важно учесть?',
+                        'Anything else we should know?'
                       )}
                       id="service-enquiry-Message" value={enquiryMessage}
                       onChange={(e) => setEnquiryMessage(e.target.value)}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
-                    {!enquiryMessage.trim() && <button type="button"
+                    {!requestKind&&!enquiryMessage.trim() && <button type="button"
                       className="min-h-11 text-left text-sm font-semibold text-teal-900 underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>
                       {t('Вставить вопрос о цене и наличии', 'Ask about availability and price')}
                     </button>}
                   </div>
 
+                  <div className="rounded-xl bg-mist p-3 break-words"><b>{enquiryTopic}</b> {enquiryDate}
+                    <p className="whitespace-pre-line">{enquiryBody}</p>
+                    <p>{t('Уточним цену и доступность. Оплата не требуется.','We will check price and availability. No payment required.')}</p>
+                  </div>
+                  {enquiryError&&<p className="text-red-800">{enquiryError}</p>}
                   <button
                     type="submit"
                     disabled={enquirySending}
-                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    className="sticky bottom-0 min-h-12 w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
                     {enquirySending
                       ? t('Отправляем…', 'Sending...')

@@ -1,5 +1,6 @@
 import React from 'react';
 type GuideMessage = {
+  onCreated?:(id:string)=>void;
   checkInDate?: string;
   checkOutDate?: string;
   guests?: number;
