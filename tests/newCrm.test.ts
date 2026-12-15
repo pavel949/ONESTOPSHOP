@@ -126,7 +126,7 @@ after(async () => {
 
 const channels: Record<EnquiryType, Partial<Parameters<Api['createCustomerEnquiry']>[0]>> = {
   property_question: { propertyId: 'project1', propertyCode: 'P01', unitName: 'Suite', guests: 2 },
-  booking_inquiry: { checkInDate: '2030-02-01', checkOutDate: '2030-02-03' },
+  booking_inquiry: { propertyId: 'the-title-legendary-bang-tao', unitName: 'D201', guests: 3, checkInDate: '2030-02-01', checkOutDate: '2030-02-03' },
   rental_booking: { relatedBookingId: 'rental1', targetOwnerId: owner },
   purchase_inquiry: { propertyId: 'project2', unitName: 'Studio' },
   service_enquiry: { targetOwnerId: owner, serviceId: 'svc1', partnerId: 'partner1' },

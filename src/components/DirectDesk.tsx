@@ -6,7 +6,7 @@ import { balance, overdue, directCsv, directTotals, directReviews } from '../dom
 import DirectOrders from './DirectOrders';
 import BankReconciliation from './BankReconciliation';
 
-export default function DirectDesk({ role, account }: { role: DirectRole; account?: string | null }) {
+export default function DirectDesk({ role, account, historyView }: { historyView?:(rows:DirectOrder[],reset:()=>void)=>React.ReactNode; role: DirectRole; account?: string | null }) {
   const { t } = useLanguage();
   const [snapshot, setSnapshot] = useState<{ account: string; rows: DirectOrder[] }>();
   const [error, setError] = useState(false);
@@ -83,6 +83,8 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
   };
   const input = 'max-w-full border rounded-lg bg-white p-2';
   return (
+    <>
+    {role==='buyer'&&historyView?.(selected,()=>{setFilter('');setSearch('');setMonth('')})}
     <section
       data-testid={'direct-' + role}
       className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-sm text-slate-900 min-w-0"
@@ -214,6 +216,6 @@ export default function DirectDesk({ role, account }: { role: DirectRole; accoun
           <DirectOrders role={role} rows={visible.filter((r) => role === 'buyer' || !review.excluded.has(r))} run={run} />
         </>
       )}
-    </section>
+    </section></>
   );
 }

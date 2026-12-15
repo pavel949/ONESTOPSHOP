@@ -168,3 +168,67 @@ The commands are repository equivalents for reruns. This run used isolated custo
 - A21–A24: synthetic import and consent checks, assistance and settlement guards. No live emergency dispatch or rollback drill.
 
 Next engineering priorities are eliminating rule-budget denials, browser verification of villa allocations, closing specialist fulfillment gaps and automating safe source reconciliation. Live sign-off belongs to the release operator, resort, finance and provider owners.
+
+### Managed stay enquiries — local verification
+
+- CRM inbox and linked deal views derive unit, arrival, departure, nights and party from the existing enquiry. No extra booking, deal or inventory hold is created by this display change.
+- TypeScript and production build passed. Firestore emulator on loopback passed 32 CRM tests. Re-ran all 15 newCrm cases with a synthetic D201 enquiry, three guests, two nights. Admin retrieval, guest reply, unrelated-user denial, retry and closure passed. This covers the service and rules, not a signed-in production browser submission.
+- P0-01 and P0-02 remain open. Anonymous requests from the test environment to the numeric Cloud Run root and the alternate service URL with tab=stays&apt=D201 returned HTTP 403. Verify the intended public origin and deployed fingerprint before claiming live delivery. Production rules, manager notifications and supplier calendars remain unverified.
+
+### AI Studio preparation — cross-marketplace regression
+
+Scope is local. Public release is deferred. The implementation plan contains 14 P0 and 20 P1 entries. The evidence below advances individual criteria only.
+
+| Register | Local result | Outstanding evidence |
+|---|---|---|
+| P0-06, P1-16 | Six commercial enquiry kinds now use the same intake eligibility as sales, restricted to new requests. Firestore emulator replay across a 100-document page boundary plus concurrent registration produced one contact, six assigned deals, six history entries, six notifications and six delivery tasks. | Live listener, verified manager identity, operator UI and external delivery. |
+| P0-07 | Server startup checks the last 24 hours for missed new enquiries and runs a delivery queue pass. Existing markers prevent duplicate intake. Layantara's dedicated booking flow, private assistance and partner applications stay separate. | Older requests require reconciliation. Startup does not guarantee periodic delivery. No real email or Telegram sent in tests. |
+| P1-02, P1-03 | On-request apartments check residence pool amenities. Pool selection is stored in the URL. Resort suggestions respect restrictive ownership filters. | Real inventory and supplier confirmation. |
+| P1-15, P1-16 | Finance tests covered deposits, stored rates, zero commissions, duplicate receipts and unit economics. Unquoted enquiries start with zero deal amount and do not post revenue. | Real settlements, currency reconciliation and sign-off. |
+
+Local counts: domain 346, server 72, search 158, CRM and notification tests 36, finance 36. Total 648 passed, zero failed or skipped, 608 distinct test names after removing elapsed times. Suites overlap. TypeScript and production build passed with a bundle size warning. No assertion of full marketplace or translation coverage.
+
+Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remote catalogue simulated offline. Covered D201 gallery, pool selection, request dates, guest count, WhatsApp URL, reload and return to the residence. No external request was sent.
+
+### Residence browsing and administrator calendar
+
+- P1-02 / P1-19. Managed apartments group by canonical residence. B245 and 230 belong to THE BASE Cherngtalay (Sansiri). Multiple types are alternatives. Layantara is both a villa and hotel result. Project counts include managed apartments or villa roster plus eligible published unit summaries, matching known codes within a linked project. Rent and sale are independent totals. They do not guarantee availability for requested dates. Missing remote data is marked separately. Unknown or inconsistent codes still require reconciliation.
+- P1-16. Administrator shortcut to the owner calendar. On-request units with no calendar show an explicit missing integration state. The read-only Layantara grid uses the existing calendar API in satang and refreshes every minute. It cannot distinguish blocked nights from sold nights. Linked platform units retain their existing booking drilldown and display configured nightly rates before stay-level discounts.
+- Local acceptance. 183 catalogue, project and filter tests including emulator checks plus 6 host schedule tests passed. Guest flow in Chromium at 320, 390, 768 and 1440 px with remote catalogue unavailable. Administrator calendar component fixture at 390 and 1440 px verified 54 rows, B245 search, villa selection, rates and 503 handling. No authenticated production admin session, live supplier or apartment calendar verification. Build passed with the existing size warning.
+
+### Managed inventory and compact home navigation
+
+- Local checks: mobileTop.cjs (320, 390, 430, 768, 1440 CSS pixels, language and currency), managedCalendar.cjs (mock API, 15 apartments and 39 villas), managedJourney.cjs (guest selection and request form).
+- managedStock.test.ts requires the Firestore emulator for transaction checks. Admin changes use a shared revision and history. Local date ranges exclude checkout. Removing a local block preserves partner occupancy.
+- Apartment guest rates and villa net rates are separate. Short villa stays apply the existing 20% markup. Apartments without a complete rate remain on request.
+- Pending production acceptance: deploy matching client and server, verify authenticated admin writes and public reads, compare with live partner occupancy. External apartment feeds have not been supplied.
+
+### Managed calendar P0/P1 follow-up
+
+- P0 scoped staff access and independent rights implemented. Emulator checks include cross-project denial, permission escalation, revocation before save, stale undo. Production access acceptance pending. No accounts provisioned.
+- P0 apartment occupancy import implemented for complete interval replacements. Source feeds and automatic refresh remain open. Apartments stay request-only.
+- P1 weekly villa revenue, RevPAR, commission and direct contribution require linked booking amounts and recorded costs. Daily comparison starts after deployment of the sync job. No backfill or apartment financial coverage claimed.
+- P1 weekly tasks, local events, completion, inventory history and latest-revision undo implemented. No automatic staff assignments or event feed. Forecast uses Open-Meteo with a separate TMD link. Verify commercial provider terms and live API before launch.
+- Local evidence: 45 tests across managedStock, layantara, HostSchedule and complexAudit124 including Firestore emulator. Chromium managedCalendar fixture at 320/390/768/1440. Production build and type check. No production writes.
+
+## Mobile navigation and Layantara booking follow-up
+
+- Local production build and TypeScript checks passed. Search suite passed 158 tests. The targeted resort, inventory and integration run passed 64 tests.
+- Chromium mobile emulation at 320, 390 and 430 CSS pixels covered the homepage and two- and three-bedroom selection. tests/mobileResortJourney.cjs supplies synthetic search results, checks viewport width and verifies that WhatsApp is reachable with the selected villa and total. No message is sent. Back navigation restored horizontal offsets in the tested rails. Vertical position can shift as content loads.
+- The nightly partner grid covers stays of 1–29 nights. LAYANTARA_RATE_PERIODS optionally replaces the verified schedule with a JSON array of triples [start date, exclusive end date, exact column label]. Configure consistently on the server and import job. Gaps require a quote. Use explicit long-stay net rates for 30–365 nights. The public markup is 20% of net.
+- Production acceptance remains open. Direct source checks found 39 active villas and 56 positive rate cells. The Cloud Run calendar returned HTTP 403. Verify live dates and totals against the sheets, then confirm authenticated request, CRM record and manager notification before sign-off.
+
+## Booking UX follow-up
+
+- Local build and TypeScript checked. tests/requestJourney.cjs runs offline Chromium at 320, 390 and 430 CSS pixels. It checks yacht and excursion request drafts, restaurant date entry, transfer steps and back navigation, rental pickup and airport flight details. No external message is sent. The 18 combinations passed.
+- Search suite 158 passed. Transfer, vehicle, trip, supplier and tour tests 22 passed. Resort and inventory suite 64 passed. CRM suite including intake recovery 33 passed using local Firestore emulation where required. These suites overlap in scope.
+- Additional checks covered mobile Layantara selection with fixture prices and the managed apartment journey. Service requests use the existing enquiry record and preserve specialist preferences in its message. Dates and guests are supplied as structured fields where available. A submitted request does not guarantee a reservation.
+- Still open for production acceptance. Verify Google sign-in with real accounts, live availability and supplier terms, actual CRM delivery and external notification receipts. Test device keyboards, checkout and payment with configured providers. Draft continuity across full reloads, uniform review and sticky controls on every vertical, and unified cross-vertical history remain partial. The test suite does not certify those journeys.
+
+## AI Studio handoff — review, recovery and order history
+
+- Sync GitHub main into AI Studio, then run the preview. This change requires no new credentials, collections, rules or index migrations. Sync alone does not publish the production backend.
+- Open a Phuket transfer, choose route, date and passengers, then reload the same tab. Restore the schedule and verify a fresh quote. Enter the address again. Restore never submits. The 30-minute session draft excludes contacts, flight numbers, free text, address and prices. Reopen the same listing or form to restore its dated selection. Closing a tab or changing devices is outside scope.
+- Shared review applies to enquiry paths in guide cards, services and experiences. Existing Layantara, payment and supplier confirmation screens keep their own checks. Production acceptance still requires authenticated delivery, real pricing and notification evidence.
+- Under Orders, search the combined index or filter by type. It links to the underlying visible bookings, service tickets, buyer direct orders, messages, purchase enquiries and active assistance. No duplicate orders are written. Results cover records loaded for the account and destination, not a global accounting export.
+- Local evidence includes a production build, TypeScript, 158 search tests, 33 CRM tests, 13 release/SEO/market acceptance tests, 18 mobile scenarios including transfer reload, and an isolated order index browser check. The GitHub workflow reruns draft, mobile and order index checks. No remote CI or live deployment result is implied.

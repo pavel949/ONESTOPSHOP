@@ -1,3 +1,4 @@
+import {BookingDate} from './RequestFields'
 import { askConfirm } from './ConfirmDialog';
 import {tableRequest} from '../domain/localMarkets';
 import {tableFits,waitlistHours} from '../domain/diningSearch';
@@ -316,7 +317,7 @@ function Picker({
         <div className="flex items-end gap-2">
           <label className="flex-1 min-w-0">
             {t('Дата', 'Date')} · {data?.zone}
-            <input
+            <BookingDate
               type="date"
               className={field}
               value={date}

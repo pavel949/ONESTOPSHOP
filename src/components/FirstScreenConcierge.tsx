@@ -1,3 +1,6 @@
+import { GuideContact } from './GuideContact';
+import { useProjects } from './ProjectDirectory';
+import { districtKeywords } from '../data/bangGuide';
 import {areaChoices,quickChip} from '../domain/areaNames';
 import {niches} from '../domain/marketHubs';
 import type {LifeSituationCategoryId} from '../types';
@@ -65,6 +68,7 @@ interface FirstScreenConciergeProps {
   destinations?: DestinationConfig[];
   onDestinationSelect?: (id: string) => void;
   onSelectRole: (role: PlatformRole) => void;
+  retry?:()=>void;
   onNavigateAction: (target: QuickActionTarget) => void;
   onOpenQuiz: () => void;
   onOpenSos: () => void;
@@ -101,6 +105,7 @@ export default function FirstScreenConcierge({
   activeDestination,
   destinations = [],
   onDestinationSelect,
+  retry,
   onNavigateAction,
   onOpenQuiz,
   onOpenSos,
@@ -158,6 +163,23 @@ export default function FirstScreenConcierge({
     [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
+  const guide = React.useContext(GuideContact);
+  const projects = useProjects(destId, guide?.projects ?? []);
+  const profiles = useMemo(() => {
+    if (multi || destId !== 'phuket' || marketMode !== 'all' || !guide?.openProject || query.trim().length < 2) return [];
+    const words = query.toLowerCase().normalize('NFKC')
+      .replace(/х[еэ]рит[еэ]й?дж/g, 'heritage').replace(/легендари/g, 'legendary')
+      .replace(/ла[яй]нтара/g, 'layantara').replace(/судара/g, 'sudara')
+      .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (!words.length) return [];
+    const liveIds = new Set([...(federated?.groups.rentals ?? []), ...(federated?.groups.buy ?? [])].map(hit => hit.id));
+    return projects.filter(row => {
+      if (!row.h || !row.visible || liveIds.has(row.id) || liveIds.has(row.key)) return false;
+      const text = [row.id, row.title, row.developer, districtKeywords(row.h), 'Phuket Пхукет'].join(' ').toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+  }, [multi, destId, marketMode, guide, query, federated, projects]);
+
   const comparisons=useMemo(()=>!multi||catalogState!=='ready'?[]:regions.flatMap(id=>{
     const source=regionalSources?.get(id);
     if(!source)return [];
@@ -192,11 +214,11 @@ export default function FirstScreenConcierge({
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
-    if (multi || text.length < 2 || !federated) return undefined;
-    const total = ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
-    const timer = window.setTimeout(() => track('search_submit', { results: total }), 1200);
+    if (multi || text.length < 2 || (!federated && !profiles.length)) return undefined;
+    const total = !federated ? 0 : ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
+    const timer = window.setTimeout(() => track('search_submit', { results: total + profiles.length }), 1200);
     return () => window.clearTimeout(timer);
-  }, [query, federated, ui.group,multi]);
+  }, [query, federated, ui.group,multi,profiles.length]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {
@@ -383,7 +405,7 @@ export default function FirstScreenConcierge({
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
                   {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
-                    value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район, услуга или название','Area, service or name')}
+                    value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район или услуга','Area or service')}
                     className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<Suspense fallback={<input type="search" id="hero-search-query" aria-label={copy.label} value={query} onChange={e=>setQuery(e.target.value)} placeholder={copy.placeholder} className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted rounded"/>}><GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
@@ -469,8 +491,8 @@ export default function FirstScreenConcierge({
                 </button>
               </div>
             </div>
-            {!multi&&marketMode==='all'&&!query.trim()&&<div className="flex overflow-x-auto gap-2 px-2 py-1">
-              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers'].includes(n[1])).map(n=>
+            {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
+              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
                 <button key={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
             </div>}
@@ -554,7 +576,7 @@ export default function FirstScreenConcierge({
             )}
 
             {!multi && (marketMode==='experiences'||marketMode==='situations')&&
-              <div className="flex gap-2 overflow-x-auto px-2 py-1">
+              <div className="phone-chips flex gap-2 overflow-x-auto px-2 py-1">
                 {(marketMode==='experiences'?
                   niches.filter(n=>n[0]==='experiences').map(n=>({label:t(n[2],n[3]),filter:{vertical:n[5]}})):
                   topics.map(c=>({label:t(c.labelRu,c.labelEn),filter:{topic:c.id}}))
@@ -580,7 +602,7 @@ export default function FirstScreenConcierge({
             )}
           </form>
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
-          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')}</p>}
+          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
           {catalogState==='ready' && (emptyAll || stat?.count===0) && query.trim().length<2 &&
             <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
@@ -618,7 +640,22 @@ export default function FirstScreenConcierge({
             })}
           </div>}
           <div id="all-results" tabIndex={-1} className="scroll-mt-32">
-          {!multi && !filteredRent && scoped && (
+          {profiles.length > 0 && (
+            <section className="mt-2 rounded-2xl bg-white border border-line p-3">
+              <h2 className="font-semibold">{t('Проекты Пхукета', 'Phuket projects')}</h2>
+              <p className="text-sm text-muted">{t('Уточните цены и наличие по запросу.', 'Ask for current prices and availability.')}</p>
+              {profiles.map(row => (
+                <button key={row.id} type="button" onClick={() => guide?.openProject?.(row.id)}
+                  className="flex items-center gap-3 w-full min-h-12 text-left py-2 border-b border-line last:border-0 hover:bg-mist">
+                  <span className="flex-1 text-sm font-semibold">{row.title}
+                    {row.area && <span className="block text-muted font-normal">{row.area}</span>}
+                  </span>
+                  <ArrowRight className="size-4 text-brand" aria-hidden="true" />
+                </button>
+              ))}
+            </section>
+          )}
+          {!multi && !filteredRent && scoped && (!profiles.length || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
             <FederatedResults
               query={query}
               groups={scoped.groups}

@@ -1,3 +1,5 @@
+import {ResidenceCounts} from './ResidenceCounts'
+import {ManagedHomes} from './ManagedHomes'
 import {getEffectiveCalendarOwnership} from '../utils/platformRegistries'
 import {StayFields,BookingAction} from './StayFields'
 import {BuyerService} from './BrokerRequest'
@@ -933,6 +935,7 @@ export default function ProjectProfilePage({
               {project.title}
             </h1>
 
+            <ResidenceCounts id={project.id}/>
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                 <Star className="w-4 h-4 fill-[#E5B84B] text-brand" />
@@ -1143,6 +1146,7 @@ export default function ProjectProfilePage({
             </p>
           </div>
 
+          {reference&&<ManagedHomes project={reference.id}/>}
           {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
           <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2">
             <h3 className="text-lg font-semibold">{t('Общие правила проживания','Property rules')}</h3>

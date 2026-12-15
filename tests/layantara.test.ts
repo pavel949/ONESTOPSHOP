@@ -174,3 +174,42 @@ test('nearby Layantara dates preserve duration, policy, beds, calendar and compl
  inv.blocked.get('V1')!.add(46375)
  assert.equal(find(),null)
 })
+
+const seasonalGrid = [
+  ["Villa type", "November / March", "High Base", "February", "EDC", "Peak", "Shoulder", "Green"],
+  ...cats.map(c => [c.name.split(" · ")[0], 10, 20, 30, 40, 50, 60, 70]),
+];
+
+test("explicit partner periods replace defaults and preserve unpriced gaps", () => {
+  const rates = partnerRates(seasonalGrid, JSON.stringify([
+    ["2028-01-02", "2028-01-04", "Green"],
+    ["2027-12-30", "2028-01-02", "Peak"],
+    ["2028-01-05", "2028-01-06", "Green"],
+  ]));
+  const quote = (from: string, until: string) => settlement(rates, ["V7"], from, until);
+  assert.equal(quote("2028-01-01", "2028-01-03")?.netSatang, 12000);
+  assert.equal(quote("2028-01-03", "2028-01-06"), null);
+  assert.equal(quote("2026-12-01", "2026-12-02"), null);
+  assert.equal(settlement(partnerRates(seasonalGrid), ["V7"], "2027-10-31", "2027-11-02"), null);
+});
+
+test("malformed or ambiguous partner periods fail closed", () => {
+  const valid = ["2028-01-01", "2028-02-01", "Peak"];
+  for (const periods of [
+    [], [valid, valid], [["2028-02-30", "2028-03-02", "Peak"]],
+    [["2028-01-01", "2028-01-01", "Peak"]], [[...valid, 1]],
+    [["2028-01-01", "2028-02-01", "Villa type"]],
+    [["2028-01-01", "2028-02-01", "Unknown"]],
+  ]) assert.throws(() => partnerRates(seasonalGrid, JSON.stringify(periods)));
+  assert.throws(() => partnerRates(seasonalGrid, ""));
+});
+
+test("30+ nights require a dedicated tariff covering every night", () => {
+  const partner = partnerRates(seasonalGrid);
+  const quote = (csv: string) => settlement([...parseRates(csv), ...partner], ["V7"], "2026-11-01", "2026-12-01");
+  assert.equal(quote("gr2,2026-11-01,2026-12-01,5000,1,60"), null);
+  assert.equal(quote("gr2,2026-11-01,2026-11-30,5000,30,60"), null);
+  assert.equal(quote("gr2,2026-11-01,2026-12-01,5000,30,60")?.grossSatang, 18000000);
+  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-11-30")?.netSatang, 29000);
+  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-12-01"), null);
+});

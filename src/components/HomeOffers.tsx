@@ -3,14 +3,14 @@ import {GuideContact} from './GuideContact'
 import {saleSlice} from '../domain/projectShowcase'
 import {useLanguage} from '../i18n'
 import {useCurrency} from '../currency'
-import {homeOffers,saleCards,type HomeLane} from '../domain/homeOffers'
+import {saleCards,type HomeLane} from '../domain/homeOffers'
 import type {PropertyComplex} from '../types'
 import {ChevronLeft,ChevronRight} from 'lucide-react'
 import {useContext,useRef} from 'react'
 import {CatalogState} from '../domain/catalogState'
 import {HomePurchase} from './HomePurchase'
 
-export function HomeOffers({projects,region,open,more,all}:{projects:PropertyComplex[];region:string;open:(p:PropertyComplex,lane:HomeLane,unitId?:string)=>void;more:(lane:HomeLane)=>void;all:()=>void}){
+export function HomeOffers({projects,region,open,more,all}:{projects:PropertyComplex[];region:string;open:(p:PropertyComplex,lane:HomeLane,unitId?:string)=>void;more:(lane:HomeLane|'assignments')=>void;all:()=>void}){
  const {t,locale}=useLanguage()
  const {formatPrice}=useCurrency()
  const ready=useContext(CatalogState)==='ready'
@@ -26,8 +26,8 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    return [primary,resale].filter((x):x is NonNullable<typeof x>=>!!x)
  })
  const cards=ready?saleCards(inventory,region):[]
- const editorial=ready&&contact?.openProject?published.filter(r=>!cards.some(c=>c.p.id===r.key&&c.lane==='new-developments')):[]
- const rental=ready?homeOffers(projects,region).find(row=>row.lane==='rentals'):undefined
+ const editorial=contact?.openProject?published.filter(r=>!cards.some(c=>c.p.id===r.key&&c.lane==='new-developments')):[]
+
  const rail=useRef<HTMLDivElement>(null)
  const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Secondary market')}
  const title={ru:'Покупка жилья',en:'Buy a home',de:'Immobilien kaufen',fr:'Acheter un logement',th:'ซื้อบ้าน',zh:'购房'}[locale]
@@ -44,11 +44,21 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   <div className="flex items-center flex-wrap gap-x-4 mb-2">
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
    <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
+   <button type="button" className={link} onClick={()=>more('assignments')}>{t('Переуступки','Assignments')}</button>
    {cards.length+editorial.length>3&&<div className="hidden md:flex ml-auto gap-2">
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}
   </div>
-  {cards.length+editorial.length>0&&<div ref={rail} key={region} className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 motion-safe:scroll-smooth">
+  {cards.length+editorial.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
+   {editorial.map(r=><button type="button" key={r.key} className="home-development text-left" onClick={()=>contact?.openProject?.(r.id)}>
+     {r.image&&<img loading="lazy" src={r.image} alt=""/>}
+     <span className="block p-3">
+      <span className="block text-xs text-brand font-semibold">{labels['new-developments']} · {r.area}</span>
+      <strong className="block">{r.title}</strong>
+      {r.h&&<span className="development-copy">{locale==='ru'?r.h.description:r.h.en}</span>}
+      <span className="text-sm text-brand">{t('Посмотреть проект','Explore project')} →</span>
+     </span>
+   </button>)}
    {cards.map(({p,lane,unit})=>{
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
      return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
@@ -63,9 +73,5 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    })}
   </div>}
   {region==='phuket'&&<HomePurchase/>}
-  {rental&&<button data-offer-card="" type="button" className="mt-6 flex items-center w-full gap-3 text-left rounded-2xl border border-line overflow-hidden pr-3" onClick={()=>open(rental.p,'rentals')}>
-    {rental.photo&&<img alt="" src={rental.photo} className="size-24 object-cover"/>}
-    <span className="flex-1 py-2 text-sm"><strong>{t('Аренда жилья','Stays')}</strong><span className="block line-clamp-2">{rental.p.title}</span>{t('от ','from ')}{formatPrice(rental.price)}{rental.night?t(' / ночь',' / night'):t(' / месяц',' / month')}</span><ChevronRight size={18}/>
-  </button>}
  </section>
 }

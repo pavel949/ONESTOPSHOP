@@ -1,3 +1,4 @@
+import { staySummary } from '../domain/crmRequests';
 import { askConfirm } from './ConfirmDialog';
 import {ResortRequest} from './ResortRequest'
 import {ResortDesk} from './Layantara'
@@ -441,6 +442,7 @@ export default function CommercialCRM(props: Props) {
         r.id,
         r.clientName,
         r.subjectTitle,
+        r.propertyCode, r.propertyId, r.unitName, r.checkInDate, r.checkOutDate, staySummary(r),
         d.source,
         d.action,
         d.reason,
@@ -914,6 +916,7 @@ export default function CommercialCRM(props: Props) {
           <p>
             {r.clientName} · {r.clientPhone || r.clientEmail}
           </p>
+          {staySummary(r) && <p className="rounded-xl bg-mist p-3 font-semibold">{staySummary(r)}</p>}
           <p>{r.message}</p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -1189,6 +1192,7 @@ export default function CommercialCRM(props: Props) {
                         onClick={() => opportunity(r)}
                       >
                         <strong>{r.subjectTitle}</strong>
+                        {staySummary(r) && <p className="text-sm">{staySummary(r)}</p>}
                         <p>
                           {r.clientName} · {money(d.amount, d.currency)}
                         </p>

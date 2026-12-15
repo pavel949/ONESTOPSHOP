@@ -1,3 +1,4 @@
+import {ResidenceCounts} from './ResidenceCounts'
 import React,{useContext,useMemo,useEffect,useState} from 'react'
 import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
 import {db} from '../firebase'
@@ -113,6 +114,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} src={r.image} alt=""/>}
  <span className="block p-4 space-y-2"><span className="text-brand text-sm">{[r.area,r.beach].filter(Boolean).join(' · ')}{r.operating?' · '+t('Действует','Operating'):r.eligible?' · '+t('Строится','Off-plan'):r.completed?' · '+t('Сдан','Completed'):''}</span>
  <strong className="block text-xl">{r.title}</strong><span className="block">{r.developer}</span>
+ <ResidenceCounts id={r.id}/>
  <span className="block text-sm">{[r.rental&&t('Аренда','Rent'),r.sale&&t('Продажа','Sale'),r.assignment&&t('Переуступка','Assignment')].filter(Boolean).join(' · ')||t('Наличие по запросу','Check availability')}</span>
  {r.p?.completionQuarter&&<span className="block">{r.p.completionQuarter}</span>}
  {!!r.p?.minSalePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.p.minSalePrice)}</span>}

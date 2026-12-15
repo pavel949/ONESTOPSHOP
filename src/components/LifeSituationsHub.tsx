@@ -1,3 +1,4 @@
+import {BookingDate} from './RequestFields'
 import {TeamContact} from './TeamContact';
 import {usePage} from './Storefront'
 import {PhuketHelp} from './PhuketHelp';
@@ -671,7 +672,7 @@ export default function LifeSituationsHub({
                       <label htmlFor="situationDate" className="text-muted block mb-1">
                         {t('Когда нужна помощь', 'Target date')}
                       </label>
-                      <input
+                      <BookingDate
                         type="date" min={today}
                         id="situationDate" value={reqDate}
                         onChange={(e) => setReqDate(e.target.value)}

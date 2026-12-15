@@ -196,6 +196,7 @@ export default function IslandLibrary({
           <p>{t('Показываем доступные материалы. Обновления пока не получены.','Showing saved guides. Updates are pending.')}</p>
         )}
         {status && <p role="status">{status}</p>}
+        {(!id||id==='all')&&panels?.safety&&<button type="button" className={button} onClick={()=>open('safety')}>{t('Безопасность и экстренные контакты','Safety and emergency contacts')} →</button>}
         {panel ?? (selected ? (
           <>
             {selected.article ? <div key={id}>

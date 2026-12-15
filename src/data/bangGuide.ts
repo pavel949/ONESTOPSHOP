@@ -1,3 +1,4 @@
+import {matchesStayType} from '../domain/residenceOffers'
 import { facts } from './bangFacts';
 import { homes as residences } from './bangHomes';
 import { dining } from './bangDining';
@@ -46,7 +47,7 @@ export function findCards(
     .filter(Boolean);
   return bangGuide[section].filter((r) => {
     if (!includesDistrict(r, district)) return false;
-    if (kind !== 'all' && (r.project?.propertyClass ?? 'condo') !== kind)
+    if (kind !== 'all' && !matchesStayType(kind.split(','),r.project?.propertyClass ?? 'condo',r.id))
       return false;
     const content = [
       r.id,

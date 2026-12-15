@@ -1,3 +1,4 @@
+import {ResidenceCounts} from './ResidenceCounts'
 import { createContext, useEffect, useState } from "react";
 import {useLanguage} from "../i18n";
 import categories from "../data/layantara.json";
@@ -109,6 +110,7 @@ export function ResortListing({
             "39 pool villas · 2 or 3 bedrooms",
           )}
         </span>
+        <ResidenceCounts id="layantara-villa-resort"/>
         {from && until && until > from && (
           <span role="status" className="block text-sm tabular-nums">
             <span className="block text-muted">{from.split("-").reverse().join(".")} – {until.split("-").reverse().join(".")}</span>
