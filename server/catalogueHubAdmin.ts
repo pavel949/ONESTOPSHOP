@@ -1,16 +1,29 @@
-import type { Express } from 'express';
+import type { Express, Request } from 'express';
+import { getApps } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { makeCatalogueHubHandler } from './catalogueHubHandler.mjs';
 import { GoogleAuth } from 'google-auth-library';
-import { requireUser, isLedgerAdmin } from './ledger';
+import { isLedgerAdmin } from './ledger';
 import { projectCatalogueHub } from './catalogueHubProjection.mjs';
 
 const scopes = ['https://www.googleapis.com/auth/spreadsheets.readonly'];
 const google = new GoogleAuth({ scopes });
 const ranges = ["'Предложения'!A1:X","'Тарифы'!A1:H","'Коммерческие условия'!A1:F"];
 
+// Keep revocation checks local to this private endpoint; do not change the shared ledger.
+async function requireCatalogueUser(req: Request) {
+  const header=req.headers.authorization??'';
+  const app=getApps().find(a=>a.name==='ledger');
+  if(!app||!header.startsWith('Bearer ')||!header.slice(7))return null;
+  try {
+    const user=await getAuth(app).verifyIdToken(header.slice(7),true);
+    return user.email_verified?{uid:user.uid,email:user.email}:null;
+  } catch {return null;}
+}
+
 export function registerCatalogueHubAdmin(app: Express) {
   app.get('/api/admin/catalogue-hub', makeCatalogueHubHandler({
-    requireUser,
+    requireUser:requireCatalogueUser,
     isAdmin: isLedgerAdmin,
     ownerUids: () => (process.env.CATALOGUE_HUB_OWNER_UIDS ?? '').split(',').map(s=>s.trim()).filter(Boolean),
     async readOffers() {
