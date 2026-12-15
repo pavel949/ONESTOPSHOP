@@ -13,7 +13,7 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - run: node --test integration/catalogue-intake.test.mjs integration/catalogue-ingress.test.mjs integration/catalogue-review.test.mjs
+      - run: node --test integration/catalogue-intake.test.mjs integration/catalogue-ingress.test.mjs integration/catalogue-review.test.mjs integration/catalogue-admin-projection.test.mjs
   native-private-queue:
     runs-on: ubuntu-latest
     steps:

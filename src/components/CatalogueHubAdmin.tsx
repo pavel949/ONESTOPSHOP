@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import type { User } from 'firebase/auth';
+
+type Tariff = {id:string; label:string; price:number|null; net:number|null; currency:string; unit:string};
+type Offer = {id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; tariffs:Tariff[];
+  commission:{rate:number|null; status:string; basis:string}|null};
+
+export default function CatalogueHubAdmin({user}:{user:User}) {
+  const [offers,setOffers] = useState<Offer[]|null>(null);
+  const [error,setError] = useState('');
+  const [revision,refresh] = useState(0);
+  useEffect(()=>{
+    const controller = new AbortController();
+    setOffers(null);
+    setError('');
+    async function load() {
+      try {
+        const token = await user.getIdToken();
+        const r = await fetch('/api/admin/catalogue-hub',{headers:{Authorization:`Bearer ${token}`},signal:controller.signal,cache:'no-store'});
+        if (r.status === 401 || r.status === 403) {
+          if(!controller.signal.aborted)setError('Недостаточно прав для закрытого реестра.');
+          return;
+        }
+        if (!r.ok) throw Error('unavailable');
+        const data = await r.json();
+        if (!Array.isArray(data.offers)) throw Error('unavailable');
+        if(!controller.signal.aborted)setOffers(data.offers);
+      } catch {
+        if(!controller.signal.aborted)setError('Реестр временно недоступен или источник не настроен.');
+      }
+    }
+    void load();
+    return ()=>controller.abort();
+  },[user,revision]);
+  const quote=(n:number|null,t:Tariff)=>n===null?'не подтверждено':`${n.toLocaleString('ru-RU')} ${t.currency} ${t.unit}`;
+  return <section className="rounded-2xl border border-line p-4 my-4" data-testid="catalogue-hub-admin">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="text-lg font-semibold">Предложения поставщиков</h2>
+      <button type="button" className="rounded border border-line px-3 py-2" onClick={()=>{setOffers(null);setError('');refresh(x=>x+1)}}>Обновить</button>
+    </header>
+    <p className="text-sm">Закрытый список из CRM. Записи не являются опубликованными карточками.</p>
+    {error ? <p role="alert">{error}</p> : offers===null ? <p role="status">Загрузка реестра…</p> : <p role="status">Предложений: {offers.length}</p>}
+    {offers?.map(o=><details key={`${o.id}:${o.version}`} className="mt-2 border border-line rounded p-2">
+      <summary>{o.title || 'Без названия'} · {o.id} · v{o.version} · {o.reviewStatus}</summary>
+      <p>{o.category} · {o.supplierId}</p>
+      {o.tariffs.length ? <ul>{o.tariffs.map(t=><li key={t.id}>{t.label||t.id}: {quote(t.price,t)}; нетто: {quote(t.net,t)}</li>)}</ul> : <p>Тарифы не подтверждены.</p>}
+      {o.commission && <p>Комиссия: {o.commission.rate===null ? 'не подтверждена' : `${o.commission.rate}%`} · {o.commission.status} {o.commission.basis}</p>}
+      {o.missing && <p>Необходимо проверить: {o.missing}</p>}
+    </details>)}
+  </section>;
+}

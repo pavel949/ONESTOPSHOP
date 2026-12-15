@@ -1,3 +1,4 @@
+import CatalogueHubAdmin from './components/CatalogueHubAdmin';
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
@@ -3374,6 +3375,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="bg-white text-ink rounded-3xl p-5 md:p-8 border border-line shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
                   {isAdmin&&activeDestinationId==='phuket'&&<ReferenceImport/>}
+                  {isAdmin&&firebaseUser&&activeDestinationId==='phuket'&&<CatalogueHubAdmin key={firebaseUser.uid} user={firebaseUser}/>}
                   <DestinationConfigLayer
                     destinations={destinations}
                     activeDestinationId={activeDestinationId}
