@@ -8,6 +8,9 @@ let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDef
 let snap=async name=>{await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,name)}
 const go=async q=>{await p.goto('http://127.0.0.1:3139/?lang=ru&tab=stays'+q);await p.waitForTimeout(1450)}
 await go('');await p.getByText('Посуточно',{exact:true}).first().click();await snap('list')
+const pool=p.getByRole('button',{name:'Бассейн',exact:true}).first()
+await pool.click()
+await p.waitForURL(url=>url.searchParams.get('pool')==='1')
 let card=p.getByRole('link',{name:/D201/}).last()
 await card.scrollIntoViewIfNeeded();await snap('cards');await card.click();await snap('open')
 await p.getByRole('button',{name:'Развернуть фото'}).first().click()
@@ -24,6 +27,9 @@ await p.goBack();await card.waitFor();await p.waitForTimeout(500);assert.equal(n
 await card.click();await f.waitFor();assert.deepEqual([await dates.first().inputValue(),await dates.last().inputValue(),await f.locator('select').last().inputValue()],['2032-03-01','2032-03-05','3'],'reopen')
 await p.reload();await f.waitFor();await p.waitForTimeout(900)
 assert.deepEqual([await dates.first().inputValue(),await dates.last().inputValue(),await f.locator('select').last().inputValue()],['2032-03-01','2032-03-05','3'],'reload')
+await p.goBack()
+await pool.waitFor()
+assert.equal(await pool.getAttribute('aria-pressed'),'true')
 await go('&view=projects&project=the-title-legendary-bang-tao')
 await card.click();await f.waitFor();await p.goBack();await card.waitFor()
 console.log(width,'project',p.url())

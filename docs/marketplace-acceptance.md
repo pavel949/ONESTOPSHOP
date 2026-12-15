@@ -174,3 +174,18 @@ Next engineering priorities are eliminating rule-budget denials, browser verific
 - CRM inbox and linked deal views derive unit, arrival, departure, nights and party from the existing enquiry. No extra booking, deal or inventory hold is created by this display change.
 - TypeScript and production build passed. Firestore emulator on loopback passed 32 CRM tests. Re-ran all 15 newCrm cases with a synthetic D201 enquiry, three guests, two nights. Admin retrieval, guest reply, unrelated-user denial, retry and closure passed. This covers the service and rules, not a signed-in production browser submission.
 - P0-01 and P0-02 remain open. Anonymous requests from the test environment to the numeric Cloud Run root and the alternate service URL with tab=stays&apt=D201 returned HTTP 403. Verify the intended public origin and deployed fingerprint before claiming live delivery. Production rules, manager notifications and supplier calendars remain unverified.
+
+### AI Studio preparation — cross-marketplace regression
+
+Scope is local. Public release is deferred. The implementation plan contains 14 P0 and 20 P1 entries. The evidence below advances individual criteria only.
+
+| Register | Local result | Outstanding evidence |
+|---|---|---|
+| P0-06, P1-16 | Six commercial enquiry kinds now use the same intake eligibility as sales, restricted to new requests. Firestore emulator replay across a 100-document page boundary plus concurrent registration produced one contact, six assigned deals, six history entries, six notifications and six delivery tasks. | Live listener, verified manager identity, operator UI and external delivery. |
+| P0-07 | Server startup checks the last 24 hours for missed new enquiries and runs a delivery queue pass. Existing markers prevent duplicate intake. Layantara's dedicated booking flow, private assistance and partner applications stay separate. | Older requests require reconciliation. Startup does not guarantee periodic delivery. No real email or Telegram sent in tests. |
+| P1-02, P1-03 | On-request apartments check residence pool amenities. Pool selection is stored in the URL. Resort suggestions respect restrictive ownership filters. | Real inventory and supplier confirmation. |
+| P1-15, P1-16 | Finance tests covered deposits, stored rates, zero commissions, duplicate receipts and unit economics. Unquoted enquiries start with zero deal amount and do not post revenue. | Real settlements, currency reconciliation and sign-off. |
+
+Local counts: domain 346, server 72, search 158, CRM and notification tests 36, finance 36. Total 648 passed, zero failed or skipped, 608 distinct test names after removing elapsed times. Suites overlap. TypeScript and production build passed with a bundle size warning. No assertion of full marketplace or translation coverage.
+
+Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remote catalogue simulated offline. Covered D201 gallery, pool selection, request dates, guest count, WhatsApp URL, reload and return to the residence. No external request was sent.

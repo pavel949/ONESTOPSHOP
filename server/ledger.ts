@@ -2,7 +2,7 @@ import {poolUsage} from './marketPool'
 import {routeUsd} from '../src/domain/yachtOptions'
 import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
-import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
+import {eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -1226,6 +1226,9 @@ async function notify(uid: string | undefined, id: string, note: Record<string, 
 function startNotifier(): void {
   if (!adminDb) return;
   const since = new Date();
+  void recoverIncoming(adminDb, since)
+    .then(() => drainInbox(adminDb!))
+    .catch(() => console.warn('[ledger] CRM recovery pending'));
   adminDb.collection('bookings').where('createdAt', '>=', since).onSnapshot(
     (snap) => {
       for (const ch of snap.docChanges()) {
@@ -1259,7 +1262,7 @@ function startNotifier(): void {
           const db=adminDb!
           const kind=ch.doc.get('enquiryType')
           if(kind==='booking_inquiry' && ch.doc.get('propertyId')==='layantara-villa-resort') continue;
-          if(['booking_inquiry','rental_booking','property_question'].includes(kind)){
+          if(eligibleIntake(e)){
             void ownerUid().then(owner=>registerIncoming(db,ch.doc.id,owner)).then(()=>drainInbox(db,ch.doc.id)).catch(()=>console.warn("CRM intake pending"))
           }
           notify(e.targetOwnerId, `enq_${ch.doc.id}`, {
