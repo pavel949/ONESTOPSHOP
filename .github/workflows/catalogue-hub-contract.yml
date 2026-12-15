@@ -27,3 +27,45 @@ jobs:
           java-version: 21
       - run: npm ci --no-audit --no-fund
       - run: npx -y firebase-tools@14 emulators:exec --only firestore --project demo-catalogue-hub "node --test integration/catalogue-store.firestore.test.mjs"
+  postgres-adapter-parity:
+    # Exact synthetic PostgreSQL adapter and test, mirrored from the other
+    # draft. No application databases, credentials or business fixtures.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: catalogue_hub_test
+          POSTGRES_PASSWORD: synthetic_ci_only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install only the pinned synthetic test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/catalogue-pg" --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact postgres@3.4.9
+          mkdir -p node_modules
+          ln -s "$RUNNER_TEMP/catalogue-pg/node_modules/postgres" node_modules/postgres
+      - name: Create disposable PostgreSQL roles
+        env:
+          PGPASSWORD: synthetic_ci_only
+        run: |
+          psql -h 127.0.0.1 -U postgres -d catalogue_hub_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE catalogue_hub_worker LOGIN PASSWORD 'synthetic_worker_only';
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          SQL
+      - name: Verify PostgreSQL adapter parity
+        env:
+          CATALOGUE_HUB_TEST_ONLY: '1'
+          CATALOGUE_HUB_TEST_ADMIN_URL: postgresql://postgres:synthetic_ci_only@127.0.0.1:5432/catalogue_hub_test
+          CATALOGUE_HUB_TEST_WORKER_URL: postgresql://catalogue_hub_worker:synthetic_worker_only@127.0.0.1:5432/catalogue_hub_test
+        run: node --test integration/catalogue-store.pg.test.mjs
