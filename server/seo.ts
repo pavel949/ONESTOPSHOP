@@ -31,6 +31,7 @@ export function buildRobots(origin: string): string {
     'Disallow: /*?*tab=consoles',
     'Disallow: /*?*tab=crm-profile',
     'Disallow: /*?*tab=destination-config',
+    'Disallow: /*?*tab=drive',
     `Sitemap: ${origin}/sitemap.xml`,
     '',
   ].join('\n');

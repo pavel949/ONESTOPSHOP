@@ -4,10 +4,11 @@ import villas from '../data/layantara.json'
 import {matchingInventory} from './projectInventory'
 
 export const resortKey='layantara-villa-resort'
+const isCondoClass=(c:string)=>c==='condo'||c==='serviced_apartment'
 export function matchesStayType(types:string[],kind:string,id:string){
   return !types.length || types.includes(kind) ||
     (id===resortKey && types.some(t=>['hotel','villa','resort'].includes(t))) ||
-    (kind==='serviced_apartment' && types.includes('condo')) ||
+    (isCondoClass(kind) && types.some(isCondoClass)) ||
     (kind==='resort' && types.includes('hotel'))
 }
 

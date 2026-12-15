@@ -178,7 +178,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const stock=useStock()
  const copy=stock[chosen.id]?.profile
  const also=configuredHomes(stock).filter(u=>u.project===chosen.project&&u.id!==chosen.id)
- return <article className="space-y-4 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-8">
+ return <article className="space-y-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8">
   <button type="button" className="min-h-11 text-brand" onClick={back}>← {t('Назад','Back')}</button>
   <h1 className="font-semibold text-2xl md:text-4xl">{title(chosen)}</h1>
   <p>{chosen.item.address}</p>
@@ -209,9 +209,9 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
    </aside>
   </div>
   {also.length>0&&<ManagedHomes project={chosen.project} units={also}/>}
-  {!inView&&<div className="lg:hidden fixed inset-x-0 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] bg-white border-t border-line p-2 flex items-center justify-between gap-2">
+  {!inView&&<div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,23,26,0.08)] flex items-center justify-between gap-2">
    <span className="text-sm font-semibold"><StockPrice id={chosen.id}/></span>
-   <button type="button" className="min-h-12 px-3 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
+   <button type="button" className="min-h-12 px-4 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
   </div>}
  </article>
 }

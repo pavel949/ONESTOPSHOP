@@ -51,14 +51,19 @@ import {
   Menu,
   X,
   Briefcase,
+  Building2,
+  Check,
+  ChevronRight,
+  ClipboardList,
   Globe,
-  Sparkles,
   ChevronDown,
   LifeBuoy,
+  HardDrive,
   ShoppingBag,
   MessageCircle,
   Mail,
 } from 'lucide-react';
+import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
@@ -214,6 +219,7 @@ const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstat
 const Consoles = lazy(() => import('./components/Consoles'));
 const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
 const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
+const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
 import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
 const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
@@ -255,7 +261,8 @@ type AppTab =
   | 'become-partner'
   | 'consoles'
   | 'crm-profile'
-  | 'destination-config';
+  | 'destination-config'
+  | 'drive';
 
 const VALID_TABS: AppTab[] = [
   'home',
@@ -269,6 +276,7 @@ const VALID_TABS: AppTab[] = [
   'consoles',
   'crm-profile',
   'destination-config',
+  'drive',
 ];
 
 const VALID_ROLES: PlatformRole[] = [
@@ -369,6 +377,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const initialParams = getInitialUrlParams();
   const saved: HeroSearchPayload | undefined = window.history.state?.search;
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
+  const pendingAptRef = useRef<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
@@ -819,6 +828,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleSignOut = async () => {
+    clearDriveAccessToken();
     await signOut(auth);
     clearSchedules();
     setActiveTab('stays');
@@ -1907,6 +1917,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setRealEstateView('projects');
     setActiveProjectId(id);
   }
+  function openHomeApartment(id:string){
+    pendingAptRef.current=id;
+    if(activeDestinationId!=='phuket')setActiveDestinationId('phuket');
+    openMarket('stays');
+  }
 
   const handleSelectPromo = (promo: PlatformPromotion) => {
     if(!linkedPromotion(promo,market))return;
@@ -1968,6 +1983,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
+    const nextApt = pendingAptRef.current;
+    if (nextApt) {
+      params.set('apt', nextApt);
+      pendingAptRef.current = null;
+    }
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
     if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas')}
     if(activeTab!=='consoles')params.delete('desk');
@@ -2038,6 +2058,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       window.history.replaceState({ ...window.history.state, pageKey, destination: activeDestinationId, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
     }
+    if (nextApt) window.dispatchEvent(new Event('apartmentchange'));
     nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {
       track('tab_view', { tab: activeTab, destination: activeDestinationId });
@@ -2105,7 +2126,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   ]);
 
   if(firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
-  if (dbLoading && activeTab !== 'home') {
+  if (dbLoading && activeTab !== 'home' && activeTab !== 'drive') {
     return (
       <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">
         <RotateCw className="w-7 h-7 text-brand animate-spin mb-4" strokeWidth={1.75} />
@@ -2145,18 +2166,54 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <HeaderCurrencySelect destination={activeDestination}/>
   </>;
   function marketMenu(id:Hub|'situations'){
-    const row="w-full px-3 min-h-11 text-left rounded-xl hover:bg-mist text-sm font-medium";
-    const all={stays:t('Всё жильё','All stays'),experiences:t('Все впечатления','All experiences'),services:t('Все услуги','All services'),investments:t('Все объекты на продажу','All homes for sale'),situations:t('Все ситуации','All situations')};
+    const itemBase="group/item w-full px-3 min-h-11 rounded-xl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer";
+    const itemClass=(active:boolean)=>`${itemBase} ${active?'bg-teal-50 text-brand font-semibold':'text-ink font-medium hover:bg-teal-50/70 hover:text-brand'}`;
+    const headings={
+      stays:t('Аренда жилья','Stays'),
+      experiences:t('Впечатления','Experiences'),
+      services:t('Услуги','Services'),
+      investments:t('Покупка недвижимости','Homes for sale'),
+      situations:t('Особенные ситуации','Special situations'),
+    };
+    const all={
+      stays:t('Всё жильё','All stays'),
+      experiences:t('Все впечатления','All experiences'),
+      services:t('Все услуги','All services'),
+      investments:t('Все объекты на продажу','All homes for sale'),
+      situations:t('Все ситуации','All situations'),
+    };
     const situation=openSituation;
-    return <div className="grid gap-1" role={id==='services'||id==='situations'?'navigation':undefined}
+    const featuredActive=activeTab==='stays'&&realEstateView==='featured';
+    return <div className="grid gap-0.5" role={id==='services'||id==='situations'?'navigation':undefined}
       aria-label={id==='services'||id==='situations'?t('Разделы каталога','Categories'):undefined}>
-      {id==='situations'?LIFE_SITUATION_CATEGORIES.map(c=>
-        <button key={c.id} type="button" className={row} onClick={()=>situation(c.id)}>{t(c.labelRu,c.labelEn)}</button>):
-       id==='services'?SERVICE_GROUPS_META.map(g=>
-        <button key={g.id} type="button" className={row} onClick={()=>{openMarket('services');setServiceCategoryFilter(`group:${g.id}`)}}>{t(g.labelRu,g.labelEn)}</button>):
-        <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateDealIntent==='rent_long'?'monthly':currentNiche?.[1]}/>}
-      {id==='stays'&&activeDestinationId==='phuket'&&<button className={row} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>{t('Лучшие комплексы для аренды','Best rental projects')}</button>}
-      <button type="button" className={row+' text-brand border-t border-line'} onClick={()=>id==='situations'?situation('all'):openMarket(id)}>{all[id]} →</button>
+      <div className="px-3 pt-1 pb-1.5 mb-0.5 text-xs font-semibold text-muted border-b border-line/80 select-none">
+        {headings[id]}
+      </div>
+      {id==='situations'?LIFE_SITUATION_CATEGORIES.map(c=>{
+        const isCurrent=activeTab==='situations'&&situationCategoryFilter===c.id;
+        return <button key={c.id} type="button" aria-pressed={isCurrent} className={itemClass(isCurrent)} onClick={()=>situation(c.id)}>
+          <span className="min-w-0">{t(c.labelRu,c.labelEn)}</span>
+          {isCurrent?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+        </button>;
+      }):
+       id==='services'?SERVICE_GROUPS_META.map(g=>{
+        const isCurrent=activeTab==='services'&&serviceCategoryFilter===`group:${g.id}`;
+        return <button key={g.id} type="button" aria-pressed={isCurrent} className={itemClass(isCurrent)} onClick={()=>{openMarket('services');setServiceCategoryFilter(`group:${g.id}`)}}>
+          <span className="min-w-0">{t(g.labelRu,g.labelEn)}</span>
+          {isCurrent?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+        </button>;
+      }):
+        <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateView!=='featured'&&realEstateDealIntent==='rent_long'?'monthly':activeTab==='stays'&&realEstateView==='featured'?undefined:currentNiche?.[1]}/>}
+      {id==='stays'&&activeDestinationId==='phuket'&&<button aria-pressed={featuredActive} className={itemClass(featuredActive)} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>
+        <span className="min-w-0">{t('Лучшие комплексы для аренды','Best rental projects')}</span>
+        {featuredActive?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+      </button>}
+      <div className="mt-1 pt-1 border-t border-line/80">
+        <button type="button" className="w-full px-3 min-h-11 rounded-xl flex items-center justify-between gap-2 text-left text-sm font-semibold text-brand hover:bg-teal-50 transition-colors cursor-pointer" onClick={()=>id==='situations'?situation('all'):openMarket(id)}>
+          <span>{all[id]}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
   }
 
@@ -2330,12 +2387,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className={`site-submenu absolute top-full -mt-1 bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
-                            'left-0 w-72 max-h-[75vh] overflow-y-auto'
-                          }`}
+                          className="site-submenu absolute top-full left-0 -mt-1 w-76 max-h-[75vh] overflow-y-auto overscroll-contain bg-white border border-line rounded-2xl shadow-[0_18px_44px_rgba(23,35,33,0.12)] p-2.5 z-50 text-xs"
                         >
                           {marketMenu(menuKey)}
-
                         </motion.div>
                       )}
                     </AnimatePresence>
@@ -2433,9 +2487,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-2.5 w-[min(340px,calc(100vw-24px))] sm:w-[348px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
+                    className="absolute right-0 mt-2 w-[min(340px,calc(100vw-24px))] sm:w-[356px] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain bg-white border border-line rounded-2xl shadow-[0_18px_46px_rgba(23,35,33,0.14)] p-3.5 space-y-3 z-50 text-xs"
                   >
-                    {/* Account Status */}
+                    {/* Account Identity Header */}
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
                       <div className="min-w-0">
                         <div className="font-display font-bold text-sm text-ink truncate">
@@ -2443,7 +2497,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
                             : t('Гостевой доступ', 'Guest Mode')}
                         </div>
-                        <div className="text-xs text-muted break-words">
+                        <div className="text-xs text-muted break-words mt-0.5">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
@@ -2456,7 +2510,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setAccountMenuOpen(false);
                             void handleSignOut();
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-line text-muted hover:text-ink hover:bg-mist font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          className="min-h-10 px-3 py-1.5 rounded-xl border border-line text-muted hover:text-ink hover:bg-mist font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
                           <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Выйти', 'Sign Out')}</span>
@@ -2468,7 +2522,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setAccountMenuOpen(false);
                             void handleSignIn();
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                          className="min-h-10 px-3.5 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
                           <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Войти', 'Sign In')}</span>
@@ -2476,14 +2530,34 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1 xl:hidden">
-                      {primaryNavItems.map(({id,label})=><button key={id} type="button" aria-current={(activeHub?.id??activeTab)===id?'page':undefined}
-                        className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium aria-[current=page]:bg-teal-50"
-                        onClick={()=>{setAccountMenuOpen(false);id==='situations'?openSituation('all'):openMarket(id)}}>{label}</button>)}
+                    {/* Marketplace Directory (compact viewports < xl) */}
+                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line xl:hidden">
+                      <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                        {t('Разделы платформы', 'Marketplaces')}
+                      </div>
+                      {primaryNavItems.map(({id,label})=>{
+                        const active=(activeHub?.id??activeTab)===id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-current={active?'page':undefined}
+                            className="group/nav w-full min-h-11 px-3 rounded-xl flex items-center justify-between gap-2 text-left text-[13px] font-medium text-ink hover:bg-mist aria-[current=page]:bg-teal-50 aria-[current=page]:text-brand aria-[current=page]:font-semibold transition-colors cursor-pointer"
+                            onClick={()=>{setAccountMenuOpen(false);id==='situations'?openSituation('all'):openMarket(id)}}
+                          >
+                            <span>{label}</span>
+                            <ChevronRight className="size-3.5 shrink-0 text-muted/50 group-hover/nav:text-brand aria-hidden" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
                     </div>
-                    {/* Workspace Navigation Links */}
-                    <div className="grid grid-cols-1 gap-1">
-                      <button type="button" className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium" onClick={()=>{setAccountMenuOpen(false);openCenter()}}>{t('Решение спорных ситуаций','Resolution center')}</button>
+
+                    {/* Personal & Concierge Workspace */}
+                    <div className="grid grid-cols-1 gap-0.5">
+                      <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                        {t('Кабинет и сервисы', 'Account & services')}
+                      </div>
+
                       <button
                         type="button"
                         onClick={() => {
@@ -2494,18 +2568,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setActiveTab('crm-profile');
                           }
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                           activeTab === 'crm-profile'
-                            ? 'bg-brand/[0.08] text-brand'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-2.5">
-                          <UserCheck className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                          <span>{t('Личный кабинет', 'My Hub & Bookings')}</span>
+                        <span className="inline-flex items-center gap-2.5 min-w-0">
+                          <UserCheck className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span className="truncate">{t('Личный кабинет', 'My Hub & Bookings')}</span>
                         </span>
                         {profile?.kycStatus === 'verified' && (
-                          <span className="text-xs font-semibold text-confirmed">
+                          <span className="text-xs font-semibold text-confirmed shrink-0">
                             {t('Профиль подтверждён', 'Verified')}
                           </span>
                         )}
@@ -2515,16 +2589,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          openSituation('all');
+                          setActiveTab('drive');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                          activeTab === 'situations'
-                            ? 'bg-brand/[0.08] text-brand'
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'drive'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <LifeBuoy className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                        <span>{t(marketNames.situations.ru,marketNames.situations.en)}</span>
+                        <HardDrive className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
                       </button>
 
                       <button
@@ -2533,72 +2607,42 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           setAccountMenuOpen(false);
                           setActiveTab('relocation');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                           activeTab === 'relocation'
-                            ? 'bg-brand/[0.08] text-brand'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Compass className="w-4 h-4 text-brand" strokeWidth={1.6} />
+                        <Compass className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Визы и релокация', 'Visas & Relocation')}</span>
                       </button>
-
-                      {hasOperatorOrPartnerAccess && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              setActiveTab('consoles');
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
-                              activeTab === 'consoles'
-                                ? 'bg-brand/[0.08] text-brand'
-                                : 'text-ink hover:bg-mist'
-                            }`}
-                          >
-                            <span className="inline-flex items-center gap-2.5">
-                              <Briefcase className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                              <span>
-                                {isAdmin
-                                  ? t('Панель администратора', 'Admin & Operations OS')
-                                  : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
-                              </span>
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              setActiveTab('destination-config');
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                              activeTab === 'destination-config'
-                                ? 'bg-brand/[0.08] text-brand'
-                                : 'text-ink hover:bg-mist'
-                            }`}
-                          >
-                            <Settings2 className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                            <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
-                          </button>
-                        </>
-                      )}
 
                       <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          setActiveTab('become-partner');
+                          openSituation('all');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                          activeTab === 'become-partner'
-                            ? 'bg-brand/[0.08] text-brand'
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'situations'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Briefcase className="w-4 h-4 text-gold" strokeWidth={1.6} />
-                        <span>{t('Стать партнёром', 'Become a Partner')}</span>
+                        <LifeBuoy className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t(marketNames.situations.ru,marketNames.situations.en)}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          openCenter();
+                        }}
+                        className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Решение спорных ситуаций', 'Resolution center')}</span>
                       </button>
 
                       <button
@@ -2607,39 +2651,105 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           setAccountMenuOpen(false);
                           setShowQuiz(true);
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
+                        className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
                       >
-                        <Sparkles className="w-4 h-4 text-gold" strokeWidth={1.6} />
+                        <ClipboardList className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
 
-                      <button type="button" className="sm:hidden min-h-11 w-full px-3 text-left font-medium text-brand"
-                        onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}>
-                        {t('Экстренные контакты','Emergency contacts')} →
-                      </button>
                       <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          setShowSosModal(true);
+                          setActiveTab('become-partner');
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-semibold text-danger bg-[#FDECEC]/70 hover:bg-[#FDECEC] transition-colors cursor-pointer mt-1"
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'become-partner'
+                            ? 'bg-teal-50 text-brand font-semibold'
+                            : 'text-ink hover:bg-mist'
+                        }`}
                       >
-                        <span className="inline-flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
-                        </span>
+                        <Building2 className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
                     </div>
 
-                    {/* Destination & Preferences */}
-                    <div className="pt-3 border-t border-line space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+                    {hasOperatorOrPartnerAccess && (
+                      <div className="pt-2.5 border-t border-line grid grid-cols-1 gap-0.5">
+                        <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                          {t('Управление и операции', 'Operations')}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setActiveTab('consoles');
+                          }}
+                          className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'consoles'
+                              ? 'bg-teal-50 text-brand font-semibold'
+                              : 'text-ink hover:bg-mist'
+                          }`}
+                        >
+                          <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span>
+                            {isAdmin
+                              ? t('Панель администратора', 'Admin & Operations OS')
+                              : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setActiveTab('destination-config');
+                          }}
+                          className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'destination-config'
+                              ? 'bg-teal-50 text-brand font-semibold'
+                              : 'text-ink hover:bg-mist'
+                          }`}
+                        >
+                          <Settings2 className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Emergency Assistance & Preferences */}
+                    <div className="pt-2.5 border-t border-line space-y-2.5">
+                      <div className="grid grid-cols-1 gap-1">
+                        <button
+                          type="button"
+                          className="sm:hidden min-h-11 w-full px-3 rounded-xl flex items-center justify-between text-left text-[13px] font-medium text-brand hover:bg-teal-50 transition-colors cursor-pointer"
+                          onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}
+                        >
+                          <span>{t('Экстренные контакты','Emergency contacts')}</span>
+                          <span aria-hidden="true">→</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setShowSosModal(true);
+                          }}
+                          className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between text-left text-[13px] font-semibold text-danger bg-[#FDECEC]/75 hover:bg-[#FDECEC] transition-colors cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                            <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
+                          </span>
+                          <ChevronRight className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 px-1">
                         <label
                           htmlFor="menu-territory-select"
                           className="text-xs font-semibold text-muted inline-flex items-center gap-1.5"
                         >
-                          <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
+                          <MapPin className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.7} />
                           <span>{t('Направление', 'Destination')}</span>
                         </label>
                         <select
@@ -2648,7 +2758,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           onChange={(e) => {
                             void handleDestinationSwitch(e.target.value);
                           }}
-                          className="bg-mist text-ink border border-ink/[0.1] rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer"
+                          className="bg-mist text-ink border border-line rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer hover:border-brand/40 transition-colors"
                         >
                           {destinations.map((dest) => (
                             <option key={dest.id} value={dest.id}>
@@ -2660,11 +2770,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       </div>
 
                       {hasOperatorOrPartnerAccess && (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 px-1">
                           <span className="text-xs font-semibold text-muted block">
                             {t('Выберите роль', 'View perspective')}
                           </span>
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-mist border border-line/70">
                             {perspectiveRoles.map((role) => {
                               const isRoleActive = activeRole === role.id;
                               return (
@@ -2675,10 +2785,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                     setAccountMenuOpen(false);
                                     void handleRoleSwitch(role.id);
                                   }}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                     isRoleActive
-                                      ? 'bg-brand text-white border-brand'
-                                      : 'bg-mist text-muted border-line hover:text-ink'
+                                      ? 'bg-brand text-white shadow-xs'
+                                      : 'text-muted hover:text-ink hover:bg-white'
                                   }`}
                                 >
                                   {role.label}
@@ -2862,9 +2972,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className={(activeTab==='home'?'hidden sm:flex ':'flex ')+'flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1'}>
-              {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="relative mr-auto">
-                <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
-                <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
+              {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
+                <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">
+                  <span>{t('Разделы','Categories')}</span>
+                  <ChevronDown className="size-4 text-brand transition-transform duration-150 group-open/cat:rotate-180" aria-hidden="true"/>
+                </summary>
+                <div className="site-submenu absolute z-30 top-full left-0 mt-1.5 bg-white p-2.5 shadow-[0_18px_44px_rgba(23,35,33,0.12)] rounded-2xl border border-line w-[min(18rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto overscroll-contain"
                   onClick={event=>{if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')}}>
                   {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
@@ -3030,7 +3143,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
                         />}
-                        <HomeRentals projects={market.projects} region={activeDestinationId} open={openHomeProject} all={()=>{openMarket('stays');setRealEstateView('projects')}}/>
+                        <HomeRentals projects={market.projects} region={activeDestinationId} open={openHomeProject} openApartment={openHomeApartment} all={()=>{openMarket('stays');setRealEstateView('projects')}}/>
                         <Suggestions items={shelf.items} services={market.services} tours={market.tours}
                           search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
                         <HomeOffers all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})} projects={market.projects} region={activeDestinationId}
@@ -3500,6 +3613,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     onKycReview={handleKycReview}
                     onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
                   />
+                </motion.div>
+              )}
+
+              {activeTab === 'drive' && (
+                <motion.div
+                  key="drive_tab"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <GoogleDriveWorkspace />
                 </motion.div>
               )}
             </AnimatePresence>

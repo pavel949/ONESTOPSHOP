@@ -25,7 +25,7 @@ export function HomeRail({id,title,all,children}:{id:string;title:string;all?:()
   <div data-home-rail={id} ref={rail} className="offer-strip">{children}</div>
  </section>
 }
-export function HomeRentals({projects,region,open,all}:{projects:PropertyComplex[];region:string;open:(key:string)=>void;all:()=>void}){
+export function HomeRentals({projects,region,open,openApartment,all}:{projects:PropertyComplex[];region:string;open:(key:string)=>void;openApartment?:(id:string)=>void;all:()=>void}){
  const {t,locale}=useLanguage()
  const units=configuredHomes(useStock())
  const rows=useProjects(region,projects).filter(r=>r.visible&&r.setting.rent!==false&&(r.rent||r.rental||(region==='phuket'&&units.some(u=>u.project===r.id))))
@@ -44,7 +44,11 @@ export function HomeRentals({projects,region,open,all}:{projects:PropertyComplex
    })}
   </HomeRail>
   <HomeRail id="apartments" title={t('Квартиры в аренду','Apartments for rent')}>
-   {featured.map(u=><a key={u.id} href={'/?tab=stays&dest=phuket&lang='+locale+'&apt='+encodeURIComponent(u.id)}>
+   {featured.map(u=><a key={u.id} href={'/?tab=stays&dest=phuket&lang='+locale+'&apt='+encodeURIComponent(u.id)} onClick={e=>{
+    if(!openApartment||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button!==0)return
+    e.preventDefault()
+    openApartment(u.id)
+   }}>
     <img src={'/bang/apartments/'+u.images[0]+'.webp'} alt="" loading="lazy"/>
     <span className="block p-3"><strong className="block">{u.item.name} {u.label}</strong>
      <span className="text-sm text-muted">{[u.sqm&&u.sqm+t(' м²',' m²'),u.capacity&&t('Гостей до ','Up to ')+u.capacity+t('',' guests')].filter(Boolean).join(' · ')}</span>

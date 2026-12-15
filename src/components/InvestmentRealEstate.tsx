@@ -539,38 +539,81 @@ export default function InvestmentRealEstate({
               {t('Комплексы', 'Projects')} · {projectCount}
             </span>
           </div>
-          {displayedProperties.length === 0 ? (
-            <div className="bg-white border border-line rounded-2xl p-3 sm:p-8 text-center space-y-3">
-              <p className="text-sm font-semibold text-ink">
-                {t(
-                  'Ничего не найдено. Попробуйте снять часть фильтров.',
-                  'No properties match your current filters.'
-                )}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveSection('all');
-                  setSelectedArea('All');
-                  setSelectedDeveloperFilter('All');
-                  setSearchIdOrTitle('');
-                  setCriteria(EMPTY_BUY_CRITERIA);
-                }}
-                className="px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
-              >
-                {t('Сбросить фильтры', 'Reset Filters')}
-              </button>
+          {displayedProperties.length === 0 ? (() => {
+            const hasActiveBuyFilters = criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All';
+            const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
+            const directoryCount = rows.filter((r) => r.visible).length;
+            return (
+              <div className="bg-white border border-line rounded-2xl p-4 sm:p-8 text-center space-y-3">
+                <p className="text-sm font-semibold text-ink max-w-2xl mx-auto leading-relaxed">
+                  {hasActiveBuyFilters
+                    ? t(
+                        'Ничего не найдено. Попробуйте снять часть фильтров.',
+                        'No properties match your current filters.'
+                      )
+                    : t(
+                        'Объявлений о продаже не найдено — каталог квартир от собственников и переуступок с открытыми ценами сейчас пополняется. Посмотрите новостройки и справочник комплексов или оставьте параметры для индивидуального подбора.',
+                        'No priced listings published in this section yet — our resale and assignment catalog is being populated. Explore new developments and residential complexes, or send your criteria below.'
+                      )}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {hasActiveBuyFilters && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveSection('all');
+                        setSelectedArea('All');
+                        setSelectedDeveloperFilter('All');
+                        setSearchIdOrTitle('');
+                        setCriteria(EMPTY_BUY_CRITERIA);
+                      }}
+                      className="px-4 py-2.5 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
+                    >
+                      {t('Сбросить фильтры', 'Reset Filters')}
+                    </button>
+                  )}
+                  {!hasActiveBuyFilters && offPlanCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveSection('new_builds')}
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
+                    >
+                      {t('Смотреть новостройки', 'View off-plan projects')} ({offPlanCount})
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="px-4 py-2.5 rounded-xl border border-line bg-mist hover:border-brand text-brand text-xs font-semibold min-h-11 cursor-pointer"
+                    onClick={() => setActiveSection('directory')}
+                  >
+                    {t('Посмотреть все комплексы', 'Explore all projects')}
+                    {directoryCount > 0 ? ` (${directoryCount})` : ''}
+                  </button>
+                </div>
 
-          <button className="text-brand underline min-h-11" onClick={()=>setActiveSection('directory')}>{t('Посмотреть все комплексы','Explore all projects')}</button>
-          <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId,activeSection,isAuthenticated])}
-                type="purchase_inquiry" topic={t('Подбор недвижимости для покупки','Home purchase')+' · '+destinationName}
-                criteria={[
-                  activeSection === 'resale' ? t('Вторичное жильё','Secondary market') : activeSection==='assignments'?t('Переуступки','Assignments'):'',
-                  effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
-                  selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter, searchIdOrTitle.trim(), ...criteriaChips]}
-                authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
-            </div>
-          ) : (
+                <SearchAssistance
+                  destinationId={destinationId}
+                  key={JSON.stringify([destinationId, activeSection, isAuthenticated])}
+                  type="purchase_inquiry"
+                  topic={t('Подбор недвижимости для покупки', 'Home purchase') + ' · ' + destinationName}
+                  criteria={[
+                    activeSection === 'resale'
+                      ? t('Вторичное жильё', 'Secondary market')
+                      : activeSection === 'assignments'
+                        ? t('Переуступки', 'Assignments')
+                        : '',
+                    effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
+                    selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter,
+                    searchIdOrTitle.trim(),
+                    ...criteriaChips,
+                  ]}
+                  authenticated={isAuthenticated}
+                  login={onRequireAuth}
+                  send={onCreateEnquiry}
+                />
+              </div>
+            );
+          })() : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
               {displayedProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);

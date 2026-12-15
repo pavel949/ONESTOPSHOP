@@ -36,7 +36,7 @@ export interface ProjectSummary {
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 const KNOWN_TABS = new Set<string>(['home', ...PUBLIC_TABS]);
-const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config']);
+const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config', 'drive']);
 
 export function notFound(req: Request, res: Response): void {
   res.status(404).set('X-Robots-Tag', 'noindex').set('Cache-Control', 'no-store');
