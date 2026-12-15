@@ -1,5 +1,5 @@
-import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
-import {prepareCatalogueSnapshot} from './catalogue-ingress.mjs';
+import {createHash,createPublicKey,verify} from 'node:crypto';
+import {prepareCatalogueSnapshot,matchCatalogueRecord,draftKey} from './catalogue-ingress.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const plain=v=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype;
@@ -26,9 +26,11 @@ export function policyDigest(policy){return hash(canonical(policy));}
 // This verifier authenticates an independent verification record. The signing
 // identity must actually check every proof group against originals, Maps and
 // channel rights. Neither CRM flags nor the intake service may sign records.
-export function createVerifiedSnapshotLoader({channel,loadObserved,loadVerification,secret,clock=Date.now}){
- if(!['oss','myuno'].includes(channel)||typeof loadObserved!=='function'||typeof loadVerification!=='function'||!Buffer.isBuffer(secret)||secret.length<32)throw Error('configuration');
- const mac=v=>createHmac('sha256',secret).update(v).digest();
+export function createVerifiedSnapshotLoader({channel,loadObserved,loadVerification,publicKey,clock=Date.now}){
+ if(!['oss','myuno'].includes(channel)||typeof loadObserved!=='function'||typeof loadVerification!=='function')throw Error('configuration');
+ // Intake receives only an Ed25519 public verification key, never the signing key.
+ const key=typeof publicKey==='string'&&/^-----BEGIN PUBLIC KEY-----[\s\S]*-----END PUBLIC KEY-----\s*$/.test(publicKey)?createPublicKey(publicKey):publicKey;
+ if(key?.type!=='public'||key.asymmetricKeyType!=='ed25519')throw Error('configuration');
  return async ref=>{
   const observed=await loadObserved(ref),original=prepareCatalogueSnapshot(observed,ref);
   if(!original)throw Error('source');
@@ -39,7 +41,7 @@ export function createVerifiedSnapshotLoader({channel,loadObserved,loadVerificat
    if(b.supplierId!==ref.supplierId||b.offerId!==ref.offerId||b.version!==ref.version||b.channel!==channel||
     b.sourceDigest!==original.draft.digest||b.policyDigest!==policyDigest(observed.policy)||
     !Number.isSafeInteger(b.issuedAt)||!Number.isSafeInteger(b.expiresAt)||b.issuedAt>now||b.expiresAt<=now||b.expiresAt-b.issuedAt>86400000||
-    typeof b.signature!=='string'||!/^[a-f0-9]{64}$/.test(b.signature)||!timingSafeEqual(Buffer.from(b.signature,'hex'),mac(signedPayload(b))))return observed;
+    typeof b.signature!=='string'||!/^[A-Za-z0-9_-]{86}$/.test(b.signature)||Buffer.from(b.signature,'base64url').toString('base64url')!==b.signature||!verify(null,Buffer.from(signedPayload(b)),key,Buffer.from(b.signature,'base64url')))return observed;
    const candidate=prepareCatalogueSnapshot({draft:b.candidate,policy:observed.policy},ref);
    if(!candidate||candidate.draft.digest!==b.candidateDigest||candidate.missing.length||candidate.draft.sourceState!=='verified'||candidate.draft.rights?.[channel]?.status!=='approved')return observed;
    // Signed candidate may resolve unknown values, but not contradict known source
@@ -50,6 +52,9 @@ export function createVerifiedSnapshotLoader({channel,loadObserved,loadVerificat
     if(!t||t.currency!==old.currency||old.amount!==null&&old.amount!==t.amount||old.netAmount!=null&&old.netAmount!==t.netAmount||old.unit&&old.unit!==t.unit)return observed;
    }
    if(original.draft.rights?.[channel]?.status==='revoked')return observed;
+   const other=channel==='oss'?'myuno':'oss';
+   if(canonical(candidate.draft.rights[other])!==canonical(original.draft.rights[other]))return observed;
+   if(candidate.draft.category!==original.draft.category||candidate.draft.supplierName!==original.draft.supplierName||typeof original.draft.commercial?.percent==='number'&&candidate.draft.commercial?.percent!==original.draft.commercial.percent)return observed;
    if(!validProofs(b.proofs,required(candidate.draft,channel,observed.policy),now))return observed;
    return {draft:candidate.draft,policy:observed.policy};
   }catch{return observed}
@@ -64,7 +69,7 @@ export function createSourceReviewVerifier(loadVerified){
    if(record.channel!==channel)return false;
    const ref={supplierId:record.supplierId,offerId:record.id,version:record.version};
    const p=prepareCatalogueSnapshot(await loadVerified(ref),ref);
-   return !!p&&p.draft.sourceState==='verified'&&p.draft.digest===record.digest&&p.missing.length===0&&p.draft.rights?.[channel]?.status==='approved';
+   return !!p&&p.draft.sourceState==='verified'&&p.missing.length===0&&p.draft.rights?.[channel]?.status==='approved'&&matchCatalogueRecord(record,p.draft,draftKey(channel,ref.supplierId,ref.offerId),channel,p.missing);
   }catch{return false}
  };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createHmac} from 'node:crypto';
+import {generateKeyPairSync,sign} from 'node:crypto';
 import {createCatalogueIngress,prepareCatalogueSnapshot,draftKey} from './catalogue-ingress.mjs';
 import {createCrmSnapshotLoader,planCrmReceipt} from './catalogue-crm-loader.mjs';
 import {createCatalogueReconciliation} from './catalogue-reconcile.mjs';
@@ -38,7 +38,7 @@ test('receipt rechecks entire native record, source revision and channel conflic
  e.tables[6][1][4]='legacy-id';assert.equal((await e.reconcile(d)).body.code,'conflict');e.tables[6][1][4]='';
  e.tables[2][1][4]=1200;assert.equal((await e.reconcile(d)).body.code,'conflict');
 });
-const now=Date.parse('2026-12-15T06:00:00Z'),secret=Buffer.alloc(32,7);
+const now=Date.parse('2026-12-15T06:00:00Z');
 const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
 async function verifiedEnv(){
  const e=env(),observed=await e.loadSnapshot(ref),o=prepareCatalogueSnapshot(observed,ref);
@@ -52,13 +52,14 @@ async function verifiedEnv(){
  const prepared=prepareCatalogueSnapshot({draft:d,policy:observed.policy},ref);assert.equal(prepared.missing.length,0);
  const groups=['identity','descriptions','commercial','location','safety','fulfilment','category','media','rights.oss','tariffs.T01','tariffs.T02','attributes.schedule'];
  let bundle={...ref,channel,sourceDigest:o.draft.digest,policyDigest:policyDigest(observed.policy),candidateDigest:prepared.draft.digest,proofs:groups.map(group=>({group,sourceId:'proof',checkedAt:'2026-12-15',expiresOn:'2027-01-01'})),issuedAt:now-1000,expiresAt:now+10000,candidate:d};
- const resign=()=>{const {candidate,signature,...payload}=bundle;bundle.signature=createHmac('sha256',secret).update(canonical(payload)).digest('hex')};resign();
- const load=createVerifiedSnapshotLoader({channel,loadObserved:e.loadSnapshot,loadVerification:async()=>bundle,secret,clock:()=>now});
- return {e,load,bundle,resign,observed:o.draft};
+ const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+ const resign=()=>{const {candidate,signature,...payload}=bundle;bundle.signature=sign(null,Buffer.from(canonical(payload)),privateKey).toString('base64url')};resign();
+ const load=createVerifiedSnapshotLoader({channel,loadObserved:e.loadSnapshot,loadVerification:async()=>bundle,publicKey,clock:()=>now});
+ return {e,load,bundle,resign,observed:o.draft,privateKey,publicKey};
 }
 test('independently signed exact source, policy, candidate and evidence can be reviewable',async()=>{
  const v=await verifiedEnv(),s=await v.load(ref);assert.equal(s.draft.sourceState,'verified');
- const p=prepareCatalogueSnapshot(s,ref),record={channel,id:ref.offerId,supplierId:ref.supplierId,version:ref.version,digest:p.draft.digest};
+ const p=prepareCatalogueSnapshot(s,ref),record={channel,key:draftKey(channel,ref.supplierId,ref.offerId),id:ref.offerId,supplierId:ref.supplierId,version:ref.version,digest:p.draft.digest,visibility:'private',active:false,verified:false,publicationAllowed:false,draft:p.draft,missing:p.missing};
  assert.equal(await createSourceReviewVerifier(v.load)(record,channel),true);
  v.e.tables[2][1][4]=1200;assert.equal((await v.load(ref)).draft.sourceState,'observed');
  assert.equal(await createSourceReviewVerifier(v.load)(record,channel),false);
@@ -73,4 +74,14 @@ test('signed candidate cannot silently change known price or net rate',async()=>
  const s=await v.e.loadSnapshot(ref);
  v.bundle.candidateDigest=prepareCatalogueSnapshot({draft:v.bundle.candidate,policy:s.policy},ref).draft.digest;v.resign();
  assert.equal((await v.load(ref)).draft.sourceState,'observed');
+});
+
+test('intake rejects a private signing key and altered stored draft despite unchanged digest',async()=>{
+ const v=await verifiedEnv();assert.throws(()=>createVerifiedSnapshotLoader({channel,loadObserved:v.e.loadSnapshot,loadVerification:async()=>v.bundle,publicKey:v.privateKey,clock:()=>now}),/configuration/);
+ const p=prepareCatalogueSnapshot(await v.load(ref),ref),r={channel,key:draftKey(channel,ref.supplierId,ref.offerId),id:ref.offerId,supplierId:ref.supplierId,version:ref.version,digest:p.draft.digest,visibility:'private',active:false,verified:false,publicationAllowed:false,draft:structuredClone(p.draft),missing:[]};
+ assert.equal(await createSourceReviewVerifier(v.load)(r,channel),true);r.draft.tariffs[0].amount=1;assert.equal(await createSourceReviewVerifier(v.load)(r,channel),false);
+});
+test('independent verification cannot grant another channel or change a known commission',async()=>{
+ for(const change of [v=>v.bundle.candidate.rights.myuno={status:'approved',sourceId:'proof'},v=>v.bundle.candidate.commercial={...v.bundle.candidate.commercial,model:'commission',percent:10,base:'paid',settlement:'monthly'}]){
+ const v=await verifiedEnv();change(v);const o=await v.e.loadSnapshot(ref);v.bundle.candidateDigest=prepareCatalogueSnapshot({draft:v.bundle.candidate,policy:o.policy},ref).draft.digest;v.resign();assert.equal((await v.load(ref)).draft.sourceState,'observed');}
 });

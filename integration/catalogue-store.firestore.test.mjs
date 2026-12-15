@@ -7,6 +7,9 @@ import {initializeTestEnvironment,assertFails} from '@firebase/rules-unit-testin
 import {doc,getDocFromServer,setDoc,collection,getDocsFromServer} from 'firebase/firestore';
 import {createCatalogueIngress,draftKey} from './catalogue-ingress.mjs';
 import {createCatalogueReview} from './catalogue-review.mjs';
+import {createSourceReviewVerifier} from './catalogue-verification.mjs';
+import {createCatalogueReconciliation} from './catalogue-reconcile.mjs';
+import {syntheticVerification} from './catalogue-verification-fixture.mjs';
 import {createCrmSnapshotLoader} from './catalogue-crm-loader.mjs';
 import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
 import {createFirestoreEmulatorCatalogueStore} from './catalogue-store.firestore.mjs';
@@ -59,6 +62,37 @@ test('native Firestore private queue, immutable revisions, ACL, review and anony
   const fromCrm=(await db.doc('catalogueHubDrafts/'+crmKey).get()).data();
   assert.equal(fromCrm.draft.tariffs[1].amount,null);assert.equal(fromCrm.draft.tariffs[0].netAmount,800.25);assert.equal(fromCrm.active,false);assert.ok(fromCrm.missing.includes('evidence.verified'));
   assert.equal((await review.issue({authorization:'owner',body:syntheticRef})).status,409);
+  // Real native path: observed v1 cannot be silently replaced by verification.
+  // The source owner advances the CRM revision before independently signing v2.
+  let versionTables=syntheticCrmTables();
+  const readVersionTables=async()=>structuredClone(versionTables);
+  const observedLoader=createCrmSnapshotLoader({readTables:readVersionTables,resolveCategory:syntheticPolicy});
+  let proof=await syntheticVerification({channel,ref:syntheticRef,loadObserved:observedLoader});
+  let verifiedLoader=proof.load;
+  const verifiedIngress=createCatalogueIngress({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r)});
+  assert.equal((await verifiedIngress({authorization:'robot',body:syntheticRef})).body.code,'conflict');
+  versionTables[1][1][23]=2;versionTables[6][1][1]=2;
+  const v2={...syntheticRef,version:2};
+  proof=await syntheticVerification({channel,ref:v2,loadObserved:observedLoader});verifiedLoader=proof.load;
+  const second=await verifiedIngress({authorization:'robot',body:v2});
+  assert.equal(second.body.code,'staged');assert.equal(second.body.missingCount,0);
+  const reconcile=createCatalogueReconciliation({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r),readTables:readVersionTables});
+  const receipt=await reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
+  assert.equal(receipt.body.code,'verified');assert.equal(receipt.body.plan.version,2);
+  const ownerReview=createCatalogueReview({channel,authenticate,store,verifyReady:createSourceReviewVerifier(r=>verifiedLoader(r)),secret:Buffer.alloc(32,9),clock:()=>proof.now});
+  assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'ready');
+  const readyV2=await ownerReview.issue({authorization:'owner',body:v2});assert.equal(readyV2.status,200);
+  const decisionV2={...v2,token:readyV2.body.token,decision:'approve'};
+  assert.equal((await ownerReview.decide({authorization:'owner',body:decisionV2})).body.code,'decided');
+  assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'approved');
+  assert.equal((await ownerReview.decide({authorization:'owner',body:decisionV2})).body.code,'noop');
+  // Source withdrawal invalidates eligibility without deleting the historic decision.
+  versionTables[1][1][18]='revoked';
+  assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'approval_invalidated');
+  assert.equal((await ownerReview.decide({authorization:'owner',body:decisionV2})).status,409);
+  const priorCrm=(await db.doc('catalogueHubDrafts/'+crmKey+'/revisions/1').get()).data();
+  assert.equal(priorCrm.draft.sourceState,'observed');assert.equal((await db.doc('catalogueHubDrafts/'+crmKey+'/decisions/2').get()).get('decision'),'approve');
+  assert.equal((await db.doc('catalogueHubDrafts/'+crmKey).get()).get('active'),false);
   await db.doc('catalogueHubPrincipals/robot').update({active:false});
   assert.equal((await send({...ref,version:2})).status,403);
  }finally{await env.cleanup();await deleteApp(app)}

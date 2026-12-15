@@ -8,7 +8,7 @@ const exact=(o,keys)=>plain(o)&&Object.keys(o).length===keys.length&&keys.every(
 const reply=(status,code,fields={})=>({status,body:{code,...fields}});
 const validRef=o=>id(o?.supplierId)&&id(o?.offerId)&&version(o?.version);
 const validRecord=(r,c,key,ch)=>r?.key===key&&r.channel===ch&&r.id===c.offerId&&r.supplierId===c.supplierId&&r.version===c.version&&sha(r.digest)&&r.visibility==='private'&&r.active===false&&r.verified===false&&r.publicationAllowed===false;
-const unexpired=(v,now)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T23:59:59.999Z'))&&Date.parse(v+'T23:59:59.999Z')>=now;
+const unexpired=(v,now)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v&&Date.parse(v+'T23:59:59.999+07:00')>=now;
 // The external verifier must be authoritative: current source revision, field
 // provenance, applicable category obligations, real venue verification, safety,
 // media/contract rights and channel-specific restrictions. Never trust a client flag.
@@ -31,7 +31,22 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
    await verifyReady(r,channel,now)===true;
  }
  const scope=(actor,c)=>({key:draftKey(channel,c.supplierId,c.offerId),actorId:actor.id,supplierId:c.supplierId,role:'review'});
+ const decisionMatches=(d,r,s,actor,choice)=>d?.key===s.key&&d.channel===channel&&d.version===r.version&&d.digest===r.digest&&d.actorId===actor.id&&d.decision===choice&&d.publicationAllowed===false;
  return {
+  async status({authorization,body}){
+   try{const actor=await authenticate(authorization);if(!id(actor?.id))return reply(401,'unauthorized');
+    if(!exact(body,['supplierId','offerId','version'])||!validRef(body))return reply(400,'invalid_reference');
+    const s=scope(actor,body);
+    return await store.transact(s,async tx=>{
+     if(tx.authorized!==true)return reply(403,'forbidden');
+     const r=tx.current;if(!validRecord(r,body,s.key,channel))return reply(409,'stale_or_missing');
+     const decision=await tx.readDecision(r.version),eligible=await ready(r);
+     if(decision&&(!decisionMatches(decision,r,s,{id:decision.actorId},decision.decision)||!id(decision.actorId)||!['approve','reject'].includes(decision.decision)))return reply(409,'decision_conflict');
+     const code=decision?(eligible?(decision.decision==='approve'?'approved':'rejected'):'approval_invalidated'):eligible?'ready':'needs_data';
+     return reply(200,code,{key:s.key,channel,version:r.version,digest:r.digest,publicationAllowed:false});
+    });
+   }catch{return reply(503,'unavailable')}
+  },
   async issue({authorization,body}){
    try{const actor=await authenticate(authorization);if(!id(actor?.id))return reply(401,'unauthorized');
     if(!exact(body,['supplierId','offerId','version'])||!validRef(body))return reply(400,'invalid_reference');
@@ -51,16 +66,25 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
     if(!exact(body,['supplierId','offerId','version','decision','token'])||!validRef(body)||!['approve','reject'].includes(body.decision))return reply(400,'invalid_reference');
     const s=scope(actor,body),c=parse(body.token);
     if(!c||c.key!==s.key||c.channel!==channel||c.actor!==actor.id||c.version!==body.version||!sha(c.digest))return reply(409,'invalid_review_token');
-    return await store.transact(s,async tx=>{
+    const written=await store.transact(s,async tx=>{
      if(tx.authorized!==true)return reply(403,'forbidden');
      const r=tx.current;
      if(!validRecord(r,body,s.key,channel)||r.digest!==c.digest)return reply(409,'stale_or_missing');
      if(!await ready(r))return reply(409,'not_ready');
      const old=await tx.readDecision(r.version);
-     if(old)return old.key===s.key&&old.channel===channel&&old.version===r.version&&old.digest===r.digest&&old.decision===body.decision&&old.actorId===actor.id?reply(200,'noop',{version:r.version,publicationAllowed:false}):reply(409,'decision_conflict');
+     if(old)return decisionMatches(old,r,s,actor,body.decision)?reply(200,'noop',{version:r.version,publicationAllowed:false}):reply(409,'decision_conflict');
      await tx.saveDecision({key:s.key,channel,version:r.version,digest:r.digest,actorId:actor.id,decision:body.decision,decidedAt:new Date(clock()).toISOString(),publicationAllowed:false});
      return reply(200,'decided',{version:r.version,publicationAllowed:false});
     });
+    if(written.status!==200)return written;
+    const checked=await store.transact(s,async tx=>{
+     if(tx.authorized!==true)return reply(403,'forbidden');
+     const r=tx.current;if(!validRecord(r,body,s.key,channel)||r.digest!==c.digest)return reply(409,'stale_or_missing');
+     if(!await ready(r))return reply(409,'not_ready');
+     const stored=await tx.readDecision(r.version);
+     return decisionMatches(stored,r,s,actor,body.decision)?written:reply(409,'decision_readback_mismatch');
+    });
+    return checked;
    }catch{return reply(503,'unavailable')}
   }
  };
