@@ -20,6 +20,23 @@ export async function exerciseNativeMyuno(admin,worker,ref,receipt){
   assert.equal((await tx`select * from public.public_provider_catalog`).length,0);
   assert.equal((await tx`select * from public.public_service_catalog`).length,0);
  });
+ // Match actual platform default/nullable columns. Do not silently accept
+ // an owner classification or routing change as an unchanged receipt.
+ assert.equal(provider.business_category,null);assert.equal(provider.city_id,null);
+ assert.equal(provider.stripe_account_id,null);assert.equal(provider.stripe_charges_enabled,false);assert.equal(provider.stripe_payouts_enabled,false);
+ assert.equal(service.category_id,null);assert.equal(service.location_id,null);
+ assert.equal(service.availability_mode,'request');assert.equal(service.booking_flow,'call_provider');
+ await admin`update public.providers set business_category='legal',commission_rate=12 where id=${result.providerId}`;
+ assert.equal((await write(request)).code,'native_changed');
+ const [classified]=await admin`select business_category,commission_rate from public.providers where id=${result.providerId}`;
+ assert.equal(classified.business_category,'legal');assert.equal(Number(classified.commission_rate),12);
+ await admin`update public.providers set business_category=null,commission_rate=null where id=${result.providerId}`;
+ await admin`update public.services set availability_mode='instant' where id=${result.serviceId}`;
+ assert.equal((await write(request)).code,'native_changed');
+ const [routing]=await admin`select availability_mode from public.services where id=${result.serviceId}`;
+ assert.equal(routing.availability_mode,'instant');
+ await admin`update public.services set availability_mode='request' where id=${result.serviceId}`;
+ assert.equal((await write(request)).code,'noop');
  await admin`update public.services set name_en='Owner edited draft' where id=${result.serviceId}`;
  assert.equal((await write(request)).code,'native_changed');
  const [edited]=await admin`select name_en from public.services where id=${result.serviceId}`;assert.equal(edited.name_en,'Owner edited draft');

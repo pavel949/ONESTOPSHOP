@@ -2,13 +2,17 @@
 CREATE TABLE public.providers (
  id uuid PRIMARY KEY, name text NOT NULL, user_id uuid, business_category text DEFAULT 'services',
  commission_rate numeric DEFAULT 10, is_active boolean DEFAULT true, is_verified boolean DEFAULT false,
- approval_status text DEFAULT 'pending', created_by_uno_team boolean DEFAULT false
+ approval_status text DEFAULT 'pending', created_by_uno_team boolean DEFAULT false,
+ city_id uuid, booking_flow text DEFAULT 'call_provider', is_demo boolean DEFAULT false,
+ stripe_account_id text, stripe_charges_enabled boolean NOT NULL DEFAULT false,
+ stripe_payouts_enabled boolean NOT NULL DEFAULT false, stripe_onboarded_at timestamptz
 );
 CREATE TABLE public.services (
  id uuid PRIMARY KEY, provider_id uuid NOT NULL REFERENCES public.providers(id),
  name_en text NOT NULL, name_ru text NOT NULL, description_en text, description_ru text,
  price numeric,currency text,commission_rate numeric,is_active boolean DEFAULT true,is_verified boolean DEFAULT false,
- approval_status text DEFAULT 'approved',created_by_uno_team boolean DEFAULT false,availability_mode text DEFAULT 'request'
+ approval_status text DEFAULT 'approved',created_by_uno_team boolean DEFAULT false,availability_mode text DEFAULT 'request',
+ category_id uuid, location_id uuid, booking_flow text DEFAULT 'call_provider'
 );
 CREATE TABLE catalogue_hub_private.native_receipts(
  key text PRIMARY KEY,supplier_id text NOT NULL,provider_id uuid NOT NULL,service_id uuid UNIQUE NOT NULL,
