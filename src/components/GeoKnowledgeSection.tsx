@@ -47,8 +47,8 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         `What arrival fast-track, transfer, and mobility options are available upon landing in ${name}?`
       ),
       a: t(
-        'Можно запросить сопровождение Fast Track в аэропорту (примерно 85–95 $), трансфер на Toyota Alphard или Mercedes V-Class (40–65 $), доставку машины к вилле. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Цены и доступность уточните до заказа. Fast Track не гарантирует въезд.',
-        'Visitors can book airport VIP fast-track immigration escort (from $85–$95), private Alphard/V-Class airport transfers (from $40–$65), insured luxury SUVs delivered to their villa, and licensed crewed yacht charters from local marinas.'
+        'Можно заказать трансфер из аэропорта, встречу и сопровождение Fast Track, консультацию по прохождению границы до вылета и доставку машины к жилью. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Ориентиры цен указаны в карточках услуг, условия уточните до заказа. Fast Track и консультация не гарантируют въезд.',
+        'You can book an airport transfer, a Fast Track meet-and-assist escort, a border entry consultation before you fly, and car delivery to your stay. For a day at sea, licensed crewed yachts and catamarans are available. Reference prices are on each service card; confirm terms before ordering. Neither Fast Track nor the consultation guarantees entry.'
       ),
     },
     {
