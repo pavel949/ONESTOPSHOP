@@ -42,6 +42,7 @@ export function buildSitemap(
   projectIds: string[],
   lastmod?: string,
   guides?: GuideMap,
+  lifestyleEntries: {loc:string;lastmod:string}[] = [],
 ): string {
   const urls = [
     `${origin}/`,
@@ -67,6 +68,7 @@ export function buildSitemap(
             `  <url><loc>${xmlEscape(origin)}/phuket/guides/${g.id}</loc><lastmod>${new Date(g.updated).toISOString()}</lastmod></url>`,
         ),
     )
+    .concat(lifestyleEntries.map(e=>`  <url><loc>${xmlEscape(e.loc)}</loc><lastmod>${xmlEscape(e.lastmod)}</lastmod></url>`))
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
@@ -95,6 +97,7 @@ export function registerSeoRoutes(
   listProjectIds: () => Promise<string[]>,
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
+  listLifestyle?:(origin:string)=>Promise<{loc:string;lastmod:string}[]>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
@@ -104,8 +107,9 @@ export function registerSeoRoutes(
   app.get('/sitemap.xml', async (req, res) => {
     let ids: string[] = [];
     let guides: GuideMap | undefined;
+    let lifestyleEntries: {loc:string;lastmod:string}[] = [];
     try {
-      [ids, guides] = await Promise.all([listProjectIds(), listGuides?.()]);
+      [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([])]);
     } catch {
       res
         .status(503)
@@ -123,6 +127,7 @@ export function registerSeoRoutes(
           ids,
           undefined,
           guides,
+          lifestyleEntries,
         ),
       );
   });
