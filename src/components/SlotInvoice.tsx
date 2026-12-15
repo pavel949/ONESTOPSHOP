@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { slotCall } from '../services/slotsClient';
@@ -45,12 +46,12 @@ export function SlotInvoice({
     if (disabled || busy) return;
     if (
       invoiceId &&
-      !window.confirm(
+      !(await askConfirm(
         t(
           'Связать бронь и счёт? Изменить привязку самостоятельно нельзя.',
           'Link this booking and invoice? You cannot change the link yourself.',
         ),
-      )
+      ))
     )
       return;
     lock(true);

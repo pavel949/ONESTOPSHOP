@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import {
   collection,
@@ -97,7 +98,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
   useEffect(() => {
     void perform();
   }, []);
-  function decide(row: RecordRow, role: Role | 'decline') {
+  async function decide(row: RecordRow, role: Role | 'decline') {
     const revoke = role === 'revoked',
       decline = role === 'decline';
     const target = row.uid,
@@ -107,7 +108,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
       : decline
         ? 'Отклонить запрос'
         : 'Назначить роль «' + roles[role] + '» на ' + days + ' дн.';
-    if (!confirm(label + ' для ' + row.email + '?')) return;
+    if (!(await askConfirm(label + ' для ' + row.email + '?'))) return;
     void perform(async () => {
       const grant = doc(db, 'editorGrants', target),
         request = doc(db, 'editorRequests', target),

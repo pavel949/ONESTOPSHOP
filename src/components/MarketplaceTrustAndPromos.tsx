@@ -100,7 +100,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
   if (compact) {
     return (
       <div
-        className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] ${
+        className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs ${
           isDark ? 'text-muted' : 'text-muted'
         }`}
       >
@@ -171,7 +171,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
             </span>
           </div>
           <div
-            className={`flex items-center gap-1.5 text-[11px] ${
+            className={`flex items-center gap-1.5 text-xs ${
               isDark ? 'text-body' : 'text-ink'
             }`}
           >
@@ -206,7 +206,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
 
       {expanded && (
         <div
-          className={`pt-2 border-t space-y-1.5 text-[11px] leading-relaxed ${
+          className={`pt-2 border-t space-y-1.5 text-xs leading-relaxed ${
             isDark
               ? 'border-ink/[0.06] text-muted'
               : 'border-line text-[#4A525A]'

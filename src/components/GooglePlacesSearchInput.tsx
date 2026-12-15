@@ -508,7 +508,7 @@ function GooglePlacesSearchInputInner({
           {loading && (
             <div
               role="status"
-              className={`px-3.5 py-2 text-[11px] font-mono ${
+              className={`px-3.5 py-2 text-xs font-mono ${
                 isDark ? 'text-brand' : 'text-brand'
               }`}
             >
@@ -517,7 +517,7 @@ function GooglePlacesSearchInputInner({
           )}
 
           {fetchError && (
-            <div className="px-3.5 py-2 bg-rose-500/10 text-[11px] text-rose-600 flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2 bg-rose-500/10 text-xs text-rose-600 flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 {fetchError}
@@ -562,7 +562,7 @@ function GooglePlacesSearchInputInner({
                   </div>
                   {pred.secondaryText?.text && (
                     <div
-                      className={`text-[11px] truncate ${
+                      className={`text-xs truncate ${
                         isDark ? 'text-muted' : 'text-muted'
                       }`}
                     >
@@ -645,13 +645,13 @@ function GooglePlacesSearchInputInner({
                 }
               }}
             >
-              <div className="px-2 py-1 rounded-lg bg-brand text-white border-2 border-white shadow-lg text-[10px] font-bold flex items-center gap-1">
+              <div className="px-2 py-1 rounded-lg bg-brand text-white border-2 border-white shadow-lg text-xs font-bold flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
                 <span>{t('Точка', 'Pin')}</span>
               </div>
             </AdvancedMarker>
           </GoogleMap>
-          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-ink/90 text-[10px] font-mono text-ink border border-ink/10">
+          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-ink/90 text-xs font-mono text-ink border border-ink/10">
             {fallbackCoords.lat.toFixed(4)}, {fallbackCoords.lng.toFixed(4)}
           </div>
         </div>

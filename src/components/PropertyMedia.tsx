@@ -64,7 +64,7 @@ export default function PropertyMedia({
       <div className="w-full h-full bg-gradient-to-br from-[#181B20] via-[#121418] to-[#0B0C0E] flex flex-col items-center justify-center p-6 text-center">
         <Building2 className="w-8 h-8 text-brand/70 mb-2" />
         <span className="text-xs font-medium text-ink/80 line-clamp-1">{title}</span>
-        {area && <span className="text-[11px] text-muted mt-0.5">{area}</span>}
+        {area && <span className="text-xs text-muted mt-0.5">{area}</span>}
       </div>
     );
   }

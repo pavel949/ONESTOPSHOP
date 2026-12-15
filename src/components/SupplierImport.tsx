@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {CatalogIntake} from './CatalogIntake';
 import {catalogCsv} from '../domain/catalogIntake';
 import React, { useState } from 'react';
@@ -138,7 +139,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             try {
               const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer());
               if (!text.trim()) throw Error('empty');
-              if (!raw.trim() || window.confirm(t('Заменить текущую таблицу данными из файла?', 'Replace the current table with the file?'))) reset(text);
+              if (!raw.trim() || (await askConfirm(t('Заменить текущую таблицу данными из файла?', 'Replace the current table with the file?')))) reset(text);
             } catch {setMessage(errors.format);} finally {setBusy(false);}
           }}/>
       </div>

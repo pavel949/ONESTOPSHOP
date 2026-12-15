@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import type { Invoice, ServiceTicket } from '../types';
 import { authHeaders, ledgerEnforced } from '../services/ledgerClient';
@@ -71,12 +72,12 @@ export default function ServiceFulfillment({
               className={button}
               onClick={async () => {
                 if (
-                  !window.confirm(
+                  !(await askConfirm(
                     t(
                       'Отменить все заказы этого платежа? Если деньги уже отправлены, обратитесь в поддержку.',
                       'Cancel all orders in this checkout? If you already sent money, contact support instead.',
                     ),
-                  )
+                  ))
                 )
                   return;
                 setBusy(true);
@@ -158,15 +159,15 @@ export default function ServiceFulfillment({
           type="button"
           disabled={busy}
           className={button}
-          onClick={() => {
+          onClick={async () => {
             if (
               !canRelease ||
-              window.confirm(
+              (await askConfirm(
                 t(
                   'Подтвердить получение услуги и разрешить начисление поставщику?',
                   'Confirm service delivery and authorize credit to the supplier?',
                 ),
-              )
+              ))
             )
               void act();
           }}

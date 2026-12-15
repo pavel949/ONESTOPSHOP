@@ -424,7 +424,7 @@ export default function ProjectListingsPanel({
           {editing && Number(f.salePrice) > 0 && !tenureOptions.includes(f.tenure) &&
             <p role="alert" className="text-xs text-red-800">{errorText.tenure_not_allowed}</p>}
           {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-          <p className="text-[11px] text-muted">
+          <p className="text-xs text-muted">
             {t(
               'Объявление появится в каталоге, если его одобрит управляющий проектом или администратор.',
               'The apartment goes live after the developer or an admin approves it.'
@@ -524,7 +524,7 @@ export default function ProjectListingsPanel({
             <tbody>
               {rows.slice(0, shown).map(({ unit, badge }) => (
                 <tr key={`${badge ?? 'p'}-${unit.id}`} className="border-t border-ink/[0.06]">
-                  <td className="p-2 font-medium">{unit.unitCode}{badge ? <span className="ml-2 text-[10px] text-muted">{badge}</span> : null}</td>
+                  <td className="p-2 font-medium">{unit.unitCode}{badge ? <span className="ml-2 text-xs text-muted">{badge}</span> : null}</td>
                   <td className="p-2">{buildings.find((b) => b.id === unit.buildingId)?.name ?? '—'}</td>
                   <td className="p-2">{unit.floor ?? '—'}</td>
                   <td className="p-2">{unit.bedrooms ?? '—'}</td>

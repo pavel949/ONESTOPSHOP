@@ -153,6 +153,7 @@ try {
     await p.getByRole('button', { name: /Лето.*Активна/ }).click();
     await p.getByLabel('Ссылка для соцсетей').waitFor();
     p.once('dialog', (d) => d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await click('Разместить у подписчиков');
     await p.getByText(/Размещено 1/).waitFor();
     await click('Уведомления');

@@ -371,7 +371,7 @@ export default function BecomePartnerPortal({
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-ink">{acc.companyName}</span>
                   <span
-                    className={`font-mono uppercase text-[11px] font-semibold ${
+                    className={`font-mono uppercase text-xs font-semibold ${
                       acc.status === 'approved'
                         ? 'text-confirmed'
                         : acc.status === 'rejected' || acc.status === 'suspended'
@@ -412,7 +412,7 @@ export default function BecomePartnerPortal({
               </button>
             )}
                 {acc.adminNotes && (
-                  <p className="text-[11px] text-body pt-1">
+                  <p className="text-xs text-body pt-1">
                     {t('Комментарий администратора', 'Admin note')}: {acc.adminNotes}
                   </p>
                 )}
@@ -675,7 +675,7 @@ export default function BecomePartnerPortal({
                   <CalendarCheck2 className="w-4 h-4 text-confirmed" />
                   <span>{t('Календарь платформы', 'Platform calendar')}</span>
                 </div>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   {t(
                     'Обновляйте свободные даты на платформе. Возможность мгновенной брони зависит от настроек предложения.',
                     'Manage availability on the platform. Instant booking depends on the listing settings.'
@@ -702,7 +702,7 @@ export default function BecomePartnerPortal({
                     )}
                   </span>
                 </div>
-                <p className="text-[11px] text-muted">
+                <p className="text-xs text-muted">
                   {t(
                     'Проверяйте даты в своём календаре и отвечайте на каждый запрос. Если даты заняты, сообщите об этом гостю.',
                     'You confirm availability on request; if the dates are taken, we find the guest a replacement.'
@@ -731,7 +731,7 @@ export default function BecomePartnerPortal({
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-line">
-            <div className="text-[11px] text-muted">
+            <div className="text-xs text-muted">
               {!isAuthenticated
                 ? t(
                     'Для сохранения заявки в личном кабинете потребуется вход через Google.',
@@ -786,7 +786,7 @@ export default function BecomePartnerPortal({
                 </div>
               ))}
             </div>
-            <p className="text-[11px] text-muted leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed">
               {t(
                 'Для эксклюзивных объектов, застройщиков и крупных операторов можем согласовать особую комиссию.',
                 'Exclusive portfolios, developers, and volume operators can receive custom partner-level or listing-level commission overrides.'

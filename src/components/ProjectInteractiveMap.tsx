@@ -278,7 +278,7 @@ export default function ProjectInteractiveMap({
             backgroundSize: '36px 36px',
           }}
         />
-        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-mist/90 border border-ink/[0.1] text-[11px] text-muted flex items-center gap-2">
+        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-mist/90 border border-ink/[0.1] text-xs text-muted flex items-center gap-2">
           <Compass className="w-3.5 h-3.5 text-brand" />
           <span>{t('Схема по координатам', 'Coordinate view')}</span>
           {mode==='single'&&project&&<a href={mapRoute(project)} target="_blank" rel="noopener noreferrer" className="underline">{t('Маршрут','Directions')}</a>}
@@ -311,11 +311,11 @@ export default function ProjectInteractiveMap({
                     : 'bg-white text-ink border-ink/[0.18] hover:border-brand z-10'
                 }`}
               >
-                <div className="text-[11px] font-semibold leading-tight whitespace-nowrap max-w-[160px] truncate">
+                <div className="text-xs font-semibold leading-tight whitespace-nowrap max-w-[160px] truncate">
                   {item.label}
                 </div>
                 <div
-                  className={`text-[10px] font-mono leading-tight mt-0.5 ${
+                  className={`text-xs font-mono leading-tight mt-0.5 ${
                     isPrimary || item.isSelected ? 'text-white/80' : 'text-muted'
                   }`}
                 >
@@ -332,7 +332,7 @@ export default function ProjectInteractiveMap({
               <div className="text-xs font-semibold text-ink truncate">
                 {activeDirectoryProject.title}
               </div>
-              <div className="text-[11px] text-muted truncate">
+              <div className="text-xs text-muted truncate">
                 {activeDirectoryProject.area}{markerLabel&&' · '+markerLabel(activeDirectoryProject)}
               </div>
             </div>
@@ -412,12 +412,12 @@ export default function ProjectInteractiveMap({
                     }`}
                   >
                     <Building2 className="w-3.5 h-3.5 shrink-0" />
-                    <span className="text-[11px] font-mono font-bold tabular-nums whitespace-nowrap">
+                    <span className="text-xs font-mono font-bold tabular-nums whitespace-nowrap">
                       <span className="block max-w-32 truncate">{markerLabel?.(proj) || proj.title}</span>
                     </span>
                     {!markerLabel && availableUnitsTotal > 0 && (
                       <span
-                        className={`text-[10px] font-mono px-1 rounded ${
+                        className={`text-xs font-mono px-1 rounded ${
                           isHighlighted
                             ? isLight
                               ? 'bg-ink/20 text-white'
@@ -466,7 +466,7 @@ export default function ProjectInteractiveMap({
                   />
                 </div>
                 <div className="px-1.5 pb-1.5 space-y-1.5">
-                  <div className={`text-[11px] ${isLight ? 'text-muted' : 'text-muted'}`}>
+                  <div className={`text-xs ${isLight ? 'text-muted' : 'text-muted'}`}>
                     {activeDirectoryProject.area} ·{' '}
                     {activeDirectoryProject.distances?.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)
                       ? `${activeDirectoryProject.distances.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)?.distanceKm} ${t('км','km')} ${t('до пляжа', 'to beach')}`
@@ -491,7 +491,7 @@ export default function ProjectInteractiveMap({
                       <button
                         type="button"
                         onClick={() => onOpenProject(activeDirectoryProject.id)}
-                        className={`px-2.5 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                        className={`px-2.5 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                           isLight
                             ? 'bg-brand text-white'
                             : 'bg-brand text-white'
@@ -543,7 +543,7 @@ export default function ProjectInteractiveMap({
                       }`}
                     >
                       <CategoryIcon category={lm.category} className="w-3 h-3 shrink-0" />
-                      <span className="text-[10px] font-semibold whitespace-nowrap max-w-[130px] truncate">
+                      <span className="text-xs font-semibold whitespace-nowrap max-w-[130px] truncate">
                         {lm.label}
                       </span>
                     </div>
@@ -558,7 +558,7 @@ export default function ProjectInteractiveMap({
                   onCloseClick={() => onSelectLandmark?.(null)}
                 >
                   <div className="bg-white text-ink p-2.5 rounded-lg min-w-[200px] space-y-1">
-                    <div className="text-[10px] font-mono uppercase tracking-wider text-brand">
+                    <div className="text-xs font-mono uppercase tracking-wider text-brand">
                       {t(
                         CATEGORY_STYLE[activeLandmark.category]?.labelRu??activeLandmark.label,
                         CATEGORY_STYLE[activeLandmark.category]?.labelEn??activeLandmark.label
@@ -567,7 +567,7 @@ export default function ProjectInteractiveMap({
                     <div className="text-xs font-semibold text-ink">
                       {activeLandmark.label}
                     </div>
-                    <div className="text-[11px] font-mono text-muted tabular-nums">
+                    <div className="text-xs font-mono text-muted tabular-nums">
                       {landmarkDetails(activeLandmark,lang==='ru')}
                     </div>
                   </div>
@@ -580,7 +580,7 @@ export default function ProjectInteractiveMap({
 
       {/* Subtle Floating Coordinate Badge (Single Mode) */}
       {mode === 'single' && project?.coordinates && (
-        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-mist/85 border border-line text-[10px] font-mono text-muted tabular-nums flex items-center gap-1.5">
+        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-mist/85 border border-line text-xs font-mono text-muted tabular-nums flex items-center gap-1.5">
           <Navigation className="w-3 h-3 text-brand" />
           <span>
             {project.coordinates.lat.toFixed(4)}, {project.coordinates.lng.toFixed(4)}

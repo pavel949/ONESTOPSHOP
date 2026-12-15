@@ -138,6 +138,8 @@ export default function InvestmentRealEstate({
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
   const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
+  const [facetsOpen, setFacetsOpen] = useState(false);
+  const facetCount = [criteria.areas, criteria.homeTypes, criteria.kinds, criteria.developers || [], criteria.priceBands].filter((v) => v.length > 0).length;
   const criteriaActive = !isBuyCriteriaEmpty(criteria);
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
@@ -495,7 +497,7 @@ export default function InvestmentRealEstate({
                   <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
                   <div className="flex flex-wrap gap-1">
                     {reasons.map((r) => (
-                      <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-[11px] font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
+                      <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-xs font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
                     ))}
                   </div>
                 </button>
@@ -513,7 +515,11 @@ export default function InvestmentRealEstate({
               className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
           </div>
-          <div className="flex flex-wrap gap-2 items-start">
+          <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
+            className="sm:hidden min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
+            {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
+          </button>
+          <div id="buy-facets" className={(facetsOpen?'flex':'hidden')+' sm:flex flex-wrap gap-2 items-start'}>
             <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
               values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
             <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
@@ -598,7 +604,7 @@ export default function InvestmentRealEstate({
 
                         <div className="grid grid-cols-12 gap-3 bg-mist p-3 rounded-xl border border-line text-xs items-center">
                           <div className="col-span-6">
-                            <span className="text-muted text-[11px] block mb-0.5">
+                            <span className="text-muted text-xs block mb-0.5">
                               {salePrice ? t('Цена от', 'From') : t('Продажа', 'Sale')}
                             </span>
                             {salePrice ? <InstantPriceConverter
@@ -609,7 +615,7 @@ export default function InvestmentRealEstate({
                             /> : t('Уточнить наличие', 'Check availability')}
                           </div>
                           <div className="col-span-6">
-                            <span className="text-muted text-[11px] block mb-0.5">
+                            <span className="text-muted text-xs block mb-0.5">
                               {devSpecs?.offPlanUnitsLeft != null
                                 ? t('Осталось', 'Left')
                                 : t('Объектов', 'Units')}
@@ -620,7 +626,7 @@ export default function InvestmentRealEstate({
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span className="font-mono text-[11px] font-semibold text-ochre inline-flex items-center gap-0.5">
+                          <span className="font-mono text-xs font-semibold text-ochre inline-flex items-center gap-0.5">
                             <Hash className="w-3 h-3" />
                             {propCode}
                           </span>
@@ -645,7 +651,7 @@ export default function InvestmentRealEstate({
                         </div>
 
                         {(p.developerOrBrand || p.completionQuarter) && (
-                          <div className="text-[11px] text-muted font-medium flex flex-wrap items-center gap-1.5">
+                          <div className="text-xs text-muted font-medium flex flex-wrap items-center gap-1.5">
                             {p.developerOrBrand && (
                               <button
                                 type="button"
@@ -673,7 +679,7 @@ export default function InvestmentRealEstate({
                         </p>
 
                         {devSpecs && (
-                          <div className="mt-2 p-3 rounded-xl bg-mist border border-line space-y-2 text-[11px]">
+                          <div className="mt-2 p-3 rounded-xl bg-mist border border-line space-y-2 text-xs">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <span className="font-semibold text-brand inline-flex items-center gap-1">
                                 <Layers className="w-3 h-3" />
@@ -803,7 +809,7 @@ export default function InvestmentRealEstate({
                     {t('Покупка недвижимости', 'Purchase enquiry')} ·{' '}
                     {selectedComplex.title}
                   </span>
-                  <span className="font-mono text-[11px] font-semibold text-ochre">
+                  <span className="font-mono text-xs font-semibold text-ochre">
                     ID: {selectedCode}
                   </span>
                 </div>
@@ -886,7 +892,7 @@ export default function InvestmentRealEstate({
                     </div>
                     <div className="space-y-1">
                       {selectedComplex.newDevelopmentSpecs.paymentPlanSteps.map((step, i) => (
-                        <div key={`${step.stage}_${i}`} className="flex justify-between text-[11px] text-body">
+                        <div key={`${step.stage}_${i}`} className="flex justify-between text-xs text-body">
                           <span>
                             {step.stage} ({step.dueTiming})
                           </span>
@@ -896,7 +902,7 @@ export default function InvestmentRealEstate({
                     </div>
                     {(selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm ||
                       selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth) && (
-                      <div className="pt-1.5 border-t border-gold/25 flex flex-wrap gap-3 text-[11px] text-muted">
+                      <div className="pt-1.5 border-t border-gold/25 flex flex-wrap gap-3 text-xs text-muted">
                         {selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm && (
                           <span>
                             Sinking Fund: ฿{selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm}/m²
@@ -1053,7 +1059,7 @@ export default function InvestmentRealEstate({
                   )}
 
                   {/* Always-available direct contact handoff */}
-                  <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                  <div className="pt-2 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                     <span>{t('Связаться с брокером:', 'Direct advisor line:')}</span>
                     <div className="flex items-center gap-3">
                       <a

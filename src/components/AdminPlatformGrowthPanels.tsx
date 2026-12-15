@@ -434,7 +434,7 @@ export default function AdminPlatformGrowthPanels({
                               />
                               <span className="truncate">{item.title}</span>
                               {!owned && item.ownerId === acc.userId && <span>{t('Без договора','Unlinked')}</span>}
-                              {owned && <span className="ml-auto text-[11px] text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
+                              {owned && <span className="ml-auto text-xs text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
                             </label>
                           );
                         })}
@@ -659,7 +659,7 @@ export default function AdminPlatformGrowthPanels({
             >
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] uppercase text-brand font-semibold">
+                  <span className="font-mono text-xs uppercase text-brand font-semibold">
                     {promo.placement.replace('_', ' ')}
                   </span>
                   <span className="text-ink/25">·</span>
@@ -768,7 +768,7 @@ export default function AdminPlatformGrowthPanels({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-[11px] text-muted block">{t('Оплачено', 'Paid volume')}</span>
+          <span className="text-xs text-muted block">{t('Оплачено', 'Paid volume')}</span>
           <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
             {invoiceUsd(grossVolume)}
           </span>
@@ -777,7 +777,7 @@ export default function AdminPlatformGrowthPanels({
           </p>
           </div>
         <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-[11px] text-muted block">
+          <span className="text-xs text-muted block">
             {t('Комиссия платформы', 'Earned Platform Commission')}
           </span>
           <span className="font-mono font-bold text-xl text-brand tabular-nums mt-1 block">
@@ -785,7 +785,7 @@ export default function AdminPlatformGrowthPanels({
           </span>
         </div>
         <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-[11px] text-muted block">
+          <span className="text-xs text-muted block">
             {t('Начислено партнёрам', 'Partner payables')}
           </span>
           <span className="font-mono font-bold text-xl text-confirmed tabular-nums mt-1 block">
@@ -793,7 +793,7 @@ export default function AdminPlatformGrowthPanels({
           </span>
         </div>
         <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-[11px] text-muted block">
+          <span className="text-xs text-muted block">
             {t('Эффективная ставка', 'Blended Take Rate')}
           </span>
           <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
@@ -845,7 +845,7 @@ export default function AdminPlatformGrowthPanels({
                       <span>{b.stayTitle}</span>
                       <span className="font-mono text-brand">{formatPrice(b.totalAmount)}</span>
                       {isSlaEscalated && (
-                        <span className="text-[11px] font-semibold text-danger">
+                        <span className="text-xs font-semibold text-danger">
                           · {t(`Срок ответа истёк. Прошло ${ageHours} ч при сроке ${slaHours} ч`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
                         </span>
                       )}
@@ -898,7 +898,7 @@ export default function AdminPlatformGrowthPanels({
           <span className="text-xs font-medium text-ink">
             {t('Детализация начисленных комиссий', 'Invoice & Commission Split Ledger')}
           </span>
-          <span className="text-[11px] font-mono text-muted">
+          <span className="text-xs font-mono text-muted">
             {periodInvoices.length} {t('операций', 'records')}
           </span>
         </div>
@@ -932,7 +932,7 @@ export default function AdminPlatformGrowthPanels({
                     <tr key={inv.id} className="hover:bg-ink/[0.02]">
                       <td className="py-2.5 px-4">
                         <div className="font-medium text-ink">{inv.clientName}</div>
-                        <div className="text-[11px] font-mono text-muted">{inv[monthBasis]} · {inv.referenceId}</div>
+                        <div className="text-xs font-mono text-muted">{inv[monthBasis]} · {inv.referenceId}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-body">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}
@@ -949,7 +949,7 @@ export default function AdminPlatformGrowthPanels({
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-confirmed">
                         {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono uppercase text-[11px]">
+                      <td className="py-2.5 px-4 text-right font-mono uppercase text-xs">
                         <span
                           className={
                             inv.status === 'paid'

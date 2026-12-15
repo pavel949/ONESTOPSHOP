@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import {
   collection,
@@ -71,10 +72,10 @@ export function GuideEditor({
       say('Не удалось открыть черновики. Проверьте доступ к базе.');
     }
   }
-  function choose(g: Guide, draft = false) {
+  async function choose(g: Guide, draft = false) {
     if (
       value &&
-      !confirm('Закрыть редактор? Несохранённые изменения пропадут.')
+      !(await askConfirm('Закрыть редактор? Несохранённые изменения пропадут.'))
     )
       return;
     set(g);
@@ -112,11 +113,11 @@ export function GuideEditor({
       );
     if (
       action !== 'draft' &&
-      !confirm(
+      !(await askConfirm(
         action === 'archive'
           ? 'Снять материал с публикации и сохранить черновик?'
           : 'Опубликовать материал для всех читателей?',
-      )
+      ))
     )
       return;
     wait(true);
@@ -305,7 +306,7 @@ export function GuideEditor({
                   if (f.size > 120000) return say('Файл больше 120 КБ.');
                   if (
                     !value.body ||
-                    confirm('Заменить текст материалом из файла?')
+                    (await askConfirm('Заменить текст материалом из файла?'))
                   )
                     try {
                       set({ ...value, body: await f.text() });
@@ -338,8 +339,8 @@ export function GuideEditor({
             )}
             <button type="button"
               className="p-3"
-              onClick={() => {
-                if (confirm('Закрыть без сохранения?')) set(undefined);
+              onClick={async () => {
+                if ((await askConfirm('Закрыть без сохранения?'))) set(undefined);
               }}
             >
               Закрыть

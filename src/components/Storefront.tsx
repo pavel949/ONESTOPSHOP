@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { createContext, useContext, useEffect, useState } from 'react';
 import {
   doc,
@@ -61,12 +62,12 @@ export function StorefrontEditor() {
         <select
           className="border p-2 rounded-lg my-3"
           value={m}
-          onChange={(e) => {
+          onChange={async (e) => {
             if (
               !changed ||
-              window.confirm(
+              (await askConfirm(
                 'Перейти в другой раздел и потерять неопубликованные изменения?',
-              )
+              ))
             )
               select(e.target.value as Market);
           }}

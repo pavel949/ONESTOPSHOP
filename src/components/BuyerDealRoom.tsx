@@ -138,10 +138,10 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         <ol className="mt-4 grid grid-cols-7 gap-1" aria-label={t('Этапы сделки', 'Deal stages')}>
           {BUYER_STAGES.map((s, i) => (
             <li key={s} className="text-center" aria-current={i === stageIdx ? 'step' : undefined}>
-              <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i < stageIdx ? 'bg-brand text-white' : i === stageIdx ? 'bg-brand text-white ring-4 ring-brand/20' : 'bg-ink/[0.08] text-muted'}`}>
+              <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${i < stageIdx ? 'bg-brand text-white' : i === stageIdx ? 'bg-brand text-white ring-4 ring-brand/20' : 'bg-ink/[0.08] text-muted'}`}>
                 {i < stageIdx ? <Check className="h-3.5 w-3.5" /> : i + 1}
               </div>
-              <p className={`mt-1 text-[10px] leading-tight ${i === stageIdx ? 'font-semibold' : 'text-muted'}`}>{DEAL_STAGE_LABEL[s][L]}</p>
+              <p className={`mt-1 text-xs leading-tight ${i === stageIdx ? 'font-semibold' : 'text-muted'}`}>{DEAL_STAGE_LABEL[s][L]}</p>
             </li>
           ))}
         </ol>

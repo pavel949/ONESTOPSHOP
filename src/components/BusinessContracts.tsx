@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import {
@@ -151,11 +152,11 @@ function Registry({ destination }: { destination: string; key?: string }) {
   async function save() {
     if (!draft || busy) return;
     if (
-      !confirm(
+      !(await askConfirm(
         voiding
           ? 'Аннулировать запись? Она останется в истории.'
           : 'Сохранить условия в реестре? Платёжные настройки останутся прежними.',
-      )
+      ))
     )
       return;
     wait(true);
@@ -370,8 +371,8 @@ function Registry({ destination }: { destination: string; key?: string }) {
             <button
               type="button"
               className={button}
-              onClick={() => {
-                if (confirm('Закрыть без сохранения?')) {
+              onClick={async () => {
+                if ((await askConfirm('Закрыть без сохранения?'))) {
                   edit(null);
                   say('');
                 }

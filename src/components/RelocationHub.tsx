@@ -408,7 +408,7 @@ export default function RelocationHub({
                           {task.title}
                         </span>
                         <p className="text-xs text-muted leading-relaxed">{task.details}</p>
-                        <div className="flex items-center gap-2 pt-1 text-[11px] text-muted">
+                        <div className="flex items-center gap-2 pt-1 text-xs text-muted">
                           <span className="font-semibold text-ochre">
                             {lang === 'ru' ? CATEGORY_RU_LABELS[task.category] || task.category : task.category}
                           </span>
@@ -483,7 +483,7 @@ export default function RelocationHub({
                 className={`flex gap-3 max-w-[88%] ${msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`}
               >
                 <div
-                  className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-[11px] font-mono font-semibold ${
+                  className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-mono font-semibold ${
                     msg.sender === 'user'
                       ? 'bg-brand text-white'
                       : 'bg-wash text-ink border border-line'
@@ -526,7 +526,7 @@ export default function RelocationHub({
 
             {chatLoading && (
               <div className="flex gap-3 max-w-[80%]">
-                <div className="w-7 h-7 rounded-lg bg-wash text-ink border border-line flex items-center justify-center text-[11px] font-mono font-semibold">
+                <div className="w-7 h-7 rounded-lg bg-wash text-ink border border-line flex items-center justify-center text-xs font-mono font-semibold">
                   AI
                 </div>
                 <div className="bg-mist border border-line px-4 py-3 rounded-2xl text-xs text-muted">

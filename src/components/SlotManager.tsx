@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {acceptsShift,toggleShift,type DiningShifts} from '../domain/diningShifts';
 import {VisitBill,BouquetStock,type BillRow,type BouquetInventory} from './SlotCommerce';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
@@ -93,12 +94,12 @@ export function SlotManager({
     if (busy || !config || !rows) return;
     if (
       id &&
-      !window.confirm(
+      !(await askConfirm(
         fulfill ? t('Подтвердить, что услуга оказана? Клиенту останется подтвердить получение. Оплата не изменится.', 'Confirm delivery? The customer will need to acknowledge it. Payment remains unchanged.') : t(
           'Отменить бронь и освободить время?',
           'Cancel this booking and free the time?',
         ),
-      )
+      ))
     )
       return;
     setBusy(true);
@@ -148,8 +149,8 @@ export function SlotManager({
         type="button"
         aria-expanded={open}
         className="font-semibold text-teal-800 py-2"
-        onClick={() => {
-          if (!dirty || window.confirm(t('Сбросить правки?', 'Discard edits?')))
+        onClick={async () => {
+          if (!dirty || (await askConfirm(t('Сбросить правки?', 'Discard edits?'))))
             toggle(!open);
         }}
       >
@@ -181,10 +182,10 @@ export function SlotManager({
               type="button"
               className="p-2 underline"
               disabled={busy}
-              onClick={() => {
+              onClick={async () => {
                 if (
                   !dirty ||
-                  window.confirm(t('Сбросить правки?', 'Discard edits?'))
+                  (await askConfirm(t('Сбросить правки?', 'Discard edits?')))
                 ) {
                   report('');
                   reload((n) => n + 1);

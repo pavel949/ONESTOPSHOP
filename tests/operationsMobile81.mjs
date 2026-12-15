@@ -169,6 +169,7 @@ try {
       { email, password, admin },
     );
     p.on('dialog', (d) => d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     return p;
   }
   const owner = await page(email, true);

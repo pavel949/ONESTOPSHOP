@@ -50,7 +50,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
       >
         <Bell className="w-4 h-4 text-ink" strokeWidth={1.75} />
         {unread.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B4442C] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B4442C] text-white text-xs font-bold tabular-nums flex items-center justify-center">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
@@ -92,7 +92,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
                     {(isRu ? n.bodyRu : n.bodyEn) && (
                       <span className={n.kind?.startsWith("stay_")?"block text-xs text-ink/65":"block text-xs text-ink/65 line-clamp-2"}>{t(n.bodyRu||'',n.bodyEn||'')}</span>
                     )}
-                    <span className="block text-[11px] text-ink/45 mt-0.5">{timeLabel(n.createdAt, locale)}</span>
+                    <span className="block text-xs text-ink/45 mt-0.5">{timeLabel(n.createdAt, locale)}</span>
                   </span>
                 </button>
               </li>

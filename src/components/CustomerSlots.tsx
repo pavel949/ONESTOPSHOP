@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {tableRequest} from '../domain/localMarkets';
 import {tableFits,waitlistHours} from '../domain/diningSearch';
 import {SlotInvoice} from "./SlotInvoice";
@@ -379,8 +380,8 @@ function Picker({
                 <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
                 {incidentState(row.status)?null:row.status === 'completed' ? dining?t('Посещение подтверждено','Visit confirmed'):t('Получение подтверждено','Delivery confirmed') :
                  row.status === 'fulfilled' ? (
-                   <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={()=>{
-                     if(window.confirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.'))) void submit(row.id,true);
+                   <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={async ()=>{
+                     if((await askConfirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.')))) void submit(row.id,true);
                    }}>{t('Подтвердить получение','Confirm delivery')}</button>
                  ) : row.status === 'cancelled' ? (
                   <p>{t('Отменено', 'Cancelled')}</p>
