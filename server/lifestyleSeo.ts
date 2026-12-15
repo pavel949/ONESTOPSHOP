@@ -1,3 +1,4 @@
+import {publicOrigin} from './seo';
 import type {LifestyleArticle} from '../src/domain/lifestyle';
 const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const json=(v:unknown)=>JSON.stringify(v).replace(/</g,'\\u003c');
@@ -13,7 +14,7 @@ export function renderLifestyleHtml(path:string,articles:LifestyleArticle[],orig
  const description=article?.summary||(locale==='ru'?'Практические материалы редакции о жизни на острове.':'Editorial guides to everyday island life.');
  const canonical=origin.replace(/\/$/,'')+path+'?lang='+locale;
  const noindex=missing||!selected.length||!!query;
- const schema=article?{'@context':'https://schema.org','@type':article.kind==='news'?'NewsArticle':'Article',headline:article.title,description:article.summary,author:{'@type':'Person',name:article.author},...(article.publishedAt?{datePublished:new Date(article.publishedAt).toISOString()}:{}),...(article.updatedAt?{dateModified:new Date(article.updatedAt).toISOString()}:{}),inLanguage:locale,mainEntityOfPage:canonical,citation:article.sources.map(s=>s.url)}:null;
+ const schema=article?{'@context':'https://schema.org','@type':article.kind==='news'?'NewsArticle':'Article',headline:article.title,description:article.summary,author:{'@type':article.author==='OneStopShop Editorial'?'Organization':'Person',name:article.author},...(article.publishedAt?{datePublished:new Date(article.publishedAt).toISOString()}:{}),...(article.updatedAt?{dateModified:new Date(article.updatedAt).toISOString()}:{}),inLanguage:locale,mainEntityOfPage:canonical,citation:article.sources.map(s=>s.url)}:null;
  const body=article?`<article><h1>${esc(title)}</h1><p>${esc(description)}</p><p>${esc(article.author)} · ${esc(article.checkedAt)}</p>${article.body.split(/\n\s*\n/).map(p=>`<p>${esc(p).replace(/\n/g,'<br>')}</p>`).join('')}<h2>${locale==='ru'?'Источники':'Sources'}</h2><ul>${article.sources.map(s=>`<li><a href="${esc(s.url)}" rel="noopener noreferrer">${esc(s.title)}</a></li>`).join('')}</ul></article>`:`<h1>${esc(title)}</h1>${missing?'<p>404</p>':selected.map(a=>`<article><h2><a href="/lifestyle/${route.destination}/articles/${esc(a.slug)}?lang=${locale}">${esc(a.title)}</a></h2><p>${esc(a.summary)}</p></article>`).join('')}`;
  return {status:missing?404:200,title,description,canonical,noindex,head:`<title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${esc(canonical)}"><meta name="robots" content="${noindex?'noindex,follow':'index,follow'}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(canonical)}">${schema?`<script type="application/ld+json">${json(schema)}</script>`:''}`,body:`<main class="launch-home"><nav><a href="/lifestyle?lang=${locale}">Lifestyle</a> · <a href="/lifestyle/${route.destination}?lang=${locale}">${route.destination}</a></nav>${body}</main>`};
 }
@@ -25,17 +26,18 @@ export async function listPublishedLifestyle(db:import('firebase-admin/firestore
  const groups=await Promise.all((['phuket','bali'] as const).map(async destination=>{const snap=await db.collection('lifestyleBooks/'+destination+'/published').get();return snap.docs.map(d=>publicLifestyleArticle(d.id,d.data())).filter(Boolean) as LifestyleArticle[]}));
  return groups.flat();
 }
-export function registerLifestylePages(app:import('express').Express,template:string,db:import('firebase-admin/firestore').Firestore|null,appUrl:string) {
+export function registerLifestylePages(app:import('express').Express,template:()=>Promise<string>,db:import('firebase-admin/firestore').Firestore|null,appUrl:string|undefined) {
  app.get(/^\/lifestyle\/(phuket|bali)(?:\/.*)?\/?$/,async(req,res,next)=>{
   if(req.path==='/lifestyle/editorial')return next();
   try {
    const all=await listPublishedLifestyle(db),locale=req.query.lang==='en'?'en':'ru';
    const route=lifestyleSeoRoute(req.path);
    if(!route){res.status(404).set('X-Robots-Tag','noindex').type('html').send('<!doctype html><html><title>404</title><h1>Страница не найдена / Page not found</h1><a href="/lifestyle">Lifestyle</a></html>');return;}
-   const origin=new URL(appUrl||'https://onestopabroad.com').origin;
+   const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
    const result=renderLifestyleHtml(req.path,all,origin,locale,Object.keys(req.query).some(k=>k!=='lang')?'filtered':'');
    if(!result)return next();
-   let html=template.replace(/<title>[\s\S]*?<\/title>/i,'').replace(/<meta\s+(?:name="(?:description|robots)"|property="og:[^"]+")[^>]*>/gi,'').replace(/<link\s+rel="canonical"[^>]*>/gi,'');
+   let html=(await template()).replace(/<title>[\s\S]*?<\/title>/i,'').replace(/<meta\s+(?:name="(?:description|robots)"|property="og:[^"]+")[^>]*>/gi,'').replace(/<link\s+rel="canonical"[^>]*>/gi,'');
+   html=html.replace(/<html[^>]*>/i,'<html lang="'+locale+'">');
    html=html.replace('</head>',result.head+'</head>').replace('<div id="root"></div>',()=>'<div id="root">'+result.body+'</div>');
    res.status(result.status).set('Cache-Control','no-store').set('X-Robots-Tag',result.noindex?'noindex,follow':'index,follow').type('html').send(html);
   }catch{res.status(503).set('X-Robots-Tag','noindex').set('Cache-Control','no-store').type('html').send('<!doctype html><html><title>Lifestyle</title><h1>Lifestyle</h1><p>Журнал временно недоступен / Magazine temporarily unavailable</p></html>');}

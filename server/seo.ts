@@ -97,7 +97,7 @@ export function registerSeoRoutes(
   listProjectIds: () => Promise<string[]>,
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
-  listLifestyle?:()=>Promise<{loc:string;lastmod:string}[]>,
+  listLifestyle?:(origin:string)=>Promise<{loc:string;lastmod:string}[]>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
@@ -109,7 +109,7 @@ export function registerSeoRoutes(
     let guides: GuideMap | undefined;
     let lifestyleEntries: {loc:string;lastmod:string}[] = [];
     try {
-      [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.()||Promise.resolve([])]);
+      [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([])]);
     } catch {
       res
         .status(503)

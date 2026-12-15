@@ -21,6 +21,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
   const [uid,setUid]=useState<string|null>(null);
   const [authError,setAuthError]=useState(false);
   useEffect(()=>page==='phuket'?onAuthStateChanged(auth,user=>setUid(user?.emailVerified?user.uid:null)):undefined,[page]);
+  const HeroTitle=/\/articles\//.test(location.pathname)?'p':'h1';
   const copy=lifestyle[page];
   const query=(path:string,search:Record<string,string>={})=>path+'?'+new URLSearchParams({lang,...search}).toString();
   const home = query('/', page==='home'?{}:{dest:page});
@@ -47,7 +48,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
     <main className="max-w-6xl mx-auto px-4 sm:px-8 pb-12">
       <section className="my-5 sm:my-10 rounded-3xl bg-teal-900 text-white px-5 py-7 sm:p-10 break-words">
         <p className="font-semibold text-sm tracking-widest uppercase text-teal-50">{copy.label}</p>
-        <h1 className="mt-3 font-display text-3xl sm:text-5xl leading-tight">{t(copy.ru,copy.en)}</h1>
+        <HeroTitle className="mt-3 font-display text-3xl sm:text-5xl leading-tight">{t(copy.ru,copy.en)}</HeroTitle>
         <p className="my-4 max-w-2xl text-base sm:text-lg text-teal-50">{t(copy.introRu,copy.introEn)}</p>
         <nav aria-label={t('Острова','Islands')} className="flex gap-2 flex-wrap">
           {(['phuket','bali'] as const).map(id=><a key={id} href={query(lifestyle[id].path)} aria-current={page===id?'page':undefined} className="px-4 min-h-11 inline-flex items-center rounded-full border border-white/60 aria-[current=page]:bg-white aria-[current=page]:text-brand">{lifestyle[id].label}</a>)}

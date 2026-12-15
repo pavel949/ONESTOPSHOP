@@ -29,3 +29,14 @@ test('filtered and empty lists remain noindex and sitemap excludes drafts',()=>{
  const entries=lifestyleSitemapEntries([article,{...article,id:'draft',slug:'draft',status:'draft'}],'https://example.com');
  assert.equal(entries.length,1);assert.equal(entries[0].loc,'https://example.com/lifestyle/phuket/articles/fixture-guide?lang=ru');
 });
+
+test('API-only startup does not read the optional HTML template; HTML requests load it lazily',async()=>{
+ const {registerLifestylePages}=await import('../server/lifestyleSeo');
+ let loads=0,handler:any,html='';
+ const app={get(_path:unknown,fn:unknown){handler=fn;}};
+ registerLifestylePages(app as any,async()=>{loads++;return '<html lang="en"><head><title>Old</title></head><body><div id="root"></div></body></html>';},null,undefined);
+ assert.equal(loads,0,'server registration must work before a client build exists');
+ const res:any={status(){return this;},set(){return this;},type(){return this;},send(body:string){html=body;return this;}};
+ await handler({path:'/lifestyle/phuket',query:{lang:'ru'},get:()=> '127.0.0.1:3000',protocol:'http'},res,()=>{});
+ assert.equal(loads,1);assert.match(html,/<html lang="ru">/);assert.match(html,/canonical[^>]+127\.0\.0\.1:3000/);
+});

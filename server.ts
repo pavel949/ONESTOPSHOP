@@ -197,7 +197,7 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async()=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),process.env.APP_URL||'https://onestopabroad.com'));
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -771,7 +771,7 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     let template: string | undefined;
-    registerLifestylePages(app,await readFile(path.join(distPath,'index.html'),'utf8'),ledgerDb(),process.env.APP_URL||'https://onestopabroad.com');
+    registerLifestylePages(app,async()=>(template??=await readFile(path.join(distPath,'index.html'),'utf8')),ledgerDb(),process.env.APP_URL);
     app.get('/lifestyle/editorial',async(_req,res)=>res.set('X-Robots-Tag','noindex,nofollow').set('Cache-Control','no-store').type('html').send(await readFile(path.join(distPath,'index.html'),'utf8')));
     registerPrerender(
       app,
