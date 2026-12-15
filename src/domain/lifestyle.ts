@@ -1,0 +1,24 @@
+export const lifestyle = {
+  home: { path: '/lifestyle', label: 'Lifestyle', ru: 'Lifestyle: жизнь на островах', en: 'Lifestyle: island life', introRu: 'Места, открытия, идеи на выходные и вопросы, которые меняют жизнь на островах.', introEn: 'Places to go, new openings, weekend ideas and the questions shaping island life.' },
+  phuket: { path: '/lifestyle/phuket', label: 'Phuket Lifestyle', ru: 'Жизнь на Пхукете', en: 'Living in Phuket', introRu: 'Рыбные рестораны, семейные маршруты, районы и городская среда. Практические советы и отдельный взгляд на то, как меняется Пхукет.', introEn: 'Seafood, family days out, neighbourhoods and urban life. Practical guides and perspectives on how Phuket is changing.' },
+  bali: { path: '/lifestyle/bali', label: 'Bali Lifestyle', ru: 'Жизнь на Бали', en: 'Living in Bali', introRu: 'Семейные маршруты, районы, еда и повседневная жизнь на Бали.', introEn: 'Family itineraries, neighbourhoods, food and everyday life in Bali.' },
+} as const;
+export type LifestylePageId = keyof typeof lifestyle;
+export function lifestylePage(path: string): LifestylePageId | null {
+  const clean = path.replace(/\/$/, '');
+  return (Object.keys(lifestyle) as LifestylePageId[]).find(id => lifestyle[id].path === clean) ?? null;
+}
+const topicAliases = new Map([
+  ['food','Рестораны'], ['family','Школы'], ['weekend','Отдых'], ['civic','Планы развития'], ['news','Новость'], ['owners','Собственникам'],
+]);
+export function lifestyleFilter(url:URL) {
+  return { q: (url.searchParams.get('q') || '').slice(0, 100), group:topicAliases.has(url.searchParams.get('section') || '') ? url.searchParams.get('section')! : '', view: ['photos','tools'].includes(url.searchParams.get('view') || '') ? url.searchParams.get('view')! : '' };
+}
+export const lifestyleTopic = (group:string) => topicAliases.get(group) || '';
+export const lifestyleRank = (title:string, query:string) => {
+  const norm=(v:string)=>v.normalize('NFKC').toLocaleLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const n=norm(title), q=norm(query);
+  if(!q)return 0;
+  if(n===q)return 100;
+  return (n.startsWith(q)?30:n.includes(q)?15:0)+q.split(' ').filter(w=>n.split(' ').some(token=>token.startsWith(w))).length*3;
+};

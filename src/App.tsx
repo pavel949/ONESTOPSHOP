@@ -2334,6 +2334,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </div>
                 );
               })}
+              <a href={'/lifestyle?lang='+lang} className="px-1 py-6 text-[13px] font-medium text-brand whitespace-nowrap">Lifestyle</a>
             </nav>
 
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
@@ -2715,6 +2716,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </>}
             <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
           </nav>}
+          {activeTab==='home'&&<a href={'/lifestyle?lang='+lang} className="sm:hidden min-h-11 flex items-center gap-2 px-4 text-sm font-semibold text-brand border-t border-line">Lifestyle <span aria-hidden="true">›</span></a>}
           {/* Mobile compact nav row */}
           <nav
             className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}

@@ -1,3 +1,4 @@
+import { lifestyle,lifestylePage } from '../src/domain/lifestyle';
 import { phuketHomes } from '../src/data/phuketHomes';
 import { editorialDevelopment } from '../src/data/developments';
 import { language, languages, localText, type Locale } from '../src/locales';
@@ -208,6 +209,33 @@ export function registerPrerender(
   loadProject: (id: string) => Promise<ProjectSummary | null>,
   appUrl: string | undefined
 ): void {
+  app.get(['/lifestyle','/lifestyle/phuket','/lifestyle/bali'],async(req,res,next)=>{
+    try{
+      const id=lifestylePage(req.path);
+      if(!id)return notFound(req,res);
+      const lang=req.query.lang==='ru'?'ru':'en';
+      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
+      const item=lifestyle[id], title=escapeHtml(lang==='ru'?item.ru:item.en);
+      const description=escapeHtml(lang==='ru'?item.introRu:item.introEn);
+      const canon=escapeHtml(origin+item.path+'?lang='+lang);
+      const noindex=id==='bali'||['read','q','section','view'].some(k=>Object.hasOwn(req.query,k));
+      const alternates=['ru','en'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+escapeHtml(origin+item.path+'?lang='+l)+'" />').join('');
+      const links=Object.values(lifestyle).map(row=>'<a href="'+row.path+'?lang='+lang+'">'+row.label+'</a>').join(' ');
+      const body='<div id="root"><main class="launch-home"><h1>'+title+'</h1><p>'+description+'</p><nav>'+links+(id==='phuket'?' <a href="/phuket/guides">Phuket guides</a>':'')+'</nav></main></div>';
+      const html=(await readTemplate()).replace(/<html lang="[^"]*"/,'<html lang="'+lang+'"')
+        .replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+title+' | '+item.label+' · OneStopShop</title>')
+        .replace(/<meta\s+name="description"[^>]*>/,()=>'<meta name="description" content="'+description+'" />')
+        .replace(/<link\s+rel="canonical"[^>]*>/,()=>'<link rel="canonical" href="'+canon+'" />'+(noindex?'':alternates))
+        .replace(/<meta\s+name="robots"[^>]*>/,()=>'<meta name="robots" content="'+(noindex?'noindex,follow':'index,follow')+'" />')
+        .replace(/<meta\s+property="og:title"[^>]*>/,()=>'<meta property="og:title" content="'+title+'" />')
+        .replace(/<meta\s+property="og:description"[^>]*>/,()=>'<meta property="og:description" content="'+description+'" />')
+        .replace(/<meta\s+property="og:url"[^>]*>/,()=>'<meta property="og:url" content="'+canon+'" />')
+        .replace(/<meta\s+name="twitter:title"[^>]*>/,()=>'<meta name="twitter:title" content="'+title+'" />')
+        .replace(/<meta\s+name="twitter:description"[^>]*>/,()=>'<meta name="twitter:description" content="'+description+'" />')
+        .replace('<div id="root"></div>',()=>body);
+      return res.type('html').send(html);
+    }catch(error){next(error)}
+  });
   app.get('/phuket/safety',async(req,res,next)=>{
     try{
       const origin=publicOrigin(appUrl,req.get('host'),req.protocol);

@@ -5,6 +5,9 @@ captureTouch();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import {lazy,Suspense} from 'react';
+import {lifestylePage} from './domain/lifestyle';
+const Lifestyle=lazy(()=>import('./components/Lifestyle'));
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CurrencyProvider } from './currency.tsx';
@@ -18,13 +21,14 @@ document.head.append(fonts);
 
 const root = document.getElementById('root')!;
 const safety=/^\/phuket\/safety\/?$/.test(location.pathname)
+const landingLifestyle = lifestylePage(location.pathname);
 const mount = () => createRoot(root).render(
   safety?<SafetyPage locale={safetyLang(new URLSearchParams(location.search).get('lang'))}/>:
   <StrictMode>
     <ErrorBoundary>
       <LanguageProvider>
         <TranslationProvider><CurrencyProvider>
-          <App />
+          {landingLifestyle ? <Suspense fallback={null}><Lifestyle page={landingLifestyle}/></Suspense> : <App />}
         </CurrencyProvider></TranslationProvider>
       </LanguageProvider>
     </ErrorBoundary>
