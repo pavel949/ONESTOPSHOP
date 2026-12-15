@@ -2,7 +2,7 @@ import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
-import {ResortListing} from './components/ResortListing'
+import {HomeRentals} from './components/HomeRail'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeOffers} from './components/HomeOffers';
@@ -235,7 +235,7 @@ import { useCurrency } from './currency';
 import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
-import {Discover,BrowseContext,Suggestions} from './components/Discover';
+import {BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
 import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
@@ -3019,7 +3019,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
                         />}
-                        {activeDestinationId==='phuket'&&<ResortListing t={t} open={()=>{setActiveTab('stays');setRealEstateView('projects');setActiveProjectId('layantara-villa-resort');window.scrollTo(0,0)}}/>}
+                        <HomeRentals projects={market.projects} region={activeDestinationId} open={openHomeProject} all={()=>{openMarket('stays');setRealEstateView('projects')}}/>
+                        <Suggestions items={shelf.items} services={market.services} tours={market.tours}
+                          search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
                         <HomeOffers all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})} projects={market.projects} region={activeDestinationId}
                           more={lane=>openMarket(lane==='rentals'?'stays':niches.find(n=>n[1]===lane)!)}
                           open={(p,lane,unitId)=>{
@@ -3028,13 +3030,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
-                        <Suggestions items={shelf.items} services={market.services} tours={market.tours}
-                          search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
-                        {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
+                        {activeDestinationId==='phuket'&&<DestinationDiscovery openGuide={openGuide}/>}
+                        <section data-support className="rounded-2xl bg-mist p-4 flex flex-wrap items-center gap-x-5">
+                          <h2 className="font-bold mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
+                          <a className="inline-flex items-center gap-2 text-brand min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={17}/>WhatsApp</a>
+                          {activeDestinationId==='phuket'&&<button type="button" className="text-brand min-h-11" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
+                          <button type="button" className="text-danger font-bold min-h-11 min-w-11" onClick={()=>setShowSosModal(true)}>SOS</button>
+                        </section>
                       </MarketplaceGrid>
-                      {activeDestinationId==='phuket' && <DestinationDiscovery
-                        openGuide={openGuide}
-                      />}
                                     </motion.div>
               )}
 
@@ -3592,9 +3595,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
         <footer className={`site-footer border-t border-line bg-mist shrink-0 ${activeTab==="home"?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":"mt-16"}`}>
-          <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-muted">
+          <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
-            <div className="lg:col-span-12 space-y-4">
+            <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
                 <div className="font-display font-extrabold text-lg text-ink">
                   OneStopShop
@@ -3619,10 +3622,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
 
             {/* Col 2: Marketplaces */}
-            <div className="lg:col-span-2 space-y-2.5">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
+            <details className="lg:col-span-2">
+              <summary>
                 {t('Разделы каталога', 'Marketplaces')}
-              </div>
+              </summary>
               <ul className="space-y-2">
                 {[
                   ...primaryNavItems.map(({id,label})=>({label,onClick:()=>id==='situations'?openSituation('all'):openMarket(id)})),
@@ -3638,7 +3641,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
 
             {[
               {title:t('Недвижимость','Real estate'),links:[
@@ -3655,15 +3658,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Стать партнёром','Become a partner'),go:()=>{setActiveTab('become-partner');window.scrollTo(0,0)}},
                 {name:t('Разместить жильё или отель','List a property or hotel'),go:()=>location.assign('/?tab=become-partner&track=property_owner&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
-            ].map((group,i)=><nav key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink mb-2">{group.title}</h3>
+            ].map((group,i)=><details key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
+              <summary>{group.title}</summary>
               {group.links.map(l=><button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
-            </nav>)}
+            </details>)}
             {/* Col 4: 24/7 Direct Concierge & SOS */}
-            <div className="lg:col-span-3 space-y-3">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
+            <details className="lg:col-span-3">
+              <summary>
                 {t('Помощь и контакты', 'Help & contacts')}
-              </div>
+              </summary>
               <div className="space-y-1.5">
                 <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
@@ -3710,7 +3713,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </button>
                 )}
               </div>
-            </div>
+            </details>
           </div>
 
           {/* Sub-Footer Legal & Auth Strip */}
