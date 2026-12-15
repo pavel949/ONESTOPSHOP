@@ -29,7 +29,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
       <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
         <video
           ref={ref}
-          className="absolute inset-0 w-full h-full object-cover scale-[1.24]"
+          className="absolute inset-0 w-full h-full object-cover"
           onLoadedMetadata={(e) => {
             e.currentTarget.playbackRate = 0.72;
           }}
@@ -38,7 +38,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           playsInline
           loop
           poster="/bang/layantara/hero.jpg"
-          src="/bang/layantara/pool.mp4"
+          src="/bang/layantara/resort-loop.mp4"
           onPlay={() => set(true)}
           onPause={() => set(false)}
           onError={() => fail(true)}
