@@ -1,6 +1,8 @@
+import {useStock} from './StockStore'
+import {stayTotal} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
-import {ApartmentPage,managed,ManagedHomes,managedMatches} from './ManagedHomes'
+import {ApartmentPage,configuredHomes,ManagedHomes,managedMatches} from './ManagedHomes'
 import {areaKey,canonicalArea} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
@@ -454,6 +456,8 @@ export default function RealEstateHub({
   const [apt,setApt]=useState<string|null>(null)
   // Mount the enquiry form only after URL filters have hydrated the stay.
   useEffect(()=>setApt(new URLSearchParams(location.search).get('apt')),[])
+  const stock=useStock()
+  const managed=configuredHomes(stock)
   const activeApt=destinationId==='phuket'?managed.find(u=>u.id===apt):undefined
   const latestTrip=React.useRef({from:checkInDate,until:checkOutDate,guests:guestsCount})
   latestTrip.current={from:checkInDate,until:checkOutDate,guests:guestsCount}
@@ -1291,7 +1295,7 @@ export default function RealEstateHub({
   const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
   const requestHomes=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','condo'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&(!classes.length||classes.includes('condo'))
-    ? managedMatches(searchArea,areas,minBedrooms,guestsCount).filter(({item})=>
+    ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
         !poolOnly || hasPool([...(item.project.amenities||[]),...(item.project.amenitiesEn||[])])) : []
   const countResort=showResort && (verifiedResort===resortKey)
   const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null

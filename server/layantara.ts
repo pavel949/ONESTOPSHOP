@@ -1,3 +1,4 @@
+import {localRules,saveStock,projectStock} from './managedStock'
 import {nearestStay} from './resortAlternatives'
 import {parseCapacity,partyFit,allocationFit,allocationFor} from '../src/domain/resortCapacity'
 import {intake,ownerUid,drainInbox} from "./resortInbox";
@@ -73,6 +74,20 @@ export function registerLayantara(app: Express) {
        catch{return res.sendStatus(409)}
       }
       const rates = db.doc("layantaraConfig/rates");
+      if(action==="apartments"){
+        const snapshot=await rates.get()
+        return res.json({stock:projectStock(snapshot.get("managed"))})
+      }
+      if(action==="stock"||action==="stock-save"){
+        const actor=await requireUser(req)
+        if(!actor||!await isLedgerAdmin(actor))return res.sendStatus(403)
+        if(action==="stock-save"){
+          const status=await saveStock(db,actor.uid,tx=>isLedgerAdmin(actor,tx),input.revision,input.change)
+          if(status!==200)return res.sendStatus(status)
+        }
+        const snapshot=await rates.get()
+        return res.json({stock:snapshot.get("managed")??{},revision:snapshot.get("revision")??0})
+      }
       if (["manage", "save", "sync","capacity"].includes(action)) {
         const actor = await requireUser(req);
         if (!actor || !(await isLedgerAdmin(actor))) return res.sendStatus(403);
@@ -138,9 +153,8 @@ export function registerLayantara(app: Express) {
           getRates(false),
         ]);
         const csv = config.get("csv");
-        return res.json(
-          calendar(inv, [...(csv ? parseRates(csv) : []), ...base], today()),
-        );
+        const local=localRules(inv,[...(csv ? parseRates(csv) : []), ...base],config.get("managed"))
+        return res.json(calendar(local.inventory,local.rates,today()));
       }
       if (!enabled() || !["search", "request"].includes(action))
         return res.sendStatus(503);
@@ -158,15 +172,15 @@ export function registerLayantara(app: Express) {
       }
       const user = action === "request" ? await requireUser(req) : null;
       if (action === "request" && !user) return res.sendStatus(401);
-      const [base, inv, config] = await Promise.all([
+      const [base, sourceInventory, config] = await Promise.all([
         getRates(!!user),
         user ? refresh() : browse(),
         rates.get(),
       ]);
+      const csv = config.get("csv");
+      const {inventory:inv,rates:schedule}=localRules(sourceInventory,[...(csv ? parseRates(csv) : []), ...base],config.get("managed"))
       if (serial(from) < inv.start || serial(until) > inv.end)
         return res.sendStatus(422);
-      const csv = config.get("csv");
-      const schedule = [...(csv ? parseRates(csv) : []), ...base];
       const result = availability(inv, schedule, from, until);
       const policy=parseCapacity(config.get("capacityCsv")??"")
       if (!user) {

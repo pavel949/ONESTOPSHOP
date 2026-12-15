@@ -1,3 +1,6 @@
+import {useStock,StockPrice} from './StockStore'
+import {stayTotal,type Stock} from '../domain/managedStock'
+import {StayDates} from './ResortListing'
 import {ResidenceCounts} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
 import list from '../data/managedHomes.json'
@@ -15,8 +18,15 @@ const features:Record<string,[string,string]>={
 }
 type Unit=typeof list[number]
 export const managed=list.map(unit=>({...unit,item:homes.find(h=>h.id===unit.project)!}))
-export function managedMatches(query:string,areas:string[],beds:number,guests:number){
- return managed.filter(u=>{
+export function configuredHomes(stock:Stock){
+ return managed.map(unit=>{
+   const p=stock[unit.id]?.profile
+   if(!p)return unit
+   return {...unit,...p,images:p.cover!=null?[p.cover,...unit.images.filter(n=>n!==p.cover)]:unit.images} as typeof unit
+ })
+}
+export function managedMatches(query:string,areas:string[],beds:number,guests:number,units=managed){
+ return units.filter(u=>{
   const area=u.item.area||'Bangtao'
   const names=area==='Bangtao'?'Банг Тао Бангтао Bang Tao Bangtao Лагуна Laguna':'Nai Yang Най Янг'
   return (!areas.length||areas.some(a=>areaKey(a)===areaKey(area)))&&
@@ -100,7 +110,9 @@ function Rail({children,label,compact=false}:{children:React.ReactNode;label:str
 
 export function ManagedHomes({project,units=managed,open,flat=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean}){
  const {t}=useLanguage()
- const rows=project?units.filter(u=>u.project===project):units
+ const stock=useStock()
+ const dates=React.useContext(StayDates)
+ const rows=(units===managed?configuredHomes(stock):units).filter(u=>(!project||u.project===project)&&(!dates||stayTotal(stock,u.id,dates.from,dates.until)!==-1))
  const title=(u:typeof managed[number])=>[u.item.name,u.label].filter(Boolean).join(' · ')
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
@@ -114,6 +126,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
     <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
      <strong>{title(u)}</strong>
      <p className="text-sm text-muted">{u.item.area} · {details(u)}</p>
+     <StockPrice id={u.id}/>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
     </a>
    </article>)
@@ -132,7 +145,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
     </Rail>
   </>}
   <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
-  <p className="text-sm">{t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
+  <p className="text-sm">{dates&&rows.some(u=>(stayTotal(stock,u.id,dates.from,dates.until)??0)>0)?t('Цены указаны за весь срок. Команда на Пхукете подтвердит доступность.','Prices cover the entire stay. Our Phuket team will confirm availability.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
   {open&&!flat?groups.map(items=>{
     const {item,project:id}=items[0]
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
@@ -162,7 +175,9 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   u.capacity?t('Гостей до ','Up to ')+u.capacity+t('',' guests'):t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
- const also=managed.filter(u=>u.project===chosen.project&&u.id!==chosen.id)
+ const stock=useStock()
+ const copy=stock[chosen.id]?.profile
+ const also=configuredHomes(stock).filter(u=>u.project===chosen.project&&u.id!==chosen.id)
  return <article className="space-y-4 pb-32">
   <button type="button" className="min-h-11 text-brand" onClick={back}>← {t('Назад','Back')}</button>
   <h1 className="font-semibold text-2xl md:text-4xl">{title(chosen)}</h1>
@@ -170,6 +185,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   <div className="grid lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
    <div className="space-y-4 min-w-0">
     <Photos unit={chosen} large/>
+    {copy&&<p className="whitespace-pre-line break-words">{t(copy.ru||copy.en||"",copy.en||copy.ru||"")}</p>}
     <p className="font-semibold">{details(chosen)}</p>
     {chosen.bedding?<p>{t('Кровать','Bed')} {chosen.bedding[0]}{typeof chosen.bedding[0]==='number'&&t(' см',' cm')}{chosen.id==='oceanstone'&&t(', две кровати по 120 см',', two 120 cm beds')} · {t('Диван','Sofa')}{chosen.bedding[1]?' '+chosen.bedding[1]+t(' см',' cm'):t(' раскладной',' bed')}</p>:<p>{t('Гостиная с кухней и обеденной зоной, спальная зона и ванная комната. Площадь и спальные места уточним.','Living area with kitchen and dining space, sleeping area and bathroom. Contact us for size and sleeping arrangements.')}</p>}
     {chosen.beach&&<p>{t('До пляжа около ','Beach approximately ')}{chosen.beach}{t(' м',' m away')}</p>}
@@ -189,12 +205,12 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
    <aside ref={form} className="lg:sticky lg:top-28 space-y-3 rounded-2xl border border-line p-4 scroll-mt-32">
     <h2 className="text-xl font-semibold">{t('Запросить доступность и цену','Request availability and price')}</h2>
     <p className="text-sm">{t('Оплата не требуется. Даты остаются открытыми до подтверждения.','No payment required. Dates are not held until confirmation.')}</p>
-    <GuideRequest item={chosen.item} intent="rent" unitName={chosen.label||'Ocean Stone · 90 m²'} capacity={chosen.capacity??undefined}/>
+    <GuideRequest stockId={chosen.id} item={chosen.item} intent="rent" unitName={chosen.label||'Ocean Stone · 90 m²'} capacity={chosen.capacity??undefined}/>
    </aside>
   </div>
   {also.length>0&&<ManagedHomes project={chosen.project} units={also}/>}
   {!inView&&<div className="lg:hidden fixed inset-x-0 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] bg-white border-t border-line p-2 flex items-center justify-between gap-2">
-   <span className="text-sm font-semibold">{t('Цена по запросу','Price on request')}</span>
+   <span className="text-sm font-semibold"><StockPrice id={chosen.id}/></span>
    <button type="button" className="min-h-11 px-3 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
   </div>}
  </article>

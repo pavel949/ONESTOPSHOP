@@ -344,7 +344,15 @@ function getInitialUrlParams() {
 function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const { lang, locale, setLang, t } = useLanguage();
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
-  const { syncCanonicalCurrencies } = useCurrency();
+  const { syncCanonicalCurrencies,currency } = useCurrency();
+  const mobilePreferences=useRef<HTMLDialogElement>(null)
+  const headerRef=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const update=()=>headerRef.current?.classList.toggle('past-intro',window.scrollY>400)
+    update()
+    window.addEventListener('scroll',update,{passive:true})
+    return ()=>window.removeEventListener('scroll',update)
+  },[])
   const {
     items: bundleItems,
     drawerOpen: bundleDrawerOpen,
@@ -2239,7 +2247,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="site-header sticky top-0 z-40 bg-white border-b border-line">
+        <header ref={headerRef} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white border-b border-line">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2325,13 +2333,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               })}
             </nav>
 
+            <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
+              className="phone-prefs ml-auto inline-flex sm:hidden items-center gap-1 min-h-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
+              <Globe className="hidden min-[370px]:block size-4"/>{locale.toUpperCase()} · {currency}
+            </button>
+            {activeTab==='home'&&<div className="phone-shortcuts">
+              <button type="button" className="text-brand font-semibold text-sm min-h-11" onClick={()=>{
+                const input=document.getElementById('hero-search-query')||document.querySelector<HTMLInputElement>('.intro-query input')
+                input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true})
+              }}>{t('Поиск','Search')}</button>
+              <button type="button" className="min-h-11 font-bold text-[#AA3524]" onClick={()=>setShowSosModal(true)}>SOS</button>
+            </div>}
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="phone-actions flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
                 aria-label={bundleItems.length ? t('Корзина, позиций — ', 'Basket items — ') + bundleItems.length : t('Открыть план поездки', 'Open Trip Bundle Bag')}
-                className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`phone-bag ${bundleItems.length?"":"phone-empty"} relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
                     : 'bg-white text-ink border-line hover:border-brand/40'
@@ -2372,7 +2391,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 <button type="button" onClick={handleSignIn} disabled={signingIn}
                   aria-label={t('Войти через Google', 'Sign in with Google')}
                   aria-busy={signingIn}
-                  className="sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:opacity-70">
+                  className="phone-login sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:opacity-70">
                   {signingIn ? t('Вход…', 'Wait…') : t('Войти', 'Sign in')}
                 </button>
               )}
@@ -2385,7 +2404,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
+                  className="phone-menu inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
                 >
                   {accountMenuOpen ? (
                     <X className="w-4 h-4 text-ink" strokeWidth={1.75} />
@@ -2672,7 +2691,27 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
           </div>
 
-          <div className="sm:hidden flex justify-end items-center gap-2 px-4 border-t border-line">{preferences}</div>
+          <dialog ref={mobilePreferences} aria-label={t('Язык и валюта','Language and currency')} className="m-auto w-[90vw] max-w-sm p-5 rounded-2xl backdrop:bg-black/40" onClick={e=>{if(e.target===e.currentTarget)mobilePreferences.current?.close()}}>
+            <div className="space-y-4"><div className="flex items-center justify-between">
+              <strong>{t('Язык и валюта','Language and currency')}</strong>
+              <button className="size-11 text-xl" aria-label={t('Закрыть','Close')} type="button" onClick={()=>mobilePreferences.current?.close()}>×</button>
+            </div>
+            <div className="flex justify-around items-center rounded-xl bg-mist py-2">{preferences}</div>
+            <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
+          </dialog>
+          {activeTab==='home'&&<nav className="phone-links sm:hidden flex items-center justify-between px-3 text-xs font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+            <label className="relative min-w-0 max-w-[31%] flex gap-1 items-center min-h-11">
+              <span className="truncate">{activeDestinationName}</span><ChevronDown size={13}/>
+              <select aria-label={t('Направление','Destination')} value={activeDestinationId} className="absolute inset-0 opacity-0 w-full" onChange={e=>handleDestinationSwitch(e.target.value)}>
+                {destinations.map(d=><option key={d.id} value={d.id}>{localizeDestinationName(d.id,d.name,lang)}</option>)}
+              </select>
+            </label>
+            {activeDestinationId==='phuket'&&<>
+              <button type="button" onClick={()=>openGuide('all')}>{t('Гид','Explore')} ›</button>
+              <button type="button" onClick={()=>openGuide('safety')}>{t('Безопасность','Safety')} ›</button>
+            </>}
+            <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
+          </nav>}
           {/* Mobile compact nav row */}
           <nav
             className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
@@ -2824,7 +2863,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
+            <aside aria-label={t('Связь с командой','Contact the team')} className={(activeTab==='home'?'hidden sm:flex ':'flex ')+'flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1'}>
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="relative mr-auto">
                 <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
                 <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"

@@ -444,3 +444,39 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
  .guide-library[open]{animation:guide-in .18s ease-out}
  @keyframes guide-in{from{opacity:0;transform:translateY(8px)}}
 }
+
+.phone-shortcuts {display:none}
+@media(max-width:639px){
+  .site-header>div:first-child{padding-inline:12px;gap:0}
+  .phone-actions{gap:0}
+  .phone-actions .phone-empty,.phone-menu>span{display:none}
+  .phone-actions .phone-menu,.phone-actions .phone-bag,.phone-actions>div>button:first-child{
+    width:44px;height:44px;padding:0;border:0;box-shadow:none;background:transparent;color:var(--color-brand)
+  }
+  .phone-actions .phone-bag span:last-child{position:absolute;top:0;right:0;padding-inline:3px}
+  .phone-menu svg{width:20px;height:20px}
+  .phone-links button{min-height:44px;min-width:44px}
+  .phone-links :is(button,label):is(:hover,:focus-within){text-decoration:underline}
+  .site-header[data-home=true].past-intro .phone-prefs,.site-header[data-home=true].past-intro .phone-links{display:none}
+  .site-header.past-intro .phone-shortcuts{display:flex;align-items:center;gap:12px;font-size:12px;margin-left:auto;margin-right:4px}
+  .phone-chips{scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+  .phone-chips::-webkit-scrollbar{display:none}
+  .phone-chips button{font-size:14px;font-weight:500;scroll-snap-align:start;padding-inline:14px;position:relative;min-height:36px;margin:4px 0}
+  .phone-chips button:after{content:"";position:absolute;inset:-4px 0}
+}
+@media(max-width:379px){
+  .site-header>div:first-child{padding-inline:6px}
+  .site-header>div:first-child>button:first-child{font-size:13px;letter-spacing:-.04em}
+  .phone-prefs{padding-inline:1px;font-size:11px}
+  .site-header.past-intro .phone-shortcuts{gap:6px}
+}
+
+@media(max-width:639px){
+ .phone-actions .phone-login{background:transparent;color:var(--color-brand);font-size:12px;padding:0 6px;box-shadow:none}
+ .phone-prefs{margin-right:4px}
+ .phone-actions:has(.phone-bag:not(.phone-empty)) .phone-login{display:none}
+ .site-header.past-intro .phone-login{display:none}
+}
+@media(max-width:379px){
+ .site-header:has(.phone-bag:not(.phone-empty))>div:first-child>button:first-child{max-width:74px;overflow:hidden;text-overflow:ellipsis}
+}

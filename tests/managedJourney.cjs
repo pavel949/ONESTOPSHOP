@@ -58,5 +58,16 @@ await picker.waitFor()
 assert.equal(await selection.locator('article').count(),6)
 await card.click();await f.waitFor();await p.goBack();await card.waitFor()
 console.log(width,'project',p.url())
+if(width===390){
+ const period={from:'2032-03-01',until:'2032-03-05',value:123450}
+ const unit={rates:[period]}
+ await p.route('**/api/layantara/apartments',route=>route.fulfill({json:{stock:{D201:unit}}}))
+ await card.click();await f.waitFor();await p.reload()
+ await f.getByText(/4938 THB/).waitFor()
+ unit.blocks=[{...period,value:1}]
+ await p.reload()
+ await f.getByText(/Даты закрыты/).waitFor()
+ assert.equal(await f.locator('a[href*="wa.me"]').count(),0)
+}
 await p.close()
 }}finally{await b.close();server.close()}})()

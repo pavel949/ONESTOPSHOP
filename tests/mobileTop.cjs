@@ -1,0 +1,27 @@
+const assert=require('node:assert/strict')
+const app=require('express')(),{chromium}=require('playwright')
+app.use(require('express').static('dist'));app.use((req,res)=>req.url.startsWith('/api/')?res.sendStatus(503):res.sendFile(process.cwd()+'/dist/index.html'))
+const server=app.listen(3154,'127.0.0.1')
+;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+try{for(let width of [320,390,430,768,1440]){
+let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDefaultTimeout(3500)
+let snap=async name=>{await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,name)}
+await p.goto('http://127.0.0.1:3154/?tab=home&lang=ru')
+await p.locator('header.site-header').waitFor()
+await p.waitForTimeout(600)
+console.log(width,await p.locator('header.site-header').evaluate(h=>[h.offsetHeight,h.scrollWidth,document.documentElement.scrollWidth]))
+if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg'})
+if(width<640){
+ await p.locator('.phone-prefs').click()
+ await p.locator('dialog[open] select').first().selectOption('en')
+ await p.locator('dialog[open] select').last().selectOption('THB')
+ await p.getByRole('button',{name:'Done',exact:true}).click()
+ assert.match(await p.locator('.phone-prefs').innerText(),/EN.*THB/)
+ await p.evaluate(()=>scrollTo(0,700))
+ await p.locator('.phone-shortcuts').waitFor()
+ await p.locator('.phone-shortcuts button').first().click()
+ await p.waitForTimeout(500)
+}
+await snap('top')
+await p.close()
+}}finally{await b.close();server.close()}})()

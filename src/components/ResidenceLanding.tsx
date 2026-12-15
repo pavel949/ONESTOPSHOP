@@ -1,7 +1,9 @@
+import {useStock} from './StockStore'
+import {stayTotal} from '../domain/managedStock'
 import {ResidenceCounts} from './ResidenceCounts'
 import {StayDates} from './ResortListing'
 import {StayFields} from './StayFields'
-import {ManagedHomes,managed} from './ManagedHomes'
+import {ManagedHomes,configuredHomes} from './ManagedHomes'
 import {LayantaraHero} from './LayantaraHero'
 import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
@@ -44,7 +46,10 @@ export default function ResidenceLanding({
   const resort=item.id==='layantara-villa-resort'
   const stay=React.useContext(StayDates)
   const touch=React.useRef(0)
-  const apartments=managed.filter(u=>u.project===item.id)
+  const stock=useStock()
+  const managed=configuredHomes(stock)
+  const portfolio=managed.filter(u=>u.project===item.id)
+  const apartments=portfolio.filter(u=>!stay||stayTotal(stock,u.id,stay.from,stay.until)!==-1)
   const matches=apartments.filter(u=>!stay||((!u.capacity||u.capacity>=stay.guests)&&(!stay.bedrooms||(u.bedrooms??0)>=stay.bedrooms)))
   const [all,setAll]=useState(false)
   React.useEffect(()=>setAll(false),[stay?.guests,stay?.bedrooms])
@@ -81,7 +86,7 @@ export default function ResidenceLanding({
               show(i);
               expand(true);
             }}
-            className={'relative ' + (i === 0 ? 'col-span-2 row-span-2' : (item.development||apartments.length>0)&&i!==4&&i!==1?'hidden lg:block':'')}
+            className={'relative ' + (i === 0 ? 'col-span-2 row-span-2' : (item.development||portfolio.length>0)&&i!==4&&i!==1?'hidden lg:block':'')}
           >
             <img
               className="w-full h-full aspect-[3/2] object-cover"
@@ -149,9 +154,9 @@ export default function ResidenceLanding({
           </div>
         </dialog>
       )}
-      {apartments.length>0&&<section className="space-y-3 min-w-0">
+      {portfolio.length>0&&<section className="space-y-3 min-w-0">
         <h2 className="text-2xl font-semibold">{t('Выберите квартиру','Choose an apartment')}</h2>
-        <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {apartments.length}</p>
+        <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {portfolio.length}</p>
         {stay?.update&&<div className="bg-mist rounded-2xl p-3">
           <StayFields t={t} wide from={stay.from} until={stay.until} min={new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
             guests={stay.guests} maxGuests={30} maxNights={180}
@@ -163,7 +168,8 @@ export default function ResidenceLanding({
           <span>{t('По числу гостей и спален','By guests and bedrooms')} · {matches.length} / {apartments.length}</span>
           <button type="button" className="text-brand underline min-h-11" onClick={()=>setAll(!all)}>{all?t('Только подходящие','Show matches'):t('Показать все квартиры','Show all apartments')}</button>
         </div>}
-        {!matches.length&&<a href="#consult" className="block font-semibold text-brand">{t('Запросить индивидуальный подбор','Request help finding a stay')} →</a>}
+        {!apartments.length&&<p>{t('На эти даты все квартиры закрыты. Выберите другие даты.','All apartments are blocked for these dates. Choose other dates.')}</p>}
+        {!!apartments.length&&!matches.length&&<a href="#consult" className="block font-semibold text-brand">{t('Запросить индивидуальный подбор','Request help finding a stay')} →</a>}
         <ManagedHomes project={item.id} units={all?apartments:matches}/>
       </section>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] items-start">

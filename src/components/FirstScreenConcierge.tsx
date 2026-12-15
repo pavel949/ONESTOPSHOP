@@ -383,7 +383,7 @@ export default function FirstScreenConcierge({
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
                   {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
-                    value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район, услуга или название','Area, service or name')}
+                    value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район или услуга','Area or service')}
                     className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<Suspense fallback={<input type="search" id="hero-search-query" aria-label={copy.label} value={query} onChange={e=>setQuery(e.target.value)} placeholder={copy.placeholder} className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted rounded"/>}><GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
                     id="hero-search-query"
@@ -469,7 +469,7 @@ export default function FirstScreenConcierge({
                 </button>
               </div>
             </div>
-            {!multi&&marketMode==='all'&&!query.trim()&&<div className="flex overflow-x-auto gap-2 px-2 py-1">
+            {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
               {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers'].includes(n[1])).map(n=>
                 <button key={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
@@ -554,7 +554,7 @@ export default function FirstScreenConcierge({
             )}
 
             {!multi && (marketMode==='experiences'||marketMode==='situations')&&
-              <div className="flex gap-2 overflow-x-auto px-2 py-1">
+              <div className="phone-chips flex gap-2 overflow-x-auto px-2 py-1">
                 {(marketMode==='experiences'?
                   niches.filter(n=>n[0]==='experiences').map(n=>({label:t(n[2],n[3]),filter:{vertical:n[5]}})):
                   topics.map(c=>({label:t(c.labelRu,c.labelEn),filter:{topic:c.id}}))
