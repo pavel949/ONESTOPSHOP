@@ -1,4 +1,4 @@
-import {ManagedHomes,managedMatches} from './ManagedHomes'
+import {ApartmentPage,managed,ManagedHomes,managedMatches} from './ManagedHomes'
 import {areaKey,canonicalArea} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
@@ -449,6 +449,28 @@ export default function RealEstateHub({
   const [checkInDate, setCheckInDate] = useState(defaultCheckIn);
   const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
   const [guestsCount, setGuestsCount] = useState(2);
+  const [apt,setApt]=useState<string|null>(null)
+  // Mount the enquiry form only after URL filters have hydrated the stay.
+  useEffect(()=>setApt(new URLSearchParams(location.search).get('apt')),[])
+  const activeApt=destinationId==='phuket'?managed.find(u=>u.id===apt):undefined
+  const latestTrip=React.useRef({from:checkInDate,until:checkOutDate,guests:guestsCount})
+  latestTrip.current={from:checkInDate,until:checkOutDate,guests:guestsCount}
+  useEffect(()=>{
+    const restore=()=>{
+      setApt(new URLSearchParams(location.search).get('apt'))
+      if(history.state?.aptScroll!=null){
+        const trip=latestTrip.current
+        requestAnimationFrame(()=>{
+          setCheckInDate(trip.from);setCheckOutDate(trip.until);setGuestsCount(trip.guests)
+          setDurationCount(diffDays(trip.from,trip.until))
+          window.scrollTo(0,history.state?.aptScroll??0)
+        })
+      }
+    }
+    window.addEventListener('popstate',restore)
+    window.addEventListener('apartmentchange',restore)
+    return ()=>{window.removeEventListener('popstate',restore);window.removeEventListener('apartmentchange',restore)}
+  },[])
   const [editingStay, setEditingStay] = useState(false);
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('all');
   const [mapVisible,setMapVisible] = useState<boolean|null>(null);
@@ -472,18 +494,23 @@ export default function RealEstateHub({
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   useUrlFilters(
     {
-      q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
+      arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
       instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
     (get, initial) => {
+      const start=get('arrival'),end=get('departure')
+      if(start&&end&&/^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&start>=destinationDay(destinationId)&&diffDays(start,end)>0&&diffDays(start,end)<=180){
+        setCheckInDate(start);setCheckOutDate(end);setDurationCount(diffDays(start,end))
+      }
       if (get('q') !== null || !initial) setSearchArea((get('q') || '').slice(0, 80));
       setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
       setMinBedrooms(intIn(get('beds'), 0, 10, 0));
       setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
       setInstantBookOnly(get('instant') === '1');
       setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc'] as const, 'recommended'));
-      if (get('guests') !== null || !initial) setGuestsCount(intIn(get('guests'), 1, 30, 2));
+      const party=(get('apt')?get('stayGuests'):null)??get('guests');
+      if (party !== null || !initial) setGuestsCount(intIn(party, 1, 30, 2));
     }
   );
 
@@ -1253,7 +1280,7 @@ export default function RealEstateHub({
       : [];
 
   const dates={from:checkInDate,until:checkOutDate,guests:guestsCount,bedrooms:minBedrooms,update:(from:string,until:string,guests:number)=>{
-    if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>16||!Number.isInteger(guests))return
+    if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>30||!Number.isInteger(guests))return
     setCheckInDate(from);setCheckOutDate(until);setDurationCount(diffDays(from,until));setGuestsCount(guests)
   }}
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(canonicalArea(v))
@@ -1263,6 +1290,23 @@ export default function RealEstateHub({
     ? managedMatches(searchArea,areas,minBedrooms,guestsCount) : []
   const countResort=showResort && (verifiedResort===resortKey)
   const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
+  if(activeApt){
+    const closeApartment=()=>{
+      if(history.state?.fromApartmentList){history.back();return}
+      const url=new URL(location.href)
+      url.searchParams.delete('apt')
+      history.replaceState(history.state,'',url)
+      setApt(null)
+      window.scrollTo(0,0)
+    }
+    return <StayDates.Provider value={dates}><div key={activeApt.id}><ApartmentPage chosen={activeApt} back={closeApartment}
+      openProject={()=>{
+       if(currentProjectId===activeApt.project){closeApartment();return}
+       const url=new URL(location.href)
+       url.searchParams.delete('apt');url.searchParams.set('view','projects');url.searchParams.set('project',activeApt.project)
+       window.location.assign(url.href)
+      }}/></div></StayDates.Provider>
+  }
   if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
   if (selectedFullProject) {
     return (
@@ -1332,15 +1376,14 @@ export default function RealEstateHub({
           <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
         </div>
-        <button type="button" className="min-h-11 px-3 rounded-xl text-brand bg-teal-50 text-sm font-semibold"
-          onClick={()=>{setCurrentProjectId(null);setCurrentHubView(currentHubView!=='listings'?'listings':'projects')}}>
-          {currentHubView!=='listings'?t('Все объявления','All listings'):t('Комплексы','Projects')}
-        </button>
-        {destinationId==='phuket' && currentHubView!=='featured' &&
-          <button type="button" className="min-h-11 px-3 rounded-xl text-brand border border-line text-sm font-semibold"
-            onClick={()=>{setCurrentProjectId(null);setCurrentHubView('featured')}}>
-            {t('Лучшие комплексы для аренды','Best rental projects')}
-          </button>}
+        <nav className="flex gap-1 rounded-2xl bg-mist p-1" aria-label={t('Вид каталога','Browse stays')}>
+          {(['listings','projects'] as const).map(v=><button key={v} type="button"
+            aria-pressed={v==='listings'?currentHubView==='listings':currentHubView!=='listings'}
+            className="min-h-11 px-3 rounded-xl text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-white"
+            onClick={()=>{setCurrentProjectId(null);setCurrentHubView(v)}}>
+            {v==='projects'?t('Комплексы','Projects'):t('Всё жильё','All stays')}
+          </button>)}
+        </nav>
         {canPublish && (
           <button
             type="button"
@@ -1382,8 +1425,7 @@ export default function RealEstateHub({
         </section>
       ):currentHubView === 'projects' ? (
         <div className="bg-transparent">
-          {resortCard}
-      {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes}/></StayDates.Provider>}
+          {destinationId==='phuket'&&<button className="min-h-11 text-brand font-semibold" onClick={()=>setCurrentHubView('featured')}>{t('Лучшие комплексы для аренды','Best rental projects')} →</button>}
           <ProjectsDirectoryView
             complexes={complexes}
             destinationId={destinationId}
@@ -1551,15 +1593,16 @@ export default function RealEstateHub({
         </div>
       </div>
 
+      {catalogState!=='ready'&&requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes}/></StayDates.Provider>}
       {/* Results Toolbar: Count, Season Tag & Sort */}
-      {catalogState!=='ready'?<div className="rounded-xl border p-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить цены и наличие. Повторите загрузку каталога.','Prices and availability could not be checked. Retry loading the catalogue.')}</div>:<>
+      {catalogState!=='ready'?<div className="rounded-xl border p-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить даты. Можно уточнить наличие в WhatsApp.','Dates could not be checked. Ask about availability via WhatsApp.')}</div>:<>
       <div
         id="real-estate-results"
         className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted scroll-mt-24"
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
+            {(filteredItems.length+Number(countResort)>0||!requestHomes.length)&&<>{t('Найдено','Results')} · {filteredItems.length+Number(countResort)}</>}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
           </span>
 
           {hasActiveFilters && (
@@ -1602,6 +1645,7 @@ export default function RealEstateHub({
       {/* Unified Warm Resort Listing Grid */}
       {resortCard}
       {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes}/></StayDates.Provider>}
+
       {filteredItems.length === 0 && (showResort||requestHomes.length>0)?null:filteredItems.length === 0 ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />

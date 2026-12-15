@@ -549,7 +549,10 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
   const [day,setDay]=useState('')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
-  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39))
+  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000)))
+  React.useEffect(()=>{
+    if(rent&&unitName&&arrival&&departure>arrival)stay?.update?.(arrival,departure,party)
+  },[arrival,departure,party,unitName,rent])
   const summary=flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
@@ -569,8 +572,8 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
     .join(' · ');
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
-      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39}
-          onArrival={v=>{arrive(v);if(departure<=v)depart('')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
+      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
+          onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
       {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
         <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>

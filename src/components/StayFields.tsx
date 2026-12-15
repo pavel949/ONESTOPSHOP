@@ -1,3 +1,4 @@
+import {useLanguage} from '../i18n'
 type Props = {
   t: (ru: string, en: string) => string;
   from: string;
@@ -35,6 +36,11 @@ export function StayFields({
   wide,
   hero,
 }: Props) {
+  const {locale}=useLanguage()
+  function display(value:string){
+    const date=new Date(value+'T12:00:00')
+    return isNaN(+date)?t('Выбрать','Select'):date.toLocaleDateString(locale,{day:'2-digit',month:'short',year:'numeric',calendar:'gregory'})
+  }
   const add = (n: number) =>
     new Date(Date.parse(from) + day * n).toISOString().slice(0, 10);
   const nights = (Date.parse(until) - Date.parse(from)) / day;
@@ -100,30 +106,36 @@ export function StayFields({
     >
       <label className={label}>
         {t("Заезд", "Check-in")}
-        <input
+        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-brand"}>
+          <span aria-hidden="true">{display(from)}</span>
+          <input
           {...attrs}
-          type="date"
+          type="date" aria-label={t("Заезд","Check-in")}
           min={min}
           value={from}
-          className={input}
+          className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
           onChange={(e) => {
             if (e.target.validity.valid || form) onArrival(e.target.value);
           }}
         />
+        </span>
       </label>
       <label className={label}>
         {t("Выезд", "Check-out")}
-        <input
+        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-brand"}>
+          <span aria-hidden="true">{display(until)}</span>
+          <input
           {...attrs}
-          type="date"
+          type="date" aria-label={t("Выезд","Check-out")}
           min={validStart ? add(1) : min}
           max={validStart && maxNights ? add(maxNights) : undefined}
           value={until}
-          className={input}
+          className="absolute inset-0 opacity-0 w-full h-full cursor-pointer"
           onChange={(e) => {
             if (e.target.validity.valid || form) onDeparture(e.target.value);
           }}
         />
+        </span>
       </label>
       {count(
         onChildren ? t("Взрослые", "Adults") : t("Гости", "Guests"),

@@ -1951,6 +1951,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
+    if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
+    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
