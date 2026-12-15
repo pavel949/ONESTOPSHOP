@@ -60,14 +60,14 @@ test("Layantara: same villa across nights, multiple rooms, aliases, holds, closu
   );
   assert.throws(() => parseInventory({ ...source, rooms: [["BAD"]] }));
 });
-test("Net price plus 20 percent, whole stay, dated override, no net exposed or missing nights guessed", () => {
+test("Net price plus 30 percent, whole stay, dated override, no net exposed or missing nights guessed", () => {
   const inv = parseInventory(source);
   const rate = "gr2,2026-12-14,2026-12-22,20000,1,29";
   const quote = (s: string) =>
     availability(inv, parseRates(s), iso(46370), iso(46375)).options.find(
       (o) => o.code === "V7",
     );
-  assert.deepEqual(quote(rate), { code: "V7", total: 12000000 });
+  assert.deepEqual(quote(rate), { code: "V7", total: 13000000 });
   assert.deepEqual(quote(rate + "\nV7,2026-12-14,2026-12-15,30000,1,29"), {
     code: "V7",
     total: 13200000,
@@ -165,7 +165,7 @@ test('nearby Layantara dates preserve duration, policy, beds, calendar and compl
  const rates=parseRates('gr2,2026-12-14,2026-12-23,20000,1,29')
  const find=(a=2,beds=2,pol=policy,price=rates,start=46370)=>
    nearestStay(inv,price,pol,iso(start),iso(start+5),a,0,beds,iso(46370),availability(inv,price,iso(start),iso(start+5)))
- assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:12000000})
+ assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:13000000})
  assert.equal(find(5),null)
  assert.equal(find(2,3),null)
  assert.equal(find(2,2,[]),null)
