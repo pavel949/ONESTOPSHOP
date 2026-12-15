@@ -118,6 +118,7 @@ try {
     console.log('PASS CRM table request without invoice');
     await consoleTab('admin');
     p.on('dialog', (d) => d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await btn('Подтвердить столик').first().tap();
     await btn('Отменить бронь столика').first().waitFor();
     assert.equal((await requests.docs[0].ref.get()).get('status'), 'scheduled');

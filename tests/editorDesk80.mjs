@@ -21,6 +21,7 @@ try {
   await mobileRun(async (p, base) => {
     p.setDefaultTimeout(20000);
     p.on('dialog', (d) => d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     p.on('pageerror',e=>{console.log(e.message.slice(0,250));process.exitCode=1})
     await p.goto(base+'/tests/editor80.html',{waitUntil:'domcontentloaded'});
     const login = async (user) =>
