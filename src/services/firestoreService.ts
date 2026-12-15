@@ -39,6 +39,7 @@ import {
   documentId,
   type QueryConstraint,
   type QueryDocumentSnapshot,
+  type DocumentReference,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
 import { db, auth, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
@@ -125,6 +126,8 @@ export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
 }
 
 // 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
+const SEED_BATCH_SIZE = 8;
+
 export async function seedProductionCatalog(adminUid: string): Promise<void> {
   if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true') {
     throw new Error('Demo catalog writes are disabled');
@@ -136,7 +139,20 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     buildSeedStructure, buildSeedCatalogVerticals, buildSeedCatalogOfferings, buildSeedStaffRoster,
   } = await import('../data/seedCatalog');
   try {
-    const batch = writeBatch(db);
+    // Committed in small ordered batches: one batch with the whole catalog exceeds the
+    // 1000-expression limit of a single rules evaluation. Parents are written before
+    // their children, and seedState goes last, so an interrupted run is simply re-run.
+    const writes: Array<[DocumentReference, Record<string, unknown>]> = [];
+    const batch = {
+      set: (ref: DocumentReference, data: Record<string, unknown>) => { writes.push([ref, data]); },
+      commit: async () => {
+        for (let i = 0; i < writes.length; i += SEED_BATCH_SIZE) {
+          const part = writeBatch(db);
+          for (const [ref, data] of writes.slice(i, i + SEED_BATCH_SIZE)) part.set(ref, data);
+          await part.commit();
+        }
+      },
+    };
 
     for (const dest of SEED_DESTINATIONS) {
       batch.set(doc(db, 'destinations', dest.id), {
