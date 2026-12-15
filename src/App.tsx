@@ -3375,7 +3375,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="bg-white text-ink rounded-3xl p-5 md:p-8 border border-line shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
                   {isAdmin&&activeDestinationId==='phuket'&&<ReferenceImport/>}
-                  {isAdmin&&firebaseUser&&activeDestinationId==='phuket'&&<CatalogueHubAdmin key={firebaseUser.uid} user={firebaseUser}/>}
+                  {isAdmin&&firebaseUser&&activeDestinationId==='phuket'&&<React.Fragment key={firebaseUser.uid}><CatalogueHubAdmin user={firebaseUser}/></React.Fragment>}
                   <DestinationConfigLayer
                     destinations={destinations}
                     activeDestinationId={activeDestinationId}
