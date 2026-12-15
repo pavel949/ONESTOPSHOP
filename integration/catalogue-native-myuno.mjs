@@ -11,7 +11,13 @@ export function projectNativeDraft(record,ref){
  if(!d||record.key!==key||record.channel!=='myuno'||record.id!==ref.offerId||record.supplierId!==ref.supplierId||record.version!==ref.version||record.digest!==ref.digest||!digest(ref.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||d.id!==ref.offerId||d.supplierId!==ref.supplierId||d.version!==ref.version||d.digest!==ref.digest||!Array.isArray(d.tariffs)||d.tariffs.some(t=>t.currency!=='THB'))throw Error('invalid_private_record');
  const name=clean(d.supplierName,160),en=clean(d.title?.en,160),ru=clean(d.title?.ru,160);
  if(!name||(!en&&!ru))throw Error('missing_native_identity');
- return {providerId:uuid('supplier',ref.supplierId),serviceId:uuid('offer',key),name,en,ru,descriptionEn:clean(d.description?.en,2000),descriptionRu:clean(d.description?.ru,2000)};
+ // The CRM programme is source text, not a translation or verified description.
+ // Copy only unambiguous Latin/Cyrillic text into an empty matching language field.
+ const programme=clean(d.attributes?.programme,2000);
+ const letters=[...programme].filter(c=>/\p{L}/u.test(c));
+ const latin=letters.length>0&&letters.every(c=>/\p{Script=Latin}/u.test(c));
+ const cyrillic=letters.length>0&&letters.every(c=>/\p{Script=Cyrillic}/u.test(c));
+ return {providerId:uuid('supplier',ref.supplierId),serviceId:uuid('offer',key),name,en,ru,descriptionEn:clean(d.description?.en,2000)||(latin?programme:''),descriptionRu:clean(d.description?.ru,2000)||(cyrillic?programme:'')};
 }
 export function createNativeMyunoTestWriter(sql){
  if(process.env.CATALOGUE_HUB_TEST_ONLY!=='1')throw Error('isolated_only');

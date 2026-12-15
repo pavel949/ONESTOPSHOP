@@ -52,3 +52,10 @@ test('same version with changed stored content or missing flags fails readback',
  const send=()=>receive({authorization:'robot',body:syntheticRef});
  assert.equal((await send()).body.code,'staged');current.missing=[];assert.equal((await send()).body.code,'readback_mismatch');
 });
+
+test('registered office is not a verified or candidate service venue',async()=>{
+ const t=syntheticCrmTables();t[4][1][2]='Офис';
+ const {draft}=await loader(t)(syntheticRef);
+ assert.deepEqual(draft.location,{status:'unverified'});
+ assert.equal(draft.attributes.locationKind,'Офис');
+});

@@ -72,7 +72,8 @@ function locate(l){
  const kind=String(l[2]??'').trim().toLowerCase();
  if(['выезд','mobile','выездная услуга'].includes(kind))return fields({mode:'mobile',serviceArea:safe(l[4]),status:'unverified'});
  if(['online','онлайн'].includes(kind))return {mode:'online',status:'unverified'};
- if(!['площадка','офис','fixed','причал','место встречи'].includes(kind))return {status:'unverified'};
+ // An office is not evidence of the actual service venue. Never stage its pin as a fixed venue.
+ if(!['площадка','fixed','причал','место встречи'].includes(kind))return {status:'unverified'};
  const lat=coords(l[6],90),lng=coords(l[7],180);
  return fields({mode:'fixed',address:safe(l[3]),mapsUrl:googleLink(l[8]),lat:lat!==undefined&&lng!==undefined?lat:undefined,lng:lat!==undefined&&lng!==undefined?lng:undefined,placeId:typeof l[9]==='string'&&/^[A-Za-z0-9_-]{8,200}$/.test(l[9])?l[9]:undefined,status:'unverified'});
 }

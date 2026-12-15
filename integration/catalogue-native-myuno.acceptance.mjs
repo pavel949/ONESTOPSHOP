@@ -11,6 +11,7 @@ export async function exerciseNativeMyuno(admin,worker,ref,receipt){
  const [service]=await admin`select * from public.services where id=${result.serviceId}`;
  const [provider]=await admin`select * from public.providers where id=${result.providerId}`;
  assert.equal(service.provider_id,provider.id);assert.equal(provider.commission_rate,null);
+ assert.equal(service.description_en,'Source programme');assert.equal(service.description_ru,'');
  assert.equal(service.price,null);assert.equal(service.currency,'THB');assert.equal(service.is_active,false);assert.equal(service.approval_status,'pending');
  for(const role of ['anon','authenticated'])await admin.begin(async tx=>{
   await tx.unsafe('set local role '+role);
