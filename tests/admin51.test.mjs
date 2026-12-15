@@ -256,6 +256,7 @@ test('92 destination admin write only', async () => {
 test('96,97 property create and edit', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
@@ -383,6 +384,7 @@ test('73 zero occupancy and ADR survive saving', async () => {
 test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
@@ -433,6 +435,7 @@ test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock
 test('96,97 invalid property fields are rejected even from admin', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',

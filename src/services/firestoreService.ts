@@ -180,6 +180,8 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     for (const prop of buildSeedProperties(adminUid)) {
       batch.set(doc(db, 'properties', prop.id), {
         ...prop,
+        // Reserved preview origin. The demo resolver maps it to the bundled asset.
+        image: prop.image.replace(/^local:\/\//, 'https://catalog-preview.invalid/'),
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
