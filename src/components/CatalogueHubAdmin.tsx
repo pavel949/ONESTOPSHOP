@@ -1,3 +1,4 @@
+import CatalogueQueueOverview, { CatalogueObservationChecklist } from './CatalogueQueueOverview';
 import { useCallback, useEffect, useState } from 'react';
 import CatalogueOwnerReview from './CatalogueOwnerReview';
 import type { User } from 'firebase/auth';
@@ -6,15 +7,19 @@ type Tariff = {id:string; label:string; price:number|null; net:number|null; curr
 type Offer = {id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; mode:string; language:string; capacity:string; schedule:string; tariffs:Tariff[];
   commission:{rate:number|null; status:string; basis:string}|null};
 
+const observation = (o:Offer)=>({id:o.id,title:o.title,category:o.category,version:o.version,missing:o.missing,tariffCount:o.tariffs.length,hasRetail:o.tariffs.length>0&&o.tariffs.every(t=>t.price!==null),hasNet:o.tariffs.length>0&&o.tariffs.every(t=>t.net!==null),commissionKnown:o.commission?.rate!=null});
+
 export default function CatalogueHubAdmin({user}:{user:User}) {
   const [offers,setOffers] = useState<Offer[]|null>(null);
   const [error,setError] = useState('');
+  const [visibleIds,setVisibleIds]=useState<string[]|null>(null);
   const [nativeReview,setNativeReview]=useState(false);
   const requestReview=useCallback(async(body:Record<string,unknown>)=>{const token=await user.getIdToken();const r=await fetch('/api/admin/catalogue-hub/review',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});if(!r.ok)throw Error('review_unavailable');return r.json()},[user]);
   const [revision,refresh] = useState(0);
   useEffect(()=>{
     const controller = new AbortController();
     setOffers(null);
+    setVisibleIds(null);
     setNativeReview(false);
     setError('');
     async function load() {
@@ -44,12 +49,14 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
     </header>
     <p className="text-sm">Закрытый список из CRM. Записи не являются опубликованными карточками.</p>
     {error ? <p role="alert">{error}</p> : offers===null ? <p role="status">Загрузка реестра…</p> : <p role="status">Предложений: {offers.length}</p>}
-    {offers?.map(o=><details key={`${o.id}:${o.version}`} className="mt-2 border border-line rounded p-2">
+    {offers!==null&&<CatalogueQueueOverview key={revision} rows={offers.map(observation)} onFilter={setVisibleIds}/>}
+    {offers?.filter(o=>visibleIds===null||visibleIds.includes(o.id)).map(o=><details key={`${o.id}:${o.version}`} className="mt-2 border border-line rounded p-2">
       <summary>{o.title || 'Без названия'} · {o.id} · v{o.version} · CRM: {o.reviewStatus} · Не опубликовано</summary>
       <p>{[o.category,o.supplierId,o.mode,o.language,o.capacity,o.schedule].filter(Boolean).join(' · ')}</p>
       {o.tariffs.length ? <ul>{o.tariffs.map(t=><li key={t.id}>{t.label||t.id}: {quote(t.price,t)}; нетто: {quote(t.net,t)}</li>)}</ul> : <p>Тарифы не подтверждены.</p>}
       {o.commission && <p>Комиссия: {o.commission.rate===null ? 'не подтверждена' : `${o.commission.rate}%`} · {o.commission.status} {o.commission.basis}</p>}
       {o.missing && <p>Необходимо проверить: {o.missing}</p>}
+      <CatalogueObservationChecklist row={observation(o)} />
       {nativeReview?<CatalogueOwnerReview channel="oss" reference={{supplierId:o.supplierId,offerId:o.id,version:o.version}} request={requestReview}/>:<p className="text-sm">Нативное утверждение пока не подключено.</p>}
     </details>)}
   </section>;
