@@ -65,6 +65,7 @@ interface FirstScreenConciergeProps {
   destinations?: DestinationConfig[];
   onDestinationSelect?: (id: string) => void;
   onSelectRole: (role: PlatformRole) => void;
+  retry?:()=>void;
   onNavigateAction: (target: QuickActionTarget) => void;
   onOpenQuiz: () => void;
   onOpenSos: () => void;
@@ -101,6 +102,7 @@ export default function FirstScreenConcierge({
   activeDestination,
   destinations = [],
   onDestinationSelect,
+  retry,
   onNavigateAction,
   onOpenQuiz,
   onOpenSos,
@@ -470,7 +472,7 @@ export default function FirstScreenConcierge({
               </div>
             </div>
             {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
-              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers'].includes(n[1])).map(n=>
+              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
                 <button key={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
             </div>}
@@ -580,7 +582,7 @@ export default function FirstScreenConcierge({
             )}
           </form>
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
-          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')}</p>}
+          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
           {catalogState==='ready' && (emptyAll || stat?.count===0) && query.trim().length<2 &&
             <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (

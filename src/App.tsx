@@ -2390,14 +2390,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 />
               )}
 
-              {!firebaseUser && (
-                <button type="button" onClick={handleSignIn} disabled={signingIn}
-                  aria-label={t('Войти через Google', 'Sign in with Google')}
-                  aria-busy={signingIn}
-                  className="phone-login sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:opacity-70">
-                  {signingIn ? t('Вход…', 'Wait…') : t('Войти', 'Sign in')}
-                </button>
-              )}
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button
                   type="button"
@@ -2414,6 +2406,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   ) : (
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
+                   {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
                   <span className="text-xs font-semibold text-ink hidden sm:inline lg:hidden xl:inline max-w-32 truncate">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
@@ -2703,16 +2696,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
           </dialog>
           {activeTab==='home'&&<nav className="phone-links sm:hidden flex items-center justify-between px-3 text-xs font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-            <label className="relative min-w-0 max-w-[31%] flex gap-1 items-center min-h-11">
-              <span className="truncate">{activeDestinationName}</span><ChevronDown size={13}/>
-              <select aria-label={t('Направление','Destination')} value={activeDestinationId} className="absolute inset-0 opacity-0 w-full" onChange={e=>handleDestinationSwitch(e.target.value)}>
-                {destinations.map(d=><option key={d.id} value={d.id}>{localizeDestinationName(d.id,d.name,lang)}</option>)}
-              </select>
-            </label>
-            {activeDestinationId==='phuket'&&<>
-              <button type="button" onClick={()=>openGuide('all')}>{t('Гид','Explore')} ›</button>
-              <button type="button" onClick={()=>openGuide('safety')}>{t('Безопасность','Safety')} ›</button>
-            </>}
+            {activeDestinationId==='phuket'&&<button className="inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket')} ›</button>}
+            <a className="inline-flex gap-1 items-center min-h-11 hover:underline" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={16}/>{t('Помощь','Help')}</a>
             <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
           </nav>}
           {/* Mobile compact nav row */}
@@ -2877,10 +2862,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              {activeDestinationId==='phuket'&&activeTab==='home'?
-                <button type="button" aria-haspopup="dialog" className="home-tool order-[-1]" onClick={()=>openGuide('safety')}>
-                  {safetyCopy(locale,'title')} <span aria-hidden="true">›</span>
-                </button>:
+              {activeTab!=='home'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
@@ -2928,6 +2910,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <ConfirmHost />
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             isOpen={showSosModal}
+            onGuide={()=>{setShowSosModal(false);openGuide('safety')}}
             onClose={() => setShowSosModal(false)}
             destinationId={activeDestinationId}
             destinationName={activeDestinationName}
@@ -2972,6 +2955,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="space-y-6 md:space-y-8"
                 >
                       <FirstScreenConcierge
+                        retry={()=>void loadWorkspaceData(firebaseUser,activeDestinationId,true)}
                         initialSearch={window.history.state?.draft}
                         activeRole={activeRole}
                         activeDestination={activeDestination}
@@ -3030,7 +3014,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       />
 
                       <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
-                        {catalogNotice}
+                        {(!catalogError||preview)&&catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
@@ -3536,7 +3520,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
                 <button key={target} type="button" aria-current={target==='home'?'page':undefined}
-                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-xs font-semibold aria-[current=page]:text-brand"
+                  className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-[11px] font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
                       const field=document.getElementById('hero-search-query');
