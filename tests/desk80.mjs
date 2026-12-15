@@ -55,6 +55,7 @@ try {
     await login(email);
     const btn = (name) => p.getByRole('button', { name, exact: true });
     p.on('dialog', (d) => d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await open('consoles&role=admin');
     const nav = p.locator('select[aria-label*="консоли"]');
     await nav

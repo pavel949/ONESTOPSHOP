@@ -61,6 +61,7 @@ try {
       process.exitCode = 1;
     });
     p.on('dialog', (d) => void d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     const open = async (tab: string) => {
       await p.goto(base + '/?lang=ru&tab=' + tab, {
         waitUntil: 'domcontentloaded',

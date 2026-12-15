@@ -139,6 +139,8 @@ try {
   );
 
   p.on('dialog', (d) => d.accept());
+
+  p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
   const click = (name) => p.getByRole('button', { name, exact: true }).click();
   await click('Добавить договор');
   await p.getByLabel('Объект или предложение').selectOption(sample);

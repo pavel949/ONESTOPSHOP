@@ -321,6 +321,7 @@ try {
     console.log('PASS approval and catalog');
     await admin.getByLabel('Статус публикации').selectOption('approved');
     admin.once('dialog', d=>void d.accept());
+    admin.addLocatorHandler(admin.getByRole('alertdialog'), () => admin.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await entry.getByRole('button',{name:'Снять с публикации'}).tap();
     await entry.waitFor({state:'hidden'});
     assert.equal((await row.ref.get()).get('approvalStatus'),'rejected');

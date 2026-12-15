@@ -52,6 +52,7 @@ export async function operatorChecks({p,db,btn,partner,login,email,consoleTab,op
     assert.equal(listing.size,1);
     assert.equal(listing.docs[0].get('approvalStatus'),'pending');
     p.once('dialog',d=>d.accept());
+    p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await entry.locator('button').filter({hasText:'Снять объявление'}).tap();
     await btn('Повторно на проверку').tap();
     await btn('Повторно на проверку').waitFor({state:'hidden'});
