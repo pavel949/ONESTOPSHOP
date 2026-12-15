@@ -26,7 +26,7 @@ export function registerCatalogueHubAdmin(app: Express) {
       const sheet = process.env.CATALOGUE_HUB_SPREADSHEET_ID ?? '';
       if (!/^[a-zA-Z0-9_-]{20,100}$/.test(sheet)) throw Error('catalogue_source_unavailable');
       const token=await google.getAccessToken();
-      return readStableCatalogueSource({spreadsheetId:sheet,accessToken:token,project:projectCatalogueQueue});
+      return readStableCatalogueSource({spreadsheetId:sheet,accessToken:token,project:(offers:unknown[][],tariffs:unknown[][],terms:unknown[][])=>projectCatalogueQueue(offers,tariffs,terms,'oss')});
     }
   }));
 }

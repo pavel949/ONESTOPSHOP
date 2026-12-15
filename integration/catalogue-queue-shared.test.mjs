@@ -58,3 +58,14 @@ test('runtime source rejects overflow and upstream denial without returning part
  await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>new Response('denied',{status:403}))),/queue_source_unavailable/);
  await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>new Response('x'.repeat(4*1024*1024+1)))),/queue_source_overflow/);
 });
+
+// Actual private admin projection must carry review context, not infer approval.
+test('review context exposes sanitized service description and only the selected channel rights',()=>{
+ const f=fixture();const row=f[0][1];row[5]='Private review description https://example.invalid/source';row[11]='Minimum 2 guests';row[12]='Insurance pending';row[13]='Cancellation on request';row[17]='LAYANTARA_ONLY';row[18]='OSS_REVIEW_PENDING';row[19]='MYUNO_REVIEW_PENDING';row[20]='Approved';
+ for(const [channel,expected,other] of [['oss','OSS_REVIEW_PENDING','MYUNO_REVIEW_PENDING'],['myuno','MYUNO_REVIEW_PENDING','OSS_REVIEW_PENDING']]){
+  const [p]=projectCatalogueQueue(...f,channel);
+  assert.deepEqual(p.details,{description:'Private review description [private]',minimumOrSla:'Minimum 2 guests',safety:'Insurance pending',cancellation:'Cancellation on request',channelRights:expected});
+  assert.equal(p.status,'pending_review');assert.ok(!JSON.stringify(p).includes(other));assert.doesNotMatch(JSON.stringify(p),/LAYANTARA_ONLY|example.invalid/);
+ }
+ assert.equal(projectCatalogueQueue(...f)[0].details.channelRights,'');assert.throws(()=>projectCatalogueQueue(...f,'other'),/channel_configuration/);
+});
