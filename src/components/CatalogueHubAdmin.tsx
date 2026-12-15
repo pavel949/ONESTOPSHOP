@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 
 type Tariff = {id:string; label:string; price:number|null; net:number|null; currency:string; unit:string};
-type Offer = {id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; tariffs:Tariff[];
+type Offer = {id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; mode:string; language:string; capacity:string; schedule:string; tariffs:Tariff[];
   commission:{rate:number|null; status:string; basis:string}|null};
 
 export default function CatalogueHubAdmin({user}:{user:User}) {
@@ -41,8 +41,8 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
     <p className="text-sm">Закрытый список из CRM. Записи не являются опубликованными карточками.</p>
     {error ? <p role="alert">{error}</p> : offers===null ? <p role="status">Загрузка реестра…</p> : <p role="status">Предложений: {offers.length}</p>}
     {offers?.map(o=><details key={`${o.id}:${o.version}`} className="mt-2 border border-line rounded p-2">
-      <summary>{o.title || 'Без названия'} · {o.id} · v{o.version} · {o.reviewStatus}</summary>
-      <p>{o.category} · {o.supplierId}</p>
+      <summary>{o.title || 'Без названия'} · {o.id} · v{o.version} · CRM: {o.reviewStatus} · Не опубликовано</summary>
+      <p>{[o.category,o.supplierId,o.mode,o.language,o.capacity,o.schedule].filter(Boolean).join(' · ')}</p>
       {o.tariffs.length ? <ul>{o.tariffs.map(t=><li key={t.id}>{t.label||t.id}: {quote(t.price,t)}; нетто: {quote(t.net,t)}</li>)}</ul> : <p>Тарифы не подтверждены.</p>}
       {o.commission && <p>Комиссия: {o.commission.rate===null ? 'не подтверждена' : `${o.commission.rate}%`} · {o.commission.status} {o.commission.basis}</p>}
       {o.missing && <p>Необходимо проверить: {o.missing}</p>}
