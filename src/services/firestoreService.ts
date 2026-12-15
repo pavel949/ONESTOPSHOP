@@ -126,7 +126,9 @@ export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
 }
 
 // 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
-const SEED_BATCH_SIZE = 8;
+// One document per commit: the rules count expressions per request, and a single
+// property-complex create alone uses a large share of the 1000-expression budget.
+const SEED_BATCH_SIZE = 1;
 
 export async function seedProductionCatalog(adminUid: string): Promise<void> {
   if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true') {
@@ -139,8 +141,8 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     buildSeedStructure, buildSeedCatalogVerticals, buildSeedCatalogOfferings, buildSeedStaffRoster,
   } = await import('../data/seedCatalog');
   try {
-    // Committed in small ordered batches: one batch with the whole catalog exceeds the
-    // 1000-expression limit of a single rules evaluation. Parents are written before
+    // Committed one document at a time, in order: any batch that holds a property complex
+    // can exceed the 1000-expression limit of a single rules evaluation. Parents are written before
     // their children, and seedState goes last, so an interrupted run is simply re-run.
     const writes: Array<[DocumentReference, Record<string, unknown>]> = [];
     const batch = {
