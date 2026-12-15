@@ -1,3 +1,6 @@
+import { GuideContact } from './GuideContact';
+import { useProjects } from './ProjectDirectory';
+import { districtKeywords } from '../data/bangGuide';
 import {areaChoices,quickChip} from '../domain/areaNames';
 import {niches} from '../domain/marketHubs';
 import type {LifeSituationCategoryId} from '../types';
@@ -160,6 +163,23 @@ export default function FirstScreenConcierge({
     [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
+  const guide = React.useContext(GuideContact);
+  const projects = useProjects(destId, guide?.projects ?? []);
+  const profiles = useMemo(() => {
+    if (multi || destId !== 'phuket' || marketMode !== 'all' || !guide?.openProject || query.trim().length < 2) return [];
+    const words = query.toLowerCase().normalize('NFKC')
+      .replace(/х[еэ]рит[еэ]й?дж/g, 'heritage').replace(/легендари/g, 'legendary')
+      .replace(/ла[яй]нтара/g, 'layantara').replace(/судара/g, 'sudara')
+      .split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    if (!words.length) return [];
+    const liveIds = new Set([...(federated?.groups.rentals ?? []), ...(federated?.groups.buy ?? [])].map(hit => hit.id));
+    return projects.filter(row => {
+      if (!row.h || !row.visible || liveIds.has(row.id) || liveIds.has(row.key)) return false;
+      const text = [row.id, row.title, row.developer, districtKeywords(row.h), 'Phuket Пхукет'].join(' ').toLowerCase();
+      return words.every(word => text.includes(word));
+    });
+  }, [multi, destId, marketMode, guide, query, federated, projects]);
+
   const comparisons=useMemo(()=>!multi||catalogState!=='ready'?[]:regions.flatMap(id=>{
     const source=regionalSources?.get(id);
     if(!source)return [];
@@ -194,11 +214,11 @@ export default function FirstScreenConcierge({
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
-    if (multi || text.length < 2 || !federated) return undefined;
-    const total = ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
-    const timer = window.setTimeout(() => track('search_submit', { results: total }), 1200);
+    if (multi || text.length < 2 || (!federated && !profiles.length)) return undefined;
+    const total = !federated ? 0 : ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
+    const timer = window.setTimeout(() => track('search_submit', { results: total + profiles.length }), 1200);
     return () => window.clearTimeout(timer);
-  }, [query, federated, ui.group,multi]);
+  }, [query, federated, ui.group,multi,profiles.length]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {
@@ -620,7 +640,22 @@ export default function FirstScreenConcierge({
             })}
           </div>}
           <div id="all-results" tabIndex={-1} className="scroll-mt-32">
-          {!multi && !filteredRent && scoped && (
+          {profiles.length > 0 && (
+            <section className="mt-2 rounded-2xl bg-white border border-line p-3">
+              <h2 className="font-semibold">{t('Проекты Пхукета', 'Phuket projects')}</h2>
+              <p className="text-sm text-muted">{t('Уточните цены и наличие по запросу.', 'Ask for current prices and availability.')}</p>
+              {profiles.map(row => (
+                <button key={row.id} type="button" onClick={() => guide?.openProject?.(row.id)}
+                  className="flex items-center gap-3 w-full min-h-12 text-left py-2 border-b border-line last:border-0 hover:bg-mist">
+                  <span className="flex-1 text-sm font-semibold">{row.title}
+                    {row.area && <span className="block text-muted font-normal">{row.area}</span>}
+                  </span>
+                  <ArrowRight className="size-4 text-brand" aria-hidden="true" />
+                </button>
+              ))}
+            </section>
+          )}
+          {!multi && !filteredRent && scoped && (!profiles.length || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
             <FederatedResults
               query={query}
               groups={scoped.groups}

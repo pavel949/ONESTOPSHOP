@@ -49,7 +49,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}
   </div>
-  {cards.length+editorial.length>0&&<div ref={rail} key={region} className="offer-strip">
+  {cards.length+editorial.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
    {editorial.map(r=><button type="button" key={r.key} className="home-development text-left" onClick={()=>contact?.openProject?.(r.id)}>
      {r.image&&<img loading="lazy" src={r.image} alt=""/>}
      <span className="block p-3">

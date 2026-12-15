@@ -461,8 +461,8 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
   .site-header.past-intro .phone-shortcuts{display:flex;align-items:center;gap:12px;font-size:12px;margin-left:auto;margin-right:4px}
   .phone-chips{scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
   .phone-chips::-webkit-scrollbar{display:none}
-  .phone-chips button{font-size:14px;font-weight:500;scroll-snap-align:start;padding-inline:14px;position:relative;min-height:36px;margin:4px 0}
-  .phone-chips button:after{content:"";position:absolute;inset:-4px 0}
+  .phone-chips button{font-size:14px;font-weight:500;scroll-snap-align:start;padding-inline:14px;position:relative;min-height:44px;margin:0}
+
 }
 @media(max-width:379px){
   .site-header>div:first-child{padding-inline:6px}

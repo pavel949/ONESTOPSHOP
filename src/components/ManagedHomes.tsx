@@ -62,11 +62,11 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  const move=(delta:number)=>set(i=>(i+delta+total)%total)
  const label=unit.item.name+' '+(unit.label||'90 m²')
  function view(expanded:boolean){
-  return <div className={'relative overflow-hidden bg-mist '+(expanded?'h-full':'rounded-2xl aspect-[4/5] '+(large?'max-h-[70dvh] w-full':''))}
+  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-2xl aspect-[4/3] w-full '+(large?'max-h-[70dvh]':''))}
    onTouchStart={e=>start.current=e.touches[0].clientX}
    onTouchEnd={e=>{if(!large&&e.currentTarget.closest('[data-residence-rail]'))return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
    onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}}>
-    <img className={'h-full w-full '+(expanded||large?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>
+    <img className={'h-full w-full '+(expanded?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>
     {!expanded&&(large?<button type="button" aria-label={t('Развернуть фото','Expand photo')} className="absolute inset-0" onClick={()=>full.current?.showModal()}/>:<a className="absolute inset-0" href={typeof location==="undefined"?"?tab=stays&apt="+unit.id:apartmentUrl(unit.id)} onClick={navigate} aria-label={label}/>)}
     {[-1,1].map(n=><button key={n} type="button" className={'absolute top-1/2 -translate-y-1/2 bg-white/95 text-ink shadow rounded-full h-11 w-11 text-xl '+(n<0?'left-2':'right-2')} aria-label={n<0?t('Предыдущее фото','Previous photo'):t('Следующее фото','Next photo')} onClick={()=>move(n)}>{n<0?'‹':'›'}</button>)}
     <span aria-live="polite" className="absolute bottom-3 right-3 pointer-events-none bg-black/65 rounded-full px-3 py-1 text-white text-xs">{index+1} / {total}</span>
@@ -178,11 +178,11 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const stock=useStock()
  const copy=stock[chosen.id]?.profile
  const also=configuredHomes(stock).filter(u=>u.project===chosen.project&&u.id!==chosen.id)
- return <article className="space-y-4 pb-32">
+ return <article className="space-y-4 pb-[calc(9rem+env(safe-area-inset-bottom))] lg:pb-8">
   <button type="button" className="min-h-11 text-brand" onClick={back}>← {t('Назад','Back')}</button>
   <h1 className="font-semibold text-2xl md:text-4xl">{title(chosen)}</h1>
   <p>{chosen.item.address}</p>
-  <div className="grid lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
+  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
    <div className="space-y-4 min-w-0">
     <Photos unit={chosen} large/>
     {copy&&<p className="whitespace-pre-line break-words">{t(copy.ru||copy.en||"",copy.en||copy.ru||"")}</p>}
@@ -202,7 +202,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
      <span>{t('Все фото и удобства комплекса','All residence photos and amenities')} →</span>
     </button>
    </div>
-   <aside ref={form} className="lg:sticky lg:top-28 space-y-3 rounded-2xl border border-line p-4 scroll-mt-32">
+   <aside ref={form} className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto space-y-3 rounded-2xl border border-line p-3 sm:p-4 scroll-mt-32">
     <h2 className="text-xl font-semibold">{t('Запросить доступность и цену','Request availability and price')}</h2>
     <p className="text-sm">{t('Оплата не требуется. Даты остаются открытыми до подтверждения.','No payment required. Dates are not held until confirmation.')}</p>
     <GuideRequest stockId={chosen.id} item={chosen.item} intent="rent" unitName={chosen.label||'Ocean Stone · 90 m²'} capacity={chosen.capacity??undefined}/>
@@ -211,7 +211,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   {also.length>0&&<ManagedHomes project={chosen.project} units={also}/>}
   {!inView&&<div className="lg:hidden fixed inset-x-0 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] bg-white border-t border-line p-2 flex items-center justify-between gap-2">
    <span className="text-sm font-semibold"><StockPrice id={chosen.id}/></span>
-   <button type="button" className="min-h-11 px-3 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
+   <button type="button" className="min-h-12 px-3 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
   </div>}
  </article>
 }

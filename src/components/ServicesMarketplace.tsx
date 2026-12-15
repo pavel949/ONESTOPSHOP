@@ -598,6 +598,9 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
+  const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
+    teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
+  const resultCount = localRows.length + supplierCount;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
     browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,
   },v=>{
@@ -991,14 +994,14 @@ export default function ServicesMarketplace({
               className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
             />
           </div>
-          <MobileFilters quick={browse.quick} inventoryLabel={destinationId==='phuket'&&selectedCategory==='flowers'}
+          <MobileFilters quick={browse.quick} inventoryLabel={flowerGuides > 0}
             activeCount={browse.count+[Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all',gear!=='all'].filter(Boolean).length}
-            resultCount={localRows.length + supplierCount}
+            resultCount={resultCount}
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
-          <div className="bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-xs">
+          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 
               <select aria-label={t('Сортировка','Sort by')} value={sortBy}
@@ -1060,7 +1063,7 @@ export default function ServicesMarketplace({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="text-xs font-semibold text-brand hover:underline cursor-pointer"
+                  className="text-sm font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Сбросить поиск и фильтры', 'Clear search and filters')}
                 </button>
@@ -1074,21 +1077,19 @@ export default function ServicesMarketplace({
           <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');setGear('all');
           }}/>
-          {selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&<BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
+          {flowerGuides > 0 && <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
           {localRows.length > 0 && (
             <p className="text-sm text-stone-700" role="status">
-              {supplierCount
-                ? <>{t('Предложения поставщиков','Supplier listings')} · {supplierCount}. {t('По заявке','By request')} · {localRows.length}.</>
-                : t('По вашему запросу пока нет предложений поставщиков. Можно уточнить условия у менеджера.',
-                    'No supplier listings match yet. Ask our team about the options below.')}
+              {supplierCount > 0 && <>{t('Предложения поставщиков','Supplier listings')} · {supplierCount} / </>}
+              {t('По заявке','By request')} · {localRows.length}
             </p>
           )}
           <Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>
           <div className="flex flex-wrap gap-2"><button
             type="button"
             onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-            className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
+            className="min-h-11 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
           >
             <Send className="w-3.5 h-3.5" />
             <span>{t('Оставить заявку', 'Send enquiry')}</span>
@@ -1098,7 +1099,7 @@ export default function ServicesMarketplace({
           <button
             type="button"
             onClick={handleOpenCreateModal}
-            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
@@ -1239,7 +1240,7 @@ export default function ServicesMarketplace({
                           <button
                             type="button"
                             onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId)}
-                            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
+                            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
                             {publishedPrice(car.pricePerDay)?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
                           </button>
@@ -1252,9 +1253,7 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {!localRows.length && !(destinationId==='phuket'&&selectedCategory==='flowers'&&!browse.count&&teamFilter==='all'&&billingFilter==='all'&&findCards('flowers',searchQuery).length>0) && filteredProviders.length === 0 &&
-            filteredOfferings.length === 0 &&
-            !(showCarsSection && scopedCars.length > 0) ? (
+            {resultCount === 0 && !flowerGuides ? (
               <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
                 <p className="text-sm text-ink font-medium">
                   {t(
@@ -1269,14 +1268,14 @@ export default function ServicesMarketplace({
                       resetCategory?.();setSelectedCategory('All');
                       resetFilters();
                     }}
-                    className="px-4 py-2 bg-wash hover:bg-[#E7E2D8] text-ink text-xs font-medium rounded-xl cursor-pointer"
+                    className="min-h-11 px-4 py-2 bg-wash hover:bg-[#E7E2D8] text-ink text-xs font-medium rounded-xl cursor-pointer"
                   >
                     {t('Показать все услуги', `Show All ${destinationName} Services`)}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
+                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
                   >
                     {t('Оставить заявку на подбор', 'Send Custom Enquiry')}
                   </button>

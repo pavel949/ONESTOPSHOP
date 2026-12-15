@@ -210,3 +210,10 @@ Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remo
 - P1 weekly villa revenue, RevPAR, commission and direct contribution require linked booking amounts and recorded costs. Daily comparison starts after deployment of the sync job. No backfill or apartment financial coverage claimed.
 - P1 weekly tasks, local events, completion, inventory history and latest-revision undo implemented. No automatic staff assignments or event feed. Forecast uses Open-Meteo with a separate TMD link. Verify commercial provider terms and live API before launch.
 - Local evidence: 45 tests across managedStock, layantara, HostSchedule and complexAudit124 including Firestore emulator. Chromium managedCalendar fixture at 320/390/768/1440. Production build and type check. No production writes.
+
+## Mobile navigation and Layantara booking follow-up
+
+- Local production build and TypeScript checks passed. Search suite passed 158 tests. The targeted resort, inventory and integration run passed 64 tests.
+- Chromium mobile emulation at 320, 390 and 430 CSS pixels covered the homepage and two- and three-bedroom selection. tests/mobileResortJourney.cjs supplies synthetic search results, checks viewport width and verifies that WhatsApp is reachable with the selected villa and total. No message is sent. Back navigation restored horizontal offsets in the tested rails. Vertical position can shift as content loads.
+- The nightly partner grid covers stays of 1–29 nights. LAYANTARA_RATE_PERIODS optionally replaces the verified schedule with a JSON array of triples [start date, exclusive end date, exact column label]. Configure consistently on the server and import job. Gaps require a quote. Use explicit long-stay net rates for 30–365 nights. The public markup is 20% of net.
+- Production acceptance remains open. Direct source checks found 39 active villas and 56 positive rate cells. The Cloud Run calendar returned HTTP 403. Verify live dates and totals against the sheets, then confirm authenticated request, CRM record and manager notification before sign-off.

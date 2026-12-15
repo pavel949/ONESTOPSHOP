@@ -22,7 +22,7 @@ export function HomeRail({id,title,all,children}:{id:string;title:string;all?:()
    {all&&<button className="text-brand text-sm font-semibold min-h-11 hover:underline" type="button" onClick={all}>{t('Все','All')} →</button>}
    {count>3&&[-1,1].map(d=><button key={d} type="button" className="hidden md:grid size-11 place-items-center border rounded-full text-brand" aria-label={d<0?t('Назад','Previous'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
   </div>
-  <div ref={rail} className="offer-strip">{children}</div>
+  <div data-home-rail={id} ref={rail} className="offer-strip">{children}</div>
  </section>
 }
 export function HomeRentals({projects,region,open,all}:{projects:PropertyComplex[];region:string;open:(key:string)=>void;all:()=>void}){

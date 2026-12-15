@@ -267,5 +267,5 @@ export async function loadPartnerRates() {
     timeout: 15000,
     retry: false,
   });
-  return partnerRates(data.values);
+  return partnerRates(data.values, process.env.LAYANTARA_RATE_PERIODS);
 }

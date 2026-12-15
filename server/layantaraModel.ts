@@ -219,7 +219,7 @@ export function matchesSelection(
 }
 
 // Daily Net Rates!B5:I13. Validate labels as well as numbers to catch shifted columns.
-export function partnerRates(grid: unknown[][]): Rate[] {
+export function partnerRates(grid: unknown[][], periodsJson?: string): Rate[] {
   const [header, ...rows] = grid;
   const labels = [
     "Villa type",
@@ -237,7 +237,7 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     rows.length !== categories.length
   )
     throw Error("invalid net header");
-  const windows = [
+  const verified = [
     ["2026-11-01", "2026-12-01", 1],
     ["2026-12-01", "2026-12-17", 2],
     ["2026-12-17", "2026-12-22", 4],
@@ -249,6 +249,10 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     ["2027-05-01", "2027-10-01", 7],
     ["2027-10-01", "2027-11-01", 6],
   ] as const;
+  // Explicit dates replace the entire schedule. Never fill gaps from another year.
+  const windows = periodsJson === undefined
+    ? verified
+    : configuredPeriods(periodsJson, labels);
   return categories.flatMap((cat, i) => {
     const row = rows[i];
     if (row[0] !== cat.name.split(" · ")[0]) throw Error("unmatched category");
@@ -273,6 +277,26 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     });
   });
 }
+function configuredPeriods(json: string, labels: string[]) {
+  const periods: unknown = JSON.parse(json);
+  if (!Array.isArray(periods) || !periods.length)
+    throw Error("invalid rate periods");
+  const windows = periods.map((period): [string, string, number] => {
+    if (!Array.isArray(period) || period.length !== 3)
+      throw Error("invalid rate period");
+    const [from, until, label] = period;
+    const column = labels.indexOf(label);
+    if (column < 1 || typeof from !== "string" || typeof until !== "string" ||
+        serial(from) >= serial(until))
+      throw Error("invalid rate period");
+    return [from, until, column];
+  });
+  windows.sort(([a], [b]) => a.localeCompare(b));
+  if (windows.some(([from], i) => i > 0 && windows[i - 1][1] > from))
+    throw Error("overlapping rate periods");
+  return windows;
+}
+
 function netNight(
   rates: Rate[],
   category: string,
@@ -280,8 +304,9 @@ function netNight(
   d: string,
   length: number,
 ) {
-  if (length >= 30) return null;
   const fits = (r: Rate) =>
+    // Legacy broad nightly tariffs must not silently become monthly quotes.
+    (length < 30 || r.min >= 30) &&
     r.from <= d && d < r.until && r.min <= length && length <= r.max;
   const r =
     rates.find((r) => r.target === code && fits(r)) ??

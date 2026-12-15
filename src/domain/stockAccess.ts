@@ -10,5 +10,5 @@ export function canEdit(scope:Scope,c:Change){
  return !!scope&&!!c&&Array.isArray(c.ids)&&c.ids.length>0&&c.ids.every(id=>scope.projects.includes(projectOf(id)??''))&&scope.rights.includes(permission(c.action))
 }
 export function visibleStock(stock:Stock,scope:Scope):Stock{
- return Object.fromEntries(Object.entries(stock).filter(([id])=>scope.projects.includes(projectOf(id)??'')).map(([id,u])=>[id,scope.rights.includes('rate')?u:{...u,rates:undefined}]))
+ return Object.fromEntries(Object.entries(stock).filter(([id])=>scope.projects.includes(projectOf(id)??'')).map(([id,u])=>[id,scope.rights.includes('rate')?u:{...u,rates:undefined,longRates:undefined}]))
 }

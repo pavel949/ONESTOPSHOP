@@ -580,7 +580,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
     .filter(Boolean)
     .join(' · ');
   return (
-    <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
+    <div className="space-y-3 rounded-xl bg-teal-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
@@ -616,7 +616,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
       <button
         type="button"
         disabled={invalid||status === 'busy'}
-        className="w-full min-h-11 rounded-xl bg-teal-900 text-white"
+        className="w-full min-h-12 rounded-xl bg-teal-900 text-white"
         onClick={async () => {
           if (lock.current) return;
           lock.current = true;
@@ -674,7 +674,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
           ? flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
           : t('Войти для отправки запроса', 'Sign in to enquire')}
       </button>
-      {item.project&&!invalid&&<a className="block text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
+      {item.project&&!invalid&&<a className="flex min-h-12 items-center justify-center rounded-xl border border-brand/30 bg-white text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
       {status === 'error' && (
         <p role="alert">
           {t(

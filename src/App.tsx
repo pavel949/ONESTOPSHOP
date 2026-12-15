@@ -2,6 +2,7 @@ import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
+import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
@@ -916,9 +917,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setRealEstateView(next.view);
       const y=history.state?.returnY || 0;
       window.scrollTo({ top: 0 });
-      if(y) {
+      const homeScroll = next.tab === 'home' && history.state?.homeScroll;
+      if(y || homeScroll) {
         const url=location.href;
-        setTimeout(()=>{if(location.href===url)window.scrollTo(0,y)},400);
+        setTimeout(()=>{
+          if(location.href !== url) return;
+          if(homeScroll) restoreHomeScroll(homeScroll);
+          window.scrollTo({top:y, behavior:'instant'});
+        },400);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -2948,6 +2954,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
+                  onClickCapture={rememberHomeScroll}
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
