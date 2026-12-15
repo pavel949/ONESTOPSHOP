@@ -12,7 +12,7 @@ export function loadStock(){
     const data=await r.json()
     if(!data.stock)throw Error()
     current=data.stock
-  }).catch(()=>{current=Object.fromEntries(Object.entries(current).map(([id,s])=>[id,{profile:s.profile,blocks:s.blocks}]))})
+  }).catch(()=>{current=Object.fromEntries(Object.entries(current).map(([id,s])=>[id,{profile:s.profile,external:s.external,blocks:s.blocks}]))})
   .finally(()=>{loading=undefined;subscribers.forEach(fn=>fn())})
  return loading
 }

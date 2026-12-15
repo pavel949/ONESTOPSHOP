@@ -1,3 +1,4 @@
+import {permission,type Scope} from '../domain/stockAccess'
 import React,{useState,useEffect} from 'react'
 import {authHeaders} from '../services/ledgerClient'
 import {type Stock,type Change,type Profile,changeStock,villaIds} from '../domain/managedStock'
@@ -7,16 +8,19 @@ import {useLanguage} from '../i18n'
 import apartments from '../data/managedHomes.json'
 import {refreshStock} from './StockStore'
 
-export async function stockApi(body?:{revision:number;change:Change}):Promise<{stock:Stock;revision:number}>{
+export async function stockApi(body?:{revision:number;change:Change}):Promise<{stock:Stock;revision:number;scope?:Scope}>{
  const response=await fetch('/api/layantara/'+(body?'stock-save':'stock'),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...await authHeaders()},body:JSON.stringify(body??{})})
  if(!response.ok)throw Error(String(response.status))
  const data=await response.json()
  if(!Number.isInteger(data.revision)||!data.stock)throw Error()
  return data
 }
-export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:string;data?:{stock:Stock;revision:number};reload:()=>void;saved:(d:{stock:Stock;revision:number})=>void}){
+export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:string;data?:{stock:Stock;revision:number;scope?:Scope};reload:()=>void;saved:(d:{stock:Stock;revision:number;scope?:Scope})=>void}){
  const {t}=useLanguage()
- const [action,setAction]=useState<Change['action']>('rate')
+ const allowed=(action:string)=>!data?.scope||data.scope.rights.includes(permission(action))
+ const initial=allowed('rate')?'rate':allowed('block')?'block':'profile'
+ const [calendar,setCalendar]=useState('')
+ const [action,setAction]=useState<Change['action']>(initial)
  const [from,setFrom]=useState(start)
  const [until,setUntil]=useState(addDaysToIso(start,1))
  const [minimum,setMinimum]=useState('')
@@ -27,18 +31,20 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const unit=ids.length===1?apartments.find(a=>a.id===ids[0]):undefined
  const villa=ids.some(id=>villaIds.has(id))
  const mixed=villa&&ids.some(id=>!villaIds.has(id))
- useEffect(()=>{edit(data?.stock[ids[0]]?.profile??{});setAction('rate');report('')},[ids.join(','),data?.revision])
+ useEffect(()=>{edit(data?.stock[ids[0]]?.profile??{});setAction(initial);report('')},[ids.join(','),data?.revision])
  useEffect(()=>{setFrom(start);setUntil(addDaysToIso(start,1))},[start])
  const today=destinationDay('phuket')
  const field='min-h-11 rounded-xl bg-white border border-line px-3 w-full min-w-0'
  if(!data)return <button type="button" className="text-brand underline py-2" onClick={reload}>{t('Загрузить настройки фонда','Load inventory settings')}</button>
  if(!ids.length)return <p className="text-sm">{t('Выберите объекты для изменения цен или блокировки дат. Для редактирования карточки выберите одну квартиру.','Select units to change rates or close dates. Select one apartment to edit its listing.')}</p>
- const change={minimum:Number(minimum),action,from,until,ids,price,profile}
- const options=[['rate',t('Назначить тариф','Set rate')],['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(villa&&!mixed?[['minimum',t('Минимум ночей при заезде','Minimum stay on arrival')],['clearMinimum',t('Снять свой минимум','Clear minimum override')]]:[]),...(unit?[['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
+ const change={calendar,minimum:Number(minimum),action,from,until,ids,price,profile}
+ const options=[['rate',t('Назначить тариф','Set rate')],['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(villa&&!mixed?[['minimum',t('Минимум ночей при заезде','Minimum stay on arrival')],['clearMinimum',t('Снять свой минимум','Clear minimum override')]]:[]),...(unit?[['import',t('Заменить внешнюю занятость','Replace imported occupancy')],['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
+ const permitted=options.filter(([v])=>allowed(v))
+ if(!permitted.length)return <p>{t('Нет прав для изменения выбранных объектов','No edit access for this selection')}</p>
  async function save(){
    if(!data||busy)return
    try{changeStock(data.stock,change,today)}catch{report(t('Проверьте значения, даты и тип объектов.','Check values, dates and property types.'));return}
-   const summary=options.find(o=>o[0]===action)?.[1]+' · '+ids.join(', ')+(action==='profile'?'':'\n'+from+' → '+until)+(action==='rate'?' · '+price+' THB '+(villa?'NET':''):'')
+   const summary=options.find(o=>o[0]===action)?.[1]+' · '+ids.join(', ')+(action==='import'?' '+(calendar.trim()==='CLEAR'?t('Очистить','Clear'):calendar.trim().split('\n').length):action==='profile'?'':'\n'+from+' → '+until)+(action==='rate'?' · '+price+' THB '+(villa?'NET':''):'')
    if(!window.confirm(summary+(action==='minimum'?' · '+minimum+t(' ночей',' nights'):'')))return
    setBusy(true)
    try{const updated=await stockApi({revision:data.revision,change});saved(updated);void refreshStock();setPrice('')}
@@ -48,8 +54,8 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  return <fieldset disabled={busy} className="space-y-3 rounded-xl p-3 bg-mist min-w-0">
   <legend className="font-semibold">{t('Выбрано','Selected')} · {ids.length}</legend>
   <p className="text-sm break-words">{ids.join(', ')}</p>
-  <select aria-label={t('Действие','Action')} className={field} value={action} onChange={e=>{setAction(e.target.value as Change['action']);report('')}}>{options.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
-  {action==='profile'&&unit?<div className="grid sm:grid-cols-2 gap-3">
+  <select aria-label={t('Действие','Action')} className={field} value={action} onChange={e=>{setAction(e.target.value as Change['action']);report('')}}>{permitted.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
+  {action==='import'?<label className="block">{t('Только занятые периоды. Одна строка на период, заезд,выезд в формате ГГГГ-ММ-ДД. Заменит весь предыдущий импорт этой квартиры. CLEAR очищает импорт.','One occupied period per line, YYYY-MM-DD,YYYY-MM-DD. Replaces this apartment’s previous import. CLEAR removes imported periods.')}<textarea className={field} rows={5} value={calendar} onChange={e=>setCalendar(e.target.value)}/></label>:action==='profile'&&unit?<div className="grid sm:grid-cols-2 gap-3">
    {(['sqm','floor','bedrooms','bathrooms','capacity'] as const).map((key,i)=><label key={key}>{t(['Площадь, м²','Этаж','Спальни','Санузлы','Максимум гостей'][i],['Area, m²','Floor','Bedrooms','Bathrooms','Guest limit'][i])}
     <input className={field} type="number" value={profile[key]??unit[key]??''} onChange={e=>edit({...profile,[key]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}
    {(['ru','en'] as const).map(key=><label key={key}>{t('Описание','Description')} · {key.toUpperCase()}<textarea className={field} maxLength={1500} value={profile[key]??''} onChange={e=>edit({...profile,[key]:e.target.value})}/></label>)}

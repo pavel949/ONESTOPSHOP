@@ -1,3 +1,5 @@
+import {scopeOf,operations} from './stockOps'
+import {resort,visibleStock,canEdit} from '../src/domain/stockAccess'
 import {stockWeek} from './stockWeek'
 import {localRules,saveStock,projectStock} from './managedStock'
 import {nearestStay} from './resortAlternatives'
@@ -79,25 +81,40 @@ export function registerLayantara(app: Express) {
         const snapshot=await rates.get()
         return res.json({stock:projectStock(snapshot.get("managed"))})
       }
+      if(action==='operations'){
+        const actor=await requireUser(req)
+        if(!actor)return res.sendStatus(401)
+        const result=await operations(db,actor,input)
+        return result?res.json(result):res.sendStatus(403)
+      }
       if(action==='stock-week'||action==='stock-guest'){
         const actor=await requireUser(req)
-        if(!actor||!await isLedgerAdmin(actor))return res.sendStatus(403)
-        if(action==='stock-week')return res.json(await stockWeek(db,await browse(),input.start))
+        if(!actor)return res.sendStatus(401)
+        const scope=await scopeOf(db,actor)
+        if(!scope.projects.includes(resort))return res.sendStatus(403)
+        if(action==='stock-week'){
+          const week=await stockWeek(db,await browse(),input.start)
+          if(!scope.rights.includes('finance'))week.stays=week.stays.map(({id,arrival,departure,status,units})=>({id,arrival,departure,status,units,gross:undefined,bookingId:undefined,commission:undefined,cost:undefined}))
+          return res.json(week)
+        }
+        if(!scope.rights.includes('guest'))return res.sendStatus(403)
         if(typeof input.id!=='string'||!/^RES-\d+$/.test(input.id))return res.sendStatus(400)
         const record=(await browse()).bookings.find(b=>b.id===input.id&&b.status!=='Cancelled')
         const stay=await db.collection('layantaraStays').doc(input.id).get()
         if(!record||!stay.exists||stay.get('arrival')!==record.arrival||stay.get('departure')!==record.departure||stay.get('status')==='Cancelled'||JSON.stringify(stay.get('units'))!==JSON.stringify(record.units))return res.sendStatus(409)
-        return res.json(Object.fromEntries(['name','adults','children','channel','paymentStatus','breakfast','included'].map(k=>[k,stay.get(k)])))
+        return res.json(Object.fromEntries(['name','adults','children','channel',...(scope.rights.includes('finance')?['paymentStatus']:[]),'breakfast','included'].map(k=>[k,stay.get(k)])))
       }
       if(action==="stock"||action==="stock-save"){
         const actor=await requireUser(req)
-        if(!actor||!await isLedgerAdmin(actor))return res.sendStatus(403)
+        if(!actor)return res.sendStatus(401)
+        const scope=await scopeOf(db,actor)
+        if(!scope.projects.length)return res.sendStatus(403)
         if(action==="stock-save"){
-          const status=await saveStock(db,actor.uid,tx=>isLedgerAdmin(actor,tx),input.revision,input.change)
+          const status=await saveStock(db,actor.uid,async tx=>canEdit(await scopeOf(db,actor,tx),input.change),input.revision,input.change)
           if(status!==200)return res.sendStatus(status)
         }
         const snapshot=await rates.get()
-        return res.json({stock:snapshot.get("managed")??{},revision:snapshot.get("revision")??0})
+        return res.json({scope,stock:visibleStock(snapshot.get("managed")??{},scope),revision:snapshot.get("revision")??0})
       }
       if (["manage", "save", "sync","capacity"].includes(action)) {
         const actor = await requireUser(req);

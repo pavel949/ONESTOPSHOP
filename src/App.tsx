@@ -1,3 +1,4 @@
+import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
@@ -2006,6 +2007,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     const path=marketPath(params);
     const route=marketRoute(path);
+    if(new URLSearchParams(location.search).get('inventory')==='1')params.set('inventory','1')
     const nextUrl=path+'?'+params.toString();
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
@@ -2094,6 +2096,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     investmentSection,
   ]);
 
+  if(firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
   if (dbLoading && activeTab !== 'home') {
     return (
       <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">

@@ -29,7 +29,7 @@ export async function saveStock(db:Firestore,uid:string,authorized:(tx:Transacti
    try{managed=changeStock(before,change,today())}catch{return 400}
    const stamp={actor:uid,updated:FieldValue.serverTimestamp(),revision:revision+1}
    tx.set(ref,{managed,...stamp},{mergeFields:['managed','actor','updated','revision']})
-   tx.create(ref.collection('inventoryHistory').doc(String(revision+1)),{...stamp,ids:change.ids,action:change.action,before:change.ids.map(id=>before[id]??{}),after:change.ids.map(id=>managed[id])})
+   tx.create(ref.collection('inventoryHistory').doc(String(revision+1)),{...stamp,from:typeof change.from==='string'?change.from.slice(0,10):'',until:typeof change.until==='string'?change.until.slice(0,10):'',ids:change.ids,action:change.action,before:change.ids.map(id=>before[id]??{}),after:change.ids.map(id=>managed[id])})
    return 200
  })
 }

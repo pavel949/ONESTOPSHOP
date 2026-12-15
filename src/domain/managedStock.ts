@@ -4,8 +4,8 @@ export const villaIds=new Set(villas.flatMap(v=>v.units))
 const keys=new Set([...apartments.map(u=>u.id),...villaIds])
 type Period={from:string;until:string;value:number}
 export type Profile={sqm?:number;floor?:number;bedrooms?:number;bathrooms?:number;capacity?:number;cover?:number;ru?:string;en?:string}
-export type Stock=Record<string,{profile?:Profile;rates?:Period[];blocks?:Period[];minimums?:Period[]}>
-export type Change={ids:string[];minimum?:number;action:'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
+export type Stock=Record<string,{profile?:Profile;rates?:Period[];blocks?:Period[];external?:Period[];minimums?:Period[]}>
+export type Change={ids:string[];calendar?:string;minimum?:number;action:'import'|'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
 export const validDay=(s:string)=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 export const onDay=(ranges:Period[]=[],day:string)=>ranges.find(r=>r.from<=day&&day<r.until)?.value
 export function stayTotal(stock:Stock,id:string,from:string,until:string){
@@ -13,7 +13,7 @@ export function stayTotal(stock:Stock,id:string,from:string,until:string){
  let total=0,complete=true
  for(let ms=Date.parse(from);ms<Date.parse(until);ms+=86400000){
    const day=new Date(ms).toISOString().slice(0,10)
-   if(onDay(stock[id]?.blocks,day))return -1
+   if(onDay(stock[id]?.blocks,day)||onDay(stock[id]?.external,day))return -1
    const price=onDay(stock[id]?.rates,day)
    if(price)total+=price
    else complete=false
@@ -23,6 +23,18 @@ export function stayTotal(stock:Stock,id:string,from:string,until:string){
 export function changeStock(stock:Stock,c:Change,today:string):Stock{
  if(!c||!Array.isArray(c.ids)||!c.ids.length||c.ids.length>keys.size||new Set(c.ids).size!==c.ids.length||c.ids.some(id=>!keys.has(id)))throw Error('units')
  const next={...stock}
+ if(c.action==='import'){
+   const id=c.ids[0]
+   if(c.ids.length!==1||villaIds.has(id)||typeof c.calendar!=='string'||!c.calendar.trim()||c.calendar.length>25000)throw Error('calendar')
+   const external=c.calendar.trim()==='CLEAR'?[]:c.calendar.trim().split(/\r?\n/).map(line=>{
+     const [from,until,...extra]=line.trim().split(/[,;]/)
+     if(extra.length||!validDay(from)||!validDay(until)||until<=from)throw Error('period')
+     return {from,until,value:1}
+   })
+   next[id]={...stock[id],external}
+   if(JSON.stringify(next).length>320000)throw Error('size')
+   return next
+ }
  if(c.action==='profile'){
    const id=c.ids[0],unit=apartments.find(a=>a.id===id)
    if(!unit||c.ids.length!==1||!c.profile||typeof c.profile!=='object'||Array.isArray(c.profile))throw Error('profile')

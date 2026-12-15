@@ -202,3 +202,11 @@ Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remo
 - managedStock.test.ts requires the Firestore emulator for transaction checks. Admin changes use a shared revision and history. Local date ranges exclude checkout. Removing a local block preserves partner occupancy.
 - Apartment guest rates and villa net rates are separate. Short villa stays apply the existing 20% markup. Apartments without a complete rate remain on request.
 - Pending production acceptance: deploy matching client and server, verify authenticated admin writes and public reads, compare with live partner occupancy. External apartment feeds have not been supplied.
+
+### Managed calendar P0/P1 follow-up
+
+- P0 scoped staff access and independent rights implemented. Emulator checks include cross-project denial, permission escalation, revocation before save, stale undo. Production access acceptance pending. No accounts provisioned.
+- P0 apartment occupancy import implemented for complete interval replacements. Source feeds and automatic refresh remain open. Apartments stay request-only.
+- P1 weekly villa revenue, RevPAR, commission and direct contribution require linked booking amounts and recorded costs. Daily comparison starts after deployment of the sync job. No backfill or apartment financial coverage claimed.
+- P1 weekly tasks, local events, completion, inventory history and latest-revision undo implemented. No automatic staff assignments or event feed. Forecast uses Open-Meteo with a separate TMD link. Verify commercial provider terms and live API before launch.
+- Local evidence: 45 tests across managedStock, layantara, HostSchedule and complexAudit124 including Firestore emulator. Chromium managedCalendar fixture at 320/390/768/1440. Production build and type check. No production writes.

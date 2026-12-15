@@ -81,3 +81,44 @@ test('category arrival minimum allows a single villa exception without overridin
  assert.throws(()=>changeStock(group,{...rule,minimum:0},day))
  assert.throws(()=>changeStock(group,{...rule,ids:['D201']},day))
 })
+
+test('external apartment occupancy survives release, is separate from rates and rejects malformed replacements',()=>{
+ const imported=changeStock({},{...rate,action:'import',ids:['D201'],calendar:day+','+rate.until},day)
+ const open=changeStock(imported,{...rate,action:'release'},day)
+ assert.equal(stayTotal(open,'D201',day,rate.until),-1)
+ assert.equal(stayTotal(open,'D201',rate.until,'2032-02-06'),null)
+ assert.throws(()=>changeStock(open,{...rate,action:'import',calendar:'bad',ids:['D201']},day))
+})
+test('delegated scope, tasks, transactional revoke and revision guarded undo',async()=>{
+ assert.match(process.env.FIRESTORE_EMULATOR_HOST||'',/^(127.0.0.1|localhost):\d+$/)
+ process.env.LEDGER_PROJECT_ID='demo-staff'
+ const {initLedger,ledgerDb}=await import('../server/ledger')
+ assert(initLedger())
+ const db=ledgerDb()!
+ const {scopeOf,operations}=await import('../server/stockOps')
+ const {canEdit,projectOf,visibleStock}=await import('../src/domain/stockAccess')
+ const manager={uid:'manager'},staff={uid:'staff'}
+ await db.doc('admins/manager').set({active:true})
+ const grant={op:'grant',uid:staff.uid,projects:[projectOf('D201')],rights:['task','block']}
+ assert.equal(await operations(db,staff,grant),null)
+ assert(await operations(db,manager,grant))
+ const s=await scopeOf(db,staff)
+ assert(!canEdit(s,{...rate,action:'block'}))
+ assert(!canEdit(s,{...rate,ids:['D201']}))
+ const block:Change={...rate,ids:['D201'],action:'block'}
+ assert(canEdit(s,block))
+ const redacted=visibleStock(changeStock({},rate,day),s)
+ assert(!redacted.H608&&!redacted.D201.rates)
+ const task={op:'task',day,kind:'clean',note:'Test',unit:'D201'}
+ assert(await operations(db,staff,task))
+ assert.equal(await operations(db,staff,{...task,unit:'H608'}),null)
+ const write=(revision:number)=>saveStock(db,staff.uid,async tx=>canEdit(await scopeOf(db,staff,tx),block),revision,block)
+ assert.equal(await write(0),200)
+ assert(await operations(db,manager,{...grant,projects:[]}))
+ assert.equal(await write(1),403)
+ assert.equal(await operations(db,staff,{op:'undo',revision:1}),null)
+ assert(await operations(db,manager,{op:'undo',revision:1}))
+ assert.equal(await operations(db,manager,{op:'undo',revision:1}),null)
+ assert.equal((await db.doc('layantaraConfig/rates').get()).get('managed.D201.blocks'),undefined)
+ await db.terminate()
+})

@@ -1,3 +1,4 @@
+import {StockTools} from './StockTools'
 import {useWeek,StayInfo,WeekSummary} from './StockWeek'
 import type {BookingRecord} from '../types'
 import {StockEditor,stockApi} from './StockEditor'
@@ -24,6 +25,18 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
    try{store(await stockApi());tell('')}catch{store(undefined);tell(t('Настройки недоступны','Inventory settings unavailable'))}
  }
  useEffect(()=>{void reload()},[])
+ const permissionKey=JSON.stringify(data?.scope)
+ useEffect(()=>{
+   if(!data?.scope||data.scope.admin)return
+   let live=true
+   const timer=setInterval(async()=>{
+     try{
+       const latest=await stockApi()
+       if(live&&JSON.stringify(latest.scope)!==permissionKey)window.location.reload()
+     }catch{if(live){store(undefined);pick([]);tell(t('Проверьте доступ','Check access'))}}
+   },60000)
+   return ()=>{live=false;clearInterval(timer)}
+ },[permissionKey])
  const [board,set]=useState<Board>()
  const [error,fail]=useState(false)
  const [retry,refresh]=useState(0)
@@ -66,7 +79,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
  const rows=[
    ...managed.map(a=>({id:a.id,project:a.project,code:a.label||'Ocean Stone',category:''})),
    ...villas.flatMap(v=>v.units.map(code=>({id:code,project:resortKey,code,category:v.name})))
- ]
+ ].filter(r=>data&&(!data.scope||data.scope.projects.includes(r.project)))
  const filtered=rows.filter(r=>(!category||r.category===category)&&(!project||r.project===project)&&[r.code,r.category,names.get(r.project)].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
  const indexes=days.map(day=>board?.dates.indexOf(day)??-1)
  return <section className="min-w-0 space-y-3 border-t border-line pt-4">
@@ -88,10 +101,11 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
   </div>
   {notice&&<p role="status">{notice}</p>}
   <a className="inline-flex items-center min-h-11 text-brand underline" target="_blank" rel="noopener noreferrer" href="https://www.tmd.go.th/en/weather/province/phuket">{t('Погода на Пхукете · метеослужба Таиланда ↗','Phuket weather · Thai Meteorological Department ↗')}</a>
+  {data?.scope&&<StockTools scope={data.scope} revision={data.revision} reload={async()=>{await reload();pick([]);set(undefined);refresh(n=>n+1)}} days={days} units={filtered.map(r=>r.id)}/>}
   <WeekSummary week={week} days={days} ids={filtered.filter(r=>r.project===resortKey).map(r=>r.id)}/>
   <div ref={editor} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
   <div key={stay?.id||selected.join(',')+'|'+(night||days[0])}>
-  {stay?<StayInfo stay={stay} orders={orders} openBooking={openBooking} close={()=>inspect('')}/>:<StockEditor ids={selected} start={night||days[0]} data={data} reload={reload} saved={next=>{store(next);setNight("");pick([]);tell(t('Изменения сохранены','Changes saved'));set(undefined);refresh(n=>n+1)}}/>}
+  {stay?<StayInfo update={data?.scope?.admin?()=>refresh(n=>n+1):undefined} stay={stay} orders={orders} openBooking={openBooking} close={()=>inspect('')}/>:<StockEditor ids={selected} start={night||days[0]} data={data} reload={reload} saved={next=>{store(next);setNight("");pick([]);tell(t('Изменения сохранены','Changes saved'));set(undefined);refresh(n=>n+1)}}/>}
   </div></div>
   {!filtered.length&&<p role="status">{t('Нет совпадений. Проверьте поиск и фильтры.','No matches. Check search and filters.')}</p>}
   <details className="text-sm"><summary className="cursor-pointer text-brand py-2">{t('Обозначения и выбор дат','Calendar key and date selection')}</summary>
@@ -125,12 +139,13 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
          <button type="button" className="min-h-11 min-w-16 w-full hover:underline" aria-label={row.code+' · '+days[i]+' · '+booking.id} onClick={()=>{inspect(booking.id);editor.current?.scrollIntoView({block:'center'})}}>{booking.arrival===days[i]||!i?booking.id:'↔'}</button>
         </td>
         const config=data?.stock[row.id]
-        const local=onDay(config?.blocks,days[i])
+        const external=onDay(config?.external,days[i])
+        const local=external||onDay(config?.blocks,days[i])
         const price=local?-1:row.project===resortKey?unit?.nights[idx]:onDay(config?.rates,days[i])??null
         const priced=typeof price==='number'&&Number.isSafeInteger(price)&&price>0
         return <td key={days[i]} className={'min-w-16 rounded-lg h-12 '+(priced?'bg-teal-50 text-teal-900':price===-1?'bg-stone-200':'bg-amber-50')}>
           <button type="button" className="w-full min-h-11 hover:ring-2 ring-brand rounded-lg aria-pressed:ring-2" aria-pressed={selected.includes(row.id)&&days[i]===(night||days[0])} disabled={days[i]<today} aria-label={row.code+' · '+days[i]+' · '+(priced?price/100+' THB':price===-1?t('Закрыто','Closed'):t('По запросу','On request'))} onClick={()=>open([row.id],days[i])}>
-          {priced?(price/100).toLocaleString(locale):price===-1?(local?'× OSS':'×'):price===null?'?':'—'}
+          {priced?(price/100).toLocaleString(locale):price===-1?(external?'× EXT':local?'× OSS':'×'):price===null?'?':'—'}
           {onDay(config?.minimums,days[i])&&<small className="block">{t('мин. ','min. ')}{onDay(config?.minimums,days[i])}</small>}
           </button>
         </td>
