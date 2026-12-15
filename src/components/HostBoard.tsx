@@ -6,8 +6,8 @@ import {confirmedStay,hostWeek,hostEvent,type HostEvent,type HostProperty} from 
 import {addDaysToIso} from '../utils/pricingCalendar';
 import type {BookingRecord} from '../types';
 
-export default function HostBoard({properties,orders,destination,show,refresh,admin=false}:{
-  admin?:boolean;properties:HostProperty[];orders:BookingRecord[];destination:string;
+export default function HostBoard({properties,orders,destination,show,refresh,openBooking,admin=false}:{
+  openBooking?:(id:string)=>void;admin?:boolean;properties:HostProperty[];orders:BookingRecord[];destination:string;
   show:(date:string,event:HostEvent,property?:string,unit?:string)=>void;
   refresh:()=>Promise<void>;
 }){
@@ -46,9 +46,9 @@ export default function HostBoard({properties,orders,destination,show,refresh,ad
       </button>)}
     </div>
     <input className="w-full border rounded-lg p-3" type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}} placeholder={t('Объект, тип или ID','Property, unit type or ID')}/>
-    {admin&&destination==='phuket'&&<ManagedCalendar days={days} properties={properties} search={search}/>}
+    {admin&&destination==='phuket'&&<ManagedCalendar orders={orders} openBooking={openBooking} days={days} properties={properties} search={search}/>}
     {!!rows.length&&<h4 className="font-semibold">{t('Объекты с календарём платформы','Platform calendar')}</h4>}
-    <p className="text-xs text-slate-600">{t('Занято / фонд по типам. Жёлтый — есть заявки, × — закрыто, ! — проверить. П — подготовка. Нажмите на ячейку, чтобы увидеть брони этой категории на ночь.','Reserved / capacity by type. Amber includes requests, × closed, ! review. P means preparation. Tap a cell for this unit’s stays overnight.')}</p>
+    {!!rows.length&&<p className="text-xs text-slate-600">{t('Занято / фонд по типам. Жёлтый — есть заявки, × — закрыто, ! — проверить. П — подготовка. Нажмите на ячейку, чтобы увидеть брони этой категории на ночь.','Reserved / capacity by type. Amber includes requests, × closed, ! review. P means preparation. Tap a cell for this unit’s stays overnight.')}</p>}
     {!rows.length&&admin&&destination==="phuket"?null:!filtered.length?<p>{t('Нет подходящих объектов','No matching properties')}</p>:<div className="overflow-x-auto max-h-96">
       <table className="text-xs w-full text-center border-separate border-spacing-1">
         <thead><tr><th className="bg-white sticky left-0 top-0 z-20">{t('Объект','Property')}</th>{days.map(d=><th key={d} className="bg-white sticky top-0 z-10 py-2">{d.slice(8)}.{d.slice(5,7)}</th>)}</tr></thead>

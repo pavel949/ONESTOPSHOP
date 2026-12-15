@@ -1005,7 +1005,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
-            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
+            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">

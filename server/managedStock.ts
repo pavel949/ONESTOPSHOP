@@ -1,5 +1,5 @@
 import {FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore'
-import {changeStock,villaIds,type Stock,type Change} from '../src/domain/managedStock'
+import {onDay,changeStock,villaIds,type Stock,type Change} from '../src/domain/managedStock'
 import {serial,today,type Inventory,type Rate} from './layantaraModel'
 
 export function localRules(source:Inventory,rates:Rate[],stock:Stock={}){
@@ -13,7 +13,7 @@ export function localRules(source:Inventory,rates:Rate[],stock:Stock={}){
    blocked.set(id,nights)
    for(const r of unit.rates||[])overrides.push({target:id,from:r.from,until:r.until,min:1,max:29,net:r.value})
  }
- return {inventory:{...source,blocked},rates:[...overrides,...rates]}
+ return {inventory:{...source,blocked,arrivalMinimum:(id:string,date:string)=>onDay(stock[id]?.minimums,date)??1},rates:[...overrides,...rates]}
 }
 export function projectStock(stock:Stock={}){
  return Object.fromEntries(Object.entries(stock).filter(([id])=>!villaIds.has(id)))

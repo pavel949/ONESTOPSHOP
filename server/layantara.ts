@@ -1,3 +1,4 @@
+import {stockWeek} from './stockWeek'
 import {localRules,saveStock,projectStock} from './managedStock'
 import {nearestStay} from './resortAlternatives'
 import {parseCapacity,partyFit,allocationFit,allocationFor} from '../src/domain/resortCapacity'
@@ -77,6 +78,16 @@ export function registerLayantara(app: Express) {
       if(action==="apartments"){
         const snapshot=await rates.get()
         return res.json({stock:projectStock(snapshot.get("managed"))})
+      }
+      if(action==='stock-week'||action==='stock-guest'){
+        const actor=await requireUser(req)
+        if(!actor||!await isLedgerAdmin(actor))return res.sendStatus(403)
+        if(action==='stock-week')return res.json(await stockWeek(db,await browse(),input.start))
+        if(typeof input.id!=='string'||!/^RES-\d+$/.test(input.id))return res.sendStatus(400)
+        const record=(await browse()).bookings.find(b=>b.id===input.id&&b.status!=='Cancelled')
+        const stay=await db.collection('layantaraStays').doc(input.id).get()
+        if(!record||!stay.exists||stay.get('arrival')!==record.arrival||stay.get('departure')!==record.departure||stay.get('status')==='Cancelled'||JSON.stringify(stay.get('units'))!==JSON.stringify(record.units))return res.sendStatus(409)
+        return res.json(Object.fromEntries(['name','adults','children','channel','paymentStatus','breakfast','included'].map(k=>[k,stay.get(k)])))
       }
       if(action==="stock"||action==="stock-save"){
         const actor=await requireUser(req)

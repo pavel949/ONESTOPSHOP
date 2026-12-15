@@ -19,6 +19,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const [action,setAction]=useState<Change['action']>('rate')
  const [from,setFrom]=useState(start)
  const [until,setUntil]=useState(addDaysToIso(start,1))
+ const [minimum,setMinimum]=useState('')
  const [price,setPrice]=useState('')
  const [busy,setBusy]=useState(false)
  const [message,report]=useState('')
@@ -32,13 +33,13 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const field='min-h-11 rounded-xl bg-white border border-line px-3 w-full min-w-0'
  if(!data)return <button type="button" className="text-brand underline py-2" onClick={reload}>{t('Загрузить настройки фонда','Load inventory settings')}</button>
  if(!ids.length)return <p className="text-sm">{t('Выберите объекты для изменения цен или блокировки дат. Для редактирования карточки выберите одну квартиру.','Select units to change rates or close dates. Select one apartment to edit its listing.')}</p>
- const change={action,from,until,ids,price,profile}
- const options=[['rate',t('Назначить тариф','Set rate')],['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(unit?[['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
+ const change={minimum:Number(minimum),action,from,until,ids,price,profile}
+ const options=[['rate',t('Назначить тариф','Set rate')],['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(villa&&!mixed?[['minimum',t('Минимум ночей при заезде','Minimum stay on arrival')],['clearMinimum',t('Снять свой минимум','Clear minimum override')]]:[]),...(unit?[['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
  async function save(){
    if(!data||busy)return
    try{changeStock(data.stock,change,today)}catch{report(t('Проверьте значения, даты и тип объектов.','Check values, dates and property types.'));return}
    const summary=options.find(o=>o[0]===action)?.[1]+' · '+ids.join(', ')+(action==='profile'?'':'\n'+from+' → '+until)+(action==='rate'?' · '+price+' THB '+(villa?'NET':''):'')
-   if(!window.confirm(summary))return
+   if(!window.confirm(summary+(action==='minimum'?' · '+minimum+t(' ночей',' nights'):'')))return
    setBusy(true)
    try{const updated=await stockApi({revision:data.revision,change});saved(updated);void refreshStock();setPrice('')}
    catch(e){report((e as Error).message==='409'?t('Данные изменены другим сотрудником. Обновите перед повтором.','Inventory changed. Reload before retrying.'):t('Сохранение не подтверждено. Обновите данные.','Save not confirmed. Please refresh.'))}
@@ -55,6 +56,8 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
    <div className="col-span-full"><p>{t('Обложка','Cover photo')}</p><div className="flex gap-2 overflow-x-auto">{unit.images.map((image,i)=><button type="button" className="shrink-0 border-4 rounded-xl aria-pressed:border-brand" key={image} aria-pressed={(profile.cover??unit.images[0])===image} onClick={()=>edit({...profile,cover:image})}><img src={'/bang/apartments/'+image+'.webp'} alt={String(i+1)} className="w-20 h-24 object-cover"/></button>)}</div></div>
   </div>:<>
    <div className="grid sm:grid-cols-2 gap-2">{[from,until].map((v,i)=><label key={i}>{i?t('Выезд · не включён','Check-out · excluded'):t('Первая ночь','First night')}<input className={field} type="date" min={i?addDaysToIso(from||today,1):today} value={v} onChange={e=>{const day=e.target.value;if(i)setUntil(day);else{setFrom(day);if(day>=until&&day)setUntil(addDaysToIso(day,1))}}}/></label>)}</div>
+   {action==='minimum'&&<label className="block">{t('Минимум ночей для заездов в этот период (1–29). Более строгие условия курорта сохраняются.','Minimum nights for arrivals in this period (1–29). Stricter resort rules still apply.')}<input className={field} type="number" min={1} max={29} value={minimum} onChange={e=>setMinimum(e.target.value)}/></label>}
+   {action==='rate'&&villa&&!mixed&&<p>{t('Для проживания на 1–29 ночей.','For stays of 1–29 nights.')} {Number(price.replace(',','.'))>0&&t('Цена гостю','Guest rate')+' '+(Math.round(Math.round(Number(price.replace(',','.'))*100)*120/100)/100)+' THB'}</p>}
    {action==='rate'&&(mixed?<p>{t('Назначайте нетто вилл и цены квартир отдельно.','Set villa net rates separately from apartment prices.')}</p>:<label className="block">{villa?t('Нетто за ночь, THB · гостю +20%','Nightly net THB · guest pays +20%'):t('Цена гостю за ночь, THB','Nightly guest price, THB')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/></label>)}
    <p className="text-sm">{t('Изменения не отменяют бронирования. Снятие блокировки не открывает даты, закрытые курортом.','Existing bookings remain intact. Removing a local block cannot reopen resort closures.')}</p>
   </>}

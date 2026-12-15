@@ -4,8 +4,8 @@ export const villaIds=new Set(villas.flatMap(v=>v.units))
 const keys=new Set([...apartments.map(u=>u.id),...villaIds])
 type Period={from:string;until:string;value:number}
 export type Profile={sqm?:number;floor?:number;bedrooms?:number;bathrooms?:number;capacity?:number;cover?:number;ru?:string;en?:string}
-export type Stock=Record<string,{profile?:Profile;rates?:Period[];blocks?:Period[]}>
-export type Change={ids:string[];action:'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
+export type Stock=Record<string,{profile?:Profile;rates?:Period[];blocks?:Period[];minimums?:Period[]}>
+export type Change={ids:string[];minimum?:number;action:'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
 export const validDay=(s:string)=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 export const onDay=(ranges:Period[]=[],day:string)=>ranges.find(r=>r.from<=day&&day<r.until)?.value
 export function stayTotal(stock:Stock,id:string,from:string,until:string){
@@ -36,8 +36,10 @@ export function changeStock(stock:Stock,c:Change,today:string):Stock{
    return next
  }
  const {from,until,action}=c
- if(!['rate','reset','block','release'].includes(action)||!validDay(from)||!validDay(until)||from<today||until<=from||Date.parse(until)-Date.parse(from)>730*86400000)throw Error('dates')
- const field=action==='rate'||action==='reset'?'rates':'blocks'
+ if(!['rate','reset','block','release','minimum','clearMinimum'].includes(action)||!validDay(from)||!validDay(until)||from<today||until<=from||Date.parse(until)-Date.parse(from)>730*86400000)throw Error('dates')
+ const minimum=action==='minimum'||action==='clearMinimum'
+ if(minimum&&(!c.ids.every(id=>villaIds.has(id))||action==='minimum'&&(!Number.isInteger(c.minimum)||c.minimum!<1||c.minimum!>29)))throw Error('minimum')
+ const field=minimum?'minimums':action==='rate'||action==='reset'?'rates':'blocks'
  if(action==='rate'&&(typeof c.price!=='string'||!/^\d{1,8}([.,]\d{1,2})?$/.test(c.price)||Number(c.price.replace(',','.'))<=0||new Set(c.ids.map(id=>villaIds.has(id))).size>1))throw Error('price')
  for(const id of c.ids){
    const spans:Period[]=[]
@@ -48,6 +50,7 @@ export function changeStock(stock:Stock,c:Change,today:string):Stock{
        if(r.until>until)spans.push({...r,from:until})
      }
    }
+   if(action==='minimum')spans.push({from,until,value:c.minimum!})
    if(action==='rate'||action==='block')spans.push({from,until,value:action==='block'?1:Math.round(Number(c.price.replace(',','.'))*100)})
    const result:Period[]=[]
    for(const r of spans.sort((a,b)=>a.from.localeCompare(b.from))){

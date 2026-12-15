@@ -101,7 +101,7 @@ export function parseInventory(s: Sheet) {
   if (!bookings.length) throw Error("empty register");
   return { bookings, start, end, active, blocked };
 }
-export type Inventory = ReturnType<typeof parseInventory>;
+export type Inventory = ReturnType<typeof parseInventory> & {arrivalMinimum?: (code:string,date:string)=>number};
 // Monetary inputs and results are integer satang. Round each nightly price to satang, then sum.
 export type Rate = {
   target: string;
@@ -190,7 +190,7 @@ export function availability(
     cat.units
       .filter(
         (c) =>
-          inv.active.has(c) && !nights.some((n) => inv.blocked.get(c)!.has(n)),
+          length >= (inv.arrivalMinimum?.(c,from)??1) && inv.active.has(c) && !nights.some((n) => inv.blocked.get(c)!.has(n)),
       )
       .map((code) => {
         let total = 0;

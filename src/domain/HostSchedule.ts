@@ -33,7 +33,7 @@ export function hostEvent(b: BookingRecord, day:string, event:HostEvent) {
 export function hostBookings(bookings:BookingRecord[],properties:HostProperty[],destination:string,admin:boolean,uid?:string|null) {
   const ids=new Set(properties.map(p=>p.id));
   return bookings.filter(b=>b.destinationId===destination && (admin||Boolean(uid&&b.stayOwnerId===uid)) &&
-    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&ids.has(b.stayId))))
+    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&(ids.has(b.stayId)||b.stayId==='layantara-villa-resort'))))
     .sort((a,b)=>(a.checkInDate||'').localeCompare(b.checkInDate||''));
 }
 

@@ -1,8 +1,9 @@
+import {stockWeek} from '../server/stockWeek'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {changeStock,stayTotal,type Change} from '../src/domain/managedStock'
 import {localRules,projectStock,saveStock} from '../server/managedStock'
-import {serial,calendar,codes} from '../server/layantaraModel'
+import {availability,serial,calendar,codes} from '../server/layantaraModel'
 import {initializeApp,deleteApp} from 'firebase-admin/app'
 import {getFirestore} from 'firebase-admin/firestore'
 
@@ -55,5 +56,28 @@ test('admin transaction rejects stale revisions and records one batch',async()=>
  assert.equal((await ref.collection('inventoryHistory').get()).size,1)
  assert.equal(await saveStock(db,'admin',async()=>true,1,{...rate,ids:['D201'],action:'profile',profile:{capacity:3}}),200)
  assert.equal((await ref.get()).get('managed.D201.profile.capacity'),3)
+ const source={start:serial(day),end:serial(rate.until),active:new Set(codes),blocked:new Map(codes.map(id=>[id,new Set<number>()])),bookings:[{i:1,id:'RES-12',units:['V1'],arrival:day,departure:rate.until,status:'Confirmed'}]}
+ await db.doc('resortLinks/RES-12').set({id:'sample'})
+ const booking=db.doc('bookings/stay_sample')
+ await booking.set({externalReservation:'RES-12',checkInDate:day,checkOutDate:rate.until,grossSatang:800000,status:'active',clientName:'PRIVATE'})
+ const summary=await stockWeek(db,source,day)
+ assert.equal(summary.stays[0].gross,800000)
+ assert.equal(summary.stays[0].bookingId,'stay_sample')
+ assert(!JSON.stringify(summary).includes('PRIVATE'))
+ await booking.update({externalReservation:'RES-99'})
+ assert.equal((await stockWeek(db,source,day)).stays[0].bookingId,undefined)
  }finally{await deleteApp(app)}
+})
+
+test('category arrival minimum allows a single villa exception without overriding resort rules',()=>{
+ const from='2032-06-01',until='2032-06-09'
+ const source={start:serial(from),end:serial(until),active:new Set(codes),bookings:[],blocked:new Map(codes.map(id=>[id,new Set<number>()]))}
+ const rule:Change={...rate,ids:['V1','V7'],from,until,action:'minimum',minimum:5}
+ const group=changeStock({},rule,day)
+ const updated=changeStock(group,{...rule,ids:['V1'],minimum:2},day)
+ const result=availability(localRules(source,[],updated).inventory,[],from,'2032-06-03')
+ assert(result.options.some(o=>o.code==='V1'))
+ assert(!result.options.some(o=>o.code==='V7'))
+ assert.throws(()=>changeStock(group,{...rule,minimum:0},day))
+ assert.throws(()=>changeStock(group,{...rule,ids:['D201']},day))
 })
