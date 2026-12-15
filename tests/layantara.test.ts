@@ -70,10 +70,10 @@ test("Net price plus 30 percent, whole stay, dated override, no net exposed or m
   assert.deepEqual(quote(rate), { code: "V7", total: 13000000 });
   assert.deepEqual(quote(rate + "\nV7,2026-12-14,2026-12-15,30000,1,29"), {
     code: "V7",
-    total: 13200000,
+    total: 14300000,
   });
   assert.equal(quote(rate.replace("12-22", "12-16"))?.total, null);
-  assert.equal(quote(rate.replace("20000", "5000"))?.total, 3000000);
+  assert.equal(quote(rate.replace("20000", "5000"))?.total, 3250000);
   assert.throws(() => parseRates(rate + "\n" + rate));
   assert.throws(() => parseRates(rate.replace("20000", "-1")));
 });
