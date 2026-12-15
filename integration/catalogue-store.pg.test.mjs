@@ -68,6 +68,14 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   assert.equal(second.body.code,'staged');assert.equal(second.body.missingCount,0);
   assert.equal((await native.write({...native.request,version:2,digest:second.body.digest})).code,'revision_requires_review');
   const [nativePrior]=await admin`select name_en from public.services where id=${native.result.serviceId}`;assert.equal(nativePrior.name_en,'Owner edited draft');
+  // A manual edit blocks refresh; deliberate restoration of the original
+  // projection allows a new version on the same pending native row.
+  await admin`update public.services set name_en=${fromCrm.draft.title.en} where id=${native.result.serviceId}`;
+  const refreshed=await native.write({...native.request,version:2,digest:second.body.digest});
+  assert.equal(refreshed.code,'updated');assert.equal(refreshed.serviceId,native.result.serviceId);
+  assert.equal((await native.write({...native.request,version:2,digest:second.body.digest})).code,'noop');
+  const [newText]=await admin`select description_en,price,currency,is_active,approval_status from public.services where id=${native.result.serviceId}`;
+  assert.equal(newText.description_en,'Synthetic description');assert.equal(newText.price,null);assert.equal(newText.currency,'THB');assert.equal(newText.is_active,false);assert.equal(newText.approval_status,'pending');
   const reconcile=createCatalogueReconciliation({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r),readTables:readVersionTables});
   const receipt=await reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
   assert.equal(receipt.body.code,'verified');assert.equal(receipt.body.plan.version,2);
@@ -92,6 +100,13 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   const [priorCrm]=await admin`select record from catalogue_hub_private.revisions where key=${crmKey} and version=1`;
   assert.equal(priorCrm.record.draft.sourceState,'observed');
   const [decisionHistory]=await admin`select record from catalogue_hub_private.decisions where key=${crmKey} and version=2`;assert.equal(decisionHistory.record.decision,'approve');
+  versionTables[1][1][23]=3;versionTables[6][1][1]=3;
+  const v3={...syntheticRef,version:3};
+  const thirdIngress=createCatalogueIngress({channel,authenticate,store,reportError:store.reportError,loadSnapshot:observedLoader});
+  const third=await thirdIngress({authorization:'robot',body:v3});assert.equal(third.body.code,'staged');
+  assert.equal((await native.write({...native.request,version:3,digest:third.body.digest})).code,'revision_requires_review');
+  const [nativeHistory]=await admin`select version,digest from catalogue_hub_private.native_receipts where service_id=${native.result.serviceId}`;
+  assert.equal(Number(nativeHistory.version),2);assert.equal(nativeHistory.digest,second.body.digest);
   await admin`update catalogue_hub_private.principals set active=false where actor_id='robot'`;assert.equal((await send({...ref,version:2})).status,403);
  }finally{await worker.end();await admin.end()}
 });

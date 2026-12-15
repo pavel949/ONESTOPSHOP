@@ -29,15 +29,31 @@ export function createNativeMyunoTestWriter(sql){
    const [stored]=await tx`select record from catalogue_hub_private.drafts where key=${key}`;
    if(!stored||stored.record.version!==ref.version||stored.record.digest!==ref.digest)return {code:'stale'};
    const m=projectNativeDraft(stored.record,ref);
-   const [receipt]=await tx`select * from catalogue_hub_private.native_receipts where key=${key}`;
-   if(receipt&&(Number(receipt.version)!==ref.version||receipt.digest!==ref.digest))return {code:'revision_requires_review'};
+   const [receipt]=await tx`select * from catalogue_hub_private.native_receipts where key=${key} for update`;
    const readProvider=async()=> (await tx`select id,name,is_active,is_verified,approval_status,user_id from public.providers where id=${m.providerId}`)[0];
-   const readService=async()=> (await tx`select id,provider_id,name_en,name_ru,description_en,description_ru,price,currency,commission_rate,is_active,is_verified,approval_status from public.services where id=${m.serviceId}`)[0];
-   const privateProvider=p=>p?.id===m.providerId&&p.name===m.name&&p.is_active===false&&p.is_verified===false&&p.approval_status==='pending'&&p.user_id===null;
-   const privateService=s=>s?.id===m.serviceId&&s.provider_id===m.providerId&&s.name_en===m.en&&s.name_ru===m.ru&&s.description_en===m.descriptionEn&&s.description_ru===m.descriptionRu&&s.price===null&&s.currency==='THB'&&s.commission_rate===null&&s.is_active===false&&s.is_verified===false&&s.approval_status==='pending';
+   const readService=async()=> (await tx`select id,provider_id,name_en,name_ru,description_en,description_ru,price,currency,commission_rate,is_active,is_verified,approval_status from public.services where id=${m.serviceId} for update`)[0];
+   const privateProvider=(p,expected=m)=>p?.id===expected.providerId&&p.name===expected.name&&p.is_active===false&&p.is_verified===false&&p.approval_status==='pending'&&p.user_id===null;
+   const privateService=(s,expected=m)=>s?.id===expected.serviceId&&s.provider_id===expected.providerId&&s.name_en===expected.en&&s.name_ru===expected.ru&&s.description_en===expected.descriptionEn&&s.description_ru===expected.descriptionRu&&s.price===null&&s.currency==='THB'&&s.commission_rate===null&&s.is_active===false&&s.is_verified===false&&s.approval_status==='pending';
    if(receipt){
     const p=await readProvider(),s=await readService();
-    return receipt.provider_id===m.providerId&&receipt.service_id===m.serviceId&&privateProvider(p)&&privateService(s)?{code:'noop',providerId:m.providerId,serviceId:m.serviceId}:{code:'native_changed'};
+    if(receipt.provider_id!==m.providerId||receipt.service_id!==m.serviceId||receipt.supplier_id!==ref.supplierId)return {code:'native_conflict'};
+    const previousVersion=Number(receipt.version);
+    if(previousVersion===ref.version&&receipt.digest===ref.digest)return privateProvider(p)&&privateService(s)?{code:'noop',providerId:m.providerId,serviceId:m.serviceId}:{code:'native_changed'};
+    if(!Number.isSafeInteger(previousVersion)||previousVersion>=ref.version)return {code:'revision_requires_review'};
+    // Only refresh untouched pending service text. Historic source revisions
+    // and decisions are immutable; shared supplier identity stays unchanged.
+    const [decided]=await tx`select 1 from catalogue_hub_private.decisions where key=${key} and version<=${previousVersion} limit 1`;
+    if(decided)return {code:'revision_requires_review'};
+    const [prior]=await tx`select record from catalogue_hub_private.revisions where key=${key} and version=${previousVersion}`;
+    if(!prior)return {code:'revision_requires_review'};
+    const old=projectNativeDraft(prior.record,{...ref,version:previousVersion,digest:receipt.digest});
+    if(old.name!==m.name||!privateProvider(p,old)||!privateService(s,old))return {code:'revision_requires_review'};
+    const duplicates=await tx`select id from public.services where provider_id=${m.providerId} and id<>${m.serviceId} and ((${m.en}<>'' and lower(btrim(name_en))=lower(btrim(${m.en}))) or (${m.ru}<>'' and lower(btrim(name_ru))=lower(btrim(${m.ru})))) limit 1`;
+    if(duplicates.length)return {code:'native_conflict'};
+    await tx`update public.services set name_en=${m.en},name_ru=${m.ru},description_en=${m.descriptionEn},description_ru=${m.descriptionRu} where id=${m.serviceId}`;
+    if(!privateProvider(await readProvider())||!privateService(await readService()))throw Error('native_readback_mismatch');
+    await tx`update catalogue_hub_private.native_receipts set version=${ref.version},digest=${ref.digest} where key=${key}`;
+    return {code:'updated',providerId:m.providerId,serviceId:m.serviceId};
    }
    const p=await readProvider(),s=await readService();
    const [binding]=await tx`select provider_id from catalogue_hub_private.native_receipts where supplier_id=${ref.supplierId} limit 1`;

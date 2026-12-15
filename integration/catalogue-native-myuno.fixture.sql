@@ -16,6 +16,9 @@ CREATE TABLE catalogue_hub_private.native_receipts(
 );
 REVOKE ALL ON public.providers,public.services,catalogue_hub_private.native_receipts FROM PUBLIC;
 GRANT SELECT,INSERT ON public.providers,public.services,catalogue_hub_private.native_receipts TO catalogue_hub_worker;
+-- Only service text and receipt revision may be refreshed by this test worker.
+GRANT UPDATE(name_en,name_ru,description_en,description_ru) ON public.services TO catalogue_hub_worker;
+GRANT UPDATE(version,digest) ON catalogue_hub_private.native_receipts TO catalogue_hub_worker;
 GRANT SELECT ON public.providers,public.services TO anon,authenticated;
 ALTER TABLE public.providers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
