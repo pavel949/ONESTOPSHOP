@@ -77,7 +77,8 @@ function locate(l){
  const lat=coords(l[6],90),lng=coords(l[7],180);
  return fields({mode:'fixed',address:safe(l[3]),mapsUrl:googleLink(l[8]),lat:lat!==undefined&&lng!==undefined?lat:undefined,lng:lat!==undefined&&lng!==undefined?lng:undefined,placeId:typeof l[9]==='string'&&/^[A-Za-z0-9_-]{8,200}$/.test(l[9])?l[9]:undefined,status:'unverified'});
 }
-function rights(v){return {status:typeof v==='string'&&/^(?:отозвано|отозваны|revoked)$/iu.test(v.trim())?'revoked':'pending'}}
+// A supplier-wide withdrawal dominates every offer in that channel. Neither source can grant approval.
+function rights(...values){return {status:values.some(v=>typeof v==='string'&&/^(?:отозвано|отозваны|отозван|отозвана|revoked|withdrawn)$/iu.test(v.trim()))?'revoked':'pending'}}
 function normalizeTables(tables,ref,resolveCategory){
  const x=indexTables(tables),o=x.offers.get(ref.offerId);
  if(!o||o[1]!==ref.supplierId||Number(o[23])!==ref.version)throw Error('crm_version');
@@ -97,8 +98,8 @@ function normalizeTables(tables,ref,resolveCategory){
  const draft={id:o[0],supplierId:o[1],version:ref.version,category:policy?.category??'unmapped',supplierName:safe(s[2],160),
   ...fields({supplierContact:typeof s[4]==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s[4])?s[4]:undefined}),
   title:fields({en:safe(o[3]),ru:safe(o[4])}),description:{},location:locate(l),tariffs,commercial,
-  rights:{oss:rights(o[18]),myuno:rights(o[19])},safety:{status:'unverified'},
-  attributes:fields({sourceCategory:safe(o[2]),programme:safe(o[5]),serviceMode:safe(o[6]),language:safe(o[8]),capacity:safe(o[9]),schedule:safe(o[10]),bookingSla:safe(o[11]),safetyText:safe(o[12]),cancellationText:safe(o[13]),locationKind:safe(l?.[2]),locationCheck:safe(l?.[11]),locationNote:safe(l?.[12]),sourceReviewStatus:safe(o[20]),sourceMissing:safe(o[21]),sourceRightsOss:safe(o[18]),sourceRightsMyuno:safe(o[19])}),evidence,
+  rights:{oss:rights(s[14],o[18]),myuno:rights(s[15],o[19])},safety:{status:'unverified'},
+  attributes:fields({sourceCategory:safe(o[2]),programme:safe(o[5]),serviceMode:safe(o[6]),language:safe(o[8]),capacity:safe(o[9]),schedule:safe(o[10]),bookingSla:safe(o[11]),safetyText:safe(o[12]),cancellationText:safe(o[13]),locationKind:safe(l?.[2]),locationCheck:safe(l?.[11]),locationNote:safe(l?.[12]),sourceReviewStatus:safe(o[20]),sourceMissing:safe(o[21]),sourceRightsOss:safe(o[18]),sourceRightsMyuno:safe(o[19]),sourceSupplierRightsOss:safe(s[14]),sourceSupplierRightsMyuno:safe(s[15])}),evidence,
   sourceState:'observed'};
  if(!draft.supplierName)throw Error('crm_supplier');
  return {draft,policy:policy??{category:'unmapped',requiredFields:['categoryMapping']}};

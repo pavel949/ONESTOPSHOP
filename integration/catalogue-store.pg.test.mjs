@@ -87,13 +87,14 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   const shown=await client.inspect();assert.equal(shown.code,'ready');assert.equal(shown.digest,second.body.digest);
   assert.ok(shown.details.some(x=>x.value==='1100.5'));assert.doesNotMatch(JSON.stringify(shown),/supplier@example.invalid/);
   if(process.env.CATALOGUE_HUB_BROWSER==='1'){
-   await exerciseOwnerBrowser({http,channel,ref:v2,withdraw:async()=>{versionTables[1][1][19]='revoked'}});
+   await exerciseOwnerBrowser({http,channel,ref:v2,withdraw:async()=>{versionTables[0][1][15]='revoked'}});
   }else{
    const result=await client.decide(shown,'approve');assert.equal(result.code,'approved');assert.equal(result.publicationAllowed,false);
    assert.equal((await client.inspect()).code,'approved');
   }
   // Source withdrawal invalidates eligibility without deleting the historic decision.
-  versionTables[1][1][19]='revoked';
+  // Supplier-wide withdrawal must invalidate existing approval even if the offer still says Approved.
+  versionTables[0][1][15]='revoked';
   assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'approval_invalidated');
   await assert.rejects(client.decide(shown,'approve'));
   assert.equal((await client.inspect()).code,'approval_invalidated');

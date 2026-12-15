@@ -4,6 +4,7 @@ import {createCrmSnapshotLoader,createSheetsCrmReader,planCrmReceipt,CRM_TABLES}
 import {createCatalogueIngress,draftKey} from './catalogue-ingress.mjs';
 import {createCatalogueReview} from './catalogue-review.mjs';
 import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
+import {syntheticVerification} from './catalogue-verification-fixture.mjs';
 const loader=(tables=syntheticCrmTables())=>createCrmSnapshotLoader({readTables:async()=>structuredClone(tables),resolveCategory:syntheticPolicy});
 test('full CRM joins preserve unknown, zero, satang, source methods and venue; sheet flags never grant rights',async()=>{
  const {draft:d}=await loader()(syntheticRef);
@@ -58,4 +59,24 @@ test('registered office is not a verified or candidate service venue',async()=>{
  const {draft}=await loader(t)(syntheticRef);
  assert.deepEqual(draft.location,{status:'unverified'});
  assert.equal(draft.attributes.locationKind,'Офис');
+});
+
+ test('supplier-wide withdrawal overrides offer approval, independently by channel, even with a fresh signed candidate',async()=>{
+ for(const [channel,col,offerCol,other] of [['oss',14,18,'myuno'],['myuno',15,19,'oss']]){
+  const tables=syntheticCrmTables(),loadObserved=loader(tables);
+  const before=await syntheticVerification({channel,ref:syntheticRef,loadObserved});
+  assert.equal((await before.load(syntheticRef)).draft.sourceState,'verified');
+  tables[0][1][col]='Отозвано';
+  assert.equal(tables[1][1][offerCol],'Approved');
+  const observed=await loadObserved(syntheticRef);
+  assert.equal(observed.draft.rights[channel].status,'revoked');
+  assert.equal(observed.draft.rights[other].status,'pending');
+  assert.equal((await before.load(syntheticRef)).draft.sourceState,'observed');
+  const after=await syntheticVerification({channel,ref:syntheticRef,loadObserved});
+  assert.equal((await after.load(syntheticRef)).draft.rights[channel].status,'revoked');
+  assert.equal((await after.load(syntheticRef)).draft.sourceState,'observed');
+  // No supplier-level grant can override an offer-level withdrawal either.
+  tables[0][1][col]='Approved';tables[1][1][offerCol]='revoked';
+  assert.equal((await loadObserved(syntheticRef)).draft.rights[channel].status,'revoked');
+ }
 });
