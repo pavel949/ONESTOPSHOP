@@ -158,9 +158,8 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
           ...card.images.slice(0, 5),
           ...(prefix==='layantara'?['/bang/layantara/pool.mp4','/bang/layantara/hero.jpg','id="villa-terms"','id="mice"','id="villa-types"',ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с курортом':'Contact the resort']:[
           ru ? 'Правила проживания' : 'House rules',
-          ru
-            ? 'Пока нет опубликованных вариантов аренды'
-            : 'No rentals listed yet',
+          prefix==='capri' ? (ru?'Пока нет опубликованных вариантов аренды':'No rentals listed yet') :
+            (ru?'Цена по запросу':'Price on request'),
           ru ? '>Покупка<' : '>Buy<']),
           authenticated
             ? ru
@@ -182,7 +181,7 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
   });
   test(name + ' / local WebP container and individual provenance', () => {
     const card = homes.find((c) => c.name === name)!;
-    const counts:Record<string,number> = {heritage:81,legendary:42,base:34,capri:19,serenity:22,oceanstone:18};
+    const counts:Record<string,number> = {heritage:81,legendary:42,base:35,capri:19,serenity:22,oceanstone:18};
     assert.equal(new Set(card.images).size, counts[prefix] ?? n);
     for (const [i, path] of card.images.entries()) {
       if (prefix in counts) {
@@ -203,7 +202,7 @@ test('unique gallery files and distinct reference pins', () => {
   const cards = homes.filter((h) => checks.some(([name]) => name === h.name));
   assert.equal(new Set(cards.map(directions)).size, 6);
   const paths = cards.flatMap((c) => c.images);
-  assert.equal(paths.length, 202);
+  assert.equal(paths.length, 203);
   assert.equal(
     new Set(
       paths.map((path) =>
@@ -282,5 +281,27 @@ test('six managed residences show common spaces with no invented inventory',()=>
       hashes.add(createHash('sha256').update(file).digest('hex'))
     }
   }
-  assert.equal(hashes.size,216)
+  assert.equal(hashes.size,217)
+})
+
+import {managedMatches,managed} from '../src/components/ManagedHomes'
+test('managed apartments preserve capacities, filters and isolated photo sets without opening calendars',()=>{
+  assert.equal(managed.length,15)
+  assert.equal(managedMatches('B245',[],1,2)[0]?.id,'B245')
+  assert.equal(managedMatches('B245',[],1,3).length,0)
+  assert.equal(managedMatches('Ocean Stone',[],2,2)[0]?.bathrooms,2)
+  assert.equal(managedMatches('H408',[],0,2)[0]?.sqm,null)
+  assert.equal(managedMatches('',['Nai Yang'],0,2).length,2)
+  assert.equal(managedMatches('',['Bangtao'],0,2).length,13)
+  const photos=new Set<string>()
+  for(const u of managed){
+    assert.ok(u.item && u.images.length && u.availability==='request' && u.nightlyTHB===0 && !u.instantBook)
+    assert.notEqual(u.project,'capri-residence-bang-tao')
+    for(const image of u.images){
+      const b=readFileSync('public/bang/apartments/'+image+'.webp')
+      assert.equal(b.toString('ascii',8,12),'WEBP')
+      photos.add(createHash('sha256').update(b).digest('hex'))
+    }
+  }
+  assert.equal(photos.size,213)
 })

@@ -1,3 +1,4 @@
+import {ManagedHomes,managedMatches} from './ManagedHomes'
 import {areaKey,canonicalArea} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
@@ -1258,6 +1259,8 @@ export default function RealEstateHub({
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(canonicalArea(v))
   const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&(!classes.length||classes.some(c=>/villa|hotel|resort|вилл|отель/i.test(c)))&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&x.complex.id===resortId)
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
+  const requestHomes=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','condo'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&(!classes.length||classes.includes('condo'))
+    ? managedMatches(searchArea,areas,minBedrooms,guestsCount) : []
   const countResort=showResort && (verifiedResort===resortKey)
   const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
   if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
@@ -1380,6 +1383,7 @@ export default function RealEstateHub({
       ):currentHubView === 'projects' ? (
         <div className="bg-transparent">
           {resortCard}
+      {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes}/></StayDates.Provider>}
           <ProjectsDirectoryView
             complexes={complexes}
             destinationId={destinationId}
@@ -1555,7 +1559,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
+            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
           </span>
 
           {hasActiveFilters && (
@@ -1597,7 +1601,8 @@ export default function RealEstateHub({
 
       {/* Unified Warm Resort Listing Grid */}
       {resortCard}
-      {filteredItems.length === 0 && showResort?null:filteredItems.length === 0 ? (
+      {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes}/></StayDates.Provider>}
+      {filteredItems.length === 0 && (showResort||requestHomes.length>0)?null:filteredItems.length === 0 ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">

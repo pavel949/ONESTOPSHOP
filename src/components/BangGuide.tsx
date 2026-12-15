@@ -536,7 +536,7 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
   );
 }
 
-export function GuideRequest({ item,intent,selection,initialNote="" }: { selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ item,intent,selection,unitName,capacity,initialNote="" }: { unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
@@ -549,7 +549,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
   const [day,setDay]=useState('')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
-  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>39)
+  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39))
   const summary=flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
@@ -564,13 +564,14 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
         )}
       </p>
     );
-  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, item.supplier, item.area || 'Bang Tao']
+  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
   return (
     <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
-      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={39}
+      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39}
           onArrival={v=>{arrive(v);if(departure<=v)depart('')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
+      {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
       {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
         <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>
         <label>{t('Дата доставки на Пхукете','Delivery date in Phuket')}
@@ -618,6 +619,7 @@ export function GuideRequest({ item,intent,selection,initialNote="" }: { selecti
               ...(item.project
                 ? {
                     enquiryType: rent?'booking_inquiry':'property_question',
+                    ...(rent&&unitName?{unitName}:{}),
                     ...(rent?{checkInDate:arrival,checkOutDate:departure,guests:party}:{}),
                     propertyId:
                       contact.linkedProject?.(item.id)?.propertyId ?? item.id,

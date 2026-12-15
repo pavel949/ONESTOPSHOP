@@ -1,3 +1,4 @@
+import {ManagedHomes,managed} from './ManagedHomes'
 import {LayantaraHero} from './LayantaraHero'
 import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
@@ -167,6 +168,7 @@ export default function ResidenceLanding({
             <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
               <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
+          <ManagedHomes project={item.id}/>
           <ProfileFields item={item} onChoice={setSelection} />
           {!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
@@ -197,7 +199,9 @@ export default function ResidenceLanding({
             ))}
           </div>
           <p className="text-sm">
-            {intent === 'rent'
+            {intent === 'rent' && managed.some(u=>u.project===item.id)
+              ? t('Выберите квартиру в разделе апартаментов или отправьте общий запрос.', 'Choose an apartment or send a general enquiry.')
+              : intent === 'rent'
               ? t(
                   'Пока нет опубликованных вариантов аренды. Укажите даты и число гостей.',
                   'No rentals listed yet. Send your dates and guest count.',

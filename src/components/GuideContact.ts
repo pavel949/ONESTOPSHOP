@@ -3,6 +3,7 @@ type GuideMessage = {
   checkInDate?: string;
   checkOutDate?: string;
   guests?: number;
+  unitName?: string;
   enquiryType: 'booking_inquiry' | 'property_question' | 'experience_enquiry' | 'service_enquiry';
   subjectTitle: string;
   message: string;
