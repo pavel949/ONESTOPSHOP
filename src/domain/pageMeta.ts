@@ -2,7 +2,7 @@ import type { AppLang } from '../i18n';
 
 export type MetaTab =
   | 'home' | 'stays' | 'experiences' | 'services' | 'situations' | 'relocation'
-  | 'investments' | 'become-partner' | 'consoles' | 'crm-profile' | 'destination-config';
+  | 'investments' | 'become-partner' | 'consoles' | 'crm-profile' | 'destination-config' | 'drive';
 
 const SITE = 'One-Stop Abroad';
 
@@ -35,6 +35,7 @@ export function pageMeta(
     consoles: [`Кабинет партнёра — ${place}`, `Partner console — ${place}`],
     'crm-profile': ['Мой кабинет', 'My hub'],
     'destination-config': [`Настройки направления — ${place}`, `Destination settings — ${place}`],
+    drive: ['Google Диск — документы', 'Google Drive — Files'],
   };
   const [ruTitle, enTitle] = titles[tab];
   return {

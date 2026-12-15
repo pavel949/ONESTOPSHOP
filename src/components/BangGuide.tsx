@@ -566,7 +566,9 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
   React.useEffect(()=>{
     if(rent&&!unitName&&stay){arrive(stay.from);depart(stay.until);count(stay.guests)}
   },[rent,unitName,stay?.from,stay?.until,stay?.guests])
-  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests')+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
+  const rentBase=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
+  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
+  const reviewSummary=rent&&stockId?rentBase:summary
   const [threadId,thread]=useState('')
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
@@ -632,7 +634,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
-      {!invalid&&summary&&<RequestReview title={subjectTitle} body={[summary,selection,note.trim()].filter(Boolean).join('\n')}/>}
+      {!invalid&&reviewSummary&&<RequestReview title={subjectTitle} body={[reviewSummary,selection,note.trim()].filter(Boolean).join('\n')}/>}
       <button
         type="button"
         disabled={invalid||status === 'busy'}

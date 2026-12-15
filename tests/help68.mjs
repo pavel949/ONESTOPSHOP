@@ -39,12 +39,12 @@ try {
     const hubs=p.getByRole('navigation',{name:'Маркетплейсы',exact:true});
     await hubs.waitFor();
     const hero=p.locator("form").filter({has:p.locator("#hero-search-query")});
-    const scope=hero.getByLabel("Область поиска");
-    await scope.selectOption("rent");
+    const scope=hero.locator("[data-search-mode]");
+    await scope.tap();await p.locator("[data-mode=rent]").tap();
     await hero.getByRole("button",{name:"Купить",exact:true}).tap();
     await hero.getByRole("button",{name:"Купить",pressed:true,exact:true}).waitFor();
     await hero.getByRole("button",{name:"Арендовать",exact:true}).tap();
-    await scope.selectOption("all");
+    await scope.tap();await p.locator("[data-mode=all]").tap();
     assert.equal(await hubs.getByRole('button').count(),4);
     await hubs.locator('img').evaluateAll(images=>Promise.all(images.map(i=>i.decode())));
     await hubs.locator('..').screenshot({path:'/tmp/hub70.png'});

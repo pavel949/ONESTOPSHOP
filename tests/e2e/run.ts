@@ -20,7 +20,7 @@ async function waitUp(): Promise<void> {
 let code = 1;
 try {
   await waitUp();
-  const test = spawn('npx', ['tsx', '--test', 'tests/e2e/smoke.test.ts'], {
+  const test = spawn('npx', ['tsx', '--test', '--test-concurrency=1', 'tests/e2e/smoke.test.ts', 'tests/e2e/lifestyle.browser.test.ts'], {
     stdio: 'inherit',
     env: { ...process.env, E2E_BASE_URL: `http://localhost:${PORT}` },
   });

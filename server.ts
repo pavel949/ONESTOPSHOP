@@ -1,3 +1,7 @@
+import {registerLifestyleMedia} from './server/lifestyleMedia';
+import {registerLifestyleIssues} from './server/lifestyleIssues';
+import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
+import {registerLifestyleCms} from './server/lifestyleCms';
 import {estimateTransfer} from './server/airportTransfer'
 import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
@@ -73,6 +77,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 initLedger();
 registerStripeWebhook(app);
+registerLifestyleMedia(app);
 app.use(express.json({ limit: '512kb' }));
 // Keep read-only browsing available during a settlement configuration outage.
 const checkLedgerFlag = createLedgerProbe(async () => {
@@ -97,6 +102,8 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
   next();
 });
 registerLedgerRoutes(app);
+registerLifestyleCms(app);
+registerLifestyleIssues(app);
 registerKyc(app);
 app.post('/api/crm/link-contact',async(req,res)=>{
   const database=ledgerDb();
@@ -196,7 +203,7 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader));
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -770,6 +777,8 @@ async function startServer() {
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
     let template: string | undefined;
+    registerLifestylePages(app,async()=>(template??=await readFile(path.join(distPath,'index.html'),'utf8')),ledgerDb(),process.env.APP_URL);
+    app.get('/lifestyle/editorial',async(_req,res)=>res.set('X-Robots-Tag','noindex,nofollow').set('Cache-Control','no-store').type('html').send(await readFile(path.join(distPath,'index.html'),'utf8')));
     registerPrerender(
       app,
       async () => (template ??= await readFile(path.join(distPath, 'index.html'), 'utf8')),

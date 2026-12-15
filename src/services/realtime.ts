@@ -60,13 +60,13 @@ function mergedListener<T extends { id?: string }>(
         }, delay);
         delay = Math.min(60000, delay * 2);
       };
-      if (sync) retry();
+      // The SDK recovers active listeners itself, including long transport backoff.
+      // Restart only after its terminal error callback, never on cache evidence.
       stop = onSnapshot(q, { includeMetadataChanges: true }, snap => {
         if (current !== generation) return;
         ready[i] = !snap.metadata.fromCache && !(sync && snap.metadata.hasPendingWrites);
         if (!ready[i]) {
           sync?.(false);
-          if (sync) retry();
           return;
         }
         clearTimeout(timer);

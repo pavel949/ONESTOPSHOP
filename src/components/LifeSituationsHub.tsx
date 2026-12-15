@@ -756,6 +756,22 @@ export default function LifeSituationsHub({
                         ? t('Отправить заявку', 'Send Request to Coordinator')
                         : t('Войти и продолжить', 'Sign in to continue')}
                   </button>
+                  <div className="pt-1 text-center">
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 text-confirmed font-semibold hover:underline"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {t(
+                          `Написать координатору в WhatsApp (${ADMIN_WHATSAPP_DISPLAY})`,
+                          `Message coordinator on WhatsApp (${ADMIN_WHATSAPP_DISPLAY})`
+                        )}
+                      </span>
+                    </a>
+                  </div>
                 </form>
               )}
             </motion.div>

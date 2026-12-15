@@ -1,3 +1,7 @@
+import {LifestyleSuggestions} from './LifestyleSuggestions'
+import {SearchCategories} from './SearchCategories'
+import {nearName,rentalDistricts,areaKey} from '../domain/areaNames'
+import {ChevronDown as CategoryArrow} from 'lucide-react'
 import { GuideContact } from './GuideContact';
 import { useProjects } from './ProjectDirectory';
 import { districtKeywords } from '../data/bangGuide';
@@ -137,6 +141,30 @@ export default function FirstScreenConcierge({
   const { formatPrice } = useCurrency();
   const catalogState=React.useContext(CatalogState);
   const [buy, setBuy] = useState<BuyCriteria>(initialSearch?.buy ?? EMPTY_BUY_CRITERIA);
+  const [menu,showMenu]=useState(false)
+  const queries=React.useRef<Partial<Record<MarketMode,string>>>({})
+  const recentKey='recentSearch:'+destId
+  const [recentOpen,showRecent]=useState(false)
+  const [recent,setRecent]=useState<string[]>([])
+  useEffect(()=>{
+    try{
+      const list=JSON.parse(sessionStorage.getItem(recentKey)||'[]')
+      setRecent(Array.isArray(list)?list.filter(v=>typeof v==='string').slice(0,5):[])
+    }catch{setRecent([])}
+  },[recentKey])
+  function updateRecent(list:string[]){
+    setRecent(list)
+    try{sessionStorage.setItem(recentKey,JSON.stringify(list))}catch{}
+  }
+  function chooseMode(mode:MarketMode){
+    if(mode!==marketMode){
+      queries.current[marketMode]=query
+      setQuery(queries.current[mode]||'')
+      setMarketMode(mode)
+    }
+    showMenu(false)
+  }
+  const magazine='/lifestyle'+(!multi&&['phuket','bali'].includes(destId)?'/'+destId:'')+'?'+new URLSearchParams({lang,...(marketMode==='all'&&query.trim()?{q:query.trim().slice(0,100)}:{})})
   const [hint, setHint] = useState(false);
   const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   // Choosing any concrete filter cancels "recommend something", and vice versa.
@@ -231,10 +259,21 @@ export default function FirstScreenConcierge({
     };
   }, [federated, ui.group]);
 
-  const curatedDistricts = (activeDestination?.neighborhoods || []).map((n) => n.name);
+  const curatedDistricts = rentalDistricts(destId,(activeDestination?.neighborhoods || []).map((n) => n.name))
+  const term=areaKey(query)
+  const districts=marketMode==='all'&&!multi&&term.length>=2?curatedDistricts.filter(d=>areaKey(d).includes(term)).slice(0,4):[]
+
+  const categories=marketMode==='all'&&!multi&&term.length>=2?niches.filter(n=>[n[1],n[2],n[3]].some(v=>areaKey(v).includes(term))).slice(0,4):[]
+  const correction=marketMode==='all'&&!multi&&!profiles.length&&!districts.length&&!categories.length&&term.length>=4?
+    [...curatedDistricts,...(destId==='phuket'?projects.flatMap(p=>p.title.split(/\s+/)):[]),...niches.map(n=>t(n[2],n[3]))].find(v=>nearName(term,areaKey(v))):undefined
 
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    if(!multi&&marketMode==='all'&&!query.trim()){showMenu(true);return}
+    const text=query.trim()
+    if(!multi&&marketMode!=='situations'&&text.length>=2&&text.length<=60&&!/[0-9@]/.test(text)){
+      updateRecent([text,...recent.filter(q=>q!==text)].slice(0,5))
+    }
     if(multi&&query.trim().length!==1){
       document.getElementById('regional-matches')?.scrollIntoView({block:'start',behavior:'smooth'});
       return;
@@ -245,7 +284,9 @@ export default function FirstScreenConcierge({
       return;
     }
     if (marketMode === 'all') {
-      document.getElementById('all-results')?.focus()
+      const results=document.getElementById('all-results')
+      results?.focus({preventScroll:true})
+      results?.scrollIntoView({block:'nearest'})
       return
     }
     onHeroSearch?.(criteria());
@@ -329,6 +370,8 @@ export default function FirstScreenConcierge({
           </div>
           <form
             ref={searchForm}
+            onFocus={e=>{if(e.target.id==='hero-search-query'&&marketMode==='all'&&!query)showRecent(true)}}
+            onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node|null))showRecent(false)}}
             onSubmit={handleSubmitSearch}
             className="intro-search relative mx-2 sm:mx-0 shadow-sm bg-white rounded-2xl sm:p-2.5 sm:shadow-lg border border-[#d7e3df] space-y-1"
             data-compact={compact}
@@ -345,15 +388,12 @@ export default function FirstScreenConcierge({
                       if(next.length===1&&next[0]!==destId)void onDestinationSelect(next[0]);
                     }}/>
                 </div>:<span className="text-sm font-semibold text-brand px-2">{destName}</span>}
-              <div className="relative min-w-0 lg:hidden sm:flex-1">
-                <span aria-hidden="true" className="flex items-center justify-between gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-xs"><span className="min-w-0 break-words">{searchModes.find(m=>m.id===(marketMode))?.label}</span>⌄</span>
-                <select aria-label={t('Область поиска','Search category')}
-                  value={marketMode}
-                  onChange={e=>setMarketMode(e.target.value as MarketMode)}
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                  {searchModes.map(tab=><option key={tab.id} value={tab.id}>{tab.label}</option>)}
-                </select>
-              </div>
+              <button type="button" data-search-mode={marketMode} aria-haspopup="dialog" aria-expanded={menu}
+                aria-label={t('Область поиска','Search category')+' · '+searchModes.find(m=>m.id===marketMode)?.label}
+                onClick={()=>showMenu(true)}
+                className="min-w-0 lg:hidden flex items-center justify-between text-left gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-sm hover:bg-teal-100">
+                {searchModes.find(m=>m.id===marketMode)?.label}<CategoryArrow size={16} className="shrink-0"/>
+              </button>
               <div className="intro-modes hidden lg:flex flex-wrap max-w-full items-center sm:gap-1 overflow-x-auto">
                 {searchModes.map((tab) => {
                   const selected=marketMode===tab.id;
@@ -362,7 +402,7 @@ export default function FirstScreenConcierge({
                       key={tab.id}
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => setMarketMode(selected?marketMode:tab.id)}
+                      onClick={() => chooseMode(tab.id)}
                       className={`min-h-11 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
                         selected
                           ? 'bg-brand text-white'
@@ -373,6 +413,7 @@ export default function FirstScreenConcierge({
                     </button>
                   );
                 })}
+                <a className="min-h-11 px-2 inline-flex items-center text-brand text-sm font-semibold hover:underline" href={magazine}>Lifestyle</a>
               </div>
 
               <button
@@ -404,7 +445,13 @@ export default function FirstScreenConcierge({
                   {hint && <p id="hero-query-hint" role="status" className="px-3 py-2 text-sm text-brand">
                     {t('Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.', 'Enter at least two characters or select a category to see all options.')}
                   </p>}
-                  {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} aria-describedby={hint?'hero-query-hint':undefined}
+                  {marketMode==='all'?<input type="search" id="hero-search-query" aria-label={copy.label} onKeyDown={e=>{
+                      if(e.key==='Escape'){setQuery('');setHint(false)}
+                      if(e.key==='ArrowDown'){
+                        const first=document.querySelector<HTMLElement>('#all-results button,#all-results a')
+                        if(first){e.preventDefault();first.focus()}
+                      }
+                    }} aria-describedby={hint?'hero-query-hint':undefined}
                     value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('Район или услуга','Area or service')}
                     className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"/>:<Suspense fallback={<input type="search" id="hero-search-query" aria-label={copy.label} value={query} onChange={e=>setQuery(e.target.value)} placeholder={copy.placeholder} className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted rounded"/>}><GooglePlacesSearchInput
                     errorId={hint ? "hero-query-hint" : undefined}
@@ -483,7 +530,7 @@ export default function FirstScreenConcierge({
               {/* 4. Submit CTA */}
               <div className="intro-submit xl:col-span-2 flex items-center justify-end pl-1">
                 <button
-                  type="submit"
+                  type="submit" aria-label={copy.cta}
                   className="w-full px-3 py-3.5 bg-brand hover:bg-brand-hover active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-normal shadow-sm"
                 >
                   <Search className="w-4 h-4" strokeWidth={2} />
@@ -491,6 +538,11 @@ export default function FirstScreenConcierge({
                 </button>
               </div>
             </div>
+            {recentOpen&&!multi&&marketMode==='all'&&!query&&recent.length>0&&<div className="flex gap-2 overflow-x-auto px-2 items-center">
+              <span className="text-sm text-muted">{t('Недавние','Recent')}</span>
+              {recent.map(q=><button key={q} type="button" className={quickChip+' shrink-0'} onClick={()=>{setQuery(q);showRecent(false)}}>{q}</button>)}
+              <button type="button" className="text-sm text-brand underline min-h-11" onClick={()=>updateRecent([])}>{t('Очистить','Clear')}</button>
+            </div>}
             {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
               {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
                 <button key={n[1]} type="button" className={quickChip+" shrink-0"}
@@ -601,10 +653,12 @@ export default function FirstScreenConcierge({
               </div>
             )}
           </form>
+          {menu&&<SearchCategories modes={searchModes} current={marketMode} choose={chooseMode} close={()=>showMenu(false)} magazine={magazine}
+            recent={recent} clear={()=>updateRecent([])} repeat={q=>{chooseMode('all');setQuery(q);requestAnimationFrame(()=>{document.getElementById('hero-search-query')?.focus();searchForm.current?.requestSubmit()})}}/>}
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
-          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Не удалось обновить предложения. Проверьте подключение.','Could not refresh offers. Check your connection.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
+          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Данные о ценах и наличии временно недоступны.','Live prices and availability are temporarily unavailable.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
           {catalogState==='ready' && (emptyAll || stat?.count===0) && query.trim().length<2 &&
-            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>setMarketMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
+            <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>chooseMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
               type="button"
@@ -639,7 +693,27 @@ export default function FirstScreenConcierge({
               </section>
             })}
           </div>}
-          <div id="all-results" tabIndex={-1} className="scroll-mt-32">
+          <div id="all-results" onKeyDown={e=>{
+            if(!['Escape','ArrowDown','ArrowUp'].includes(e.key))return
+            const options=Array.from((e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('button:not([disabled]),a[href]')).filter(x=>x.offsetWidth)
+            const index=options.indexOf(e.target as HTMLElement)
+            e.preventDefault()
+            if(e.key==='Escape'||(e.key==='ArrowUp'&&index<=0))document.getElementById('hero-search-query')?.focus()
+            else options[index+(e.key==='ArrowDown'?1:-1)]?.focus()
+          }} tabIndex={-1} className="scroll-mt-32">
+          {correction&&<button type="button" className="mt-2 min-h-12 bg-white rounded-xl p-3 font-semibold text-brand" onClick={()=>setQuery(correction)}>
+            {t('Возможно, вы искали','Did you mean')} {correction}?
+          </button>}
+          {!!categories.length&&<section className="mt-2 rounded-2xl bg-white p-3 border border-line">
+            <h2 className="font-semibold">{t('Разделы','Categories')}</h2>
+            <div className="flex flex-wrap gap-2 mt-1">{categories.map(n=><button key={n[1]} type="button" className={quickChip}
+              onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}</div>
+          </section>}
+          {districts.length>0&&<section className="mt-2 rounded-2xl bg-white p-3 border border-line">
+            <h2 className="font-semibold">{t('Жильё по районам','Stays by district')}</h2>
+            <div className="flex flex-wrap gap-2 mt-1">{districts.map(d=><button type="button" key={d} className={quickChip}
+              onClick={()=>onHeroSearch?.({...criteria(),marketMode:'rent',query:'',checkInDate,checkOutDate,guests,rental:{...emptyRental,areas:[d]}})}>{d}</button>)}</div>
+          </section>}
           {profiles.length > 0 && (
             <section className="mt-2 rounded-2xl bg-white border border-line p-3">
               <h2 className="font-semibold">{t('Проекты Пхукета', 'Phuket projects')}</h2>
@@ -655,7 +729,7 @@ export default function FirstScreenConcierge({
               ))}
             </section>
           )}
-          {!multi && !filteredRent && scoped && (!profiles.length || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
+          {!multi && !filteredRent && scoped && ((!profiles.length&&!districts.length&&!categories.length&&!correction) || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
             <FederatedResults
               query={query}
               groups={scoped.groups}
@@ -663,7 +737,10 @@ export default function FirstScreenConcierge({
               onOpenHit={(hit) => validFor(hit.group) && onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))}
               onSeeAll={(group) => validFor(group) && onSeeAllInGroup?.(group, criteria())}
             />
-          )}</div>
+          )}
+          {!multi&&marketMode==='all'&&query.trim().length>=2&&['phuket','bali'].includes(destId)&&
+            <LifestyleSuggestions href={magazine} query={query.trim().slice(0,100)} dest={destId}/>}
+          </div>
         </div>
       </div>
 

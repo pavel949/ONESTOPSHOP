@@ -322,6 +322,7 @@ test('multi-select treats Layantara as a villa resort and hotel exactly once',()
     assert.equal(findCards('homes','','all',kind).filter(r=>r.id==='layantara-villa-resort').length,1)
   }
   assert.ok(matchesStayType(['condo','villa'],'serviced_apartment','apt'))
+  assert.ok(matchesStayType(['serviced_apartment'],'condo','apt'))
   assert.equal(residenceOffers('layantara-villa-resort').rent,39)
   assert.equal(residenceOffers('the-base-cherngtalay').rent,2)
 })

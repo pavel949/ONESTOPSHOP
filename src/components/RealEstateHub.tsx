@@ -3,7 +3,7 @@ import {stayTotal} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ApartmentPage,configuredHomes,ManagedHomes,managedMatches} from './ManagedHomes'
-import {areaKey,canonicalArea} from '../domain/areaNames';
+import {areaKey,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
@@ -501,7 +501,7 @@ export default function RealEstateHub({
   useUrlFilters(
     {
       arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
-      stayTypes:classes.join(','),pool:poolOnly?'1':'', instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
+      stayAreas:areas.length?JSON.stringify(areas):'',stayTypes:classes.join(','),pool:poolOnly?'1':'', instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
     (get, initial) => {
@@ -513,6 +513,7 @@ export default function RealEstateHub({
       setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
       setMinBedrooms(intIn(get('beds'), 0, 10, 0));
       setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
+      setAreas(decodeDistricts(get('stayAreas')))
       setClasses([...new Set((get('stayTypes')||'').split(',').filter(c=>/^[a-z0-9_-]{1,48}$/.test(c)))])
       setPoolOnly(get('pool')==='1');
       setInstantBookOnly(get('instant') === '1');
@@ -667,7 +668,7 @@ export default function RealEstateHub({
 
       if (categoryTab === 'villa') {
         if (item.propertyClass !== 'villa') return false;
-      } else if (categoryTab === 'condo') {
+      } else if (categoryTab === 'condo' || categoryTab === 'serviced_apartment') {
         if (item.propertyClass !== 'condo' && item.propertyClass !== 'serviced_apartment') {
           return false;
         }
@@ -1291,10 +1292,11 @@ export default function RealEstateHub({
     if(!from||until<=from||diffDays(from,until)>180||guests<1||guests>30||!Number.isInteger(guests))return
     setCheckInDate(from);setCheckOutDate(until);setDurationCount(diffDays(from,until));setGuestsCount(guests)
   }}
+  const hasInstantBookListings=useMemo(()=>unifiedItems.some(item=>item.instantBook),[unifiedItems]);
   const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(canonicalArea(v))
   const showResort=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
-  const requestHomes=destinationId==='phuket'&&['all','rent_short'].includes(marketMode)&&['all','condo'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&(!classes.length||classes.includes('condo'))
+  const requestHomes=destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
     ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
         !poolOnly || hasPool([...(item.project.amenities||[]),...(item.project.amenitiesEn||[])])) : []
   const countResort=showResort && (verifiedResort===resortKey)
@@ -1312,8 +1314,10 @@ export default function RealEstateHub({
       openProject={()=>{
        if(currentProjectId===activeApt.project){closeApartment();return}
        const url=new URL(location.href)
-       url.searchParams.delete('apt');url.searchParams.set('view','projects');url.searchParams.set('project',activeApt.project)
-       window.location.assign(url.href)
+       url.searchParams.delete('apt')
+       history.pushState({...history.state,fromCatalogue:true},'',url)
+       setApt(null)
+       openProjectProfile(activeApt.project)
       }}/></div></StayDates.Provider>
   }
   if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
@@ -1385,10 +1389,10 @@ export default function RealEstateHub({
           <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
         </div>
-        <nav className="flex gap-1 rounded-2xl bg-mist p-1" aria-label={t('Вид каталога','Browse stays')}>
+        <nav className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-1" aria-label={t('Вид каталога','Browse stays')}>
           {(['listings','projects'] as const).map(v=><button key={v} type="button"
             aria-pressed={v==='listings'?currentHubView==='listings':currentHubView!=='listings'}
-            className="min-h-11 px-3 rounded-xl text-sm font-semibold aria-pressed:bg-brand aria-pressed:text-white"
+            className="min-h-11 px-3.5 rounded-lg text-sm font-semibold text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-brand aria-pressed:text-white aria-pressed:shadow-xs"
             onClick={()=>{setCurrentProjectId(null);setCurrentHubView(v)}}>
             {v==='projects'?t('Комплексы','Projects'):t('Всё жильё','All stays')}
           </button>)}
@@ -1404,7 +1408,7 @@ export default function RealEstateHub({
                 setStudioOpen(true);
               }
             }}
-            className="px-4 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
+            className="px-4 py-2 bg-white border border-line hover:border-brand/50 text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
             <span>{t('Разместить объект', 'List Property')}</span>
@@ -1412,20 +1416,20 @@ export default function RealEstateHub({
           )}
       </div>
       {currentHubView==='listings' && <div role="group" aria-label={t('Срок аренды','Rental period')}
-        className="flex gap-1 rounded-xl bg-[#F3F6F5] p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
+        className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
         {(['all','rent_short','rent_long'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
-            className="flex-1 min-h-11 rounded-lg text-muted aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-brand">
+            className="flex-1 min-h-11 rounded-lg text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-white aria-pressed:shadow-xs aria-pressed:text-brand">
             {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
           </button>))}
       </div>}
       <div role="group" aria-label={t('Тип жилья','Property type')} className="flex flex-wrap gap-2">
-        {([['all',t('Все типы','All types')],['condo',t('Кондоминиумы','Condos')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
-          const active=id==='all'?!classes.length:classes.includes(id)
+        {([['all',t('Все типы','All types')],['condo',t('Кондоминиумы и квартиры','Condos & apartments')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
+          const active=id==='all'?!classes.length:id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id)
           return <button key={id} type="button" aria-pressed={active}
-            className="min-h-11 px-3 text-sm rounded-full font-semibold border border-line hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
-            onClick={()=>{setCategoryTab('all');setClasses(id==='all'?[]:active?classes.filter(c=>c!==id):[...classes,id])}}>
+            className="min-h-11 px-3.5 text-sm rounded-xl font-semibold border border-line bg-white text-ink hover:border-brand/50 hover:bg-teal-50/50 transition-colors cursor-pointer aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:shadow-xs"
+            onClick={()=>{setCategoryTab('all');setClasses(id==='all'?[]:active?classes.filter(c=>id==='condo'?(c!=='condo'&&c!=='serviced_apartment'):c!==id):[...classes,id])}}>
             {active&&id!=='all'?'✓ ':''}{label}
           </button>
         })}
@@ -1552,7 +1556,7 @@ export default function RealEstateHub({
 
         <div id="stay-more-filters" className="space-y-3 [&_select]:text-base">
         <div className={showFiltersPanel?'':'hidden sm:block'}>
-        <RentalFilters areas={destinationId==='phuket'?[...neighborhoodSuggestions,'Layan']:neighborhoodSuggestions}
+        <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
           value={{areas,classes,bedrooms:minBedrooms}}
           change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>
@@ -1592,8 +1596,8 @@ export default function RealEstateHub({
                   </select>
                 </div>}
 
-                <div className="flex items-end justify-between gap-3">
-                  {marketMode!=='buy'&&<label className="flex items-center gap-2 cursor-pointer text-ink font-medium">
+                <div className="flex items-end justify-between gap-3 sm:col-span-2">
+                  {marketMode!=='buy'&&((hasInstantBookListings||instantBookOnly)?<label className="flex items-center gap-2 cursor-pointer text-ink font-medium">
                     <input
                       type="checkbox"
                       checked={instantBookOnly}
@@ -1601,7 +1605,7 @@ export default function RealEstateHub({
                       className="w-4 h-4 accent-brand"
                     />
                     <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
-                  </label>}
+                  </label>:<p className="text-muted leading-snug">{t('Сейчас все квартиры и виллы в каталоге бронируются по запросу — после подтверждения свободных дат командой на Пхукете.', 'Homes in the catalog are currently booked on request after our Phuket team confirms availability.')}</p>)}
                   <button
                     type="button"
                     onClick={resetAllFilters}

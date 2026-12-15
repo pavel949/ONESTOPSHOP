@@ -44,6 +44,8 @@ jobs:
         run: npm run test:domain
       - name: Server config and rate limit tests
         run: npm run test:server
+      - name: Firestore listener recovery without watchdog churn
+        run: node --import tsx --test tests/realtimeListenRecovery.test.ts
       - name: Firestore rules tests (emulator)
         run: bash scripts/rules-budget.sh npm run test:rules
       - name: Booking permissions and inventory concurrency
@@ -58,13 +60,23 @@ jobs:
         run: npm run test:ledger
       - name: Install browser for end-to-end tests
         run: npx playwright install --with-deps chromium
+      - name: Lifestyle CMS and private publication acceptance (emulators)
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:lifestyle
       - name: Verify scheduling drafts and mobile booking journeys
         run: |
-          node --import tsx --test tests/requestDraft.test.ts
+          node --import tsx --test tests/requestDraft.test.ts tests/searchDistricts.test.ts
           node tests/orderIndex.cjs
           node tests/requestJourney.cjs
+          node tests/searchMenu.cjs
       - name: Browser smoke tests (phone and desktop)
         run: npm run test:e2e
+      - name: Fresh-main home rail and mobile integration regressions
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/homeRails.cjs
+          node tests/mobileTop.cjs
       - name: Verify live dashboard, CRM and campaign permissions
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
