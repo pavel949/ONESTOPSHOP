@@ -1,3 +1,4 @@
+import {PublishedLifestyleIssues} from './LifestyleIssueDesk';
 import {useEffect,useState} from 'react';
 import {lifestyleArticleUrl,lifestyleRank,safeLifestyleUrl,type LifestyleArticle} from '../domain/lifestyle';
 function youtubeEmbed(url:string){try{const u=new URL(url);const id=u.hostname==='youtu.be'?u.pathname.slice(1):['www.youtube.com','youtube.com'].includes(u.hostname)?u.searchParams.get('v'):null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id:null;}catch{return null;}}
@@ -33,6 +34,7 @@ export default function LifestyleReader({destination,locale}:{destination:'phuke
  {state==='ready'&&!filtered.length&&<p>{articles.length?t('Ничего не найдено. Измените поиск или фильтр.','No results. Try another search or filter.'):t('Выпуск проходит редакционную проверку.','The issue is under editorial review.')}</p>}
  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">{filtered.map(a=><article key={a.id} className="min-w-0 rounded-2xl bg-white border border-line p-5">{a.media.find(m=>m.kind==='image'&&safeLifestyleUrl(m.url))&&<img className="w-full h-44 object-cover rounded-xl mb-4" loading="lazy" src={a.media.find(m=>m.kind==='image')!.url} alt={a.media.find(m=>m.kind==='image')!.alt}/>}<p className="text-sm text-muted">{a.topic} · {a.checkedAt}</p><h2 className="font-display text-2xl my-3"><a className="text-brand" href={lifestyleArticleUrl(a)+(q?'&q='+encodeURIComponent(q):'')+(audience?'&audience='+encodeURIComponent(audience):'')+(topic?'&section='+encodeURIComponent(topic):'')}>{a.title}</a></h2><p>{a.summary}</p></article>)}</div>
  </>}
+ <PublishedLifestyleIssues destination={destination} locale={locale}/>
  <aside className="mt-8 border-t border-line pt-5"><h2 className="font-semibold">Island Pulse</h2><p>{t('Недельный дайджест готовится редакцией. Мгновенные уведомления — только по отдельному согласию. Рассылка пока не запущена.','A weekly editorial digest is in preparation. Instant notifications require separate consent. Email delivery is not active yet.')}</p></aside>
  </section>
 }

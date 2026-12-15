@@ -1,3 +1,4 @@
+import {validLifestyleAssetReference,assertLifestyleAssetReferences,assertLifestyleMediaForPublication} from './lifestyleMedia';
 import type { Express, Request } from 'express';
 import { isDeepStrictEqual } from 'node:util';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -10,7 +11,7 @@ export type LifestyleContent = {
   topic: string; audience: string[]; kind: 'guide' | 'news' | 'event' | 'review';
   area: string; author: string; checkedAt: string;
   sources: { title: string; url: string }[];
-  media: { kind: 'image' | 'pdf' | 'video'; url: string; alt: string; license: string; transcript?: string }[];
+  media: { kind: 'image' | 'pdf' | 'video'; url: string; alt: string; license: string; transcript?: string; assetId?: string }[];
   relatedCategories: string[]; visitEvidence?: string;
   event?: { startsAt: string; endsAt: string };
 };
@@ -19,6 +20,7 @@ const destinations = new Set(['phuket', 'bali']);
 const fail = (status: number, message: string): never => { throw Object.assign(new Error(message), { status }); };
 const plain = (v: unknown, max: number, min = 0): v is string => typeof v === 'string' && v.length >= min && v.length <= max && !/[<>\u0000-\u0008]/.test(v);
 const https = (v: unknown): v is string => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; } };
+const youtube=(v:unknown)=>{try{const u=new URL(String(v));const id=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com'].includes(u.hostname)&&u.pathname==='/watch'?u.searchParams.get('v'):null;return u.protocol==='https:'&&!!id&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
 const day = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
 const only = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).every(k => keys.includes(k));
 
@@ -32,9 +34,9 @@ export function validLifestyleContent(value: unknown): value is LifestyleContent
   if (!Array.isArray(c.audience) || c.audience.length > 12 || !c.audience.every((x: unknown) => plain(x,80,1)) ||
     !Array.isArray(c.relatedCategories) || c.relatedCategories.length > 12 || !c.relatedCategories.every((x: unknown) => plain(x,120,1))) return false;
   if (!Array.isArray(c.sources) || !c.sources.length || c.sources.length > 20 || !c.sources.every((s: any) => s && typeof s === 'object' && !Array.isArray(s) && only(s,['title','url']) && plain(s.title,200,1) && https(s.url))) return false;
-  if (!Array.isArray(c.media) || c.media.length > 30 || !c.media.every((m: any) => m && typeof m === 'object' && !Array.isArray(m) && only(m,['kind','url','alt','license','transcript']) &&
-    ['image','pdf','video'].includes(m.kind) && https(m.url) && plain(m.alt,500,1) && plain(m.license,1000,1) &&
-    (m.transcript === undefined || plain(m.transcript,30000)) && (m.kind !== 'video' || plain(m.transcript,30000,1)))) return false;
+  if (!Array.isArray(c.media) || c.media.length > 30 || !c.media.every((m: any) => m && typeof m === 'object' && !Array.isArray(m) && only(m,['kind','url','alt','license','transcript','assetId']) &&
+    ['image','pdf','video'].includes(m.kind) && (m.assetId===undefined?https(m.url):['phuket','bali'].some(destination=>validLifestyleAssetReference(m,destination))) && plain(m.alt,500,1) && plain(m.license,1000,1) &&
+    (m.transcript === undefined || plain(m.transcript,30000)) && (m.kind !== 'video' || (!m.assetId&&youtube(m.url)&&plain(m.transcript,30000,1))))) return false;
   if (c.visitEvidence !== undefined && !plain(c.visitEvidence,3000,1)) return false;
   if (c.kind === 'review' && !plain(c.visitEvidence,3000,1)) return false;
   if (c.event !== undefined && (!c.event || typeof c.event !== 'object' || Array.isArray(c.event) || !only(c.event,['startsAt','endsAt']) || !day(c.event.startsAt) || !day(c.event.endsAt) || c.event.endsAt < c.event.startsAt)) return false;
@@ -59,7 +61,7 @@ export function editorialArticle(id: string, d: Record<string, any>) {
 }
 export function publicLifestyleArticle(id: string, d: Record<string, any>) {
   // Explicit projection never leaks lastEditor, reviewer identities, or private revision history.
-  if (d.status !== 'published' || !validLifestyleContent(d.content)) return null;
+  if (d.status !== 'published' || !validLifestyleContent(d.content) || d.content.media.some((m:any)=>m.assetId||/\/api\/(?:editorial\/)?lifestyle\/[^/]+\/media\//.test(m.url))) return null;
   const { visitEvidence: _privateVisitEvidence, ...content } = d.content;
   return editorialArticle(id, { ...d, content });
 }
@@ -85,6 +87,8 @@ export async function saveLifestyleArticle(db: Firestore, actor: Actor, destinat
     if (input.action === 'publish' && !isDeepStrictEqual(prior.content, input.content)) fail(409,'Save changes and submit for review first');
     if (input.action === 'archive' && !live.exists) fail(409,'No published article to archive');
     if (input.content.checkedAt > new Date().toISOString().slice(0,10)) fail(400,'Verification date cannot be in the future');
+    await assertLifestyleAssetReferences(db,destination,input.content.media,tx);
+    if(input.action==='publish')await assertLifestyleMediaForPublication(db,destination,input.content.media,tx);
     const revision = input.expectedRevision + 1;
     const status = input.action === 'draft' ? 'draft' : input.action === 'review' ? 'review' : input.action === 'publish' ? 'published' : 'archived';
     const record = { destination, content: input.content, revision, status, updatedAt: FieldValue.serverTimestamp(),

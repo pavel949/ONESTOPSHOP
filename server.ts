@@ -1,3 +1,5 @@
+import {registerLifestyleMedia} from './server/lifestyleMedia';
+import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
 import {estimateTransfer} from './server/airportTransfer'
@@ -74,6 +76,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 initLedger();
 registerStripeWebhook(app);
+registerLifestyleMedia(app);
 app.use(express.json({ limit: '512kb' }));
 // Keep read-only browsing available during a settlement configuration outage.
 const checkLedgerFlag = createLedgerProbe(async () => {
@@ -99,6 +102,7 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
 });
 registerLedgerRoutes(app);
 registerLifestyleCms(app);
+registerLifestyleIssues(app);
 registerKyc(app);
 app.post('/api/crm/link-contact',async(req,res)=>{
   const database=ledgerDb();

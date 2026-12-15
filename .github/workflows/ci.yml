@@ -64,6 +64,11 @@ jobs:
           npm run test:lifestyle
       - name: Browser smoke tests (phone and desktop)
         run: npm run test:e2e
+      - name: Fresh-main home rail and mobile integration regressions
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/homeRails.cjs
+          node tests/mobileTop.cjs
       - name: Verify live dashboard, CRM and campaign permissions
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"

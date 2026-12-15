@@ -26,14 +26,14 @@ const sourceStories: LifestyleStory[] = [
   {
     slug: 'phuket-with-kids-five-family-activities', island: 'phuket', category: 'family', audience: ['visitor', 'family'],
     type: 'guide', image: null, reviewedAt: checked,
-    title: copy('Пять занятий с детьми на Пхукете: от аквариума до заката', 'Five things to do with kids in Phuket, from an aquarium to sunset'),
+    title: copy('Четыре идеи для семейного дня на Пхукете', 'Four ideas for a family day in Phuket'),
     intro: copy('Выберите одно главное занятие и один запасной вариант поблизости. Так семейный день не превратится в поездку через весь остров.', 'Pick one main activity and one nearby backup. That makes for a better family day than crossing the island three times.'),
     sections: [
       section('1–2. В помещении или на воде', '1–2. Indoors or in the water', 'Aquaria — вариант, когда хочется укрыться от дождя или жары. Andamanda — отдельный день: заранее проверьте ростовые ограничения на конкретных горках и правила сопровождения.', 'Aquaria is an indoor option for rain or heat. Make Andamanda the main plan for the day: check height limits for individual rides and supervision rules before booking.'),
       section('3. Верёвочные маршруты', '3. A treetop outing', 'У Hanuman World уточните требования конкретного маршрута, а не комплекса в целом. Организатору стоит заранее сказать, сколько лет ребёнку и какой у него опыт.', 'Ask Hanuman World about the requirements for the specific course, not just the venue. Let the operator know the child’s age and experience.'),
-      section('4–5. Старый город или смотровая', '4–5. Old Town or a viewpoint', 'Прогулка по Старому городу удобна, если оставить время на паузу и не пытаться увидеть всё. Смотровая — короткий самостоятельный выезд: проверьте погоду и парковку, предусмотрите обратный маршрут.', 'For Old Town, leave time to stop rather than trying to cover every street. A viewpoint works as a short outing of its own: check the weather, parking and the return route.'),
+      section('4. Смотровая: сначала уточните доступ', '4. A viewpoint: check access first', 'TAT описывал смотровые Пхукета в 2021 году. Этот исторический источник не подтверждает доступ сегодня. Если выбираете такой выезд, отдельно уточните текущий доступ, погоду, парковку и обратный маршрут.', 'TAT described Phuket viewpoints in 2021. This historical source does not confirm access today. Before planning an outing, separately check current access, weather, parking and the return route.'),
     ],
-    sources: [source('Aquaria Phuket', 'https://aquaria-phuket.com/'), source('Andamanda', 'https://www.andamandaphuket.com/plan/get-ready'), source('Hanuman World', 'https://hanumanworldphuket.com/'), source('Tourism Authority of Thailand: Old Town', 'https://www.tourismthailand.org/Attraction/phuket-old-town'), source('TAT Newsroom: viewpoints', 'https://www.tatnews.org/2021/03/phuket-and-phang-nga-viewpoints-are-among-the-worlds-best-for-good-reason/')],
+    sources: [source('Aquaria Phuket', 'https://aquaria-phuket.com/'), source('Andamanda', 'https://www.andamandaphuket.com/plan/get-ready'), source('Hanuman World', 'https://hanumanworldphuket.com/'), source('TAT Newsroom: viewpoints', 'https://www.tatnews.org/2021/03/phuket-and-phang-nga-viewpoints-are-among-the-worlds-best-for-good-reason/')],
   },
   {
     slug: 'phuket-seafood-chalong-laem-hin', island: 'phuket', category: 'food', audience: ['visitor','resident'],
