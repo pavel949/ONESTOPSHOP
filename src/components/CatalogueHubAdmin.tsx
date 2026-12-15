@@ -4,10 +4,10 @@ import CatalogueOwnerReview from './CatalogueOwnerReview';
 import type { User } from 'firebase/auth';
 
 type Tariff = {id:string; label:string; price:number|null; net:number|null; currency:string; unit:string};
-type Offer = {id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; mode:string; language:string; capacity:string; schedule:string; tariffs:Tariff[];
+type Offer = {observed?:Record<string,boolean>;id:string; supplierId:string; version:number; category:string; title:string; reviewStatus:string; missing:string; mode:string; language:string; capacity:string; schedule:string; tariffs:Tariff[];
   commission:{rate:number|null; status:string; basis:string}|null};
 
-const observation = (o:Offer)=>({id:o.id,title:o.title,category:o.category,version:o.version,missing:o.missing,tariffCount:o.tariffs.length,hasRetail:o.tariffs.length>0&&o.tariffs.every(t=>t.price!==null),hasNet:o.tariffs.length>0&&o.tariffs.every(t=>t.net!==null),commissionKnown:o.commission?.rate!=null});
+const observation = (o:Offer)=>({observed:o.observed,id:o.id,title:o.title,category:o.category,version:o.version,missing:o.missing,tariffCount:o.tariffs.length,hasRetail:o.tariffs.length>0&&o.tariffs.every(t=>t.price!==null),hasNet:o.tariffs.length>0&&o.tariffs.every(t=>t.net!==null),commissionKnown:o.commission?.rate!=null});
 
 export default function CatalogueHubAdmin({user}:{user:User}) {
   const [offers,setOffers] = useState<Offer[]|null>(null);

@@ -7,6 +7,8 @@ const present=v=>v!==null&&v!==undefined&&v!=='';
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const safeText=(v,n=350)=>typeof v==='string'?v.replace(/https?:\/\/\S+|www\.\S+|mailto:\S+|[^\s@]+@[^\s@]+\.[^\s@]+|\+\d[\d ().-]{7,}\d/gi,'[private]').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,n):'';
 const unknown=v=>!present(v)||(typeof v==='string'&&/^(?:не подтверждено|не получено|не применимо|unknown|unconfirmed|n\/a)$/iu.test(v.trim()));
+const observedText=v=>typeof v==='string'&&!unknown(v)&&!!v.trim()&&!/^(?:[-—–]+|tbd|pending|нет данных|неизвестно|уточнить|not available)$/iu.test(v.trim());
+const observationFlags=(r,c,tariffs,commissionMinor)=>({title:observedText(r[3])||observedText(r[4]),category:observedText(r[2]),description:observedText(r[5]),mode:observedText(r[6]),locationReference:observedText(r[7])&&id(r[7]),schedule:observedText(r[10]),cancellation:observedText(r[13]),mediaReference:observedText(r[15]),tariffs:tariffs.length>0,pricingUnit:tariffs.length>0&&tariffs.every(t=>observedText(t.unit)),retail:tariffs.length>0&&tariffs.every(t=>t.retailMinor!==null),netOrCommission:(tariffs.length>0&&tariffs.every(t=>t.netMinor!==null))||commissionMinor!==null,commissionTerms:!!c&&observedText(c[4])&&observedText(c[5])});
 function numeric(v,max,code){
  if(unknown(v))return null;
  if(typeof v!=='number'&&!(typeof v==='string'&&/^\d+(?:\.\d{1,2})?$/.test(v)))throw Error(code);
@@ -39,6 +41,7 @@ export function projectCatalogueQueue(offers,tariffs,terms){
   const raw=r[23],version=Number(raw),c=agreements.get(r[14]);
   if(!id(r[1])||!(typeof raw==='number'||typeof raw==='string'&&/^\d+$/.test(raw))||!Number.isSafeInteger(version)||version<1||present(r[14])&&(!c||c[1]!==r[1]))throw Error('offer_identity');
   const commissionMinor=c?numeric(c[3],100,'commission_rate'):null;
-  return {id:r[0],supplierId:r[1],version,category:safeText(r[2]),title:safeText(r[4])||safeText(r[3])||r[0],mode:safeText(r[6]),language:safeText(r[8]),capacity:safeText(r[9]),schedule:safeText(r[10]),status:'pending_review',reviewStatus:safeText(r[20])||'Не проверено',missing:safeText(r[21],1000),tariffs:prices.get(r[0])??[],commission:c?{rate:commissionMinor===null?null:commissionMinor/100,status:safeText(c[4]),basis:safeText(c[5]),scope:safeText(c[2])}:null};
+  const tariffs=prices.get(r[0])??[];
+  return {observed:observationFlags(r,c,tariffs,commissionMinor),id:r[0],supplierId:r[1],version,category:safeText(r[2]),title:safeText(r[4])||safeText(r[3])||r[0],mode:safeText(r[6]),language:safeText(r[8]),capacity:safeText(r[9]),schedule:safeText(r[10]),status:'pending_review',reviewStatus:safeText(r[20])||'Не проверено',missing:safeText(r[21],1000),tariffs,commission:c?{rate:commissionMinor===null?null:commissionMinor/100,status:safeText(c[4]),basis:safeText(c[5]),scope:safeText(c[2])}:null};
  });
 }

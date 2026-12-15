@@ -25,3 +25,8 @@ test('rejects overflowing source instead of silently showing truncated queue',()
 test('source status cannot approve a private offer; valid empty source is explicit',()=>{
  const f=fixture();f[0][1][20]='Approved';const [r]=projectCatalogueQueue(...f);assert.equal(r.status,'pending_review');assert.deepEqual(projectCatalogueQueue([offerHeaders],[tariffHeaders],[termHeaders]),[]);
 });
+
+test('source presence flags do not mistake fallback IDs, placeholders, or missing units for completed fields',()=>{
+ const f=fixture();const r=f[0][1];r[3]='';r[4]='Не подтверждено';r[5]='  ';r[7]='unknown';r[13]='—';r[15]='https://example.invalid/private-material';f[1][1][6]='';f[1][2][4]=0;
+ const [p]=projectCatalogueQueue(...f);assert.equal(p.observed.title,false);assert.equal(p.observed.description,false);assert.equal(p.observed.locationReference,false);assert.equal(p.observed.cancellation,false);assert.equal(p.observed.mediaReference,true);assert.equal(p.observed.pricingUnit,false);assert.equal(p.observed.retail,false);assert.equal(p.observed.netOrCommission,true);assert.equal(p.status,'pending_review');assert.doesNotMatch(JSON.stringify(p),/private-material/);
+});
