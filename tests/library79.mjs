@@ -47,8 +47,8 @@ try {
     await login(email);
     const btn = (name) => p.getByRole('button', { name, exact: true });
     p.on('dialog', (d) => d.accept());
+    await open('consoles&role=admin&desk=content');
     p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
-    await open('consoles&role=admin');
     const editor = p
       .locator('details')
       .filter({ hasText: 'Редакция гидов по Пхукету' })
@@ -119,7 +119,7 @@ try {
     );
     assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
     console.log('PASS subscriptions, photos, search, residences');
-    await open('consoles&role=admin');
+    await open('consoles&role=admin&desk=content');
     await editor.locator('summary').first().click();
     await editor.getByRole('button', { name: /^(?!Черновик).* · Проверка публикации · / }).click();
     await live.update({ updated: new Date() });

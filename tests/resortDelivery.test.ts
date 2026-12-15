@@ -39,3 +39,26 @@ test('manager retry only resends failed channels, concurrent retries converge an
   assert.deepEqual((await view()).deliveryIssues,[]);
   assert.equal((await db.collection('crmOpportunities').get()).size,1);
 });
+
+test('concurrent normalized guest identifiers trigger review without claiming verified contact keys', async t=>{
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || '',/^127\.0\.0\.1:\d+$/)
+  const app=initializeApp({projectId:'demo-crm-collision'},'crm-collision')
+  t.after(()=>deleteApp(app))
+  const db=getFirestore(app)
+  const run=(i:number)=>db.runTransaction(tx=>intake(db,tx,'enq_'+i,{
+    destinationId:'phuket',userId:'guest'+i,clientName:'Guest '+i,
+    clientEmail:i===0?' One@EXAMPLE.TEST ':i===1?'one@example.test':'two@example.test',
+    clientPhone:i===0?'+66 100-100':i===1?'':'+66100100'
+  },'staff'))
+  await Promise.all([run(0),run(1)])
+  await run(2)
+  await run(0)
+  const contacts=await db.collection('crmClients').get()
+  assert.equal(contacts.size,3)
+  assert.equal(contacts.docs.filter(c=>c.get('tags')==='Проверить совпадение').length,2)
+  assert.equal((await db.collection('crmOpportunities').get()).size,3)
+  assert.equal((await db.collection('crmContactKeys').get()).size,0)
+  const hints=await db.collection('crmIntakeReviewKeys').get()
+  assert.equal(hints.size,3)
+  hints.docs.forEach(h=>assert.deepEqual(h.data(),{seen:true}))
+})

@@ -1,6 +1,6 @@
 import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
-import {saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
+import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
 import {Facet} from './Facet';
 import {Discover} from './Discover';
 import { SearchAssistance } from './SearchAssistance';
@@ -395,7 +395,7 @@ export default function InvestmentRealEstate({
     if (type === 'freehold') return t('Право собственности (Freehold)', 'Freehold');
     if (type === 'leasehold') return t('Долгосрочная аренда (Leasehold)', 'Leasehold');
     if (type === 'mixed_quota') return t('Собственность и долгосрочная аренда', 'Freehold / Leasehold Quota');
-    return t('Под управлением отеля', 'Hotel Managed');
+    return type==='hotel_managed'?t('Под управлением отеля', 'Hotel Managed'):t('Уточнить форму владения','Confirm tenure');
   };
 
   const stageLabel = (stage?: ConstructionStage) => {
@@ -575,9 +575,9 @@ export default function InvestmentRealEstate({
               {displayedProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
-                const supportsRental =
-                  p.dealModes.includes('rent_short') || p.dealModes.includes('rent_long');
-                const displayAreaSqm = p.areaSqm || p.unitSummaries[0]?.areaSqm;
+                const original=saleComplexes.find(row=>row.id===p.id)??p;
+                const supportsRental=p.unitSummaries?.some(u=>alsoOfferedForRent(original,u));
+                const displayAreaSqm = p.unitSummaries?.find(u=>u.salePrice===salePrice)?.areaSqm || p.areaSqm;
                 const devSpecs = p.newDevelopmentSpecs;
 
                 return (
@@ -621,7 +621,7 @@ export default function InvestmentRealEstate({
                                 : t('Объектов', 'Units')}
                             </span>
                             <span className="font-mono font-bold text-ink tabular-nums">
-                              {devSpecs?.offPlanUnitsLeft ?? inventoryCount(p.unitSummaries.filter(u => u.salePrice > 0))}
+                              {devSpecs?.offPlanUnitsLeft ?? inventoryCount((p.unitSummaries??[]).filter(u => u.salePrice > 0))}
                             </span>
                           </div>
                         </div>
@@ -638,7 +638,7 @@ export default function InvestmentRealEstate({
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="text-confirmed font-medium">
-                                {t('Также можно арендовать', 'Also available to rent')}
+                                {t('Есть варианты с арендой', 'Rental options offered')}
                               </span>
                             </>
                           )}
@@ -851,6 +851,10 @@ export default function InvestmentRealEstate({
                   </div>
                 )}
 
+                <p className="text-sm">{ownershipLabel(selectedComplex.ownershipType)}
+                  {selectedUnit&&liveProject&&alsoOfferedForRent(liveProject,selectedUnit)&&
+                    <span className="block text-brand">{t('Этот вариант также сдаётся. Даты и стоимость аренды уточняются отдельно.','This home is also offered for rent. Check dates and rental rates separately.')}</span>}
+                </p>
                 <div className="space-y-3">
                   <CurrencyConverterWidget
                     compact

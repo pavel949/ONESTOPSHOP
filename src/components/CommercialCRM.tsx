@@ -461,6 +461,11 @@ export default function CommercialCRM(props: Props) {
         (filter === 'Просрочены' && active(d.stage) && d.due && d.due < today))
     );
   });
+  // Keep the full directory for deal linking, marketing and duplicate checks.
+  // Limit rendered cards only. The directory itself spans destinations.
+  const [visibleContacts, setVisibleContacts] = useState(40);
+  useEffect(() => setVisibleContacts(40), [q, filter, region, tab]);
+  const reviewTag = 'Проверить совпадение';
   const list = [...clients].filter(
     ([id, c]) =>
       match(
@@ -472,6 +477,7 @@ export default function CommercialCRM(props: Props) {
         clients.get(c.company)?.name,
       ) &&
       (filter === 'Все' ||
+        (filter === reviewTag && c.tags.split(',').some(tag => tag.trim() === reviewTag)) ||
         c.roles.includes(filter) ||
         statusOf(id) === filter ||
         (filter === 'Компании' && c.kind === 'company')),
@@ -1078,9 +1084,10 @@ export default function CommercialCRM(props: Props) {
             Добавить контакт
           </button>
           {region==='phuket'&&<ResortDesk open={contact}/>}
-          {toolbar(['Компании', ...roles, ...states])}
+          {toolbar([reviewTag, 'Компании', ...roles, ...states])}
+          <p role="status">Контакты всех направлений · {Math.min(visibleContacts,list.length)} из {list.length}</p>
           <div className={grid}>
-            {list.map(([id, c]) => (
+            {list.slice(0,visibleContacts).map(([id, c]) => (
               <button
                 key={id}
                 className={box + ' text-left'}
@@ -1103,6 +1110,7 @@ export default function CommercialCRM(props: Props) {
               </button>
             ))}
           </div>
+          {list.length>visibleContacts && <button type="button" className={btn} onClick={()=>setVisibleContacts(n=>n+40)}>Показать ещё контакты</button>}
           {!list.length && <p>Нет контактов по выбранным условиям.</p>}
         </>
       );

@@ -316,7 +316,7 @@ it('an imported directory creates a registry with real buildings and no availabl
       residentialBuildings:[{label:'Block A',floors:3},{label:'Block B',floors:4}],
     });
   });
-  const create={ownerId:uid,ownershipType:'leasehold',dealMode:'buy_new'} as const;
+  const create={assetOrigin:'https://example.test',ownerId:uid,ownershipType:'leasehold',dealMode:'buy_new'} as const;
   await linkProject(db,id,id,create);
   const project=await getDoc(doc(db,'properties',id));
   assert.equal(project.get('propertyClass'),'villa');

@@ -91,8 +91,15 @@ export async function intake(
     ]
       .filter(Boolean)
       .map((k) => db.doc("crmContactKeys/" + hash(k)));
-    const locks = keys.length ? await tx.getAll(...keys) : [];
+    // Guest-supplied identifiers must never reserve an authoritative key used
+    // for account linking or partner imports. Serialize new account collisions
+    // on a separate, server-only review index, without storing contact data.
+    const hints = keys.map(key => db.doc("crmIntakeReviewKeys/" + key.id));
+    const locks = keys.length ? await tx.getAll(...keys, ...hints) : [];
     const conflict = locks.some((s) => s.exists && s.get("contact") !== crm.id);
+    for (let i = 0; i < hints.length; i++) {
+      if (!locks[keys.length + i].exists) tx.create(hints[i], {seen: true});
+    }
     // Never transfer an existing contact or its marketing permissions based on supplied details.
     tx.create(crm, {
       ...stamp,

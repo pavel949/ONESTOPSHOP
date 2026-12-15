@@ -62,7 +62,7 @@ import {
   UnitCheckInMethod,
   UnitKitchenType,
 } from '../types';
-import { CURATED_PHOTO_PRESETS, FLOORPLAN_PRESETS, resolveListingImage } from '../assets/media';
+import { FLOORPLAN_PRESETS, resolveListingImage } from '../assets/media';
 import { fetchPropertyUnits } from '../services/firestoreService';
 import { fetchDevelopers } from '../services/projectChain';
 import { checkProjectReadiness } from '../domain/projectReadiness';
@@ -202,43 +202,14 @@ const DEFAULT_HOUSE_RULES: string[] = [];
 
 type StudioStep = 'scope_location' | 'project_details' | 'rules' | 'units' | 'rates_calendar' | 'media';
 
-function createDefaultUnit(idx: number, baseNightly: number, supplier = false): StudioUnitDraft {
-  if (supplier) return {
+function createDefaultUnit(idx: number): StudioUnitDraft {
+  return {
     unitCode: 'U-' + (idx + 1),
     name: '', bedrooms: 1, bathrooms: 1, maxGuests: 2, areaSqm: 0,
     viewType: '—', unitAmenities: [], safetyFeatures: [], unitHouseRules: [], photos: [],
     pricePerNight: 0, pricePerMonth: 0, salePrice: 0, availableCount: 1,
   };
-  return {
-    unitCode: `U-${101 + idx}`,
-    building: 'Building A',
-    floor: Math.min(8, 1 + idx),
-    availableFrom: 'Available Now',
-    furnishing: 'fully_furnished',
-    minLeaseMonths: 1,
-    floorplanImage: FLOORPLAN_PRESETS[idx % FLOORPLAN_PRESETS.length].id,
-    photos: [],
-    videoUrl: '',
-    name: idx === 0 ? '2BR Signature Pool Residence' : `Suite Plan ${idx + 1}`,
-    bedrooms: idx === 0 ? 2 : 1,
-    bathrooms: idx === 0 ? 2 : 1,
-    maxGuests: idx === 0 ? 4 : 2,
-    bedConfiguration: idx === 0 ? '1 King, 2 Singles' : '1 King Bed',
-    areaSqm: idx === 0 ? 120 : 68,
-    indoorSqm: idx === 0 ? 92 : 54,
-    outdoorSqm: idx === 0 ? 28 : 14,
-    viewType: idx === 0 ? 'Pool & Tropical Garden' : 'Lagoon View',
-    checkInMethod: 'smart_lock',
-    wifiMbps: 500,
-    kitchenType: 'full_kitchen',
-    unitAmenities: ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer', 'Dedicated Work Desk', 'Smart TV (Netflix/YouTube)'],
-    safetyFeatures: ['Smoke Alarm', 'Fire Extinguisher', 'Digital In-Room Safe'],
-    unitHouseRules: [],
-    pricePerNight: baseNightly || 220,
-    pricePerMonth: Math.round((baseNightly || 220) * 18),
-    salePrice: idx === 0 ? 320000 : 195000,
-    availableCount: 1,
-  };
+
 }
 
 export default function AdminPropertyStudioModal({
@@ -336,7 +307,7 @@ export default function AdminPropertyStudioModal({
   const [distances, setDistances] = useState<ProjectDistanceItem[]>([]);
 
   // TAB 3: Units & Unit-Level Details (Airbnb Parity)
-  const [units, setUnits] = useState<StudioUnitDraft[]>([createDefaultUnit(0, 220)]);
+  const [units, setUnits] = useState<StudioUnitDraft[]>([createDefaultUnit(0)]);
   const [legal, setLegal] = useState<LegalProfile>({ rentalLicense: 'residential_only' });
   const [phases, setPhases] = useState<PhaseDraft[]>([]);
   const [buildings, setBuildings] = useState<BuildingDraft[]>([]);
@@ -383,11 +354,7 @@ export default function AdminPropertyStudioModal({
   const [occupancyRate, setOccupancyRate] = useState(82);
 
   // TAB 5: Media Manager
-  const [galleryImages, setGalleryImages] = useState<string[]>([
-    CURATED_PHOTO_PRESETS[0].id,
-    CURATED_PHOTO_PRESETS[1].id,
-    CURATED_PHOTO_PRESETS[2].id,
-  ]);
+  const [galleryImages, setGalleryImages] = useState<string[]>([]);
   const [customPhotoUrl, setCustomPhotoUrl] = useState('');
   const [bulkUrlsText, setBulkUrlsText] = useState('');
   const [videoTours, setVideoTours] = useState<ProjectVideoTour[]>([]);
@@ -676,26 +643,21 @@ export default function AdminPropertyStudioModal({
       setPropertyCode(generateUniquePropertyCode(destinationId));
       setTitle('');
       setPropertyClass('condo');
-      setArea(isAdmin ? (destinationId === 'bali' ? 'Canggu' : destinationId === 'chiang_mai' ? 'Nimman' : 'Bangtao') : '');
+      setArea('');
       setOwnershipType('mixed_quota');
       setDeveloperOrBrand('');
       setDeveloperId('');
       setCompletionQuarter('');
-      setDealModes(['rent_short', 'rent_long']);
+      setDealModes(['rent_long']);
       setConstructionStage('structure');
       setEiaStatus('pending');
       setForeignFreeholdQuotaPct(0);
-      setDownPaymentPct(30);
-      setSinkingFundThbPerSqm(600);
-      setCamFeeUsdPerSqmMonth(2.1);
+      setDownPaymentPct(0);
+      setSinkingFundThbPerSqm(0);
+      setCamFeeUsdPerSqmMonth(0);
       setOffPlanUnitsLeft('');
       setShowUnitReady(false);
-      setPaymentPlanSteps([
-        { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
-        { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
-        { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
-        { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
-      ]);
+      setPaymentPlanSteps([]);
       setDescription('');
       setHighlightsInput('');
       setAddress('');
@@ -703,49 +665,34 @@ export default function AdminPropertyStudioModal({
       setCoordLng(NaN);
       setGooglePlaceId(undefined);
       setGoogleMapsUri(undefined);
-      setIsGatedCommunity(true);
-      setSecurity247(true);
-      setConciergeDesk(true);
-      setShuttleToggle(true);
-      setVisitorAccessPolicy('ID registration at security gate · Day visitors welcome 08:00–22:00');
-      setParkingType('Covered private & visitor parking');
       setCheckInWindow('15:00 – 22:00');
       setCheckOutTime('11:00');
-      setTotalUnitsSpec(48);
-      setFloorsSpec(5);
-      setBuildingsSpec(2);
+      setTotalUnitsSpec(1);
+      setFloorsSpec(1);
+      setBuildingsSpec(1);
       setPetPolicySpec('On request');
-      setShuttleSpec('Complimentary beach & mall shuttle');
-      setGuestAmenities([
-        'Lagoon Swimming Pool',
-        'Fitness Center & Gym',
-        '24/7 Reception & Concierge',
-        'Covered Resident Parking',
-        'TM30 Visa Registration Support',
-      ]);
-      setVisitorAmenities(['Lobby Lounge & Reception', 'On-site Restaurant & Bar', 'Visitor Parking Area']);
-      setHouseRulesText(DEFAULT_HOUSE_RULES.join('\n'));
+      setHouseRulesText('');
       setDistances([]);
-      setUnits([createDefaultUnit(0, 240, !isAdmin)]);
+      setUnits([createDefaultUnit(0)]);
       setLegal({ rentalLicense: 'residential_only' });
       setPhases([]);
       setBuildings([]);
-      setBaseNightlyRate(240);
-      setWeekendNightlyRate(275);
-      setPeakNightlyRate(310);
-      setHighNightlyRate(240);
-      setGreenNightlyRate(175);
-      setWeeklyDiscountPct(10);
-      setMonthlyDiscountPct(22);
-      setQuarterlyDiscountPct(30);
-      setEarlyBirdDiscountPct(8);
+      setBaseNightlyRate(0);
+      setWeekendNightlyRate(0);
+      setPeakNightlyRate(0);
+      setHighNightlyRate(0);
+      setGreenNightlyRate(0);
+      setWeeklyDiscountPct(0);
+      setMonthlyDiscountPct(0);
+      setQuarterlyDiscountPct(0);
+      setEarlyBirdDiscountPct(0);
       setEarlyBirdDaysAhead(30);
-      setLastMinuteDiscountPct(10);
+      setLastMinuteDiscountPct(0);
       setLastMinuteWithinDays(7);
-      setCleaningFee(65);
-      setSecurityDeposit(500);
+      setCleaningFee(0);
+      setSecurityDeposit(0);
       setIncludedGuests(2);
-      setExtraGuestFeePerNight(25);
+      setExtraGuestFeePerNight(0);
       setUtilityBillingMode('included');
       setMinNights(2);
       setMaxNights(180);
@@ -763,27 +710,16 @@ export default function AdminPropertyStudioModal({
       setWindows([]);
       setDateOverrides([]);
       setOccupancyRate(0);
-      setGalleryImages([
-        CURATED_PHOTO_PRESETS[0].id,
-        CURATED_PHOTO_PRESETS[1].id,
-        CURATED_PHOTO_PRESETS[2].id,
-      ]);
-      if (!isAdmin) {
-        setGalleryImages([]);
-        setDealModes(['rent_long']);
-        setGuestAmenities([]);
-        setVisitorAmenities([]);
-        setDistances([]);
-        setConciergeDesk(false);
-        setSecurity247(false);
-        setIsGatedCommunity(false);
-        setShuttleToggle(false);
-        setShuttleSpec('');
-        setParkingType('');
-        setVisitorAccessPolicy('');
-        setShowUnitReady(false);
-        setEiaStatus('pending');
-      }
+      setGalleryImages([]);
+      setGuestAmenities([]);
+      setVisitorAmenities([]);
+      setConciergeDesk(false);
+      setSecurity247(false);
+      setIsGatedCommunity(false);
+      setShuttleToggle(false);
+      setShuttleSpec('');
+      setParkingType('');
+      setVisitorAccessPolicy('');
       setVideoTours([]);
     }
     return () => { cancelled = true; };
@@ -791,7 +727,7 @@ export default function AdminPropertyStudioModal({
 
   const liveRateCardDraft = useMemo<PropertyRateCard>(
     () => ({
-      baseNightlyRate: Math.max(10, Number(baseNightlyRate) || 150),
+      baseNightlyRate: Math.max(10, Number(baseNightlyRate) || 0),
       weekendNightlyRate: Math.max(0, Number(weekendNightlyRate) || 0),
       peakNightlyRate: Math.max(0, Number(peakNightlyRate) || 0),
       highNightlyRate: Math.max(0, Number(highNightlyRate) || 0),
@@ -1007,7 +943,7 @@ export default function AdminPropertyStudioModal({
     } else if (nextScope === 'hotel') {
       setPropertyClass('hotel');
       setOwnershipType('hotel_managed');
-      setDealModes(['rent_short', 'rent_long']);
+      setDealModes(prev=>prev.length?prev:['rent_long']);
       // A hotel listing is not proof of a verified licence.
     } else if (nextScope === 'full_resort') {
       if (propertyClass !== 'resort') {
@@ -1076,7 +1012,7 @@ export default function AdminPropertyStudioModal({
   const addUnitRow = () => {
     if (units.length >= 20) return;
     const nextIdx = units.length;
-    setUnits((prev) => [...prev, createDefaultUnit(nextIdx, baseNightlyRate, !isAdmin)]);
+    setUnits((prev) => [...prev, createDefaultUnit(nextIdx)]);
     setExpandedUnitIdx(nextIdx);
   };
 
@@ -1126,15 +1062,6 @@ export default function AdminPropertyStudioModal({
     setUnitPhotoDrafts({});
     setUnits((prev) => prev.filter((_, idx) => idx !== index));
     setExpandedUnitIdx(0);
-  };
-
-  const togglePresetPhoto = (presetId: string) => {
-    setGalleryImages((prev) => {
-      if (prev.includes(presetId)) {
-        return prev.length > 1 ? prev.filter((p) => p !== presetId) : prev;
-      }
-      return [...prev, presetId].slice(0, 16);
-    });
   };
 
   const addCustomPhoto = () => {
@@ -1222,7 +1149,17 @@ export default function AdminPropertyStudioModal({
       return;
     }
 
-    if (effectiveDealModes.length > 4) {
+    if (dealModes.includes('rent_short') && !nightlyAllowed) {
+      setStep('scope_location');
+      setFormError(t('Подтвердите лицензию или снимите выбор посуточной аренды.', 'Verify the licence or deselect nightly rentals.'));
+      return;
+    }
+    if (dealModes.includes('buy_new') && (!completionQuarter.trim() || downPaymentPct<5 || downPaymentPct>100 || !Number.isFinite(downPaymentPct) || (paymentPlanSteps.length>0 && (paymentPlanSteps.some(s=>!s.stage.trim()||!Number.isFinite(s.pct)||s.pct<1)|| Math.abs(paymentPlanSteps.reduce((n,s)=>n+s.pct,0)-100)>0.001)))) {
+      setStep('scope_location');
+      setFormError(t('Укажите срок сдачи и первый взнос от 5 до 100%. Если заполнен график платежей, укажите все этапы на сумму 100%.','Enter handover and a 5–100% down payment. If you add a payment plan, name each stage and allocate 100%.'));
+      return;
+    }
+    if (!effectiveDealModes.length || effectiveDealModes.length > 4) {
       setStep('scope_location');
       setFormError(t('Можно выбрать до четырёх типов сделок.', 'Select up to four deal types.'));
       return;
@@ -1243,9 +1180,9 @@ export default function AdminPropertyStudioModal({
       setFormError(t('Здесь можно добавить от 1 до 20 квартир, вилл или категорий номеров. Для большего количества используйте импорт.', 'Use 1–20 units in this editor. Use import for larger projects.'));
       return;
     }
-    if (!isAdmin && !isEditMode && !galleryImages.some(isListingPhoto)) {
+    if (!galleryImages.length || galleryImages.length>16 || galleryImages.some(url=>url.length>350||!isListingPhoto(url))) {
       setStep('media');
-      setFormError(t('Добавьте фото объекта или ссылку на фото, которая начинается с https://.', 'Upload a property photo or add an HTTPS photo link.'));
+      setFormError(t('Добавьте фото объекта. Каждая ссылка должна начинаться с https:// и содержать до 350 символов.', 'Add property photos. Each link must use HTTPS and contain at most 350 characters.'));
       return;
     }
     if(units.some(u=>(u.unitHouseRules?.length??0)>12||u.unitHouseRules?.some(r=>r.length>120))){
@@ -1257,11 +1194,16 @@ export default function AdminPropertyStudioModal({
       const native=bahtRates.find(r=>r.unitId===id)??bahtRates.find(r=>!r.unitId);
       return supportsNightly&&validThb(native?.nightly)?{...u,pricePerNight:native.nightly/THB_PER_USD}:u;
     });
-    const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale);
+    const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale, supportsNightly||supportsMonthly);
+    if(supportsSale && !pricedUnits.some(u=>u.salePrice>0)){
+      setStep('units');
+      setFormError(t('Укажите цену продажи хотя бы одного варианта или уберите продажу из типов сделок.','Enter at least one sale price or remove the sale option.'));
+      return;
+    }
     if (badUnit !== -1) {
       setExpandedUnitIdx(badUnit);
       setStep("units");
-      setFormError(t(`Вариант № ${badUnit + 1}. Проверьте название, площадь и номер. Номер не должен повторяться в одном корпусе. Количество должно быть целым, от нуля. Для каждой выбранной сделки укажите цену больше нуля.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and positive prices for selected deals.`));
+      setFormError(t(`Вариант № ${badUnit + 1}. Проверьте название, площадь и номер. Номер не должен повторяться в одном корпусе. Количество должно быть целым, от нуля. Проверьте вместимость, число спален и ванных, цены аренды и продажи.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and check guests, bedrooms, bathrooms and prices.`));
       return;
     }
     const normalizedUnits: StudioUnitDraft[] = pricedUnits.map((u) => ({
@@ -1377,12 +1319,12 @@ export default function AdminPropertyStudioModal({
       // Carry existing legacy fields through an edit, without inventing estimates on creation.
       ...(initialComplex?.projectedYield != null ? { projectedYield: initialComplex.projectedYield } : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(occupancyRate) || 0)),
-      adr: Math.max(0, Number(baseNightlyRate || minPricePerNight) || 180),
+      adr: Math.max(0, Number(baseNightlyRate || minPricePerNight) || 0),
       bedrooms: primaryUnit?.bedrooms ?? 2,
       bathrooms: primaryUnit?.bathrooms ?? 2,
       maxGuests: primaryUnit?.maxGuests ?? 4,
       areaSqm: primaryUnit?.areaSqm ?? 90,
-      rateCard: liveRateCardDraft,
+      rateCard: {...liveRateCardDraft,baseNightlyRate:baseNightlyRate>0?baseNightlyRate:minPricePerNight},
       galleryImages: galleryImages.slice(0, 16),
       highlights,
       houseRules,
@@ -1470,10 +1412,8 @@ export default function AdminPropertyStudioModal({
           structure: { phases, buildings },
         });
         setSavedMessage(
-          t(
-            'Данные объекта, тарифы и календарь обновлены.',
-            'Listing, project/unit details, rates & canonical calendar updated live.'
-          )
+          isAdmin ? t('Изменения сохранены. Проверьте статус публикации в списке объектов.','Changes saved. Check publication status in the listings list.')
+            : t('Изменения сохранены. Изменённые данные объекта проходят повторную проверку.','Changes saved. Revised listing details require another review.')
         );
       } else {
         await onCreateComplex({
@@ -2067,7 +2007,7 @@ export default function AdminPropertyStudioModal({
                               setPaymentPlanSteps((prev) =>
                                 prev.length >= 6
                                   ? prev
-                                  : [...prev, { stage: 'Milestone', pct: 10, dueTiming: 'On progress' }]
+                                  : [...prev, { stage: '', pct: 0, dueTiming: '' }]
                               )
                             }
                             className="px-2 py-1 rounded bg-wash text-brand text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
@@ -2935,11 +2875,14 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  disabled={!isForSale(dealModes)}
-                                  value={unit.salePrice}
+                                  aria-label={t('Цена продажи, USD','Sale price, USD')}
+                                  max={500000000}
+                                  disabled={!supportsSale}
+                                  value={unit.salePrice || ''}
                                   onChange={(e) => updateUnitRow(idx, { salePrice: Number(e.target.value) })}
                                   className="w-full px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded font-mono text-confirmed disabled:opacity-40"
                                 />
+                                {supportsSale && (supportsNightly||supportsMonthly) && <p className="text-sm mt-2">{unit.salePrice>0?t('Аренда и продажа. Очистите цену для аренды без продажи.','Rent and sale. Clear this price for rent only.'):t('Только аренда. Укажите цену для продажи этого варианта.','Rent only. Add a price to offer this unit for sale.')}</p>}
                               </div>
                             </div>
 
@@ -3755,37 +3698,6 @@ export default function AdminPropertyStudioModal({
                   </div>
                 </div>
 
-                {/* Curated Photo Presets */}
-                {isAdmin && (
-                <div className="bg-mist border border-line p-4 rounded-xl space-y-2.5">
-                  <span className="text-ink font-semibold block">
-                    {t('Выберите фото из библиотеки', 'Curated Architectural Library (click to toggle)')}
-                  </span>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                    {CURATED_PHOTO_PRESETS.map((preset) => {
-                      const active = galleryImages.includes(preset.id);
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => togglePresetPhoto(preset.id)}
-                          className={`relative aspect-[16/10] rounded-lg overflow-hidden border transition-all cursor-pointer ${
-                            active
-                              ? 'border-brand ring-2 ring-brand/60'
-                              : 'border-ink/[0.1] opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" />
-                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-xs text-ink truncate">
-                            {preset.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                )}
                 {/* Video Walkthroughs */}
                 <div className="bg-mist border border-line p-4 rounded-xl space-y-3">
                   <div className="flex items-center gap-2">
@@ -3879,10 +3791,11 @@ export default function AdminPropertyStudioModal({
                 {u.name} · {t('Доступно', 'Inventory')} {u.availableCount ?? 1}
                 {supportsNightly && ` · ${u.pricePerNight} USD/${t('ночь','night')}`}
                 {supportsMonthly && ` · ${u.pricePerMonth} USD/${t('мес.','month')}`}
-                {supportsSale && ` · ${t('Продажа','Sale')} ${u.salePrice} USD`}
+                {supportsSale && u.salePrice>0 && ` · ${t('Продажа','Sale')} ${u.salePrice} USD`}
               </li>)}</ul>
               <p>{t('Исключений в календаре', 'Calendar exceptions')} · {dateOverrides.length}</p>
             </details>
+            {!isAdmin && initialComplex?.approvalStatus==='approved' && <p className="px-4 py-2 text-sm text-ink bg-mist">{t('При изменении описания или состава объекта публикация приостанавливается до повторной проверки.','Editing listing details or units pauses publication until the next review.')}</p>}
             {/* Footer Navigation & Save */}
             <div className="pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">

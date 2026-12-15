@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
-  financialSummary,
+  financialSummary, netPaidUsd,
   invoicePeriod,
   invoiceUsd,
   reportableInvoice,
@@ -465,12 +465,13 @@ export function Operations({
             Всё время
           </button>
         </div>
+        {!ready && <p role="status">Сверяем данные. Итоги появятся после синхронизации.</p>}
         {ready && (
           <>
             <dl>
               {(
                 [
-                  ['Объём оплат', totals.paid],
+                  ['Оплачено за вычетом возвратов', totals.paid],
                   ['Комиссия платформы', totals.commission],
                   ['Начислено партнёрам', totals.payable],
                 ] as const
@@ -504,7 +505,7 @@ export function Operations({
                 {selected.map((i) => (
                   <li className="border-b py-2 break-words" key={i.id}>
                     {i.id} · {i.paidAtText || 'Без даты'} ·{' '}
-                    {invoiceUsd(i.amount)}
+                    {invoiceUsd(netPaidUsd(i))}
                   </li>
                 ))}
               </ul>

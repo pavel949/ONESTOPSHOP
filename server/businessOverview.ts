@@ -1,3 +1,4 @@
+import {ownerOrders} from './ownerOrders';
 import { registerCashCheck } from './cashCheck';
 import type { Express } from 'express';
 import {
@@ -32,10 +33,10 @@ export function registerBusinessOverview(app: Express) {
           !/^[-a-zA-Z0-9_]{1,128}$/.test(destination)
         )
           return res.sendStatus(400);
-        const [report, costs, contracts] = await db.runTransaction(
+        const [{report,orders}, costs, contracts] = await db.runTransaction(
           (tx) =>
             Promise.all([
-              readBooks(db, destination, tx),
+              readBooks(db, destination, tx).then(async report=>({report,orders:await ownerOrders(db,tx,report)})),
               checkedCosts(db, tx, destination),
               tx.get(
                 db
@@ -63,7 +64,7 @@ export function registerBusinessOverview(app: Express) {
         if (contracts.size > 5000) return res.sendStatus(413);
         if (!(await isLedgerAdmin(user))) return res.sendStatus(403);
         return res.json({
-          report,
+          report, orders,
           costs: costs.map(
             ({
               id,

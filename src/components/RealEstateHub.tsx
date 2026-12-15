@@ -567,9 +567,9 @@ export default function RealEstateHub({
           dealModes: c.dealModes,
           ownershipType: c.ownershipType,
           completionQuarter: c.completionQuarter,
-          minPricePerNight: Number.isFinite(c.minPricePerNight) && c.minPricePerNight>0?c.minPricePerNight:0,
-          minPricePerMonth: Number.isFinite(c.minPricePerMonth) && c.minPricePerMonth>0?c.minPricePerMonth:0,
-          minSalePrice: Number.isFinite(c.minSalePrice) && c.minSalePrice>0?c.minSalePrice:0,
+          minPricePerNight: c.dealModes.includes('rent_short')&&Number.isFinite(c.minPricePerNight) && c.minPricePerNight>0?c.minPricePerNight:0,
+          minPricePerMonth: c.dealModes.includes('rent_long')&&Number.isFinite(c.minPricePerMonth) && c.minPricePerMonth>0?c.minPricePerMonth:0,
+          minSalePrice: isForSale(c.dealModes)&&Number.isFinite(c.minSalePrice) && c.minSalePrice>0?c.minSalePrice:0,
           rating: c.rating || 0,
           bedrooms: defaultBeds,
           bathrooms: c.bathrooms ?? 0,
@@ -747,7 +747,10 @@ export default function RealEstateHub({
     }
   };
 
+  const listingLink=React.useRef(new URLSearchParams(location.search).get('stayId'));
+  const [shareFallback,setShareFallback]=useState('');
   const openComplexPdp = async (complex: PropertyComplex) => {
+    setShareFallback('');
     setActiveStay(null);
     const request=++unitRequest.current;
     setLoadedUnits([]);
@@ -769,16 +772,20 @@ export default function RealEstateHub({
     // Let the guest explicitly accept a longer stay via the minimum-night prompt.
     setDurationCount(deal === 'rent_long' ? 3 : diffDays(checkInDate, checkOutDate));
 
+    await refreshUnits(complex,request,deal);
+  };
+  const refreshUnits=async(complex:PropertyComplex,request:number,deal:typeof modalActionMode,keep?:string)=>{
     setLoadingUnits(true);
+    setActionError(null);
     try {
       const units = await fetchPropertyUnits(complex.id);
       if(request===unitRequest.current){
-        const matchedId=stayMatches.get(complex.id)?.unitId;
-        if(matchedId){
-          const idx=units.filter(u=>u.propertyId===complex.id&&u.availabilityStatus==='available'&&u.availableCount>0).findIndex(u=>u.id===matchedId);
-          if(idx>=0)setSelectedUnitIdx(idx);
-          else setActionError(t('Выбранный вариант больше не доступен. Проверьте другие варианты и цену.','The selected unit is no longer available. Check alternatives and prices.'));
-        }
+        const matchedId=keep||stayMatches.get(complex.id)?.unitId;
+        const available=units.filter(u=>u.propertyId===complex.id&&u.availabilityStatus==='available'&&u.availableCount>0);
+        const idx=available.findIndex(u=>u.id===matchedId&&supports(u,deal));
+        const alternatives=available.filter(u=>supports(u,deal)).sort((a,b)=>unitPrice(a,deal)-unitPrice(b,deal))
+        setSelectedUnitIdx(idx>=0?idx:Math.max(0,available.indexOf(alternatives[0])));
+        if(matchedId&&idx<0)setActionError(t('Выбранный вариант больше не доступен. Проверьте другие варианты и цену.','The selected unit is no longer available. Check alternatives and prices.'));
         setLoadedUnits(units);
         setUnitReadFailed(!units.length&&!!complex.unitSummaries?.length);
       }
@@ -789,6 +796,29 @@ export default function RealEstateHub({
     }
   };
 
+  useEffect(()=>{
+    if(!listingLink.current||catalogState!=='ready'||currentHubView!=='listings')return;
+    const target=complexes.find(c=>c.id===listingLink.current&&c.destinationId===destinationId&&c.dealModes.some(m=>m==='rent_short'||m==='rent_long'));
+    if(target){listingLink.current=null;void openComplexPdp(target)}
+  },[complexes,catalogState,currentHubView,destinationId])
+  useEffect(()=>{
+    if(!activeComplex)return
+    const url=new URL(location.href)
+    url.searchParams.set('stayId',activeComplex.id)
+    history.replaceState(history.state,'',url)
+    return ()=>{
+      const next=new URL(location.href)
+      if(next.searchParams.get('stayId')===activeComplex.id){
+        next.searchParams.delete('stayId')
+        history.replaceState(history.state,'',next)
+      }
+    }
+  },[activeComplex])
+  type Rates=Pick<PropertyUnit,'pricePerNight'|'pricePerMonth'|'salePrice'>
+  function unitPrice(u:Rates,mode:typeof modalActionMode){
+    return mode==='buy'?u.salePrice:mode==='rent_long'?u.pricePerMonth:u.pricePerNight
+  }
+  function supports(u:Rates,mode:typeof modalActionMode){return unitPrice(u,mode)>0}
   const openStayPdp = (stay: StayListing) => {
     setActiveComplex(null);
     setActiveStay(stay);
@@ -822,6 +852,15 @@ export default function RealEstateHub({
         }))
     : [];
 
+  function switchOffer(mode:typeof modalActionMode){
+    if(unitOptions.length&&!supports(unitOptions[selectedUnitIdx]||unitOptions[0],mode)){
+      const next=unitOptions.findIndex(u=>supports(u,mode))
+      if(next<0)return
+      setSelectedUnitIdx(next)
+      setActionError(t('Для выбранной сделки доступен другой вариант. Проверьте характеристики.','A different unit is offered. Check its details.'))
+    }else setActionError(null)
+    setModalActionMode(mode)
+  }
   const selectedUnit = unitOptions[selectedUnitIdx] || {
     id: 'default',
     name: activeComplex?.title || (lang === 'ru' ? 'Основной вариант' : 'Primary Residence'),
@@ -881,7 +920,7 @@ export default function RealEstateHub({
     loadingUnits||!inventory?'loading':unitReadFailed||inventory.error?'read':rentalProblem(checkInDate,durationCount,modalActionMode==='rent_long'?'months':'days',
       selectedUnit.id==='default'?undefined:selectedUnit.id,selectedUnit,activeComplex.rateCard?.dateOverrides,inventory?.locked):null;
   const issueText=issue==='loading'?t('Проверяем варианты…','Checking units…'):
-    issue==='read'?t('Не удалось проверить наличие. Откройте карточку заново.','Could not verify units. Reopen the listing.'):
+    issue==='read'?t('Не удалось проверить наличие. Даты сохранены.','Availability check failed. Your dates are saved.'):
     issue==='minimum'?t('Выберите более долгий срок аренды.','Increase duration to the minimum lease.'):
     issue==='interval'?t('Проверьте срок аренды.','Choose a valid duration.'):
     issue==='early'?t('Выберите более позднюю дату заезда.','Select a later arrival.'):
@@ -1516,7 +1555,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}
+            {t('Найдено','Results')} · {filteredItems.length+Number(countResort)}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
           </span>
 
           {hasActiveFilters && (
@@ -1611,13 +1650,17 @@ export default function RealEstateHub({
 
             const match=stayMatches.get(item.id);
             const cardSeasonalNightly=item.minPricePerNight;
+            const previewMode=marketMode==='buy'?'buy':marketMode==='rent_long'||!cardSeasonalNightly?'rent_long':'rent_short'
+            const preview=item.kind==='complex'?item.complex.unitSummaries
+              ?.filter(u=>u.availableCount>0&&supports(u,previewMode))
+              .sort((a,b)=>unitPrice(a,previewMode)-unitPrice(b,previewMode))[0]:undefined
+            const facts=match??{bedrooms:preview?.bedrooms??item.bedrooms,areaSqm:preview?.areaSqm??item.areaSqm,maxGuests:preview?.maxGuests??item.maxGuests};
 
             const showSalePrice =
               !match && item.minSalePrice > 0 &&
               (marketMode === 'buy' ||
                 categoryTab === 'buy_new' ||
-                categoryTab === 'buy_resale' ||
-                (item.minPricePerNight === 0 && item.minPricePerMonth === 0));
+                categoryTab === 'buy_resale');
 
             const cardPromo = getBestPromoForTarget(promotions, item.id, destinationId);
             const cardCalOwnership =
@@ -1829,12 +1872,12 @@ export default function RealEstateHub({
                     </div>
 
                     <p className="text-sm text-muted tabular-nums">
-                      {[item.bedrooms>0 && t('Спален: ','Bedrooms: ')+item.bedrooms,
-                        item.maxGuests>0 && t('Гостей: ','Guests: ')+item.maxGuests,
-                        item.areaSqm>0 && item.areaSqm+t(' м²',' m²')].filter(Boolean).join(' · ')}
+                      {[facts.bedrooms>0 && t('Спален: ','Bedrooms: ')+facts.bedrooms,
+                        facts.maxGuests>0 && t('Гостей: ','Guests: ')+facts.maxGuests,
+                        facts.areaSqm>0 && facts.areaSqm+t(' м²',' m²')].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-subtle truncate">
-                      {item.highlights[0]
+                      {!selling ? (item.managedByTeam?t('Местная команда','Local team'):canonicalArea(item.area)) : item.highlights[0]
                         ? translateAmenity(item.highlights[0], lang)
                         : getOwnershipLabel(item.ownershipType, t)}
                     </p>
@@ -1906,6 +1949,11 @@ export default function RealEstateHub({
                   <h2 className="text-panel md:text-[32px] md:leading-10 md:tracking-[-0.4px] text-ink">
                     {pdpTitle}
                   </h2>
+                  {activeComplex&&<button type="button" className="text-sm min-h-11 underline text-brand" onClick={async()=>{
+                    const link=location.href
+                    try{await navigator.clipboard.writeText(link);setShareFallback('ok')}catch{setShareFallback(link)}
+                  }}>{shareFallback==='ok'?t('Ссылка скопирована','Link copied'):t('Скопировать ссылку','Copy link')}</button>}
+                  {shareFallback&&shareFallback!=='ok'&&<input aria-label={t('Ссылка','Link')} className="max-w-full" value={shareFallback} readOnly onFocus={e=>e.target.select()}/>}
                   <p className="text-xs text-muted mt-0.5 flex flex-wrap items-center gap-2">
                     {pdpRating > 0 && (<span className="inline-flex items-center gap-1 text-ink font-semibold">
                       <Star className="w-3.5 h-3.5 fill-gold text-gold" />
@@ -2120,11 +2168,11 @@ export default function RealEstateHub({
                       </p>
 
                       {/* Multi-Unit / Suite Selector (when Complex) */}
-                      {activeComplex && unitOptions.length > 0 && (
+                      {activeComplex && unitOptions.some(u=>supports(u,modalActionMode)) && (
                         <div className="space-y-3 pt-2 border-t border-line">
                           <div className="flex items-center justify-between">
                             <h3 className="text-card text-ink">
-                              {t('Выберите планировку', 'Choose Your Suite or Floor Plan')}
+                              {modalActionMode==='buy'?t('Выберите объект для покупки','Choose a home to buy'):t('Выберите вариант проживания', 'Choose your accommodation')}
                             </h3>
                             {loadingUnits && (
                               <span className="text-muted">
@@ -2134,7 +2182,7 @@ export default function RealEstateHub({
                           </div>
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            {unitOptions.map((u, idx) => (
+                            {unitOptions.map((u, idx) => supports(u,modalActionMode)&&(
                               <button
                                 key={u.id}
                                 type="button"
@@ -2151,11 +2199,11 @@ export default function RealEstateHub({
                                   {u.availableCount} {t('своб.', 'avail.')}
                                 </div>
                                 <div className="text-brand mt-1.5 font-mono tabular-nums font-semibold">
-                                  {u.pricePerNight > 0 &&
+                                  {modalActionMode==='rent_short' && u.pricePerNight > 0 &&
                                     `${formatPrice(u.pricePerNight)}${t('/н', '/nt')} `}
-                                  {u.pricePerMonth > 0 &&
-                                    `· ${formatPrice(u.pricePerMonth)}${t('/мес', '/mo')} `}
-                                  {u.salePrice > 0 &&
+                                  {modalActionMode==='rent_long' && u.pricePerMonth > 0 &&
+                                    `${formatPrice(u.pricePerMonth)}${t('/мес', '/mo')} `}
+                                  {modalActionMode==='buy' && u.salePrice > 0 &&
                                     `· ${t('Купить', 'Buy')} ${formatPrice(u.salePrice)}`}
                                 </div>
                               </button>
@@ -2565,12 +2613,11 @@ export default function RealEstateHub({
                       {activeComplex ? (
                         <div className="flex flex-wrap gap-1.5">
                           {activeComplex.dealModes.includes('rent_short') &&
-                            (selectedUnit.pricePerNight > 0 || activeComplex.minPricePerNight > 0) && (
+                            (unitOptions.length?unitOptions.some(u=>supports(u,'rent_short')):activeComplex.minPricePerNight>0) && (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setModalActionMode('rent_short');
-                                  setActionError(null);
+                                  switchOffer('rent_short');
                                   setDurationCount(diffDays(checkInDate, checkOutDate));
                                 }}
                                 className={`flex-1 py-2 px-2.5 rounded-lg font-semibold transition-colors cursor-pointer ${
@@ -2583,12 +2630,11 @@ export default function RealEstateHub({
                               </button>
                             )}
                           {activeComplex.dealModes.includes('rent_long') &&
-                            (selectedUnit.pricePerMonth > 0 || activeComplex.minPricePerMonth > 0) && (
+                            (unitOptions.length?unitOptions.some(u=>supports(u,'rent_long')):activeComplex.minPricePerMonth>0) && (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setModalActionMode('rent_long');
-                                  setActionError(null);
+                                  switchOffer('rent_long');
                                   setDurationCount(3);
                                 }}
                                 className={`flex-1 py-2 px-2.5 rounded-lg font-semibold transition-colors cursor-pointer ${
@@ -2600,12 +2646,11 @@ export default function RealEstateHub({
                                 {t('Помесячно', 'Monthly')}
                               </button>
                             )}
-                          {isForSale(activeComplex.dealModes) && (
+                          {isForSale(activeComplex.dealModes) && (!unitOptions.length||unitOptions.some(u=>supports(u,'buy'))) && (
                             <button
                               type="button"
                               onClick={() => {
-                                setModalActionMode('buy');
-                                setActionError(null);
+                                switchOffer('buy');
                               }}
                               className={`flex-1 py-2 px-2.5 rounded-lg font-semibold transition-colors cursor-pointer ${
                                 modalActionMode === 'buy'
@@ -2656,7 +2701,11 @@ export default function RealEstateHub({
                         </div>
                       ) : null}
 
-                      {!hasQuote && <p role="status" className="text-sm">{missingQuote}</p>}
+                      {activeComplex&&issue==='read'&&<div className="flex flex-wrap gap-2">
+                        <button className="home-tool" type="button" onClick={()=>void refreshUnits(activeComplex,++unitRequest.current,modalActionMode,selectedUnit.id==='default'?undefined:selectedUnit.id)}>{t('Повторить проверку','Retry availability')}</button>
+                        <button className="home-tool" type="button" onClick={()=>setWidgetIntent('question')}>{t('Уточнить у менеджера','Ask the team')}</button>
+                      </div>}
+                      {!hasQuote && <p role="status"  className="text-sm">{missingQuote}</p>}
                       {hasQuote && (
                       /* Widget Headline Price + Instant 4-Currency Converter */
                       <div className="space-y-3">

@@ -889,7 +889,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     const onPop = () => {
       const next = getInitialUrlParams();
-      restoringHistoryRef.current = true;
+      restoringHistoryRef.current = next.tab!=='consoles'||lastPageKeyRef.current!==marketPageKey(new URLSearchParams(location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
       const search: HeroSearchPayload | undefined = window.history.state?.search;
@@ -1951,6 +1951,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
+    if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
       params.set('svc', serviceCategoryFilter);

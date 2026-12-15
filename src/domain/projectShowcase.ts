@@ -39,7 +39,7 @@ export type ProjectRow=ReturnType<typeof showcase>[number]
 export function saleSlice(p:PropertyComplex,mode:'buy_new'|'buy_resale'|'buy_assignment',setting?:Placement){
  if(!p.dealModes.includes(mode))return
  const mixed=p.dealModes.filter(m=>m.startsWith('buy_')).length>1
- const units=(p.unitSummaries||[]).filter(u=>u.salePrice>0&&u.availableCount>0&&(!mixed||setting?.saleKinds?.[u.unitId]===mode))
+ const units=(p.unitSummaries||[]).filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&u.availableCount>0&&(!mixed||setting?.saleKinds?.[u.unitId]===mode))
  if(!units.length && (mixed||p.unitSummaries?.length||!p.minSalePrice))return
  return {...p,dealModes:[mode],unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):p.minSalePrice}
 }
@@ -54,4 +54,12 @@ export function eligibleSales(p:PropertyComplex,setting?:Placement){
  if(!p.unitSummaries?.length)return p
  const units=p.unitSummaries.filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&u.availableCount>0&&unitSaleMode(p,u.unitId,setting))
  return {...p,unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):0}
+}
+
+// Rental availability is a separate enquiry. Never infer it from another unit in this project.
+export function alsoOfferedForRent(project:PropertyComplex,unit:PropertyComplex['unitSummaries'][number]){
+ return unit.availableCount>0 && unit.salePrice>0 && (
+  (project.dealModes.includes('rent_short')&&unit.pricePerNight>0)||
+  (project.dealModes.includes('rent_long')&&unit.pricePerMonth>0)
+ )
 }

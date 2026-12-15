@@ -117,13 +117,14 @@ test('verified administrator imports once, other users cannot import or replace'
     const homes = references.filter((r) => r.section === 'homes');
     for (const residence of homes) {
       await linkProject(staff, residence.id, residence.id, {
-        ownerId: 'staff76',
+        ownerId: 'staff76', assetOrigin:'https://example.test',
         ownershipType: 'leasehold',
         dealMode: 'buy_new',
       });
       const property = (
         await getDoc(doc(staff, 'properties', residence.id))
       ).data();
+      assert.equal(property.image,new URL(residence.image,'https://example.test').href)
       assert.deepEqual(property.unitSummaries, []);
       assert.equal(property.minSalePrice, 0);
       assert.equal(property.area, residence.area);

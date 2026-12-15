@@ -27,7 +27,9 @@ export type Expense = {
   refId: string;
   state: string;
 };
+export type OrderInfo={key:string;customer:string;name:string;item:string;vertical:string;title:string;unit:string;state:string;date:string}
 export type Results = {
+  orders?: OrderInfo[] | null;
   report: BusinessReport;
   contracts: Agreement[];
   costs: Expense[];
