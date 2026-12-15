@@ -225,8 +225,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     lat: 8.019282,
     lng: 98.317673,
     description:
-      '39 вилл с двумя и тремя спальнями на одной закрытой территории в Лаяне, на северо-западе Пхукета. У каждой виллы свой бассейн, кухня и гостиная, у вилл Grand Deluxe — собственный сад и сала. Курорт работает как отель: ресторан, консьерж 24/7, ежедневные завтраки и уборка, шаттл до пляжа Лаян за 7 минут. Подходит для семей, компаний друзей и групп.',
-    en: '39 two- and three-bedroom villas on one gated estate in Layan, on the north-west coast of Phuket. Every villa has its own pool, kitchen and living room; Grand Deluxe villas add a private garden and sala. The resort runs like a hotel, with a restaurant, a 24/7 concierge, daily breakfast and housekeeping, and a 7-minute shuttle to Layan Beach. Ideal for families, friends and groups.',
+      '39 одноэтажных вилл с двумя и тремя спальнями на одной закрытой территории в Лаяне, на северо-западе Пхукета. У каждой виллы свой бассейн, кухня и гостиная, у вилл Grand Deluxe — собственный сад и сала. Курорт работает как отель: ресторан, консьерж 24/7, ежедневные завтраки и уборка, шаттл до пляжа Лаян за 7 минут. Подходит для семей, компаний друзей и групп.',
+    en: '39 single-storey two- and three-bedroom villas on one gated estate in Layan, on the north-west coast of Phuket. Every villa has its own pool, kitchen and living room; Grand Deluxe villas add a private garden and sala. The resort runs like a hotel, with a restaurant, a 24/7 concierge, daily breakfast and housekeeping, and a 7-minute shuttle to Layan Beach. Ideal for families, friends and groups.',
     tags: ['Лаян', '2–3 спальни', 'Частный бассейн', '115.75–402.6 м²'],
     tagsEn: ['Layan', '2–3 bedrooms', 'Private pool', '115.75–402.6 m²'],
     images: gallery('layantara'),

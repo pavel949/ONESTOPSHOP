@@ -191,7 +191,7 @@ function ResortAbout() {
     [t("25 минут", "25 min"), t("до аэропорта", "to the airport"), t("трансфер по запросу", "transfer on request")],
   ];
   const service: [string, string][] = [
-    [t("Вилла целиком", "The whole villa"), t("Две или три спальни с ванными, гостиная, столовая, полная кухня и свой бассейн.", "Two or three en-suite bedrooms, living and dining rooms, a full kitchen and your own pool.")],
+    [t("Вилла целиком", "The whole villa"), t("Одноэтажная вилла: две или три спальни с ванными, гостиная, столовая, полная кухня и свой бассейн.", "A single-storey villa with two or three en-suite bedrooms, living and dining rooms, a full kitchen and your own pool.")],
     [t("Сервис отеля", "Hotel service"), t("Ресторан, консьерж 24/7, ежедневные завтрак и уборка, охраняемая территория.", "A restaurant, 24/7 concierge, daily breakfast and housekeeping on a guarded estate.")],
     [t("Для семей и групп", "For families and groups"), t("Соседние виллы для друзей и семей, весь курорт — для ретритов и MICE.", "Neighbouring villas for friends and families, the whole resort for retreats and MICE.")],
     [t("Долгий отдых", "Long stays"), t("Помесячная аренда и годовой договор, коммунальные по счётчику.", "Monthly stays and annual leases, with metered utilities.")],
