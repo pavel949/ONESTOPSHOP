@@ -1,0 +1,3 @@
+# Native owner review HTTP and UI boundary
+
+Private CRM overview explicitly returns nativeReviewAvailable=false. The UI only enables native controls when the server advertises an available native runtime. No production endpoint is mounted. The shared client and isolated HTTP handler require exact version and digest, live native scope, strict bounded JSON, no-store responses and owner decision readback. Native details are separate from the CRM projection. The Firestore and mirrored PostgreSQL tests exercise this path using Web Request/Response and the browser client, not a deployed route or browser E2E. Real credential, independent verification and deployment remain required. No publication, finance or booking changes.

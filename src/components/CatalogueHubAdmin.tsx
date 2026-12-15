@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import CatalogueOwnerReview from './CatalogueOwnerReview';
 import type { User } from 'firebase/auth';
 
 type Tariff = {id:string; label:string; price:number|null; net:number|null; currency:string; unit:string};
@@ -8,10 +9,13 @@ type Offer = {id:string; supplierId:string; version:number; category:string; tit
 export default function CatalogueHubAdmin({user}:{user:User}) {
   const [offers,setOffers] = useState<Offer[]|null>(null);
   const [error,setError] = useState('');
+  const [nativeReview,setNativeReview]=useState(false);
+  const requestReview=useCallback(async(body:Record<string,unknown>)=>{const token=await user.getIdToken();const r=await fetch('/api/admin/catalogue-hub/review',{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'});if(!r.ok)throw Error('review_unavailable');return r.json()},[user]);
   const [revision,refresh] = useState(0);
   useEffect(()=>{
     const controller = new AbortController();
     setOffers(null);
+    setNativeReview(false);
     setError('');
     async function load() {
       try {
@@ -24,7 +28,7 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
         if (!r.ok) throw Error('unavailable');
         const data = await r.json();
         if (!Array.isArray(data.offers)) throw Error('unavailable');
-        if(!controller.signal.aborted)setOffers(data.offers);
+        if(!controller.signal.aborted){setOffers(data.offers);setNativeReview(data.nativeReviewAvailable===true);}
       } catch {
         if(!controller.signal.aborted)setError('Реестр временно недоступен или источник не настроен.');
       }
@@ -46,6 +50,7 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
       {o.tariffs.length ? <ul>{o.tariffs.map(t=><li key={t.id}>{t.label||t.id}: {quote(t.price,t)}; нетто: {quote(t.net,t)}</li>)}</ul> : <p>Тарифы не подтверждены.</p>}
       {o.commission && <p>Комиссия: {o.commission.rate===null ? 'не подтверждена' : `${o.commission.rate}%`} · {o.commission.status} {o.commission.basis}</p>}
       {o.missing && <p>Необходимо проверить: {o.missing}</p>}
+      {nativeReview?<CatalogueOwnerReview key={`${o.id}:${o.version}`} channel="oss" reference={{supplierId:o.supplierId,offerId:o.id,version:o.version}} request={requestReview}/>:<p className="text-sm">Нативное утверждение пока не подключено.</p>}
     </details>)}
   </section>;
 }

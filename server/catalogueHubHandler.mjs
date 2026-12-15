@@ -8,7 +8,7 @@ export function makeCatalogueHubHandler({requireUser, isAdmin, ownerUids, readOf
       if (!ownerUids().includes(viewer.uid) || !await isAdmin(viewer)) return res.sendStatus(403);
       const offers=await readOffers();
       if (!ownerUids().includes(viewer.uid) || !await isAdmin(viewer)) return res.sendStatus(403);
-      return res.json({offers});
+      return res.json({offers,nativeReviewAvailable:false});
     } catch {
       return res.status(503).json({code:'catalogue_source_unavailable'});
     }
