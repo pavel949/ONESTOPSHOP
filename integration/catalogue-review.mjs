@@ -1,5 +1,5 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
-import {draftKey} from './catalogue-ingress.mjs';
+import {draftKey,hasCatalogueRecordIntegrity} from './catalogue-ingress.mjs';
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 const version=v=>Number.isSafeInteger(v)&&v>0;
@@ -7,7 +7,7 @@ const plain=v=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.
 const exact=(o,keys)=>plain(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 const reply=(status,code,fields={})=>({status,body:{code,...fields}});
 const validRef=o=>id(o?.supplierId)&&id(o?.offerId)&&version(o?.version);
-const validRecord=(r,c,key,ch)=>r?.key===key&&r.channel===ch&&r.id===c.offerId&&r.supplierId===c.supplierId&&r.version===c.version&&sha(r.digest)&&r.visibility==='private'&&r.active===false&&r.verified===false&&r.publicationAllowed===false;
+const validRecord=(r,c,key,ch)=>hasCatalogueRecordIntegrity(r)&&r.key===key&&r.channel===ch&&r.id===c.offerId&&r.supplierId===c.supplierId&&r.version===c.version&&sha(r.digest)&&r.visibility==='private'&&r.active===false&&r.verified===false&&r.publicationAllowed===false;
 const unexpired=(v,now)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T00:00:00Z'))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v&&Date.parse(v+'T23:59:59.999+07:00')>=now;
 // Explicitly scoped private owner only. No raw source documents or contact fields.
 function reviewDetails(d){
