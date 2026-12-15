@@ -792,7 +792,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
               {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}
             </summary>
             <p>
-              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.20. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
+              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,30. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.30. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
             </p>
             {villas.map((c) => (
               <p key={c.id}>

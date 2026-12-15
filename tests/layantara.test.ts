@@ -143,16 +143,16 @@ test("39 calendar rows, December switch, fractional net and non-public commissio
   const board = calendar(parseInventory(source), rates, iso(46370));
   assert.equal(board.units.length, 39);
   assert.equal(board.units[0].nights[0], -1);
-  assert.equal(board.units[0].nights[2], 12060);
-  assert.equal(board.units[0].nights[3], 24000);
-  assert.equal(board.units[0].nights[8], 36000);
+  assert.equal(board.units[0].nights[2], 13065);
+  assert.equal(board.units[0].nights[3], 26000);
+  assert.equal(board.units[0].nights[8], 39000);
   assert.equal(JSON.stringify(board).includes("net"), false);
   assert.deepEqual(settlement(rates, ["V7"], iso(46370), iso(46375)), {
     netSatang: 70150,
-    commissionSatang: 14030,
-    grossSatang: 84180,
+    commissionSatang: 21045,
+    grossSatang: 91195,
     currency: "THB",
-    markupPercent: 20,
+    markupPercent: 30,
   });
   assert.throws(() => partnerRates(grid.slice(1)));
 });
