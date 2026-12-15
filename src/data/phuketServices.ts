@@ -28,11 +28,11 @@ function item(
 export const phuketServices = [
   item(
     'airport',
-    799,
+    750,
     'Аэропорт Пхукета → пляж Банг-Тао',
     'Phuket Airport → Bang Tao Beach',
-    'Цена за поездку в одну сторону на Toyota Altis для 1–2 пассажиров. Внедорожник для троих или минивэн для группы до 7 человек — 999 ฿. Укажите рейс и количество чемоданов.',
-    'One-way fare per Toyota Altis for 1–2 passengers. An SUV for up to three or a van for up to seven costs ฿999. Include flight number and luggage count.',
+    'Цена за поездку в одну сторону на седане для 1–3 пассажиров. Минивэн для группы до 8 человек — 1 050 ฿. Детское кресло — по запросу заранее, от 300 ฿. Укажите рейс и количество чемоданов.',
+    'One-way fare per sedan for 1–3 passengers. A van for up to eight costs ฿1,050. Child seats on request in advance, from ฿300. Include flight number and luggage count.',
   ),
   item(
     'clean',
@@ -164,11 +164,11 @@ export const phuketServices = [
   ),
   item(
     'transfer',
-    899,
+    750,
     'Трансфер между аэропортом Пхукета и яхтенным портом Boat Lagoon',
     'Transfer between HKT and Boat Lagoon Marina',
-    'Цена за поездку в одну сторону на седане для одного или двух пассажиров. Внедорожник до трёх мест или минивэн до семи — 999 ฿. Укажите номер рейса и количество чемоданов.',
-    'One-way fare per sedan for 1–2 passengers. An SUV for up to three or a van for up to seven costs ฿999. Include your flight number and luggage count.',
+    'Цена за поездку в одну сторону на седане для 1–3 пассажиров. Минивэн для группы до 8 человек — 1 050 ฿. Укажите номер рейса и количество чемоданов.',
+    'One-way fare per sedan for 1–3 passengers. A van for up to eight costs ฿1,050. Include your flight number and luggage count.',
   ),
   item(
     'driver',
