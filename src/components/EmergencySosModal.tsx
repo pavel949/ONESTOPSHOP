@@ -179,7 +179,7 @@ export default function EmergencySosModal({
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (
                 <div className="space-y-2.5">
-                  <span className="text-[11px] font-semibold text-brand block">
+                  <span className="text-xs font-semibold text-brand block">
                     {t('Ваши активные обращения', 'Your Active Dispatch Requests')}
                   </span>
                   {activeUserTickets.map((req) => (
@@ -196,7 +196,7 @@ export default function EmergencySosModal({
                         </span>
                       </div>
                       <p className="text-muted">{req.description}</p>
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted pt-1 border-t border-ink/[0.06]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1 border-t border-ink/[0.06]">
                         <span>
                           {req.assignedStaffName
                             ? t(`Ваш координатор: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
@@ -216,7 +216,7 @@ export default function EmergencySosModal({
                         )}
                       </div>
                       {req.dispatchNotes && (
-                        <p className="text-[11px] text-confirmed">
+                        <p className="text-xs text-confirmed">
                           {t('Комментарий координатора:', 'Dispatcher note:')} {req.dispatchNotes}
                         </p>
                       )}

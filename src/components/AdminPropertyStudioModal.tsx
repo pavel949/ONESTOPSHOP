@@ -1554,7 +1554,7 @@ export default function AdminPropertyStudioModal({
         {/* Header */}
         <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
           <div>
-            <span className="text-[11px] font-medium text-brand block">
+            <span className="text-xs font-medium text-brand block">
               {destinationName} · {t('Недвижимость · Аренда и продажа', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
             <h3 id="property-studio-title" className="text-lg font-bold text-ink">
@@ -1712,7 +1712,7 @@ export default function AdminPropertyStudioModal({
                             {active && <Check className="w-3.5 h-3.5 text-brand" />}
                           </div>
                           <div className="font-semibold text-xs text-ink">{sc.title}</div>
-                          <div className="text-[11px] text-muted mt-0.5 leading-snug">{sc.desc}</div>
+                          <div className="text-xs text-muted mt-0.5 leading-snug">{sc.desc}</div>
                         </button>
                       );
                     })}
@@ -1881,7 +1881,7 @@ export default function AdminPropertyStudioModal({
                       onChange={(e) => setDeveloperOrBrand(e.target.value)}
                       className="mt-1.5 w-full px-3.5 py-2.5 bg-mist border border-line rounded-lg text-ink"
                     />
-                    <span className="mt-1 block text-[11px] text-muted">
+                    <span className="mt-1 block text-xs text-muted">
                       {t('Если компании нет в списке, добавьте её в разделе «Застройщики» в панели управления.', 'Not listed? Add it in Admin → Developers.')}
                     </span>
                   </div>
@@ -1929,7 +1929,7 @@ export default function AdminPropertyStudioModal({
                             'New Development & Off-Plan Specification'
                           )}
                         </span>
-                        <label className="inline-flex items-center gap-1.5 text-[11px] text-ink cursor-pointer">
+                        <label className="inline-flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                           <input
                             type="checkbox"
                             checked={showUnitReady}
@@ -2070,7 +2070,7 @@ export default function AdminPropertyStudioModal({
                                   : [...prev, { stage: 'Milestone', pct: 10, dueTiming: 'On progress' }]
                               )
                             }
-                            className="px-2 py-1 rounded bg-wash text-brand text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2 py-1 rounded bg-wash text-brand text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Plus className="w-3 h-3" /> {t('Этап', 'Add step')}
                           </button>
@@ -2182,7 +2182,7 @@ export default function AdminPropertyStudioModal({
                         ? t('Безопасность и правила доступа', 'Property Territory, Security & Access')
                         : t('Территория комплекса, охрана и доступ гостей', 'Project Territory, Gated Access & Visitor Policy')}
                     </span>
-                    <span className="text-[11px] text-muted">
+                    <span className="text-xs text-muted">
                       {t(
                         'Эти сведения появятся в карточке всего комплекса. Данные отдельных квартир и вилл заполните на шаге 4.',
                         'Displayed at the project/complex level separately from individual unit details.'
@@ -2341,7 +2341,7 @@ export default function AdminPropertyStudioModal({
                     <span className="text-ink font-semibold">
                       {t('Удобства для жильцов', 'Complex Amenities Available to Guests / Residents')}
                     </span>
-                    <span className="text-[11px] font-mono text-brand">{guestAmenities.length}</span>
+                    <span className="text-xs font-mono text-brand">{guestAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(
@@ -2357,7 +2357,7 @@ export default function AdminPropertyStudioModal({
                           key={item}
                           type="button"
                           onClick={() => toggleListItem(guestAmenities, setGuestAmenities, item)}
-                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                             active
                               ? 'border-brand bg-brand/15 text-ink font-medium'
                               : 'border-line bg-white text-muted hover:border-ink/25'
@@ -2399,14 +2399,14 @@ export default function AdminPropertyStudioModal({
                       <span className="text-ink font-semibold block">
                         {t('Что доступно посетителям', 'Amenities Accessible to Day Visitors')}
                       </span>
-                      <span className="text-[11px] text-muted">
+                      <span className="text-xs text-muted">
                         {t(
                           'Например, ресторан, холл или парковка для гостей жильцов и приглашённых специалистов.',
                           'Facilities open to invited visitors (lobby, on-site restaurant, visitor parking, day-pass spaces).'
                         )}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-[#1D5FA8]">{visitorAmenities.length}</span>
+                    <span className="text-xs font-mono text-[#1D5FA8]">{visitorAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {Array.from(new Set([...VISITOR_PROJECT_AMENITIES, ...visitorAmenities])).map((item) => {
@@ -2416,7 +2416,7 @@ export default function AdminPropertyStudioModal({
                           key={item}
                           type="button"
                           onClick={() => toggleListItem(visitorAmenities, setVisitorAmenities, item)}
-                          className={`px-2.5 py-1.5 rounded-lg border text-[11px] transition-colors cursor-pointer ${
+                          className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                             active
                               ? 'border-sky-400 bg-sky-500/15 text-[#1D5FA8] font-medium'
                               : 'border-line bg-white text-muted hover:border-ink/25'
@@ -2470,7 +2470,7 @@ export default function AdminPropertyStudioModal({
                                 ]
                           )
                         }
-                        className="px-2 py-1 rounded bg-wash text-brand text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2 py-1 rounded bg-wash text-brand text-xs font-medium inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Plus className="w-3 h-3" /> {t('Место', 'Add')}
                       </button>
@@ -2589,7 +2589,7 @@ export default function AdminPropertyStudioModal({
                         ? t('Характеристики жилья', 'Property details')
                         : t('Квартиры, виллы и категории номеров', 'Portfolio Units & Room Categories')}
                     </span>
-                    <span className="text-[11px] text-muted">
+                    <span className="text-xs text-muted">
                       {loadingUnits
                         ? t('Загружаем варианты размещения…', 'Loading saved units...')
                         : t(
@@ -2603,7 +2603,7 @@ export default function AdminPropertyStudioModal({
                       <button
                         type="button"
                         onClick={() => copySpecsToAllUnits(expandedUnitIdx)}
-                        className="px-3 py-1.5 rounded-lg bg-wash hover:bg-[#E9E4DA] text-body text-[11px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-wash hover:bg-[#E9E4DA] text-body text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5 text-brand" />
                         <span>{t('Скопировать удобства во все варианты', 'Copy Specs to All Units')}</span>
@@ -2645,11 +2645,11 @@ export default function AdminPropertyStudioModal({
                             ) : (
                               <ChevronDown className="w-4 h-4 text-muted shrink-0" />
                             )}
-                            <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-white border border-ink/[0.1] text-brand">
+                            <span className="font-mono text-xs px-2 py-0.5 rounded bg-white border border-ink/[0.1] text-brand">
                               {unit.unitCode || `U-${idx + 1}`}
                             </span>
                             <span className="font-semibold text-ink truncate">{unit.name}</span>
-                            <span className="text-[11px] text-muted hidden sm:inline">
+                            <span className="text-xs text-muted hidden sm:inline">
                               · {unit.bedrooms}BR / {unit.bathrooms}BA · {unit.maxGuests || 2} {t('гост.', 'guests')} ·{' '}
                               {unit.areaSqm} m² · ${unit.pricePerNight}/nt
                             </span>
@@ -2945,7 +2945,7 @@ export default function AdminPropertyStudioModal({
 
                             {/* Row 5: Unit-Specific Amenities & Safety */}
                             <div className="space-y-2">
-                              <span className="text-[11px] font-medium text-muted block">
+                              <span className="text-xs font-medium text-muted block">
                                 {t('Удобства в этом варианте размещения', 'Private Unit Amenities')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -2962,7 +2962,7 @@ export default function AdminPropertyStudioModal({
                                       key={am}
                                       type="button"
                                       onClick={() => toggleUnitChip(idx, 'unitAmenities', am)}
-                                      className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
+                                      className={`px-2 py-1 rounded-md border text-xs cursor-pointer ${
                                         active
                                           ? 'border-brand bg-brand/15 text-ink'
                                           : 'border-line bg-white text-muted'
@@ -2976,7 +2976,7 @@ export default function AdminPropertyStudioModal({
                             </div>
 
                             <div className="space-y-2">
-                              <span className="text-[11px] font-medium text-muted block">
+                              <span className="text-xs font-medium text-muted block">
                                 {t('Безопасность в помещении', 'Unit Safety Features')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
@@ -2987,7 +2987,7 @@ export default function AdminPropertyStudioModal({
                                       key={sf}
                                       type="button"
                                       onClick={() => toggleUnitChip(idx, 'safetyFeatures', sf)}
-                                      className={`px-2 py-1 rounded-md border text-[11px] cursor-pointer ${
+                                      className={`px-2 py-1 rounded-md border text-xs cursor-pointer ${
                                         active
                                           ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
                                           : 'border-line bg-white text-muted'
@@ -3443,7 +3443,7 @@ export default function AdminPropertyStudioModal({
                         'Calendar Ownership, Commission Override & Merchandising'
                       )}
                     </span>
-                    <span className="text-[11px] text-muted">
+                    <span className="text-xs text-muted">
                       {t('Сверьте способ оплаты и получателя в настройках платежей.', 'Payments always go through the platform')}
                     </span>
                   </div>
@@ -3559,7 +3559,7 @@ export default function AdminPropertyStudioModal({
                       <span className="font-semibold text-ink block">
                         {t('iCal · Даты, когда все варианты выбранного типа заняты', 'iCal · fully locked dates for this unit type')}
                       </span>
-                      <span className="font-mono text-[11px] text-muted truncate block">
+                      <span className="font-mono text-xs text-muted truncate block">
                         {`/api/ical/${initialComplex.id}.ics?unit=${encodeURIComponent(activeCalendarUnit.id)}`}
                       </span>
                     </div>
@@ -3646,7 +3646,7 @@ export default function AdminPropertyStudioModal({
                       <span className="text-ink font-semibold block">
                         {t('Фотографии объекта', 'Active Property Gallery')} ({galleryImages.length}/16)
                       </span>
-                      <span className="text-[11px] text-muted">
+                      <span className="text-xs text-muted">
                         {t(
                           'Первое фото станет обложкой. Чтобы выбрать другое фото, нажмите ★.',
                           'First photo is the listing cover. Click ★ on any photo to make it the cover.'
@@ -3669,7 +3669,7 @@ export default function AdminPropertyStudioModal({
                           className="w-full h-full object-cover"
                         />
                         {idx === 0 && (
-                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand text-white text-[10px] font-bold">
+                          <span className="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-brand text-white text-xs font-bold">
                             {t('Обложка', 'Cover')}
                           </span>
                         )}
@@ -3709,7 +3709,7 @@ export default function AdminPropertyStudioModal({
                   {/* Single URL + Bulk URLs Paste */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-ink/[0.06]">
                     <div className="space-y-1.5">
-                      <label className="text-[11px] text-muted block">
+                      <label className="text-xs text-muted block">
                         {t('Ссылка на фото (HTTPS)', 'Add Single Photo (HTTPS URL)')}
                       </label>
                       <div className="flex gap-1.5">
@@ -3732,7 +3732,7 @@ export default function AdminPropertyStudioModal({
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="text-[11px] text-muted block">
+                      <label className="text-xs text-muted block">
                         {t('Добавьте несколько фото по ссылкам. Каждую ссылку вставьте с новой строки.', 'Bulk Import Photo URLs (one HTTPS URL per line)')}
                       </label>
                       <div className="flex gap-1.5">
@@ -3776,7 +3776,7 @@ export default function AdminPropertyStudioModal({
                           }`}
                         >
                           <img src={preset.src} alt={preset.label} className="w-full h-full object-cover" />
-                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-[9px] text-ink truncate">
+                          <span className="absolute inset-x-0 bottom-0 px-1.5 py-0.5 bg-black/75 text-xs text-ink truncate">
                             {preset.label}
                           </span>
                         </button>
@@ -3852,8 +3852,8 @@ export default function AdminPropertyStudioModal({
                         >
                           <div className="min-w-0">
                             <span className="font-medium text-ink">{v.title}</span>
-                            <span className="ml-2 text-[10px] font-mono uppercase text-brand">{v.type}</span>
-                            <div className="text-[10px] text-muted truncate">{v.url}</div>
+                            <span className="ml-2 text-xs font-mono uppercase text-brand">{v.type}</span>
+                            <div className="text-xs text-muted truncate">{v.url}</div>
                           </div>
                           <button
                             type="button"

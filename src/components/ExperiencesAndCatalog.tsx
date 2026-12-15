@@ -1149,7 +1149,7 @@ export default function ExperiencesAndCatalog({
                       {pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/>
                     </p>
                     {off.highlights && off.highlights.length > 0 && (
-                      <ul className="space-y-1 pt-0.5 text-[11px] text-body">
+                      <ul className="space-y-1 pt-0.5 text-xs text-body">
                         {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                           <li key={hl} className="flex items-start gap-1.5">
                             <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
@@ -1158,7 +1158,7 @@ export default function ExperiencesAndCatalog({
                         ))}
                       </ul>
                     )}
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-muted tabular-nums">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-muted tabular-nums">
                       <span className="inline-flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-ochre" />
                         {off.durationLabel}
@@ -1206,7 +1206,7 @@ export default function ExperiencesAndCatalog({
                 </div>}
                 <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] text-muted block mb-0.5">
+                    <span className="text-xs text-muted block mb-0.5">
                       {off.verticalId==='restaurants'?t('Средний чек на гостя','Average per guest'):isPerGuest
                         ? t('За гостя · от', 'Per guest · from')
                         : t('За услугу · от', 'Per unit · from')}
@@ -1296,7 +1296,7 @@ export default function ExperiencesAndCatalog({
                 </div>
                 <div className="px-5 py-4 bg-mist border-t border-line rounded-b-2xl flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-[11px] text-muted block mb-0.5">
+                    <span className="text-xs text-muted block mb-0.5">
                       {t('Аренда яхты на день', 'Private Day Charter')}
                     </span>
                     {publishedPrice(ch.pricePerDay) ? <InstantPriceConverter
@@ -1435,10 +1435,10 @@ export default function ExperiencesAndCatalog({
                     <div className="bg-mist border border-line rounded-xl p-3 space-y-2">
                       {bookingOffering.highlights && bookingOffering.highlights.length > 0 && (
                         <div className="space-y-1">
-                          <span className="text-[11px] font-semibold text-ink block">
+                          <span className="text-xs font-semibold text-ink block">
                             {t('Что включено в программу', "What's Included")}
                           </span>
-                          <div className="grid grid-cols-1 gap-1 text-[11px] text-body">
+                          <div className="grid grid-cols-1 gap-1 text-xs text-body">
                             {bookingOffering.highlights.map((hl) => (
                               <span key={hl} className="inline-flex items-start gap-1.5">
                                 <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
@@ -1449,7 +1449,7 @@ export default function ExperiencesAndCatalog({
                         </div>
                       )}
                       {Object.keys(bookingOffering.customAttributes || {}).length > 0 && (
-                        <div className="pt-1.5 border-t border-ink/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+                        <div className="pt-1.5 border-t border-ink/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                           {Object.entries(bookingOffering.customAttributes).map(([k, v]) => (
                             <span key={k} className="font-mono">
                               <span className="text-subtle">{k.replace(/_/g, ' ')}:</span>{' '}
@@ -1944,7 +1944,7 @@ export default function ExperiencesAndCatalog({
                     </div>
                   )}
                   <div
-                    className={`p-3 rounded-xl border text-[11px] font-medium ${
+                    className={`p-3 rounded-xl border text-xs font-medium ${
                       isAdmin
                         ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
                         : 'bg-[#FDF6E9] border-gold/35 text-[#9A6B17]'

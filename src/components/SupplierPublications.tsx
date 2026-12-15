@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
@@ -40,8 +41,8 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   async function withdrawSelected() {
     if (!admin || busy || !archive.length) return;
     const list=archive.map(r=>title(r)+' · '+r.id).join('\n');
-    if (!window.confirm(t('Снять выбранные предложения с публикации? Заказы сохранятся. Для возврата понадобится повторная проверка.',
-      'Withdraw selected listings? Existing orders remain. Republishing requires review.')+'\n'+archive[0].destinationId+' · '+archive[0].ownerId+'\n'+list)) return;
+    if (!(await askConfirm(t('Снять выбранные предложения с публикации? Заказы сохранятся. Для возврата понадобится повторная проверка.',
+      'Withdraw selected listings? Existing orders remain. Republishing requires review.')+'\n'+archive[0].destinationId+' · '+archive[0].ownerId+'\n'+list))) return;
     setBusy(true);
     setMessage('');
     try {
@@ -58,8 +59,8 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
 
   async function run(row: SupplierListing, action: PublicationAction) {
     if (busy) return;
-    if (action.type === 'withdraw' && !window.confirm(t('Снять предложение с публикации? Существующие заказы сохранятся.',
-      'Withdraw this listing? Existing orders will be retained.'))) return;
+    if (action.type === 'withdraw' && !(await askConfirm(t('Снять предложение с публикации? Существующие заказы сохранятся.',
+      'Withdraw this listing? Existing orders will be retained.')))) return;
     setBusy(true);
     setMessage('');
     try {

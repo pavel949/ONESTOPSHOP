@@ -55,7 +55,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 onClick={(e) => handleSelect(e, meta.code)}
                 title={`${meta.code} — ${t(meta.labelRu, meta.labelEn)}`}
                 className={`${
-                  compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-xs'
+                  compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'
                 } font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? isDark
@@ -74,7 +74,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
 
         {showRateHint && currency !== 'USD' && ratesPerUsd[currency] && (
           <span
-            className={`text-[11px] font-mono tabular-nums whitespace-nowrap ${
+            className={`text-xs font-mono tabular-nums whitespace-nowrap ${
               isDark ? 'text-muted' : 'text-muted'
             }`}
           >
@@ -109,7 +109,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 }`}
               >
                 <div
-                  className={`text-[10px] font-mono uppercase tracking-wider ${
+                  className={`text-xs font-mono uppercase tracking-wider ${
                     isDark ? 'text-muted' : 'text-muted'
                   }`}
                 >
@@ -135,7 +135,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
       )}
 
       {showRateHint && typeof usdReferenceAmount === 'number' && currency !== 'USD' && (
-        <div className={`text-[11px] ${isDark ? 'text-muted' : 'text-muted'}`}>
+        <div className={`text-xs ${isDark ? 'text-muted' : 'text-muted'}`}>
           {t(
             `Ориентировочно, по курсу платформы · ${formatPrice(usdReferenceAmount, 'USD')}`,
             `Indicative canonical FX · settlement baseline ${formatPrice(usdReferenceAmount, 'USD')}`
@@ -231,7 +231,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
           }}
           title={t('Конвертер валют', 'Instant currency converter')}
           className={`inline-flex items-center gap-0.5 ${
-            compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-[11px]'
+            compact ? 'px-1.5 py-0.5 text-xs' : 'px-1.5 py-0.5 text-xs'
           } font-mono font-semibold rounded border transition-colors cursor-pointer ${
             isDark
               ? 'text-brand bg-mist border-line hover:border-brand/60'
@@ -249,7 +249,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
 
       {typeof secondaryUsdAmount === 'number' && secondaryUsdAmount > 0 && (
         <div
-          className={`text-[11px] font-mono tabular-nums ${
+          className={`text-xs font-mono tabular-nums ${
             isDark ? 'text-muted' : 'text-muted'
           }`}
         >
@@ -273,14 +273,14 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
             }`}
           >
             <span
-              className={`text-[10px] font-mono uppercase tracking-wider ${
+              className={`text-xs font-mono uppercase tracking-wider ${
                 isDark ? 'text-muted' : 'text-muted'
               }`}
             >
               {t('Конвертер', 'Instant converter')}
             </span>
             <span
-              className={`text-[10px] font-mono ${isDark ? 'text-muted' : 'text-muted'}`}
+              className={`text-xs font-mono ${isDark ? 'text-muted' : 'text-muted'}`}
             >
               {codeStrip}
             </span>
@@ -317,7 +317,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                       {item.code}
                     </span>
                     <span
-                      className={`text-[10px] truncate max-w-[68px] ${
+                      className={`text-xs truncate max-w-[68px] ${
                         isDark ? 'text-muted' : 'text-muted'
                       }`}
                     >

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import type { Cost } from '../../server/businessCosts';
@@ -201,11 +202,11 @@ function Journal({
               month >= new Date().toISOString().slice(0, 7) ||
               selected.some((c) => !['paid', 'void'].includes(c.state))
             }
-            onClick={() => {
+            onClick={async () => {
               if (
-                confirm(
+                (await askConfirm(
                   'Закрыть расходы за ' + month + ' без возможности изменения?',
-                )
+                ))
               )
                 void run({
                   action: 'close',
@@ -537,11 +538,11 @@ function Journal({
               {!accountant && c.state === 'submitted' && (
                 <button
                   className={button}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      confirm(
+                      (await askConfirm(
                         'Согласовать расход по документу ' + c.receipt + '?',
-                      )
+                      ))
                     )
                       void run({ ...transition, action: 'approve' });
                   }}
@@ -556,12 +557,12 @@ function Journal({
                   </summary>
                   <form
                     className="grid gap-3"
-                    onSubmit={(e) => {
+                    onSubmit={async (e) => {
                       e.preventDefault();
                       if (
-                        confirm(
+                        (await askConfirm(
                           'Платёж проведён и проверен по выписке? Отменить запись после подтверждения нельзя.',
-                        )
+                        ))
                       )
                         void run({
                           ...transition,
@@ -611,12 +612,12 @@ function Journal({
                       Отменить расход
                     </summary>
                     <form
-                      onSubmit={(e) => {
+                      onSubmit={async (e) => {
                         e.preventDefault();
                         if (
-                          confirm(
+                          (await askConfirm(
                             'Отменить расход? Номер документа останется в журнале.',
-                          )
+                          ))
                         )
                           void run({
                             ...transition,

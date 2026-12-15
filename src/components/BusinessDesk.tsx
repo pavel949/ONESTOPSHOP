@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {CrmOverview,type CrmEntry} from './CrmOverview';
 import LaunchStatus from './LaunchStatus';
 import {addDaysToIso} from '../utils/pricingCalendar';
@@ -150,13 +151,13 @@ export function Portfolio({
     if (
       !ready ||
       busy ||
-      !confirm(
+      !(await askConfirm(
         'Изменить тип работы с объектом «' +
           a.title +
           '» на «' +
           modes[mode] +
           '»?',
-      )
+      ))
     )
       return;
     lock(true);

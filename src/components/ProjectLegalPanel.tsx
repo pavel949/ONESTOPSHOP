@@ -91,7 +91,7 @@ export default function ProjectLegalPanel({
                   `Under Thai law a rental shorter than ${THAI_RULES.hotelActMinStayDays} days needs a hotel licence. This project has none verified.`
                 )}
           </p>
-          <p className="text-[11px] text-muted/80">
+          <p className="text-xs text-muted/80">
             {t('Проверка платформы: ', 'Platform check: ')}
             {legal?.reviewedAt ?? t('ещё не проводилась', 'not yet done')}
           </p>
@@ -156,7 +156,7 @@ export default function ProjectLegalPanel({
               </span>
             </li>
           </ul>
-          <p className="text-[11px] text-muted">
+          <p className="text-xs text-muted">
             {t(
               'Оценка по типичному распределению сборов, условия обсуждаются. Окончательный расчёт — у юриста. Деньги из-за рубежа нужно оформить через форму FET.',
               'Estimate with the customary split; terms are negotiable. A lawyer gives the final figure. Money from abroad needs an FET form.'

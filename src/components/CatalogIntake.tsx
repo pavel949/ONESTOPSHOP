@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { catalogSheet, catalogFileLimit } from '../domain/catalogFile';
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -35,12 +36,12 @@ export function CatalogIntake({
     if (busy) return;
     if (
       source &&
-      !window.confirm(
+      !(await askConfirm(
         t(
           'Заменить введённый текст данными из файла?',
           'Replace current text with file contents?',
         ),
-      )
+      ))
     )
       return;
     wait(true);

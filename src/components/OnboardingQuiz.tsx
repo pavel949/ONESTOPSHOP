@@ -492,7 +492,7 @@ export default function OnboardingQuiz({
                     onChange={(e) => setBudgetRange(Number(e.target.value))}
                     className="w-full accent-brand h-1.5 bg-white cursor-pointer"
                   />
-                  <div className="flex justify-between text-[11px] font-mono text-muted tabular-nums px-1">
+                  <div className="flex justify-between text-xs font-mono text-muted tabular-nums px-1">
                     <span>{t('800 $', '$800')}</span>
                     <span>{t('7 500 $', '$7,500')}</span>
                     <span>{t('15 000 $+', '$15,000+')}</span>
@@ -555,7 +555,7 @@ export default function OnboardingQuiz({
               <div className="space-y-3 bg-mist p-4 rounded-lg border border-ink/[0.06]">
                 {tourData.points.map((pt, idx) => (
                   <div key={idx} className="flex gap-3 text-xs">
-                    <div className="w-5 h-5 rounded-md bg-white border border-brand/30 text-brand font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-5 h-5 rounded-md bg-white border border-brand/30 text-brand font-mono text-xs font-semibold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </div>
                     <div>

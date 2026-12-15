@@ -373,7 +373,7 @@ export default function FirstScreenConcierge({
                   <div className="flex items-center gap-2 mb-0.5">
                     <label
                       htmlFor="hero-search-query"
-                      className="text-[11px] font-semibold text-muted block"
+                      className="text-xs font-semibold text-muted block"
                     >
                       {copy.label}
                     </label>
@@ -408,7 +408,7 @@ export default function FirstScreenConcierge({
                 <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                   <Calendar className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                   <div className="min-w-0 flex-1">
-                    <label htmlFor="hero-exp-date" className="text-[11px] font-semibold text-muted block">
+                    <label htmlFor="hero-exp-date" className="text-xs font-semibold text-muted block">
                       {t('Желаемая дата', 'Preferred date')}
                     </label>
                     <input
@@ -434,7 +434,7 @@ export default function FirstScreenConcierge({
                 <div className="min-w-0 flex-1">
                   <label
                     htmlFor="hero-guests"
-                    className="text-[11px] font-semibold text-muted block"
+                    className="text-xs font-semibold text-muted block"
                   >
                     {t('Гости', 'Guests')}
                   </label>

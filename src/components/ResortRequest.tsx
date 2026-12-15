@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {arrivalDraft,prepareArrival} from '../domain/arrivalTransfer'
 import { useState } from "react";
 import type { CustomerEnquiry } from "../types";
@@ -35,7 +36,7 @@ export function ResortRequest({
     return null;
   async function run(step: string) {
     if (busy) return;
-    if(step==="withdraw"&&!window.confirm(t("Запросить отмену? Если заявка уже в работе, дождитесь ответа курорта. Возврат средств рассматривается отдельно.","Request cancellation? If already in progress, wait for the resort to confirm. Refunds are handled separately.")))return;
+    if(step==="withdraw"&&!(await askConfirm(t("Запросить отмену? Если заявка уже в работе, дождитесь ответа курорта. Возврат средств рассматривается отдельно.","Request cancellation? If already in progress, wait for the resort to confirm. Refunds are handled separately."))))return;
     lock(true);
     warn(false);
     try {

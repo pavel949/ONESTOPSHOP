@@ -78,7 +78,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
                 <button
                   type="button"
                   onClick={() => onSeeAll(g)}
-                  className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-0.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   {t('Все', 'See all')} <ArrowRight className="w-3 h-3" />
                 </button>
@@ -100,7 +100,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-medium text-ink break-words line-clamp-2">{hit.title}</span>
-                        <span className="block text-[11px] text-muted truncate">
+                        <span className="block text-xs text-muted truncate">
                           {g === 'services'
                             ? enumLabel(hit.subtitle, t)
                             : hit.subtitle

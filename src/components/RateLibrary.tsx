@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useState, useEffect } from 'react';
 import {
   collection,
@@ -244,7 +245,7 @@ export default function RateLibrary({
                 !selected[s.id]?.policy)
             }
             className="p-2 text-brand disabled:opacity-50"
-            onClick={() => {
+            onClick={async () => {
               const extras = selected[s.id] ?? none;
               const next = applyRatePreset(
                 rows,
@@ -262,7 +263,7 @@ export default function RateLibrary({
                   t('Превышен лимит в 365 правил.', 'Over 365 rules.'),
                 );
               if (
-                confirm(
+                (await askConfirm(
                   t('Применить набор к строке', 'Apply preset to') +
                     ' ' +
                     scope +
@@ -279,7 +280,7 @@ export default function RateLibrary({
                           'Selected settings replace the corresponding settings for this row.',
                         )
                       : ''),
-                )
+                ))
               ) {
                 change(next);
                 select({});
@@ -298,8 +299,8 @@ export default function RateLibrary({
             type="button"
             disabled={busy}
             className="p-2"
-            onClick={() =>
-              confirm(t('Удалить набор из библиотеки?', 'Delete preset?')) &&
+            onClick={async () =>
+              (await askConfirm(t('Удалить набор из библиотеки?', 'Delete preset?'))) &&
               persist(s.id)
             }
           >

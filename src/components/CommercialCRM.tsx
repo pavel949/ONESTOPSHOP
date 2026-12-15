@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {ResortRequest} from './ResortRequest'
 import {ResortDesk} from './Layantara'
 import {authHeaders} from '../services/ledgerClient';
@@ -95,7 +96,7 @@ function LinkContact({source,account,sourceRev,close}:{source:string;account:Con
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   async function submit(){
-    if(!window.confirm('Перенести сделки и данные контакта в аккаунт '+account.email+' ('+account.uid+')? Отдельная карточка будет удалена. Согласие на рассылки не меняется.'))return;
+    if(!(await askConfirm('Перенести сделки и данные контакта в аккаунт '+account.email+' ('+account.uid+')? Отдельная карточка будет удалена. Согласие на рассылки не меняется.')))return;
     setBusy(true);
     try{
       const result=await fetch('/api/crm/link-contact',{method:'POST',headers:{...await authHeaders(),'Content-Type':'application/json'},

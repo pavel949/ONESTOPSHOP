@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { phuketDay } from '../domain/guides';
@@ -81,13 +82,13 @@ export default function OperatorAccess({
       </p>
       <form
         className="flex flex-wrap gap-2"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget),
             email = String(form.get('email')).trim(),
             days = Number(form.get('days'));
           if (
-            confirm(
+            (await askConfirm(
               'Назначить роль «' +
                 roles[role] +
                 '» в регионе ' +
@@ -97,7 +98,7 @@ export default function OperatorAccess({
                 ' на ' +
                 days +
                 ' дн.?',
-            )
+            ))
           )
             void send('grant', { email, days, role });
         }}
@@ -159,8 +160,8 @@ export default function OperatorAccess({
             <button
               className="min-h-11 underline"
               disabled={busy}
-              onClick={() => {
-                if (confirm('Отозвать доступ у ' + s.email + '?'))
+              onClick={async () => {
+                if ((await askConfirm('Отозвать доступ у ' + s.email + '?')))
                   void send('revoke', { uid: s.uid, version: s.version });
               }}
             >

@@ -1,3 +1,4 @@
+import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {ResortListing} from './components/ResortListing'
@@ -838,12 +839,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handlePurgeDemo = async () => {
     if (!firebaseUser || !isAdmin) return;
-    const ok = window.confirm(
+    const ok = (await askConfirm(
       t(
         'Удалить демонстрационный каталог? Будут удалены только объекты из встроенного набора (по их идентификаторам). Объекты, добавленные вами, не затрагиваются. Если на демо-объекты уже есть брони, сначала разберитесь с ними.',
         'Delete the demo catalog? Only records from the built-in set (by their ids) are removed. Records you added yourself are not touched. If demo items already have bookings, resolve those first.'
       )
-    );
+    ));
     if (!ok) return;
     setPurgingDemo(true);
     setPurgeNote(null);
@@ -1378,14 +1379,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const requestRefundReference = (invoice?: Invoice, booking?: BookingRecord) => {
+  const requestRefundReference = async (invoice?: Invoice, booking?: BookingRecord) => {
     if (invoice?.status === 'escrow' && isAdmin && invoice.billingType !== 'service') {
       const order = booking ?? bookings.find(b => b.id === invoice.referenceId);
       const terms = savedCancellation(order?.rentalTerms, lang === 'ru');
-      if (terms && !window.confirm([
+      if (terms && !(await askConfirm([
         terms,
         t('Проверили право на полный возврат по сохранённым условиям?', 'Have you verified eligibility for a full refund under the saved terms?')
-      ].join('\n\n'))) throw new Error(t('Возврат не подтверждён.', 'Refund not confirmed.'));
+      ].join('\n\n')))) throw new Error(t('Возврат не подтверждён.', 'Refund not confirmed.'));
     }
     if (invoice?.status !== 'escrow' || !offlinePayment(invoice.paymentMethod)) return;
     if (!isAdmin) throw new Error(t('Чтобы оформить возврат, обратитесь к администратору.', 'Contact the administrator for a refund.'));
@@ -1411,7 +1412,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       booking: params.booking,
       invoice: matchingInvoice,
       reason: params.reason,
-      refundReference: requestRefundReference(matchingInvoice, params.booking),
+      refundReference: await requestRefundReference(matchingInvoice, params.booking),
       actingUid: firebaseUser.uid,
       isAdmin,
     });
@@ -1426,7 +1427,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await issueInvoiceRefundOrRelease({
       invoice: params.invoice,
       nextStatus: params.nextStatus,
-      refundReference: params.nextStatus === 'refunded' ? requestRefundReference(params.invoice) : undefined,
+      refundReference: params.nextStatus === 'refunded' ? await requestRefundReference(params.invoice) : undefined,
       actingUid: firebaseUser.uid,
       isAdmin,
     });
@@ -2338,12 +2339,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {bundleItems.length ? t('Корзина', 'Basket') : t('Маршрут', 'Trip Bag')}
                 </span>
                 {bundleItems.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-[10px] font-mono font-bold tabular-nums leading-none">
+                  <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-xs font-mono font-bold tabular-nums leading-none">
                     {bundleItems.length}
                   </span>
                 )}
                 {bundleDiscountPct > 0 && (
-                  <span className="hidden sm:inline text-[10px] font-mono font-bold text-[#E9C978]">
+                  <span className="hidden sm:inline text-xs font-mono font-bold text-[#E9C978]">
                     −{bundleDiscountPct}%
                   </span>
                 )}
@@ -2393,7 +2394,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
                   </span>
-                  <span className={`w-7 h-7 rounded-full bg-brand text-white text-[11px] font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
+                  <span className={`w-7 h-7 rounded-full bg-brand text-white text-xs font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
                     {isAuthenticated ? userInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   </span>
                 </button>
@@ -2415,7 +2416,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
                             : t('Гостевой доступ', 'Guest Mode')}
                         </div>
-                        <div className="text-[11px] text-muted break-words">
+                        <div className="text-xs text-muted break-words">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
@@ -2477,7 +2478,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <span>{t('Личный кабинет', 'My Hub & Bookings')}</span>
                         </span>
                         {profile?.kycStatus === 'verified' && (
-                          <span className="text-[11px] font-semibold text-confirmed">
+                          <span className="text-xs font-semibold text-confirmed">
                             {t('Профиль подтверждён', 'Verified')}
                           </span>
                         )}
@@ -2609,7 +2610,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <div className="flex items-center justify-between gap-2">
                         <label
                           htmlFor="menu-territory-select"
-                          className="text-[11px] font-semibold text-muted inline-flex items-center gap-1.5"
+                          className="text-xs font-semibold text-muted inline-flex items-center gap-1.5"
                         >
                           <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
                           <span>{t('Направление', 'Destination')}</span>
@@ -2633,7 +2634,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5">
-                          <span className="text-[11px] font-semibold text-muted block">
+                          <span className="text-xs font-semibold text-muted block">
                             {t('Выберите роль', 'View perspective')}
                           </span>
                           <div className="flex flex-wrap gap-1">
@@ -2647,7 +2648,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                     setAccountMenuOpen(false);
                                     void handleRoleSwitch(role.id);
                                   }}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer border ${
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
                                     isRoleActive
                                       ? 'bg-brand text-white border-brand'
                                       : 'bg-mist text-muted border-line hover:text-ink'
@@ -2681,7 +2682,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   key={item.id}
                   type="button"
                   onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-[11px] leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
+                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-xs leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
                     isActive
                       ? 'border-brand text-brand font-semibold'
                       : 'border-transparent text-muted hover:text-ink'
@@ -2877,6 +2878,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </AnimatePresence>
 
+          <ConfirmHost />
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             isOpen={showSosModal}
             onClose={() => setShowSosModal(false)}
@@ -3487,7 +3489,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
                 <button key={target} type="button" aria-current={target==='home'?'page':undefined}
-                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-[10px] font-semibold aria-[current=page]:text-brand"
+                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-xs font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
                       const field=document.getElementById('hero-search-query');
@@ -3572,13 +3574,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-[11px] font-semibold text-ink bg-mist border border-line rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-ink bg-mist border border-line rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5">
                   <MapPin className="w-3.5 h-3.5 text-brand" />
                   <span>
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
                 </span>
-                <span className="text-[11px] font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
+                <span className="text-xs font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{t('Вопросы по заявке? Напишите нам', 'Questions about your request? Contact us')}</span>
                 </span>
@@ -3682,7 +3684,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           {/* Sub-Footer Legal & Auth Strip */}
           <div className="border-t border-ink/[0.06] bg-mist/70">
-            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-[#7C848D]">
+            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7C848D]">
               <span>
                 © {new Date().getFullYear()} OneStopShop ·{' '}
                 {t(
