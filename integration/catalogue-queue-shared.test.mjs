@@ -30,3 +30,31 @@ test('source presence flags do not mistake fallback IDs, placeholders, or missin
  const f=fixture();const r=f[0][1];r[3]='';r[4]='Не подтверждено';r[5]='  ';r[7]='unknown';r[13]='—';r[15]='https://example.invalid/private-material';f[1][1][6]='';f[1][2][4]=0;
  const [p]=projectCatalogueQueue(...f);assert.equal(p.observed.title,false);assert.equal(p.observed.description,false);assert.equal(p.observed.locationReference,false);assert.equal(p.observed.cancellation,false);assert.equal(p.observed.mediaReference,true);assert.equal(p.observed.pricingUnit,false);assert.equal(p.observed.retail,false);assert.equal(p.observed.netOrCommission,true);assert.equal(p.status,'pending_review');assert.doesNotMatch(JSON.stringify(p),/private-material/);
 });
+
+import {readStableCatalogueSource,queueRanges} from '../server/catalogueHubSource.mjs';
+
+function sourceFixture(){const f=fixture();return {spreadsheetId:'synthetic_sheet_identity_12345',valueRanges:queueRanges.map((range,i)=>({range:range+'1000',majorDimension:'ROWS',values:f[i]}))}}
+function sourceOptions(fetchImpl){return {spreadsheetId:'synthetic_sheet_identity_12345',accessToken:'synthetic_token_only',project:projectCatalogueQueue,fetchImpl}}
+test('runtime source reads only fixed exact Sheets ranges twice and retains private queue',async()=>{
+ let reads=0;
+ const rows=await readStableCatalogueSource(sourceOptions(async(url,options)=>{
+  reads++;const u=new URL(url);assert.equal(u.origin,'https://sheets.googleapis.com');assert.equal(u.pathname,'/v4/spreadsheets/synthetic_sheet_identity_12345/values:batchGet');
+  assert.deepEqual(u.searchParams.getAll('ranges'),queueRanges);assert.equal(options.redirect,'error');assert.equal(options.headers.Authorization,'Bearer synthetic_token_only');
+  return Response.json(sourceFixture());
+ }));
+ assert.equal(reads,2);assert.equal(rows[0].status,'pending_review');
+});
+test('runtime source rejects mismatched workbook, reordered range, wrong column or dimension',async()=>{
+ for(const edit of [b=>b.spreadsheetId='wrong_sheet',b=>b.valueRanges.reverse(),b=>b.valueRanges[0].range="'Предложения'!A1:XX1000",b=>b.valueRanges[0].majorDimension='COLUMNS']){
+  const b=sourceFixture();edit(b);await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>Response.json(b))),/queue_source_schema/);
+ }
+});
+test('runtime source detects drift before disclosure, even if only redacted fields changed',async()=>{
+ let reads=0;await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>{
+  const b=sourceFixture();if(++reads===2)b.valueRanges[0].values[1][16]='https://example.invalid/changed';return Response.json(b);
+ })),/queue_source_changed/);
+});
+test('runtime source rejects overflow and upstream denial without returning partial rows',async()=>{
+ await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>new Response('denied',{status:403}))),/queue_source_unavailable/);
+ await assert.rejects(readStableCatalogueSource(sourceOptions(async()=>new Response('x'.repeat(4*1024*1024+1)))),/queue_source_overflow/);
+});
