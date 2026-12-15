@@ -168,3 +168,9 @@ The commands are repository equivalents for reruns. This run used isolated custo
 - A21–A24: synthetic import and consent checks, assistance and settlement guards. No live emergency dispatch or rollback drill.
 
 Next engineering priorities are eliminating rule-budget denials, browser verification of villa allocations, closing specialist fulfillment gaps and automating safe source reconciliation. Live sign-off belongs to the release operator, resort, finance and provider owners.
+
+### Managed stay enquiries — local verification
+
+- CRM inbox and linked deal views derive unit, arrival, departure, nights and party from the existing enquiry. No extra booking, deal or inventory hold is created by this display change.
+- TypeScript and production build passed. Firestore emulator on loopback passed 32 CRM tests. Re-ran all 15 newCrm cases with a synthetic D201 enquiry, three guests, two nights. Admin retrieval, guest reply, unrelated-user denial, retry and closure passed. This covers the service and rules, not a signed-in production browser submission.
+- P0-01 and P0-02 remain open. Anonymous requests from the test environment to the numeric Cloud Run root and the alternate service URL with tab=stays&apt=D201 returned HTTP 403. Verify the intended public origin and deployed fingerprint before claiming live delivery. Production rules, manager notifications and supplier calendars remain unverified.

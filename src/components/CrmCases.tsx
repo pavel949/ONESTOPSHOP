@@ -1,3 +1,4 @@
+import { staySummary } from '../domain/crmRequests';
 import {ResortRequest} from './ResortRequest'
 import React, { useState } from 'react';
 import type { CustomerEnquiry } from '../types';
@@ -52,7 +53,7 @@ export default function CrmCases({
         r.partnerId,
         r.checkInDate,
         r.checkOutDate,
-        r.propertyCode,
+        r.propertyCode, r.propertyId, staySummary(r,t),
         r.relatedBookingId,
         r.clientPhone,
         r.unitName,
@@ -62,7 +63,7 @@ export default function CrmCases({
   );
   const pill =
     'min-h-11 px-3 rounded-xl border border-line text-sm aria-pressed:bg-teal-800 aria-pressed:text-white';
-  const card = (r: CustomerEnquiry) => (
+  const card = (r: CustomerEnquiry, stay = staySummary(r,t)) => (
     <article
       key={r.id}
       className="rounded-xl border border-line bg-white p-3 space-y-2 text-sm [overflow-wrap:anywhere]"
@@ -87,12 +88,12 @@ export default function CrmCases({
         </button>
       )}
       <p className="text-xs text-muted">
-        {[r.propertyCode, r.unitName,
+        {[r.propertyCode, stay || r.unitName,
            r.serviceId && t('Предложение ','Listing ')+r.serviceId,
-           r.guests && t('Гостей ','Guests ')+r.guests,
-           r.checkInDate && t('Дата услуги ','Requested date ')+r.checkInDate,
-           r.checkOutDate && t('До ','Until ')+r.checkOutDate,
-           t('Создано ','Created ')+r.createdAtText]
+           !stay && r.guests && t('Гостей ','Guests ')+r.guests,
+           !stay && r.checkInDate && t('Дата услуги ','Requested date ')+r.checkInDate,
+           !stay && r.checkOutDate && t('До ','Until ')+r.checkOutDate,
+           r.createdAtText && t('Создано ','Created ')+r.createdAtText]
           .filter(Boolean)
           .join(' · ')}
       </p>
@@ -215,7 +216,7 @@ export default function CrmCases({
           </button>
         </div>
       ) : list ? (
-        <div className="grid gap-3">{found.map(card)}</div>
+        <div className="grid gap-3">{found.map(row=>card(row))}</div>
       ) : (
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {(Object.keys(stages) as CustomerEnquiry['status'][]).map((stage) => {
@@ -231,7 +232,7 @@ export default function CrmCases({
                     {group.length}
                   </span>
                 </h3>
-                {group.map(card)}
+                {group.map(row=>card(row))}
               </div>
             );
           })}
