@@ -1,0 +1,59 @@
+// Native provider/service materialization candidate. Disposable PG only.
+// No production migration, live credentials, payment or publication operation.
+import {createHash} from 'node:crypto';
+import {draftKey} from './catalogue-ingress.mjs';
+const uuid=(kind,id)=>{const s=createHash('sha256').update(JSON.stringify(['myuno-native-v1',kind,id])).digest('hex').slice(0,32);return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-')};
+const clean=(v,max)=>typeof v==='string'&&v.trim().length<=max&&!/https?:|mailto:|www\.|[^\s@]+@[^\s@]+\.[^\s@]+|\[private\]|[\u0000-\u001f\u007f]/iu.test(v)?v.trim():'';
+const ident=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
+const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+export function projectNativeDraft(record,ref){
+ const key=draftKey('myuno',ref.supplierId,ref.offerId),d=record?.draft;
+ if(!d||record.key!==key||record.channel!=='myuno'||record.id!==ref.offerId||record.supplierId!==ref.supplierId||record.version!==ref.version||record.digest!==ref.digest||!digest(ref.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||d.id!==ref.offerId||d.supplierId!==ref.supplierId||d.version!==ref.version||d.digest!==ref.digest||!Array.isArray(d.tariffs)||d.tariffs.some(t=>t.currency!=='THB'))throw Error('invalid_private_record');
+ const name=clean(d.supplierName,160),en=clean(d.title?.en,160),ru=clean(d.title?.ru,160);
+ if(!name||(!en&&!ru))throw Error('missing_native_identity');
+ return {providerId:uuid('supplier',ref.supplierId),serviceId:uuid('offer',key),name,en,ru,descriptionEn:clean(d.description?.en,2000),descriptionRu:clean(d.description?.ru,2000)};
+}
+export function createNativeMyunoTestWriter(sql){
+ if(process.env.CATALOGUE_HUB_TEST_ONLY!=='1')throw Error('isolated_only');
+ return async function materialize(ref){
+  if(!ident(ref?.actorId)||!ident(ref?.supplierId)||!ident(ref?.offerId)||!Number.isSafeInteger(ref.version)||ref.version<1||!digest(ref.digest))throw Error('invalid_reference');
+  const key=draftKey('myuno',ref.supplierId,ref.offerId);
+  return sql.begin('isolation level serializable',async tx=>{
+   const [boundary]=await tx`select current_database() as db,current_user as actor`;
+   if(boundary?.db!=='catalogue_hub_test'||boundary.actor!=='catalogue_hub_worker')throw Error('isolated_only');
+   await tx`select pg_advisory_xact_lock(hashtextextended(${'catalogue-hub-actor:'+ref.actorId},0))`;
+   const [grant]=await tx`select active,roles,channels,suppliers from catalogue_hub_private.principals where actor_id=${ref.actorId}`;
+   if(grant?.active!==true||!grant.roles.includes('intake')||!grant.channels.includes('myuno')||!grant.suppliers.includes(ref.supplierId))return {code:'forbidden'};
+   await tx`select pg_advisory_xact_lock(hashtextextended(${'native-supplier:'+ref.supplierId},0))`;
+   await tx`select pg_advisory_xact_lock(hashtextextended(${key},0))`;
+   const [stored]=await tx`select record from catalogue_hub_private.drafts where key=${key}`;
+   if(!stored||stored.record.version!==ref.version||stored.record.digest!==ref.digest)return {code:'stale'};
+   const m=projectNativeDraft(stored.record,ref);
+   const [receipt]=await tx`select * from catalogue_hub_private.native_receipts where key=${key}`;
+   if(receipt&&(Number(receipt.version)!==ref.version||receipt.digest!==ref.digest))return {code:'revision_requires_review'};
+   const readProvider=async()=> (await tx`select id,name,is_active,is_verified,approval_status,user_id from public.providers where id=${m.providerId}`)[0];
+   const readService=async()=> (await tx`select id,provider_id,name_en,name_ru,description_en,description_ru,price,currency,commission_rate,is_active,is_verified,approval_status from public.services where id=${m.serviceId}`)[0];
+   const privateProvider=p=>p?.id===m.providerId&&p.name===m.name&&p.is_active===false&&p.is_verified===false&&p.approval_status==='pending'&&p.user_id===null;
+   const privateService=s=>s?.id===m.serviceId&&s.provider_id===m.providerId&&s.name_en===m.en&&s.name_ru===m.ru&&s.description_en===m.descriptionEn&&s.description_ru===m.descriptionRu&&s.price===null&&s.currency==='THB'&&s.commission_rate===null&&s.is_active===false&&s.is_verified===false&&s.approval_status==='pending';
+   if(receipt){
+    const p=await readProvider(),s=await readService();
+    return receipt.provider_id===m.providerId&&receipt.service_id===m.serviceId&&privateProvider(p)&&privateService(s)?{code:'noop',providerId:m.providerId,serviceId:m.serviceId}:{code:'native_changed'};
+   }
+   const p=await readProvider(),s=await readService();
+   const [binding]=await tx`select provider_id from catalogue_hub_private.native_receipts where supplier_id=${ref.supplierId} limit 1`;
+   if(s||p&&(!binding||binding.provider_id!==m.providerId||!privateProvider(p))||!p&&binding)return {code:'native_conflict'};
+   if(!p){
+    const names=await tx`select id from public.providers where lower(btrim(name))=lower(btrim(${m.name})) limit 1`;
+    if(names.length)return {code:'supplier_match_requires_review'};
+    await tx`insert into public.providers(id,name,user_id,business_category,commission_rate,is_active,is_verified,approval_status,created_by_uno_team) values(${m.providerId},${m.name},null,null,null,false,false,'pending',true)`;
+   }
+   const duplicates=await tx`select id from public.services where provider_id=${m.providerId} and ((${m.en}<>'' and lower(btrim(name_en))=lower(btrim(${m.en}))) or (${m.ru}<>'' and lower(btrim(name_ru))=lower(btrim(${m.ru})))) limit 1`;
+   if(duplicates.length)throw Error('native_service_conflict');
+   // Unknown or multiple rates remain in the immutable private source revision.
+   await tx`insert into public.services(id,provider_id,name_en,name_ru,description_en,description_ru,price,currency,commission_rate,is_active,is_verified,approval_status,created_by_uno_team,availability_mode) values(${m.serviceId},${m.providerId},${m.en},${m.ru},${m.descriptionEn},${m.descriptionRu},null,'THB',null,false,false,'pending',true,'request')`;
+   if(!privateProvider(await readProvider())||!privateService(await readService()))throw Error('native_readback_mismatch');
+   await tx`insert into catalogue_hub_private.native_receipts(key,supplier_id,provider_id,service_id,version,digest) values(${key},${ref.supplierId},${m.providerId},${m.serviceId},${ref.version},${ref.digest})`;
+   return {code:'created',providerId:m.providerId,serviceId:m.serviceId};
+  });
+ };
+}

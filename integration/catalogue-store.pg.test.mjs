@@ -12,6 +12,7 @@ import {createOwnerReviewClient} from '../src/components/catalogueOwnerClient.mj
 import {exerciseOwnerBrowser} from './catalogue-owner-browser.mjs';
 import {createCrmSnapshotLoader} from './catalogue-crm-loader.mjs';
 import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
+import {exerciseNativeMyuno} from './catalogue-native-myuno.acceptance.mjs';
 import {createPostgresTestCatalogueStore} from './catalogue-store.pg.mjs';
 const channel='myuno',ref={supplierId:'TEST',offerId:'S01',version:1},key=draftKey(channel,ref.supplierId,ref.offerId);
 const fixture=()=>({id:ref.offerId,supplierId:ref.supplierId,version:1,supplierName:'Synthetic',category:'test',title:{en:'Example',ru:'Пример'},description:{en:'Example',ru:'Пример'},supplierContact:'test@example.invalid',evidence:[{field:'title',sourceId:'fixture-1',verifiedAt:'2026-12-15'}],location:{mode:'mobile',serviceArea:'Test area',status:'verified'},tariffs:[{id:'T01',amount:1100.5,currency:'THB',unit:'hour',status:'confirmed',taxes:'included',validity:'2027-01-01'}],commercial:{model:'none',status:'confirmed',percent:0,paymentRecipient:'supplier',paymentMethods:['cash'],deposit:'none',paymentTiming:'after',cancellation:'24h',refund:'supplier',validity:'2027-01-01'},safety:{status:'verified'},fulfilment:'request',attributes:{duration:'60 minutes'},rights:{myuno:{status:'approved',sourceId:'fixture-1'}}});
@@ -46,6 +47,7 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   const crmIngress=createCatalogueIngress({channel,authenticate,store,reportError:store.reportError,loadSnapshot:createCrmSnapshotLoader({readTables:async()=>syntheticCrmTables(),resolveCategory:syntheticPolicy})});
   const crmSend=()=>crmIngress({authorization:'robot',body:syntheticRef});
   const crmReceipt=await crmSend();assert.equal(crmReceipt.body.code,'staged');assert.equal((await crmSend()).body.code,'noop');
+  const native=await exerciseNativeMyuno(admin,worker,syntheticRef,crmReceipt.body);
   const crmKey=draftKey(channel,syntheticRef.supplierId,syntheticRef.offerId);
   const [fromCrmRow]=await admin`select record from catalogue_hub_private.drafts where key=${crmKey}`;const fromCrm=fromCrmRow.record;
   assert.equal(fromCrm.draft.tariffs[1].amount,null);assert.equal(fromCrm.draft.tariffs[0].netAmount,800.25);assert.equal(fromCrm.active,false);assert.ok(fromCrm.missing.includes('evidence.verified'));
@@ -64,6 +66,8 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   proof=await syntheticVerification({channel,ref:v2,loadObserved:observedLoader});verifiedLoader=proof.load;
   const second=await verifiedIngress({authorization:'robot',body:v2});
   assert.equal(second.body.code,'staged');assert.equal(second.body.missingCount,0);
+  assert.equal((await native.write({...native.request,version:2,digest:second.body.digest})).code,'revision_requires_review');
+  const [nativePrior]=await admin`select name_en from public.services where id=${native.result.serviceId}`;assert.equal(nativePrior.name_en,'Owner edited draft');
   const reconcile=createCatalogueReconciliation({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r),readTables:readVersionTables});
   const receipt=await reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
   assert.equal(receipt.body.code,'verified');assert.equal(receipt.body.plan.version,2);
