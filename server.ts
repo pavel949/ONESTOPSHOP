@@ -761,12 +761,12 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
+    const distPath = path.resolve(process.cwd(), 'dist');
     let template: string | undefined;
     registerPrerender(
       app,
@@ -790,9 +790,14 @@ async function startServer() {
     app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
-    app.get(/^\/(guides|bang\/(dining|homes|flowers))\/[\w-]+\.webp$/, (req, res) => {
-      res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
-    });
+    app.get(
+      /^\/(property-visit\.webp|(guides|bang\/(dining|homes|flowers|apartments))\/[\w-]+\.webp|bang\/common\/[\w-]+\/[\w-]+\.webp|bang\/layantara\/[\w-]+\.(jpg|mp4))$/,
+      (req, res, next) => {
+        const target = path.resolve(distPath, '.' + req.path);
+        if (!target.startsWith(distPath + path.sep)) return next();
+        res.sendFile(target, { maxAge: '1h' });
+      }
+    );
     app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false }));
     app.use(notFound);
   }

@@ -389,7 +389,6 @@ input[type=date]::-webkit-calendar-picker-indicator {display:none}
 input[type=date] {cursor:pointer}
 .home-sections > * { margin-block:0 }
 .home-sections > nav + nav {margin-top:-12px}
-.home-sections > [data-discover] > h2 {font-size:1.25rem;line-height:1.4}
 .home-sections > nav:nth-child(2) button {overflow-wrap:anywhere}
 
 /* Shared marketplace cards, including the compact home rails and resort. */

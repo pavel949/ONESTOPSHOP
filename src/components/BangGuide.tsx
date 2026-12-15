@@ -342,13 +342,13 @@ export function BangGuide({
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
       {rows.slice(0,3).map(row=><button type="button" key={row.id} onClick={()=>select(row)}
-        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-stone-200 bg-white hover:border-teal-700">
+        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-line bg-white hover:border-brand hover:shadow-sm transition-all cursor-pointer">
         <img loading="lazy" alt="" src={row.images[0]} className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[3/2] object-cover shrink-0"/>
-        <span className="p-3 min-w-0"><strong className="block text-sm break-words">{row.name}</strong>
-          <span className="block text-xs text-teal-800 mt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Подробнее','Details')} →</span></span>
+        <span className="p-3.5 min-w-0 flex-1 flex flex-col gap-1"><strong className="block text-sm sm:text-base font-semibold text-ink break-words">{row.name}</strong>
+          <span className="block text-xs font-semibold text-brand mt-auto pt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Открыть карточку','View card')} →</span></span>
       </button>)}
     </div>
-    <p className="mt-2 text-xs text-muted">{t('Справочные карточки. Цены и доступность уточним по запросу.','Directory entries. Confirm prices and availability on request.')}</p>
+    <p className="mt-2 text-xs text-muted">{t('Справочные карточки каталога. Уточним цены и наличие по вашему запросу.','Catalog reference cards. Prices and availability are confirmed on request.')}</p>
     {item&&<Details item={item} close={()=>select(undefined)}/>}
   </>;
   const title =

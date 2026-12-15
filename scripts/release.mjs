@@ -1,16 +1,20 @@
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 // Deliberate allowlist. Never hash environment files, private credentials or generated output.
 export function sourceId(root = process.cwd()) {
-  const files = ['index.html','server.ts','vite.config.ts','tsconfig.json','package.json','package-lock.json',
+  const files = ['index.html','server.ts','vite.config.ts','tsconfig.json','package.json',
     'storage.rules','firestore.rules','firebase.target.json','scripts/release.mjs','scripts/build.mjs','firebase-applet-config.json'];
+  for (const optional of ['package-lock.json','bun.lock','scripts/localizeJsx.ts']) {
+    if (existsSync(join(root, optional))) files.push(optional);
+  }
   for (const folder of ['src','server','public/guides']) {
     const base = join(root, folder);
+    if (!existsSync(base)) continue;
     for (const entry of readdirSync(base, {recursive:true, withFileTypes:true})) {
-      if (entry.isFile() && /\.(tsx?|css|webp|jpg|png|svg|json)$/.test(entry.name))
+      if (entry.isFile() && /\.(tsx?|css|webp|jpg|png|svg|woff2|json)$/.test(entry.name))
         files.push(relative(root, join(entry.parentPath, entry.name)).split(sep).join('/'));
     }
   }
