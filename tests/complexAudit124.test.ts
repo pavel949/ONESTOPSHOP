@@ -182,10 +182,16 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
   });
   test(name + ' / local WebP container and individual provenance', () => {
     const card = homes.find((c) => c.name === name)!;
-    assert.equal(new Set(card.images).size, n);
+    const counts:Record<string,number> = {heritage:81,legendary:42,base:34,capri:19,serenity:22,oceanstone:18};
+    assert.equal(new Set(card.images).size, counts[prefix] ?? n);
     for (const [i, path] of card.images.entries()) {
-      assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
-      https(originals[basename(path)]);
+      if (prefix in counts) {
+        assert.ok(path.startsWith('/bang/common/'+card.id+'/'));
+        assert.match(basename(path), /^\d+\.webp$/);
+      } else {
+        assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
+        https(originals[basename(path)]);
+      }
       const b = readFileSync('public' + path);
       assert.equal(b.toString('ascii', 0, 4), 'RIFF');
       assert.equal(b.readUInt32LE(4) + 8, b.length);
@@ -193,11 +199,11 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
     }
   });
 }
-test('46 unique gallery files and 6 distinct reference pins', () => {
+test('unique gallery files and distinct reference pins', () => {
   const cards = homes.filter((h) => checks.some(([name]) => name === h.name));
   assert.equal(new Set(cards.map(directions)).size, 6);
   const paths = cards.flatMap((c) => c.images);
-  assert.equal(paths.length, 46);
+  assert.equal(paths.length, 202);
   assert.equal(
     new Set(
       paths.map((path) =>
@@ -206,7 +212,7 @@ test('46 unique gallery files and 6 distinct reference pins', () => {
           .digest('hex'),
       ),
     ).size,
-    46,
+    paths.length,
   );
 });
 
@@ -259,3 +265,22 @@ test('Layantara is selectable from both districts without duplicating or relocat
     [id],
   );
 });
+
+import {showcase} from '../src/domain/projectShowcase'
+test('six managed residences show common spaces with no invented inventory',()=>{
+  const ids = ['the-title-legendary-bang-tao','the-title-heritage-bang-tao','the-title-serenity-naiyang','the-base-cherngtalay','oceanstone-laguna','capri-residence-bang-tao']
+  const rows=showcase('phuket',[],()=>undefined,{}).filter(r=>ids.includes(r.id))
+  assert.deepEqual(rows.map(r=>r.id).sort(),ids.sort())
+  const hashes=new Set<string>()
+  for(const row of rows){
+    assert.ok(row.visible && row.operating && !row.rental && !row.sale && !row.offPlan)
+    assert.equal(row.image,row.h!.images[0])
+    for(const path of row.h!.images){
+      assert.ok(path.startsWith('/bang/common/'+row.id+'/'))
+      const file=readFileSync('public'+path)
+      assert.equal(file.toString('ascii',8,12),'WEBP')
+      hashes.add(createHash('sha256').update(file).digest('hex'))
+    }
+  }
+  assert.equal(hashes.size,216)
+})

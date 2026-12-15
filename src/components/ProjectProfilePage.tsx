@@ -381,7 +381,11 @@ export default function ProjectProfilePage({
   const reference=useResidence(project.id,project.destinationId)?.item;
   const gallery = useMemo(() => {
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
-    const sources = [...(project.galleryImages || []), project.image,...(reference?.images??[])].filter(Boolean);
+    const shared = reference?.images ?? [];
+    const custom = [...(project.galleryImages || []), project.image].filter(Boolean);
+    const sources = shared[0]?.startsWith('/bang/common/')
+      ? [...shared, ...custom.filter(src => !src.includes('/bang/homes/'))]
+      : [...custom, ...shared];
     return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
   }, [project, demo,reference]);
 
