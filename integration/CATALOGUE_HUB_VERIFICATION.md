@@ -1,0 +1,7 @@
+# Reconciliation and independent verification boundary
+
+The synthetic intake-to-native flow previously had a pure receipt planner accepting a verified boolean. The new reconciliation service authenticates the scoped intake identity, recomputes the source snapshot digest, checks exact CRM version and channel mapping, reads the native private record transactionally, and compares the complete normalized data and missing-fields list. Only a matching readback can return a receipt plan. No Sheets write or production route is enabled.
+
+A separate verification boundary accepts an independently signed, short-lived bundle bound to channel, supplier, offer, exact source version/digest, policy digest and verified candidate digest. It requires explicit evidence groups for commercial terms, venue, safety, media, channel rights, every tariff and category obligations. Tampering, stale source, revocation, expired/missing proof or a changed known tariff prevents promotion from observed data. The signing authority is deliberately NOT implemented by the importer; it must independently check original documents, real Maps evidence, applicable policy, rights and legal/commercial conditions. An HMAC signature by itself does not establish those facts. Production provisioning, credential separation, immutable verified revisions and authorized admin review UI remain open. The receipt plan is not a successful CRM write.
+
+No real source data, private links, credentials or production changes. Synthetic fixtures and isolated store acceptance only.

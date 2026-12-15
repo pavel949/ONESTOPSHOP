@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {draftKey} from './catalogue-ingress.mjs';
 const hash=v=>createHash('sha256').update(v).digest('hex');
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const positive=v=>(typeof v==='number'||typeof v==='string'&&/^\d+$/.test(v))&&Number.isSafeInteger(Number(v))&&Number(v)>0;
@@ -137,7 +138,7 @@ export function createCrmSnapshotLoader({readTables,resolveCategory}){
 }
 export function planCrmReceipt(tables,{channel,offerId,supplierId,version,digest,key,verified}){
  const x=indexTables(tables),o=x.offers.get(offerId),s=x.sync.get(offerId+':'+version);
- if(!['oss','myuno'].includes(channel)||!id(offerId)||!id(supplierId)||!positive(version)||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest)||typeof key!=='string'||!/^ch_[a-f0-9]{64}$/.test(key)||verified!==true)return {action:'blocked'};
+ if(!['oss','myuno'].includes(channel)||!id(offerId)||!id(supplierId)||!positive(version)||typeof digest!=='string'||!/^[a-f0-9]{64}$/.test(digest)||typeof key!=='string'||!/^ch_[a-f0-9]{64}$/.test(key)||verified!==true||key!==draftKey(channel,supplierId,offerId))return {action:'blocked'};
  if(!o||o[1]!==supplierId||Number(o[23])!==Number(version)||!s)return {action:'stale'};
  const col=channel==='oss'?4:6;
  if(present(s[col])&&s[col]!==key)return {action:'conflict'};
