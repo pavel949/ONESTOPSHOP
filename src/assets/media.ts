@@ -99,6 +99,9 @@ export function resolveFloorplanImage(floorplanImage?: string, bedrooms = 1): st
 }
 
 export function resolveListingImage(id: string, area?: string, destinationId?: string): string {
+  if (id.startsWith('https://catalog-preview.invalid/')) {
+    id = id.slice('https://catalog-preview.invalid/'.length);
+  }
   // A gallery can pass an already-resolved Vite asset back to PropertyMedia.
   if (id.startsWith('/') && !id.startsWith('//')) return id;
   if (PRESET_SRC_BY_ID[id]) {
@@ -185,9 +188,10 @@ export function resolvePropertyGallery(
 
 // Resolve only explicit bundled references on sample rows. Never substitute a generic photo for live inventory.
 export function withPreviewMedia<T extends {id: string; image?: string}>(row: T): T {
-  if (!row.image?.startsWith('local://')) return row;
+  const prefix = row.image?.startsWith('https://catalog-preview.invalid/') ? 'https://catalog-preview.invalid/' : 'local://';
+  if (!row.image?.startsWith(prefix)) return row;
   if (row.id === 'off_care_clean_phuket') return {...row, image: '/demo/c03.webp'};
   if (row.id === 'off_care_repair_phuket') return {...row, image: '/demo/c05.webp'};
-  const id = row.image.slice(8);
+  const id = row.image.slice(prefix.length);
   return Object.hasOwn(LISTING_MEDIA_MAP, id) ? {...row, image: LISTING_MEDIA_MAP[id]} : row;
 }

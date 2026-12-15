@@ -20,8 +20,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     lat: 7.983717,
     lng: 98.297771,
     description:
-      'Три восьмиэтажных корпуса окружают зелёный двор с длинным бассейном. По данным застройщика, до пляжа Банг-Тао около 850 м. По дороге к пляжу есть магазины. В галерее — визуализации проекта.',
-    en: 'Three eight-storey wings face a landscaped courtyard and a long swimming pool. The project puts Bang Tao Beach about 850 m away. Shops line the road towards the beach. The gallery shows project renderings.',
+      'Три восьмиэтажных корпуса окружают зелёный двор с длинным бассейном. По данным застройщика, до пляжа Банг-Тао около 850 м. По дороге к пляжу есть магазины.',
+    en: 'Three eight-storey wings face a landscaped courtyard and a long swimming pool. The project puts Bang Tao Beach about 850 m away. Shops line the road towards the beach.',
     tags: ['35–75 м²', '1–2 спальни', 'Бассейн 1 798 м²', 'Банг-Тао'],
     tagsEn: ['35–75 m²', '1–2 bedrooms', '1,798 m² pool', 'Bang Tao'],
     images: gallery('capri'),
@@ -83,8 +83,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     lat: 8.092638,
     lng: 98.302548,
     description:
-      'Комплекс в Най-Янге на северо-западе Пхукета. Шесть жилых корпусов окружают двор с бассейнами. Клубный дом и многоуровневая парковка расположены в отдельных зданиях. В галерее — визуализации, а в конце — генплан и карта района.',
-    en: 'A condominium in Nai Yang in north-west Phuket. Six residential blocks surround a pool courtyard, with a separate clubhouse and parking structure. Renderings are followed by a master plan and an area view.',
+      'Комплекс в Най-Янге на северо-западе Пхукета. Шесть жилых корпусов окружают двор с бассейнами. Клубный дом и многоуровневая парковка расположены в отдельных зданиях.',
+    en: 'A condominium in Nai Yang in north-west Phuket. Six residential blocks surround a pool courtyard, with a separate clubhouse and parking structure.',
     tags: ['Най-Янг', '26–123 м²', '1–3 спальни', 'Коворкинг'],
     tagsEn: ['Nai Yang', '26–123 m²', '1–3 bedrooms', 'Coworking'],
     images: gallery('serenity'),

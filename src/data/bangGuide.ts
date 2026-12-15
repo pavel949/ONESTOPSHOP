@@ -5,6 +5,7 @@ import { flowers } from './bangFlowers';
 import type { BangCard } from './bangTypes';
 import { phuketHomes } from './phuketHomes';
 import { developments } from './developments';
+import { commonAreas } from './commonAreas';
 export const homes = [
   ...residences.map((row) => ({
     ...row,
@@ -12,7 +13,10 @@ export const homes = [
   })),
   ...phuketHomes,
   ...developments,
-];
+].map(card => {
+  const images = commonAreas(card.id);
+  return images.length ? { ...card, images } : card;
+});
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';

@@ -1,4 +1,5 @@
 import type {PropertyComplex} from '../types'
+import {commonAreas} from '../data/commonAreas'
 import {homes} from '../data/bangGuide'
 
 export type Placement={beach?:string;operating?:boolean;offPlan?:boolean;rent?:boolean;directory?:boolean;featuredSale?:boolean;role?:'developer'|'operator'|'brand'|'manager';saleKinds?:Record<string,string>}
@@ -16,7 +17,7 @@ export function showcase(region:string,projects:PropertyComplex[],link:(id:strin
    seen.add(key)
    const setting:Placement=config[id]??config[key]??{}
    const stage=p?.newDevelopmentSpecs?.constructionStage
-   const operating=setting.operating??(id==='layantara-villa-resort')
+   const operating=setting.operating??(id==='layantara-villa-resort'||commonAreas(id).length>0)
    const beach=setting.beach?.trim()||h?.project?.nearbyEn?.find(v=>/ Beach( —|$)/i.test(v))?.split(' —')[0]||''
    const available=(p?.unitSummaries||[]).filter(u=>u.availableCount>0)
    const rental=available.some(u=>(u.pricePerNight>0||u.pricePerMonth>0)&&p?.dealModes.some(m=>m.startsWith('rent_')))

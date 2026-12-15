@@ -15,7 +15,7 @@ export interface MigrationResult {
  * (project + one unit type) under a deterministic id. Safe to run twice: projects that
  * already exist are left alone, and the old records are never modified or deleted.
  */
-export async function migrateLegacyListings(): Promise<MigrationResult> {
+export async function migrateLegacyListings(assetOrigin = globalThis.location?.origin): Promise<MigrationResult> {
   const path = 'properties(migration)';
   try {
     const [stays, invs, props] = await Promise.all([
@@ -29,6 +29,17 @@ export async function migrateLegacyListings(): Promise<MigrationResult> {
       ...invs.docs.map((d) => investmentToProject(d.data() as InvestmentProperty)),
     ];
     const todo = all.filter((m) => !have.has(m.project.id));
+
+    // Resolve legacy relative covers against the portal before committing any batch.
+    for (const {project} of todo) {
+      const raw = project.image?.trim();
+      if (!raw || /^(?:[/\\]{2}|\\)/.test(raw)) throw new Error('Invalid cover: ' + project.id);
+      const cover = new URL(raw, assetOrigin);
+      if (cover.protocol !== 'https:' || cover.username || cover.password) {
+        throw new Error('HTTPS cover required: ' + project.id);
+      }
+      project.image = cover.href;
+    }
 
     for (let i = 0; i < todo.length; i += CHUNK) {
       const batch = writeBatch(db);
