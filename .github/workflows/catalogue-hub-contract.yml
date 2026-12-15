@@ -7,7 +7,8 @@ permissions:
   contents: read
 jobs:
   catalogue-contract:
-    runs-on: ubuntu-latest
+    # Keep the emulator/browser environment independent of ubuntu-latest image changes.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -15,7 +16,8 @@ jobs:
           node-version: '22'
       - run: node --test integration/catalogue-intake.test.mjs integration/catalogue-ingress.test.mjs integration/catalogue-review.test.mjs integration/catalogue-admin-projection.test.mjs integration/catalogue-queue-shared.test.mjs integration/catalogue-crm-loader.test.mjs integration/catalogue-reconcile.test.mjs integration/catalogue-owner-http.test.mjs integration/catalogue-google-runtime/catalogue-google-token.test.mjs
   native-private-queue:
-    runs-on: ubuntu-latest
+    # Keep the emulator/browser environment independent of ubuntu-latest image changes.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -33,7 +35,8 @@ jobs:
   postgres-adapter-parity:
     # Exact synthetic PostgreSQL adapter and test, mirrored from the other
     # draft. No application databases, credentials or business fixtures.
-    runs-on: ubuntu-latest
+    # Keep the emulator/browser environment independent of ubuntu-latest image changes.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
