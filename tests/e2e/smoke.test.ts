@@ -277,14 +277,14 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await page.getByLabel('Часы',{exact:true}).selectOption('23')
   await page.getByLabel('Минуты',{exact:true}).selectOption('30')
   await page.getByRole('button',{name:'Выбрать время'}).click()
-  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
+  await form.getByRole('status').filter({hasText:/7[\s,]?800/}).waitFor({timeout:8000})
   await form.getByLabel('Отель').fill('Test hotel')
 
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await form.getByRole('button').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
   const message=await page.locator('textarea:visible').last().inputValue()
-  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
+  for(const detail of ['Мест багажа · 3','1050','2030-10-22','23:30','6750','7800'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 
