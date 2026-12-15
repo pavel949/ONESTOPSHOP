@@ -138,6 +138,8 @@ export default function InvestmentRealEstate({
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
   const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
+  const [facetsOpen, setFacetsOpen] = useState(false);
+  const facetCount = [criteria.areas, criteria.homeTypes, criteria.kinds, criteria.developers || [], criteria.priceBands].filter((v) => v.length > 0).length;
   const criteriaActive = !isBuyCriteriaEmpty(criteria);
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
@@ -513,7 +515,11 @@ export default function InvestmentRealEstate({
               className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
           </div>
-          <div className="flex flex-wrap gap-2 items-start">
+          <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
+            className="sm:hidden min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
+            {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
+          </button>
+          <div id="buy-facets" className={(facetsOpen?'flex':'hidden')+' sm:flex flex-wrap gap-2 items-start'}>
             <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
               values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
             <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}

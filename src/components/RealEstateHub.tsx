@@ -1442,10 +1442,12 @@ export default function RealEstateHub({
         </div>
 
         <div id="stay-more-filters" className="space-y-1">
+        <div className={showFiltersPanel?'':'hidden sm:block'}>
         <RentalFilters areas={destinationId==='phuket'?[...neighborhoodSuggestions,'Layan']:neighborhoodSuggestions}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
           value={{areas,classes,bedrooms:minBedrooms}}
           change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>
+        </div>
         {/* Expandable Filters Drawer */}
         <AnimatePresence>
           {showFiltersPanel && (
