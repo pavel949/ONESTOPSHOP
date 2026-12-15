@@ -9,12 +9,36 @@
       "V7"
     ],
     "publicNightly": {
-      "green": 7280,
-      "shoulder": 8060,
-      "high": 9750,
-      "peak": 12350,
-      "festive": 21450
-    }
+      "green": 6500,
+      "shoulder": 7670,
+      "high": 10920,
+      "peak": 13130,
+      "festive": 17420
+    },
+    "title": {
+      "en": "Tropical Two-Bedroom Villa with a Private Pool",
+      "ru": "Тропическая вилла с 2 спальнями и приватным бассейном"
+    },
+    "tagline": {
+      "en": "Phase I · tropical-colonial character",
+      "ru": "Фаза I · тропико-колониальный стиль"
+    },
+    "description": {
+      "ru": "Уютное пространство для спокойного отдыха вдвоём, с семьёй или близкими друзьями. Архитектура виллы объединяет тропический тайский стиль и лёгкие колониальные мотивы, создавая атмосферу настоящего дома на Пхукете. Две спальни с собственными ванными комнатами обеспечивают гостям комфорт и приватность, а просторная гостиная естественно переходит в обеденную зону и кухню. В центре повседневной жизни находится приватный бассейн, окружённый зеленью и открытой площадкой для отдыха на солнце.",
+      "en": "A welcoming private retreat for couples, families, or close friends seeking an unhurried Phuket stay. The villa combines tropical Thai character with subtle colonial influences, creating the warmth of a genuine island home. Two bedrooms with en-suite bathrooms give every guest comfort and privacy, while the airy living room flows naturally into the dining area and kitchen. At the heart of the villa is a private swimming pool framed by greenery and an open space for relaxing in the sun."
+    },
+    "photos": [
+      "/bang/layantara/gallery/gr2-01.jpg",
+      "/bang/layantara/gallery/gr2-02.jpg",
+      "/bang/layantara/gallery/gr2-03.jpg",
+      "/bang/layantara/gallery/gr2-04.jpg",
+      "/bang/layantara/gallery/gr2-05.jpg",
+      "/bang/layantara/gallery/gr2-06.jpg",
+      "/bang/layantara/gallery/gr2-07.jpg",
+      "/bang/layantara/gallery/gr2-08.jpg",
+      "/bang/layantara/gallery/gr2-09.jpg",
+      "/bang/layantara/gallery/gr2-10.jpg"
+    ]
   },
   {
     "id": "sup2",
@@ -39,12 +63,32 @@
       "A19"
     ],
     "publicNightly": {
-      "green": 8450,
-      "shoulder": 9360,
-      "high": 11050,
-      "peak": 13650,
-      "festive": 24050
-    }
+      "green": 7410,
+      "shoulder": 8645,
+      "high": 12350,
+      "peak": 14820,
+      "festive": 19760
+    },
+    "title": {
+      "en": "Contemporary Two-Bedroom Villa Designed Around the Pool",
+      "ru": "Современная вилла с 2 спальнями — жизнь у собственного бассейна"
+    },
+    "tagline": {
+      "en": "Phase II · contemporary single-level design",
+      "ru": "Фаза II · современная одноэтажная архитектура"
+    },
+    "description": {
+      "ru": "Светлая одноэтажная вилла, в которой внутреннее и открытое пространство становятся единым целым. Чистые архитектурные линии, свежий интерьер и спокойная нейтральная палитра формируют современную, но по-домашнему тёплую атмосферу. Обе просторные спальни обращены к приватному бассейну. Открытая гостиная и обеденная зона подходят и для семейных завтраков, и для расслабленных вечеров. В главной спальне — встроенный гардероб и собственная ванная комната с ванной и отдельным открытым тропическим душем.",
+      "en": "A bright, single-level villa where indoor comfort and poolside living come together naturally. Clean architectural lines, fresh interiors, and a calm neutral palette create a contemporary space that still feels warm and personal. Both generous bedrooms face the private swimming pool. The open living and dining area suits slow family breakfasts and relaxed evenings. The master bedroom includes a fitted wardrobe and an en-suite bathroom with a bathtub and separate outdoor rain shower."
+    },
+    "photos": [
+      "/bang/layantara/gallery/sup2-01.jpg",
+      "/bang/layantara/gallery/sup2-02.jpg",
+      "/bang/layantara/gallery/sup2-03.jpg",
+      "/bang/layantara/gallery/sup2-04.jpg",
+      "/bang/layantara/gallery/sup2-05.jpg",
+      "/bang/layantara/gallery/sup2-06.jpg"
+    ]
   },
   {
     "id": "pool2",
@@ -60,12 +104,30 @@
       "B26"
     ],
     "publicNightly": {
-      "green": 10010,
-      "shoulder": 11050,
-      "high": 13000,
-      "peak": 16250,
-      "festive": 29250
-    }
+      "green": 8710,
+      "shoulder": 10140,
+      "high": 14560,
+      "peak": 17420,
+      "festive": 23270
+    },
+    "title": {
+      "en": "Grand Deluxe Two-Bedroom Villa with Extra Space and Privacy",
+      "ru": "Просторная Grand Deluxe вилла с 2 спальнями и бассейном"
+    },
+    "tagline": {
+      "en": "Phase II · larger villa setting",
+      "ru": "Фаза II · увеличенная территория"
+    },
+    "description": {
+      "ru": "Больше пространства, больше приватности и больше возможностей отдыхать в собственном ритме. Grand Deluxe — самая просторная категория двухспальных вилл Layantara для семей и друзей, которые не хотят выбирать между совместным отдыхом и личным комфортом. Одноэтажная планировка объединяет две спальни, гостиную, обеденную зону и кухню, сохраняя удобную связь с приватным бассейном и открытой частью виллы. Современная минималистичная архитектура создаёт ощущение порядка и лёгкости.",
+      "en": "More room, more privacy, and more freedom to enjoy each day at your own pace. Grand Deluxe is Layantara’s most spacious two-bedroom category, designed for families and friends who want generous shared areas without giving up personal comfort. Its single-level layout connects two bedrooms with the living room, dining area, kitchen, private pool and outdoor space. Contemporary minimalist architecture keeps the atmosphere calm and uncluttered."
+    },
+    "photos": [
+      "/bang/layantara/gallery/pool2-01.jpg",
+      "/bang/layantara/gallery/pool2-02.jpg",
+      "/bang/layantara/gallery/pool2-03.jpg",
+      "/bang/layantara/gallery/pool2-04.jpg"
+    ]
   },
   {
     "id": "gr3",
@@ -80,12 +142,37 @@
       "V6"
     ],
     "publicNightly": {
-      "green": 10530,
-      "shoulder": 11700,
-      "high": 13910,
-      "peak": 17550,
-      "festive": 30550
-    }
+      "green": 8840,
+      "shoulder": 10270,
+      "high": 14690,
+      "peak": 17680,
+      "festive": 23530
+    },
+    "title": {
+      "en": "Three-Bedroom Tropical Villa for Time Together",
+      "ru": "Тропическая вилла с 3 спальнями для отдыха всей семьёй"
+    },
+    "tagline": {
+      "en": "Phase I · tropical-colonial character",
+      "ru": "Фаза I · тропико-колониальный стиль"
+    },
+    "description": {
+      "ru": "Вилла, где большая семья или компания друзей может быть вместе, не отказываясь от личного пространства. Три спальни с собственными ванными комнатами дополняют просторные гостиная, столовая и кухня. Архитектура сочетает колониальные мотивы с традиционным тропическим дизайном Таиланда. Приватный бассейн — естественный центр отдыха, а открытая площадка у воды позволяет проводить большую часть дня на свежем воздухе.",
+      "en": "A private villa where a larger family or group of friends can stay connected while everyone keeps their own space. Three bedrooms with en-suite bathrooms are complemented by generous living, dining and kitchen areas. The architecture blends colonial influences with traditional tropical Thai design. A private swimming pool forms the natural centre of the stay, and the open poolside area invites guests to spend much of the day outdoors."
+    },
+    "photos": [
+      "/bang/layantara/gallery/gr3-01.jpg",
+      "/bang/layantara/gallery/gr3-02.jpg",
+      "/bang/layantara/gallery/gr3-03.jpg",
+      "/bang/layantara/gallery/gr3-04.jpg",
+      "/bang/layantara/gallery/gr3-05.jpg",
+      "/bang/layantara/gallery/gr3-06.jpg",
+      "/bang/layantara/gallery/gr3-07.jpg",
+      "/bang/layantara/gallery/gr3-08.jpg",
+      "/bang/layantara/gallery/gr3-09.jpg",
+      "/bang/layantara/gallery/gr3-10.jpg",
+      "/bang/layantara/gallery/gr3-11.jpg"
+    ]
   },
   {
     "id": "sup3",
@@ -98,12 +185,36 @@
       "GUY2"
     ],
     "publicNightly": {
-      "green": 11570,
-      "shoulder": 12870,
+      "green": 9100,
+      "shoulder": 10660,
       "high": 15210,
-      "peak": 18850,
-      "festive": 33150
-    }
+      "peak": 18200,
+      "festive": 24310
+    },
+    "title": {
+      "en": "Contemporary Three-Bedroom Villa with a Private Pool",
+      "ru": "Современная вилла с 3 спальнями и приватным бассейном"
+    },
+    "tagline": {
+      "en": "Phase II · contemporary single-level design",
+      "ru": "Фаза II · современная одноэтажная архитектура"
+    },
+    "description": {
+      "ru": "Просторная одноэтажная вилла для семей и компаний, которым нужен современный комфорт без ощущения отеля. Три спальни позволяют разместиться вместе, сохранив приватность каждого. Чистые линии, светлые интерьеры и лаконичный декор создают спокойную атмосферу. Спальни и общие пространства ориентированы на приватный бассейн. Главная спальня — со встроенным гардеробом и собственной ванной. Подходит и для семей с детьми, и для нескольких пар.",
+      "en": "A spacious single-level villa for families and groups who value contemporary comfort without the formality of a hotel. Three bedrooms let guests stay together while keeping privacy. Clean lines, bright interiors and understated décor create a calm setting. The bedrooms and shared areas face the private pool. The generous master bedroom has a fitted wardrobe and en-suite bathroom. Equally suited to a family with children or several couples."
+    },
+    "photos": [
+      "/bang/layantara/gallery/sup3-01.jpg",
+      "/bang/layantara/gallery/sup3-02.jpg",
+      "/bang/layantara/gallery/sup3-03.jpg",
+      "/bang/layantara/gallery/sup3-04.jpg",
+      "/bang/layantara/gallery/sup3-05.jpg",
+      "/bang/layantara/gallery/sup3-06.jpg",
+      "/bang/layantara/gallery/sup3-07.jpg",
+      "/bang/layantara/gallery/sup3-08.jpg",
+      "/bang/layantara/gallery/sup3-09.jpg",
+      "/bang/layantara/gallery/sup3-10.jpg"
+    ]
   },
   {
     "id": "gd15",
@@ -118,12 +229,38 @@
       "G5"
     ],
     "publicNightly": {
-      "green": 12610,
-      "shoulder": 14040,
-      "high": 16510,
-      "peak": 20800,
-      "festive": 36400
-    }
+      "green": 10010,
+      "shoulder": 11700,
+      "high": 16640,
+      "peak": 20020,
+      "festive": 26650
+    },
+    "title": {
+      "en": "Grand Deluxe Three-Bedroom Garden Villa",
+      "ru": "Grand Deluxe Garden Villa — тропическое уединение с 3 спальнями"
+    },
+    "tagline": {
+      "en": "Garden Zone · private garden and outdoor sala",
+      "ru": "Садовая зона · собственный сад и открытая сала"
+    },
+    "description": {
+      "ru": "Самая просторная и выразительная категория Layantara — частная трёхспальная вилла в собственном саду. Интерьер с европейскими мотивами, ухоженная зелень, приватный бассейн и открытая сала для ужинов у воды. Две спальни с двуспальными кроватями и одна с двумя отдельными. В главной спальне — ванная комната с душем и ванной; у гостевой — своя душевая и необычная открытая ванна. Оборудованная кухня, просторные гостиная и столовая.",
+      "en": "Layantara’s most spacious and distinctive category: a private three-bedroom residence set within its own tropical garden. European-inspired interiors, manicured greenery, a private pool and an outdoor sala for relaxed dinners beside the water. Two double bedrooms and one twin bedroom. The master suite has an en-suite bathroom with shower and bathtub; the guest bedroom has its own shower room and an open-air bath. Fitted kitchen, generous living room and dedicated dining area."
+    },
+    "photos": [
+      "/bang/layantara/gallery/gd15-01.jpg",
+      "/bang/layantara/gallery/gd15-02.jpg",
+      "/bang/layantara/gallery/gd15-03.jpg",
+      "/bang/layantara/gallery/gd15-04.jpg",
+      "/bang/layantara/gallery/gd15-05.jpg",
+      "/bang/layantara/gallery/gd15-06.jpg",
+      "/bang/layantara/gallery/gd15-07.jpg",
+      "/bang/layantara/gallery/gd15-08.jpg",
+      "/bang/layantara/gallery/gd15-09.jpg",
+      "/bang/layantara/gallery/gd15-10.jpg",
+      "/bang/layantara/gallery/gd15-11.jpg",
+      "/bang/layantara/gallery/gd15-12.jpg"
+    ]
   },
   {
     "id": "gd67",
@@ -135,12 +272,38 @@
       "G7"
     ],
     "publicNightly": {
-      "green": 17680,
-      "shoulder": 19500,
-      "high": 23010,
-      "peak": 28730,
-      "festive": 51480
-    }
+      "green": 13650,
+      "shoulder": 15990,
+      "high": 22750,
+      "peak": 27300,
+      "festive": 36400
+    },
+    "title": {
+      "en": "Grand Deluxe Three-Bedroom Garden Villa",
+      "ru": "Grand Deluxe Garden Villa — тропическое уединение с 3 спальнями"
+    },
+    "tagline": {
+      "en": "Garden Zone · private garden and outdoor sala",
+      "ru": "Садовая зона · собственный сад и открытая сала"
+    },
+    "description": {
+      "ru": "Самая просторная и выразительная категория Layantara — частная трёхспальная вилла в собственном саду. Интерьер с европейскими мотивами, ухоженная зелень, приватный бассейн и открытая сала для ужинов у воды. Две спальни с двуспальными кроватями и одна с двумя отдельными. В главной спальне — ванная комната с душем и ванной; у гостевой — своя душевая и необычная открытая ванна. Оборудованная кухня, просторные гостиная и столовая.",
+      "en": "Layantara’s most spacious and distinctive category: a private three-bedroom residence set within its own tropical garden. European-inspired interiors, manicured greenery, a private pool and an outdoor sala for relaxed dinners beside the water. Two double bedrooms and one twin bedroom. The master suite has an en-suite bathroom with shower and bathtub; the guest bedroom has its own shower room and an open-air bath. Fitted kitchen, generous living room and dedicated dining area."
+    },
+    "photos": [
+      "/bang/layantara/gallery/gd67-01.jpg",
+      "/bang/layantara/gallery/gd67-02.jpg",
+      "/bang/layantara/gallery/gd67-03.jpg",
+      "/bang/layantara/gallery/gd67-04.jpg",
+      "/bang/layantara/gallery/gd67-05.jpg",
+      "/bang/layantara/gallery/gd67-06.jpg",
+      "/bang/layantara/gallery/gd67-07.jpg",
+      "/bang/layantara/gallery/gd67-08.jpg",
+      "/bang/layantara/gallery/gd67-09.jpg",
+      "/bang/layantara/gallery/gd67-10.jpg",
+      "/bang/layantara/gallery/gd67-11.jpg",
+      "/bang/layantara/gallery/gd67-12.jpg"
+    ]
   },
   {
     "id": "gd8",
@@ -151,11 +314,36 @@
       "G8"
     ],
     "publicNightly": {
-      "green": 18460,
-      "shoulder": 20410,
-      "high": 24050,
-      "peak": 30030,
-      "festive": 53820
-    }
+      "green": 14170,
+      "shoulder": 16510,
+      "high": 23660,
+      "peak": 28340,
+      "festive": 37830
+    },
+    "title": {
+      "en": "Grand Deluxe Three-Bedroom Garden Villa",
+      "ru": "Grand Deluxe Garden Villa — тропическое уединение с 3 спальнями"
+    },
+    "tagline": {
+      "en": "Garden Zone · private garden and outdoor sala",
+      "ru": "Садовая зона · собственный сад и открытая сала"
+    },
+    "description": {
+      "ru": "Самая просторная и выразительная категория Layantara — частная трёхспальная вилла в собственном саду. Интерьер с европейскими мотивами, ухоженная зелень, приватный бассейн и открытая сала для ужинов у воды. Две спальни с двуспальными кроватями и одна с двумя отдельными. В главной спальне — ванная комната с душем и ванной; у гостевой — своя душевая и необычная открытая ванна. Оборудованная кухня, просторные гостиная и столовая.",
+      "en": "Layantara’s most spacious and distinctive category: a private three-bedroom residence set within its own tropical garden. European-inspired interiors, manicured greenery, a private pool and an outdoor sala for relaxed dinners beside the water. Two double bedrooms and one twin bedroom. The master suite has an en-suite bathroom with shower and bathtub; the guest bedroom has its own shower room and an open-air bath. Fitted kitchen, generous living room and dedicated dining area."
+    },
+    "photos": [
+      "/bang/layantara/gallery/gd8-01.jpg",
+      "/bang/layantara/gallery/gd8-02.jpg",
+      "/bang/layantara/gallery/gd8-03.jpg",
+      "/bang/layantara/gallery/gd8-04.jpg",
+      "/bang/layantara/gallery/gd8-05.jpg",
+      "/bang/layantara/gallery/gd8-06.jpg",
+      "/bang/layantara/gallery/gd8-07.jpg",
+      "/bang/layantara/gallery/gd8-08.jpg",
+      "/bang/layantara/gallery/gd8-09.jpg",
+      "/bang/layantara/gallery/gd8-10.jpg",
+      "/bang/layantara/gallery/gd8-11.jpg"
+    ]
   }
 ]

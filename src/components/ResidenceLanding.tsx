@@ -1,4 +1,6 @@
 import {LayantaraHero} from './LayantaraHero'
+import resortVillas from '../data/layantara.json'
+const resortGallery = [...resortVillas.flatMap((c) => c.photos.slice(0, 3)), ...resortVillas.flatMap((c) => c.photos.slice(3))]
 import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -38,9 +40,10 @@ export default function ResidenceLanding({
   const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
   const [zoom, expand] = useState(false);
   const resort=item.id==='layantara-villa-resort'
-  const image = item.images[slide];
+  const images = resort ? resortGallery : item.images;
+  const image = images[slide];
   const move = (n: number) =>
-    show((slide + n + item.images.length) % item.images.length);
+    show((slide + n + images.length) % images.length);
   return (
     <article className="space-y-6 pb-24 min-w-0">
       <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
@@ -120,7 +123,7 @@ export default function ResidenceLanding({
             >
               ←
             </button>
-            {slide + 1} / {item.images.length}
+            {slide + 1} / {images.length}
             <button
               type="button"
               aria-label={t('Далее', 'Next')}
