@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import {createCatalogueOwnerHttp} from './catalogue-owner-http.mjs';
 import {createOwnerReviewClient} from '../src/components/catalogueOwnerClient.mjs';
 import {createCatalogueReview} from './catalogue-review.mjs';
-import {draftKey} from './catalogue-ingress.mjs';
+import {draftKey,prepareCatalogueSnapshot} from './catalogue-ingress.mjs';
 const ref={supplierId:'TEST',offerId:'S01',version:1},channel='oss';
 function setup(){
- let current={key:draftKey(channel,ref.supplierId,ref.offerId),channel,id:ref.offerId,supplierId:ref.supplierId,version:1,digest:'a'.repeat(64),visibility:'private',active:false,verified:false,publicationAllowed:false,missing:[],draft:{supplierName:'Synthetic',supplierContact:'private@example.invalid',title:{en:'Service'},rights:{oss:{status:'approved',sourceId:'proof'}},tariffs:[{id:'T01',amount:1100.5,currency:'THB',unit:'hour',status:'confirmed',validity:'2027-01-01'}],commercial:{status:'confirmed',percent:0,paymentMethods:['cash'],validity:'2027-01-01'}}};
+ const rawDraft={id:ref.offerId,supplierId:ref.supplierId,version:1,category:'test',supplierName:'Synthetic',supplierContact:'private@example.invalid',title:{en:'Service'},evidence:[{field:'title',sourceId:'proof',verifiedAt:'2026-12-15'}],rights:{oss:{status:'approved',sourceId:'proof'}},tariffs:[{id:'T01',amount:1100.5,currency:'THB',unit:'hour',status:'confirmed',validity:'2027-01-01'}],commercial:{status:'confirmed',percent:0,paymentMethods:['cash'],validity:'2027-01-01'}};
+ const {draft}=prepareCatalogueSnapshot({draft:rawDraft,policy:{category:'test',requiredFields:[]}},ref);
+ let current={key:draftKey(channel,ref.supplierId,ref.offerId),channel,id:ref.offerId,supplierId:ref.supplierId,version:1,digest:draft.digest,visibility:'private',active:false,verified:false,publicationAllowed:false,missing:[],draft};
  let decision=null,allowed=true,verified=true;
  const store={transact:async(scope,fn)=>fn({authorized:allowed&&scope.actorId==='owner'&&scope.supplierId==='TEST'&&scope.role==='review',current,readDecision:async()=>decision,saveDecision:async x=>{decision=x}})};
  const review=createCatalogueReview({channel,authenticate:async a=>a==='Bearer owner'?{id:'owner'}:null,store,verifyReady:async()=>verified,secret:Buffer.alloc(32,3),clock:()=>Date.parse('2026-12-15T00:00:00Z')});
