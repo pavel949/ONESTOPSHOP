@@ -1,3 +1,4 @@
+import { isForSale } from '../src/domain/buySearch';
 import { observeListenRecovery } from './firestoreBackoff';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
@@ -134,7 +135,7 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
-      saleSlice,eligibleSales,settings:new Map(),vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
+      isForSale,saleSlice,eligibleSales,settings:new Map(),vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
       boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
