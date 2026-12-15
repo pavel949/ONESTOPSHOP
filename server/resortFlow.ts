@@ -245,13 +245,13 @@ export async function resortStep(
         const net = Number(input.net);
         if (!Number.isSafeInteger(net) || net <= 0 || net > 800000000000)
           throw Error();
-        const gross = Math.round(net * 1.2);
+        const gross = Math.round(net * 1.3);
         patch.quote = {
           netSatang: net,
           grossSatang: gross,
           commissionSatang: gross - net,
           currency: "THB",
-          markupPercent: 20,
+          markupPercent: 30,
         };
       }
       message =

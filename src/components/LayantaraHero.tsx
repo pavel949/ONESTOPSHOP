@@ -154,6 +154,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
       <div id="resort-search" />
       <nav className="flex gap-2 flex-wrap">
         {[
+          ["about-resort", t("О курорте", "The resort")],
           ["layantara-calendar", t("Календарь", "Calendar")],
           ["villa-types", t("Категории вилл", "Villa types")],
           ["villa-terms", t("Условия", "Policies")],
@@ -171,7 +172,79 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           </button>
         ))}
       </nav>
+      <ResortAbout />
     </div>
+  );
+}
+const showcase = [
+  villas[5].photos[0],
+  villas[3].photos[2],
+  villas[7].photos[0],
+  villas[4].photos[0],
+  villas[6].photos[3],
+];
+function ResortAbout() {
+  const { t } = useLanguage();
+  const facts: [string, string, string][] = [
+    [t("7 минут", "7 min"), t("до пляжа Лаян", "to Layan Beach"), t("на шаттле курорта", "by resort shuttle")],
+    [t("3 минуты", "3 min"), t("до Laguna Phuket", "to Laguna Phuket"), t("рестораны и магазины", "restaurants and shopping")],
+    [t("25 минут", "25 min"), t("до аэропорта", "to the airport"), t("трансфер по запросу", "transfer on request")],
+  ];
+  const service: [string, string][] = [
+    [t("Вилла целиком", "The whole villa"), t("Одноэтажная вилла: две или три спальни с ванными, гостиная, столовая, полная кухня и свой бассейн.", "A single-storey villa with two or three en-suite bedrooms, living and dining rooms, a full kitchen and your own pool.")],
+    [t("Сервис отеля", "Hotel service"), t("Ресторан, консьерж 24/7, ежедневные завтрак и уборка, охраняемая территория.", "A restaurant, 24/7 concierge, daily breakfast and housekeeping on a guarded estate.")],
+    [t("Для семей и групп", "For families and groups"), t("Соседние виллы для друзей и семей, весь курорт — для ретритов и MICE.", "Neighbouring villas for friends and families, the whole resort for retreats and MICE.")],
+    [t("Долгий отдых", "Long stays"), t("Помесячная аренда и годовой договор, коммунальные по счётчику.", "Monthly stays and annual leases, with metered utilities.")],
+    [t("С питомцами", "Pet friendly"), t("Можно с питомцем по согласованию, возвратный депозит 10 000 THB.", "Pets welcome by arrangement, with a refundable THB 10,000 deposit.")],
+    [t("Сад и сала", "Garden and sala"), t("У вилл Grand Deluxe — собственный сад и открытая сала для ужинов у воды.", "Grand Deluxe villas add a private garden and an open sala for poolside dinners.")],
+  ];
+  return (
+    <section id="about-resort" className="scroll-mt-36 space-y-5 pt-2">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] items-start">
+        <div className="space-y-4 min-w-0">
+          <p className="text-xs uppercase tracking-[.18em] font-semibold text-brand">
+            {t("О курорте", "The resort")}
+          </p>
+          <h2 className="font-serif text-3xl md:text-4xl leading-tight">
+            {t("Приватность своей виллы и сервис отеля", "The privacy of your own villa, the service of a hotel")}
+          </h2>
+          <p className="leading-relaxed">
+            {t(
+              "39 вилл с собственными бассейнами на одной закрытой территории в Лаяне, на тихом северо-западе Пхукета. Гости возвращаются сюда годами — за простор, тишину, сервис и расположение рядом с Laguna и пляжем.",
+              "39 private pool villas on one gated estate in Layan, on Phuket’s quiet north-west coast. Guests return year after year for the space, privacy, service and location close to Laguna and the beach.",
+            )}
+          </p>
+          <dl className="grid grid-cols-3 gap-3 border-y border-line py-4">
+            {facts.map(([n, a, b]) => (
+              <div key={a} className="min-w-0">
+                <dt className="font-serif text-2xl md:text-3xl text-brand">{n}</dt>
+                <dd className="text-sm font-semibold">{a}</dd>
+                <dd className="text-xs text-muted">{b}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        <div className="grid grid-cols-3 grid-rows-2 gap-2 h-72 md:h-96">
+          {showcase.map((src, i) => (
+            <img
+              key={src}
+              src={src}
+              alt={"Layantara · " + (i + 1)}
+              loading="lazy"
+              className={"w-full h-full object-cover rounded-xl " + (i === 0 ? "col-span-2 row-span-2" : i > 2 ? "hidden" : "")}
+            />
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {service.map(([h, p]) => (
+          <div key={h} className="rounded-2xl border border-line bg-white p-4 space-y-1">
+            <h3 className="font-semibold">{h}</h3>
+            <p className="text-sm text-muted leading-relaxed">{p}</p>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 export function ResortGroups({ dates }: { dates: string }) {

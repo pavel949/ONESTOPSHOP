@@ -296,7 +296,7 @@ function nightly(
   length: number,
 ) {
   const net = netNight(rates, category, code, d, length);
-  return net === null ? null : Math.round((net * 120) / 100);
+  return net === null ? null : Math.round((net * 130) / 100);
 }
 export function settlement(
   rates: Rate[],
@@ -315,7 +315,7 @@ export function settlement(
       const price = netNight(rates, cat.id, code, iso(d), b - a);
       if (price === null) return null;
       net += price;
-      gross += Math.round((price * 120) / 100);
+      gross += Math.round((price * 130) / 100);
     }
   }
   return {
@@ -323,7 +323,7 @@ export function settlement(
     commissionSatang: gross - net,
     grossSatang: gross,
     currency: "THB",
-    markupPercent: 20,
+    markupPercent: 30,
   };
 }
 export function calendar(inv: Inventory, rates: Rate[], current: string) {

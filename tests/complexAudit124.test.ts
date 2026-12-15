@@ -16,7 +16,7 @@ const checks = [
   ['Oceanstone Phuket', 84, 6, 'oceanstone', 6, 4, []],
   ['Capri Residence Bang Tao', 231, 8, 'capri', 6, 4, [850]],
   // Superseded by the 39-unit Reservations roster and 2026–27 resort card.
-  ['Layantara Villa Resort', 39, 8, 'layantara', 7, 3, []],
+  ['Layantara Villa Resort', 39, 8, 'layantara', 12, 3, []],
   ['The Title Heritage Bang-Tao', 789, 8, 'heritage', 12, 5, []],
   ['The Title Legendary Bang-Tao', 637, 8, 'legendary', 12, 5, [700]],
   ['THE BASE Cherngtalay', 341, 8, 'base', 9, 5, [700, 2600, 3600, 4800]],

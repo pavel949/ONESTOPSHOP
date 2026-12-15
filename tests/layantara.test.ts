@@ -60,20 +60,20 @@ test("Layantara: same villa across nights, multiple rooms, aliases, holds, closu
   );
   assert.throws(() => parseInventory({ ...source, rooms: [["BAD"]] }));
 });
-test("Net price plus 20 percent, whole stay, dated override, no net exposed or missing nights guessed", () => {
+test("Net price plus 30 percent, whole stay, dated override, no net exposed or missing nights guessed", () => {
   const inv = parseInventory(source);
   const rate = "gr2,2026-12-14,2026-12-22,20000,1,29";
   const quote = (s: string) =>
     availability(inv, parseRates(s), iso(46370), iso(46375)).options.find(
       (o) => o.code === "V7",
     );
-  assert.deepEqual(quote(rate), { code: "V7", total: 12000000 });
+  assert.deepEqual(quote(rate), { code: "V7", total: 13000000 });
   assert.deepEqual(quote(rate + "\nV7,2026-12-14,2026-12-15,30000,1,29"), {
     code: "V7",
-    total: 13200000,
+    total: 14300000,
   });
   assert.equal(quote(rate.replace("12-22", "12-16"))?.total, null);
-  assert.equal(quote(rate.replace("20000", "5000"))?.total, 3000000);
+  assert.equal(quote(rate.replace("20000", "5000"))?.total, 3250000);
   assert.throws(() => parseRates(rate + "\n" + rate));
   assert.throws(() => parseRates(rate.replace("20000", "-1")));
 });
@@ -143,16 +143,16 @@ test("39 calendar rows, December switch, fractional net and non-public commissio
   const board = calendar(parseInventory(source), rates, iso(46370));
   assert.equal(board.units.length, 39);
   assert.equal(board.units[0].nights[0], -1);
-  assert.equal(board.units[0].nights[2], 12060);
-  assert.equal(board.units[0].nights[3], 24000);
-  assert.equal(board.units[0].nights[8], 36000);
+  assert.equal(board.units[0].nights[2], 13065);
+  assert.equal(board.units[0].nights[3], 26000);
+  assert.equal(board.units[0].nights[8], 39000);
   assert.equal(JSON.stringify(board).includes("net"), false);
   assert.deepEqual(settlement(rates, ["V7"], iso(46370), iso(46375)), {
     netSatang: 70150,
-    commissionSatang: 14030,
-    grossSatang: 84180,
+    commissionSatang: 21045,
+    grossSatang: 91195,
     currency: "THB",
-    markupPercent: 20,
+    markupPercent: 30,
   });
   assert.throws(() => partnerRates(grid.slice(1)));
 });
@@ -165,7 +165,7 @@ test('nearby Layantara dates preserve duration, policy, beds, calendar and compl
  const rates=parseRates('gr2,2026-12-14,2026-12-23,20000,1,29')
  const find=(a=2,beds=2,pol=policy,price=rates,start=46370)=>
    nearestStay(inv,price,pol,iso(start),iso(start+5),a,0,beds,iso(46370),availability(inv,price,iso(start),iso(start+5)))
- assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:12000000})
+ assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:13000000})
  assert.equal(find(5),null)
  assert.equal(find(2,3),null)
  assert.equal(find(2,2,[]),null)

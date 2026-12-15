@@ -558,8 +558,8 @@ export function Layantara() {
         )}
         <p className="text-xs text-muted">
           {t(
-            "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
-            "Photos represent each category. Furnishings may vary by villa.",
+            "Фото — виллы каждой категории. Обстановка конкретной виллы может немного отличаться.",
+            "Photos show villas of each category. Furnishings may vary slightly by villa.",
           )}
         </p>
         <div
@@ -792,7 +792,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
               {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}
             </summary>
             <p>
-              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.20. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
+              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,30. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.30. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
             </p>
             {villas.map((c) => (
               <p key={c.id}>
@@ -1036,85 +1036,157 @@ function NightBoard({
   );
 }
 
-const details = [
-  [
-    "Тропический сад и две спальни с ванными комнатами.",
-    "A tropical garden and two en-suite bedrooms.",
-  ],
-  ["Обе спальни выходят к бассейну.", "Both bedrooms overlook the pool."],
-  [
-    "Одноэтажная вилла с двумя спальнями и садом у бассейна.",
-    "A single-level two-bedroom villa with a garden beside the pool.",
-  ],
-  [
-    "Три спальни с ванными комнатами. В отделке сочетаются тайские и колониальные мотивы.",
-    "Three en-suite bedrooms with Thai and colonial design details.",
-  ],
-  [
-    "Все комнаты одноэтажной виллы выходят к бассейну.",
-    "All rooms face the pool in this single-storey villa.",
-  ],
-  [
-    "Собственный сад, беседка у воды и ванна в главной спальне.",
-    "A private garden, poolside sala and a tub in the main suite.",
-  ],
-  [
-    "Длинный бассейн для плавания ведёт к садовой беседке.",
-    "A long lap pool leads to a garden sala.",
-  ],
-  [
-    "Самая большая вилла курорта с открытой гостиной вокруг бассейна.",
-    "The largest villa at Layantara, with open-plan living around a large pool.",
-  ],
-];
+type Text = { ru: string; en: string };
+type Category = (typeof villas)[number] & {
+  title: Text;
+  tagline: Text;
+  description: Text;
+  photos: string[];
+};
 function VillaPhotos({ index }: { index: number }) {
   const { t } = useLanguage();
-  const [photo, set] = useState(1);
-  const prefix = ["2gr", "2sup", "2gd", "3gr", "3sup", "3gd15", "3gd67", "g8"][
-    index
-  ];
-  const count = index === 4 ? 3 : 4;
-  const src = "/bang/layantara/" + prefix + "-" + photo + ".jpg";
+  const villa = villas[index] as Category;
+  const photos = villa.photos;
+  const count = photos.length;
+  const [photo, set] = useState(0);
+  const [open, view] = useState(false);
+  const [more, expand] = useState(false);
+  const strip = React.useRef<HTMLDivElement>(null);
+  const go = (n: number) => {
+    const next = (n + count) % count;
+    set(next);
+    const el = strip.current;
+    if (el) el.scrollTo({ left: next * el.clientWidth, behavior: "smooth" });
+  };
+  const text = t(villa.description.ru, villa.description.en);
+  const cut = text.indexOf(". ", 140);
+  const lead = cut > 0 ? text.slice(0, cut + 1) : text;
   return (
-    <div className="space-y-2">
-      <div className="relative overflow-hidden rounded-xl">
-        <a href={src} target="_blank" rel="noreferrer">
-          <img
-            alt={villas[index].name + " · " + photo}
-            className="w-full aspect-[3/2] object-cover"
-            loading="lazy"
-            width="900"
-            height="600"
-            src={src}
-          />
-        </a>
-        <div className="absolute bottom-2 right-2 flex items-center bg-white rounded-full shadow">
+    <div className="space-y-3">
+      <div className="relative overflow-hidden rounded-2xl bg-mist">
+        <div
+          ref={strip}
+          className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] aspect-[3/2]"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const i = Math.round(el.scrollLeft / el.clientWidth);
+            if (i !== photo) set(i);
+          }}
+        >
+          {photos.map((src, i) => (
+            <button
+              key={src}
+              type="button"
+              className="shrink-0 w-full h-full snap-start"
+              aria-label={t("Открыть фото", "Open photo") + " " + (i + 1)}
+              onClick={() => {
+                set(i);
+                view(true);
+              }}
+            >
+              <img
+                alt={villa.name + " · " + (i + 1)}
+                className="w-full h-full object-cover"
+                loading="lazy"
+                width="1200"
+                height="800"
+                src={src}
+              />
+            </button>
+          ))}
+        </div>
+        <span className="absolute top-3 left-3 rounded-full bg-black/55 text-white text-xs font-semibold px-3 py-1">
+          {villa.bedrooms} {t("спальни", "bedrooms")} · {villa.area} {t("м²", "m²")}
+        </span>
+        <div className="absolute bottom-2 right-2 flex items-center bg-white/95 rounded-full shadow text-sm">
           <button
             className="h-11 w-11"
             type="button"
             aria-label={t("Предыдущее фото", "Previous photo")}
-            onClick={() => set(photo === 1 ? count : photo - 1)}
+            onClick={() => go(photo - 1)}
           >
             ←
           </button>
-          <span>
-            {photo} / {count}
+          <span className="tabular-nums">
+            {photo + 1} / {count}
           </span>
           <button
             className="h-11 w-11"
             type="button"
             aria-label={t("Следующее фото", "Next photo")}
-            onClick={() => set((photo % count) + 1)}
+            onClick={() => go(photo + 1)}
           >
             →
           </button>
         </div>
       </div>
-      <h3 className="font-semibold text-base">{villas[index].name}</h3>
-      <p>{t(details[index][0], details[index][1])}</p>
-      <p className="text-muted">
-        {villas[index].area} {t("м²", "m²")} · {villas[index].units.join(", ")}
+      <div className="flex gap-1.5 overflow-x-auto [scrollbar-width:none]">
+        {photos.map((src, i) => (
+          <button
+            key={src}
+            type="button"
+            aria-label={t("Фото", "Photo") + " " + (i + 1)}
+            aria-pressed={i === photo}
+            className="shrink-0 w-16 h-11 rounded-md overflow-hidden opacity-60 aria-pressed:opacity-100 aria-pressed:ring-2 aria-pressed:ring-brand"
+            onClick={() => go(i)}
+          >
+            <img src={src} alt="" loading="lazy" className="w-full h-full object-cover" />
+          </button>
+        ))}
+      </div>
+      <p className="text-xs uppercase tracking-wider font-semibold text-brand">
+        {t(villa.tagline.ru, villa.tagline.en)}
       </p>
+      <h3 className="font-serif text-xl leading-tight">{villa.name}</h3>
+      <p className="text-muted text-sm">{t(villa.title.ru, villa.title.en)}</p>
+      <p className="leading-relaxed">{more ? text : lead}</p>
+      {lead !== text && (
+        <button
+          type="button"
+          className="text-brand underline min-h-11"
+          onClick={() => expand(!more)}
+        >
+          {more ? t("Свернуть", "Show less") : t("Подробнее о вилле", "More about this villa")}
+        </button>
+      )}
+      <p className="text-sm text-muted">
+        {villa.units.length} {t("вилл", "villas")} · {villa.units.join(", ")}
+      </p>
+      {open &&
+        createPortal(
+          <dialog
+            ref={(d) => {
+              if (d && !d.open) d.showModal();
+            }}
+            onCancel={() => view(false)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft") set((photo - 1 + count) % count);
+              if (e.key === "ArrowRight") set((photo + 1) % count);
+            }}
+            className="m-auto bg-black text-white rounded-xl max-w-[96vw] backdrop:bg-black/85"
+          >
+            <img
+              className="max-h-[80vh] max-w-full object-contain"
+              src={photos[photo]}
+              alt={villa.name + " · " + (photo + 1)}
+            />
+            <div className="flex justify-between items-center p-2 gap-2">
+              <button type="button" className="size-12" aria-label={t("Назад", "Previous")} onClick={() => set((photo - 1 + count) % count)}>
+                ←
+              </button>
+              <span className="tabular-nums">
+                {villa.name} · {photo + 1} / {count}
+              </span>
+              <button type="button" className="size-12" aria-label={t("Далее", "Next")} onClick={() => set((photo + 1) % count)}>
+                →
+              </button>
+              <button type="button" className="px-3 min-h-11" onClick={() => view(false)}>
+                {t("Закрыть", "Close")}
+              </button>
+            </div>
+          </dialog>,
+          document.body,
+        )}
     </div>
   );
 }
