@@ -26,7 +26,10 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
       - run: npx -y firebase-tools@14 emulators:exec --only firestore --project demo-catalogue-hub "node --test integration/catalogue-store.firestore.test.mjs"
+        env:
+          CATALOGUE_HUB_BROWSER: '1'
   postgres-adapter-parity:
     # Exact synthetic PostgreSQL adapter and test, mirrored from the other
     # draft. No application databases, credentials or business fixtures.
@@ -49,7 +52,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Install only the pinned synthetic test dependency
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Install the pinned PostgreSQL synthetic test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/catalogue-pg" --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact postgres@3.4.9
           mkdir -p node_modules
@@ -66,6 +71,7 @@ jobs:
       - name: Verify PostgreSQL adapter parity
         env:
           CATALOGUE_HUB_TEST_ONLY: '1'
+          CATALOGUE_HUB_BROWSER: '1'
           CATALOGUE_HUB_TEST_ADMIN_URL: postgresql://postgres:synthetic_ci_only@127.0.0.1:5432/catalogue_hub_test
           CATALOGUE_HUB_TEST_WORKER_URL: postgresql://catalogue_hub_worker:synthetic_worker_only@127.0.0.1:5432/catalogue_hub_test
         run: node --test integration/catalogue-store.pg.test.mjs

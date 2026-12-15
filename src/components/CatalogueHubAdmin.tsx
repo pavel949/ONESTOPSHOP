@@ -50,7 +50,7 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
       {o.tariffs.length ? <ul>{o.tariffs.map(t=><li key={t.id}>{t.label||t.id}: {quote(t.price,t)}; нетто: {quote(t.net,t)}</li>)}</ul> : <p>Тарифы не подтверждены.</p>}
       {o.commission && <p>Комиссия: {o.commission.rate===null ? 'не подтверждена' : `${o.commission.rate}%`} · {o.commission.status} {o.commission.basis}</p>}
       {o.missing && <p>Необходимо проверить: {o.missing}</p>}
-      {nativeReview?<CatalogueOwnerReview key={`${o.id}:${o.version}`} channel="oss" reference={{supplierId:o.supplierId,offerId:o.id,version:o.version}} request={requestReview}/>:<p className="text-sm">Нативное утверждение пока не подключено.</p>}
+      {nativeReview?<CatalogueOwnerReview channel="oss" reference={{supplierId:o.supplierId,offerId:o.id,version:o.version}} request={requestReview}/>:<p className="text-sm">Нативное утверждение пока не подключено.</p>}
     </details>)}
   </section>;
 }

@@ -12,6 +12,7 @@ import {createCatalogueReconciliation} from './catalogue-reconcile.mjs';
 import {syntheticVerification} from './catalogue-verification-fixture.mjs';
 import {createCatalogueOwnerHttp} from './catalogue-owner-http.mjs';
 import {createOwnerReviewClient} from '../src/components/catalogueOwnerClient.mjs';
+import {exerciseOwnerBrowser} from './catalogue-owner-browser.mjs';
 import {createCrmSnapshotLoader} from './catalogue-crm-loader.mjs';
 import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
 import {createFirestoreEmulatorCatalogueStore} from './catalogue-store.firestore.mjs';
@@ -88,8 +89,12 @@ test('native Firestore private queue, immutable revisions, ACL, review and anony
   const client=createOwnerReviewClient({channel,ref:v2,request});
   const shown=await client.inspect();assert.equal(shown.code,'ready');assert.equal(shown.digest,second.body.digest);
   assert.ok(shown.details.some(x=>x.value==='1100.5'));assert.doesNotMatch(JSON.stringify(shown),/supplier@example.invalid/);
-  const result=await client.decide(shown,'approve');assert.equal(result.code,'approved');assert.equal(result.publicationAllowed,false);
-  assert.equal((await client.inspect()).code,'approved');
+  if(process.env.CATALOGUE_HUB_BROWSER==='1'){
+   await exerciseOwnerBrowser({http,channel,ref:v2,withdraw:async()=>{versionTables[1][1][18]='revoked'}});
+  }else{
+   const result=await client.decide(shown,'approve');assert.equal(result.code,'approved');assert.equal(result.publicationAllowed,false);
+   assert.equal((await client.inspect()).code,'approved');
+  }
   // Source withdrawal invalidates eligibility without deleting the historic decision.
   versionTables[1][1][18]='revoked';
   assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'approval_invalidated');
