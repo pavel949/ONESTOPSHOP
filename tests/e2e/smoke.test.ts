@@ -437,7 +437,10 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
   try{
    await open(page,'tab=home&lang=en')
    const dialog=page.locator('dialog.guide-library')
-   await page.locator('aside button.home-tool').filter({hasText:'Safety'}).click()
+   const safety = width < 640
+     ? page.locator('nav.phone-links').getByRole('button', { name: /^Safety\b/ })
+     : page.locator('aside button.home-tool').filter({hasText:'Safety'})
+   await safety.click()
    await dialog.waitFor()
    await page.keyboard.press('Escape')
    await dialog.waitFor({state:'detached'})
@@ -473,7 +476,9 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
    for(const width of [360,390,430,768,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900})
     await page.waitForTimeout(200)
-    const tools=page.locator('aside button.home-tool')
+    const tools = width < 640
+      ? page.locator('nav.phone-links').getByRole('button', {name: /^(Explore|Safety|Гид|Безопасность)\s/})
+      : page.locator('aside button.home-tool')
     assert.equal(await tools.count(),2)
     for(const button of await tools.all()){
      const box=await button.boundingBox()
@@ -488,7 +493,9 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' library '+width)
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'detached'})
-    await page.waitForFunction(()=>document.activeElement?.matches('aside button.home-tool'))
+    await page.waitForFunction((selector) => document.activeElement?.matches(selector),
+      width < 640 ? 'nav.phone-links button' : 'aside button.home-tool')
+    assert.ok(await trigger.evaluate(el => document.activeElement === el), lang+' guide focus '+width)
    }
   }
  }finally{await page.close()}

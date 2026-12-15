@@ -39,7 +39,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         await open('/lifestyle/phuket?lang=en');
         const search = page.getByRole('textbox', { name: /search/i }).first();
         await search.fill('school');
-        const title = page.getByText('Choosing a Phuket school', { exact:true }).first();
+        const title = page.getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();
         await title.waitFor();
         const card = title.locator('xpath=ancestor-or-self::*[self::a or self::button][1]');
         await card.focus();
@@ -57,7 +57,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         await page.goto(origin + '/?dest=phuket&lang=en&read=phuket-school-shortlist');
         const legacyDialog = page.locator('dialog.guide-library[open]');
         await legacyDialog.waitFor();
-        await legacyDialog.getByText('Choosing a Phuket school', { exact: true }).first().waitFor();
+        await legacyDialog.getByText('Choosing a Phuket school before signing a lease', { exact: true }).first().waitFor();
         assert.deepEqual(errors, []);
       } finally { await context.close(); }
     }
