@@ -49,7 +49,7 @@ export default function CatalogueHubAdmin({user}:{user:User}) {
     </header>
     <p className="text-sm">Закрытый список из CRM. Записи не являются опубликованными карточками.</p>
     {error ? <p role="alert">{error}</p> : offers===null ? <p role="status">Загрузка реестра…</p> : <p role="status">Предложений: {offers.length}</p>}
-    {offers!==null&&<CatalogueQueueOverview key={revision} rows={offers.map(observation)} onFilter={setVisibleIds}/>}
+    {offers!==null&&<div key={revision}><CatalogueQueueOverview rows={offers.map(observation)} onFilter={setVisibleIds}/></div>}
     {offers?.filter(o=>visibleIds===null||visibleIds.includes(o.id)).map(o=><details key={`${o.id}:${o.version}`} className="mt-2 border border-line rounded p-2">
       <summary>{o.title || 'Без названия'} · {o.id} · v{o.version} · CRM: {o.reviewStatus} · Не опубликовано</summary>
       <p>{[o.category,o.supplierId,o.mode,o.language,o.capacity,o.schedule].filter(Boolean).join(' · ')}</p>
