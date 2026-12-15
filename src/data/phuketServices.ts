@@ -181,10 +181,18 @@ export const phuketServices = [
   item(
     'fast',
     3500,
-    'Сопровождение в аэропорту Пхукета (HKT)',
-    'HKT airport meet and greet',
-    'Ориентир для одного пассажира международного рейса. Встреча у выхода из самолёта, сопровождение на русском или английском. Если приоритетная линия открыта, вас проводят к ней. Решение о въезде принимает иммиграционная служба. Трансфер оплачивается отдельно.',
-    'Indicative solo passenger rate for an international arrival. Meet at the aircraft exit with a Russian- or English-speaking escort. Priority lane when open. Immigration decides admission. Car transfer costs extra.',
+    'Fast Track: встреча и сопровождение в аэропорту Пхукета',
+    'Fast Track: HKT airport meet and assist',
+    'Ориентир для одного пассажира международного рейса. Встречаем у выхода из самолёта и сопровождаем на русском или английском до выхода к водителю. Если для вас доступна приоритетная линия, проводим к ней. Время прохождения контроля зависит от загрузки аэропорта, поэтому мы его не гарантируем. Сопровождение не влияет на решение о въезде. Трансфер оплачивается отдельно.',
+    'Indicative rate for one passenger on an international arrival. We meet you at the aircraft exit and escort you in Russian or English to your driver. If a priority lane is available to you, we take you to it. Queue times depend on airport traffic and are not guaranteed. The escort does not affect the admission decision. Car transfer costs extra.',
+  ),
+  item(
+    'border',
+    5000,
+    'Консультация по прохождению границы в аэропорту Пхукета',
+    'Border entry consultation at Phuket airport',
+    'Цена за человека, итог зависит от вашего случая. Предоплату не берём. Напишите или позвоните нам до вылета: разберём историю въездов, цель и срок поездки, обратный билет, бронь жилья и деньги на поездку. Оценим риски и подскажем, как подготовиться к паспортному контролю. Если вас уже задержали на границе, позвоните, и мы постараемся помочь. Решение о въезде принимает только иммиграционная служба Таиланда, поэтому въезд мы не обещаем. Работаем только в рамках официальных правил.',
+    'Price per person; the final fee depends on your case. No prepayment. Contact us before you fly: we review your entry history, purpose and length of stay, onward ticket, accommodation and travel funds. We assess the risks and help you prepare for passport control. If you are already held at immigration, call us and we will try to help. Only Thai Immigration decides on admission, so we cannot promise entry. We work strictly within official rules.',
   ),
   item(
     'visa',

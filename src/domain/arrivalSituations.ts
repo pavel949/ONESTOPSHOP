@@ -5,7 +5,7 @@ type Link =
   | {tab: 'stays'; staysDealIntent: 'rent_short'}
   | {tab: 'services'; serviceFilter: 'auto_rental' | 'transfer' | 'fast_track' | 'visa'};
 
-function situation(id: string, title: Copy, problem: Copy, details: Copy[], link?: Link) {
+function situation(id: string, title: Copy, problem: Copy, details: Copy[], link?: Link, price: Copy = ['По запросу', 'On request']) {
   const urgent = id === 'sit_entry_help';
   const category: LifeSituationCategoryId = urgent ? 'emergency_24_7' : 'arrival_everyday';
   const urgency: SituationUrgency = urgent ? 'urgent' : 'planned';
@@ -15,7 +15,7 @@ function situation(id: string, title: Copy, problem: Copy, details: Copy[], link
     deliverablesRu: details.map(d => d[0]), deliverablesEn: details.map(d => d[1]),
     responseTimeRu: urgent ? 'При наличии специалиста' : 'До поездки',
     responseTimeEn: urgent ? 'Subject to availability' : 'Before you travel',
-    priceGuideRu: 'По запросу', priceGuideEn: 'On request',
+    priceGuideRu: price[0], priceGuideEn: price[1],
     actionType: 'enquiry' as const,
     linkedMarketplace: link && {
       ...link,
@@ -44,18 +44,19 @@ export const arrivalSituations = [
       ['Время рейса и адрес назначения', 'Flight time and drop-off location'],
       ['Машина или минивэн под число гостей и багаж', 'Car or minivan for your group and luggage']
     ], {tab:'services', serviceFilter:'transfer'}),
-  situation('sit_arrival_fasttrack', ['Официальный Fast Track в аэропорту', 'Official airport Fast Track'],
-    ['Уточним, есть ли у аэропорта приоритетная линия и кому она доступна. Очерёдность обслуживания не влияет на решение о въезде.',
-      'Check whether the airport offers a priority lane and who qualifies. Priority service does not affect admission decisions.'], [
-      ['Условия официального оператора и стоимость', 'Official operator terms and price'],
+  situation('sit_arrival_fasttrack', ['Fast Track: встреча и сопровождение в аэропорту', 'Fast Track: airport meet and assist'],
+    ['Встретим у выхода из самолёта и проводим через терминал до водителя. Если для вас доступна приоритетная линия, проводим к ней. Сопровождение не влияет на решение о въезде.',
+      'We meet you at the aircraft exit and escort you through the terminal to your driver. If a priority lane is available to you, we take you to it. The escort does not affect admission decisions.'], [
+      ['Стоимость и условия до прилёта', 'Price and terms before you land'],
       ['Место встречи и сопровождение в терминале', 'Meeting point and terminal assistance']
     ], {tab:'services', serviceFilter:'fast_track'}),
-  situation('sit_entry_advice', ['Консультация по въезду после частых поездок', 'Entry advice for frequent travellers'],
-    ['Планируете въезд после бордер-рана или в паспорте много штампов? Обсудите требования с миграционным юристом. Допуск решает только пограничная служба.',
-      'Many stamps or a recent border run? Ask an immigration lawyer about entry requirements. Only border authorities decide on admission.'], [
-      ['Проверка официальных требований и список документов', 'Official requirements and document checklist'],
-      ['Вопросы юристу до покупки билетов, без гарантии въезда', 'Questions for counsel before booking, with no guarantee of admission']
-    ], {tab:'services', serviceFilter:'visa'}),
+  situation('sit_entry_advice', ['Консультация по въезду до поездки', 'Entry consultation before you fly'],
+    ['Много штампов, были бордер-раны, раньше отказывали во въезде или летите без обратного билета? Свяжитесь с нами до вылета: оценим риски и подскажем, как подготовиться. Предоплату не берём. Решение о въезде принимает только иммиграционная служба.',
+      'Many stamps, recent border runs, an earlier refusal or no onward ticket? Contact us before you fly: we assess the risks and help you prepare. No prepayment. Only Thai Immigration decides on admission.'], [
+      ['Разбор вашей ситуации и рисков по телефону', 'Phone review of your situation and risks'],
+      ['Что подготовить: обратный билет, бронь, деньги на поездку, карта прибытия TDAC', 'What to prepare: onward ticket, booking, travel funds, TDAC arrival card'],
+      ['Без предоплаты и без гарантии въезда', 'No prepayment and no guarantee of entry']
+    ], {tab:'services', serviceFilter:'fast_track'}, ['От 5 000 ฿ на человека', 'From ฿5,000 per person']),
   situation('sit_first_day', ['Первый день на отдыхе', 'First day on holiday'],
     ['Нужны eSIM, продукты к заезду или детская кроватка? Соберите пожелания в одной заявке.',
       'Need an eSIM, groceries or a cot? Send your arrival preferences together.'], [
@@ -63,8 +64,8 @@ export const arrivalSituations = [
       ['Согласование доставки с хозяином жилья', 'Delivery arrangements with your host']
     ]),
   situation('sit_entry_help', ['Я на границе, нужна помощь', 'I need help at the border'],
-    ['Задержали на паспортном контроле или отказали во въезде? Можно запросить переводчика или контакт юриста. Решение принимает миграционная служба.',
-      'Delayed at immigration or denied entry? Request an interpreter or a lawyer’s contact. Immigration authorities decide on admission.'], [
+    ['Задержали на паспортном контроле или говорят об отказе во въезде? Позвоните нам, и мы постараемся помочь сориентироваться. Говорите спокойно и вежливо, спросите у сотрудника причину и порядок действий. Решение принимает иммиграционная служба.',
+      'Held at immigration or told you may be refused entry? Call us and we will try to help you find your way. Stay calm and polite, and ask the officer for the reason and the procedure. Immigration authorities decide on admission.'], [
       ['Уточните у сотрудника причину и доступные официальные процедуры', 'Ask the officer about the reason and available official procedures'],
       ['Не отправляйте паспорт или историю поездок в чат', 'Do not send passport or travel history in chat']
     ])

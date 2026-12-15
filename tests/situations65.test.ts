@@ -14,7 +14,8 @@ test('arrival routes keep Fast Track, transfers, rentals, and legal advice disti
   assert.equal(route('sit_airport_transfer')?.serviceFilter,'transfer');
   assert.equal(route('sit_vacation_car')?.serviceFilter,'auto_rental');
   assert.equal(route('sit_arrival_fasttrack')?.serviceFilter,'fast_track');
-  assert.equal(route('sit_entry_advice')?.serviceFilter,'visa');
+  assert.equal(route('sit_entry_advice')?.serviceFilter,'fast_track');
+  assert.equal(items.find(i=>i.id==='sit_entry_advice')?.priceGuideRu,'От 5 000 ฿ на человека');
   assert.equal(items.find(i=>i.id==='sit_entry_help')?.urgency,'urgent');
   assert.equal(route('sit_entry_help'),undefined);
 });
