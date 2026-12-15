@@ -54,7 +54,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         await search.waitFor();
         assert.equal(await search.inputValue(), 'school');
         await open(deep.pathname + deep.search);
-        await archive.locator('summary').click();
+        await page.locator("details[open] #lifestyle-library").waitFor();
         await title.waitFor();
         // Existing bookmarks still reach the old reader while the new primary entry is a page.
         await page.goto(origin + '/?dest=phuket&lang=en&read=phuket-school-shortlist');

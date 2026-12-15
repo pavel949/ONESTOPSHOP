@@ -2,7 +2,7 @@ import React from 'react'
 import {lifestyleArticleUrl,lifestyleRank,type LifestyleArticle} from '../domain/lifestyle'
 import {useLanguage} from '../i18n'
 
-export function LifestyleSuggestions({dest,query,href}:{dest:string;query:string;href:string}){
+export function usePublishedArticles(dest:string){
  const {lang,t}=useLanguage()
  const locale=lang==='ru'?'ru':'en'
  const [articles,setArticles]=React.useState<LifestyleArticle[]>([])
@@ -21,7 +21,13 @@ export function LifestyleSuggestions({dest,query,href}:{dest:string;query:string
   },200)
   return ()=>{window.clearTimeout(timer);controller.abort()}
  },[dest,locale])
- const matches=articles.filter(a=>a.destination===dest&&a.locale===locale&&lifestyleRank(a.title+' '+a.summary+' '+a.body,query)>0)
+ return articles.filter(a=>a.destination===dest&&a.locale===locale)
+}
+
+export function LifestyleSuggestions({dest,query,href}:{dest:string;query:string;href:string}){
+ const {t}=useLanguage()
+ const articles=usePublishedArticles(dest)
+ const matches=articles.filter(a=>lifestyleRank(a.title+' '+a.summary+' '+a.body,query)>0)
   .sort((a,b)=>lifestyleRank(b.title,query)-lifestyleRank(a.title,query)).slice(0,3)
  return <section className="mt-2 bg-white border border-line rounded-xl px-3 break-words">
  {matches.length>0&&<h2 className="pt-3 font-semibold">Lifestyle</h2>}

@@ -3154,7 +3154,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
-                        {activeDestinationId==='phuket'&&<DestinationDiscovery openGuide={openGuide}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} openGuide={openGuide}/>}
                         <section data-support className="rounded-2xl bg-mist p-4 flex flex-wrap items-center gap-x-5">
                           <h2 className="font-bold mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-2 text-brand min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={17}/>WhatsApp</a>

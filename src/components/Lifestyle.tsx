@@ -29,6 +29,14 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
   const root='/lifestyle/phuket';
   const guideFilter=(key:string)=>query(root,{section:key})+'#lifestyle-library';
   const sameQuery = new URLSearchParams(location.search);
+  useEffect(()=>{
+    if(page==='phuket' && (location.hash==='#lifestyle-library'||sameQuery.has('read')||sameQuery.has('section')||sameQuery.has('view'))){
+      const library=document.getElementById('lifestyle-library')
+      const archive=library?.closest('details')
+      if(archive)archive.open=true
+      library?.scrollIntoView({block:'start'})
+    }
+  },[page])
   function changeLanguage(next:'ru'|'en'){
     const params=new URLSearchParams(sameQuery);
     params.set('lang',next);
