@@ -20,12 +20,12 @@ function readTables(body,spreadsheetId){
  if(body?.spreadsheetId!==spreadsheetId||!Array.isArray(body.valueRanges)||body.valueRanges.length!==queueRanges.length)throw Error('queue_source_schema');
  return body.valueRanges.map((r,i)=>{
   const expected=queueRanges[i].replaceAll("'",""), actual=typeof r?.range==='string'?r.range.replaceAll("'",""):'';
-  if(!actual.startsWith(expected)||!/^\\d*$/.test(actual.slice(expected.length))||r.majorDimension!==undefined&&r.majorDimension!=='ROWS'||!Array.isArray(r.values))throw Error('queue_source_schema');
+  if(!actual.startsWith(expected)||!/^\d*$/.test(actual.slice(expected.length))||r.majorDimension!==undefined&&r.majorDimension!=='ROWS'||!Array.isArray(r.values))throw Error('queue_source_schema');
   return r.values;
  });
 }
 export async function readStableCatalogueSource({spreadsheetId,accessToken,project,fetchImpl=fetch}){
- if(typeof spreadsheetId!=='string'||!/^[A-Za-z0-9_-]{20,100}$/.test(spreadsheetId)||typeof accessToken!=='string'||!accessToken||accessToken.length>4096||/[\\r\\n]/.test(accessToken)||typeof project!=='function'||typeof fetchImpl!=='function')throw Error('queue_source_configuration');
+ if(typeof spreadsheetId!=='string'||!/^[A-Za-z0-9_-]{20,100}$/.test(spreadsheetId)||typeof accessToken!=='string'||!accessToken||accessToken.length>4096||/[\r\n]/.test(accessToken)||typeof project!=='function'||typeof fetchImpl!=='function')throw Error('queue_source_configuration');
  const url=new URL('https://sheets.googleapis.com/v4/spreadsheets/'+spreadsheetId+'/values:batchGet');
  url.searchParams.set('valueRenderOption','UNFORMATTED_VALUE');url.searchParams.set('majorDimension','ROWS');
  for(const range of queueRanges)url.searchParams.append('ranges',range);
