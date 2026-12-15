@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {economics,summarize,breakdown} from '../src/domain/unitEconomics'
+import {customerContribution,economics,summarize,breakdown} from '../src/domain/unitEconomics'
 import {nightlyPerformance} from '../src/domain/nightlyPerformance'
 import type {Results} from '../src/domain/businessResults'
 import type {BookingRecord,Invoice} from '../src/types'
@@ -33,4 +33,14 @@ test('arrival cohort excludes other markets, unpaid commissions and duplicate re
  assert.equal(view.nights,3)
  assert.equal(nightlyPerformance([b],[i,i],'phuket','').commission,0)
  assert.equal(nightlyPerformance([b],[{...i,status:'escrow'}],'phuket','').commission,0)
+})
+
+test('repeat customers require distinct recognized positive orders with known identity',()=>{
+ const row=economics(data,'','').rows[0]
+ const a={...row,customer:'a',recognized:true,earned:200}
+ const snapshot=customerContribution([a,{...a,id:'second'},{...a,customer:'b',earned:400},
+  {...a,customer:'b',recognized:false},{...a,customer:''},{...a,customer:'b',earned:0}])
+ assert.deepEqual([...snapshot.repeat],['a'])
+ assert.equal(snapshot.average,400)
+ assert.equal(customerContribution([]).average,null)
 })

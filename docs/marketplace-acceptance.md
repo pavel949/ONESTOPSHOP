@@ -2,12 +2,17 @@
 
 [Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `81d1ca118b9fa2152ff23dc75fce068184107a7d`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
+## Owner repeat customers and volume
+
+- Filter by earnings, repeat customers, supplier debt, review or missing financial posting. Repeat customers have at least two positive recognized orders under the same customer ID inside the selected cohort. The average excludes anonymous and non-positive orders.
+- 17 focused tests and 2 Firestore emulator checks passed, including 5,001 distinct booking keys and regional isolation. Production volume and latency remain unverified.
+
 ## Local candidate · owner economics and property distribution
 
-- Owner-only Business Results → Экономика заказов joins bookings, service tickets, direct orders and posted sale deals to the financial report. Filter by amount in USD, month, model, vertical and search. Rank groups by customer, offering, unit or payment channel and inspect orders. Existing CRM, customers, costs and reconciliation screens remain the write paths. No second ledger. Order enrichment stops above 5,000 rows per source. Unlinked expenses stay separate. Commission is accrued income, not cash or net profit. Unknown prices are excluded from averages.
+- Owner-only Business Results → Экономика заказов joins bookings, service tickets, direct orders and posted sale deals to the financial report. Filter by amount in USD, month, model, vertical and search. Rank groups by customer, offering, unit or payment channel and inspect orders. Existing CRM, customers, costs and reconciliation screens remain the write paths. No second ledger. Order enrichment pages by document ID in one read-only snapshot with a shared 20,000 source-document ceiling. Above it, only financial rows remain. Unlinked expenses stay separate. Commission is accrued income, not cash or net profit. Unknown prices are excluded from averages.
 - Mixed rentals and sales share an identity. Check explicit channels, unit prices, withdrawn offers, HTTPS covers and owner re-review. Rental detail routing, retry, nightly metrics, admin history and CRM collision handling updated.
 - Local evidence across iterations: 343 domain, 158 search, 34 booking, 184 rules, 7 owner/resort integration and 20 browser smoke checks passed. Browser checks covered eight widths with test data, including filtered order drill-down. No production parity implied.
-- Open: deploy and verify rules and indexes, live availability and payment reconciliation per vertical, historical identity cleanup, volume beyond the enrichment cap, unallocated expenses and cancellation coverage. Earlier entries below record prior runs.
+- Open: deploy and verify rules and indexes, live availability and payment reconciliation per vertical, historical identity cleanup, volume above the shared cap, unallocated expenses and cancellation coverage. Earlier entries below record prior runs.
 
 
 **Decision: hold public release.** Four unauthenticated probes to the numeric Cloud Run service returned 403 from the audit network. No live revision, calendar freshness, external message receipt or payment readiness is certified. Local pass denotes the named test scope only. Partial includes work still possible without credentials. Blocked identifies missing operational access, authoritative data or an external decision.

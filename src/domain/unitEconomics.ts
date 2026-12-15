@@ -48,7 +48,7 @@ export function economics(data:Results,month:string,model:Model|''){
   const state=review?'review':r?.state||info?.state||''
   const channel=r?.source??'unposted'
   return {id,customer,asset,unit:info?.unit&&asset?asset+'/'+info.unit:'',vertical,channel,state,
-    name:info?.name||'',title:info?.title||r?.contract?.title||item,review,posted,value,earned,cost,
+    name:info?.name||'',title:info?.title||r?.contract?.title||item,review,posted,recognized:posted&&r.earned,value,earned,cost,
     margin:earned-cost,due:posted?money(r.dueUsd):0,refunds:posted?money(r.refundedUsd):0,
     paidOut:posted?money(r.paidOutUsd):0,date:r?.date||info?.date||''}
  })
@@ -69,4 +69,16 @@ export function breakdown(rows:OrderRow[],by:Breakdown){
   groups.set(r[by],group)
  }
  return Array.from(groups,([id,items])=>({id,example:items[0],...summarize(items)}))
+}
+
+export function customerContribution(rows:OrderRow[]){
+ const counts=new Map<string,number>()
+ let earned=0
+ for(const row of rows){
+  if(!row.customer||!row.recognized||row.earned<=0)continue
+  counts.set(row.customer,(counts.get(row.customer)??0)+1)
+  earned+=row.earned
+ }
+ const repeat=new Set([...counts].filter(([,n])=>n>=2).map(([id])=>id))
+ return {customers:counts.size,repeat,average:counts.size?Math.round(earned/counts.size):null}
 }
