@@ -175,7 +175,7 @@ test('142 refund/release/cancel require explicit confirmation',async()=>{
 });
 test('143 migration of stay and investment with protected replay',async()=>{
   const common={id,ownerId:uid,approvalStatus:'approved',area:'Kata',destinationId:'phuket',
-    image:'fixture.jpg',description:'Synthetic listing',title:'Fixture '+id,occupancyRate:50,adr:120};
+    image:'https://example.com/fixture.jpg',description:'Synthetic listing',title:'Fixture '+id,occupancyRate:50,adr:120};
   await seed('stays/'+id,{...common,type:'villa',pricePerNight:100,pricePerMonth:1800,rating:4,amenities:[]});
   await seed('investmentProperties/'+id,{...common,purchasePrice:300000,projectedYield:6});
   const projects=new Set((await getDocsFromServer(collection(db,'properties'))).docs.map(row=>row.id));
@@ -184,6 +184,7 @@ test('143 migration of stay and investment with protected replay',async()=>{
   assert.ok(count>=2);
   const first=await api.migrateLegacyListings();
   assert.equal(first.migrated,count);
+  assert.equal(first.skipped,0);
   for(const [kind,price] of [['stay',1800],['inv',300000]]){
     const pid='mig_'+kind+'_'+id;
     const p=await read('properties/'+pid);

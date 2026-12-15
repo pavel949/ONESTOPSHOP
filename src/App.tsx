@@ -825,8 +825,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const r = await import('./services/legacyMigrationService').then(m => m.migrateLegacyListings());
       setMigrationNote(
         t(
-          `Перенесено: ${r.migrated}. Уже были перенесены: ${r.alreadyDone}. Старые записи не удалены, на витрине они скрыты.`,
-          `Migrated ${r.migrated}. Already done: ${r.alreadyDone}. Old records are kept but hidden on the storefront.`
+          `Перенесено: ${r.migrated}. Уже были перенесены: ${r.alreadyDone}.${r.skipped ? ` Пропущено без фото по https: ${r.skipped}.` : ''} Старые записи не удалены, на витрине они скрыты.`,
+          `Migrated ${r.migrated}. Already done: ${r.alreadyDone}.${r.skipped ? ` Skipped without an https photo: ${r.skipped}.` : ''} Old records are kept but hidden on the storefront.`
         )
       );
       await loadWorkspaceData(firebaseUser, activeDestinationId);

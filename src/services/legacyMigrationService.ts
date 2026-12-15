@@ -8,7 +8,11 @@ const CHUNK = 150; // two writes per project, well under the 500-write batch lim
 export interface MigrationResult {
   migrated: number;
   alreadyDone: number;
+  /** Legacy records without an https image; the rules refuse those, so they are left for manual fixing. */
+  skipped: number;
 }
+
+const hasWebImage = (m: MigratedProject) => /^https:\/\/.+/.test(String(m.project.image ?? ''));
 
 /**
  * Admin-only. Copies every legacy stay and investment property into `properties`
@@ -28,7 +32,8 @@ export async function migrateLegacyListings(): Promise<MigrationResult> {
       ...stays.docs.map((d) => stayToProject(d.data() as StayListing)),
       ...invs.docs.map((d) => investmentToProject(d.data() as InvestmentProperty)),
     ];
-    const todo = all.filter((m) => !have.has(m.project.id));
+    const pending = all.filter((m) => !have.has(m.project.id));
+    const todo = pending.filter(hasWebImage);
 
     for (let i = 0; i < todo.length; i += CHUNK) {
       const batch = writeBatch(db);
@@ -46,7 +51,7 @@ export async function migrateLegacyListings(): Promise<MigrationResult> {
       }
       await batch.commit();
     }
-    return { migrated: todo.length, alreadyDone: all.length - todo.length };
+    return { migrated: todo.length, alreadyDone: all.length - pending.length, skipped: pending.length - todo.length };
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
