@@ -2207,7 +2207,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const emptyMarket = !hasDirectory && (activeTab === 'services' || activeTab === 'experiences' ||
     activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
-    <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
+    <p role="status" className="py-1 text-xs text-muted max-w-[1360px] mx-auto px-4 sm:px-8">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
   ) : retryingCatalog ? (
     <p role="status" className="p-3 text-center">{t('Восстанавливаем соединение…', 'Reconnecting…')}</p>
   ) : catalogError ? (
@@ -2258,6 +2258,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
+        <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:text-brand focus:font-semibold focus:px-4 focus:py-2 focus:rounded-[10px] focus:shadow-lg">{t('К содержимому','Skip to content')}</a>
         <header ref={headerRef} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white border-b border-line">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
@@ -2839,7 +2840,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
-          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main id="main-content" tabIndex={-1} className="flex-1 outline-none max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>

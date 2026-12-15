@@ -98,6 +98,10 @@
     :where(button, select, textarea, input:not([type='checkbox']):not([type='radio']):not([type='range'])) {
       min-height: 44px;
     }
+    :where(label:has(> input[type='checkbox'], > input[type='radio'])) {
+      min-height: 44px;
+      align-items: center;
+    }
     :where(button:not(:has(*)):not(:empty)) {
       min-width: 44px;
     }
