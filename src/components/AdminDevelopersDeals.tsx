@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { SaleCancellation86 } from './SaleCancellation';
 import { authHeaders } from '../services/ledgerClient';
 import { fetchPropertyStructure } from '../services/propertyStructure';
@@ -219,7 +220,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                         className={`${btn} bg-red-50 text-red-700`}
                         disabled={linked > 0}
                         title={linked > 0 ? t('Сначала удалите связи с проектами', 'Unlink projects first') : ''}
-                        onClick={() => {if(window.confirm(t('Удалить профиль «'+d.name+'»?', 'Delete '+d.name+'?')))void guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); });}}
+                        onClick={async () => {if((await askConfirm(t('Удалить профиль «'+d.name+'»?', 'Delete '+d.name+'?'))))void guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); });}}
                       >
                         ×
                       </button>
@@ -238,7 +239,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             {[...DEAL_STAGES, 'lost' as const].map((s) => (
               <div key={s} data-stage={s} className="rounded-lg bg-slate-100 p-2 text-center">
                 <p className="text-lg font-bold">{countByStage(s)}</p>
-                <p className="text-[11px] text-slate-600">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
+                <p className="text-xs text-slate-600">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
               </div>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import { db } from '../firebase';
 import type { Results } from '../domain/businessResults';
@@ -140,16 +141,16 @@ export function PropertyReview({ data }: { data: Results }) {
           <button type="button"
             disabled={!selected || (!s.lines.length && !s.costs.length)}
             className="underline"
-            onClick={() => {
+            onClick={async () => {
               if (
                 !selected ||
-                !window.confirm(
+                !(await askConfirm(
                   'Сверили собственника и полномочия получателя по договору ' +
                     selected.reference +
                     ' с контрагентом «' +
                     selected.counterparty +
                     '»? Сохранить ведомость?',
-                )
+                ))
               )
                 return;
               const url = URL.createObjectURL(
@@ -237,15 +238,15 @@ function Review({ region }: { region: string }) {
             <button type="button"
               className="underline min-h-11"
               disabled={busy}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  window.confirm(
+                  (await askConfirm(
                     'Вы сверили документы и адрес? Закрепить квартиру ' +
                       c.unit!.id +
                       ' за объявлением ' +
                       c.listing.id +
                       '? Отмена в интерфейсе недоступна.',
-                  )
+                  ))
                 )
                   void refresh(c);
               }}

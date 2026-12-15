@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {useState} from 'react';
 import {useLanguage} from '../i18n';
 import {uploadFile} from '../services/uploads';
@@ -38,8 +39,8 @@ export function PublisherTools<T extends {image:string}>({draft,scope,summary}:{
     <strong>{draft.review?t('2. Проверьте предложение','2. Review listing'):t('1. Данные предложения','1. Listing details')}</strong>
     {draft.review ? <p className="whitespace-pre-wrap break-words">{summary}</p> : <>
       <p role="status">{draft.warning?t('Черновик не сохранён','Draft storage unavailable'):t('Черновик сохраняется в этой вкладке до отправки','Draft saved in this tab until submission')}</p>
-      <button type="button" disabled={draft.busy} className="underline" onClick={()=>{
-        if(confirm(t('Очистить форму и черновик?','Clear this draft?'))) {draft.clear();fail(false)}
+      <button type="button" disabled={draft.busy} className="underline" onClick={async ()=>{
+        if((await askConfirm(t('Очистить форму и черновик?','Clear this draft?')))) {draft.clear();fail(false)}
       }}>{t('Очистить черновик','Discard draft')}</button>
       <label className="block">{t('Обложка','Cover photo')}
         <input className="block w-full py-2" type="file" accept="image/jpeg,image/png,image/webp" disabled={draft.busy}

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useState } from 'react';
 import type { CatalogVertical } from '../types';
 import { localMarkets } from '../domain/localMarkets';
@@ -112,7 +113,7 @@ export function TableDecision({
         ? t('Бронь столика отменена', 'Table cancelled')
         : t('Ресторан не смог подтвердить столик', 'Table unavailable');
     const slot = item.message.split('\n')[0];
-    if (!reply || busy || !window.confirm(text + '?\n' + slot)) return;
+    if (!reply || busy || !(await askConfirm(text + '?\n' + slot))) return;
     set(true);
     fail(false);
     try {

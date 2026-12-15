@@ -707,7 +707,7 @@ export default function CrmProfileHub({
                                 : t('мес.', 'months')}</>}
                             </span>
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
-                              <span className="text-[11px] text-muted font-mono mt-0.5 block">
+                              <span className="text-xs text-muted font-mono mt-0.5 block">
                                 {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
                                 {(bk.paymentMethod || linkedInv?.paymentMethod || '—').replace('_', ' ')}
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
@@ -715,7 +715,7 @@ export default function CrmProfileHub({
                             )}
                             <DeliveryPointLink point={bk.deliveryPoint} />
                             {bk.relatedBookingId && (
-                              <span className="text-[11px] text-brand inline-flex items-center gap-1 mt-1 font-medium">
+                              <span className="text-xs text-brand inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
                                 {t('Бронирование:', 'Linked to booking:')} {bk.relatedBookingId}
                               </span>
@@ -726,7 +726,7 @@ export default function CrmProfileHub({
                               {formatPrice(bk.totalAmount)} {currency}
                             </span>
                             <span
-                              className={`text-[11px] font-semibold block ${
+                              className={`text-xs font-semibold block ${
                                 bk.status === 'pending'
                                   ? 'text-ochre'
                                   : bk.status === 'cancelled'
@@ -738,7 +738,7 @@ export default function CrmProfileHub({
                             </span>
                             {linkedInv && (
                               <span
-                                className={`text-[10px] font-semibold uppercase tracking-wide block ${
+                                className={`text-xs font-semibold uppercase tracking-wide block ${
                                   linkedInv.status === 'unpaid'
                                     ? 'text-danger'
                                     : linkedInv.status === 'refunded'
@@ -757,10 +757,10 @@ export default function CrmProfileHub({
                         {/* Arrival Concierge Timeline Checklist for Active/Upcoming Property Stays */}
                         {isPropertyStay && bk.status !== 'cancelled' && bk.status !== 'completed' && (
                           <div className="p-2.5 rounded-lg bg-white border border-line space-y-1.5">
-                            <span className="text-[11px] font-semibold text-ink block">
+                            <span className="text-xs font-semibold text-ink block">
                               {t('План прилёта и заселения', 'Arrival Concierge Readiness')}
                             </span>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                               <div className="flex items-center gap-1.5">
                                 <CheckCircle
                                   className={`w-3.5 h-3.5 shrink-0 ${
@@ -1236,7 +1236,7 @@ export default function CrmProfileHub({
                             </span>
                             <DeliveryPointLink point={tk.deliveryPoint} />
                             {tk.relatedBookingId && (
-                              <span className="text-[11px] text-brand inline-flex items-center gap-1 mt-1 font-medium">
+                              <span className="text-xs text-brand inline-flex items-center gap-1 mt-1 font-medium">
                                 <Link2 className="w-3 h-3" />
                                 {t('К броне:', 'Linked booking:')} {tk.relatedBookingId}
                               </span>
@@ -1481,7 +1481,7 @@ export default function CrmProfileHub({
                       )}
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="flex flex-wrap items-center gap-1.5 mb-1 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-1.5 mb-1 text-xs">
                             <span className="text-ochre capitalize font-semibold">
                               {enumLabel(enq.enquiryType, t)}
                             </span>
@@ -1507,7 +1507,7 @@ export default function CrmProfileHub({
                           </span>
                         </div>
                         <span
-                          className={`text-[11px] capitalize font-semibold shrink-0 ${
+                          className={`text-xs capitalize font-semibold shrink-0 ${
                             enq.status === 'replied'
                               ? 'text-confirmed'
                               : enq.status === 'closed'
@@ -1521,7 +1521,7 @@ export default function CrmProfileHub({
 
                       <ResortRequest row={enq} t={t}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                        <p className="font-mono text-[11px] text-muted">
+                        <p className="font-mono text-xs text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}
                           {enq.checkInDate
                             ? `${enq.unitName ? ' · ' : ''}${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -1543,7 +1543,7 @@ export default function CrmProfileHub({
                                 : 'bg-[#ECF7F2] border-confirmed/25 text-ink'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide">
+                            <div className="flex items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wide">
                               <span
                                 className={
                                   msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
@@ -1627,7 +1627,7 @@ export default function CrmProfileHub({
                                   setSendingReplyEnqId(null);
                                 }
                               }}
-                              className="text-[11px] text-muted hover:text-ink underline cursor-pointer"
+                              className="text-xs text-muted hover:text-ink underline cursor-pointer"
                             >
                               {t('Закрыть запрос', 'Mark Resolved & Close')}
                             </button>
@@ -1775,7 +1775,7 @@ export default function CrmProfileHub({
                           <span>
                             {prop.area} · {prop.propertyClass}
                           </span>
-                          <span className="font-mono text-[11px] font-semibold text-ochre">
+                          <span className="font-mono text-xs font-semibold text-ochre">
                             {getPropertyDisplayCode(prop)}
                           </span>
                         </div>
@@ -2151,7 +2151,7 @@ export default function CrmProfileHub({
                     >
                       <div>
                         <span className="font-semibold text-ink block">{pa.companyName}</span>
-                        <span className="text-[11px] text-muted">
+                        <span className="text-xs text-muted">
                           {enumLabel(pa.verificationTier, t)}
                           {typeof pa.commissionOverridePct === 'number'
                             ? ` · ${pa.commissionOverridePct}% ${t('комиссия', 'commission')}`
@@ -2238,14 +2238,14 @@ export default function CrmProfileHub({
                           <span className="font-semibold text-xs text-ink block">
                             {roleRow.label}
                           </span>
-                          <span className="text-[11px] text-muted">{roleRow.desc}</span>
+                          <span className="text-xs text-muted">{roleRow.desc}</span>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
                           {isEnabled && (
                             <button
                               type="button"
                               onClick={() => onRoleSwitch(roleRow.id)}
-                              className={`px-2.5 py-1 text-[11px] font-semibold rounded-lg cursor-pointer transition-colors ${
+                              className={`px-2.5 py-1 text-xs font-semibold rounded-lg cursor-pointer transition-colors ${
                                 isActiveView
                                   ? 'bg-brand text-white'
                                   : 'bg-white border border-ink/[0.14] text-ink hover:border-brand'
@@ -2559,10 +2559,10 @@ export default function CrmProfileHub({
                           >
                             {task.title}
                           </span>
-                          <span className="text-[11px] text-muted">{task.details}</span>
+                          <span className="text-xs text-muted">{task.details}</span>
                         </div>
                       </div>
-                      <span className="text-[11px] font-mono text-muted shrink-0">
+                      <span className="text-xs font-mono text-muted shrink-0">
                         {task.dueDate}
                       </span>
                     </button>
@@ -2604,13 +2604,13 @@ export default function CrmProfileHub({
                           {!['passport', 'proof_of_funds', 'contract'].includes(doc.type) &&
                             `${t('Документ', 'Document')}: ${doc.type.replace('_', ' ')}`}
                         </span>
-                        <span className="text-[11px] text-muted font-mono block mt-0.5">
+                        <span className="text-xs text-muted font-mono block mt-0.5">
                           {doc.status === 'verified' && `${t('Проверен', 'Verified')} · ${doc.name} · ${doc.uploadedAt}`}
                           {doc.status === 'uploaded' && `${t('Загружен', 'Submitted')} · ${doc.name} (${doc.fileSize || 'PDF'})`}
                           {doc.status === 'missing' && (doc.notes ? doc.notes : t('Нужен для быстрого заселения и визы', 'Needed for faster check-in & visa filing'))}
                         </span>
                         {doc.notes && doc.status !== 'missing' && (
-                          <span className="text-[11px] text-muted block mt-0.5 italic">{doc.notes}</span>
+                          <span className="text-xs text-muted block mt-0.5 italic">{doc.notes}</span>
                         )}
                       </div>
                     </div>
@@ -2721,7 +2721,7 @@ export default function CrmProfileHub({
                 {uploadError && <p className="text-[#B4442C] font-medium text-xs">{uploadError}</p>}
 
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-muted font-mono tabular-nums">
+                  <span className="text-xs text-muted font-mono tabular-nums">
                     {uploadFileName ? `${uploadFileName} · ${uploadFileSize}` : ''}
                   </span>
                   <button

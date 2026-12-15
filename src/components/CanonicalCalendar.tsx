@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {validThb,formatThb} from '../domain/seasonRules';
 import WeekBookingBars from './WeekBookingBars';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -719,8 +720,8 @@ export default function CanonicalCalendar({
                 <button
                   type="button"
                   aria-label={t('Удалить правило', 'Delete rule')+' '+ov.startDate+' – '+ov.endDate}
-                  onClick={() => {
-                    if (ov.id.startsWith('ical_') && !window.confirm(t('Снять блокировку внешнего календаря?', 'Remove this external calendar block?'))) return;
+                  onClick={async () => {
+                    if (ov.id.startsWith('ical_') && !(await askConfirm(t('Снять блокировку внешнего календаря?', 'Remove this external calendar block?')))) return;
                     onChangeOverrides(overridesList.filter((item) => item.id !== ov.id));
                   }}
                   className={isLight ? 'text-danger hover:opacity-75 cursor-pointer shrink-0' : 'text-danger hover:text-danger cursor-pointer shrink-0'}

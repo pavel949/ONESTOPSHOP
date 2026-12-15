@@ -1104,7 +1104,7 @@ export default function ProjectProfilePage({
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[10px] font-mono uppercase tracking-wider text-brand">
+                        <div className="text-xs font-mono uppercase tracking-wider text-brand">
                           {v.type === 'drone'
                             ? t('Аэросъёмка', 'Drone View')
                             : v.type === 'neighborhood'
@@ -1169,7 +1169,7 @@ export default function ProjectProfilePage({
             <dl className="grid grid-cols-2 gap-3 text-xs">
               {facts.map(([label,value]) => (
                 <div key={label} className="bg-mist border border-ink/[0.06] rounded-xl p-3">
-                  <dt className="text-[11px] text-muted">{label}</dt>
+                  <dt className="text-xs text-muted">{label}</dt>
                   <dd className="font-medium mt-1 text-ink">{value}</dd>
                 </div>
               ))}
@@ -1241,7 +1241,7 @@ export default function ProjectProfilePage({
                       <Icon className={`w-4 h-4 ${meta.color}`} />
                     </div>
                     <div className="min-w-0">
-                      <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                      <span className="text-xs font-mono uppercase tracking-wider text-muted block">
                         {meta.label}
                       </span>
                       <span className="text-xs font-semibold text-ink block truncate">
@@ -1284,7 +1284,7 @@ export default function ProjectProfilePage({
           {project.projectDetails && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand block">
+                <span className="text-xs font-semibold uppercase tracking-wider text-brand block">
                   {t('Территория и режим доступа', 'Gated Access & Security')}
                 </span>
                 <div className="text-ink font-semibold">
@@ -1298,21 +1298,21 @@ export default function ProjectProfilePage({
                     {project.projectDetails.visitorAccessPolicy}
                   </p>
                 )}
-                <div className="text-[11px] text-body pt-1 font-mono">
+                <div className="text-xs text-body pt-1 font-mono">
                   {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || t('уточните время', 'ask for times')} ·{' '}
                   {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || t('уточните время', 'ask for times')}
                 </div>
               </div>
 
               <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-confirmed block">
+                <span className="text-xs font-semibold uppercase tracking-wider text-confirmed block">
                   {t('Для жильцов и гостей', 'For Guests & Residents')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(project.projectDetails.guestAmenities || []).map((am) => (
                     <span
                       key={am}
-                      className="px-2 py-1 rounded-md bg-mist border border-line text-[11px] text-body"
+                      className="px-2 py-1 rounded-md bg-mist border border-line text-xs text-body"
                     >
                       {translateAmenity(am, lang)}
                     </span>
@@ -1321,14 +1321,14 @@ export default function ProjectProfilePage({
               </div>
 
               <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#1D5FA8] block">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#1D5FA8] block">
                   {t('Открыто для посетителей', 'Accessible to Day Visitors')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(project.projectDetails.visitorAmenities || []).map((va) => (
                     <span
                       key={va}
-                      className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-[11px] text-[#1D5FA8]"
+                      className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-xs text-[#1D5FA8]"
                     >
                       {translateAmenity(va, lang)}
                     </span>
@@ -1507,7 +1507,7 @@ export default function ProjectProfilePage({
                   key={String(opt.id)}
                   type="button"
                   onClick={() => setUnitBedFilter(opt.id)}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
                     unitBedFilter === opt.id
                       ? 'bg-wash text-brand font-semibold'
                       : 'text-muted hover:text-ink'
@@ -1524,7 +1524,7 @@ export default function ProjectProfilePage({
               onChange={(e) =>
                 setUnitFloorTier(e.target.value as 'all' | 'low' | 'mid' | 'high')
               }
-              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-[11px] text-ink"
+              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-xs text-ink"
             >
               <option value="all">{t('Любой этаж', 'Any floor')}</option>
               <option value="low">{t('С 1-го по 3-й этаж', 'Low (Fl 1–3)')}</option>
@@ -1535,7 +1535,7 @@ export default function ProjectProfilePage({
 
           <div className="flex items-center gap-2.5">
             {loadingUnits && (
-              <span className="text-[11px] text-muted">
+              <span className="text-xs text-muted">
                 {t('Проверяем наличие…', 'Refreshing inventory...')}
               </span>
             )}
@@ -1544,7 +1544,7 @@ export default function ProjectProfilePage({
               onChange={(e) =>
                 setUnitSort(e.target.value as 'price_asc' | 'area_desc' | 'floor_desc')
               }
-              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-[11px] text-ink"
+              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-xs text-ink"
             >
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="area_desc">{t('Сначала с большей площадью', 'Largest Area (m²)')}</option>
@@ -1634,7 +1634,7 @@ export default function ProjectProfilePage({
                         className="w-full h-full object-cover"
                       />
                       {unit.unitCode && (
-                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-mist/90 border border-ink/[0.14] text-[10px] font-mono font-bold text-brand">
+                        <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-mist/90 border border-ink/[0.14] text-xs font-mono font-bold text-brand">
                           {unit.unitCode}
                         </span>
                       )}
@@ -1643,7 +1643,7 @@ export default function ProjectProfilePage({
                     {/* Unit Metadata & Actions */}
                     <div className="flex-1 min-w-0 flex flex-col justify-between gap-3">
                       <div className="space-y-1.5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                           <span className="font-mono">
                             {unit.building ? `${unit.building} · ` : ''}
                             {t(`Этаж ${unit.floor ?? '—'}`, `Floor ${unit.floor ?? '—'}`)} ·{' '}
@@ -1679,7 +1679,7 @@ export default function ProjectProfilePage({
                           </span>
                         </div>
                         {(unit.bedConfiguration || unit.wifiMbps || unit.checkInMethod || (unit.unitAmenities && unit.unitAmenities.length > 0)) && (
-                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
+                          <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
                             {unit.bedConfiguration && (
                               <span className="px-2 py-0.5 rounded bg-mist border border-line text-body">
                                 {unit.bedConfiguration}
@@ -1864,14 +1864,14 @@ export default function ProjectProfilePage({
 
                 <div className="space-y-1.5 pb-3 border-b border-line">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-mono uppercase tracking-wider text-brand">
+                    <span className="text-xs font-mono uppercase tracking-wider text-brand">
                       {projectCode} ·{' '}
                       {selectedUnit.unitCode
                         ? t(`Квартира ${selectedUnit.unitCode}`, `Unit ${selectedUnit.unitCode}`)
                         : t('Выбранная квартира', 'Selected Unit')}
                     </span>
                     {project.rateCard?.instantBook && effectiveBookingMode !== 'buy' && (
-                      <span className="inline-flex items-center gap-1 text-[11px] text-confirmed font-medium">
+                      <span className="inline-flex items-center gap-1 text-xs text-confirmed font-medium">
                         <Zap className="w-3.5 h-3.5" />
                         {t('Мгновенное бронирование', 'Instant Book')}
                       </span>
@@ -1880,13 +1880,13 @@ export default function ProjectProfilePage({
                   <h3 className="text-card text-ink">
                     {selectedUnit.name}
                   </h3>
-                  <p className="text-[11px] text-muted">
+                  <p className="text-xs text-muted">
                     {selectedUnit.building} ·{' '}
                     {t(`Этаж ${selectedUnit.floor ?? '—'}`, `Floor ${selectedUnit.floor ?? '—'}`)} ·{' '}
                     {selectedUnit.areaSqm} {t('м²', 'm²')} · {selectedUnit.viewType}
                   </p>
                   <div className="pt-2">
-                    <p className="mb-1.5 text-[11px] text-muted">
+                    <p className="mb-1.5 text-xs text-muted">
                       {t('Напишите нам без входа в аккаунт', 'Faster — message us, no sign-in needed:')}
                     </p>
                     <ContactActions
@@ -1903,7 +1903,7 @@ export default function ProjectProfilePage({
                 {panelMode === 'question' ? (
                   <form onSubmit={handleSubmitProjectQuestion} className="space-y-3">
                     <div>
-                      <label className="text-[11px] text-muted block mb-1">
+                      <label className="text-xs text-muted block mb-1">
                         {t('Телефон или WhatsApp', 'Your WhatsApp / Phone')}
                       </label>
                       <input
@@ -1915,7 +1915,7 @@ export default function ProjectProfilePage({
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-muted block mb-1">
+                      <label className="text-xs text-muted block mb-1">
                         {t('Вопрос о квартире или условиях', 'Question about this unit or terms')} *
                       </label>
                       <textarea
@@ -2050,7 +2050,7 @@ export default function ProjectProfilePage({
                   <div className="border border-ink/[0.1] rounded-xl divide-y divide-[#14171A]/[0.08] bg-mist">
                     <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.08]">
                       <div className="p-3">
-                        <label className="text-[10px] uppercase tracking-wider text-muted block">
+                        <label className="text-xs uppercase tracking-wider text-muted block">
                           {t('Заезд', 'Check-in')}
                         </label>
                         <div className="flex items-center gap-1.5 mt-1">
@@ -2064,7 +2064,7 @@ export default function ProjectProfilePage({
                         </div>
                       </div>
                       <div className="p-3">
-                        <label className="text-[10px] uppercase tracking-wider text-muted block">
+                        <label className="text-xs uppercase tracking-wider text-muted block">
                           {t('Срок аренды в месяцах', 'Lease Months')}
                         </label>
                         <div className="flex items-center gap-2 mt-1">
@@ -2090,7 +2090,7 @@ export default function ProjectProfilePage({
 
                     <div className="p-3 flex items-center justify-between">
                       <div>
-                        <span className="text-[10px] uppercase tracking-wider text-muted block">
+                        <span className="text-xs uppercase tracking-wider text-muted block">
                           {t('Гости', 'Occupants / Guests')}
                         </span>
                         <span className="text-ink font-medium">
@@ -2178,7 +2178,7 @@ export default function ProjectProfilePage({
                         </div>
                       )}
                       {bookingCalculation.securityDeposit > 0 && (
-                        <div className="flex justify-between text-[11px] text-muted font-mono tabular-nums">
+                        <div className="flex justify-between text-xs text-muted font-mono tabular-nums">
                           <span>{t('Депозит при заезде', 'Refundable deposit')}</span>
                           <span>{formatPrice(bookingCalculation.securityDeposit)}</span>
                         </div>
@@ -2288,7 +2288,7 @@ export default function ProjectProfilePage({
                   mode={effectiveBookingMode==='buy'?'viewing':paymentMethod==='manager_invoice'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
                   onClick={handleSubmitUnitBooking}/>
 
-                <p className="text-[11px] text-muted text-center">
+                <p className="text-xs text-muted text-center">
                   {t(
                     'Статус бронирования можно проверить в личном кабинете.',
                     'Check booking status in your account.'
@@ -2376,7 +2376,7 @@ export default function ProjectProfilePage({
             >
               <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
                 <div>
-                  <span className="text-[11px] font-mono text-brand block">
+                  <span className="text-xs font-mono text-brand block">
                     {inspectingUnit.unitCode} · {inspectingUnit.building} ·{' '}
                     {t(`Этаж ${inspectingUnit.floor ?? '—'}`, `Floor ${inspectingUnit.floor ?? '—'}`)}
                   </span>

@@ -767,7 +767,7 @@ export default function CanonicalRegistriesManager({
                 >
                   <div>
                     <div className="text-xs font-medium text-ink">{row.label}</div>
-                    <div className="text-[11px] text-muted">{row.hint}</div>
+                    <div className="text-xs text-muted">{row.hint}</div>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <input

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { authHeaders } from '../services/ledgerClient';
@@ -93,7 +94,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
     if (!deal || !report || !valid || locked.current) return;
     const value = usd.format(receipt?.commissionUsd ?? commissionUsd);
     if (
-      !window.confirm(
+      !(await askConfirm(
         reversing
           ? t(
               `Сторнировать комиссию на сумму ${value}? Изменится только запись в реестре. Деньги не будут переведены.`,
@@ -103,7 +104,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
               `Подтвердить поступление ${value} по банковской выписке?`,
               `Confirm receipt of ${value} against the statement?`,
             ),
-      )
+      ))
     )
       return;
     locked.current = true;

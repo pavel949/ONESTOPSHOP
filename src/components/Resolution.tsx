@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
 import { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
@@ -146,11 +147,11 @@ function Panel({
         .includes(filter.trim().toLowerCase());
     })
     .sort((a, b) => b.updated - a.updated);
-  const mayLeave = () =>
+  const mayLeave = async () =>
     (!text && !amount && !file && !hours) ||
-    window.confirm(
+    (await askConfirm(
       t('Выйти без сохранения введённых данных?', 'Discard unsent changes?'),
-    );
+    ));
   const experts = providers
     .filter(
       (p) =>
@@ -217,7 +218,7 @@ function Panel({
     if (!uid || busy) return;
     if (
       ['accept', 'close', 'done'].includes(action) &&
-      !window.confirm(l(actions[action]) + '?')
+      !(await askConfirm(l(actions[action]) + '?'))
     )
       return;
     lock(true);

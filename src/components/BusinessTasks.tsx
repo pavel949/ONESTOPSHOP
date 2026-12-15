@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import BusinessCosts from './BusinessCosts';
 import React, { useEffect, useState, useRef } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -560,7 +561,7 @@ function Ticket({
       <button
         className={button}
         key={status}
-        onClick={() => {
+        onClick={async () => {
           if (
             ['blocked', 'submitted', 'cancelled'].includes(status) ||
             (status === 'working' && admin)
@@ -570,7 +571,7 @@ function Ticket({
           }
           if (
             status === 'cancelled' &&
-            !confirm('Отменить задание? Сам заказ сохранится.')
+            !(await askConfirm('Отменить задание? Сам заказ сохранится.'))
           )
             return;
           void save('transition', {
@@ -821,7 +822,7 @@ function SalesBoard({
               (people.length ? (
                 <form
                   className="space-y-2"
-                  onSubmit={(e) => {
+                  onSubmit={async (e) => {
                     e.preventDefault();
                     const form = new FormData(e.currentTarget);
                     const due = new Date(form.get('due') + ':00+07:00');
@@ -829,11 +830,11 @@ function SalesBoard({
                       return say('Укажите будущий срок.');
                     const manager = String(form.get('manager'));
                     if (
-                      confirm(
+                      (await askConfirm(
                         'Передать обращение сотруднику ' +
                           people.find((p) => p.id === manager)?.email +
                           '?',
-                      )
+                      ))
                     )
                       void run('salesAssign', r, {
                         manager,
@@ -908,14 +909,14 @@ function SalesBoard({
             )}
             {r.mine && (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   const reply = String(
                     new FormData(e.currentTarget).get('reply'),
                   ).trim();
                   if (
                     reply &&
-                    confirm('Отправить ответ в переписку с клиентом?')
+                    (await askConfirm('Отправить ответ в переписку с клиентом?'))
                   )
                     void run('salesReply', r, { reply });
                 }}
@@ -936,8 +937,8 @@ function SalesBoard({
               <button
                 type="button"
                 className="underline py-3"
-                onClick={() => {
-                  if (confirm('Вернуть обращение в очередь?'))
+                onClick={async () => {
+                  if ((await askConfirm('Вернуть обращение в очередь?')))
                     void run('salesRelease', r);
                 }}
               >

@@ -1202,7 +1202,7 @@ export default function ServicesMarketplace({
                       {t('Аренда автомобилей', 'Car rentals')}
                     </span>
                   </span>
-                  <span className="text-[11px] font-mono text-muted">
+                  <span className="text-xs font-mono text-muted">
                     {scopedCars.length} {t('авто', 'vehicles')}
                   </span>
                 </div>
@@ -1392,7 +1392,7 @@ export default function ServicesMarketplace({
           {/* Direct Concierge Desk Card */}
           <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] items-center bg-mist border border-line p-5 rounded-2xl">
             <div>
-              <span className="text-[11px] font-semibold text-ochre uppercase tracking-wider">
+              <span className="text-xs font-semibold text-ochre uppercase tracking-wider">
                 {t('Консьерж', 'Direct Concierge Desk')}
               </span>
               <h3 className="text-card text-ink mt-0.5">
@@ -1481,7 +1481,7 @@ export default function ServicesMarketplace({
                           </span>
                         </div>
                         <span
-                          className={`text-[11px] font-semibold whitespace-nowrap shrink-0 capitalize ${
+                          className={`text-xs font-semibold whitespace-nowrap shrink-0 capitalize ${
                             isCompleted
                               ? 'text-confirmed'
                               : ticket.status === 'in_progress'
@@ -1624,7 +1624,7 @@ export default function ServicesMarketplace({
                     </p>
                     {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
                       <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-body">
-                        <span className="text-[11px] font-semibold text-ink block mb-1">
+                        <span className="text-xs font-semibold text-ink block mb-1">
                           {t('Что входит в услугу', 'Included in service')}
                         </span>
                         {bookingForOffering.highlights.map((hl) => (
@@ -2034,7 +2034,7 @@ export default function ServicesMarketplace({
                         : t('Войти через Google, чтобы отправить запрос', 'Sign in with Google to Submit')}
                   </button>
 
-                  <div className="pt-2 border-t border-line flex flex-wrap gap-2 items-center justify-between text-[11px] text-muted">
+                  <div className="pt-2 border-t border-line flex flex-wrap gap-2 items-center justify-between text-xs text-muted">
                     <span>{t('Другие способы связи', 'Or direct:')}</span>
                     <div className="flex items-center gap-3">
                       <a
@@ -2114,7 +2114,7 @@ export default function ServicesMarketplace({
                   )}
 
                   <div
-                    className={`p-2.5 rounded-lg border text-[11px] ${
+                    className={`p-2.5 rounded-lg border text-xs ${
                       isAdmin
                         ? 'bg-[#ECF7F2] border-confirmed/30 text-confirmed'
                         : 'bg-[#FAF3E3] border-gold/35 text-[#8F6818]'

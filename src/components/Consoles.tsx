@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
 import {TranslationEditor} from './Translations';
 import {openCenter} from '../domain/resolution';
@@ -692,7 +693,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
         <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
           <div className="pb-3.5 border-b border-line">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand">
               {t('Операционная панель', 'Operations Console')}
             </p>
             <p className="text-xs text-muted mt-1">
@@ -707,7 +708,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           <nav className="space-y-5" aria-label={t('Навигация по операциям', 'Operations navigation')}>
             {visibleGroups.map((group) => (
               <div key={group.title} className="space-y-1.5">
-                <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                <p className="px-2.5 text-xs font-semibold uppercase tracking-wider text-muted">
                   {group.title}
                 </p>
                 <div className="space-y-0.5">
@@ -735,7 +736,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
                           <span
-                            className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
+                            className={`px-1.5 py-0.5 rounded-md text-xs font-mono font-semibold shrink-0 tabular-nums ${
                               active
                                 ? 'bg-brand text-white'
                                 : 'bg-ink/[0.08] text-body'
@@ -756,7 +757,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
         <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist border border-line rounded-2xl p-3">
           <div className="text-xs">
-            <span className="text-brand font-semibold uppercase tracking-wider text-[10px] block">
+            <span className="text-brand font-semibold uppercase tracking-wider text-xs block">
               {t('Операционная панель', 'Operations Console')} · {destinationName}
             </span>
           </div>
@@ -1213,12 +1214,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <div>
                           {(prop.galleryImages?.[0]||prop.image)&&<img alt="" loading="lazy" src={prop.galleryImages?.[0]||prop.image} className={tiles?'w-full aspect-video object-cover rounded-xl mb-3':'float-left mr-3 w-20 h-20 rounded-xl object-cover'}/>}
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand inline-flex items-center gap-1">
+                            <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand inline-flex items-center gap-1">
                               <Hash className="w-3 h-3" />
                               {getPropertyDisplayCode(prop)}
                             </span>
                             <span
-                              className={`text-[11px] font-medium capitalize px-2 py-0.5 rounded ${
+                              className={`text-xs font-medium capitalize px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
                                   ? 'bg-emerald-500/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
@@ -1254,7 +1255,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </button>
                         {currentUid && prop.ownerId===currentUid && (
                           <button type="button" className="min-h-11 underline" disabled={propertyBusy} onClick={async()=>{
-                            if (propertyBusy || (prop.approvalStatus!=='rejected' && !confirm(t('Снять объявление с публикации? Все бронирования сохранятся.', 'Withdraw property? Existing reservations remain.')))) return;
+                            if (propertyBusy || (prop.approvalStatus!=='rejected' && !(await askConfirm(t('Снять объявление с публикации? Все бронирования сохранятся.', 'Withdraw property? Existing reservations remain.'))))) return;
                             setPropertyBusy(true);
                             try {
                               await changePropertyPublication(db,prop,currentUid);
@@ -1340,7 +1341,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {bk.stayTitle}
                             </span>
                             <span
-                              className={`capitalize font-medium px-2 py-0.5 rounded text-[11px] ${
+                              className={`capitalize font-medium px-2 py-0.5 rounded text-xs ${
                                 bk.status === 'active' || bk.status === 'completed'
                                   ? 'bg-emerald-500/15 text-confirmed'
                                   : bk.status === 'cancelled'
@@ -1367,7 +1368,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {typeof bk.rentalTerms?.quotedThb==='number'&&<span className="block">{t('Стоимость до промокода','Quoted before promo code')} · {formatThb(bk.rentalTerms.quotedThb)}</span>}
                           </span>
                           {bk.calendarOwnership === 'partner_external' && bk.status === 'pending' && !bk.calendarDecision && (
-                            <span className="inline-flex items-center gap-1 text-[11px] text-ochre mt-0.5 font-medium">
+                            <span className="inline-flex items-center gap-1 text-xs text-ochre mt-0.5 font-medium">
                               <Clock className="w-3 h-3" />
                               {t('Проверьте свободные даты во внешнем календаре. Срок ответа', 'SLA Escalation Active · Confirm partner calendar within window')}
                               {bk.partnerConfirmationSlaHours ? ` (${bk.partnerConfirmationSlaHours} ${t('ч', 'h SLA')})` : ''}
@@ -1432,7 +1433,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {offlineStay && bk.userId!==currentUid && actions.visit &&
                             (bk.stayOwnerId===currentUid || (isAdmin && rentals.some(p=>p.id===bk.stayId&&p.managedByTeam))) && (
                             <button type="button" disabled={!!busyBookingId} className="border rounded p-3" onClick={async()=>{
-                              if(!window.confirm(t('Отметить визит? Даты бронирования и сумма оплаты останутся прежними.','Record visit? Payment and reserved dates stay unchanged.')))return;
+                              if(!(await askConfirm(t('Отметить визит? Даты бронирования и сумма оплаты останутся прежними.','Record visit? Payment and reserved dates stay unchanged.'))))return;
                               setBusyBookingId(bk.id);
                               try{
                                 const r=await fetch('/api/ledger/stay-visit',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id,action:bk.arrivedAt?'departure':'arrival'})});
@@ -1445,7 +1446,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {offlineStay && actions.complete && bk.userId!==currentUid && bk.stayOwnerId===currentUid && (
                             <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
                               onClick={async()=>{
-                                if(!window.confirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?'))) return;
+                                if(!(await askConfirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?')))) return;
                                 setBusyBookingId(bk.id);
                                 try {
                                   const r=await fetch('/api/ledger/complete-stay',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id})});
@@ -1459,7 +1460,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {!bk.directOrderId && !offlineStay && bk.status === 'escrow' && canManageBooking && (
                             <button
                               type="button"
-                              onClick={() => {if(window.confirm(t('Перечислить средства из эскроу?', 'Release escrow funds?')))onReleaseBookingEscrow(bk)}}
+                              onClick={async () => {if((await askConfirm(t('Перечислить средства из эскроу?', 'Release escrow funds?'))))onReleaseBookingEscrow(bk)}}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer transition-colors"
                             >
                               {t('Перечислить средства', 'Release escrow')}
@@ -1544,7 +1545,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
-                                <span className="text-[10px] uppercase font-semibold block">
+                                <span className="text-xs uppercase font-semibold block">
                                   {m.senderName}
                                 </span>
                                 <p>{m.text}<LocalTranslation text={m.text}/></p>
@@ -1768,7 +1769,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                 }`}
                               >
-                                <span className="text-[10px] uppercase font-semibold block">
+                                <span className="text-xs uppercase font-semibold block">
                                   {m.senderName}
                                 </span>
                                 <p>{m.text}<LocalTranslation text={m.text}/></p>
@@ -1879,7 +1880,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                      <span className="text-[11px] font-semibold uppercase tracking-wider text-brand">
+                      <span className="text-xs font-semibold uppercase tracking-wider text-brand">
                         Admin Public Publishing Hub · {destinationName}
                       </span>
                       <h3 className="text-card text-ink mt-0.5">
@@ -2078,7 +2079,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand">
+                              <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand">
                                 ID: {getPropertyDisplayCode(prop)}
                               </span>
                               <span className="font-medium text-sm text-ink">
@@ -2270,7 +2271,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <span className="text-muted">
                                 {item.email} · {item.nationality}
                               </span>
-                              <span className="text-[11px] font-mono text-body block mt-0.5">
+                              <span className="text-xs font-mono text-body block mt-0.5">
                                 Roles: {item.activeRoles.join(' / ')}
                               </span>
                             </div>
@@ -2301,7 +2302,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         <span className="font-medium text-ink block truncate">
                                           {docItem.type.replace(/_/g, ' ')}: {docItem.name}
                                         </span>
-                                        <span className="text-[11px] text-muted font-mono">
+                                        <span className="text-xs text-muted font-mono">
                                           {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
                                           {docItem.notes ? ` · ${docItem.notes}` : ''}
                                         </span>
@@ -2310,12 +2311,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             href={docItem.downloadUrl}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="block text-[11px] font-semibold text-brand hover:underline mt-0.5"
+                                            className="block text-xs font-semibold text-brand hover:underline mt-0.5"
                                           >
                                             {t('Открыть файл', 'Open file')}
                                           </a>
                                         ) : (
-                                          <span className="block text-[11px] text-[#B4442C] mt-0.5">
+                                          <span className="block text-xs text-[#B4442C] mt-0.5">
                                             {t('Файл не приложен. Запросите его или проверьте оригинал лично.', 'No file attached. Request a new upload or inspect the original in person.')}
                                           </span>
                                         )}
@@ -2410,17 +2411,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-[11px] px-1.5 py-0.5 rounded bg-brand/15 text-brand capitalize font-medium">
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-brand/15 text-brand capitalize font-medium">
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
-                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
                                       {enq.situationCategory.replace(/_/g, ' ')}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
                                   )}
                                   {enq.propertyCode && (
-                                    <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-ink">
+                                    <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-ink">
                                       ID: {enq.propertyCode}
                                     </span>
                                   )}
@@ -2447,7 +2448,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </div>
 
                             {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
-                              <div className="text-[11px] font-mono text-body bg-mist px-2.5 py-1.5 rounded border border-ink/[0.06]">
+                              <div className="text-xs font-mono text-body bg-mist px-2.5 py-1.5 rounded border border-ink/[0.06]">
                                 {enq.unitName ? `Unit: ${enq.unitName}` : ''}
                                 {enq.checkInDate
                                   ? `${enq.unitName ? ' · ' : ''}Dates: ${enq.checkInDate}${enq.checkOutDate ? ` → ${enq.checkOutDate}` : ''}`
@@ -2467,7 +2468,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
                                   }`}
                                 >
-                                  <div className="flex justify-between gap-2 text-[10px] uppercase font-semibold">
+                                  <div className="flex justify-between gap-2 text-xs uppercase font-semibold">
                                     <span>{msg.senderName}</span>
                                     {msg.sentAtText && <span className="font-mono opacity-75">{msg.sentAtText}</span>}
                                   </div>
@@ -2631,7 +2632,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           className="p-4 bg-mist border border-line rounded-xl flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <span className="font-mono text-[11px] text-brand block">
+                            <span className="font-mono text-xs text-brand block">
                               ID: {getPropertyDisplayCode(prop)} · {prop.approvalStatus}
                             </span>
                             <span className="font-semibold text-sm text-ink block truncate">
@@ -2809,7 +2810,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <td className="py-3.5 pr-4 font-mono text-ink tabular-nums">
                               <span className="block">{inv.id}</span>
                               {inv.receiptNumber && (
-                                <span className="text-[10px] text-muted block">{inv.receiptNumber}</span>
+                                <span className="text-xs text-muted block">{inv.receiptNumber}</span>
                               )}
                             </td>
                             <td className="py-3.5 pr-4 font-medium text-ink">{inv.clientName}</td>
@@ -2838,7 +2839,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {enumLabel(invoiceReportingStatus(inv), t)}
                               </span>
                               {inv.paymentMethod && (
-                                <span className="text-[10px] text-muted font-mono">
+                                <span className="text-xs text-muted font-mono">
                                   {enumLabel(inv.paymentMethod, t)}
                                 </span>
                               )}
@@ -2868,9 +2869,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     type="button"
                                     disabled={busyInvoiceId === inv.id}
                                     onClick={async () => {
-                                      if (!window.confirm(inv.status==='unpaid'
+                                      if (!(await askConfirm(inv.status==='unpaid'
                                         ? t('Отменить все заказы этого платежа?', 'Cancel the entire checkout?')
-                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?'))) return;
+                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?')))) return;
                                       setBusyInvoiceId(inv.id);
                                       try {
                                         await onReleaseOrRefundInvoice?.({
@@ -2884,7 +2885,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-confirmed text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
@@ -2902,7 +2903,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       };
                                       const preview=await submit();
                                       if(!preview.digest||!Number.isSafeInteger(preview.total))throw Error();
-                                      if(!window.confirm(t('Отменить только эту позицию? Не подтверждайте, если уже оплатили заказ. Сумма до отмены','Cancel only this item? Stop if already paid. Previous total')+' '+invoiceUsd(preview.oldTotal)+'\n'+t('Новая сумма к оплате','New total due')+' '+invoiceUsd(preview.total)+'\n'+t('Оставшаяся скидка','Remaining discount')+' '+invoiceUsd(preview.discount)))return;
+                                      if(!(await askConfirm(t('Отменить только эту позицию? Не подтверждайте, если уже оплатили заказ. Сумма до отмены','Cancel only this item? Stop if already paid. Previous total')+' '+invoiceUsd(preview.oldTotal)+'\n'+t('Новая сумма к оплате','New total due')+' '+invoiceUsd(preview.total)+'\n'+t('Оставшаяся скидка','Remaining discount')+' '+invoiceUsd(preview.discount))))return;
                                       if(!(await submit(preview.digest)).cancelled)throw Error();
                                       window.dispatchEvent(new Event('offline-ledger-updated'));
                                       await onRefresh();
@@ -2914,9 +2915,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     type="button"
                                     disabled={busyInvoiceId === inv.id}
                                     onClick={async () => {
-                                      if (!window.confirm(inv.status==='unpaid'
+                                      if (!(await askConfirm(inv.status==='unpaid'
                                         ? t('Отменить все заказы этого платежа?', 'Cancel the entire checkout?')
-                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?'))) return;
+                                        : t('Проверьте счёт и подтверждающий документ. Продолжить?', 'Verify the invoice and supporting record. Continue?')))) return;
                                       setBusyInvoiceId(inv.id);
                                       try {
                                         await onReleaseOrRefundInvoice?.({
@@ -2930,7 +2931,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-danger text-[11px] font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-danger text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {inv.status==='unpaid'?t('Отменить весь платёж','Cancel entire checkout'):t('Возврат','Refund')}
                                   </button>
@@ -3168,7 +3169,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         {st.shiftStatus.replace('_', ' ')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-muted flex flex-wrap items-center justify-between gap-2">
+                    <div className="text-xs text-muted flex flex-wrap items-center justify-between gap-2">
                       <span>{st.areaCoverage}</span>
                       <span className="font-mono">SLA {st.responseSlaMinutes}m</span>
                     </div>
@@ -3179,7 +3180,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             key={status}
                             type="button"
                             onClick={() => void onUpdateStaffShift(st.id, status)}
-                            className={`px-2 py-1 rounded text-[11px] capitalize cursor-pointer ${
+                            className={`px-2 py-1 rounded text-xs capitalize cursor-pointer ${
                               st.shiftStatus === status
                                 ? 'bg-brand text-white font-semibold'
                                 : 'bg-white text-muted hover:text-ink'
@@ -3245,7 +3246,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <button
                             type="button"
                             onClick={async () => {
-                              if(v.isActive&&count&&!window.confirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?')))return;
+                              if(v.isActive&&count&&!(await askConfirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?'))))return;
                               try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
                               catch{window.alert(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
                             }}
@@ -3261,7 +3262,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </div>
                       <p className="text-muted">{v.description}</p>
                       {isAdmin&&onUpsertVertical&&<VerticalEditor v={v} save={onUpsertVertical}/>}
-                      <div className="text-[11px] text-brand">
+                      <div className="text-xs text-brand">
                         {t('Подкатегории','Subcategories')} · {v.subcategories.join(' · ')}
                       </div>
                     </div>

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../i18n';
 import { slotCall } from '../services/slotsClient';
@@ -87,12 +88,12 @@ function Action({
           }
           if (
             admin &&
-            !confirm(
+            !(await askConfirm(
               t(
                 'Закрыть обращение? Решение увидят обе стороны.',
                 'Close case? Both parties will see the decision.',
               ),
-            )
+            ))
           )
             return;
           lock(true);

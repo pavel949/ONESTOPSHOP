@@ -240,7 +240,7 @@ export default function ProjectStatusPanel({
                     <span className="text-xs text-muted">{DOC_TYPE_LABEL[d.docType][L]} · </span>
                     {d.title}
                   </span>
-                  {d.audience === 'owners' && <span className="text-[11px] text-[#8A5A00]">{t('владельцам', 'owners')}</span>}
+                  {d.audience === 'owners' && <span className="text-xs text-[#8A5A00]">{t('владельцам', 'owners')}</span>}
                 </a>
               </li>
             ))}
@@ -278,7 +278,7 @@ export default function ProjectStatusPanel({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[11px] uppercase tracking-wide text-muted">{label}</dt>
+      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
       <dd className="font-semibold text-ink tabular-nums">{value}</dd>
     </div>
   );

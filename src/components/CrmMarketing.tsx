@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import React, { useEffect, useState } from 'react';
 import {
   collection,
@@ -160,11 +161,11 @@ export default function CrmMarketing({
   }
   async function deliver() {
     if (
-      !window.confirm(
+      !(await askConfirm(
         'Разместить предложение в личных кабинетах подписчиков (' +
           recipients.length +
           ')?',
-      )
+      ))
     )
       return;
     lock(true);

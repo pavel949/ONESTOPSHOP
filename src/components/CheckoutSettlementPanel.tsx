@@ -309,7 +309,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 <span className="break-words">{rail.label}</span>
               </div>
               <span
-                className={`text-[10px] block mt-0.5 ${
+                className={`text-xs block mt-0.5 ${
                   active
                     ? isDark
                       ? 'text-brand'
@@ -394,18 +394,18 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             )}
           </div>
           {bundleNetUsd == null && appliedPct > 0 && (
-            <div className="flex justify-between text-[11px] font-medium text-confirmed">
+            <div className="flex justify-between text-xs font-medium text-confirmed">
               <span>
                 {t(`Промокод ${promoCode} (-${appliedPct}%)`, `Promo ${promoCode} (-${appliedPct}%)`)}
               </span>
               <span className="font-mono tabular-nums">-{discountUsd} USD</span>
             </div>
           )}
-          {promoError && <p className="text-[11px] text-rose-500">{promoError}</p>}
+          {promoError && <p className="text-xs text-rose-500">{promoError}</p>}
         </div>
       )}
 
-      <p className={`text-[11px] leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
+      <p className={`text-xs leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
         {selected && (paymentMethod === 'manager_invoice'
           ? t('Когда счёт будет готов, согласуйте с менеджером оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
               'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')

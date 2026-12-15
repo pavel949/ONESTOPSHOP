@@ -1441,7 +1441,7 @@ export default function RealEstateHub({
             onGuests={v=>setGuestsCount(Number(v))}/>
         </div>
 
-        <div id="stay-more-filters" className="contents">
+        <div id="stay-more-filters" className="space-y-1">
         <RentalFilters areas={destinationId==='phuket'?[...neighborhoodSuggestions,'Layan']:neighborhoodSuggestions}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
           value={{areas,classes,bedrooms:minBedrooms}}
@@ -1670,7 +1670,7 @@ export default function RealEstateHub({
                     {/* Top Left: Single Max Tag */}
                     {cornerTag && (
                       <span
-                        className={`absolute top-3 left-3 px-2.5 py-1 rounded-full backdrop-blur-md text-[11px] font-semibold border ${
+                        className={`absolute top-3 left-3 px-2.5 py-1 rounded-full backdrop-blur-md text-xs font-semibold border ${
                           cardPromo
                             ? 'bg-gold text-ink border-gold'
                             : 'bg-white/92 text-ink border-white/60 shadow-xs'
@@ -1691,7 +1691,7 @@ export default function RealEstateHub({
                             setStudioOpen(true);
                           }}
                           title={t('Редактировать объект и тарифы', 'Edit listing & seasonal rates')}
-                          className="px-2.5 py-1 rounded-full bg-white/92 hover:bg-brand text-ink hover:text-white text-[11px] font-semibold inline-flex items-center gap-1 border border-white/60 transition-colors cursor-pointer shadow-xs"
+                          className="px-2.5 py-1 rounded-full bg-white/92 hover:bg-brand text-ink hover:text-white text-xs font-semibold inline-flex items-center gap-1 border border-white/60 transition-colors cursor-pointer shadow-xs"
                         >
                           <Edit3 className="w-3 h-3" strokeWidth={1.75} />
                           <span>{t('Изменить', 'Edit')}</span>
@@ -1850,7 +1850,7 @@ export default function RealEstateHub({
                 </div>
 
                 <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
-                      <span className="text-[10px] font-mono text-subtle break-all">
+                      <span className="text-xs font-mono text-subtle break-all">
                         {item.propertyCode}
                       </span>
                   <div className="flex items-center gap-2 shrink-0">
@@ -1861,7 +1861,7 @@ export default function RealEstateHub({
                           e.stopPropagation();
                           openProjectProfile(item.complex.id);
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-mist border border-ink/[0.1] hover:border-brand text-[11px] font-medium text-muted hover:text-brand transition-colors cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-mist border border-ink/[0.1] hover:border-brand text-xs font-medium text-muted hover:text-brand transition-colors cursor-pointer"
                       >
                         {t('О комплексе', 'Project details')}
                       </button>
@@ -2218,7 +2218,7 @@ export default function RealEstateHub({
                                 href={mapRoute(activeComplex)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[11px] font-semibold text-brand hover:underline inline-flex items-center gap-1"
+                                className="text-xs font-semibold text-brand hover:underline inline-flex items-center gap-1"
                               >
                                 <ExternalLink className="w-3 h-3" />
                                 <span>Google Maps</span>
@@ -2227,7 +2227,7 @@ export default function RealEstateHub({
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                             <div className="p-3 rounded-xl bg-mist border border-line space-y-1">
-                              <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                              <span className="text-xs font-mono uppercase tracking-wider text-muted block">
                                 {t('Безопасность и территория', 'Territory & Security')}
                               </span>
                               <div className="text-ink font-medium">
@@ -2237,13 +2237,13 @@ export default function RealEstateHub({
                                 {activeComplex.projectDetails.security247 ? ' · 24/7 CCTV & Guard' : ''}
                               </div>
                               {activeComplex.projectDetails.visitorAccessPolicy && (
-                                <p className="text-[11px] text-muted">
+                                <p className="text-xs text-muted">
                                   {activeComplex.projectDetails.visitorAccessPolicy}
                                 </p>
                               )}
                             </div>
                             <div className="p-3 rounded-xl bg-mist border border-line space-y-1">
-                              <span className="text-[10px] font-mono uppercase tracking-wider text-muted block">
+                              <span className="text-xs font-mono uppercase tracking-wider text-muted block">
                                 {t('Заезд, выезд и парковка', 'Check-in / Out & Parking')}
                               </span>
                               <div className="text-ink font-medium">
@@ -2251,7 +2251,7 @@ export default function RealEstateHub({
                                 {activeComplex.projectDetails.checkOutTime || '11:00'}
                               </div>
                               {activeComplex.projectDetails.parkingType && (
-                                <p className="text-[11px] text-muted">
+                                <p className="text-xs text-muted">
                                   {activeComplex.projectDetails.parkingType}
                                 </p>
                               )}
@@ -2259,14 +2259,14 @@ export default function RealEstateHub({
                           </div>
                           {activeComplex.projectDetails.visitorAmenities?.length > 0 && (
                             <div className="p-3 rounded-xl bg-mist border border-line space-y-1.5">
-                              <span className="text-[10px] font-mono uppercase tracking-wider text-brand font-semibold block">
+                              <span className="text-xs font-mono uppercase tracking-wider text-brand font-semibold block">
                                 {t('Удобства для гостей', 'Accessible to Day Visitors')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
                                 {activeComplex.projectDetails.visitorAmenities.map((va) => (
                                   <span
                                     key={va}
-                                    className="px-2 py-0.5 rounded bg-white border border-ink/[0.1] text-[11px] text-ink"
+                                    className="px-2 py-0.5 rounded bg-white border border-ink/[0.1] text-xs text-ink"
                                   >
                                     {translateAmenity(va, lang)}
                                   </span>
@@ -2287,7 +2287,7 @@ export default function RealEstateHub({
                             <h3 className="text-card text-ink">
                               {t('Подробнее о квартире', 'Selected Unit Specifications')} · {selectedUnit.name}
                             </h3>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                               {selectedUnit.bedConfiguration && (
                                 <div className="p-2.5 rounded-lg bg-mist border border-line">
                                   <span className="text-muted block">{t('Кровати', 'Beds')}</span>
@@ -2314,7 +2314,7 @@ export default function RealEstateHub({
                                 {selectedUnit.unitAmenities.map((ua) => (
                                   <span
                                     key={ua}
-                                    className="px-2 py-1 rounded-md bg-gold/12 border border-ochre/30 text-[11px] text-ink"
+                                    className="px-2 py-1 rounded-md bg-gold/12 border border-ochre/30 text-xs text-ink"
                                   >
                                     {translateAmenity(ua, lang)}
                                   </span>
@@ -2458,7 +2458,7 @@ export default function RealEstateHub({
 
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                             <div>
-                              <label className="text-[11px] text-muted block mb-1">
+                              <label className="text-xs text-muted block mb-1">
                                 {t('Ваше имя', 'Your Name')}
                               </label>
                               <input
@@ -2471,7 +2471,7 @@ export default function RealEstateHub({
                               />
                             </div>
                             <div>
-                              <label className="text-[11px] text-muted block mb-1">
+                              <label className="text-xs text-muted block mb-1">
                                 {t('Телефон или WhatsApp', 'Phone / WhatsApp')}
                               </label>
                               <input
@@ -2485,7 +2485,7 @@ export default function RealEstateHub({
                           </div>
 
                           <div>
-                            <label className="text-[11px] text-muted block mb-1">Email</label>
+                            <label className="text-xs text-muted block mb-1">Email</label>
                             <input
                               type="email"
                               required
@@ -2497,7 +2497,7 @@ export default function RealEstateHub({
                           </div>
 
                           <div>
-                            <label className="text-[11px] text-muted block mb-1">
+                            <label className="text-xs text-muted block mb-1">
                               {t('Спросите об условиях аренды, скидках, проживании с питомцами или просмотре', 'Your Question (dates, discounts, pets, viewing)')} *
                             </label>
                             <textarea
@@ -2695,7 +2695,7 @@ export default function RealEstateHub({
                           )}
 
                           {activeComplex?.rateCard?.instantBook && modalActionMode !== 'buy' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand shrink-0">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand shrink-0">
                               <Zap className="w-3.5 h-3.5 text-ochre" />
                               {t('Мгновенное бронирование', 'Instant Book')}
                             </span>
@@ -2736,7 +2736,7 @@ export default function RealEstateHub({
                             );
                             if (!modalPromo) return null;
                             return (
-                              <div className="px-3 py-2 rounded-lg bg-gold/12 border border-ochre/30 text-[11px] text-[#8F6818] flex items-center justify-between gap-2">
+                              <div className="px-3 py-2 rounded-lg bg-gold/12 border border-ochre/30 text-xs text-[#8F6818] flex items-center justify-between gap-2">
                                 <span className="font-semibold truncate">
                                   {promoBadge(modalPromo, t)}: {(lang === "ru" && modalPromo.titleRu) || modalPromo.title}
                                 </span>
@@ -2759,7 +2759,7 @@ export default function RealEstateHub({
                         <div className="border border-ink/[0.14] rounded-xl divide-y divide-[#14171A]/[0.1] bg-white">
                           <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.1]">
                             <div className="p-3">
-                              <label className="text-[10px] uppercase tracking-wider text-muted block">
+                              <label className="text-xs uppercase tracking-wider text-muted block">
                                 {t('Заезд', 'Check-in')}
                               </label>
                               <input
@@ -2771,7 +2771,7 @@ export default function RealEstateHub({
                               />
                             </div>
                             <div className="p-3">
-                              <label className="text-[10px] uppercase tracking-wider text-muted block">
+                              <label className="text-xs uppercase tracking-wider text-muted block">
                                 {t('Месяцев', 'Months')}
                               </label>
                               <div className="flex items-center gap-1.5 mt-1">
@@ -2797,7 +2797,7 @@ export default function RealEstateHub({
                                   className="w-16 bg-mist border border-ink/[0.14] rounded px-2 py-0.5 text-ink font-mono outline-none"
                                 />
                               </div>
-                              <p className="text-[11px] text-muted font-mono mt-1">
+                              <p className="text-xs text-muted font-mono mt-1">
                                 {t('Выезд', 'Check-out')} {stayRange(checkInDate, activeStay ? stayDurationMonths : durationCount, 'months')?.end}
                               </p>
                             </div>
@@ -2805,7 +2805,7 @@ export default function RealEstateHub({
 
                           <div className="p-3 flex items-center justify-between">
                             <div>
-                              <span className="text-[10px] uppercase tracking-wider text-muted block">
+                              <span className="text-xs uppercase tracking-wider text-muted block">
                                 {t('Гости', 'Guests')}
                               </span>
                               <span className="text-ink font-medium tabular-nums">
@@ -3004,7 +3004,7 @@ export default function RealEstateHub({
                             </div>
                           )}
                           {canonicalQuote.securityDeposit > 0 && (
-                            <div className="flex justify-between text-[11px] text-muted">
+                            <div className="flex justify-between text-xs text-muted">
                               <span>{t('Возвратный депозит при заезде', 'Refundable deposit (at check-in)')}</span>
                               <span className="font-mono tabular-nums">
                                 {formatPrice(canonicalQuote.securityDeposit)}
@@ -3013,7 +3013,7 @@ export default function RealEstateHub({
                           )}
                           {activeComplex?.rateCard?.utilityBillingMode &&
                             activeComplex.rateCard.utilityBillingMode !== 'included' && (
-                              <div className="text-[10px] text-muted">
+                              <div className="text-xs text-muted">
                                 {activeComplex.rateCard.utilityBillingMode === 'metered_electricity'
                                   ? t('Электричество оплачивается по счётчику при выезде.', 'Electricity billed by meter at check-out.')
                                   : t('Электричество и вода оплачиваются по счётчикам.', 'Electricity & water billed by meter.')}
@@ -3091,7 +3091,7 @@ export default function RealEstateHub({
 
                       {/* Auth Hint for Signed-out Guests */}
                       {!isAuthenticated && (
-                        <p className="text-[11px] text-ochre font-medium text-center">
+                        <p className="text-xs text-ochre font-medium text-center">
                           {t(
                             'Войдите, чтобы сохранить заявку и следить за её статусом в личном кабинете.',
                             'Sign in with Google in 1 click to send your booking request & track it in My Hub.'

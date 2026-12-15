@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { useState } from 'react';
 import type { PropertyComplex } from '../types';
 import { db } from '../firebase';
@@ -48,7 +49,7 @@ export default function PortfolioRates({
     if (
       !valid ||
       saving ||
-      !window.confirm(
+      !(await askConfirm(
         t(
           'Изменить тарифы сразу во всех выбранных объектах?',
           'Update all selected properties now?',
@@ -63,7 +64,7 @@ export default function PortfolioRates({
           amount +
           ' ' +
           currency,
-      )
+      ))
     )
       return;
     setSaving(true);

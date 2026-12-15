@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import { destinationDay } from '../domain/destinationClock';
 import { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -87,7 +88,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
         {sortEntries(entries, 'soonest').map((e) => (
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
             <span>
-              <span className="mr-2 rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold">{ENTRY_KIND_LABEL[e.kind][L]}</span>
+              <span className="mr-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold">{ENTRY_KIND_LABEL[e.kind][L]}</span>
               {e.date} · {e.title}{e.amountUsd ? ` · ${formatPrice(e.amountUsd)}` : ''}
               {e.status && <span className="ml-2 text-xs text-slate-500">{ENTRY_STATUS_LABEL[e.status][L]}</span>}
             </span>
@@ -103,10 +104,10 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
                     disabled={busy}
                     className={`${btn} bg-emerald-50 py-1 text-xs text-emerald-800`}
                     onClick={() => guard(async () => {
-                      if (e.kind === 'payment' && !window.confirm(t(
+                      if (e.kind === 'payment' && !(await askConfirm(t(
                         `Подтвердить получение ${e.amountUsd} USD за «${e.title}»? После подтверждения запись нельзя изменить или удалить.`,
                         `Confirm receipt of ${e.amountUsd} USD for “${e.title}”? The payment record cannot be edited or deleted after confirmation.`
-                      ))) return;
+                      )))) return;
                       const done = e.kind === 'payment' ? 'paid' : 'done';
                       const back = e.kind === 'payment' ? 'due' : 'open';
                       await setDealEntryStatus(e, e.status === done ? back : done);
@@ -120,7 +121,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
                   type="button"
                   disabled={busy}
                   className={`${btn} bg-red-50 py-1 text-xs text-red-700`}
-                  onClick={() => { if (window.confirm(t('Удалить запись? Покупатель её больше не увидит.', 'Delete this entry? The buyer will no longer see it.'))) void guard(async () => { await deleteDealEntry(e); await load(); }); }}
+                  onClick={async () => { if ((await askConfirm(t('Удалить запись? Покупатель её больше не увидит.', 'Delete this entry? The buyer will no longer see it.')))) void guard(async () => { await deleteDealEntry(e); await load(); }); }}
                 >
                   {t('Удалить', 'Delete')}
                 </button>

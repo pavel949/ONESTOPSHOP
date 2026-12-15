@@ -427,7 +427,7 @@ export default function LifeSituationsHub({
                       <CatIcon className="w-3.5 h-3.5" />
                       <span>{lang === 'ru' ? catMeta.labelRu : catMeta.labelEn}</span>
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand">
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
                       <Clock className="w-3.5 h-3.5" />
                       <span>{t(sit.responseTimeRu, sit.responseTimeEn)}</span>
                     </span>
@@ -442,7 +442,7 @@ export default function LifeSituationsHub({
                   </p>
 
                   <div className="bg-mist border border-ink/[0.07] rounded-xl p-3.5 space-y-1.5">
-                    <span className="text-[11px] font-semibold text-ink block">
+                    <span className="text-xs font-semibold text-ink block">
                       {t('Что можно запросить', 'What you can request')}
                     </span>
                     <ul className="space-y-1.5 text-xs text-body">
@@ -458,7 +458,7 @@ export default function LifeSituationsHub({
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-line">
                   <div className="text-xs">
-                    <span className="text-[11px] text-muted block">
+                    <span className="text-xs text-muted block">
                       {t('Ориентир', 'Guide')}
                     </span>
                     <span className="font-mono font-bold text-ink">
@@ -650,7 +650,7 @@ export default function LifeSituationsHub({
                     </div>
                   )}
 
-                  <div className="bg-mist border border-line rounded-xl p-3 text-[11px] text-body">
+                  <div className="bg-mist border border-line rounded-xl p-3 text-xs text-body">
                     {t(activeSituation.problemRu, activeSituation.problemEn)}
                   </div>
 
@@ -794,7 +794,7 @@ export default function LifeSituationsHub({
           <div className="flex items-center justify-between">
             <CategoryArt id={cat.id} small/>
             <span
-              className={`text-[11px] font-mono font-semibold ${
+              className={`text-xs font-mono font-semibold ${
                 isActive ? 'text-white/80' : 'text-[#7C848D]'
               }`}
             >
@@ -806,7 +806,7 @@ export default function LifeSituationsHub({
               {lang === 'ru' ? cat.labelRu : cat.labelEn}
             </div>
             <div
-              className={`text-[11px] mt-0.5 line-clamp-2 leading-snug ${
+              className={`text-xs mt-0.5 line-clamp-2 leading-snug ${
                 isActive ? 'text-white/80' : 'text-muted'
               }`}
             >

@@ -1,3 +1,4 @@
+import { askConfirm } from './ConfirmDialog';
 import {CatalogIntake} from './CatalogIntake';
 import React, { useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -76,7 +77,7 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
   }
   async function save(row?: FleetRow, action?: 'withdraw' | 'resubmit') {
     if (busy) return;
-    if (action === 'withdraw' && !window.confirm(t('Снять объявление? Существующие брони сохранятся.', 'Withdraw listing? Existing bookings will remain.'))) return;
+    if (action === 'withdraw' && !(await askConfirm(t('Снять объявление? Существующие брони сохранятся.', 'Withdraw listing? Existing bookings will remain.')))) return;
     setBusy(true);
     setMessage('');
     setError('');
@@ -160,8 +161,8 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
           }}>{step === 1 ? t('К тарифам', 'Set rates') : t('Предпросмотр', 'Preview')}</button> :
             <button type="button" className={primary} onClick={() => save()}>{editing ? t('Сохранить правки','Save changes') : isAdmin ? t('Опубликовать','Publish') : t('Отправить на проверку','Submit for review')}</button>}
           <button type="button" className={button} onClick={() => { setStep(0); setMessage(''); setError(''); }}>{t('Закрыть','Close')}</button>
-          <button type="button" className={button} onClick={() => {
-            if (window.confirm(t('Удалить локальный черновик?', 'Discard local draft?'))) { clearDraft(); setMessage(''); }
+          <button type="button" className={button} onClick={async () => {
+            if ((await askConfirm(t('Удалить локальный черновик?', 'Discard local draft?')))) { clearDraft(); setMessage(''); }
           }}>{t('Удалить черновик','Discard draft')}</button>
         </div>
       </>}
