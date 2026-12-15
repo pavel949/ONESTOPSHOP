@@ -1,3 +1,4 @@
+import {ShopRoute,readShop,nicheFor} from './components/ShopRoute';
 import {clearSchedules} from './domain/requestDraft'
 import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
@@ -428,6 +429,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
   // page mounts, so it cannot read the previous page's filters.
   const setActiveTab = (next: AppTab) => {
+    if(next!==activeTab&&!restoringHistoryRef.current)setShop(undefined);
     if (next !== activeTab && !restoringHistoryRef.current && typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search);
       if (PAGE_FILTER_KEYS.some((k) => p.has(k))) {
@@ -441,6 +443,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects' | 'featured'>(initialParams.view);
+  const [shop,setShop]=useState(()=>readShop(initialParams.tab));
   const [marketVisit, newMarketVisit]=useState(0);
   const [realEstateDealIntent, setRealEstateDealIntent] = useState<
     'all' | 'rent_short' | 'rent_long' | 'buy' | null
@@ -911,6 +914,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     const onPop = () => {
       const next = getInitialUrlParams();
+      setShop(readShop(next.tab));
+      if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
       restoringHistoryRef.current = next.tab!=='consoles'||lastPageKeyRef.current!==marketPageKey(new URLSearchParams(location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
@@ -1980,6 +1985,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     params.set('dest', activeDestinationId);
+    if(shop && ['experiences','services'].includes(activeTab))params.set('shop',shop.id);else params.delete('shop');
     params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
@@ -2048,7 +2054,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
       if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
-      window.history.pushState({ fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
+      window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
       if (search?.marketMode !== 'buy') setHeroBuySearch(null);
@@ -2121,7 +2127,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     realEstateView,
     realEstateDealIntent,
     activeProjectId,
-    experienceVerticalFilter,
+    experienceVerticalFilter,shop,
     investmentSection,
   ]);
 
@@ -2236,6 +2242,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     window.scrollTo(0,0);
   }
   function openMarket(entry:Hub|Niche){
+    setShop(undefined);
+    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
@@ -2944,7 +2952,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* MAIN VIEWPORT */}
-        <Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        <ShopRoute.Provider value={{root:shop,slug:currentNiche?.[1],enter:branch=>{
+          if(activeTab!=='services'&&activeTab!=='experiences')return;
+          const niche=branch&&nicheFor(activeTab,branch.id);
+          if(!branch&&history.state?.parentShop===activeTab){history.back();return}
+          openMarket(niche??activeTab);
+          if(branch&&(!niche||niche[1]==='car-rental'))setShop(branch)
+        }}}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           projects:market.projects,
           referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
@@ -2990,7 +3004,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </aside>
           )}
 
-            {!demo && (activeTab==='experiences'||activeTab==='services') &&
+            {!demo && !shop && !currentNiche && (activeTab==='experiences'||activeTab==='services') &&
               <NicheLinks hub={activeTab} active={currentNiche?.[1]} open={openMarket}/>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
@@ -3307,7 +3321,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     promotions={promotions}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialCategory={serviceCategoryFilter} resetCategory={()=>setServiceCategoryFilter('All')}
+                    initialCategory={serviceCategoryFilter} resetCategory={()=>{setShop(undefined);setServiceCategoryFilter('All')}}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3645,7 +3659,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider>
+        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
           <div className="sm:hidden">

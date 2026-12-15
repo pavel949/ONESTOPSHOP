@@ -1,3 +1,4 @@
+import {HousingFilterPanel} from './HousingFilterPanel'
 import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
@@ -514,12 +515,14 @@ export default function InvestmentRealEstate({
               placeholder={t('Название или ID', 'Name or ID')}
               className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
-          </div>
-          <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
-            className="sm:hidden min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
+            <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
+            className="sm:hidden min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
             {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
           </button>
-          <div id="buy-facets" className={(facetsOpen?'flex':'hidden')+' sm:flex flex-wrap gap-2 items-start'}>
+          </div>
+          <HousingFilterPanel id="buy-facets" open={facetsOpen} close={()=>setFacetsOpen(false)}
+            total={displayedProperties.length} reset={()=>setCriteria(EMPTY_BUY_CRITERIA)}>
+          <div className="flex flex-wrap gap-2 items-start">
             <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
               values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
             <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
@@ -531,6 +534,7 @@ export default function InvestmentRealEstate({
             <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
               values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
           </div>
+          </HousingFilterPanel>
           <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
             <span className="font-semibold text-ink">
               {t('Объекты с ценой', 'Priced listings')} · {pricedOffers.length}

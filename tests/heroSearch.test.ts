@@ -92,3 +92,17 @@ test('Purchase criteria combine developer alternatives with area and budget',()=
   assert.ok(!matchesSaleSearch({...item,developerOrBrand:'C'},criteria))
   assert.ok(!matchesSaleSearch({...item,area:'Layan'},criteria))
 })
+
+import {heroDestinations,heroDestinationUrl} from '../src/domain/heroDestinations'
+import {marketRoute} from '../src/domain/marketHubs'
+test('hero shortcuts keep category, destination and language across public routes',()=>{
+ for(const [term,id] of [['букет','flowers'],['аренда авто','car-rental'],['афиша','shows'],['яхта','yachts'],['туры','tours'],['новостройка','new-developments'],['вторичка','resale'],['жилье','rentals']]){
+  const match=heroDestinations(term).find(n=>n[1]===id)
+  assert.ok(match,term)
+  const url=new URL(heroDestinationUrl(match,'phuket','ru'),'https://preview.local')
+  assert.equal(marketRoute(url.pathname)?.niche?.[1],id)
+  assert.equal(url.searchParams.get('lang'),'ru')
+  assert.equal(url.searchParams.get(match[4]),match[5])
+ }
+ assert.deepEqual(heroDestinations('а'),[])
+})

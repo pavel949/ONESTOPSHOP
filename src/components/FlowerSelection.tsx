@@ -7,7 +7,7 @@ export function FlowerSelection({value, change, count}:{
   const {t}=useLanguage();
   const field='mt-1 w-full rounded-xl border bg-white px-3 min-h-11';
   return <div className="mb-4 text-sm">
-    <div className="grid gap-3 sm:grid-cols-3">
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 [&>label]:min-w-0 [&_select]:text-base [&_input]:text-base">
       <label>{t('Композиция','Arrangement')}
         <select className={field} value={value.type} onChange={e=>change({...value,type:e.target.value})}>
           <option value="">{t('Все варианты','All styles')}</option>
@@ -16,11 +16,11 @@ export function FlowerSelection({value, change, count}:{
           <option value="basket">{t('В корзине','Basket')}</option>
         </select>
       </label>
-      <label>{t('До доставки, максимум ฿','Max before delivery, ฿')}
+      <label>{t('Бюджет, ฿','Budget, ฿')}
         <input className={field} inputMode="numeric" placeholder={t('Любая цена','Any price')} value={value.ceiling}
           onChange={e=>change({...value,ceiling:e.target.value.replace(/\D/g,'').slice(0,7)})}/>
       </label>
-      <label>{t('Сортировка','Sort')}
+      <label className="col-span-2 sm:col-span-1 flex sm:block items-center gap-2">{t('Сортировка','Sort')}
         <select className={field} value={value.order} onChange={e=>change({...value,order:e.target.value})}>
           <option value="">{t('По умолчанию','Default')}</option>
           <option value="asc">{t('Сначала дешевле','Lowest price first')}</option>

@@ -1,3 +1,5 @@
+import {heroDestinations,heroDestinationUrl} from '../domain/heroDestinations'
+import {niches} from '../domain/marketHubs'
 import React from 'react'
 import {BookOpen,ChevronRight,Compass,House,KeyRound,LifeBuoy,Search,BriefcaseBusiness,X} from 'lucide-react'
 import {useLanguage} from '../i18n'
@@ -5,12 +7,13 @@ import type {HeroSearchPayload} from './FirstScreenConcierge'
 
 type Mode=HeroSearchPayload['marketMode']
 const icons={all:Search,rent:House,buy:KeyRound,services:BriefcaseBusiness,experiences:Compass,situations:LifeBuoy}
-export function SearchCategories({modes,current,choose,close,magazine,recent,clear,repeat}:{
- modes:{id:Mode;label:string}[];current:Mode;choose:(v:Mode)=>void;close:()=>void;magazine:string;
+export function SearchCategories({destination,modes,current,choose,close,magazine,recent,clear,repeat}:{
+ destination?:string; modes:{id:Mode;label:string}[];current:Mode;choose:(v:Mode)=>void;close:()=>void;magazine:string;
  recent:string[];clear:()=>void;repeat:(v:string)=>void
 }){
- const {t}=useLanguage()
+ const {t,lang}=useLanguage()
  const [text,edit]=React.useState('')
+ const matches=text.trim()?heroDestinations(text):niches.filter(n=>['flowers','yachts','transfers','car-rental','tours','shows'].includes(n[1]))
  const dialog=React.useRef<HTMLDialogElement>(null)
  React.useEffect(()=>{
   const el=dialog.current!
@@ -35,6 +38,10 @@ export function SearchCategories({modes,current,choose,close,magazine,recent,cle
   <input type="search" minLength={2} required value={text} onChange={e=>edit(e.target.value)} aria-label={t('Поиск по всем разделам','Search across categories')} placeholder={t('Район, проект или услуга','Area, project or service')} className="min-w-0 flex-1 bg-transparent min-h-12 text-base"/>
   <button className="grid place-items-center size-11 text-brand" type="submit" aria-label={t('Искать','Search')}><Search size={20}/></button>
  </form>
+ {destination&&matches.length>0&&<section className="py-3 border-b border-line">
+ <h3 className="text-sm font-semibold mb-2">{text.trim()?t('Перейти в раздел','Open category'):t('Быстрый переход','Quick links')}</h3>
+ <div className="flex gap-2 overflow-x-auto pb-1">{matches.map(n=><a key={n[1]} href={heroDestinationUrl(n,destination,lang)} className="inline-flex shrink-0 items-center gap-1 min-h-11 rounded-full border border-line px-3 text-sm font-semibold text-brand hover:bg-mist">{t(n[2],n[3])}<ChevronRight size={15}/></a>)}</div>
+ </section>}
  {modes.map(({id,label})=>{
  const Icon=icons[id]
  return <button key={id} type="button" data-mode={id} aria-pressed={current===id} onClick={()=>choose(id)}

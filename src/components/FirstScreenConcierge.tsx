@@ -1,3 +1,4 @@
+import {heroDestinations,heroDestinationUrl} from '../domain/heroDestinations'
 import {LifestyleSuggestions} from './LifestyleSuggestions'
 import {SearchCategories} from './SearchCategories'
 import {nearName,rentalDistricts,areaKey} from '../domain/areaNames'
@@ -263,7 +264,7 @@ export default function FirstScreenConcierge({
   const term=areaKey(query)
   const districts=marketMode==='all'&&!multi&&term.length>=2?curatedDistricts.filter(d=>areaKey(d).includes(term)).slice(0,4):[]
 
-  const categories=marketMode==='all'&&!multi&&term.length>=2?niches.filter(n=>[n[1],n[2],n[3]].some(v=>areaKey(v).includes(term))).slice(0,4):[]
+  const categories=marketMode==='all'&&!multi&&term.length>=2?heroDestinations(query):[]
   const correction=marketMode==='all'&&!multi&&!profiles.length&&!districts.length&&!categories.length&&term.length>=4?
     [...curatedDistricts,...(destId==='phuket'?projects.flatMap(p=>p.title.split(/\s+/)):[]),...niches.map(n=>t(n[2],n[3]))].find(v=>nearName(term,areaKey(v))):undefined
 
@@ -544,7 +545,7 @@ export default function FirstScreenConcierge({
               <button type="button" className="text-sm text-brand underline min-h-11" onClick={()=>updateRecent([])}>{t('Очистить','Clear')}</button>
             </div>}
             {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
-              {niches.filter(n=>['transfers','yachts','restaurants','tours','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
+              {niches.filter(n=>['transfers','yachts','restaurants','tours','shows','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
                 <button key={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
             </div>}
@@ -653,7 +654,7 @@ export default function FirstScreenConcierge({
               </div>
             )}
           </form>
-          {menu&&<SearchCategories modes={searchModes} current={marketMode} choose={chooseMode} close={()=>showMenu(false)} magazine={magazine}
+          {menu&&<SearchCategories destination={multi?undefined:destId} modes={searchModes} current={marketMode} choose={chooseMode} close={()=>showMenu(false)} magazine={magazine}
             recent={recent} clear={()=>updateRecent([])} repeat={q=>{chooseMode('all');setQuery(q);requestAnimationFrame(()=>{document.getElementById('hero-search-query')?.focus();searchForm.current?.requestSubmit()})}}/>}
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
           {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Данные о ценах и наличии временно недоступны.','Live prices and availability are temporarily unavailable.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
@@ -706,8 +707,7 @@ export default function FirstScreenConcierge({
           </button>}
           {!!categories.length&&<section className="mt-2 rounded-2xl bg-white p-3 border border-line">
             <h2 className="font-semibold">{t('Разделы','Categories')}</h2>
-            <div className="flex flex-wrap gap-2 mt-1">{categories.map(n=><button key={n[1]} type="button" className={quickChip}
-              onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}</div>
+            <div className="flex flex-wrap gap-2 mt-1">{categories.map(n=><a key={n[1]} className={quickChip+" inline-flex items-center"} href={heroDestinationUrl(n,destId,lang)}>{t(n[2],n[3])} ›</a>)}</div>
           </section>}
           {districts.length>0&&<section className="mt-2 rounded-2xl bg-white p-3 border border-line">
             <h2 className="font-semibold">{t('Жильё по районам','Stays by district')}</h2>

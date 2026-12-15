@@ -188,7 +188,7 @@ export function marketPageKey(params: URLSearchParams) {
   const destination = params.get('dest') || 'phuket';
   const project = tab === 'stays' ? params.get('project') : null;
   const niche = marketRoute(marketPath(params))?.niche?.[1];
-  return tab + '|' + JSON.stringify([destination, project, niche]);
+  return tab + '|' + JSON.stringify([destination, project, niche,...(params.has('shop')?[params.get('shop')]:[])]);
 }
 
 // Exact category queries can open a collection. Keep specific names as search filters.

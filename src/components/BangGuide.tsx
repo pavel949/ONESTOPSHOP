@@ -366,19 +366,19 @@ export function BangGuide({
       aria-label={title}
       className="min-w-0 text-stone-900 my-5"
     >
-      <p className="text-xs font-semibold tracking-widest uppercase text-teal-800">
-        {section === 'homes'
+      <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-teal-800'}>
+        {section === 'homes'||section==='flowers'
           ? t('Пхукет', 'Phuket')
-          : t('Пхукет   /   Банг Тао', 'Phuket   /   Bang Tao')}
+          : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
       </p>
-      <h2 className="font-semibold text-2xl sm:text-3xl tracking-tight my-2">
+      <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
         {title}{' '}
         <span className="text-base font-normal text-stone-500">
           {rows.length}
         </span>
       </h2>
       <p className="mb-4 text-sm text-stone-600">
-        {section==='flowers'?t('Цены ориентировочные. Уточним состав, наличие и итог с доставкой на выбранную дату.','Indicative prices. We’ll confirm the flowers, availability and total including delivery for your date.'):t(
+        {section==='flowers'?t('Цены до доставки. Флорист подтвердит состав и итоговую цену.','Estimates exclude delivery. The florist will confirm the flowers and total.'):t(
           section === 'homes'
             ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
             : 'Перед заказом мы уточним цену и наличие.',
@@ -390,8 +390,7 @@ export function BangGuide({
       {section==='flowers'&&<FlowerSelection value={flowers} change={filterFlowers} count={rows.length}/>}
       <div
         className={
-          'grid gap-4 sm:grid-cols-2 ' +
-          (section === 'flowers' ? 'xl:grid-cols-2' : '')
+          section === 'flowers' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'
         }
       >
         {(pager?.visible('guide',rows)??rows).map((row) => (
@@ -421,7 +420,12 @@ export function BangGuide({
                 </span>
               )}
             </div>
-            <div className="p-4 space-y-2 w-full">
+            {section==='flowers'?<div className="flex flex-col flex-1 gap-1 w-full p-3 break-words">
+              <h3 className="text-sm font-semibold">{row.name}</h3>
+              {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
+              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
+              <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
+            </div>:<><div className="p-4 space-y-2 w-full">
               <p className="text-xs font-medium text-teal-800">
                 {row.supplier ||
                   (lang === 'ru' ? row.tags : row.tagsEn.map(x=>t(x,x)))
@@ -446,7 +450,7 @@ export function BangGuide({
             <div className="mt-auto flex gap-1.5 w-full items-center text-xs text-stone-600 px-4 pb-4">
               <MapPin className="shrink-0" size={15} />
               <span className="truncate">{row.address}</span>
-            </div>
+            </div></>}
           </button>
         ))}
       </div>

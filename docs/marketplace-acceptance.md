@@ -239,3 +239,18 @@ Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remo
 - The home search reads the public Lifestyle feed only after a visitor starts searching. Suggestions use destination, locale, publication status and text relevance. A matching magazine search link remains when the feed is offline.
 - Rental URLs preserve district selection in stayAreas, alongside stayTypes and beds. tests/searchMenu.cjs verifies mobile and desktop, restoration in a new tab, Back, spelling suggestions, recent searches, keyboard focus and exclusion of unpublished or wrong-island articles with fixture data.
 - Preview browser suite passed 21 cases. The production metadata case is separate. The compiled offline test passed at 320, 390 and 1440 px. Live availability still needs Cloud Run access. An unauthenticated calendar POST returned HTTP 403. This does not prove that the calendar is empty.
+
+## Mobile storefronts · category navigation and filters
+
+Local Chromium, preview catalogue, no live orders or payments. The table distinguishes verified examples from platform-wide acceptance.
+
+| Scope | Evidence | Remaining acceptance |
+|---|---|---|
+| UX-01/02/03, UX-11 | tests/shopRoutes.cjs checks photo entry, removal of root grid, reload and Back for flowers, cars, bikes, yachts, tours, shows and gastronomy at 390px. Header navigation checked separately by smoke.test.ts. | Check all supplier-defined category IDs and translations. Cars and bikes share car-rental with shop=cars or shop=bikes. Gastronomy covers activities and remains separate from restaurants. |
+| UX-04/05 | URL tests plus manual reload of rentalDays=7, gear=auto, party, crew and fuel. Parent entry records scroll. | Verify exact scroll restoration with remote media, long paginated lists, device Back, nested booking dialogs and every filter combination. |
+| UX-06/12 | Mobile filter dialog opens/closes on seven photo routes. tests/housingPanels.cjs covers stays and investments at 320, 360, 390, 430, 768, 1024, 1440. | Physical iOS and Android, keyboard and screen-reader pass on every vertical pending. |
+| UX-07/08/09 | Flower examples separated from catalogue count and labelled estimates. Fixed off_rentalbike_phuket image. Restaurant directory distinguished from live tables. | Reconcile supplier prices, inventory, photos, matching counts and request-only flags in production. |
+| UX-10 | Hero destination suggestions, Russian and English aliases, tests/heroSearch.test.ts and tests/searchMenu.cjs. | Broader multilingual relevance and zero-result recovery need production evidence. |
+| P1 | Two-column bouquet examples, vehicle duration estimates, party sizes, programme dates, agenda strip, yacht terms when present, transfer filter, compare saved visible listings, tab-local recent interactions. | Actual florist slots and fulfilment tracking, event sessions and ticket inventory, restaurant table inventory, vehicle pickup/return times, universal comparison and conversion analytics across all product types are not certified. |
+
+Run VITE_CATALOG_PREVIEW=true npx vite --port 5283 then set E2E_BASE_URL=http://localhost:5283 and CHROMIUM_PATH to the installed browser and run node tests/shopRoutes.cjs and node tests/housingPanels.cjs. Standard suites are npm run test:search, npm run test:domain and npm run test:e2e. The production metadata test requires E2E_PRODUCTION. No database migration.

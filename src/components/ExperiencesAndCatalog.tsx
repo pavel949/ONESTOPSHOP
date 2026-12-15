@@ -175,6 +175,12 @@ const VERTICAL_RU_TITLES: Record<string, string> = {
 
 const SUBCATEGORY_RU_TITLES: Record<string, string> = {
   All: 'Все',
+  'Fishing Charters': 'Морская рыбалка',
+  'Island Hopping': 'Поездки по островам',
+  'Temples & Culture': 'Храмы и культура',
+  'Jungle & Adventure': 'Джунгли и приключения',
+  'Eco & Elephants': 'Экотуры и слоны',
+  'Sunset Dinner Cruise': 'Ужин на закате на воде',
   'Private Yachts': 'Частные яхты',
   'Cabaret':'Кабаре',
   'Spa':'Спа',
@@ -317,11 +323,12 @@ export default function ExperiencesAndCatalog({
       if(initialVerticalId==='restaurants')setInHouseOnly(false);
       browse.choose([]);
       setIncludeFleet(true);
+      filterBoat(anyBoat);setFreeCancel(false);setGuideLang('');
       setTransferOnly(false);
       setDurationFilter('all');
       setPricingScopeFilter('all');
       setSelectedSubcategory('All');
-      setCapacityFilter('all');setSearchQuery('');setDateFilter('');setSortBy('featured');setInHouseOnly(false);
+      setCapacityFilter('all');setSearchQuery('');setSortBy('featured');setInHouseOnly(false);
     }
   }, [initialVerticalId]);
 
@@ -422,11 +429,27 @@ export default function ExperiencesAndCatalog({
   const programs=useTourPrograms(destinationId)
   const [guideLang,setGuideLang]=useState('')
   const [freeCancel,setFreeCancel]=useState(false)
+  useUrlFilters({
+    party:minGuests?String(minGuests):'',marina:boatFilter.marina,boatRoute:boatFilter.route,
+    crew:boatFilter.crew?'1':'',fuel:boatFilter.fuel?'1':'',guideLanguage:guideLang,freeCancel:freeCancel?'1':''
+  },{},(get,initial)=>{
+    const party=Number(get('party'))
+    if(!initial||get('party'))setMinGuests(Number.isInteger(party)&&party>0&&party<=100?party:0)
+    filterBoat({marina:(get('marina')||'').slice(0,100),route:(get('boatRoute')||'').slice(0,100),crew:get('crew')==='1',fuel:get('fuel')==='1'})
+    setGuideLang((get('guideLanguage')||'').slice(0,60));setFreeCancel(get('freeCancel')==='1')
+  })
   const tourFilter=toursOnly&&!!(guideLang||freeCancel)
   const guideChoices=[...new Set(nicheOfferings.flatMap(o=>programs[o.id]?.languages||[]))]
   const fleetNiche = ['all','hub:yachts','sea_programs'].includes(selectedVerticalId);
   const localYachts=fleetNiche?activeFleet(charters,destinationId,'yacht'):[];
   const restaurantNiche = selectedVerticalId==='restaurants';
+  const agenda=selectedVerticalId==='shows_events';
+  const yachting=selectedVerticalId==='hub:yachts';
+  const focused=agenda||yachting||restaurantNiche||toursOnly;
+  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):t('Впечатления','Experiences');
+  // Start from the destination's local day. UTC arithmetic avoids device timezone and DST drift.
+  const days=Array.from({length:agenda?8:2},(_,i)=>new Date(Date.parse(today)+86400000*i).toISOString().slice(0,10));
+
   const searchHint = restaurantNiche ? t('Кухня, название ресторана, район…','Cuisine, restaurant, district…')
     : selectedVerticalId==='hub:yachts' ? t('Яхта, катамаран, причал…','Yacht, catamaran, marina…')
     : selectedVerticalId==='hub:tours' ? t('Остров, заповедник, маршрут…','Island, sanctuary, route…')
@@ -848,11 +871,8 @@ export default function ExperiencesAndCatalog({
   }
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
-      {browse.header(destinationName,restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts and catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):t('Впечатления','Experiences'))}
-      {selectedVerticalId==='restaurants'&&<div className="text-sm text-slate-600"><p>{t('Выберите дату и число гостей. В расписании можно забронировать свободный столик. Заявку на другое время подтвердит ресторан.','Choose a date and party size. Book available tables in the schedule or request another time and wait for confirmation.')}</p></div>}
-      {selectedVerticalId!=='all'&&<button className="min-h-11 underline" onClick={()=>resetAllFilters()}>
-        {t('Все впечатления','All experiences')} · {activeVertical?getVerticalTitle(activeVertical):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):selectedVerticalId==='hub:tours'?t('Экскурсии','Tours'):selectedVerticalId==='restaurants'?t('Рестораны','Restaurants'):selectedVerticalId} ×
-      </button>}
+      {browse.header(destinationName,heading)}
+
 
       <>
       <div className="market-search relative text-xs">
@@ -865,7 +885,21 @@ export default function ExperiencesAndCatalog({
           className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
         />
       </div>
-      {(dateFilter||minGuests>0)&&<p className="md:hidden text-sm font-semibold text-teal-900">{[dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
+      {focused&&<div className="flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
+        <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
+        {dateFilter&&<button type="button" className="min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
+        {days.slice(1).map((day,i)=><button type="button" key={day} aria-pressed={day===dateFilter}
+          className="shrink-0 min-h-11 px-3 border rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
+          onClick={()=>setDateFilter(day===dateFilter?'':day)}>{i===0?t('Завтра','Tomorrow'):new Date(day+'T12:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',{weekday:'short',day:'numeric',month:'short'})}</button>)}
+        {yachting&&(['crew','fuel'] as const).map(key=>localYachts.some(c=>boatTerms[c.id]?.[key])&&<button type="button" key={key}
+          aria-pressed={boatFilter[key]} className="shrink-0 min-h-11 px-3 border rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
+          onClick={()=>{setIncludeFleet(true);filterBoat({...boatFilter,[key]:!boatFilter[key]})}}>
+          {key==='crew'?t('С экипажем','With crew'):t('Топливо включено','Fuel included')}</button>)}
+        {toursOnly&&<button type="button" aria-pressed={transferOnly} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
+        {restaurantNiche&&[2,4,6].map(n=><button type="button" key={n} aria-pressed={minGuests===n} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>{setMinGuests(minGuests===n?0:n);setCapacityFilter('all')}}>{t('Гости','Guests')} · {n}</button>)}
+      </div>}
+      {restaurantNiche&&<p className="text-sm text-muted">{t('Выберите время в расписании ресторана или запросите столик.','Pick a time in the restaurant schedule or request a table.')}</p>}
+      {(minGuests>0||(!focused&&dateFilter))&&<p className="text-sm font-semibold text-teal-900">{[!focused&&dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
       <MobileFilters quick={browse.quick} inventoryLabel={false}
         activeCount={activeCriteria}
         resultCount={resultCount}
