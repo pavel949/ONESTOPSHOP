@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createNativeMyunoTestWriter} from './catalogue-native-myuno.mjs';
+import {draftKey} from './catalogue-ingress.mjs';
 export async function exerciseNativeMyuno(admin,worker,ref,receipt){
  await admin.unsafe(readFileSync('integration/catalogue-native-myuno.fixture.sql','utf8'));
  const write=createNativeMyunoTestWriter(worker),request={...ref,actorId:'robot',digest:receipt.digest};
  assert.equal((await write({...request,actorId:'owner'})).code,'forbidden');
  assert.equal((await write({...request,digest:'0'.repeat(64)})).code,'stale');
+ const key=draftKey('myuno',ref.supplierId,ref.offerId);
+ const [original]=await admin`select record from catalogue_hub_private.drafts where key=${key}`;
+ // A valid receipt digest must not authorize a changed underlying payload.
+ await admin`update catalogue_hub_private.drafts set record=jsonb_set(record,'{draft,title,en}',to_jsonb('Tampered synthetic title'::text)) where key=${key}`;
+ assert.equal((await write(request)).code,'native_conflict');
+ assert.equal((await admin`select id from public.services`).length,0);
+ assert.equal((await admin`select id from public.providers`).length,0);
+ await admin`update catalogue_hub_private.drafts set record=${admin.json(original.record)} where key=${key}`;
  const result=await write(request);assert.equal(result.code,'created');
  assert.equal((await write(request)).code,'noop');
  const [service]=await admin`select * from public.services where id=${result.serviceId}`;

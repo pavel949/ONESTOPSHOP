@@ -1,14 +1,14 @@
 // Native provider/service materialization candidate. Disposable PG only.
 // No production migration, live credentials, payment or publication operation.
 import {createHash} from 'node:crypto';
-import {draftKey} from './catalogue-ingress.mjs';
+import {draftKey,hasCatalogueRecordIntegrity} from './catalogue-ingress.mjs';
 const uuid=(kind,id)=>{const s=createHash('sha256').update(JSON.stringify(['myuno-native-v1',kind,id])).digest('hex').slice(0,32);return [s.slice(0,8),s.slice(8,12),s.slice(12,16),s.slice(16,20),s.slice(20)].join('-')};
 const clean=(v,max)=>typeof v==='string'&&v.trim().length<=max&&!/https?:|mailto:|www\.|[^\s@]+@[^\s@]+\.[^\s@]+|\[private\]|[\u0000-\u001f\u007f]/iu.test(v)?v.trim():'';
 const ident=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
 export function projectNativeDraft(record,ref){
  const key=draftKey('myuno',ref.supplierId,ref.offerId),d=record?.draft;
- if(!d||record.key!==key||record.channel!=='myuno'||record.id!==ref.offerId||record.supplierId!==ref.supplierId||record.version!==ref.version||record.digest!==ref.digest||!digest(ref.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||d.id!==ref.offerId||d.supplierId!==ref.supplierId||d.version!==ref.version||d.digest!==ref.digest||!Array.isArray(d.tariffs)||d.tariffs.some(t=>t.currency!=='THB'))throw Error('invalid_private_record');
+ if(!hasCatalogueRecordIntegrity(record)||!d||record.key!==key||record.channel!=='myuno'||record.id!==ref.offerId||record.supplierId!==ref.supplierId||record.version!==ref.version||record.digest!==ref.digest||!digest(ref.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||d.id!==ref.offerId||d.supplierId!==ref.supplierId||d.version!==ref.version||d.digest!==ref.digest||!Array.isArray(d.tariffs)||d.tariffs.some(t=>t.currency!=='THB'))throw Error('invalid_private_record');
  const name=clean(d.supplierName,160),en=clean(d.title?.en,160),ru=clean(d.title?.ru,160);
  if(!name||(!en&&!ru))throw Error('missing_native_identity');
  // The CRM programme is source text, not a translation or verified description.
@@ -34,6 +34,7 @@ export function createNativeMyunoTestWriter(sql){
    await tx`select pg_advisory_xact_lock(hashtextextended(${key},0))`;
    const [stored]=await tx`select record from catalogue_hub_private.drafts where key=${key}`;
    if(!stored||stored.record.version!==ref.version||stored.record.digest!==ref.digest)return {code:'stale'};
+   if(!hasCatalogueRecordIntegrity(stored.record))return {code:'native_conflict'};
    const m=projectNativeDraft(stored.record,ref);
    const [receipt]=await tx`select * from catalogue_hub_private.native_receipts where key=${key} for update`;
    const readProvider=async()=> (await tx`select id,name,is_active,is_verified,approval_status,user_id,business_category,commission_rate,city_id,booking_flow,is_demo,created_by_uno_team,stripe_account_id,stripe_charges_enabled,stripe_payouts_enabled,stripe_onboarded_at from public.providers where id=${m.providerId}`)[0];
@@ -51,7 +52,7 @@ export function createNativeMyunoTestWriter(sql){
     const [decided]=await tx`select 1 from catalogue_hub_private.decisions where key=${key} and version<=${previousVersion} limit 1`;
     if(decided)return {code:'revision_requires_review'};
     const [prior]=await tx`select record from catalogue_hub_private.revisions where key=${key} and version=${previousVersion}`;
-    if(!prior)return {code:'revision_requires_review'};
+    if(!prior||!hasCatalogueRecordIntegrity(prior.record))return {code:'revision_requires_review'};
     const old=projectNativeDraft(prior.record,{...ref,version:previousVersion,digest:receipt.digest});
     if(old.name!==m.name||!privateProvider(p,old)||!privateService(s,old))return {code:'revision_requires_review'};
     const duplicates=await tx`select id from public.services where provider_id=${m.providerId} and id<>${m.serviceId} and ((${m.en}<>'' and lower(btrim(name_en))=lower(btrim(${m.en}))) or (${m.ru}<>'' and lower(btrim(name_ru))=lower(btrim(${m.ru})))) limit 1`;

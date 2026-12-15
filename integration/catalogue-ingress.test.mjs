@@ -6,10 +6,10 @@ const token='x'.repeat(48),authorization='Bearer '+token,auth=makeServiceAuthent
 const ref={supplierId:'TEST',offerId:'TEST-S01',version:1};
 const example=()=>({id:ref.offerId,supplierId:ref.supplierId,version:1,supplierName:'Synthetic',category:'test',title:{en:'Example',ru:'Пример'},description:{en:'Example',ru:'Пример'},supplierContact:'test@example.invalid',evidence:[{field:'title',sourceId:'fixture-1',verifiedAt:'2026-01-01'}],location:{mode:'mobile',serviceArea:'Test area',status:'verified'},tariffs:[{id:'T01',amount:1100.5,currency:'THB',unit:'hour',status:'confirmed',taxes:'included',validity:'2027-01-01'}],commercial:{model:'none',status:'confirmed',percent:0,paymentRecipient:'supplier',paymentMethods:['cash'],deposit:'none',paymentTiming:'after',cancellation:'24h',refund:'supplier',validity:'2027-01-01'},safety:{status:'verified'},fulfilment:'request',attributes:{duration:'60 minutes'},rights:{oss:{status:'approved',sourceId:'fixture-1'}},review:{oss:{status:'approved',version:1}}});
 function setup(channel='oss'){
- let current=null,allowed=true,calls=0,reads=0,audits=[],errors=[],corrupt=false,revokeAfterLoad=false,snapshot=example(),published={price:5000};
- const store={transact:async(scope,fn)=>{calls++;let pending=current,entries=[];const out=await fn({authorized:allowed&&scope.actorId==='robot'&&scope.supplierId==='TEST',current:corrupt&&current?{...current,digest:'0'.repeat(64)}:current,save:async r=>{pending=structuredClone(r)},audit:async e=>entries.push(e)});current=pending;audits.push(...entries);return out}};
+ let current=null,allowed=true,calls=0,reads=0,audits=[],errors=[],corrupt=null,revokeAfterLoad=false,snapshot=example(),published={price:5000};
+ const store={transact:async(scope,fn)=>{calls++;let pending=current,entries=[];const out=await fn({authorized:allowed&&scope.actorId==='robot'&&scope.supplierId==='TEST',current:corrupt&&current?corrupt(structuredClone(current)):current,save:async r=>{pending=structuredClone(r)},audit:async e=>entries.push(e)});current=pending;audits.push(...entries);return out}};
  const receive=createCatalogueIngress({channel,authenticate:auth,store,loadSnapshot:async()=>{reads++;if(revokeAfterLoad)allowed=false;return {draft:snapshot,policy:{category:'test',requiredFields:['duration']}}},reportError:async e=>errors.push(e)});
- return {send:(body=ref,header=authorization)=>receive({authorization:header,body}),get current(){return current},get reads(){return reads},get calls(){return calls},audits,errors,published,set draft(v){snapshot=v},revoke:()=>{allowed=false},revokeAfterLoad:()=>{revokeAfterLoad=true},corrupt:()=>{corrupt=true}};
+ return {send:(body=ref,header=authorization)=>receive({authorization:header,body}),get current(){return current},get reads(){return reads},get calls(){return calls},audits,errors,published,set draft(v){snapshot=v},revoke:()=>{allowed=false},revokeAfterLoad:()=>{revokeAfterLoad=true},corrupt:(fn=r=>({...r,digest:'0'.repeat(64)}))=>{corrupt=fn}};
 }
 test('invalid credentials, extra client approval and cross-supplier denied before source read',async()=>{const s=setup();assert.equal((await s.send(ref,'Bearer wrong')).status,401);assert.equal((await s.send({...ref,approvalStatus:'approved'})).status,400);assert.equal((await s.send({...ref,supplierId:'OTHER'})).status,403);assert.equal(s.reads,0)});
 test('role revoked between source and transaction',async()=>{const s=setup();s.revokeAfterLoad();assert.equal((await s.send()).status,403);assert.equal(s.current,null)});
@@ -21,3 +21,13 @@ test('missing payment and unverified fixed location stay private',async()=>{cons
 test('extra source fields excluded and receipt contains no private contact',async()=>{const s=setup();s.draft={...example(),rawEmail:'private',guest:{name:'private'},bankAccount:'private'};const r=await s.send();assert.equal(s.current.draft.rawEmail,undefined);assert.equal(s.current.draft.guest,undefined);assert.equal(s.current.draft.bankAccount,undefined);assert.equal(JSON.stringify(r).includes('test@example.invalid'),false)});
 test('deterministic isolated channel identities',()=>{assert.notEqual(draftKey('oss','TEST','TEST-S01'),draftKey('myuno','TEST','TEST-S01'));assert.equal(draftKey('oss','TEST','TEST-S01'),draftKey('oss','TEST','TEST-S01'))});
 test('corrupt stored digest fails replay',async()=>{const s=setup();await s.send();s.corrupt();assert.equal((await s.send()).status,409);assert.equal(s.errors.length,1)});
+
+test('a newer revision cannot hide corruption of a private source record',async()=>{
+ for(const corrupt of [r=>({...r,verified:true}),r=>({...r,draft:{...r.draft,title:{en:'Tampered'}}}),r=>({...r,digest:'0'.repeat(64)}),r=>({...r,draft:{...r.draft,version:99}})]){
+  const s=setup();assert.equal((await s.send()).body.code,'staged');
+  s.corrupt(corrupt);s.draft={...example(),version:2};
+  const result=await s.send({...ref,version:2});
+  assert.equal(result.status,409);assert.equal(result.body.code,'readback_mismatch');
+  assert.equal(s.current.version,1);assert.equal(s.audits.length,1);assert.equal(s.errors.at(-1).code,'readback_mismatch');
+ }
+});

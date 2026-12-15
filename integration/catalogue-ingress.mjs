@@ -43,6 +43,19 @@ function normalize(s,c){
  const raw=canonical(d);if(Buffer.byteLength(raw,'utf8')>131072)return null;
  return {...d,digest:hash(raw)};
 }
+// A newer revision must not hide corruption of the current source revision.
+// Check the exact canonical payload before using it as an authoritative baseline.
+export function hasCatalogueRecordIntegrity(record){
+ try{
+  if(!plain(record)||!plain(record.draft)||!version(record.version)||!Array.isArray(record.missing)||
+     record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||
+     record.key!==draftKey(record.channel,record.supplierId,record.id))return false;
+  const {digest,...payload}=record.draft;
+  return typeof digest==='string'&&/^[a-f0-9]{64}$/.test(digest)&&record.digest===digest&&
+   payload.id===record.id&&payload.supplierId===record.supplierId&&payload.version===record.version&&
+   hash(canonical(payload))===digest;
+ }catch{return false}
+}
 export function matchCatalogueRecord(v,d,key,channel,missing){
  if(!v||v.key!==key||v.channel!==channel||v.id!==d.id||v.supplierId!==d.supplierId||
     v.version!==d.version||v.digest!==d.digest||v.visibility!=='private'||v.active!==false||v.verified!==false||v.publicationAllowed!==false)return false;
@@ -74,6 +87,7 @@ export function createCatalogueIngress({channel,authenticate,loadSnapshot,store,
     const old=tx.current;
     if(old){
      if(old.key!==key||old.id!==d.id||old.supplierId!==d.supplierId||old.channel!==channel||old.visibility!=='private'||old.active!==false||old.publicationAllowed!==false)return 'conflict';
+     if(!hasCatalogueRecordIntegrity(old))return 'readback_mismatch';
      if(old.version>d.version)return 'stale';
      if(old.version===d.version)return old.digest!==d.digest?'conflict':matchCatalogueRecord(old,d,key,channel,missing)?'noop':'readback_mismatch';
     }
