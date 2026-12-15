@@ -51,7 +51,9 @@ add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),
 add('transfer',travel,transfer,'transfer','Трансфер','Transfer','Transfers','Executive Transfers','Boat & Yacht Transfers','Трансферы');
 add('transfer',travel,transfer,'airport','Трансфер из аэропорта','Airport Transfer');
 add('driver',travel,branch('driver','Водитель','Driver'),'driver','Личный водитель','Chauffeur','Driver');
-add('fast_track',travel,branch('airport','Аэропорт','Airport'),'fast','Приоритетный проход','Airport Fast-Track','Fast Track','Fast-Track');
+const airport=branch('airport','Аэропорт','Airport');
+add('fast_track',travel,airport,'fast','Встреча и сопровождение','Airport Fast-Track','Fast Track','Fast-Track','Приоритетный проход');
+add('fast_track',travel,airport,'border','Консультация по прохождению границы','Border entry consultation','Прохождение границы','Помощь на границе','Border entry assistance');
 add('visa',visas,visa,'visa','Оформление визы','Visa','Виза','Визы','Visa & Legal Filing');
 add('visa',visas,visa,'dtv','Виза DTV','DTV Visa');
 add('legal',law,legal,'legal','Консультация юриста','Legal','Юристы','Юридические услуги');
