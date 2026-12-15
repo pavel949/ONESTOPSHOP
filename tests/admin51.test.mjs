@@ -260,6 +260,7 @@ test('96,97 property create and edit', async () => {
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
     minPricePerMonth: 800,
+    galleryImages: ['https://example.com/property.jpg'],
   };
   const propertyId = await admin.createPropertyComplex({ complex, userId: adminId, isAdmin: true });
   assert.equal((await read('properties', propertyId)).title, listing.title);
@@ -387,6 +388,7 @@ test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
     minPricePerMonth: 800,
+    galleryImages: ['https://example.com/property.jpg'],
     projectedYield: 0,
     occupancyRate: 0,
     adr: 0,
@@ -437,6 +439,7 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
     minPricePerMonth: 800,
+    galleryImages: ['https://example.com/property.jpg'],
   };
   const propertyId = await admin.createPropertyComplex({ complex, userId: adminId, isAdmin: true });
   const ref = doc(db, 'properties', propertyId);

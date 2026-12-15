@@ -1739,7 +1739,7 @@ service cloud.firestore {
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if (isVerifiedUser() && isValidId(propertyId)
         && incoming().id == propertyId
-        && incoming().image.matches('https://.+')
+        && (incoming().image.matches('https://.+') || (isAdmin() && incoming().image.matches('local://.+')))
         && (isAdmin() || (incoming().ownerId == request.auth.uid
           && incoming().approvalStatus == 'pending'
           && (!('newDevelopmentSpecs' in incoming()) || !('sources' in incoming().newDevelopmentSpecs))
