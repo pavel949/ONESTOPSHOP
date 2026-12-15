@@ -440,8 +440,14 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    const safety = width < 640
      ? page.locator('nav.phone-links').getByRole('button', { name: /^Safety\b/ })
      : page.locator('aside button.home-tool').filter({hasText:'Safety'})
-   await safety.click()
+   if(await safety.count())await safety.click()
+   else{
+    const emergencyScope=width<640?page.locator('nav.phone-links'):page.locator('aside').filter({has:page.locator('button.home-tool')})
+    await emergencyScope.getByRole('button',{name:'SOS',exact:true}).click()
+    await page.getByRole('button',{name:/Guides for accidents, illness and other emergencies/}).click()
+   }
    await dialog.waitFor()
+   await dialog.getByText('1669',{exact:true}).first().waitFor()
    await page.keyboard.press('Escape')
    await dialog.waitFor({state:'detached'})
    await page.getByRole('button',{name:'Browse all guides'}).click()
@@ -476,16 +482,20 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
    for(const width of [360,390,430,768,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900})
     await page.waitForTimeout(200)
-    const tools = width < 640
-      ? page.locator('nav.phone-links').getByRole('button', {name: /^(Explore|Safety|Гид|Безопасность)\s/})
-      : page.locator('aside button.home-tool')
-    assert.equal(await tools.count(),2)
-    for(const button of await tools.all()){
+    const utilityScope = width < 640
+      ? page.locator('nav.phone-links')
+      : page.locator('aside').filter({has:page.locator('button.home-tool')})
+    const guide=utilityScope.getByRole('button',{name:/^(Explore|Гид|Всё о Пхукете)(?:\s|$)/})
+    const legacySafety=utilityScope.getByRole('button',{name:/^(Safety|Безопасность)(?:\s|$)/})
+    const assistance=await legacySafety.count()?legacySafety:utilityScope.getByRole('button',{name:'SOS',exact:true})
+    assert.equal(await guide.count(),1,lang+' guide '+width)
+    assert.equal(await assistance.count(),1,lang+' emergency access '+width)
+    for(const button of [guide,assistance]){
      const box=await button.boundingBox()
      assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1,lang+' utility '+width)
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
-    const trigger=tools.first()
+    const trigger=guide
     await trigger.focus()
     await page.keyboard.press('Enter')
     const dialog=page.locator('dialog.guide-library[open]')
