@@ -1,3 +1,5 @@
+import {channelMinimums,unitPrices} from '../domain/listingChannels'
+import {isListingPhoto} from '../domain/propertyStudio'
 import {childTotal} from '../domain/tourPrograms'
 import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
@@ -2039,6 +2041,8 @@ export async function createPropertyComplex(params: {
         ? [initialUnit]
         : [];
 
+  if(!complex.galleryImages?.length || !complex.galleryImages.every(isListingPhoto))throw Error('A verified HTTPS photo is required')
+  if(!complex.dealModes?.length)throw Error('Select a listing channel')
   const createdUnits = rawUnits.map((u, idx) => {
     const unitId = sanitizeId(`unit_${stamp}_${idx}`);
     const availableCount = Math.max(0, Number(u.availableCount ?? 1));
@@ -2078,9 +2082,7 @@ export async function createPropertyComplex(params: {
         ...(u.unitHouseRules && u.unitHouseRules.length > 0
           ? { unitHouseRules: u.unitHouseRules.slice(0, 12).map((r) => clampStr(r, 120)) }
           : {}),
-        pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
-        pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
-        salePrice: Math.max(0, Number(u.salePrice) || 0),
+        ...unitPrices(complex.dealModes,u),
         availableCount,
         availabilityStatus: availableCount > 0 ? 'available' as const : 'reserved' as const,
         ...(u.photos && u.photos.length > 0
@@ -2105,10 +2107,7 @@ export async function createPropertyComplex(params: {
     );
   }
 
-  const unitSummaries =
-    complex.unitSummaries && complex.unitSummaries.length > 0
-      ? complex.unitSummaries.slice(0, 24).map((u,i)=>({...u,unitId:createdUnits[i]?.unitId ?? u.unitId}))
-      : createdUnits.map((cu) => ({
+  const unitSummaries = createdUnits.map((cu) => ({
           unitId: cu.unitId,
           ...(cu.data.unitCode ? { unitCode: cu.data.unitCode } : {}),
           name: cu.data.name,
@@ -2140,28 +2139,9 @@ export async function createPropertyComplex(params: {
           ...(cu.data.videoUrl ? { videoUrl: cu.data.videoUrl } : {}),
         }));
 
-  const positiveNightly = createdUnits.map((u) => u.data.pricePerNight).filter((n) => n > 0);
-  const positiveMonthly = createdUnits.map((u) => u.data.pricePerMonth).filter((n) => n > 0);
-  const positiveSale = createdUnits.map((u) => u.data.salePrice).filter((n) => n > 0);
+  const {minPricePerNight:minNightly,minPricePerMonth:minMonthly,minSalePrice:minSale} =
+    channelMinimums(unitSummaries);
 
-  const minNightly =
-    complex.minPricePerNight > 0
-      ? complex.minPricePerNight
-      : positiveNightly.length > 0
-        ? Math.min(...positiveNightly)
-        : 0;
-  const minMonthly =
-    complex.minPricePerMonth > 0
-      ? complex.minPricePerMonth
-      : positiveMonthly.length > 0
-        ? Math.min(...positiveMonthly)
-        : 0;
-  const minSale =
-    complex.minSalePrice > 0
-      ? complex.minSalePrice
-      : positiveSale.length > 0
-        ? Math.min(...positiveSale)
-        : 0;
 
   try {
     const batch = writeBatch(db);
@@ -2251,7 +2231,7 @@ export async function createPropertyComplex(params: {
           }
         : {}),
       otaSync: complex.otaSync || { airbnb: true, booking: false, expedia: false },
-      image: clampStr(complex.galleryImages?.[0] || `local://${propertyId}`, 500),
+      image: clampStr(complex.galleryImages[0], 500),
       description: clampStr(complex.description, 2000, 'Curated residence'),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
@@ -2410,6 +2390,7 @@ export async function updatePropertyComplex(params: {
     if (patch.areaSqm !== undefined) updateBody.areaSqm = Math.max(1, Number(patch.areaSqm) || 40);
     if (patch.rateCard !== undefined) updateBody.rateCard = patch.rateCard;
     if (patch.galleryImages !== undefined) {
+      if(!patch.galleryImages.length||!patch.galleryImages.every(isListingPhoto))throw Error('Invalid listing gallery')
       updateBody.galleryImages = patch.galleryImages.slice(0, 16).map((g) => clampStr(g, 350));
       if (patch.galleryImages[0]) {
         updateBody.image = clampStr(patch.galleryImages[0], 500);
@@ -2479,7 +2460,13 @@ export async function updatePropertyComplex(params: {
       updateBody.featuredPriority = Math.min(999, Math.max(0, Math.round(patch.featuredPriority)));
     }
 
+    if(!params.isAdmin && current.approvalStatus==='approved' &&
+      (units || params.structure || Object.keys(patch).some(k=>k!=='rateCard')))updateBody.approvalStatus='pending';
+    if(units && (units.length===0||units.length>20))throw Error('Supply 1 to 20 units or use import');
+    if(patch.dealModes && (!patch.dealModes.length || !units))throw Error('Supply units when changing listing channels');
     if (units && units.length > 0) {
+      const previous=new Set(current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
+      const ids=new Set<string>()
       const summaries: PropertyComplex['unitSummaries'] = [];
       for (let i = 0; i < Math.min(units.length, 20); i++) {
         const u = units[i];
@@ -2516,9 +2503,7 @@ export async function updatePropertyComplex(params: {
           ...(u.unitHouseRules && u.unitHouseRules.length > 0
             ? { unitHouseRules: u.unitHouseRules.slice(0, 12).map((r) => clampStr(r, 120)) }
             : {}),
-          pricePerNight: Math.max(0, Number(u.pricePerNight) || 0),
-          pricePerMonth: Math.max(0, Number(u.pricePerMonth) || 0),
-          salePrice: Math.max(0, Number(u.salePrice) || 0),
+          ...unitPrices(effectiveDealModes,u),
           availableCount,
           availabilityStatus: availableCount > 0 ? 'available' as const : 'reserved' as const,
           ...(u.photos && u.photos.length > 0
@@ -2581,6 +2566,8 @@ export async function updatePropertyComplex(params: {
         });
 
         const unitRef = doc(db, 'properties', cleanPropId, 'unitTypes', unitId);
+        if(ids.has(unitId))throw Error('Duplicate unit')
+        ids.add(unitId)
         const existingUnit = await getDoc(unitRef);
         if (existingUnit.exists()) {
           batch.update(unitRef, {
@@ -2598,6 +2585,13 @@ export async function updatePropertyComplex(params: {
           });
         }
       }
+      // Preserve historical references while taking removed layouts off both markets.
+      for(const oldId of previous)if(oldId&&!ids.has(oldId)){
+        const ref=doc(db,'properties',cleanPropId,'unitTypes',oldId)
+        if((await getDoc(ref)).exists())batch.update(ref,{availableCount:0,availabilityStatus:'reserved',
+          pricePerMonth:0,pricePerNight:0,salePrice:0,offers:[],updatedAt:serverTimestamp()})
+      }
+      Object.assign(updateBody,channelMinimums(summaries))
       updateBody.unitSummaries = summaries;
       if (patch.rateCard) updateBody.rateCard = resolveCalendarUnits(patch.rateCard,summaries);
     } else if (patch.unitSummaries !== undefined) {
@@ -2856,7 +2850,7 @@ export async function createPropertyPurchaseInquiry(params: {
       if (params.unitId) {
         const current = (await batch.get(doc(ref, 'unitTypes', params.unitId))).data();
         const unit = current ?? (params.source === 'project_summary' ? project.unitSummaries?.find((u: import('../types').PropertyUnitSummary) => u.unitId === params.unitId) : undefined);
-        if (!unit || (current && (current.propertyId !== complex.id || current.id !== params.unitId ||
+        if (!(safeBudget>0) || !unit || (current && (current.propertyId !== complex.id || current.id !== params.unitId ||
             current.availabilityStatus !== 'available')) ||
             unit.salePrice !== safeBudget || !(unit.availableCount > 0)) {
           throw new Error('Unit or price changed');

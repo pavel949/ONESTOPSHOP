@@ -96,7 +96,7 @@ async function submit(col: Market | Legacy, id: string, body: object) {
   assert.equal(await findApproved(col, id), undefined);
 }
 
-const common = { area: 'Kata', image: 'local://synthetic', description: 'Synthetic fixture' };
+const common = { area: 'Kata', image: 'https://example.test/listing.jpg', description: 'Synthetic fixture' };
 const property = {
   ...common, propertyClass: 'condo', ownershipType: 'freehold', minPricePerNight: 0, minPricePerMonth: 0,
   minSalePrice: 0, projectedYield: 0, occupancyRate: 0, adr: 0, rating: 0, amenities: [], unitSummaries: [], managedByTeam: false,

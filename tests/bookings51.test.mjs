@@ -715,3 +715,31 @@ test('R17 direct supplier payment records a commission and no platform invoice o
   assert.equal((await db.collection('invoices').where('referenceId','==',id).get()).size,0);
   assert.equal(await lookup('payouts/'+id),undefined);
 });
+
+test('mixed villa keeps one identity, excludes rental-only prices and requires re-review after owner edits',async()=>{
+ const unit={name:'Villa',availableCount:1,bedrooms:2,bathrooms:2,areaSqm:110,maxGuests:4,pricePerNight:125,pricePerMonth:900,salePrice:0}
+ const complex={propertyClass:'villa',listingScope:'standalone',title:'Mixed villa '+suffix,area:'Kata',destinationId:'phuket',ownershipType:'freehold',amenities:['Pool'],dealModes:['rent_long','buy_resale'],galleryImages:['https://example.test/qa.jpg']}
+ const submit=galleryImages=>owner.createPropertyComplex({userId:owner.uid,isAdmin:false,units:[unit,{...unit,name:'Dual',salePrice:205000}],complex:{...complex,galleryImages}})
+ await assert.rejects(submit(['local://example']))
+ const id=await submit(complex.galleryImages)
+ const path='properties/'+id
+ await admin.moderateListing('properties',id,'approved')
+ const read=async()=> (await getDocFromServer(doc(buyer.store,path))).data()
+ const live=await read()
+ assert.equal(live.minSalePrice,205000)
+ assert.equal(live.minPricePerNight,0)
+ const rows=live.unitSummaries
+ assert.equal(rows[0].salePrice,0)
+ const offers=async row=>(await getDocFromServer(doc(buyer.store,path+'/unitTypes/'+row.unitId))).data().offers.map(o=>o.mode)
+ assert.deepEqual(await offers(rows[0]),['rent'])
+ assert.deepEqual(await offers(rows[1]),['rent','sale'])
+ await assert.rejects(setDoc(doc(owner.store,path),{title:'Bypass',updatedAt:serverTimestamp()},{merge:true}),/permission/i)
+ await assert.rejects(setDoc(doc(owner.store,path+'/unitTypes/'+rows[1].unitId),{salePrice:1,updatedAt:serverTimestamp()},{merge:true}),/permission/i)
+ await owner.updatePropertyComplex({propertyId:id,userId:owner.uid,isAdmin:false,patch:{dealModes:['rent_long']},units:rows.map(r=>({...r,id:r.unitId}))})
+ await assert.rejects(read(),/permission/i)
+ await admin.moderateListing('properties',id,'approved')
+ const rental=await read()
+ assert.equal(rental.minSalePrice,0)
+ assert.deepEqual(rental.unitSummaries.map(r=>r.unitId),rows.map(r=>r.unitId))
+ assert.deepEqual(await offers(rows[1]),['rent'])
+})

@@ -92,3 +92,20 @@ export function needsCalendarReview(b: Pick<BookingRecord,'calendarOwnership'|'d
     (b.calendarDecision === 'unavailable' && !['completed', 'cancelled'].includes(b.status))
   );
 }
+
+// Keep the invoice drill-down and its totals in the same scope. A disconnected
+// admin listener can still contain a stale array, or an empty array after error.
+export function invoiceView(invoices: Invoice[], ready: boolean, region?: string) {
+  if (!ready) return null;
+  const rows = region === undefined ? invoices : invoices.filter(i => i.destinationId === region);
+  return {
+    rows,
+    totals: financialSummary(rows),
+    invalid: rows.filter(i => !reportableInvoice(i)).length,
+    review: rows.filter(i => i.reviewRequired && reportableInvoice(i)).length,
+  };
+}
+
+export function netPaidUsd(i: Invoice) {
+  return (Math.round(i.amount * 100) - Math.round((i.partialRefundUsd ?? 0) * 100)) / 100;
+}

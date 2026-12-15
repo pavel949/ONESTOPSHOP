@@ -1,3 +1,4 @@
+import {UnitEconomics} from "./UnitEconomics"
 import {
   ownerBreakdown,
   loadOwnerSnapshot,
@@ -29,7 +30,7 @@ const channels = {
   sale: 'Продажа недвижимости',
 };
 const field = 'p-3 rounded-xl bg-white border text-sm max-w-full min-h-11';
-type Go = (page: 'finance' | 'contracts' | 'costs' | 'developers') => void;
+type Go = (page: 'customers' | 'crm' | 'finance' | 'contracts' | 'costs' | 'developers') => void;
 export default function BusinessResults({
   destination,
   go,
@@ -225,6 +226,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
           Сбросить
         </button>
       </div>
+      <UnitEconomics key={month+model+data.report.asOf} data={data} month={month} model={model} go={go}/>
       <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-2xl p-5">
         {(
           [

@@ -28,7 +28,7 @@ export function isListingPhoto(url: string) {
   }
 }
 
-export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, monthly: boolean, sale: boolean) {
+export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, monthly: boolean, sale: boolean, allowRentalOnly = false) {
   const seen = new Set<string>();
   const validPrice = (n: number) => Number.isFinite(n) && n > 0;
   return units.findIndex(u => {
@@ -43,7 +43,10 @@ export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, mo
       !Number.isSafeInteger(u.availableCount ?? 1) || u.availableCount < 0 || u.availableCount > 5000 ||
       (nightly && (!validPrice(u.pricePerNight) || u.pricePerNight > 250000)) ||
       (monthly && (!validPrice(u.pricePerMonth) || u.pricePerMonth > 2000000)) ||
-      (sale && (!validPrice(u.salePrice) || u.salePrice > 500000000));
+      !Number.isInteger(u.bedrooms) || u.bedrooms<0 || u.bedrooms>50 ||
+      !Number.isInteger(u.bathrooms) || u.bathrooms<1 || u.bathrooms>50 ||
+      (u.maxGuests!==undefined && (!Number.isInteger(u.maxGuests)||u.maxGuests<1||u.maxGuests>100)) ||
+      (sale && !(allowRentalOnly && (nightly || monthly) && u.salePrice===0) && (!validPrice(u.salePrice) || u.salePrice > 500000000));
   });
 }
 

@@ -60,3 +60,11 @@ test('empty locations stay off the map and partial or invalid pins cannot be pub
     assert.deepEqual(studioLocation(point.lat,point.lng),point);
   }
 });
+
+test('mixed rental portfolios allow rent-only rows without making a free sale',()=>{
+ const paid={...unit,unitCode:'A2',salePrice:125000}
+ assert.equal(invalidStudioUnit([unit,paid],false,true,true,true),-1)
+ assert.equal(invalidStudioUnit([unit],false,false,true,true),0)
+ for(const salePrice of [-1,Infinity,NaN,500000001])assert.equal(invalidStudioUnit([{...unit,salePrice}],false,true,true,true),0)
+ for(const maxGuests of [0,1.5,101])assert.equal(invalidStudioUnit([{...unit,maxGuests}],false,true,false),0)
+})

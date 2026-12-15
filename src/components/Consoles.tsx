@@ -1,3 +1,6 @@
+import {NightlyPerformance} from './NightlyPerformance'
+import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
+import {IncidentSummary} from './IncidentSummary';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
 import {TranslationEditor} from './Translations';
@@ -42,7 +45,7 @@ import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders } from '../services/ledgerClient';
 import OfflineDesk from './OfflineDesk';
-import { needsCalendarReview, bookingCommitments, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
+import { needsCalendarReview, bookingCommitments, invoiceView, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -404,43 +407,43 @@ export default function Consoles({
 
   const platformOwner=isAdmin&&auth.currentUser?.uid===currentUid&&isBootstrappedAdmin(auth.currentUser)
   const [crmEntry,enterCrm]=useState<CrmEntry|undefined>(undefined);
-  const [consoleView, setConsoleView] = useState<
-    | 'contracts'|'tasks'|'costs'|'results'|'signals'
-    | 'overview' | 'customers' | 'portfolio' | 'access' | 'content'
-    | 'owner'
-    | 'provider'
-    | 'dispatch'
-    | 'verticals'
-    | 'partners'
-    | 'promos'
-    | 'commissions'
-    | 'developers'
-    | 'admin'
-    | 'crm'
-    | 'finance'
-  >(
-    isAdmin&&activeRole==='admin'?'overview':activeRole === 'owner' ||
-      activeRole === 'provider' ||
-
-      activeRole === 'crm' ||
-      activeRole === 'finance'
-      ? activeRole
-      : isAdmin
-      ? 'overview'
-      : 'owner'
-  );
-
-  React.useEffect(() => {
-    if (
-      activeRole === 'owner' ||
-      activeRole === 'provider' ||
-      activeRole === 'admin' ||
-      activeRole === 'crm' ||
-      activeRole === 'finance'
-    ) {
-      setConsoleView(isAdmin&&activeRole==='admin'?'overview':activeRole);
+  function resolveSection(value:string|null) {
+    return consoleSection(value,activeRole,isAdmin,platformOwner,activeDestinationId)
+  }
+  const [requested,requestSection] = useState<string|null>(()=>new URLSearchParams(location.search).get('desk'))
+  const consoleView = resolveSection(requested)
+  const previousRole=React.useRef(activeRole)
+  React.useEffect(()=>{
+    if(previousRole.current!==activeRole){
+      previousRole.current=activeRole
+      const url=new URL(location.href)
+      if(url.searchParams.get('role')!==activeRole&&url.searchParams.get('tab')==='consoles'){
+        url.searchParams.delete('desk')
+        history.replaceState(history.state,'',url)
+        requestSection(null)
+      }
     }
-  }, [activeRole,isAdmin]);
+  },[activeRole])
+  React.useEffect(()=>{
+    function restore(){
+      const params=new URLSearchParams(location.search)
+      if(params.get('tab')!=='consoles')return
+      requestSection(params.get('desk'))
+      setSectionQuery('')
+      focusCase('')
+      focusClient('')
+      enterCrm(undefined)
+    }
+    window.addEventListener('popstate',restore)
+    return ()=>window.removeEventListener('popstate',restore)
+  },[])
+  function setConsoleView(next:ConsoleSection){
+    const section=resolveSection(next)
+    if(section!==consoleView){
+      history.pushState(history.state,'',consoleUrl(location.href,section))
+      requestSection(section)
+    }
+  }
 
   const ownerStays = stays.filter(s=>s.destinationId===activeDestinationId&&(isAdmin||Boolean(currentUid&&s.ownerId===currentUid)));
 
@@ -519,8 +522,8 @@ export default function Consoles({
     (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
   ).length;
 
-  const { paid: totalGmv, commission: totalCommission, payable: totalPayout, unpaid, escrow, refunded } = financialSummary(invoices);
-  const invalidInvoices = invoices.filter(inv => !reportableInvoice(inv)).length;
+  const [localInvoices, setLocalInvoices] = useState(false);
+  const statement = invoiceView(invoices, !isAdmin || synced, isAdmin && localInvoices ? activeDestinationId : undefined);
 
   const handleAddWorkOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -547,10 +550,8 @@ export default function Consoles({
 
   const handleDownloadInvoice = (inv: Invoice) => {
     const printContent = `
-=========================================
       ONE-STOP ABROAD PLATFORM
           ACCOUNT STATEMENT
-=========================================
 Invoice ID: ${inv.id}
 Reference: ${inv.referenceId}
 Client: ${inv.clientName}
@@ -566,7 +567,6 @@ Accrued commission: ${inv.status === 'paid' ? invoiceUsd(inv.platformCommission)
 Partner payable: ${inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
 -----------------------------------------
 Internal statement only. Not a tax receipt or proof of transfer.
-=========================================
     `;
     const blob = new Blob([printContent], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
@@ -859,6 +859,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
+          {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
+          {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
             bookings={journal} openStay={b=>{
@@ -877,7 +879,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
-          {(consoleView==='overview'||consoleView==='content')&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
+          {consoleView==='content'&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
         </React.Suspense>}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
           <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
@@ -2723,24 +2725,38 @@ Internal statement only. Not a tax receipt or proof of transfer.
               })),
             ]} />}
             {isAdmin && <DirectDesk role="admin" account={currentUid} />}
-            {invalidInvoices > 0 && <p role="alert">{t('Исключено из итогов из-за валюты или ошибки счёта', 'Excluded from totals due to currency or invoice errors')} · {invalidInvoices}</p>}
             {isAdmin && <OfflineDesk onRefresh={onRefresh} t={t} account={currentUid} />}
+            {isAdmin && <fieldset className="flex flex-wrap gap-2">
+              <legend className="font-semibold">{t('Счета за всё время','Invoices · all time')}</legend>
+              {[false,true].map(local=><button type="button" key={String(local)} aria-pressed={localInvoices===local}
+                onClick={()=>setLocalInvoices(local)}
+                className="min-h-11 rounded-full border border-line px-4 aria-pressed:bg-brand aria-pressed:text-white">
+                {local?t('Регион','Region')+' · '+activeDestinationId:t('Все регионы','All regions')}
+              </button>)}
+            </fieldset>}
+            {!statement ? <div role="status" className="rounded-xl bg-amber-50 p-4">
+              {t('Синхронизация не подтверждена. Итоги и операции со счетами скрыты до обновления данных.',
+                'Waiting for verified data. Invoice totals and actions are unavailable until sync completes.')}
+              <button type="button" className="underline min-h-11 px-2" onClick={()=>window.location.reload()}>{t('Перезагрузить страницу','Reload page')}</button>
+            </div> : <>
+            {statement.invalid > 0 && <p role="alert">{t('Исключено из итогов из-за валюты или ошибки счёта', 'Excluded from totals due to currency or invoice errors')} · {statement.invalid}</p>}
+            {statement.review > 0 && <p role="status">{t('Счета на проверке, включённые в итоги', 'Invoices under review included in totals')} · {statement.review}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white p-5 border border-line rounded-xl">
-                <span className="text-xs text-muted block">{t('Сумма оплаченных счетов', 'Paid volume')}</span>
+                <span className="text-xs text-muted block">{t('Оплачено за вычетом возвратов', 'Paid after refunds')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
-                  {invoiceUsd(totalGmv)}
+                  {invoiceUsd(statement.totals.paid)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
               <p className="text-xs text-[#495256]">
-            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
+            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(statement.totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(statement.totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(statement.totals.refunded)}
           </p>
           </div>
 
               <div className="bg-white p-5 border border-line rounded-xl">
                 <span className="text-xs text-muted block">{t('Комиссия платформы', 'Platform commission')}</span>
                 <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums mt-1 block">
-                  {invoiceUsd(totalCommission)}
+                  {invoiceUsd(statement.totals.commission)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
               </div>
@@ -2748,7 +2764,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-line rounded-xl">
                 <span className="text-xs text-muted block">{t('Начислено партнёрам', 'Partner payables')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
-                  {invoiceUsd(totalPayout)}
+                  {invoiceUsd(statement.totals.payable)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
               </div>
@@ -2756,7 +2772,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="bg-white p-5 border border-line rounded-xl">
                 <span className="text-xs text-muted block">{t('Ожидают выплаты', 'Protected funds held')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
-                  {invoiceUsd(escrow)}
+                  {invoiceUsd(statement.totals.escrow)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('До подтверждения заселения или выполнения заказа', 'Pending client completion sign-off')}</p>
               </div>
@@ -2772,7 +2788,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               </div>
 
-              {invoices.length === 0 ? (
+              {statement.rows.length === 0 ? (
                 <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-lg">
                   {t(
                     'Счетов пока нет. Первый счёт появится после оформления заказа или бронирования.',
@@ -2795,7 +2811,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#14171A]/[0.05]">
-                      {invoices.map((inv) => {
+                      {statement.rows.map((inv) => {
                         if (!reportableInvoice(inv)) return <tr key={inv.id}><td colSpan={7}>{inv.id} · {t('Требуется сверка счёта', 'Invoice reconciliation needed')}</td></tr>;
                         const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
                           inv.payeeId !== currentUid && (isAdmin || inv.userId === currentUid);
@@ -2955,6 +2971,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               )}
             </div>
+            </>}
           </motion.div>
         )}
 

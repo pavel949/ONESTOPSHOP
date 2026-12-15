@@ -1,3 +1,4 @@
+import {saleProject} from '../domain/market';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {publishedPrice} from '../domain/catalogPresentation';
 import type {CatalogVertical} from '../types';
@@ -60,14 +61,15 @@ function score(query: string, title: string, rest: string): number {
 }
 
 export function publishedSalePrice(c: PropertyComplex): number {
-  if (Number.isFinite(c.minSalePrice) && c.minSalePrice > 0) return c.minSalePrice;
-  const prices = (c.unitSummaries || []).map(u => u.salePrice).filter(v => Number.isFinite(v) && v > 0);
+  if (!saleProject(c)) return 0;
+  if (!c.unitSummaries?.length && Number.isFinite(c.minSalePrice) && c.minSalePrice > 0) return c.minSalePrice;
+  const prices = (c.unitSummaries || []).filter(u=>u.availableCount===undefined||u.availableCount>0).map(u => u.salePrice).filter(v => Number.isFinite(v) && v > 0);
   return prices.length ? Math.min(...prices) : 0;
 }
 
 export function matchesSaleSearch(c: PropertyComplex, criteria: BuyCriteria): boolean {
   const price = publishedSalePrice(c);
-  return (!criteria.priceBands.length || price > 0) && matchesBuyCriteria(c, criteria, price);
+  return saleProject(c) && (!criteria.priceBands.length || price > 0) && matchesBuyCriteria(c, criteria, price);
 }
 
 export function rentalIntent(start: string, end: string, hits: SearchHit[]) {
@@ -98,7 +100,7 @@ export function federatedSearch(
     image:'/bang/layantara/hero.jpg',score:resortScore,priceUnit:'night'});
   for (const c of src.complexes) {
     if (!inDest(c.destinationId)) continue;
-    if (src.saleIds?.has(c.id)) {
+    if (src.saleIds?.has(c.id) && saleProject(c)) {
       const price = publishedSalePrice(c);
       // A project without a published price cannot be promised to fit a budget.
       if (!opts.buy || matchesSaleSearch(c, opts.buy)) {

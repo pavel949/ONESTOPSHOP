@@ -36,6 +36,7 @@ test('ignores one-letter queries', () => {
 test('localized catalog search separates services, tours, cars and sale projects', () => {
   const data: SearchSources = {
     ...src,
+    complexes: [{...src.complexes[0],dealModes:['rent_short','buy_resale'],minSalePrice:290000}],
     saleIds: new Set(['c1']),
     serviceIds: new Set(['clean']),
     offerings: [
@@ -51,3 +52,10 @@ test('localized catalog search separates services, tours, cars and sale projects
   assert.equal(search('микроавтобус').groups.services[0].id, 'car');
   assert.equal(search('Bangtao').groups.buy.some(hit => hit.id === 'c1'), true);
 });
+
+test('stale sale membership cannot list a rental-only villa',()=>{
+ const data:SearchSources={...src,complexes:[{...src.complexes[0],dealModes:['rent_short'],minSalePrice:290000}],saleIds:new Set(['c1'])}
+ const result=federatedSearch('Bangtao',data,{isRu:true})
+ assert.ok(result.groups.rentals.some(h=>h.id==='c1'))
+ assert.ok(!result.groups.buy.some(h=>h.id==='c1'))
+})

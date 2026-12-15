@@ -185,6 +185,17 @@ try {
     await menu
       .locator('option[value=developers]')
       .waitFor({ state: 'attached' });
+    await menu.selectOption('crm')
+    await p.waitForURL(/desk=crm/)
+    await menu.selectOption('tasks')
+    await p.waitForURL(/desk=tasks/)
+    await p.goBack()
+    await p.waitForFunction(()=>document.querySelector('select[aria-label="Выберите раздел консоли"]')?.value==='crm')
+    await p.goForward()
+    await p.waitForFunction(()=>document.querySelector('select[aria-label="Выберите раздел консоли"]')?.value==='tasks')
+    await p.reload()
+    await menu.locator('option[value=developers]').waitFor({state:'attached'})
+    assert.equal(await menu.inputValue(),'tasks')
     const values = await menu
       .locator('option')
       .evaluateAll((list) => list.map((o) => o.value));

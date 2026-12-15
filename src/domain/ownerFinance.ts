@@ -56,6 +56,7 @@ export function ownerState(
   if (!data || data.report.destination !== destination) return 'loading';
   if (
     !data.report.rows.length &&
+    !data.orders?.length &&
     !data.costs.length &&
     !data.report.unassignedCount &&
     !data.report.agents?.shares.length &&

@@ -1739,6 +1739,7 @@ service cloud.firestore {
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && (resource.data.ownerId == request.auth.uid || isAdmin()));
       allow create: if (isVerifiedUser() && isValidId(propertyId)
         && incoming().id == propertyId
+        && incoming().image.matches('https://.+')
         && (isAdmin() || (incoming().ownerId == request.auth.uid
           && incoming().approvalStatus == 'pending'
           && (!('newDevelopmentSpecs' in incoming()) || !('sources' in incoming().newDevelopmentSpecs))
@@ -1747,6 +1748,7 @@ service cloud.firestore {
         && incoming().updatedAt == request.time) ? isValidPropertyComplex(incoming()) : false;
       allow update: if (isVerifiedUser() && isValidId(propertyId)
         && incoming().id == existing().id
+        && (incoming().approvalStatus != 'approved' || existing().approvalStatus == 'approved' || incoming().image.matches('https://.+'))
         && (incoming().ownerId == existing().ownerId || isAdmin())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
@@ -1757,9 +1759,12 @@ service cloud.firestore {
               && ((existing().approvalStatus in ['pending','approved'] && incoming().approvalStatus == 'rejected')
                 || (existing().approvalStatus == 'rejected' && incoming().approvalStatus == 'pending')))
           || (existing().ownerId == request.auth.uid
-              && incoming().approvalStatus == existing().approvalStatus
+              && (incoming().approvalStatus == 'pending'
+                  || (incoming().approvalStatus == existing().approvalStatus
+                      && (existing().approvalStatus != 'approved' ||
+                          incoming().diff(existing()).affectedKeys().hasOnly(['rateCard','updatedAt']))))
               && incoming().diff(existing()).affectedKeys().hasOnly([
-                'propertyCode', 'listingScope', 'title', 'propertyClass', 'dealModes', 'area', 'ownershipType',
+                'approvalStatus', 'propertyCode', 'listingScope', 'title', 'propertyClass', 'dealModes', 'area', 'ownershipType',
                 'developerOrBrand', 'completionQuarter', 'minPricePerNight',
                 'minPricePerMonth', 'minSalePrice', 'projectedYield',
                 'occupancyRate', 'adr', 'bedrooms', 'bathrooms', 'maxGuests',
@@ -1774,6 +1779,10 @@ service cloud.firestore {
       allow delete: if isVerifiedUser() && isValidId(propertyId) && (isAdmin() || existing().ownerId == request.auth.uid);
 
       match /unitTypes/{unitId} {
+        function canEditUnit() {
+          let parent = getAfter(/databases/$(database)/documents/properties/$(propertyId)).data;
+          return isAdmin() || (parent.ownerId == request.auth.uid && parent.approvalStatus != 'approved');
+        }
         allow get: if isValidId(propertyId) && isValidId(unitId)
           && (get(/databases/$(database)/documents/properties/$(propertyId)).data.approvalStatus == 'approved'
               || (isVerifiedUser() && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())));
@@ -1784,7 +1793,7 @@ service cloud.firestore {
           && incoming().id == unitId
           && incoming().propertyId == propertyId
           && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
-          && (getAfter(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())
+          && canEditUnit()
           && (incoming().ownerId == request.auth.uid || isAdmin())
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time) ? isValidPropertyUnit(incoming()) : false;
@@ -1794,9 +1803,9 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && (get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid || isAdmin())) ? isValidPropertyUnit(incoming()) : false;
+          && canEditUnit()) ? isValidPropertyUnit(incoming()) : false;
         allow delete: if isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
-          && (isAdmin() || get(/databases/$(database)/documents/properties/$(propertyId)).data.ownerId == request.auth.uid);
+          && canEditUnit();
       }
 
       match /phases/{childId} {
@@ -1896,6 +1905,7 @@ service cloud.firestore {
                   && getAfter(/databases/$(database)/documents/properties/$(propertyId)/units/$(incoming().physicalUnitId)).data.propertyId == propertyId))
           && incoming().propertyId == existing().propertyId
           && incoming().ownerId == existing().ownerId
+          && request.time > existing().createdAt
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && (isProjectOperator(propertyId)

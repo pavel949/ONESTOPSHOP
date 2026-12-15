@@ -31,3 +31,20 @@ test('one mixed project preserves offer type and removes unavailable or unclassi
  }
  assert.equal(p.unitSummaries.length,5)
 })
+
+import {alsoOfferedForRent} from '../src/domain/projectShowcase'
+import {saleProject} from '../src/domain/market'
+import {publishedSalePrice} from '../src/utils/federatedSearch'
+test('sale search ignores stale minima, sold and rental-only units and disabled sale modes',()=>{
+ const p:any={dealModes:['buy_resale','rent_short'],minSalePrice:1,unitSummaries:[
+  {unitId:'A',availableCount:1,pricePerNight:100,salePrice:0},
+  {unitId:'B',availableCount:0,pricePerNight:100,salePrice:500},
+  {unitId:'C',availableCount:1,pricePerNight:150,salePrice:1000}]}
+ assert.equal(publishedSalePrice(p),1000)
+ const unit=saleSlice(p,'buy_resale')!.unitSummaries[0]
+ assert.equal(unit.unitId,'C')
+ assert.ok(alsoOfferedForRent(p,unit))
+ assert.equal(alsoOfferedForRent({...p,dealModes:['buy_resale']},unit),false)
+ assert.equal(saleProject({...p,dealModes:['rent_short']}),false)
+ assert.equal(saleProject({...p,unitSummaries:p.unitSummaries.slice(0,2)}),false)
+})

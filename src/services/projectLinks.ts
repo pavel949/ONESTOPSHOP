@@ -30,6 +30,7 @@ export async function linkProject(
     ownerId: string;
     ownershipType: OwnershipType;
     dealMode: DealMode;
+    assetOrigin?: string;
   },
 ) {
   const forward = doc(db, 'projectLinks', guideId);
@@ -52,6 +53,13 @@ export async function linkProject(
       if (property.exists() || propertyId !== guideId)
         throw new Error('Already exists');
       const source = guide.data()!;
+      // Directory photographs are bundled public paths. Resolve them before publication.
+      const photo=(path:string)=>{
+        if(!path || !/^(https:\/\/|\/(?!\/))/.test(path))throw Error('Invalid project photo')
+        const url=new URL(path,create.assetOrigin??globalThis.location?.origin)
+        if(url.protocol!=='https:'||url.username||url.password)throw Error('HTTPS project photo required')
+        return url.href
+      }
       const target = doc(db, 'properties', propertyId);
       const stamp = {
         createdAt: serverTimestamp(),
@@ -84,8 +92,8 @@ export async function linkProject(
         amenities: source.amenities.slice(0, 32),
         unitSummaries: [],
         managedByTeam: false,
-        galleryImages: source.galleryImages.slice(0, 16),
-        image: source.image,
+        galleryImages: source.galleryImages.slice(0, 16).map(photo),
+        image: photo(source.image),
         ...(source.coordinates ? { coordinates: source.coordinates } : {}),
         projectSpecs: source.projectSpecs,
         description: source.description,

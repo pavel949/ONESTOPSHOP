@@ -1,7 +1,9 @@
 import type { CatalogOffering, CatalogVertical, PropertyComplex, ServiceProvider } from '../types';
 import { isForSale } from './buySearch';
 
-export const saleProject = (c: PropertyComplex) => c.minSalePrice > 0 || isForSale(c.dealModes);
+export const saleProject = (c: PropertyComplex) => isForSale(c.dealModes ?? []) && (
+  !c.unitSummaries?.length || c.unitSummaries.some(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&(u.availableCount===undefined||u.availableCount>0))
+);
 export const experienceVertical = (v: CatalogVertical) =>
   v.isActive && (v.group === 'experiences' || v.group === 'custom');
 

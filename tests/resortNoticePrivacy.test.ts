@@ -10,7 +10,7 @@ test('contact information and free text remain in private CRM, never in notifica
     const db=getFirestore(app);
     const notices:any[]=[],crm:any[]=[];
     const tx={
-      getAll:async()=>[{exists:false},{exists:false},{exists:false},{data:()=>undefined}],
+      getAll:async(...refs:any[])=>refs.map(()=>({exists:false,data:()=>undefined})),
       get:async()=>({get:()=>true}),
       create:(ref:any,value:any)=>(ref.path.startsWith('crm')?crm:notices).push(value),
     };

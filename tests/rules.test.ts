@@ -250,7 +250,7 @@ describe('property structure and the 30-day rule', () => {
       id: 'prop_1', destinationId: 'phuket', title: 'Layan Residences', propertyClass: 'condo',
       dealModes: ['rent_long'], area: 'Layan', ownershipType: 'freehold',
       minPricePerNight: 0, minPricePerMonth: 2000, minSalePrice: 0, projectedYield: 6, occupancyRate: 70, adr: 100,
-      rating: 4.5, amenities: [], unitSummaries: [], managedByTeam: false, image: 'x', description: 'Condo',
+      rating: 4.5, amenities: [], unitSummaries: [], managedByTeam: false, image: 'https://example.test/listing.jpg', description: 'Condo',
       ownerId: 'ownerA', approvalStatus: 'pending',
       ...(legal ? { legal } : {}),
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
@@ -363,7 +363,7 @@ describe('structure written by the studio is accepted by the rules', () => {
       id: 'prop_s', destinationId: 'phuket', title: 'Tower Residences', propertyClass: 'condo', dealModes: ['rent_long', 'buy_resale'],
       area: 'Kata', ownershipType: 'freehold', minPricePerNight: 0, minPricePerMonth: 2500, minSalePrice: 150000,
       projectedYield: 6, occupancyRate: 70, adr: 100, rating: 4.9, amenities: [], unitSummaries: [], managedByTeam: true,
-      legal, listingScope: 'full_resort', image: 'x', description: 'Condo', ownerId: 'ownerA', approvalStatus: 'pending',
+      legal, listingScope: 'full_resort', image: 'https://example.test/listing.jpg', description: 'Condo', ownerId: 'ownerA', approvalStatus: 'pending',
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     });
     batch.set(doc(db, 'properties', 'prop_s', 'unitTypes', 'unit_1'), {
@@ -487,11 +487,11 @@ describe('units listed by owners inside someone else\'s project', () => {
 describe('legacy stays and investments migrated into projects', () => {
   const stay = stayToProject({
     id: 's1', destinationId: 'phuket', title: 'Kata Villa', type: 'villa', area: 'Kata' as never, pricePerNight: 3000, pricePerMonth: 60000,
-    rating: 4.8, image: 'x', amenities: ['Pool'], occupancyRate: 70, adr: 3000, description: 'Villa', ownerId: 'owner9', approvalStatus: 'approved',
+    rating: 4.8, image: 'https://example.test/listing.jpg', amenities: ['Pool'], occupancyRate: 70, adr: 3000, description: 'Villa', ownerId: 'owner9', approvalStatus: 'approved',
   });
   const inv = investmentToProject({
     id: 'i1', destinationId: 'phuket', title: 'Yield Condo', area: 'Kata' as never, purchasePrice: 6_000_000, projectedYield: 7, occupancyRate: 75,
-    annualRevenue: 1, maintenanceCost: 1, image: 'x', description: 'd', status: 'available', ownerId: 'owner9', approvalStatus: 'approved',
+    annualRevenue: 1, maintenanceCost: 1, image: 'https://example.test/listing.jpg', description: 'd', status: 'available', ownerId: 'owner9', approvalStatus: 'approved',
   });
   const write = (db: ReturnType<typeof env.authenticatedContext>['firestore'] extends () => infer R ? R : never, m: typeof stay) => {
     const batch = writeBatch(db);
