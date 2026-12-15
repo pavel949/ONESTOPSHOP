@@ -97,7 +97,7 @@ try {
         .replace('getFirestore(app, firebaseConfig.firestoreDatabaseId)', "getFirestore(app);connectFirestoreEmulator(db,'127.0.0.1',8585)")
         .replace('getAuth(app);', "getAuth(app);connectAuthEmulator(auth,'http://127.0.0.1:9595',{disableWarnings:true});");
       assert.ok(local.includes('8585') && local.includes('9595'));
-      return local + "\nimport {connectFirestoreEmulator} from 'firebase/firestore';import {connectAuthEmulator,signInWithEmailAndPassword} from 'firebase/auth';export {signInWithEmailAndPassword};";
+      return local + "\nimport {connectFirestoreEmulator} from 'firebase/firestore';import {connectAuthEmulator,signInWithEmailAndPassword,signOut} from 'firebase/auth';export {signInWithEmailAndPassword,signOut};";
     },
   }] });
   await vite.listen();
@@ -125,6 +125,29 @@ try {
     const draft = (await db.doc('lifestyleBooks/phuket/drafts/' + id).get()).data()!;
     assert.equal(draft.content.title, title + ' saved');
     assert.ok(draft.revision >= 2);
+    await author.getByRole('button', { name: 'История изменений', exact: true }).click();
+    await author.getByRole('list', { name: 'История изменений', exact: true }).waitFor();
+    await author.getByRole('button', { name: 'Предпросмотр', exact: true }).click();
+    await author.getByRole('article', { name: 'Предпросмотр материала', exact: true }).waitFor();
+    const switchUser = async (actor: keyof typeof actors) => author.evaluate(async ({email,password}) => {
+      const sdk = await import('/src/firebase.ts' as string);
+      await sdk.signOut(sdk.auth);
+      await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
+    }, credentials.get(actor)!);
+    await switchUser('outsider');
+    await author.getByText('Недостаточно редакционных прав.', {exact:true}).waitFor();
+    const outsiderBody = await author.locator('body').textContent() || '';
+    assert.equal(outsiderBody.includes(title + ' saved'),false,'Auth switch must clear private title');
+    assert.equal(outsiderBody.includes(draft.content.body),false,'Auth switch must clear private body');
+    assert.equal(await author.getByLabel('Заголовок',{exact:true}).count(),0,'Denied identity cannot retain editor');
+    assert.equal(await author.getByRole('list',{name:'История изменений',exact:true}).count(),0,'Auth switch must clear private history');
+    assert.equal(await author.getByRole('article',{name:'Предпросмотр материала',exact:true}).count(),0,'Auth switch must clear preview');
+    await author.screenshot({path:'/tmp/lifestyle-denied-'+width+'.png',fullPage:true});
+    await switchUser('author');
+    await author.getByRole('button',{name:title+' saved',exact:true}).click();
+    assert.equal(await author.getByLabel('Заголовок',{exact:true}).inputValue(),title+' saved');
+    console.log('PASS same-page author -> outsider clears private draft/preview/history -> author recovery at '+width);
+
     assert.equal((await db.doc('lifestyleBooks/phuket/published/' + id).get()).exists, false);
     assert.equal((await request(path, 'author', { expectedRevision: 1, action: 'draft', content })).status, 409);
     assert.equal((await request(path, 'author', { expectedRevision: draft.revision, action: 'publish', content: draft.content })).status, 403);
@@ -156,7 +179,7 @@ try {
     const reader = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
     await reader.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && ['5387','8585','9595'].includes(u.port) ? route.continue() : route.abort(); });
     reader.on('pageerror', e => errors.push(e.message));
-    await reader.goto(base + '/lifestyle/phuket?lang=en');
+    await reader.goto(base + '/lifestyle/phuket?lang=en&section=civic');
     const magazine = reader.locator('#magazine');
     await magazine.getByLabel('Search magazine', { exact: true }).fill('car');
     await magazine.getByRole('button', { name: 'Search', exact: true }).click();
@@ -172,6 +195,7 @@ try {
     await reader.goForward();
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     await magazine.getByRole('link', { name: /Back to results/ }).click();
+    assert.equal(new URL(reader.url()).searchParams.get('section'),'civic','Return link must preserve section');
     assert.equal(await magazine.getByLabel('Search magazine', { exact: true }).inputValue(), 'car');
     await reader.goto(directUrl);
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
