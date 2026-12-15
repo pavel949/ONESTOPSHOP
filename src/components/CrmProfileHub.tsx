@@ -1,3 +1,4 @@
+import {OrderIndex} from './OrderIndex'
 import {GuestVoucher} from './GuestVoucher'
 import {ResortRequest} from './ResortRequest'
 import {LocalTranslation} from './LocalTranslation';
@@ -597,7 +598,23 @@ export default function CrmProfileHub({
         </div>
         {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
-        <DirectDesk role="buyer" account={profile.userId} />
+        <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[
+          ...myBookings.map(b=>({key:'booking-'+b.id,group:t('Бронирования','Bookings'),title:b.stayTitle,date:b.checkInDate,status:humanizeStatus(b.status)})),
+          ...myTickets.map(b=>({key:'ticket-'+b.id,group:t('Услуги','Services'),title:b.providerName,date:b.dateScheduled,status:humanizeStatus(b.status)})),
+          ...direct.filter(b=>b.buyerId===profile.userId).map(b=>({key:'direct-'+b.id,group:t('Прямые заказы','Direct orders'),title:b.title,date:b.date,status:enumLabel(b.status,t)})),
+          ...myEnquiries.map(b=>({key:'thread-'+b.id,group:t('Обращения','Enquiries'),title:b.subjectTitle,date:b.checkInDate,status:enumLabel(b.status,t)})),
+          ...myInquiries.map(b=>({key:'purchase-'+b.id,group:t('Покупка недвижимости','Property purchase'),title:b.propertyTitle,status:humanizeStatus(b.status)})),
+          ...activeSos.map(b=>({key:'help-'+b.id,group:t('Помощь','Assistance'),title:enumLabel(b.category,t),status:humanizeStatus(b.status)}))
+        ]} open={key=>{
+          if(key.startsWith('thread-')){setHubTab('enquiries');focusThread(key.slice(7));return}
+          if(key.startsWith('purchase-'))setHubTab('purchase')
+          if(key.startsWith('direct-'))reset()
+          requestAnimationFrame(()=>{
+            const node=document.getElementById(key)
+            node?.focus({preventScroll:true})
+            node?.scrollIntoView({block:'center'})
+          })
+        }}/>}/>
       </>}
       {/* TAB 1: TRIPS, STAYS & SERVICES */}
       {hubTab === 'trips' && (
@@ -690,7 +707,7 @@ export default function CrmProfileHub({
 
                     return (
                       <div
-                        key={bk.id}
+                        key={bk.id} id={'booking-'+bk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-3 text-xs"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
@@ -1158,7 +1175,7 @@ export default function CrmProfileHub({
                 <div className="space-y-2.5">
                   {activeSos.map((req) => (
                     <div
-                      key={req.id}
+                      key={req.id} id={'help-'+req.id} tabIndex={-1}
                       className="bg-mist border border-line rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div>
@@ -1222,7 +1239,7 @@ export default function CrmProfileHub({
                     const isTicketReviewOpen = reviewFormTargetId === 'service_ticket:'+tk.id;
                     return (
                       <div
-                        key={tk.id}
+                        key={tk.id} id={'ticket-'+tk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-2.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1675,7 +1692,7 @@ export default function CrmProfileHub({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {myInquiries.map((inq) => (
                   <div
-                    key={inq.id}
+                    key={inq.id} id={'purchase-'+inq.id} tabIndex={-1}
                     className="bg-mist border border-line rounded-xl p-4 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">

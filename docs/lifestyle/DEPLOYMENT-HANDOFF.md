@@ -2,26 +2,17 @@
 
 No merge, deployment, production connection, Firebase rule change or live publication is performed by this work. The exact final #44 head and its complete CI result must be pinned in the PR description; a successful earlier head is not evidence for later changes.
 
-## Reviewed ancestry and fresh-main check
+## Current integration hold and one Git decision
 
-- #43 head: `8eaf163af998717bb5fd266eec086e2d7779436f`, originally based on `5090c7ccfa348c5fc0bd2baf3cada3e241035555`.
-- Native #43 CI #255: success, run `49545225294`.
-- Fresh main observed during this continuation: `2211c52b052a08db7192a0dffca782bb75b12c71`.
-- GitHub compare `8eaf163...main` reports diverged, 2 main-only and 2 #43-only commits. Shared ancestor is `5090c7c...`.
-- Main-only changes include App, Discover, EmergencySosModal, FirstScreenConcierge, HomeOffers, new HomeRail, IslandLibrary, MarketplaceGrid, index.css and home/mobile tests. Direct overlap with #43 is `src/App.tsx` and `src/components/IslandLibrary.tsx`. Mergeable metadata is advisory; these files and the new CSS/home rail need integration acceptance.
+Main was rechecked as `61d6d957d52b31c3319157760e0f7a1023b947c9`. PR #44 previously tested head `4472d156225749b84dbdf14bcce60dbbbd2330ab` successfully against main `0d503c77d98367ec84730a6cd362717146eb813e` in native CI #264/run49562200025. That old success does not certify the new combination.
 
-## Personal Git order: consolidated #44, with #43 → #44 as an alternative
+This continuation merges main61d into the isolated #44 candidate only. Both conflicting workflow steps are retained: Lifestyle acceptance and main's scheduling/mobile/order-history regressions. All existing rules and CRM assertions remain intact. A separate deterministic test proves and fixes application watchdog churn during SDK-owned recovery; it does not prove the cause of the large gRPC frame in main CI #266/run49581350210. That run passed acceptance but failed one of184 Firestore rule tests in newCrm's live queues. Complete new-head native CI and repeated browser/CMS acceptance are required before any readiness claim.
 
-PR #44 is now targeted at `main` so native CI tests the full #43+#44 stack against the fresh main without any branch merge or deployment by this agent. The candidate branch still descends from the reviewed #43 head. GitHub confirmed the test merge is clean against main `2211c52...`; this is a computed PR test ref, not a performed merge. The final CI must cover the latest head/base pair, not the historical #44-on-#43 run. Native CI also explicitly runs the fresh-main `tests/homeRails.cjs` and `tests/mobileTop.cjs` against its built test-merge checkout; both scripts are localhost-only. They are intentionally required from main and do not exist in the old stacked base.
+Preferred safe equivalent to #43 → #44: Pavel personally merges consolidated #44 once, after reviewing the exact final head/base matrix pinned in its PR description. #44 contains #43. Do not separately merge the old #43/#42 branches afterwards. If main changes again, integrate and recheck the new combination first. No Git merge into main or deployment is performed by this agent.
 
-Preferred equivalent: Pavel reviews and personally merges the consolidated #44 once its final CI, issue scope and integration checks are approved. Its diff contains #43 as well as #44. Do not subsequently merge the same old #43 stack blindly; confirm GitHub's state and mark #43 superseded if necessary. This gives a single tested integration decision and keeps Git merging under Pavel's control.
+Open-PR audit and exclusions are recorded in [INTEGRATION-AUDIT.md](INTEGRATION-AUDIT.md). No branch was closed or deleted. No unrelated PR is included merely to make a checklist green.
 
-If Pavel prefers two steps:
-
-1. Refresh main again and review #43 against it. Resolve any overlap personally and run the complete checks on the resulting integration code. Check 360/390/1440, homepage rails/concierge/selectors, guide search/history/modal and `/phuket/guides/:id` direct URLs.
-2. Merge #43 first. A merge commit preserving the reviewed branch ancestry is the simplest stacked path. This document does not authorize or execute that merge.
-3. Keep #44 targeted at the resulting main. Confirm its diff now contains only #44 CMS/media/issues changes. If #43 was squash/rebase merged, Pavel must rebuild the stack using only the #44-only commits after `8eaf163...`; do not blindly merge duplicate #43 changes. Record the new exact head/base and rerun all CI/browser checks.
-4. Merge #44 only after the scope and exact-head integration checks are approved. A base/head rewrite invalidates the prior merge-readiness snapshot. AI Studio sync remains a separate personal action after the Git decision.
+AI Studio was independently observed by the coordinator pointing at `pavel949/ONESTOPSHOP main` and reporting GitHub sync. No preview SHA was visible; sign-in and unsaved environment form were untouched. GitHub green and sync status do not establish the running deployment SHA or live readiness. Pavel's Git merge is one decision; the separate AI Studio environment/preview/deployment check remains mandatory.
 
 ## First issue proposed for explicit editorial approval
 

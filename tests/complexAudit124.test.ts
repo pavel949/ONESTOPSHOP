@@ -1,3 +1,4 @@
+import { CurrencyProvider } from '../src/currency';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,7 +65,7 @@ function render(
       { value: { authenticated, signIn: fail, send: fail } },
       h(ResidenceLanding, { item, back: () => {} }),
     );
-    return renderToStaticMarkup(h(LanguageProvider, { children }))
+    return renderToStaticMarkup(h(LanguageProvider, { children:h(CurrencyProvider,{children}) }))
       .replaceAll('&amp;', '&')
       .replaceAll('&#x27;', "'");
   } finally {

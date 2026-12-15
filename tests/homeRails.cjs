@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict')
+const app=require('express')(),{chromium}=require('playwright')
+app.use(require('express').static('dist'));app.use((req,res)=>req.url.startsWith('/api/')?res.sendStatus(503):res.sendFile(process.cwd()+'/dist/index.html'))
+const server=app.listen(3177,'127.0.0.1')
+;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+try{for(let width of [390,1440,320,430,768]){
+let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDefaultTimeout(3500)
+let snap=async name=>{await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,name)}
+await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
+await p.locator('[data-support]').waitFor()
+await snap('home')
+const layout=await p.locator('[data-shelf],[data-home-homes],[data-support],footer.site-footer').evaluateAll(nodes=>nodes.map(n=>[n.dataset.shelf??(n.hasAttribute('data-home-homes')?'sale':n.tagName),n.offsetHeight,n.querySelectorAll('img').length]))
+console.log(width,layout)
+for(const img of await p.locator('.offer-strip img,[data-home-homes] img,main img[src^="/guides/"]').all())await img.evaluate(async el=>{el.loading='eager';await el.decode()})
+if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg',fullPage:true})
+assert.deepEqual(layout.map(x=>x[0]),['rentals','apartments','experiences','services','sale','SECTION','FOOTER'])
+assert(layout.at(-1)[1]<380)
+await p.locator('[data-shelf=rentals]').getByText(/Layantara Villa Resort/i).waitFor()
+assert.equal(await p.locator('[data-home-homes] .offer-strip > *').count(),1)
+assert.equal(await p.locator('[data-shelf=rentals] .offer-strip').evaluate(e=>e.scrollWidth>e.clientWidth),true)
+const summary=p.locator('footer.site-footer summary').first()
+await summary.click()
+await p.locator('footer.site-footer details[open] button').first().waitFor()
+if(width===390||width===1440){
+for(const section of ['rentals','apartments','experiences','services','sale']){
+ const el=p.locator(section==='sale'?'[data-home-homes] .offer-strip button':'[data-shelf='+section+'] .offer-strip > *').first()
+ await el.click()
+ await p.waitForTimeout(750)
+ const expected={rentals:'project=the-title-heritage',apartments:'apt=H608',experiences:'experiences/yachts',services:'services/transfers',sale:'project=sudara'}
+ assert(p.url().includes(expected[section]),p.url())
+ if(section==='sale')await p.getByText(/Sudara Residences Phuket/i).first().waitFor()
+ await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
+ await p.locator('[data-support]').waitFor()
+}}
+await p.close()
+}}finally{await b.close();server.close()}})()

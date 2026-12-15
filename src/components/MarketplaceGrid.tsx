@@ -113,7 +113,6 @@ export default function MarketplaceGrid({
           </button>
         ))}
       </nav>
-      <NicheLinks open={open} />
       {children}
     </section>
   );

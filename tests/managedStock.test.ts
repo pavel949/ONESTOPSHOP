@@ -122,3 +122,21 @@ test('delegated scope, tasks, transactional revoke and revision guarded undo',as
  assert.equal((await db.doc('layantaraConfig/rates').get()).get('managed.D201.blocks'),undefined)
  await db.terminate()
 })
+
+test('villa long stay overrides are explicit, scoped and reset independently',async()=>{
+ const {settlement}=await import('../server/layantaraModel')
+ const {visibleStock,projectOf}=await import('../src/domain/stockAccess')
+ const source={start:serial(day),end:serial('2032-05-01'),active:new Set(codes),bookings:[],blocked:new Map(codes.map(id=>[id,new Set<number>()]))}
+ const short={...rate,ids:['V1'],until:'2032-03-02',price:'10000'}
+ const long={...short,longStay:true,price:'7000'}
+ const base=changeStock({},short,day)
+ const priced=changeStock(base,long,day)
+ const calc=(s:typeof priced,end:string)=>settlement(localRules(source,[],s).rates,['V1'],day,end)?.grossSatang
+ assert.equal(calc(base,long.until),undefined)
+ assert.equal(calc(priced,long.until),25200000)
+ assert.equal(calc(priced,'2032-03-03'),undefined)
+ assert.equal(calc(priced,'2032-02-06'),6000000)
+ assert(!visibleStock(priced,{projects:[projectOf('V1')!],rights:['block']}).V1.longRates)
+ assert.throws(()=>changeStock(priced,{...long,ids:['D201']},day))
+ assert.deepEqual(changeStock(priced,{...long,action:'reset'},day).V1.rates,base.V1.rates)
+})

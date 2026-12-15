@@ -1377,7 +1377,7 @@ export default function RealEstateHub({
 
   return (
     <section
-      className="space-y-2 sm:space-y-3 text-ink"
+      className="pt-3 sm:pt-0 space-y-3 text-ink"
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1416,7 +1416,7 @@ export default function RealEstateHub({
         {(['all','rent_short','rent_long'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
-            className="flex-1 min-h-10 rounded-lg text-muted aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-brand">
+            className="flex-1 min-h-11 rounded-lg text-muted aria-pressed:bg-white aria-pressed:shadow-sm aria-pressed:text-brand">
             {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
           </button>))}
       </div>}
@@ -1464,10 +1464,10 @@ export default function RealEstateHub({
         <>
 
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
-      <div className="space-y-1 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
-        <div className="flex items-center gap-2 lg:!col-span-1">
+      <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 lg:!col-span-1">
           {/* Inline District / Keyword Filter */}
-          <div className="flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-mist border border-line focus-within:border-brand transition-colors">
+          <div className="sm:flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-mist border border-line focus-within:border-brand transition-colors">
             <Search className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.75} />
             <input
               list="stay-project-search"
@@ -1475,8 +1475,8 @@ export default function RealEstateHub({
               type="text"
               aria-label={t('Поиск по району, названию или номеру объекта', 'Filter by district, name or property ID')}
               placeholder={t(
-                'Район, название или код',
-                'Area, name or ID'
+                'Район или код',
+                'Area or ID'
               )}
               value={searchArea}
               onChange={(e) => setSearchArea(e.target.value)}
@@ -1504,7 +1504,7 @@ export default function RealEstateHub({
             onClick={() => setShowFiltersPanel((v) => !v)}
             aria-expanded={showFiltersPanel}
             aria-controls="stay-more-filters"
-            className={`min-h-11 px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            className={`min-h-12 px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               showFiltersPanel || activeFiltersCount > 0
                 ? 'border-brand bg-brand/10 text-brand'
                 : 'border-line bg-mist text-ink hover:border-brand/40'
@@ -1518,14 +1518,14 @@ export default function RealEstateHub({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs font-semibold lg:!col-span-1">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold lg:!col-span-1">
           {/* Keep the active criteria visible even when the home search is unmounted. */}
           <button
             type="button"
             hidden={marketMode==='buy'} onClick={() => setEditingStay(open => !open)}
             aria-expanded={editingStay}
             aria-controls="stay-criteria"
-            className="col-span-2 min-w-0 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-mist border border-line hover:border-brand/40 text-xs text-ink cursor-pointer transition-colors"
+            className="flex-auto min-w-0 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-mist border border-line hover:border-brand/40 text-xs text-ink cursor-pointer transition-colors"
             title={t('Изменить даты и число гостей', 'Edit dates and guests')}
           >
             <Calendar className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
@@ -1542,7 +1542,7 @@ export default function RealEstateHub({
             className="min-h-11 rounded-full px-3 border border-line aria-pressed:bg-brand aria-pressed:text-white">{t('Бассейн','Pool')}</button>}
 
         </div>
-        <div id="stay-criteria" hidden={!editingStay||marketMode==='buy'}>
+        <div id="stay-criteria" className="[&_select]:text-base [&_input]:text-base" hidden={!editingStay||marketMode==='buy'}>
           {marketMode!=='rent_short'&&<p className="px-2 pt-2 text-xs text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
           <StayFields t={t} min={destinationDay(destinationId)} from={checkInDate} until={checkOutDate} guests={guestsCount} maxNights={180}
             onArrival={v=>{useNightlyDates();handleCheckInChange(v)}}
@@ -1550,7 +1550,7 @@ export default function RealEstateHub({
             onGuests={v=>setGuestsCount(Number(v))}/>
         </div>
 
-        <div id="stay-more-filters" className="space-y-1">
+        <div id="stay-more-filters" className="space-y-3 [&_select]:text-base">
         <div className={showFiltersPanel?'':'hidden sm:block'}>
         <RentalFilters areas={destinationId==='phuket'?[...neighborhoodSuggestions,'Layan']:neighborhoodSuggestions}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
