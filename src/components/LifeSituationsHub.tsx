@@ -344,11 +344,11 @@ export default function LifeSituationsHub({
       {((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && (urgencyFilter==='all'||urgencyFilter==='urgent'))) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
-          <p className="text-xs">{t('Можно запросить переводчика или контакты юриста. Решение о въезде принимает пограничная служба. Мы не гарантируем въезд или быстрый ответ. Не отправляйте паспорт и его копии.', 'Request interpreting or legal contacts. Admission and immediate response are not guaranteed. Do not send your passport.')}</p>
+          <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {call}
-          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь с переводом на границе.', 'I need an interpreter at the border.'))} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
       <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-2 sm:grid-cols-4 gap-3">

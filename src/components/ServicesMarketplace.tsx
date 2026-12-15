@@ -193,7 +193,7 @@ const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
   'Pest Control': 'Дезинсекция и защита от термитов',
   'Pool & Garden': 'Бассейн и сад',
   'Turnkey Care': 'Ежемесячный уход за домом',
-  'Airport Fast-Track': 'VIP Fast-Track в аэропорту',
+  'Airport Fast-Track': 'Fast Track в аэропорту',
   'Executive Transfers': 'Трансферы с водителем',
   'Visa & Legal Filing': 'Визы и юридическое сопровождение',
   'Company Registration (Co. Ltd / PMA)': 'Регистрация компании (Co. Ltd / PMA)',
