@@ -1,0 +1,16 @@
+name: Catalogue Hub isolated contract
+on:
+  pull_request:
+    branches: [main]
+    paths: ['integration/catalogue-*.mjs', 'integration/CATALOGUE_HUB*.md', '.github/workflows/catalogue-hub-contract.yml']
+permissions:
+  contents: read
+jobs:
+  catalogue-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test integration/catalogue-intake.test.mjs integration/catalogue-ingress.test.mjs

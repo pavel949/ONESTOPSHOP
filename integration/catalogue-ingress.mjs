@@ -1,0 +1,84 @@
+import {createHash,timingSafeEqual} from 'node:crypto';
+import {assessCatalogueDraft} from './catalogue-intake.mjs';
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
+const version=v=>Number.isSafeInteger(v)&&v>0;
+const plain=v=>v!==null&&typeof v==='object'&&Object.getPrototypeOf(v)===Object.prototype;
+const text=(v,n=2000)=>typeof v==='string'&&v.length>0&&v.length<=n&&!/[\u0000-\u001f]/.test(v);
+const stringPick=(o,keys)=>Object.fromEntries(keys.filter(k=>text(o?.[k])).map(k=>[k,o[k]]));
+const number=v=>typeof v==='number'&&Number.isFinite(v);
+const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>Object.hasOwn(o??{},k)).map(k=>[k,o[k]]));
+const reply=(status,code,fields={})=>({status,body:{code,...fields}});
+function canonical(v,depth=0){
+ if(depth>16)throw Error('depth');
+ if(v===null||typeof v==='string'||typeof v==='boolean'||number(v))return JSON.stringify(v);
+ if(Array.isArray(v))return '['+v.map(x=>canonical(x,depth+1)).join(',')+']';
+ if(!plain(v))throw Error('shape');
+ return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k],depth+1)).join(',')+'}';
+}
+export function draftKey(channel,supplierId,offerId){
+ if(!['oss','myuno'].includes(channel)||!id(supplierId)||!id(offerId))throw Error('identity');
+ return 'ch_'+hash(canonical([channel,supplierId,offerId]));
+}
+export function makeServiceAuthenticator({tokenHash,principalId}){
+ if(typeof tokenHash!=='string'||!/^[a-f0-9]{64}$/.test(tokenHash)||!id(principalId))throw Error('configuration');
+ const expected=Buffer.from(tokenHash,'hex');
+ return async bearer=>typeof bearer==='string'&&/^Bearer [A-Za-z0-9_-]{43,256}$/.test(bearer)&&timingSafeEqual(Buffer.from(hash(bearer.slice(7)),'hex'),expected)?{id:principalId}:null;
+}
+function normalize(s,c){
+ if(!plain(s)||s.id!==c.offerId||s.supplierId!==c.supplierId||s.version!==c.version||!id(s.category)||!text(s.supplierName,160)||
+    !Array.isArray(s.evidence)||!s.evidence.length||s.evidence.length>256||!Array.isArray(s.tariffs)||s.tariffs.length>128)return null;
+ if(s.evidence.some(e=>!plain(e)||!text(e.field,128)||!id(e.sourceId)||typeof e.verifiedAt!=='string'||!Number.isFinite(Date.parse(e.verifiedAt))))return null;
+ if(s.tariffs.some(t=>!plain(t)||!id(t.id)||t.currency!=='THB'||!number(t.amount)||t.amount<0||t.amount>100000000||Math.abs(t.amount*100-Math.round(t.amount*100))>1e-5)||new Set(s.tariffs.map(t=>t.id)).size!==s.tariffs.length)return null;
+ if(['mobile','online'].includes(s.location?.mode)&&['address','lat','lng','mapsUrl','placeId'].some(k=>s.location[k]!=null))return null;
+ const d={id:s.id,supplierId:s.supplierId,version:s.version,category:s.category,supplierName:s.supplierName,
+  ...stringPick(s,['supplierContact','fulfilment']),title:stringPick(s.title,['en','ru']),description:stringPick(s.description,['en','ru']),
+  location:pick(s.location,['mode','address','mapsUrl','lat','lng','placeId','serviceArea','status']),
+  tariffs:s.tariffs.map(t=>pick(t,['id','amount','currency','unit','status','taxes','validity','priceKind','from','to'])),
+  commercial:pick(s.commercial,['model','status','percent','base','settlement','netTerms','reason','paymentRecipient','paymentMethods','deposit','paymentTiming','cancellation','refund','validity']),
+  rights:Object.fromEntries(['oss','myuno'].map(ch=>[ch,pick(s.rights?.[ch],['status','sourceId'])])),
+  safety:pick(s.safety,['status','reason']),attributes:plain(s.attributes)?Object.fromEntries(Object.entries(s.attributes).filter(([k,v])=>id(k)&&text(v))):{},
+  evidence:s.evidence.map(e=>pick(e,['field','sourceId','verifiedAt']))};
+ const raw=canonical(d);if(Buffer.byteLength(raw,'utf8')>131072)return null;
+ return {...d,digest:hash(raw)};
+}
+function matches(v,d,key,channel){
+ if(!v||v.key!==key||v.channel!==channel||v.id!==d.id||v.supplierId!==d.supplierId||
+    v.version!==d.version||v.digest!==d.digest||v.visibility!=='private'||v.active!==false||v.verified!==false||v.publicationAllowed!==false)return false;
+ try{return hash(canonical(pick(v.draft,Object.keys(d).filter(k=>k!=='digest'))))===d.digest;}catch{return false}
+}
+// Server-only, not a deployed route. The authoritative loader must resolve evidence,
+// category policy, geo, expiry and rights from verified records, not from request data.
+// transact MUST check live role and supplier scope in the same DB transaction as writes.
+export function createCatalogueIngress({channel,authenticate,loadSnapshot,store,reportError}){
+ if(!['oss','myuno'].includes(channel)||typeof authenticate!=='function'||typeof loadSnapshot!=='function'||typeof store?.transact!=='function'||typeof reportError!=='function')throw Error('configuration');
+ return async({authorization,body})=>{
+  let key=null;
+  const fail=async(code,status)=>{try{await reportError({channel,key,code});return reply(status,code)}catch{return reply(503,'journal_unavailable')}};
+  try{
+   const actor=await authenticate(authorization);if(!id(actor?.id))return reply(401,'unauthorized');
+   if(!plain(body)||Object.keys(body).length!==3||!id(body.supplierId)||!id(body.offerId)||!version(body.version))return reply(400,'invalid_reference');
+   const c=body;key=draftKey(channel,c.supplierId,c.offerId);const scope={key,actorId:actor.id,supplierId:c.supplierId};
+   if(!await store.transact(scope,tx=>tx.authorized===true))return reply(403,'forbidden');
+   const s=await loadSnapshot(c);if(!s)return fail('source_unavailable',503);
+   const d=normalize(s.draft,c);if(!d)return fail('invalid_snapshot',422);
+   const missing=assessCatalogueDraft(d,s.policy).missing;
+   const record={key,channel,id:d.id,supplierId:d.supplierId,version:d.version,digest:d.digest,visibility:'private',active:false,verified:false,publicationAllowed:false,missing,draft:d};
+   const code=await store.transact(scope,async tx=>{
+    if(tx.authorized!==true)return 'forbidden';
+    const old=tx.current;
+    if(old){
+     if(old.key!==key||old.id!==d.id||old.supplierId!==d.supplierId||old.channel!==channel||old.visibility!=='private'||old.active!==false||old.publicationAllowed!==false)return 'conflict';
+     if(old.version>d.version)return 'stale';
+     if(old.version===d.version)return old.digest!==d.digest?'conflict':matches(old,d,key,channel)?'noop':'readback_mismatch';
+    }
+    await tx.save(record);await tx.audit({key,version:d.version,digest:d.digest,action:old?'revision':'create'});return 'staged';
+   });
+   if(code==='forbidden')return reply(403,'forbidden');
+   if(!['staged','noop'].includes(code))return fail(code,409);
+   const verified=await store.transact(scope,tx=>tx.authorized!==true?'forbidden':matches(tx.current,d,key,channel)?'verified':'readback_mismatch');
+   if(verified!=='verified')return fail(verified,verified==='forbidden'?403:409);
+   return reply(200,code,{key,version:d.version,digest:d.digest,missingCount:missing.length,visibility:'private'});
+  }catch{return fail('unavailable',503)}
+ };
+}
