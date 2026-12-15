@@ -284,7 +284,7 @@ test('six managed residences show common spaces with no invented inventory',()=>
   assert.equal(hashes.size,217)
 })
 
-import {managedMatches,managed} from '../src/components/ManagedHomes'
+import {groupHomes,managedMatches,managed} from '../src/components/ManagedHomes'
 test('managed apartments preserve capacities, filters and isolated photo sets without opening calendars',()=>{
   assert.equal(managed.length,15)
   assert.equal(managedMatches('B245',[],1,2)[0]?.id,'B245')
@@ -304,4 +304,29 @@ test('managed apartments preserve capacities, filters and isolated photo sets wi
     }
   }
   assert.equal(photos.size,213)
+})
+
+test('rental groups keep canonical ids and narrow to the selected apartments',()=>{
+  const groups=groupHomes(managed)
+  assert.equal(new Set(groups.flat().map(u=>u.id)).size,managed.length)
+  assert.ok(groups.every(group=>group.every(u=>u.project===group[0].project)))
+  assert.equal(groupHomes(managedMatches('Херитейдж',[],0,2))[0].length,4)
+  assert.equal(groupHomes(managedMatches('Legendary',[],0,2))[0].length,6)
+  assert.deepEqual(groupHomes(managedMatches('F705',[],0,2)).flat().map(u=>u.id),['F705'])
+})
+
+import {matchesStayType,residenceOffers} from '../src/domain/residenceOffers'
+test('multi-select treats Layantara as a villa resort and hotel exactly once',()=>{
+  for(const kind of ['villa','hotel','villa,hotel','condo,hotel']){
+    assert.equal(findCards('homes','','all',kind).filter(r=>r.id==='layantara-villa-resort').length,1)
+  }
+  assert.ok(matchesStayType(['condo','villa'],'serviced_apartment','apt'))
+  assert.equal(residenceOffers('layantara-villa-resort').rent,39)
+  assert.equal(residenceOffers('the-base-cherngtalay').rent,2)
+})
+test('residence counts deduplicate rental periods and linked codes while allowing a parallel sale',()=>{
+  const unit={unitId:'db123',unitCode:'D-201',name:'D201',availableCount:1,pricePerMonth:10,pricePerNight:1,salePrice:20}
+  const project={dealModes:['rent_short','rent_long','buy_resale'],unitSummaries:[unit,unit,{...unit,unitId:'gone',availableCount:0}]} as any
+  assert.deepEqual(residenceOffers('the-title-legendary-bang-tao',project),{rent:6,sale:1})
+  assert.deepEqual(residenceOffers('other',{...project,dealModes:['rent_short']}),{rent:1,sale:0})
 })

@@ -58,3 +58,11 @@ test('closed stock, unavailable bookings and check-in controls match operational
  assert.equal(confirmedStay(unavailable),false);
  assert.equal(confirmedStay(direct),false);
 });
+
+test('host calendar respects nightly THB overrides and leaves unpriced units blank',()=>{
+  const p={...property,dealModes:['rent_short'],unitSummaries:property.unitSummaries.map(u=>({...u,pricePerNight:u.unitId==='a'?80:0})),
+   rateCard:{dateOverrides:[{id:'test',unitId:'a',startDate:'2031-02-01',endDate:'2031-02-01',nightlyThb:3999.5}]}} as PropertyComplex
+  const {rows}=hostWeek([p],[],'2031-02-01')
+  assert.deepEqual(rows[0].cells[0].rate,{value:3999.5,currency:'THB'})
+  assert.equal(rows[1].cells[0].rate,undefined)
+})

@@ -1,3 +1,6 @@
+import {ResidenceCounts} from './ResidenceCounts'
+import {StayDates} from './ResortListing'
+import {StayFields} from './StayFields'
 import {ManagedHomes,managed} from './ManagedHomes'
 import {LayantaraHero} from './LayantaraHero'
 import {DevelopmentSummary,DevelopmentContact} from './Development'
@@ -39,6 +42,13 @@ export default function ResidenceLanding({
   const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
   const [zoom, expand] = useState(false);
   const resort=item.id==='layantara-villa-resort'
+  const stay=React.useContext(StayDates)
+  const touch=React.useRef(0)
+  const apartments=managed.filter(u=>u.project===item.id)
+  const matches=apartments.filter(u=>!stay||((!u.capacity||u.capacity>=stay.guests)&&(!stay.bedrooms||(u.bedrooms??0)>=stay.bedrooms)))
+  const [all,setAll]=useState(false)
+  React.useEffect(()=>setAll(false),[stay?.guests,stay?.bedrooms])
+  const trip=stay?'&arrival='+stay.from+'&departure='+stay.until+'&guests='+stay.guests+'&beds='+stay.bedrooms:''
   const image = item.images[slide];
   const move = (n: number) =>
     show((slide + n + item.images.length) % item.images.length);
@@ -58,6 +68,7 @@ export default function ResidenceLanding({
         <h1 className="font-semibold text-2xl md:text-4xl tracking-tight">
           {item.name}
         </h1>
+        <ResidenceCounts id={item.id}/>
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
       </header>
       {item.development && <DevelopmentSummary item={item}/>}
@@ -70,7 +81,7 @@ export default function ResidenceLanding({
               show(i);
               expand(true);
             }}
-            className={'relative ' + (i === 0 ? 'col-span-2 row-span-2' : item.development&&i!==4&&i!==1?'hidden lg:block':'')}
+            className={'relative ' + (i === 0 ? 'col-span-2 row-span-2' : (item.development||apartments.length>0)&&i!==4&&i!==1?'hidden lg:block':'')}
           >
             <img
               className="w-full h-full aspect-[3/2] object-cover"
@@ -100,6 +111,8 @@ export default function ResidenceLanding({
           ref={(d) => {
             if (d && !d.open) d.showModal();
           }}
+          onTouchStart={e=>touch.current=e.touches[0].clientX}
+          onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>45)move(dx>0?-1:1)}}
           onCancel={() => expand(false)}
           className="m-auto rounded-xl overflow-hidden bg-black text-white max-w-[96vw]"
           onKeyDown={(e) => {
@@ -136,6 +149,23 @@ export default function ResidenceLanding({
           </div>
         </dialog>
       )}
+      {apartments.length>0&&<section className="space-y-3 min-w-0">
+        <h2 className="text-2xl font-semibold">{t('Выберите квартиру','Choose an apartment')}</h2>
+        <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {apartments.length}</p>
+        {stay?.update&&<div className="bg-mist rounded-2xl p-3">
+          <StayFields t={t} wide from={stay.from} until={stay.until} min={new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
+            guests={stay.guests} maxGuests={30} maxNights={180}
+            onArrival={v=>{if(v)stay.update?.(v,stay.until>v&&Date.parse(stay.until)-Date.parse(v)<=180*86400000?stay.until:new Date(Date.parse(v)+86400000).toISOString().slice(0,10),stay.guests)}}
+            onDeparture={v=>stay.update?.(stay.from,v,stay.guests)}
+            onGuests={v=>stay.update?.(stay.from,stay.until,Number(v))}/>
+        </div>}
+        {matches.length<apartments.length&&<div className="flex flex-wrap items-center gap-3">
+          <span>{t('По числу гостей и спален','By guests and bedrooms')} · {matches.length} / {apartments.length}</span>
+          <button type="button" className="text-brand underline min-h-11" onClick={()=>setAll(!all)}>{all?t('Только подходящие','Show matches'):t('Показать все квартиры','Show all apartments')}</button>
+        </div>}
+        {!matches.length&&<a href="#consult" className="block font-semibold text-brand">{t('Запросить индивидуальный подбор','Request help finding a stay')} →</a>}
+        <ManagedHomes project={item.id} units={all?apartments:matches}/>
+      </section>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] items-start">
         <div className="space-y-5 min-w-0">
           <h2 className="text-xl font-semibold">
@@ -168,7 +198,7 @@ export default function ResidenceLanding({
             <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
               <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
-          <ManagedHomes project={item.id}/>
+
           <ProfileFields item={item} onChoice={setSelection} />
           {!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
@@ -221,12 +251,12 @@ export default function ResidenceLanding({
         </h2>
         <div className="grid gap-3 sm:grid-cols-3">
           {homes
-            .filter((h) => h.id !== item.id)
+            .filter((h) => h.id !== item.id).sort((a,b)=>Number(b.area===item.area)-Number(a.area===item.area))
             .slice(0, 3)
             .map((h) => (
               <a
                 href={
-                  '?lang=' + locale + '&tab=stays&view=projects&project=' + h.id
+                  '?lang=' + locale + '&tab=stays&view=projects&project=' + h.id + trip
                 }
                 key={h.id}
               >

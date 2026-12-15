@@ -1952,7 +1952,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     params.set('role', activeRole);
     params.set('tab', activeTab);
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
-    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure')}
+    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
@@ -2798,6 +2798,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
         {/* MAIN VIEWPORT */}
         <Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+          projects:market.projects,
+          referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;

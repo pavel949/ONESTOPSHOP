@@ -1,3 +1,4 @@
+import {ResidenceCounts} from './ResidenceCounts'
 import {defaultFlowers,FlowerSelection} from './FlowerSelection'
 import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
 import {StayFields} from './StayFields'
@@ -432,6 +433,7 @@ export function BangGuide({
                   </strong>
                 )}
               </div>
+              {section==='homes'&&<ResidenceCounts id={row.id}/>}
               <p className="text-sm leading-relaxed text-stone-600 line-clamp-2">
                 {t(row.description, row.en)}
               </p>
@@ -553,6 +555,9 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
   React.useEffect(()=>{
     if(rent&&unitName&&arrival&&departure>arrival)stay?.update?.(arrival,departure,party)
   },[arrival,departure,party,unitName,rent])
+  React.useEffect(()=>{
+    if(rent&&!unitName&&stay){arrive(stay.from);depart(stay.until);count(stay.guests)}
+  },[rent,unitName,stay?.from,stay?.until,stay?.guests])
   const summary=flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');

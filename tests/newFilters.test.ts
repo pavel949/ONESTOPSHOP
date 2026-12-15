@@ -1,3 +1,4 @@
+import {matchesStayType} from '../src/domain/residenceOffers';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
@@ -72,7 +73,7 @@ const home = {
   minPricePerMonth:1500, minPricePerNight:140, projectedYield:6,
 };
 const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
-  shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+  shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
   unifiedItems:[
     {...home,id:'a'},
     {...home,id:'b',maxGuests:3,bedrooms:1,propertyClass:'condo',ownershipType:'leasehold',

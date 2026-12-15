@@ -1,3 +1,4 @@
+import {ResidenceCounts} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
 import list from '../data/managedHomes.json'
 import {homes} from '../data/bangGuide'
@@ -20,7 +21,8 @@ export function managedMatches(query:string,areas:string[],beds:number,guests:nu
   const names=area==='Bangtao'?'Банг Тао Бангтао Bang Tao Bangtao Лагуна Laguna':'Nai Yang Най Янг'
   return (!areas.length||areas.some(a=>areaKey(a)===areaKey(area)))&&
    (!beds||(u.bedrooms??0)>=beds)&&(!u.capacity||u.capacity>=guests)&&
-   (!query.trim()||matchesBilingualQuery([u.item.name,u.item.address,area,names,u.label,'Phuket Пхукет condo кондо апартаменты',u.id==='oceanstone'?'Ocean Stone':''].join(' '),query))
+   (!query.trim()||matchesBilingualQuery([u.item.name,u.item.address,area,names,u.label, u.id,
+   u.project.includes('legendary')?'Тайтл Легендари Леджендари':u.project.includes('heritage')?'Тайтл Херитейдж Херитаж':u.project.includes('serenity')?'Тайтл Серенити':u.id==='oceanstone'?'Оушен Стоун':'Бейс Чернгталай','Phuket Пхукет condo кондо апартаменты',u.id==='oceanstone'?'Ocean Stone':''].join(' '),query))
  })
 }
 const src=(i:number)=>'/bang/apartments/'+i+'.webp'
@@ -36,7 +38,8 @@ function navigate(e:React.MouseEvent<HTMLAnchorElement>){
  if(e.metaKey||e.ctrlKey||e.altKey||e.shiftKey||e.button!==0)return
  e.preventDefault()
  history.replaceState({...history.state,aptScroll:window.scrollY},'',location.href)
- history.pushState({...history.state,aptScroll:0,fromApartmentList:true},'',e.currentTarget.href)
+ const id=new URL(e.currentTarget.href).searchParams.get('apt')!
+ history.pushState({...history.state,aptScroll:0,fromApartmentList:true},'',apartmentUrl(id))
  window.dispatchEvent(new Event('apartmentchange'))
  window.scrollTo(0,0)
 }
@@ -51,7 +54,7 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  function view(expanded:boolean){
   return <div className={'relative overflow-hidden bg-mist '+(expanded?'h-full':'rounded-2xl aspect-[4/5] '+(large?'max-h-[70dvh] w-full':''))}
    onTouchStart={e=>start.current=e.touches[0].clientX}
-   onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
+   onTouchEnd={e=>{if(!large&&e.currentTarget.closest('[data-residence-rail]'))return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
    onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}}>
     <img className={'h-full w-full '+(expanded||large?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>
     {!expanded&&(large?<button type="button" aria-label={t('Развернуть фото','Expand photo')} className="absolute inset-0" onClick={()=>full.current?.showModal()}/>:<a className="absolute inset-0" href={typeof location==="undefined"?"?tab=stays&apt="+unit.id:apartmentUrl(unit.id)} onClick={navigate} aria-label={label}/>)}
@@ -62,7 +65,40 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  }
  return <>{view(false)}{large&&<dialog className="m-auto w-[96vw] h-[94dvh] max-w-none max-h-none backdrop:bg-black/90" aria-label={label} ref={full}>{view(true)}</dialog>}</>
 }
-export function ManagedHomes({project,units=managed}:{project?:string;units?:Home[]}){
+export function groupHomes(rows:Home[]){
+ const groups=new Map<string,Home[]>()
+ for(const row of rows){
+  if(!groups.has(row.project)) groups.set(row.project,[])
+  groups.get(row.project)!.push(row)
+ }
+ return [...groups.values()].sort((a,b)=>b.length-a.length)
+}
+
+function Rail({children,label,compact=false}:{children:React.ReactNode;label:string;compact?:boolean}){
+ const {t}=useLanguage()
+ const track=useRef<HTMLDivElement>(null)
+ const [edges,set]=useState([false,false])
+ React.useEffect(()=>{
+  const el=track.current!
+  const measure=()=>set([el.scrollLeft>2,el.scrollWidth-el.clientWidth-el.scrollLeft>2])
+  const observer=new ResizeObserver(measure)
+  observer.observe(el)
+  el.addEventListener('scroll',measure)
+  measure()
+  return ()=>{observer.disconnect();el.removeEventListener('scroll',measure)}
+ },[children])
+ return <div className="relative min-w-0">
+  <div data-residence-rail="" ref={track} aria-label={label} role="region" tabIndex={0}
+   className={'grid grid-flow-col gap-4 overflow-x-auto snap-x snap-mandatory pb-3 overscroll-x-contain '+(compact?'auto-cols-[46%] sm:auto-cols-[30%] lg:auto-cols-[21%]':'auto-cols-[86%] sm:auto-cols-[46%] lg:auto-cols-[31%] xl:auto-cols-[24%]')}>
+   {children}
+  </div>
+  {edges.map((visible,i)=>visible&&<button key={i} type="button" aria-label={label+' · '+(i?t('Дальше','Next'):t('Назад','Previous'))}
+   onClick={()=>{const el=track.current!;el.scrollBy({left:(i?1:-1)*(el.firstElementChild!.clientWidth+16),behavior:'smooth'})}}
+   className={'hidden sm:block absolute top-1/4 rounded-full shadow-md border border-line bg-white text-brand size-11 text-xl '+(i?'right-1':'left-1')}>{i?'→':'←'}</button>)}
+ </div>
+}
+
+export function ManagedHomes({project,units=managed,open,flat=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean}){
  const {t}=useLanguage()
  const rows=project?units.filter(u=>u.project===project):units
  const title=(u:typeof managed[number])=>[u.item.name,u.label].filter(Boolean).join(' · ')
@@ -73,19 +109,40 @@ export function ManagedHomes({project,units=managed}:{project?:string;units?:Hom
  ].filter(Boolean).join(' · ')
 
  if(!rows.length)return null
- return <section className="my-6 space-y-3 min-w-0">
-  <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
-  <p className="text-sm">{t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
-  <div className={'grid gap-x-4 gap-y-7 sm:grid-cols-2 '+(project?'':'lg:grid-cols-3 xl:grid-cols-4')}>
-   {rows.map(u=><article key={u.id} className="min-w-0">
+ const cards=(items:Home[])=>items.map(u=><article key={u.id} className="min-w-0 snap-start">
     <Photos unit={u}/>
     <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
      <strong>{title(u)}</strong>
      <p className="text-sm text-muted">{u.item.area} · {details(u)}</p>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
     </a>
-   </article>)}
-  </div>
+   </article>)
+ const groups=groupHomes(rows)
+ const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
+ return <section className="my-6 space-y-4 min-w-0">
+  {open&&!flat&&groups.length>1&&<>
+    <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
+    <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
+     {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
+       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" src={u.item.images[0]} alt=""/>
+       <strong className="block mt-2 text-sm">{u.item.name} →</strong>
+       <span className="text-sm text-muted">{u.item.area}</span>
+       <ResidenceCounts id={u.project}/>
+     </button>)}
+    </Rail>
+  </>}
+  <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
+  <p className="text-sm">{t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
+  {open&&!flat?groups.map(items=>{
+    const {item,project:id}=items[0]
+    return <section key={id} className="space-y-3 pt-4 border-t border-line">
+      <h3><button type="button" className="font-semibold text-lg text-left text-brand hover:underline min-h-11" onClick={()=>open(id)}>{item.name} →</button></h3>
+      <ResidenceCounts id={id}/>
+      <p className="text-sm text-muted">{item.area} · {t('Под нашим управлением','Managed by our team')} · {items.length}</p>
+      {items.length>1?<Rail label={item.name}>{cards(items)}</Rail>:grid(items)}
+      <button type="button" className="rounded-xl border border-line px-4 min-h-11 font-semibold text-brand hover:bg-mist" onClick={()=>open(id)}>{t('Все квартиры комплекса','All apartments in this residence')} →</button>
+    </section>
+  }):grid(rows)}
  </section>
 }
 export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>void;openProject:()=>void}){

@@ -1,3 +1,6 @@
+import {CatalogState} from '../domain/catalogState'
+import {matchesStayType,residenceOffers} from '../domain/residenceOffers'
+import {ResidenceCounts} from './ResidenceCounts'
 import {Discover} from './Discover';
 import {findCards, homes, includesDistrict, districtKeywords} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
@@ -38,6 +41,7 @@ import { useCurrency } from '../currency';
 import { getPropertyDisplayCode } from '../utils/contactRouting';
 
 interface ProjectsDirectoryViewProps {
+  classes?:string[];clearClasses?:()=>void;
   complexes: PropertyComplex[];
   destinationId: string;
   destinationName: string;
@@ -63,7 +67,7 @@ function getProjectClassLabel(cls: PropertyClass, lang: AppLang): string {
 }
 
 export default function ProjectsDirectoryView({
-  complexes,
+  classes=[],clearClasses,complexes,
   destinationId,
   destinationName,
   savedIds = [],
@@ -78,7 +82,7 @@ export default function ProjectsDirectoryView({
 
   const [query, setQuery] = useState('');
   const [districtFilter, setDistrictFilter] = useState('all');
-  const [classFilter, setClassFilter] = useState<'all' | PropertyClass>('all');
+  const classFilter=classes.join(',')||'all';
   const [dealFilter, setDealFilter] = useState<'all' | DealMode>('all');
   const [minBeds, setMinBeds] = useState<'any' | 0 | 1 | 2 | 3>('any');
   const [maxMonthlyUsd, setMaxMonthlyUsd] = useState<number>(0);
@@ -108,7 +112,7 @@ export default function ProjectsDirectoryView({
 
   const contact=React.useContext(GuideContact);
   const directoryRows = destinationId==='phuket' && dealFilter==='all' && minBeds==='any' && !maxMonthlyUsd && !petFriendlyOnly && !walkToBeachOnly && !hasVideoOnly ? findCards('homes',query,districtFilter,classFilter) : [];
-  const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId));
+  const linkedIds = new Set(directoryRows.map(h=>contact?.linkedProject?.(h.id)?.propertyId??h.id));
   const matchingProjects = useMemo(() => {
     // Keep linked listings discoverable when inventory filters hide the reference cards.
     const references = new Map<string, (typeof homes)[number]>();
@@ -129,7 +133,7 @@ export default function ProjectsDirectoryView({
 
       if (districtFilter !== 'all' && proj.area !== districtFilter &&
           !(reference && includesDistrict(reference, districtFilter))) return false;
-      if (classFilter !== 'all' && proj.propertyClass !== classFilter) return false;
+      if (!matchesStayType(classes,proj.propertyClass,reference?.id??proj.id)) return false;
       if (dealFilter !== 'all' && !proj.dealModes.includes(dealFilter)) return false;
 
       if ((dealFilter !== 'all' || minBeds !== 'any' || maxMonthlyUsd > 0) &&
@@ -170,15 +174,11 @@ export default function ProjectsDirectoryView({
   ]);
 
   const filteredProjects = matchingProjects.filter(p=>!linkedIds.has(p.id));
-  const totalUnitsAcrossFiltered = useMemo(
-    () =>
-      matchingProjects.reduce(
-        (sum, p) =>
-          sum + inventoryCount(matchingInventory(p.unitSummaries, dealFilter, minBeds, maxMonthlyUsd)),
-        0
-      ),
-    [matchingProjects, dealFilter, minBeds, maxMonthlyUsd]
-  );
+  const ready=React.useContext(CatalogState)==='ready'
+  const totals=[
+    ...directoryRows.map(h=>residenceOffers(h.id,matchingProjects.find(p=>p.id===(contact?.linkedProject?.(h.id)?.propertyId??h.id)))),
+    ...filteredProjects.map(p=>residenceOffers(contact?.referenceId?.(p.id)??p.id,p))
+  ].reduce((sum,c)=>({rent:sum.rent+c.rent,sale:sum.sale+c.sale}),{rent:0,sale:0})
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -194,7 +194,7 @@ export default function ProjectsDirectoryView({
   const resetFilters = () => {
     setQuery('');
     setDistrictFilter('all');
-    setClassFilter('all');
+    clearClasses?.();
     setDealFilter('all');
     setMinBeds('any');
     setMaxMonthlyUsd(0);
@@ -302,8 +302,8 @@ export default function ProjectsDirectoryView({
                 <Layers className="w-3.5 h-3.5 text-[#E5B84B]" />
                 <span className="font-mono tabular-nums">
                   {t(
-                    `Свободно по каталогу — ${availableCount} · Планировок — ${proj.unitSummaries.length}`,
-                    `${availableCount} units available (${proj.unitSummaries.length} plans)`
+                    `В подборке — ${availableCount} · Планировок — ${proj.unitSummaries.length}`,
+                    `${availableCount} matching units (${proj.unitSummaries.length} plans)`
                   )}
                 </span>
               </span>
@@ -315,6 +315,7 @@ export default function ProjectsDirectoryView({
           </div>
 
           <div className="p-4 space-y-2.5">
+            <ResidenceCounts id={proj.id}/>
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1 truncate">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" />
@@ -431,22 +432,6 @@ export default function ProjectsDirectoryView({
                   {d === 'Bangtao' && destinationId === 'phuket' ? t('Банг-Тао / Лаян', 'Bang Tao / Layan') : d}
                 </option>
               ))}
-            </select>
-          </div>
-
-          {/* Class */}
-          <div className="md:col-span-2">
-            <select
-              value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value as 'all' | PropertyClass)}
-              className="w-full px-3 py-2.5 bg-mist border border-line rounded-xl text-xs text-ink"
-            >
-              <option value="all">{t('Все типы комплексов', 'All project types')}</option>
-              <option value="condo">{t('Кондоминиумы', 'Condominiums')}</option>
-              <option value="resort">{t('Курортные комплексы', 'Resorts')}</option>
-              <option value="villa">{t('Посёлки вилл', 'Villa Estates')}</option>
-              <option value="hotel">{t('Отели и резиденции', 'Hotels')}</option>
-              <option value="serviced_apartment">{t('Апарт-комплексы', 'Serviced Suites')}</option>
             </select>
           </div>
 
@@ -601,13 +586,7 @@ export default function ProjectsDirectoryView({
               `${filteredProjects.length+directoryRows.length} Residential Projects in ${destinationName}`
             )}
           </span>
-          <span>·</span>
-          <span className="font-mono tabular-nums">
-            {t(
-              `Свободных квартир по данным каталога — ${totalUnitsAcrossFiltered}`,
-              `${totalUnitsAcrossFiltered} available units in the catalog`
-            )}
-          </span>
+          {ready&&<span className="tabular-nums">{t('В аренду','For rent')} · {totals.rent} / {t('На продажу','For sale')} · {totals.sale}</span>}
         </div>
         <span className="text-xs text-muted">
           {t(

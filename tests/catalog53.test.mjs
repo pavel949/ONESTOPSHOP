@@ -1,3 +1,4 @@
+import {matchesStayType} from '../src/domain/residenceOffers';
 import { isForSale } from '../src/domain/buySearch';
 import { observeListenRecovery } from './firestoreBackoff';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
@@ -191,7 +192,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     t: (ru, en) => (lang === 'ru' ? ru : en),
   };
   const homes = rentals({
-    shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+    shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
     ...base,
     resolvePropertyGallery: guest.resolvePropertyGallery,
     marketMode: 'all',

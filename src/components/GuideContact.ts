@@ -11,6 +11,8 @@ type GuideMessage = {
   serviceId?: string;
 };
 export const GuideContact = React.createContext<{
+  projects?:import('../types').PropertyComplex[];
+  referenceId?:(id:string)=>string|undefined;
   linkedProject?: (
     id: string,
   ) => { propertyId: string; completed: boolean } | undefined;
