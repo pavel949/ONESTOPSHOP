@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isOwnerEmail,
   ledgerDb,
   requireUser,
   isLedgerAdmin,
@@ -222,7 +222,7 @@ async function closeMonth(
 ) {
   const { month, destinationId } = b;
   check(
-    actor.email === BOOTSTRAPPED_ADMIN_EMAIL,
+    isOwnerEmail(actor.email),
     403,
     'Доступно владельцу платформы.',
   );
@@ -531,7 +531,7 @@ export function registerBusinessCosts(app: Express) {
                     .map((d) => ({ id: d.id, ...d.data() })),
             rows,
             closed,
-            canClose: user.email === BOOTSTRAPPED_ADMIN_EMAIL,
+            canClose: isOwnerEmail(user.email),
           });
         }
         if (req.method !== 'POST') return res.sendStatus(405);

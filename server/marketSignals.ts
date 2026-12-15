@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isOwnerEmail,
   requireUser,
   isLedgerAdmin,
   ledgerDb,
@@ -216,7 +216,7 @@ export function registerMarketSignals(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         if (
-          user.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
+          !isOwnerEmail(user.email) ||
           !(await isLedgerAdmin(user))
         )
           return res.sendStatus(403);

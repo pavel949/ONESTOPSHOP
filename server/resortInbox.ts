@@ -9,7 +9,7 @@ import {
 import { initial, draft } from "../src/domain/crm";
 import { createHash, randomUUID } from "node:crypto";
 import { getApps } from "firebase-admin/app";
-export const recipient = "pavel@ignatevestate.com";
+export const recipient = (process.env.INBOX_RECIPIENT || "").trim() || "pavel@ignatevestate.com";
 const now = () => FieldValue.serverTimestamp();
 const clean = (x: unknown, n: number) =>
   String(x ?? "")

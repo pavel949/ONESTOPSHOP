@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isOwnerEmail,
   isLedgerAdmin,
   ledgerDb,
   requireUser,
@@ -271,7 +271,7 @@ export function registerJourney(app: Express) {
         const u = await requireUser(req);
         if (
           !u ||
-          u.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
+          !isOwnerEmail(u.email) ||
           !(await isLedgerAdmin(u))
         )
           return res.sendStatus(403);

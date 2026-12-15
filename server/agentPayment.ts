@@ -4,7 +4,7 @@ import {
   requireUser,
   isLedgerAdmin,
   ledgerDb,
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isOwnerEmail,
 } from './ledger';
 import { createRateLimiter, clientIp } from './security';
 import { readBooks } from './businessReport';
@@ -53,7 +53,7 @@ export async function agentPayment(db: Firestore, actor: Actor, body: any) {
   const marker = db.doc('auditLog/offline_' + id);
   return db.runTransaction(async (tx) => {
     if (
-      actor.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
+      !isOwnerEmail(actor.email) ||
       !(await isLedgerAdmin(actor, tx)) ||
       actor.uid === partner
     )

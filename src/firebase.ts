@@ -9,7 +9,8 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const BOOTSTRAPPED_ADMIN_EMAIL = 'pavel@ignatevestate.com';
+// UI hint only; rules and the server enforce access. VITE_OWNER_EMAIL replaces the bootstrap address.
+export const BOOTSTRAPPED_ADMIN_EMAIL: string = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_OWNER_EMAIL || '').trim() || 'pavel@ignatevestate.com';
 
 export function isBootstrappedAdmin(user: User | null | undefined): boolean {
   return Boolean(user && user.emailVerified && user.email === BOOTSTRAPPED_ADMIN_EMAIL);

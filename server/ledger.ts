@@ -36,6 +36,12 @@ const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
 const HOLD_MINUTES = 30;
 const MAX_DISCOUNT_RATIO = 0.4;
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'pavel@ignatevestate.com';
+/**
+ * The single owner address for owner-only endpoints (finance, CRM, cash). OWNER_EMAIL replaces the
+ * bootstrap address without a code change; once it is set and admins/{uid} exists the constant can go.
+ */
+export const ownerEmail = (): string => (process.env.OWNER_EMAIL || '').trim() || BOOTSTRAPPED_ADMIN_EMAIL;
+export const isOwnerEmail = (email?: string | null): boolean => Boolean(email) && email === ownerEmail();
 
 let adminApp: App | null = null;
 let adminDb: Firestore | null = null;
@@ -1204,7 +1210,7 @@ export async function isLedgerAdmin(user: { uid: string; email?: string }, tx?: 
   const role = await (tx ? tx.get(ref) : ref.get());
   if (role.exists) return role.get('active') !== false;
   // Same bootstrap administrator as firestore.rules; further admins are `admins/{uid}` or ADMIN_EMAILS.
-  const listed = [BOOTSTRAPPED_ADMIN_EMAIL, ...(process.env.ADMIN_EMAILS || '').split(',')]
+  const listed = [ownerEmail(), ...(process.env.ADMIN_EMAILS || '').split(',')]
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean);
   return Boolean(user.email && listed.includes(user.email.toLowerCase()));

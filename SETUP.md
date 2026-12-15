@@ -48,6 +48,7 @@ AI Studio делает это не всегда.
 | `PAYMENT_SIGNING_SECRET` | Любая случайная строка ≥ 32 символов, например `openssl rand -hex 32` | Подпись платёжных сессий и чеков |
 | `STRIPE_SECRET_KEY` | Stripe Dashboard → Developers → API keys → Secret key (`sk_live_…` / `sk_test_…`) | Реальная оплата картой / Apple Pay через Stripe Checkout |
 | `STRIPE_WEBHOOK_SECRET` | Stripe → Developers → Webhooks → Add endpoint `https://<ваш-домен>/api/stripe/webhook`, события `checkout.session.completed` и `checkout.session.expired` → Signing secret (`whsec_…`) | Подтверждение оплаты сервером |
+| `OWNER_EMAIL` | Единственный владелец для owner-only эндпоинтов (финансы, CRM, касса). Пусто = встроенный адрес | Доступ владельца |
 | `ADMIN_EMAILS` | Через запятую: email администраторов, которым разрешён серверный возврат `/api/ledger/refund` (дополнительно к документам `admins/{uid}`) | Возвраты денег |
 | `GEMINI_API_KEY` | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) | AI-гид и инвест-аналитика |
 | `GOOGLE_MAPS_API_KEY` | Google Cloud Console → APIs & Services → Credentials → API key. Включите **Maps JavaScript API** и **Places API (New)**. Ограничение: HTTP referrers = ваш домен | Карты и поиск адресов/районов/мест во всех формах |
@@ -95,6 +96,14 @@ npm test
 Известное ограничение: админ-аккаунт по email (`pavel@ignatevestate.com`) остаётся резервным способом входа
 в `firestore.rules`. Уберите его только после того, как у вас есть рабочий документ `admins/{uid}`
 (пункт 4), иначе можно потерять доступ.
+
+### Как вынести email владельца из кода (без потери доступа)
+Сейчас адрес по умолчанию зашит как запасной. Порядок, при котором доступ не теряется:
+1. Войдите под своим аккаунтом и создайте документ `admins/{ваш uid}` с полем `active: true` (пункт 4).
+2. Задайте на сервере `OWNER_EMAIL` (ваш адрес владельца) и `ADMIN_EMAILS`; в сборке клиента задайте `VITE_OWNER_EMAIL` (только подсказка интерфейсу) и при необходимости `INBOX_RECIPIENT`.
+3. Проверьте: вход, финансы, CRM и кассу под своим аккаунтом.
+4. Только после этого просите убрать запасной адрес из кода и из `firestore.rules`; правила публикуете вы сами.
+Пока `OWNER_EMAIL` пуст, поведение прежнее. Если задать его чужим адресом, прежний адрес перестаёт быть владельцем.
 
 ## Деньги: возвраты, выпуск средств, выплаты
 
