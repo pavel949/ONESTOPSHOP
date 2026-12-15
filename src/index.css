@@ -512,3 +512,21 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
  .footer-groups details>summary{font-size:13px;line-height:1.2;gap:4px}
  .footer-groups details+details{border-top:0}
 }
+
+dialog.search-categories[open]{position:fixed;inset:0;margin:auto;width:min(100%,32rem);max-width:100%;max-height:90dvh;border:0;border-radius:1.25rem;color:var(--color-ink);overflow-y:auto;overscroll-behavior:contain;padding:0}
+.search-categories::backdrop{background:#0c242780}
+body:has(.search-categories[open]){overflow:hidden}
+@media(max-width:639px){
+ dialog.search-categories[open]{margin:0;height:100dvh;max-height:100dvh;width:100%;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+ .intro-search .rental-options{display:grid;grid-template-columns:1fr 1fr}
+ .intro-search .rental-options details[open]{grid-column:1/-1}
+}
+@media(max-width:639px){
+ .intro-search .rental-options{padding:0 .5rem}
+ .intro-search .rental-options summary{font-size:13px;gap:4px;padding-inline:7px}
+ .intro-search .rental-options summary strong{display:none}
+ .intro-search .rental-options summary svg{flex-shrink:0}
+ .intro-search .rental-options select{padding-inline:5px;min-width:0;width:100%;font-size:13px}
+ .intro-search .rental-options [role=group]{width:100%}
+ .phone-links{gap:4px;flex-wrap:wrap}
+}

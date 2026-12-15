@@ -76,9 +76,9 @@ describe('public pages', () => {
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
         const form=page.locator('form:has(#hero-search-query)');
-        const mode=form.getByRole('combobox',{name:'Область поиска'});
-        await mode.selectOption({label:name});
-        assert.equal(await mode.inputValue(),tab==='stays'?'rent':tab==='investments'?'buy':tab);
+        const mode=form.locator('[data-search-mode]');
+        await mode.click();await page.locator('dialog[open] [data-mode]').filter({hasText:name}).click();
+        assert.equal(await mode.getAttribute('data-search-mode'),tab==='stays'?'rent':tab==='investments'?'buy':tab);
         const box=await mode.boundingBox();
         assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=43.5);
         await form.locator('button[type=submit]').click();
@@ -156,7 +156,7 @@ describe('search history and constraints', () => {
       await open(page, 'tab=home&lang=ru');
       const submit = page.locator('form button[type=submit]').first();
       await submit.click();
-      assert.ok(await page.getByText(/Введите хотя бы два символа/).isVisible());
+      await page.locator('.search-categories[open]').waitFor();await page.keyboard.press('Escape');
       await page.locator('#hero-search-query').fill('zzzz999xyz');
       await submit.click();
       assert.ok(await page.getByText(/ничего не нашли/).isVisible());
@@ -189,7 +189,7 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
-      await form.getByRole('combobox',{name:'Область поиска'}).selectOption('experiences');
+      await form.locator('[data-search-mode]').click();await page.locator('[data-mode=experiences]').click();
       await form.locator('#hero-guests').selectOption('4');
       const date = await form.locator('input[type=date]').first().inputValue();
       await page.locator('#hero-search-query').fill('Catamaran');
@@ -341,7 +341,7 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     const input=page.locator('#hero-search-query');
     await input.fill('Лоянтара');
     await page.locator('#all-results [data-result-group=rentals]').getByText('Layantara Villa Resort',{exact:true}).first().waitFor();
-    await page.getByRole('combobox',{name:'Область поиска'}).selectOption('rent');
+    await page.locator('[data-search-mode]').click();await page.locator('[data-mode=rent]').click();
     await input.fill('Layantara');
     await page.locator('#hero-guests').selectOption('4');
     await page.locator('form:has(#hero-search-query) button[type=submit]').click();

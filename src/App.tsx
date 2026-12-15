@@ -1969,7 +1969,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     params.set('role', activeRole);
     params.set('tab', activeTab);
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
-    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes')}
+    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
@@ -2708,8 +2708,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {activeDestinationId==='phuket'&&<button className="inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket')} ›</button>}
             <a className="inline-flex gap-1 items-center min-h-11 hover:underline" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={16}/>{t('Помощь','Help')}</a>
             <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
+            <a href={'/lifestyle?lang='+lang} className="min-h-11 inline-flex items-center">Lifestyle ›</a>
           </nav>}
-          {activeTab==='home'&&<a href={'/lifestyle?lang='+lang} className="sm:hidden min-h-11 flex items-center gap-2 px-4 text-sm font-semibold text-brand border-t border-line">Lifestyle <span aria-hidden="true">›</span></a>}
           {/* Mobile compact nav row */}
           <nav
             className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}

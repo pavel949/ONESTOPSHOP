@@ -57,7 +57,7 @@ const ALL_FILTER_KEYS = [
   // experiences
   'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
   // rentals
-  'type', 'beds', 'own', 'instant', 'pool', 'guests',
+  'stayAreas', 'stayTypes', 'type', 'beds', 'own', 'instant', 'pool', 'guests',
   // services
   'team', 'bill', 'area', 'carcap',
   // real estate

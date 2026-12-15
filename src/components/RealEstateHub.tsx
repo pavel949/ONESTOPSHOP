@@ -3,7 +3,7 @@ import {stayTotal} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ApartmentPage,configuredHomes,ManagedHomes,managedMatches} from './ManagedHomes'
-import {areaKey,canonicalArea} from '../domain/areaNames';
+import {areaKey,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
@@ -501,7 +501,7 @@ export default function RealEstateHub({
   useUrlFilters(
     {
       arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
-      stayTypes:classes.join(','),pool:poolOnly?'1':'', instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
+      stayAreas:areas.length?JSON.stringify(areas):'',stayTypes:classes.join(','),pool:poolOnly?'1':'', instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
     (get, initial) => {
@@ -513,6 +513,7 @@ export default function RealEstateHub({
       setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
       setMinBedrooms(intIn(get('beds'), 0, 10, 0));
       setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
+      setAreas(decodeDistricts(get('stayAreas')))
       setClasses([...new Set((get('stayTypes')||'').split(',').filter(c=>/^[a-z0-9_-]{1,48}$/.test(c)))])
       setPoolOnly(get('pool')==='1');
       setInstantBookOnly(get('instant') === '1');
@@ -1552,7 +1553,7 @@ export default function RealEstateHub({
 
         <div id="stay-more-filters" className="space-y-3 [&_select]:text-base">
         <div className={showFiltersPanel?'':'hidden sm:block'}>
-        <RentalFilters areas={destinationId==='phuket'?[...neighborhoodSuggestions,'Layan']:neighborhoodSuggestions}
+        <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
           value={{areas,classes,bedrooms:minBedrooms}}
           change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>

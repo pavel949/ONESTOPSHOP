@@ -66,9 +66,10 @@ jobs:
           npm run test:lifestyle
       - name: Verify scheduling drafts and mobile booking journeys
         run: |
-          node --import tsx --test tests/requestDraft.test.ts
+          node --import tsx --test tests/requestDraft.test.ts tests/searchDistricts.test.ts
           node tests/orderIndex.cjs
           node tests/requestJourney.cjs
+          node tests/searchMenu.cjs
       - name: Browser smoke tests (phone and desktop)
         run: npm run test:e2e
       - name: Fresh-main home rail and mobile integration regressions
