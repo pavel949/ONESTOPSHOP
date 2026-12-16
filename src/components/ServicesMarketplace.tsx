@@ -1178,11 +1178,15 @@ export default function ServicesMarketplace({
   const openNiche=React.useContext(BrowseContext)?.open;
   const carCollection=openNiche&&destinationId==='phuket'?niches.find(n=>n[0]==='services'&&n[1]==='car-rental'):undefined;
   const onCarCollection=shopRoute?.slug==='car-rental';
+  const flowerCollection=openNiche&&destinationId==='phuket'?niches.find(n=>n[0]==='services'&&n[1]==='flowers'):undefined;
+  const onFlowerCollection=shopRoute?.slug==='flowers';
   const chips:QuickChip[]=chipDefs
-    .filter(([key,,,trail])=>pathRoots.has(trail[0])||trailIs(trail)||key==='cars'&&!!carCollection)
+    .filter(([key,,,trail])=>pathRoots.has(trail[0])||trailIs(trail)||key==='cars'&&!!carCollection||key==='flowers'&&!!flowerCollection)
     .map(([key,ru,en,trail,icon])=>key==='cars'&&carCollection
       // Cars is a collection of its own (fleet, dates, gearbox): the chip opens it, as Yachts does in experiences.
       ?{key,label:t(ru,en),icon,pressed:onCarCollection,onToggle:()=>onCarCollection?shopRoute?.enter():openNiche?.(carCollection)}
+      :key==='flowers'&&flowerCollection
+      ?{key,label:t(ru,en),icon,pressed:onFlowerCollection,onToggle:()=>onFlowerCollection?shopRoute?.enter():openNiche?.(flowerCollection)}
       :{key,label:t(ru,en),icon,pressed:trailIs(trail),onToggle:()=>chooseTrail(trailIs(trail)?[]:trail)});
   const transferOpen=destinationId==='phuket'&&(selectedCategory==='transfer'||trailIs(['travel','transfer'])||trailIs(['travel']));
   const openTransfer=()=>{
