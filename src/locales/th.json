@@ -5532,5 +5532,21 @@
   "from $90 visit": "เริ่มต้น $90 ต่อครั้ง",
   "DEMO-102,2026-01-16,USD,-20.00": "DEMO-102,2026-01-16,USD,-20.00",
   "د.إ / £ / Rp": "د.إ / £ / Rp",
-  "A–Z a–z 0–9 . _ : / -": "A–Z a–z 0–9 . _ : / -"
+  "A–Z a–z 0–9 . _ : / -": "A–Z a–z 0–9 . _ : / -",
+  "Check both coordinates. Latitude must be between −90 and 90, longitude between −180 and 180.": "ตรวจสอบพิกัดทั้งสองค่า ละติจูดต้องอยู่ระหว่าง −90 ถึง 90 และลองจิจูดระหว่าง −180 ถึง 180",
+  "Discount 0–95% on selected nights only. Latest rule replaces previous pricing. Closed nights stay closed. Save the listing after editing.": "ส่วนลด 0–95% เฉพาะคืนที่เลือก กฎล่าสุดจะแทนที่ราคาเดิม คืนที่ปิดการจองยังคงปิดอยู่ บันทึกประกาศหลังแก้ไข",
+  "Google sign-in is unavailable. If you’re using an in-app browser, open the site in Chrome or Safari. Get help on WhatsApp.": "ไม่สามารถเข้าสู่ระบบด้วย Google ได้ หากใช้เบราว์เซอร์ในแอป ให้เปิดเว็บไซต์ด้วย Chrome หรือ Safari ขอความช่วยเหลือทาง WhatsApp ได้",
+  "Keep existing codes. Up to 15 unique lines of 60 characters.": "คงรหัสเดิมไว้ ระบุได้สูงสุด 15 บรรทัดที่ไม่ซ้ำกัน บรรทัดละไม่เกิน 60 ตัวอักษร",
+  "Local team · TM30 & care": "ทีมงานในพื้นที่ · TM30 และการดูแล",
+  "Nightly rental is not available here: no verified hotel licence. Offer rent from 30 days.": "ไม่สามารถให้เช่ารายคืนได้ เนื่องจากยังไม่มีการยืนยันใบอนุญาตโรงแรม เสนอการเช่าตั้งแต่ 30 วันขึ้นไป",
+  "Paste up to 12 public offers without contacts or documents. Separate template entries with a line containing --- .": "วางข้อเสนอสาธารณะได้สูงสุด 12 รายการ โดยไม่รวมข้อมูลติดต่อหรือเอกสาร แยกแต่ละรายการด้วยบรรทัดที่มี ---",
+  "Season/weekend adjustment, −95 to +500 %": "การปรับราคาตามฤดูกาล/วันหยุดสุดสัปดาห์ −95 ถึง +500%",
+  "Send the draft with your search details on WhatsApp or submit a request here.": "ส่งข้อความร่างพร้อมรายละเอียดการค้นหาทาง WhatsApp หรือส่งคำขอที่นี่",
+  "Unit or room category rules · one per line": "กฎสำหรับยูนิตหรือประเภทห้อง · หนึ่งข้อต่อบรรทัด",
+  "Use an external .ics file up to 512 KB, all-day events without recurrence within three years.": "ใช้ไฟล์ .ics ภายนอกขนาดไม่เกิน 512 KB สำหรับกิจกรรมตลอดวันที่ไม่เกิดซ้ำภายในสามปี",
+  "Use up to 12 rules of 120 characters each.": "ระบุได้สูงสุด 12 ข้อ ข้อละไม่เกิน 120 ตัวอักษร",
+  "Include the local currency and USD. Settlement remains in USD. These settings do not change bookings.": "ระบุสกุลเงินท้องถิ่นและ USD การชำระบัญชียังคงเป็น USD การตั้งค่านี้ไม่เปลี่ยนแปลงการจอง",
+  "Already foreign-owned, m²": "พื้นที่ที่ชาวต่างชาติถือกรรมสิทธิ์แล้ว (ตร.ม.)",
+  "Replaces USD defaults and seasons for this scope. Date rules still take priority.": "แทนที่ค่าเริ่มต้นและราคาตามฤดูกาลใน USD สำหรับขอบเขตนี้ กฎตามวันที่ยังคงมีลำดับความสำคัญสูงกว่า",
+  "Resolution hierarchy: Listing Override → Partner Agreement Override → Vertical Default.": "ลำดับการใช้กฎ: ค่าที่กำหนดในประกาศ → ค่าที่กำหนดในข้อตกลงคู่ค้า → ค่าเริ่มต้นของหมวดธุรกิจ"
 }
