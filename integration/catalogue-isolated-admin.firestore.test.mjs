@@ -125,7 +125,7 @@ test('isolated application admin HTTP and browser with real emulator identities'
 
 test('source-driven supplier sync stages private drafts, reports partial receipts and denies withdrawn intake',async()=>{
  const host=process.env.FIRESTORE_EMULATOR_HOST;
- assert.match(host??'',/^(127\\.0\\.0\\.1|localhost):\\d+$/);
+ assert.match(host??'',/^(127\.0\.0\.1|localhost):\d+$/);
  const app=initializeApp({projectId:'demo-catalogue-hub'},'catalogue-supplier-sync');
  const db=getFirestore(app),suffix=String(Date.now()),supplier='SYNC-'+suffix,robot='sync-robot-'+suffix;
  const first='SYNC-A-'+suffix,second='SYNC-B-'+suffix;
