@@ -3460,6 +3460,12 @@ export async function createCustomerEnquiry(params: {
   message: string;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
+  // A private buying brief is staff-only. Reject a misaddressed submission
+  // before creating a second operation key or recording any customer details.
+  if (params.buyerBrief && params.targetOwnerId != null) {
+    throw Object.assign(new Error('Private buyer briefs cannot be sent to a supplier.'), {code:'permission-denied'});
+  }
+
   // Repeated submits share a document. Callers can opt into a fresh, distinct intent.
   // Optional fields disappear during JSON restore. Keep the same operation key
   // when retrying a restored request in another locale.

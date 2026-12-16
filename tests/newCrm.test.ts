@@ -168,15 +168,27 @@ for (const kind of Object.keys(channels) as EnquiryType[]) {
     assert.equal(initial?.status, 'new');
     assert.equal(initial?.enquiryType, kind);
     assert.equal(initial.messages?.length, 1);
-    for (const [name, value] of Object.entries(channels[kind]))
-      assert.equal(initial[name as keyof CustomerEnquiry], value);
-    assert.equal(Boolean(await find(owner, id)), Boolean(payload.targetOwnerId));
+    // Rental requests may still arrive with the supplier ID from an older
+    // client. myUNO hosts the conversation, even for a supplier-owned home.
+    const partnerInbox = kind === 'service_enquiry' || kind === 'experience_enquiry';
+    for (const [name, value] of Object.entries(channels[kind])) {
+      const expected = name === 'targetOwnerId' && !partnerInbox ? undefined : value;
+      assert.equal(initial[name as keyof CustomerEnquiry], expected);
+    }
+    assert.equal(Boolean(await find(owner, id)), partnerInbox);
     assert.equal(await find('unrelated', id), undefined);
-    const responder = await api(payload.targetOwnerId ? owner : admin);
+    if (kind === 'rental_booking') {
+      assert.equal(payload.targetOwnerId, owner);
+      assert.equal(initial.targetOwnerId, undefined);
+      await assert.rejects((await api(owner)).appendEnquiryMessage({
+        enquiryId:id, senderName:'Listing supplier', senderRole:'partner', text:'Private reply',
+      }));
+    }
+    const responder = await api(partnerInbox ? owner : admin);
     await responder.appendEnquiryMessage({
       enquiryId: id,
       senderName: 'Desk',
-      senderRole: payload.targetOwnerId ? 'partner' : 'admin',
+      senderRole: partnerInbox ? 'partner' : 'admin',
       text: 'Available',
     });
     assert.equal((await find(user, id))?.status, 'replied');

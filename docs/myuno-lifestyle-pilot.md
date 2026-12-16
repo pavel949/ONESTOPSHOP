@@ -52,8 +52,8 @@ All runs used local builds, isolated test data or Firebase emulators. Suites ove
 
 | Check | Evidence |
 |---|---|
-| `npm run lint`, `npm run build` | TypeScript and production build passed, including source consistency. Existing bundle-size and mixed-import warnings remain. Source digest `7cd645bf3ca8dce9a91c8985351024c7b9e7ee592d7311df566c91123ffb8222`. |
-| `npm run test:studio` | 778 passing across five suites, zero skipped. |
+| `npm run lint`, `npm run build` | TypeScript and production build passed, including source consistency. Existing bundle-size and mixed-import warnings remain. Final source digest `2646b2407b0772ae8346cc3c9f5de276bf0ec8f069c06584228dc0d517044502`. |
+| `npm run test:studio` | Before the follow-up inbox fix, 778 passing across five suites, zero skipped. |
 | `node --import tsx --test tests/edition.test.ts tests/editionSearchResults.test.ts tests/editorialWorkflow.test.ts tests/lifestyleGuides.test.ts` | 16 passing, covering routing, privacy, time zones, search, guide data, staff queues and itinerary transfer. |
 | `node --import tsx --test tests/lifestyleCms.test.ts tests/lifestyleSeo.test.ts tests/lifestyleMedia.test.ts tests/lifestylePrivacy.test.ts tests/lifestyleIssues.test.ts` | 28 passing, zero skipped. Auth and Firestore emulators, including a section match behind 208 newer records, publication boundaries and quarantine. |
 | `node --import tsx tests/e2e/lifestyle-cms.mts`, `node --import tsx tests/e2e/lifestyle-publishing.mts` | Passed on Chromium and Firebase emulators at 360, 390 and 1440 px. Exercised private draft recovery, feedback, independent approval, concurrent edits, denial, media and issue lifecycle. |
@@ -61,6 +61,8 @@ All runs used local builds, isolated test data or Firebase emulators. Suites ove
 | `node tests/mobileTop.cjs`, `node tests/searchMenu.cjs`, `node tests/homeRails.cjs` | Header, homepage and search scenarios passed. Single-row header measured 56, 64 or 68 px across nine viewports. |
 | `node --import tsx --test --test-name-pattern='Phuket knowledge search\|home and guide controls' tests/e2e/smoke.test.ts` | Two targeted smoke scenarios passed on the loopback review build. English and Russian keyboard, guide, SOS, rental and transfer checks. |
 | `node --test tests/release.test.mjs tests/seo.test.mjs tests/marketAccept.test.mjs tests/recoveryEvidence.test.mjs`, `node scripts/accept-local.mjs` | 17 passing checks and 160 local HTTP requests. |
+
+**PR regression follow-up.** The earlier branch failed the private buyer brief and rental recipient checks. The client now rejects a supplier-addressed private brief before creating an enquiry. The rental test verifies that a listing supplier can neither read nor reply to the myUNO guest thread. Separate clean Firestore emulator runs of `node --import tsx --test tests/admin51.test.mjs` and `node --import tsx --test tests/newCrm.test.ts` passed 21 and 15 tests respectively. Typecheck, build, release checks and the local HTTP probe were repeated after that change. Firestore rules stayed unchanged.
 
 Use `npm run test:lifestyle` for the grouped editorial checks on a machine with Firebase CLI, Java and Chromium. The commands above were run separately with the emulator configuration and the system Chromium executable. The browser-only command expects an existing build.
 
