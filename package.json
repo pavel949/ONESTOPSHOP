@@ -9,7 +9,7 @@
     "test:calendar-sync": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore --project demo-onestop \"tsx --test tests/calendarSync65.test.ts\"",
     "dev": "tsx server.ts",
     "build": "node scripts/build.mjs",
-    "test:studio": "npm run test:search && npm run test:domain && npm run test:server && node --import tsx --test tests/guestThread.test.ts tests/supplierHandoff.test.ts tests/unitEconomics.test.ts tests/businessResults81.test.ts tests/arrivalTransfer.test.ts tests/airportTransfer.test.ts tests/flowerCutoff.test.ts tests/flowerSelection.test.ts",
+    "test:studio": "npm run test:search && npm run test:domain && npm run test:server && node --import tsx --test tests/guestThread.test.ts tests/diningDiscovery.test.ts tests/supplierBrief.test.ts tests/supplierHandoff.test.ts tests/unitEconomics.test.ts tests/businessResults81.test.ts tests/arrivalTransfer.test.ts tests/airportTransfer.test.ts tests/flowerCutoff.test.ts tests/flowerSelection.test.ts",
     "check:studio": "npm run lint && npm run build && npm run test:studio && node scripts/accept-local.mjs",
     "release:check": "node scripts/release.mjs",
     "check:launch": "node scripts/launch85.mjs",

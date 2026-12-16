@@ -1,3 +1,4 @@
+import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
 import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
 import { staySummary } from '../domain/crmRequests';
 import { askConfirm } from './ConfirmDialog';
@@ -219,6 +220,38 @@ function Editor({
       </div>
     </form>
   );
+}
+function SupplierPreview({row}:{row:Case}){
+  const [lang,setLang]=useState<'th'|'en'>('th')
+  const [product,setProduct]=useState<Product>(()=>initialProduct(row))
+  const [result,setResult]=useState<{text:string;ok:boolean}>()
+  const preview=React.useRef<HTMLTextAreaElement>(null)
+  const text=supplierBrief(row,product,lang)
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(text)
+      setResult({text,ok:true})
+    }catch{
+      preview.current?.focus()
+      preview.current?.select()
+      setResult({text,ok:false})
+    }
+  }
+  return <details className="min-w-0 rounded-xl bg-mist p-3 space-y-2">
+    <summary className="cursor-pointer py-2 font-semibold">Запросить наличие и нетто-цену · ไทย / EN</summary>
+    <p className="text-sm">Проверьте услугу, даты и количество гостей. При отправке уточните объект и время отдельно. Контакты гостя и заметки в текст не входят.</p>
+    <div className={grid}>
+      <label>Язык запроса<select className={field} value={lang} onChange={e=>{setLang(e.target.value==='th'?'th':'en');setResult(undefined)}}>
+        <option value="th">ไทย · Тайский</option><option value="en">English · Английский</option>
+      </select></label>
+      <label>Что запрашиваем<select className={field} value={product} onChange={e=>{setProduct(e.target.value as Product);setResult(undefined)}}>
+        {Object.entries(supplierProducts).map(([k,names])=><option key={k} value={k}>{names[0]}</option>)}
+      </select></label>
+    </div>
+    <textarea ref={preview} readOnly lang={lang} aria-label="Текст для поставщика" className={field+' block w-full text-base leading-relaxed'} rows={9} value={text}/>
+    <button type="button" className={btn} onClick={copy}>Скопировать запрос</button>
+    <p role="status" className="text-sm">{result?.text===text?(result.ok?'Скопировано. Отправьте вручную и запишите результат контакта.':'Скопируйте выделенный текст вручную.'):'Копирование не отправляет сообщение.'}</p>
+  </details>
 }
 function History({ id, p }: { id: string; p: Pipeline }) {
   const [rows, set] = useState<
@@ -1039,6 +1072,7 @@ export default function CommercialCRM(props: Props) {
           </div>
           <fieldset className="rounded-xl border p-3 space-y-2">
             <legend>Контакт с поставщиком</legend>
+            {!d.contactId && r.enquiryType!=='life_situation' && r.enquiryType!=='partner_application' && <div key={id}><SupplierPreview row={r}/></div>}
             <p className="text-xs">Внутренняя запись. Бронирование и ответ гостю оформляются отдельно.</p>
             {!d.handoff ? <button type="button" className={btn} onClick={()=>patch({handoff:{...blankHandoff,supplier:r.partnerId||''}})}>Записать контакт</button> : <>
               <Input label="Поставщик или его ID" required max={120} value={d.handoff.supplier} set={supplier=>patch({handoff:{...d.handoff!,supplier}})}/>
