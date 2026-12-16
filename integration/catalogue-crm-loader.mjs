@@ -50,6 +50,16 @@ function indexTables(tables){
  for(const s of sync.values())if(!offers.has(s[0])||offers.get(s[0])[1]!==s[2]||Number(s[1])>Number(offers.get(s[0])[23]))throw Error('crm_join');
  return {suppliers,offers,tariffs,terms,locations,materials:r[5],sync};
 }
+// A server job discovers references from the same validated source, not from
+// client-provided offers. Authorization must be checked before reading tables.
+export function listCrmSupplierReferences(tables,supplierId){
+ if(!id(supplierId))throw Error('crm_identity');
+ const x=indexTables(tables);
+ if(!x.suppliers.has(supplierId))throw Error('crm_supplier');
+ return [...x.offers.values()].filter(o=>o[1]===supplierId)
+  .map(o=>({supplierId,offerId:o[0],version:Number(o[23])}))
+  .sort((a,b)=>a.offerId<b.offerId?-1:a.offerId>b.offerId?1:0);
+}
 const opaque=v=>'src_'+hash(String(v));
 function observation(field,source,checked){
  // The date records the CRM observation, not independent verification.

@@ -121,3 +121,62 @@ test('isolated application admin HTTP and browser with real emulator identities'
   await Promise.allSettled([auth.deleteUser(owner),auth.deleteUser(guest),publicRef.delete()]);await deleteApp(app);
  }
 });
+
+
+test('source-driven supplier sync stages private drafts, reports partial receipts and denies withdrawn intake',async()=>{
+ const host=process.env.FIRESTORE_EMULATOR_HOST;
+ assert.match(host??'',/^(127\\.0\\.0\\.1|localhost):\\d+$/);
+ const app=initializeApp({projectId:'demo-catalogue-hub'},'catalogue-supplier-sync');
+ const db=getFirestore(app),suffix=String(Date.now()),supplier='SYNC-'+suffix,robot='sync-robot-'+suffix;
+ const first='SYNC-A-'+suffix,second='SYNC-B-'+suffix;
+ const tables=syntheticCrmTables();
+ tables[0][1][0]=supplier;tables[1][1][0]=first;tables[1][1][1]=supplier;
+ for(const row of tables[2].slice(1))row[1]=first;
+ tables[3][1][1]=supplier;tables[4][1][1]=supplier;tables[5][1][0]=supplier;
+ tables[6][1][0]=first;tables[6][1][2]=supplier;
+ const offer=structuredClone(tables[1][1]);offer[0]=second;offer[3]='Second synthetic service';tables[1].push(offer);
+ const rate=structuredClone(tables[2][1]);rate[0]='T-SYNC-B';rate[1]=second;tables[2].push(rate);
+ // No sync row for the second offer: native staging succeeds, receipt cannot.
+ let reads=0,withdrawOnRead=false;
+ const grant=db.doc('catalogueHubPrincipals/'+robot);
+ const readTables=async()=>{reads++;if(withdrawOnRead){withdrawOnRead=false;await grant.update({active:false})}return structuredClone(tables)};
+ const loadSnapshot=createCrmSnapshotLoader({readTables,resolveCategory:syntheticPolicy});
+ const token='SyntheticSync_'+suffix+'A'.repeat(48),authorization='Bearer '+token;
+ const expressApp=express();let server;
+ const keys=[first,second].map(id=>draftKey('oss',supplier,id));
+ const sentinelRef=db.doc('serviceProviders/synthetic-sync-'+suffix);
+ const sentinel={approvalStatus:'approved',priceAmount:123,priceRate:'$123 / Visit'};
+ try{
+  await grant.set({active:true,roles:['intake'],channels:['oss'],suppliers:[supplier]});
+  await sentinelRef.set(sentinel);
+  const counts=()=>Promise.all(['serviceProviders','catalogOfferings'].map(n=>db.collection(n).get().then(x=>x.size)));
+  const before=await counts();
+  registerIsolatedCatalogueHubRuntime(expressApp,{firebaseApp:app,ownerUids:()=>[],serviceTokenHash:createHash('sha256').update(token).digest('hex'),servicePrincipalId:robot,loadSnapshot,readTables,reviewSecret:Buffer.alloc(32,14),clock:()=>Date.parse('2026-12-15T06:00:00Z')});
+  await new Promise((resolve,reject)=>{server=expressApp.listen(0,'127.0.0.1',resolve);server.once('error',reject)});
+  const url='http://127.0.0.1:'+server.address().port+'/api/admin/catalogue-hub/sync';
+  const post=(body,bearer=authorization)=>fetch(url,{method:'POST',headers:{Authorization:bearer,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  assert.equal((await post({supplierId:supplier},'Bearer invalid')).status,401);
+  assert.equal((await post({supplierId:'OTHER'})).status,403);
+  assert.equal((await post({supplierId:supplier,offerId:first})).status,400);
+  assert.equal(reads,0);
+  const r=await post({supplierId:supplier});assert.equal(r.status,200);
+  const body=await r.json();assert.equal(body.code,'partial');assert.equal(body.verified,1);assert.equal(body.nextAfterOfferId,null);
+  assert.deepEqual(body.results.map(x=>[x.offerId,x.stage,x.receipt]),[[first,'staged','verified'],[second,'staged','stale']]);
+  for(const key of keys){const record=(await db.doc('catalogueHubDrafts/'+key).get()).data();assert.equal(record.visibility,'private');assert.equal(record.active,false);assert.equal(record.publicationAllowed,false);assert.ok(record.missing.length>0)}
+  assert.doesNotMatch(JSON.stringify(body),/example.invalid|supplier@example.invalid/);
+  const replay=await (await post({supplierId:supplier})).json();assert.deepEqual(replay.results.map(x=>x.stage),['noop','noop']);
+  for(const key of keys)assert.equal((await db.collection('catalogueHubDrafts/'+key+'/revisions').get()).size,1);
+  assert.equal((await post({supplierId:supplier,afterOfferId:'MISSING'})).status,409);
+  const continuation=await (await post({supplierId:supplier,afterOfferId:first})).json();assert.deepEqual(continuation.results.map(x=>x.offerId),[second]);
+  assert.ok((await db.collection('catalogueHubFailures').where('key','==',keys[1]).get()).docs.some(d=>d.get('code')==='stale'));
+  await grant.update({active:false});const n=reads;
+  assert.equal((await post({supplierId:supplier})).status,403);assert.equal(reads,n);
+  await grant.update({active:true});withdrawOnRead=true;
+  assert.equal((await post({supplierId:supplier})).status,403);
+  assert.deepEqual((await sentinelRef.get()).data(),sentinel);assert.deepEqual(await counts(),before);
+  console.log('CATALOGUE_SUPPLIER_SYNC_PASS');
+ }finally{
+  if(server)await new Promise(resolve=>server.close(resolve));
+  await Promise.allSettled([grant.delete(),sentinelRef.delete()]);await deleteApp(app);
+ }
+});

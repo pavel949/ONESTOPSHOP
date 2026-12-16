@@ -11,6 +11,7 @@ import {createSourceReviewVerifier} from '../integration/catalogue-verification.
 import {createCatalogueOwnerAuthenticator,readCatalogueIdentity} from './catalogueHubIdentity.mjs';
 import {makeCatalogueHubHandler} from './catalogueHubHandler.mjs';
 import {projectCatalogueQueue} from './catalogueHubQueue.mjs';
+import {listCrmSupplierReferences} from '../integration/catalogue-crm-loader.mjs';
 
 const loopback=v=>/^(127\.0\.0\.1|localhost):\d+$/.test(v??'');
 export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,serviceTokenHash,servicePrincipalId,loadSnapshot,readTables,reviewSecret,clock}){
@@ -50,6 +51,49 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
  };
  router.post('/ingest',jsonOnly,parse,service(ingress));
  router.post('/reconcile',jsonOnly,parse,service(reconcile));
+ // Source-driven, bounded private sync. An intake identity may discover only
+ // its explicitly granted supplier. No caller-supplied prices, offers, or rights.
+ const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
+ const intakeAllowed=async(actor,supplierId)=>db.runTransaction(async tx=>{
+  const g=(await tx.get(db.doc('catalogueHubPrincipals/'+actor.id))).data();
+  return g?.active===true&&Array.isArray(g.roles)&&g.roles.includes('intake')&&Array.isArray(g.channels)&&g.channels.includes(channel)&&Array.isArray(g.suppliers)&&g.suppliers.includes(supplierId);
+ });
+ router.post('/sync',jsonOnly,parse,service(async({authorization,body})=>{
+  const respond=(status,code,extra={})=>({status,body:{code,...extra}});
+  const actor=await authenticate(authorization);
+  if(!actor)return respond(401,'unauthorized');
+  if(!body||Object.getPrototypeOf(body)!==Object.prototype||!id(body.supplierId)||
+    Object.keys(body).some(k=>!['supplierId','afterOfferId'].includes(k))||
+    Object.hasOwn(body,'afterOfferId')&&!id(body.afterOfferId))return respond(400,'invalid_reference');
+  const {supplierId,afterOfferId}=body;
+  if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  let refs;
+  try{
+   const a=listCrmSupplierReferences(await readTables(),supplierId);
+   refs=listCrmSupplierReferences(await readTables(),supplierId);
+   if(JSON.stringify(a)!==JSON.stringify(refs))throw Error('source_changed');
+  }catch{
+   try{await store.reportError({channel,key:null,code:'source_unavailable'})}catch{return respond(503,'journal_unavailable')}
+   return respond(503,'source_unavailable');
+  }
+  if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  const start=afterOfferId===undefined?0:refs.findIndex(r=>r.offerId===afterOfferId)+1;
+  if(afterOfferId!==undefined&&start===0)return respond(409,'stale_cursor');
+  const page=refs.slice(start,start+10),results=[];
+  for(const ref of page){
+   const staged=await ingress({authorization,body:ref});
+   if([401,403].includes(staged.status))return respond(403,'forbidden');
+   if(staged.status!==200){results.push({offerId:ref.offerId,version:ref.version,stage:staged.body.code,receipt:'not_verified'});continue}
+   const receipt=await reconcile({authorization,body:{...ref,digest:staged.body.digest}});
+   if([401,403].includes(receipt.status))return respond(403,'forbidden');
+   results.push({offerId:ref.offerId,version:ref.version,stage:staged.body.code,receipt:receipt.body.code});
+  }
+  if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  const next=start+page.length<refs.length?page.at(-1).offerId:null;
+  // A verified receipt is a readback plan only; no Sheets write or publication.
+  const verified=results.filter(r=>r.receipt==='verified').length;
+  return respond(200,verified===results.length?'processed_page':'partial',{results,verified,nextAfterOfferId:next});
+ }));
  router.post('/review',jsonOnly,parse,async(req,res)=>{
   try{
    const result=await review(new Request('http://127.0.0.1/review',{method:'POST',headers:{Authorization:req.headers.authorization,'Content-Type':'application/json'},body:JSON.stringify(req.body)}));
