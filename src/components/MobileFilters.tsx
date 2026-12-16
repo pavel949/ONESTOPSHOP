@@ -4,17 +4,23 @@ import {HousingFilterPanel} from './HousingFilterPanel';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import './marketplace/shell.css';
+
+/** A quick choice in the single row under search. Vertical owns the meaning. */
+export type QuickChip = { key: string; label: string; icon?: ReactNode; pressed: boolean; onToggle: () => void };
 
 type Props = {
   inventoryLabel?:boolean;
   quick?:ReactNode;
+  /** Unified rail: three to six quick choices, then one Filters trigger. */
+  chips?: QuickChip[];
   activeCount: number;
   resultCount: number;
   onClear: () => void;
   children: ReactNode;
 };
 
-export function MobileFilters({ activeCount, resultCount, onClear, quick, inventoryLabel, children }: Props) {
+export function MobileFilters({ activeCount, resultCount, onClear, quick, chips, inventoryLabel, children }: Props) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const id = useId();
@@ -23,6 +29,40 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
   function close() {
     setOpen(false);
     trigger.current?.focus();
+  }
+  const status = !ready&&resultCount===0?t('Наличие уточняется','Availability pending'): <>{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</>;
+
+  if (chips) {
+    const pressed = chips.filter(c => c.pressed);
+    return (
+      <div data-market-rail>
+        <div className="mk-rail">
+          <div className="mk-chips" role="group" aria-label={t('Быстрый выбор','Quick choices')}>
+            {chips.map(c => <button key={c.key} type="button" className="mk-chip" aria-pressed={c.pressed} onClick={c.onToggle}>{c.icon}{c.label}</button>)}
+            {quick}
+          </div>
+          <button type="button" ref={trigger} aria-expanded={open} aria-controls={id} className="mk-filter" data-active={activeCount>0}
+            aria-label={t('Фильтры','Filters')+(activeCount?` (${activeCount})`:'')} onClick={() => setOpen(!open)}>
+            <SlidersHorizontal size={19} aria-hidden />
+            <span>{t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}</span>
+          </button>
+        </div>
+        <span role="status" className="sr-only">{status}</span>
+        {(activeCount > 0) && !open && <div className="mk-refine">
+          {pressed.length>0&&<span>{pressed.map(c=>c.label).join(' · ')}</span>}
+          <button type="button" onClick={() => { onClear(); trigger.current?.focus(); }}>{t('Сбросить всё', 'Clear all')}</button>
+        </div>}
+        <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>
+          <div className={open ? 'space-y-3 mt-3 sm:rounded-2xl sm:border sm:border-line sm:p-4' : 'hidden'}
+            onKeyDown={event => { if (event.key === 'Escape' && open) close(); }}>
+            {children}
+            <button type="button" className="hidden sm:block min-h-11 w-full rounded-xl bg-brand text-white text-sm" onClick={close}>
+              {t('К результатам', 'View results')} ({resultCount})
+            </button>
+          </div>
+        </HousingFilterPanel>
+      </div>
+    );
   }
 
   return (
@@ -41,7 +81,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
             trigger.current?.focus();
           }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
         )}
-        <span role="status" className="ml-auto">{!ready&&resultCount===0?t('Наличие уточняется','Availability pending'): <>{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</>}</span>
+        <span role="status" className="ml-auto">{status}</span>
       </div>
       <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>
       <div className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}

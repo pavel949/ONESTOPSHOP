@@ -2131,7 +2131,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         nextSearch.current
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
-      if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      // Leaving any storefront: remember where the guest was, so Back lands on the same card.
+      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) history.replaceState({...previous, returnY:window.scrollY},'');
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
@@ -2671,6 +2672,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       })}
                     </div>
 
+                    {(activeHub||activeTab==='situations')&&!demo&&<div className="pb-2 border-b border-line" data-menu-categories>
+                      <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{t('Разделы','Categories')}</div>
+                      <div onClick={event=>{if((event.target as HTMLElement).closest('button'))setAccountMenuOpen(false)}}>{marketMenu(activeHub?.id ?? 'situations')}</div>
+                    </div>}
                     <div className="grid gap-1 pb-2 border-b border-line">
                       {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist">
                         {t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket')}</a>}
@@ -3085,7 +3090,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }}/>
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
-           {['stays','services','experiences','investments','situations','transport','mobility'].includes(activeTab)&&(
+           {/* The unified marketplaces (stays, experiences, services, homes for sale, help) carry no secondary toolbar:
+               categories live in the global menu, Lifestyle and SOS in the masthead, the team behind "Ask our Phuket team". */}
+           {['transport','mobility'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
                 <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">
