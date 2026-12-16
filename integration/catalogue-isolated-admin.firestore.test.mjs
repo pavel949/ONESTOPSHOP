@@ -166,8 +166,22 @@ test('source-driven supplier sync stages private drafts, reports partial receipt
   assert.doesNotMatch(JSON.stringify(body),/example.invalid|supplier@example.invalid/);
   const replay=await (await post({supplierId:supplier})).json();assert.deepEqual(replay.results.map(x=>x.stage),['noop','noop']);
   for(const key of keys)assert.equal((await db.collection('catalogueHubDrafts/'+key+'/revisions').get()).size,1);
-  assert.equal((await post({supplierId:supplier,afterOfferId:'MISSING'})).status,409);
-  const continuation=await (await post({supplierId:supplier,afterOfferId:first})).json();assert.deepEqual(continuation.results.map(x=>x.offerId),[second]);
+  assert.match(body.manifestDigest,/^[a-f0-9]{64}$/);
+  assert.equal((await post({supplierId:supplier,afterOfferId:'MISSING'})).status,400);
+  assert.equal((await post({supplierId:supplier,afterOfferId:'MISSING',manifestDigest:body.manifestDigest})).status,409);
+  const continuation=await (await post({supplierId:supplier,afterOfferId:first,manifestDigest:body.manifestDigest})).json();assert.deepEqual(continuation.results.map(x=>x.offerId),[second]);
+  // A genuine second page must not silently omit offers inserted before its cursor.
+  for(let i=0;i<9;i++){const extra=structuredClone(offer);extra[0]='SYNC-C'+i+'-'+suffix;tables[1].push(extra)}
+  const page=await (await post({supplierId:supplier})).json();assert.equal(page.results.length,10);assert.equal(page.nextAfterOfferId,page.results.at(-1).offerId);
+  const cursor={supplierId:supplier,afterOfferId:page.nextAfterOfferId,manifestDigest:page.manifestDigest};
+  const tail=await (await post(cursor)).json();assert.equal(tail.results.length,1);assert.equal(tail.nextAfterOfferId,null);
+  const inserted=structuredClone(offer);inserted[0]='SYNC-0-'+suffix;tables[1].push(inserted);
+  const outdated=await post(cursor);assert.equal(outdated.status,409);assert.equal((await outdated.json()).code,'stale_cursor');
+  assert.equal((await db.doc('catalogueHubDrafts/'+draftKey('oss',supplier,inserted[0])).get()).exists,false);
+  tables[1].pop();
+  tables[1][1][23]=2;
+  assert.equal((await post(cursor)).status,409);
+  tables[1][1][23]=1;
   assert.ok((await db.collection('catalogueHubFailures').where('key','==',keys[1]).get()).docs.some(d=>d.get('code')==='stale'));
   await grant.update({active:false});const n=reads;
   assert.equal((await post({supplierId:supplier})).status,403);assert.equal(reads,n);

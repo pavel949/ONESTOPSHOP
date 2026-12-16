@@ -1,5 +1,6 @@
 // Isolated application HTTP runtime; deliberately not registered by server.ts.
 import express from 'express';
+import {createHash} from 'node:crypto';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
 import {createFirestoreEmulatorCatalogueStore} from '../integration/catalogue-store.firestore.mjs';
@@ -63,9 +64,11 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
   const actor=await authenticate(authorization);
   if(!actor)return respond(401,'unauthorized');
   if(!body||Object.getPrototypeOf(body)!==Object.prototype||!id(body.supplierId)||
-    Object.keys(body).some(k=>!['supplierId','afterOfferId'].includes(k))||
-    Object.hasOwn(body,'afterOfferId')&&!id(body.afterOfferId))return respond(400,'invalid_reference');
-  const {supplierId,afterOfferId}=body;
+    Object.keys(body).some(k=>!['supplierId','afterOfferId','manifestDigest'].includes(k))||
+    Object.hasOwn(body,'afterOfferId')!==Object.hasOwn(body,'manifestDigest')||
+    Object.hasOwn(body,'afterOfferId')&&(!id(body.afterOfferId)||typeof body.manifestDigest!=='string'||!/^[a-f0-9]{64}$/.test(body.manifestDigest)))return respond(400,'invalid_reference');
+  const {supplierId,afterOfferId,manifestDigest}=body;
+  const digestOf=refs=>createHash('sha256').update(JSON.stringify({channel,supplierId,refs})).digest('hex');
   if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
   let refs;
   try{
@@ -77,6 +80,8 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
    return respond(503,'source_unavailable');
   }
   if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  const currentManifest=digestOf(refs);
+  if(afterOfferId!==undefined&&manifestDigest!==currentManifest)return respond(409,'stale_cursor');
   const start=afterOfferId===undefined?0:refs.findIndex(r=>r.offerId===afterOfferId)+1;
   if(afterOfferId!==undefined&&start===0)return respond(409,'stale_cursor');
   const page=refs.slice(start,start+10),results=[];
@@ -89,10 +94,20 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
    results.push({offerId:ref.offerId,version:ref.version,stage:staged.body.code,receipt:receipt.body.code});
   }
   if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  // A page can commit private drafts before the source changes. Never claim a
+  // complete traversal on a different manifest; restarting is idempotent.
+  let finalManifest;
+  try{finalManifest=digestOf(listCrmSupplierReferences(await readTables(),supplierId))}
+  catch{
+   try{await store.reportError({channel,key:null,code:'source_unavailable'})}catch{return respond(503,'journal_unavailable')}
+   return respond(503,'source_unavailable');
+  }
+  if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
+  if(finalManifest!==currentManifest)return respond(409,'stale_cursor');
   const next=start+page.length<refs.length?page.at(-1).offerId:null;
   // A verified receipt is a readback plan only; no Sheets write or publication.
   const verified=results.filter(r=>r.receipt==='verified').length;
-  return respond(200,verified===results.length?'processed_page':'partial',{results,verified,nextAfterOfferId:next});
+  return respond(200,verified===results.length?'processed_page':'partial',{results,verified,nextAfterOfferId:next,manifestDigest:currentManifest});
  }));
  router.post('/review',jsonOnly,parse,async(req,res)=>{
   try{
