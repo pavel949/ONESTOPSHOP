@@ -1,6 +1,6 @@
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { buildContactLinks, type ContactTopic } from '../domain/contactLinks';
-import { ADMIN_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER } from '../utils/contactRouting';
+import { ADMIN_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER, HAS_PUBLIC_CONTACT_EMAIL } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
 import { track } from '../utils/analytics';
 
@@ -11,9 +11,11 @@ const TELEGRAM_HANDLE = (import.meta.env.VITE_TELEGRAM_HANDLE as string | undefi
 export default function ContactActions({
   topic,
   compact = false,
+  publicEmailOnly = false,
 }: {
   topic: Omit<ContactTopic, 'lang' | 'url'>;
   compact?: boolean;
+  publicEmailOnly?: boolean;
 }) {
   const { lang, t } = useLanguage();
   const links = buildContactLinks(
@@ -37,10 +39,10 @@ export default function ContactActions({
         <Phone className="w-4 h-4" />
         {t('Позвонить', 'Call')}
       </a>
-      <a href={links.email} onClick={() => track('contact_click', { channel: 'email', project: topic.projectCode })} className={`${base} border border-ink/[0.14] bg-white text-ink hover:bg-[#F2F4F5]`}>
+      {(!publicEmailOnly || HAS_PUBLIC_CONTACT_EMAIL) && <a href={links.email} onClick={() => track('contact_click', { channel: 'email', project: topic.projectCode })} className={`${base} border border-ink/[0.14] bg-white text-ink hover:bg-[#F2F4F5]`}>
         <Mail className="w-4 h-4" />
         Email
-      </a>
+      </a>}
     </div>
   );
 }

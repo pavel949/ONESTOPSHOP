@@ -1,4 +1,6 @@
-import { lifestyle,lifestylePage } from '../src/domain/lifestyle';
+import { aboutCopy, aboutHref, aboutLanguage, aboutPaths, aboutRoute, teamAnchor, type AboutId, type AboutLang } from '../src/domain/about';
+import { aboutSchema } from '../src/domain/aboutSchema';
+import { AboutContent } from '../src/components/AboutContent';
 import { phuketHomes } from '../src/data/phuketHomes';
 import { editorialDevelopment } from '../src/data/developments';
 import { language, languages, localText, type Locale } from '../src/locales';
@@ -46,7 +48,7 @@ export function notFound(req: Request, res: Response): void {
   }
   const en = req.query.lang === 'en';
   res.type('html').send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><meta charset="utf-8">
-    <title>404 · One-Stop Abroad</title><h1>${en ? 'Page not found' : 'Страница не найдена'}</h1>
+    <title>404 · myUNO</title><h1>${en ? 'Page not found' : 'Страница не найдена'}</h1>
     <a href="/?lang=${en ? 'en' : 'ru'}">${en ? 'Home' : 'На главную'}</a></html>`);
 }
 
@@ -86,12 +88,45 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
   };
-  const [r, e] = map[tab] ?? ['One-Stop Abroad', 'One-Stop Abroad'];
+  const [r, e] = map[tab] ?? ['myUNO', 'myUNO'];
   return ru ? r : e;
 };
 
 function setTag(html: string, pattern: RegExp, replacement: string): string {
   return pattern.test(html) ? html.replace(pattern, () => replacement) : html;
+}
+
+function renderHead(template: string, displayLocale: string, pageTitle: string, description: string, url: string): string {
+  const title = escapeHtml(pageTitle);
+  const desc = escapeHtml(description);
+  const safeUrl = escapeHtml(url);
+  let html = template;
+  html = setTag(html, /<html lang="[^"]*"/, `<html lang="${displayLocale}"`);
+  html = setTag(html, /<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
+  html = setTag(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/>/, `<meta name="description" content="${desc}" />`);
+  html = setTag(html, /<link\s+rel="canonical"\s+href="[^"]*"[^>]*>/, `<link rel="canonical" href="${safeUrl}" />`);
+  html = setTag(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/, `<meta property="og:title" content="${title}" />`);
+  html = setTag(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/, `<meta property="og:description" content="${desc}" />`);
+  html = setTag(html, /<meta\s+property="og:url"\s+content="[^"]*"[^>]*>/, `<meta property="og:url" content="${safeUrl}" />`);
+  html = setTag(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${title}" />`);
+  html = setTag(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${desc}" />`);
+  return html;
+}
+
+export function renderAboutPage(template: string, origin: string, page: AboutId, lang: AboutLang) {
+  const { title, description } = pageMeta('about', lang, 'Phuket', 'Thailand', undefined, page);
+  const head = renderHead(template, lang, title, description, origin + aboutHref(page, lang))
+    .replace('property="og:type" content="website"', page === 'founder' ? 'property="og:type" content="profile"' : 'property="og:type" content="website"');
+  const alternates = (['en', 'ru'] as const).map(locale =>
+    `<link rel="alternate" hreflang="${locale}" href="${escapeHtml(origin + aboutHref(page, locale))}" />`
+  ).join('\n');
+  const schema = jsonLd(aboutSchema(page, lang, origin));
+  const article = renderToStaticMarkup(createElement(AboutContent, {page, lang}));
+  return head
+    .replace(/<link rel="preload" as="image"[^>]*>/g, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '')
+    .replace('</head>', () => `${alternates}\n<script type="application/ld+json" id="myuno-information-schema">${schema}</script></head>`)
+    .replace('<div id="root"></div>', () => `<div id="root"><main>${article}</main></div>`);
 }
 
 export function renderPage(template: string, origin: string, req: PageRequest, project?: ProjectSummary | null): string {
@@ -104,7 +139,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const route=req.market?marketRoute(req.market):undefined;
   const heading=route?.niche?.[lang==='ru'?2:3]??route?.hub[lang];
   const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
-  if(heading)meta.title=heading+' · '+place+' | OneStopShop';
+  if(heading)meta.title=heading+' · '+place+' | myUNO';
   const description = useProject?.description ? useProject.description.slice(0, 280) :
     useProject && !knownLocation ? meta.title : meta.description;
   const qs = new URLSearchParams();
@@ -120,24 +155,12 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const displayLocale = useProject?.editorialLocale ?? lang;
   const url = forLang(displayLocale);
 
-  const title = escapeHtml(meta.title);
-  const desc = escapeHtml(description);
-  const safeUrl = escapeHtml(url);
-  let html = template;
-  html = setTag(html, /<html lang="[^"]*"/, `<html lang="${displayLocale}"`);
-  html = setTag(html, /<title>[\s\S]*?<\/title>/, `<title>${title}</title>`);
-  html = setTag(html, /<meta\s+name="description"\s+content="[^"]*"\s*\/>/, `<meta name="description" content="${desc}" />`);
-  html = setTag(html, /<link\s+rel="canonical"\s+href="[^"]*"\s*\/>/, `<link rel="canonical" href="${safeUrl}" />`);
-  html = setTag(html, /<meta\s+property="og:title"\s+content="[^"]*"\s*\/>/, `<meta property="og:title" content="${title}" />`);
-  html = setTag(html, /<meta\s+property="og:description"\s+content="[^"]*"\s*\/>/, `<meta property="og:description" content="${desc}" />`);
-  html = setTag(html, /<meta\s+property="og:url"\s+content="[^"]*"\s*\/>/, `<meta property="og:url" content="${safeUrl}" />`);
-  html = setTag(html, /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${title}" />`);
-  html = setTag(html, /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${desc}" />`);
+  let html = renderHead(template, displayLocale, meta.title, description, url);
 
-  // Replace the template's static preview URL and unsupported payment promises.
+  // Use the deployment origin for the WebSite entity.
   html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, () =>
     `<script type="application/ld+json">${jsonLd({
-      '@context': 'https://schema.org', '@type': 'WebSite', name: 'One-Stop Abroad', url: origin + '/',
+      '@context': 'https://schema.org', '@type': 'WebSite', '@id': origin + '/#website', name: 'myUNO', url: origin + '/',
     })}</script>`);
   let extraHead = (useProject?.editorialLocale ? Object.keys(languages) : ['ru', 'en']).map(language =>
     `<link rel="alternate" hreflang="${language}" href="${escapeHtml(forLang(language))}" />`).join('\n');
@@ -170,26 +193,28 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
   const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
+  const lifestyleLink = home ? `<a href="/lifestyle/phuket?lang=${lang}">Phuket Lifestyle</a>` : '';
+  const aboutLink = home ? `<a href="${aboutHref('about', lang)}">${escapeHtml(aboutCopy[lang].links.about)}</a>` : '';
   if (home && preload) {
     const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
-    const intro = `<div id="root"><header class="launch-header">One-Stop Abroad</header>
+    const intro = `<div id="root"><header class="launch-header">myUNO</header>
       <main class="launch-home">
         <img src="${preload[1]}" fetchpriority="high" alt=""/>
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}</nav>
+          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav>
         </div>
       </main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
   }
-  const block = `<div id="root"><main><h1>${h1}</h1><p>${desc}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}</main></div>`;
+  const block = `<div id="root"><main><h1>${h1}</h1><p>${escapeHtml(description)}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}${aboutLink}${lifestyleLink}</main></div>`;
   return html.replace('<div id="root"></div>', () => block);
 }
 
 export function safetyHtml(template:string,origin:string,raw:unknown){
   const locale=safetyLang(raw);
-  const title=escapeHtml(safetyCopy(locale,'title')+' · '+safetyCopy(locale,'place')+' | OneStopShop');
+  const title=escapeHtml(safetyCopy(locale,'title')+' · '+safetyCopy(locale,'place')+' | myUNO');
   const description=escapeHtml(safetyCopy(locale,'hint')+' · '+safetyCopy(locale,'urgent'));
   const url=escapeHtml(origin+safetyUrl(locale));
   const alternates=safetyLocales.map(lang=>`<link rel="alternate" hreflang="${lang}" href="${escapeHtml(origin+safetyUrl(lang))}" />`).join('');
@@ -209,33 +234,28 @@ export function registerPrerender(
   loadProject: (id: string) => Promise<ProjectSummary | null>,
   appUrl: string | undefined
 ): void {
-  app.get(['/lifestyle','/lifestyle/phuket','/lifestyle/bali'],async(req,res,next)=>{
-    try{
-      const id=lifestylePage(req.path);
-      if(!id)return notFound(req,res);
-      const lang=req.query.lang==='ru'?'ru':'en';
-      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
-      const item=lifestyle[id], title=escapeHtml(lang==='ru'?item.ru:item.en);
-      const description=escapeHtml(lang==='ru'?item.introRu:item.introEn);
-      const canon=escapeHtml(origin+item.path+'?lang='+lang);
-      const noindex=id==='bali'||['read','q','section','view'].some(k=>Object.hasOwn(req.query,k));
-      const alternates=['ru','en'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+escapeHtml(origin+item.path+'?lang='+l)+'" />').join('');
-      const links=Object.values(lifestyle).map(row=>'<a href="'+row.path+'?lang='+lang+'">'+row.label+'</a>').join(' ');
-      const body='<div id="root"><main class="launch-home"><h1>'+title+'</h1><p>'+description+'</p><nav>'+links+(id==='phuket'?' <a href="/phuket/guides">Phuket guides</a>':'')+'</nav></main></div>';
-      const html=(await readTemplate()).replace(/<html lang="[^"]*"/,'<html lang="'+lang+'"')
-        .replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+title+' | '+item.label+' · OneStopShop</title>')
-        .replace(/<meta\s+name="description"[^>]*>/,()=>'<meta name="description" content="'+description+'" />')
-        .replace(/<link\s+rel="canonical"[^>]*>/,()=>'<link rel="canonical" href="'+canon+'" />'+(noindex?'':alternates))
-        .replace(/<meta\s+name="robots"[^>]*>/,()=>'<meta name="robots" content="'+(noindex?'noindex,follow':'index,follow')+'" />')
-        .replace(/<meta\s+property="og:title"[^>]*>/,()=>'<meta property="og:title" content="'+title+'" />')
-        .replace(/<meta\s+property="og:description"[^>]*>/,()=>'<meta property="og:description" content="'+description+'" />')
-        .replace(/<meta\s+property="og:url"[^>]*>/,()=>'<meta property="og:url" content="'+canon+'" />')
-        .replace(/<meta\s+name="twitter:title"[^>]*>/,()=>'<meta name="twitter:title" content="'+title+'" />')
-        .replace(/<meta\s+name="twitter:description"[^>]*>/,()=>'<meta name="twitter:description" content="'+description+'" />')
-        .replace('<div id="root"></div>',()=>body);
-      return res.type('html').send(html);
-    }catch(error){next(error)}
+  // People with short bios share the team page. Preserve referral and language parameters.
+  app.get(['/about/olga-ignateva', '/about/reyaa'], (req, res) => {
+    const anchor = teamAnchor(req.path);
+    if (!anchor) return notFound(req, res);
+    const query = new URL(req.originalUrl, 'https://localhost').search;
+    res.redirect(308, aboutPaths.team + query + anchor);
   });
+  app.get(Object.values(aboutPaths), async (req, res, next) => {
+    try {
+      const page = aboutRoute(req.path);
+      if (!page) return notFound(req, res);
+      const explicit = language(typeof req.query.lang === 'string' ? req.query.lang : null);
+      if (!explicit) res.vary('Accept-Language');
+      const lang = aboutLanguage(explicit || req.get('accept-language')?.split(/[,;]/)[0]);
+      const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
+      const html = renderAboutPage(await readTemplate(), origin, page, lang);
+      res.type('html').set('Cache-Control', 'public, max-age=300').send(html);
+    } catch (error) {
+      next(error);
+    }
+  });
+  // registerLifestylePages owns the edition, archives and articles, including /lifestyle.
   app.get('/phuket/safety',async(req,res,next)=>{
     try{
       const origin=publicOrigin(appUrl,req.get('host'),req.protocol);

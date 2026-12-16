@@ -1,3 +1,4 @@
+import { buildWhatsAppUrl } from '../utils/contactRouting';
 import {DeveloperInventoryReview} from './DeveloperInventoryReview'
 import {SourceEditor} from './DeveloperSources'
 import {fields as sourceFields,publicLink,type DeveloperSources} from '../domain/developerSources'
@@ -9,7 +10,7 @@ import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
-import { studioLocation, removeCalendarUnit, propertyDraftKey, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
+import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -792,7 +793,11 @@ export default function AdminPropertyStudioModal({
   // over a live property, and never persist approval or commission controls.
   const draftKey = !initialComplex && isOpen ? propertyDraftKey(auth.currentUser?.uid, destinationId, isAdmin) : '';
   const [hasDraft, setHasDraft] = useState(false);
+  const currentDraft = React.useRef('');
+  const [replaceDraft, setReplaceDraft] = useState(false);
   useEffect(() => {
+    currentDraft.current = '';
+    setReplaceDraft(false);
     try { setHasDraft(!!draftKey && !!sessionStorage.getItem(draftKey)); }
     catch { setHasDraft(false); }
   }, [draftKey]);
@@ -890,17 +895,25 @@ export default function AdminPropertyStudioModal({
   function changeDraft(action: 'save' | 'restore' | 'discard') {
     if (!draftKey || draftKey !== propertyDraftKey(auth.currentUser?.uid, destinationId, isAdmin)) return;
     try {
+      setReplaceDraft(false);
       if (action === 'discard') {
+        currentDraft.current = '';
         sessionStorage.removeItem(draftKey);
         setHasDraft(false);
       } else if (action === 'save') {
+        if (currentDraft.current !== draftKey && sessionStorage.getItem(draftKey) && !replaceDraft) {
+          setReplaceDraft(true);
+          return;
+        }
         sessionStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(
           Object.entries(fields).map(([key, [value]]) => [key, value])
         )));
+        currentDraft.current = draftKey;
         setHasDraft(true);
       } else {
         const data = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
         if (!data || !Array.isArray(data.units) || !Array.isArray(data.galleryImages) || typeof data.title !== 'string') throw Error();
+        currentDraft.current = draftKey;
         for (const [key, [, set]] of Object.entries(fields)) {
           // Each setter consumes its paired value from this version's snapshot.
           set(data[key] as never);
@@ -1012,7 +1025,7 @@ export default function AdminPropertyStudioModal({
   const addUnitRow = () => {
     if (units.length >= 20) return;
     const nextIdx = units.length;
-    setUnits((prev) => [...prev, createDefaultUnit(nextIdx)]);
+    setUnits((prev) => [...prev, {...createDefaultUnit(nextIdx), unitCode:nextStudioCode(prev)}]);
     setExpandedUnitIdx(nextIdx);
   };
 
@@ -1025,7 +1038,7 @@ export default function AdminPropertyStudioModal({
       {
         ...src,
         id: undefined,
-        unitCode: `${src.unitCode || 'U'}-${nextIdx + 1}`,
+        unitCode: nextStudioCode(prev, src.unitCode),
         name: `${src.name} (Copy)`,
       },
     ]);
@@ -1442,7 +1455,7 @@ export default function AdminPropertyStudioModal({
               )
         );
       }
-      if (draftKey) changeDraft('discard');
+      if (draftKey && currentDraft.current === draftKey) changeDraft('discard');
       setTimeout(() => {
         setSavedMessage(null);
         onClose();
@@ -1563,9 +1576,11 @@ export default function AdminPropertyStudioModal({
         ) : (
           <form onSubmit={handleSave} noValidate className="p-6 space-y-5 text-xs min-h-0 overflow-y-auto overscroll-contain">
             {draftKey && <div className="flex flex-wrap gap-3 items-center text-brand">
+              {replaceDraft && <span role="alert" className="w-full text-ink">{t('Заменить сохранённый черновик другого объекта?', 'Replace the saved draft for another property?')}</span>}
               <button type="button" disabled={saving} className="underline py-2" onClick={() => changeDraft('save')}>
-                {t('Сохранить черновик в этой вкладке', 'Save draft in this tab')}
+                {replaceDraft ? t('Сохранить','Save') : t('Сохранить черновик в этой вкладке', 'Save draft in this tab')}
               </button>
+              {replaceDraft && <button type="button" className="underline py-2" onClick={()=>setReplaceDraft(false)}>{t('Отмена','Cancel')}</button>}
               {hasDraft && <>
                 <button type="button" disabled={saving} className="underline py-2" onClick={() => changeDraft('restore')}>{t('Восстановить черновик', 'Restore draft')}</button>
                 <button type="button" disabled={saving} className="underline py-2" onClick={() => changeDraft('discard')}>{t('Удалить черновик', 'Delete draft')}</button>
@@ -2535,6 +2550,13 @@ export default function AdminPropertyStudioModal({
 
             {step === 'units' && (
               <div className="space-y-4">
+                {!isAdmin && !isSingleUnitScope && units.length >= 20 && (
+                  <aside className="rounded-xl bg-mist p-3 text-sm text-body" role="status">
+                    {t('Здесь можно добавить до 20 юнитов. Для импорта большего портфеля свяжитесь с командой myUNO.',
+                      'This editor accepts up to 20 units. Contact the myUNO team to arrange a larger portfolio import.')}
+                    <a className="inline-flex min-h-11 items-center px-2 text-brand underline" href={buildWhatsAppUrl('myUNO · '+t('Импорт объектов','Property import'))} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                  </aside>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="text-ink font-semibold block">
@@ -2652,6 +2674,8 @@ export default function AdminPropertyStudioModal({
                                 <label className="text-muted block mb-1">{isHotelScope?t('Код категории','Category code'):t('Номер квартиры или виллы', 'Unit Code')}</label>
                                 <input
                                   type="text"
+                                  aria-label={isHotelScope?t('Код категории','Category code'):t('Номер квартиры или виллы', 'Unit Code')}
+                                  maxLength={32}
                                   value={unit.unitCode || ''}
                                   onChange={(e) => updateUnitRow(idx, { unitCode: e.target.value.toUpperCase() })}
                                   placeholder="B-304"

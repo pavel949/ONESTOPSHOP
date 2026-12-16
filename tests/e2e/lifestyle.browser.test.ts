@@ -29,19 +29,21 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
           assert.equal(await page.locator('dialog.guide-library[open]').count(), 0);
         };
         await open('/lifestyle?lang=en');
-        const phuket = page.locator('a[href^="/lifestyle/phuket"]').first();
-        const bali = page.locator('a[href^="/lifestyle/bali"]').first();
-        await phuket.waitFor();
-        await bali.waitFor();
+        // /lifestyle is the Phuket edition, without an island selection step.
+        await page.getByText('Phuket guide archive', { exact:true }).waitFor();
+        await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
         await open('/lifestyle/bali?lang=en');
         assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Bali/i);
         assert.doesNotMatch(await page.getByRole('main').innerText(), /Choosing a Phuket school|Bangtao|Layantara|\bTHB\b/i);
-        await open('/lifestyle/phuket?lang=en');
+        await open('/?tab=home&dest=phuket&lang=en');
+        const magazine = page.locator('a[href^="/lifestyle/phuket"]:visible').first();
+        await magazine.click();
+        await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
         const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});
         await archive.locator('summary').click();
         const search = page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' });
         await search.fill('school');
-        const title = page.getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();
+        const title = page.locator('#lifestyle-library').getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();
         await title.waitFor();
         const card = title.locator('xpath=ancestor-or-self::*[self::a or self::button][1]');
         await card.focus();
@@ -54,7 +56,7 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         await search.waitFor();
         assert.equal(await search.inputValue(), 'school');
         await open(deep.pathname + deep.search);
-        await page.locator("details[open] #lifestyle-library").waitFor();
+        await page.locator('#lifestyle-library').waitFor();
         await title.waitFor();
         // Existing bookmarks still reach the old reader while the new primary entry is a page.
         await page.goto(origin + '/?dest=phuket&lang=en&read=phuket-school-shortlist');

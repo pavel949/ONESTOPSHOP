@@ -52,7 +52,7 @@ try {
         await cards.nth(8).scrollIntoViewIfNeeded();
         await p.evaluate(()=>document.fonts.ready.then(()=>true));
         const position=await p.evaluate(()=>window.scrollY);
-        await p.getByRole('button',{name:'OneStopShop',exact:true}).first().tap();
+        await p.getByRole('button',{name:'myUNO',exact:true}).first().tap();
         await cards.first().waitFor({state:'hidden'});
         await p.goBack();
         await cards.nth(8).waitFor();

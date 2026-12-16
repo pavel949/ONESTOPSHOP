@@ -1,4 +1,7 @@
 {
+ "Phuket guides": "普吉岛指南",
+ "The magazine is temporarily unavailable.": "杂志暂时无法访问。",
+ "No published stories yet.": "暂无已发布的文章。",
  "All new builds": "全部新楼盘",
  "Ask for availability and pricing": "咨询房源和价格",
  "Ask for developer inventory": "向开发商查询在售房源",
@@ -2728,7 +2731,6 @@
  "One post can go to several projects (developers often write one report for all).": "其中一个帖子可以去几个项目(发展中国家经常为所有人写出一份报告).",
  "One subcategory per line. Keep existing codes.": "每行一个子类,保留已有的代码.",
  "One tap, no forms: we already know the project and unit.": "一条水龙头,没有表格:我们已经知道项目和单位。",
- "One-Stop Abroad": "一站式海外",
  "One-Stop Trip Bundle": "一站式行车套装",
  "One-hour video consultation in Thai, English or French. Send a short summary and your deadline. Confirm whether advance document review costs extra.": "以泰文、英文或法文提供一小时的视频咨询。发送简短摘要和截止日期。确认预发文件审查是否额外成本。",
  "One-off / Project": "一次性/项目",
@@ -2895,7 +2897,6 @@
  "Partner category": "伙伴类别",
  "Partner onboarding": "搭乘伙伴",
  "Partner payables": "应付伙伴款项",
- "Partner with OneStopShop": "与 OneStopShop 的搭档",
  "Partners & Revenue": "伙伴和收入",
  "Party size": "缔约方规模",
  "Passengers": "乘客",
@@ -5394,5 +5395,16 @@
  "Fast Track": "机场快速通关",
  "For cars and yachts paid through the platform, leave the commission field blank. A custom rate can prevent confirmation of bank transfers and invoice payments. Custom rates are supported when the customer pays the supplier directly.": "对于通过平台付款的汽车和游艇订单，请将佣金栏留空。自定义佣金比例可能导致无法确认银行转账和发票付款。客户直接向供应商付款时，可使用自定义佣金比例。",
  "List a bouquet": "发布花束",
- "Submit the listing for review. Our team checks its agreement separately.": "提交信息以供审核。我们的团队会单独核实该信息关联的合同。"
+ "Submit the listing for review. Our team checks its agreement separately.": "提交信息以供审核。我们的团队会单独核实该信息关联的合同。",
+ "Partner with myUNO": "成为 myUNO 的合作伙伴",
+ "Your host": "您的房东",
+ "Contact your host": "联系房东",
+ "Contact myUNO about your booking or stay.": "如有预订或入住方面的问题，请联系 myUNO。",
+ "myUNO hosts every stay. You provide accurate property details, rates and availability. Our team reviews each listing before publication.": "每次入住均由 myUNO 担任房东。请准确填写房源信息、价格和可订日期。我们的团队会在发布前审核每条房源信息。",
+ "Group homes in the same development in one listing. Add a separate unit for each home you rent individually. myUNO is the host for guests.": "请将同一楼盘的房源归在一条房源信息下，每套单独出租的住房都需设为独立单元。myUNO 将担任房客的房东。",
+ "Other supplier tools": "其他供应商工具",
+ "Replace the saved draft for another property?": "要覆盖已保存的另一处房源草稿吗？",
+ "This editor accepts up to 20 units. Contact the myUNO team to arrange a larger portfolio import.": "此编辑器最多可添加 20 套房源。如需导入更多房源，请联系 myUNO 团队。",
+ "Property import": "导入房源",
+ "Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.": "myUNO 团队审核房源并回复买家咨询。如果房源同时出租，每次入住都由 myUNO 接待。"
 }

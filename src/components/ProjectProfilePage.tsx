@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
 import {unitSaleMode} from '../domain/projectShowcase'
 import {useProjects} from './ProjectDirectory'
@@ -72,6 +73,7 @@ import {
 } from '../types';
 import {
   ADMIN_CONTACT_EMAIL,
+  HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -548,6 +550,7 @@ export default function ProjectProfilePage({
 
   // An empty purchase result stays in purchase mode. Only explicit user input changes intent.
   const effectiveBookingMode=unitTermView;
+  const showContactEmail = effectiveBookingMode === 'buy' || HAS_PUBLIC_CONTACT_EMAIL;
 
   const rentalRange = effectiveBookingMode === 'buy' ? null : effectiveBookingMode === 'rent_long'
     ? stayRange(checkInDate, durationMonths, 'months') : stayRange(checkInDate, durationNights, 'days');
@@ -826,7 +829,7 @@ export default function ProjectProfilePage({
       setSubmitSuccess(
         t(
           `Вопрос о проекте ${projectCode} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
-          `Your question regarding ${projectCode} has been sent to ${ADMIN_CONTACT_EMAIL}. Track replies in My Hub or connect on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
+          `Your question regarding ${projectCode} has been sent to myUNO. Track replies in My Hub or connect on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
       setQuestionMessage('');
@@ -875,7 +878,7 @@ export default function ProjectProfilePage({
     <div className="space-y-10 pb-24 md:pb-0">
       {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
-        <ContactActions compact topic={{ projectCode, projectTitle: project.title }} />
+        <ContactActions publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
       </div>
       {/* Top Navigation Breadcrumb & Project Header */}
       <div className="space-y-4">
@@ -943,6 +946,7 @@ export default function ProjectProfilePage({
             </h1>
 
             <ResidenceCounts id={project.id}/>
+            {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
                 <Star className="w-4 h-4 fill-[#E5B84B] text-brand" />
@@ -1825,10 +1829,10 @@ export default function ProjectProfilePage({
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                   </a>
-                  <a
+                  {showContactEmail && <a
                     href={buildAdminMailtoUrl(
                       `[${projectCode}] ${project.title}`,
-                      `Hello Pavel,\n\nFollowing up on [${projectCode}] ${project.title} (${selectedUnit?.name || ''}).`
+                      `Hello myUNO,\n\nFollowing up on [${projectCode}] ${project.title} (${selectedUnit?.name || ''}).`
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -1836,7 +1840,7 @@ export default function ProjectProfilePage({
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
                     <span>{ADMIN_CONTACT_EMAIL}</span>
-                  </a>
+                  </a>}
                 </div>
               </div>
             ) : selectedUnit ? (
@@ -1893,6 +1897,7 @@ export default function ProjectProfilePage({
                   <h3 className="text-card text-ink">
                     {selectedUnit.name}
                   </h3>
+                  {effectiveBookingMode !== 'buy' && <StayHost compact/>}
                   <p className="text-xs text-muted">
                     {selectedUnit.building} ·{' '}
                     {t(`Этаж ${selectedUnit.floor ?? '—'}`, `Floor ${selectedUnit.floor ?? '—'}`)} ·{' '}
@@ -1903,6 +1908,7 @@ export default function ProjectProfilePage({
                       {t('Напишите нам без входа в аккаунт', 'Faster — message us, no sign-in needed:')}
                     </p>
                     <ContactActions
+                      publicEmailOnly={effectiveBookingMode !== 'buy'}
                       compact
                       topic={{
                         projectCode,
@@ -1971,7 +1977,7 @@ export default function ProjectProfilePage({
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
                       </a>
-                      <a
+                      {showContactEmail && <a
                         href={buildAdminMailtoUrl(
                           `Question [${projectCode}] ${project.title}`,
                           `Unit: ${selectedUnit.name}\n\n${questionMessage}`
@@ -1982,7 +1988,7 @@ export default function ProjectProfilePage({
                       >
                         <Mail className="w-3.5 h-3.5 text-brand" />
                         <span>Email</span>
-                      </a>
+                      </a>}
                     </div>
                   </form>
                 ) : (

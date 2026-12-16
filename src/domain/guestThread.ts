@@ -1,4 +1,10 @@
 import type {CustomerEnquiry} from '../types'
+// New guest property conversations belong to myUNO. Supplier attribution
+// belongs on the property and agreement, independently of inbox recipients.
+export const propertyConversation = (kind?: string) =>
+  ['property_question','booking_inquiry','rental_booking','purchase_inquiry'].includes(kind || '')
+export const enquiryTarget = (kind?: string, supplier?: string) =>
+  propertyConversation(kind) ? undefined : supplier
 type Translate=(ru:string,en:string)=>string
 type Row=Pick<CustomerEnquiry,'subjectTitle'|'message'|'status'|'id'> & Partial<Pick<CustomerEnquiry,'propertyId'|'enquiryType'>>
 // Only the server-issued 40-hex IDs have a quote. The manual availability

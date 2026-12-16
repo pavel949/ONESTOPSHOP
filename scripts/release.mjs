@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 export function sourceId(root = process.cwd()) {
   const files = ['index.html','server.ts','vite.config.ts','tsconfig.json','package.json',
     'storage.rules','firestore.rules','firebase.target.json','scripts/release.mjs','scripts/build.mjs','firebase-applet-config.json'];
-  for (const optional of ['package-lock.json','bun.lock','scripts/localizeJsx.ts']) {
+  for (const optional of ['package-lock.json','bun.lock','scripts/localizeJsx.ts','public/myuno.svg']) {
     if (existsSync(join(root, optional))) files.push(optional);
   }
   for (const folder of ['src','server','public/guides']) {

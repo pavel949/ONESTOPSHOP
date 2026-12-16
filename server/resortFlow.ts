@@ -477,7 +477,7 @@ export async function resortStep(
         ...(e.get("messages") || []),
         {
           senderRole: accepting ? "client" : "admin",
-          senderName: accepting ? row.clientName : "OneStopShop",
+          senderName: accepting ? row.clientName : "myUNO",
           sentAtText: todayIso,
           text: message,
         },

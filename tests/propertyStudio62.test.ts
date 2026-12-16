@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { invalidStudioUnit, isListingPhoto, propertyDraftKey, removeCalendarUnit } from '../src/domain/propertyStudio';
+import { nextStudioCode, invalidStudioUnit, isListingPhoto, propertyDraftKey, removeCalendarUnit } from '../src/domain/propertyStudio';
 
 const unit = {
   name: 'Room A', unitCode: 'A1', bedrooms: 1, bathrooms: 1, viewType: 'Sea', areaSqm: 35, pricePerNight: 0,
@@ -22,6 +22,15 @@ test('monthly quote cannot become a free sale or a nightly listing', () => {
   for (const pricePerMonth of [0, -1, Infinity, NaN, 2000001]) {
     assert.equal(invalidStudioUnit([{...unit, pricePerMonth}], false, true, false), 0);
   }
+});
+
+test('adding or copying homes after a deletion keeps codes unique within the storage limit', () => {
+  assert.equal(nextStudioCode([{unitCode:'U-1'},{unitCode:' u-3 '}]), 'U-4');
+  assert.equal(nextStudioCode([{unitCode:'A1-2'}], 'A1'), 'A1-3');
+  assert.equal(nextStudioCode([], 'X'.repeat(32)), 'X'.repeat(30)+'-1');
+  assert.equal(invalidStudioUnit([unit, {...unit, building:' '}], false, true, false), 1);
+  assert.equal(invalidStudioUnit([{...unit, unitCode:'A'.repeat(33)}], false, true, false), 0);
+  assert.equal(invalidStudioUnit([{...unit, building:'B'.repeat(65)}], false, true, false), 0);
 });
 
 test('inventory respects building codes and zero availability', () => {

@@ -1,3 +1,4 @@
+import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
 import {isListingPhoto} from '../domain/propertyStudio'
@@ -3459,6 +3460,12 @@ export async function createCustomerEnquiry(params: {
   message: string;
 }): Promise<string> {
   const uid = sanitizeId(params.userId);
+  // A private buying brief is staff-only. Reject a misaddressed submission
+  // before creating a second operation key or recording any customer details.
+  if (params.buyerBrief && params.targetOwnerId != null) {
+    throw Object.assign(new Error('Private buyer briefs cannot be sent to a supplier.'), {code:'permission-denied'});
+  }
+
   // Repeated submits share a document. Callers can opt into a fresh, distinct intent.
   // Optional fields disappear during JSON restore. Keep the same operation key
   // when retrying a restored request in another locale.
@@ -3469,6 +3476,7 @@ export async function createCustomerEnquiry(params: {
   const enquiryId = 'enq_' + await fingerprint([key, params.intentId || pending.id]);
   const ref = doc(db, 'enquiries', enquiryId);
   const createdAtText = new Date().toISOString().split('T')[0];
+  const target = enquiryTarget(params.enquiryType, params.targetOwnerId);
   const initialMsgText = clampStr(params.message, 2000, 'Requesting details');
   const initialMessage: EnquiryMessage = {
     senderRole: 'client',
@@ -3498,7 +3506,7 @@ export async function createCustomerEnquiry(params: {
       ...(params.relatedBookingId
         ? { relatedBookingId: sanitizeId(params.relatedBookingId) }
         : {}),
-      ...(params.targetOwnerId ? { targetOwnerId: sanitizeId(params.targetOwnerId) } : {}),
+      ...(target ? { targetOwnerId: sanitizeId(target) } : {}),
       ...(params.partnerId ? { partnerId: sanitizeId(params.partnerId) } : {}),
       clientName: clampStr(params.clientName, 120, 'Guest'),
       clientEmail: clampStr(params.clientEmail, 160, 'guest@example.com'),

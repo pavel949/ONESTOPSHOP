@@ -23,7 +23,7 @@ try {
       await p.locator('header button').first().waitFor({timeout:40000});
     };
     await open('services');
-    await p.locator('main aside').getByRole('button',{name:'SOS',exact:true}).first().tap();
+    await p.locator('header.site-header').getByRole('button',{name:'SOS',exact:true}).first().tap();
     const panel=p.locator('section').filter({hasText:'Пхукет · экстренные службы Таиланда'}).last();
     for(const number of ['1669','191','199','1155']){
       const link=panel.locator('a[href="tel:'+number+'"]');

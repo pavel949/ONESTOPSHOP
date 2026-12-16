@@ -1,3 +1,5 @@
+import {editorialByline} from '../domain/lifestyle';
+
 // Editorial preview seed. It does not create Firestore publications or claim first-hand visits.
 export type LifestyleLocale = 'ru' | 'en';
 type Localized = Record<LifestyleLocale, string>;
@@ -108,7 +110,7 @@ export const lifestyleIssue = sourceStories
     audience: story.audience,
     kind: 'guide' as const,
     area: story.island === 'phuket' ? 'Phuket' : 'Bali',
-    author: 'OneStopShop Editorial',
+    author: editorialByline,
     checkedAt: story.reviewedAt,
     sources: story.sources.map(source => ({title: source.label, url: source.url})),
     media: [],

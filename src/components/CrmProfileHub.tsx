@@ -74,7 +74,7 @@ import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { formatSize, uploadFile as uploadToStorage, validateUpload } from '../services/uploads';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
-  ADMIN_CONTACT_EMAIL,
+  ADMIN_CONTACT_EMAIL, HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -477,7 +477,7 @@ export default function CrmProfileHub({
     if (!canDownloadBookingReceipt(bk, inv, profile.userId)) return;
     const lines = [
       '=============================================',
-      '        ONE-STOP ABROAD PLATFORM',
+      '        myUNO',
       '        BOOKING PAYMENT RECORD',
       'Internal payment record. Not a tax receipt.',
       '=============================================',
@@ -1414,7 +1414,7 @@ export default function CrmProfileHub({
                 <p className="text-xs text-muted mt-0.5">
                   {t(
                     `По вопросам о заказах напишите консьержу здесь или в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
-                    `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
+                    `Message our concierge here or on WhatsApp ${ADMIN_WHATSAPP_DISPLAY} about your order.`
                   )}
                 </p>
               </div>
@@ -1428,7 +1428,7 @@ export default function CrmProfileHub({
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
-                <a
+                {HAS_PUBLIC_CONTACT_EMAIL && <a
                   href={buildAdminMailtoUrl(`Client Follow-Up (${profile.name})`, `Hello,\n\nClient: ${profile.name} (${profile.email})`)}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -1436,7 +1436,7 @@ export default function CrmProfileHub({
                 >
                   <Mail className="w-3.5 h-3.5 text-brand" />
                   <span>{ADMIN_CONTACT_EMAIL}</span>
-                </a>
+                </a>}
               </div>
             </div>
 
@@ -1586,7 +1586,7 @@ export default function CrmProfileHub({
                                   msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
                                 }
                               >
-                                {msg.senderRole==='client'?t('Вы','You'):msg.senderRole==='partner'?t('Партнёр','Partner'):t('Консьерж','Concierge')}
+                                {msg.senderRole==='client'?t('Вы','You'):msg.senderRole==='partner'?t('Партнёр','Partner'):'myUNO · '+t('Консьерж','Concierge')}
                               </span>
                               {msg.sentAtText && (
                                 <span className="whitespace-nowrap tabular-nums text-subtle">{msg.sentAtText}</span>
@@ -2256,7 +2256,7 @@ export default function CrmProfileHub({
                   },
                   {
                     id: 'owner' as PlatformRole,
-                    label: t('Собственник', 'Property Host / Owner'),
+                    label: t('Собственник', 'Property owner'),
                     desc: t('Размещение вилл, сезонные тарифы и заявки', 'List villas, seasonal rates & track bookings'),
                   },
                   {

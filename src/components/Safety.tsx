@@ -114,7 +114,7 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
 }
 export function SafetyPage({locale}:{locale:Locale}){
   return <main className="mx-auto max-w-2xl p-4 space-y-4">
-    <a href={'/?dest=phuket&lang='+locale} className="inline-block py-3 font-bold text-brand">← OneStopShop</a>
+    <a href={'/?dest=phuket&lang='+locale} className="inline-block py-3 font-bold text-brand">← myUNO</a>
     <h1 className="text-2xl font-bold">{safetyCopy(locale,'title')} · {safetyCopy(locale,'place')}</h1>
     <Safety locale={locale}/>
   </main>

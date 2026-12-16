@@ -1,6 +1,7 @@
 import {useEffect,useState,useRef} from 'react';
 import {onAuthStateChanged} from 'firebase/auth';
 import {auth} from '../firebase';
+import {lifestyleArticleUrl} from '../domain/lifestyle';
 import type {IssueContent,AdContent} from '../../server/lifestyleIssues';
 type RecordRow={id:string;revision:number;status:string;content:any};
 const emptyIssue=():IssueContent=>({locale:'ru',slug:'',title:'',summary:'',articleIds:[],pinnedIds:[],notificationMode:'none'});
@@ -14,7 +15,29 @@ export default function LifestyleIssueDesk({destination,mode='issues',onAccessDe
  useEffect(()=>onAuthStateChanged(auth,u=>{setUid(u?.uid||null);setRows([]);setSelected(null);setRole('');setHistory([]);setIssue(emptyIssue());setAd(emptyAd());}),[]);
  const clear=()=>{requestEpoch.current++;setRows([]);setSelected(null);setHistory([]);setRole('');setIssue(emptyIssue());setAd(emptyAd());setArticles([]);};
  async function api(path:string,options:RequestInit={}){const actor=auth.currentUser,actorId=uid;if(!actor||actor.uid!==actorId)throw Error('Войдите с редакционной ролью');const token=await actor.getIdToken();if(auth.currentUser?.uid!==actorId)throw Error('Пользователь изменился');const res=await fetch('/api/editorial/lifestyle/'+destination+path,{...options,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...options.headers}});if(auth.currentUser?.uid!==actorId)throw Error('Пользователь изменился');if(res.status===401||res.status===403){clear();onAccessDenied?.();throw Error('Нет редакционного доступа');}const data=await res.json();if(auth.currentUser?.uid!==actorId)throw Error('Пользователь изменился');if(!res.ok)throw Error(data.error||'Операция не выполнена');return data;}
- async function load(){const epoch=++requestEpoch.current;const expectedUid=uid;setError('');try{const [access,list,published]=await Promise.all([api('/access'),api('/'+tab),fetch('/api/lifestyle/'+destination+'/articles').then(r=>r.ok?r.json():Promise.reject(Error('Материалы недоступны')))]);if(auth.currentUser?.uid!==expectedUid||requestEpoch.current!==epoch)return;setRole(access.role);setRows(list[tab]||[]);setArticles(published.articles||[]);}catch(e:any){setError(e.message);}}
+ async function load(){
+   const epoch=++requestEpoch.current;
+   const scope=viewScope.current;
+   setError('');
+   try {
+     const [access,list]=await Promise.all([api('/access'),api('/'+tab)]);
+     if(!isCurrent(epoch,scope))return;
+     const published=[];
+     if (tab==='issues') {
+       let cursor='';
+       do {
+         const params=new URLSearchParams({format:'links',limit:'200',...(cursor?{cursor}:{})});
+         const response=await fetch('/api/lifestyle/'+destination+'/articles?'+params);
+         if(!response.ok)throw Error('Материалы недоступны');
+         const page=await response.json();
+         if(!isCurrent(epoch,scope))return;
+         published.push(...page.articles);
+         cursor=page.nextCursor;
+       } while(cursor);
+     }
+     setRole(access.role);setRows(list[tab]||[]);setArticles(published);
+   } catch(e:any){if(isCurrent(epoch,scope))setError(e.message);}
+ }
  useEffect(()=>{setBusy(false);setRows([]);setSelected(null);setHistory([]);setIssue(emptyIssue());setAd(emptyAd());if(uid)void load();return()=>{requestEpoch.current++;};},[uid,destination,tab]);
  function choose(row:RecordRow|null){selectionEpoch.current++;setBusy(false);setSelected(row);setHistory([]);setCandidate('');setMessage('');if(tab==='issues')setIssue(row?.content||emptyIssue());else setAd(row?.content||emptyAd());}
  async function save(action:string){const epoch=requestEpoch.current,selection=selectionEpoch.current,scope=viewScope.current;const current=()=>isCurrent(epoch,scope)&&selectionEpoch.current===selection;setBusy(true);setError('');setMessage('');try{const id=selected?.id||crypto.randomUUID(),data=await api('/'+tab+'/'+id,{method:'PUT',body:JSON.stringify({expectedRevision:selected?.revision||0,action,content:tab==='issues'?issue:ad})}),row=data[tab==='issues'?'issue':'ad'];if(!current())return;setSelected(row);setRows(old=>[row,...old.filter(r=>r.id!==id)]);setMessage('Сохранено. Версия '+row.revision);}catch(e:any){if(current())setError(e.message);}finally{if(current())setBusy(false);}}
@@ -33,11 +56,44 @@ export default function LifestyleIssueDesk({destination,mode='issues',onAccessDe
 }
 
 /** Pinning is scoped to an issue; it never changes the article/search ranking. */
+type Edition = {
+ id:string; destination:'phuket'|'bali'; status:'published'; content:IssueContent;
+ stories:{id:string;locale:'ru'|'en';title:string;slug:string}[];
+};
 export function LifestylePublishedIssues({destination,locale}:{destination:'phuket'|'bali';locale:'ru'|'en'}){
- const [issues,setIssues]=useState<any[]>([]),[articles,setArticles]=useState<any[]>([]);
- useEffect(()=>{const c=new AbortController();setIssues([]);setArticles([]);void Promise.all([fetch('/api/lifestyle/'+destination+'/issues',{signal:c.signal}),fetch('/api/lifestyle/'+destination+'/articles',{signal:c.signal})]).then(async responses=>{if(responses.some(r=>!r.ok))return;const [a,b]=await Promise.all(responses.map(r=>r.json()));if(c.signal.aborted)return;setIssues((a.issues||[]).filter((i:any)=>i.destination===destination&&i.content.locale===locale&&i.status==='published'));setArticles((b.articles||[]).filter((i:any)=>i.destination===destination&&i.locale===locale&&i.status==='published'));}).catch(()=>{});return()=>c.abort();},[destination,locale]);
+ const [issues,setIssues]=useState<Edition[]>([]);
+ useEffect(()=>{
+   const controller=new AbortController();
+   setIssues([]);
+   void fetch('/api/lifestyle/'+destination+'/issues',{signal:controller.signal}).then(async response=>{
+     if(!response.ok)return;
+     const data=await response.json();
+     if(controller.signal.aborted||!Array.isArray(data.issues))return;
+     setIssues(data.issues.filter((issue:Edition)=>issue.destination===destination && issue.content.locale===locale &&
+       issue.status==='published' && Array.isArray(issue.stories) && issue.stories.length>0));
+   }).catch(()=>{ /* Optional issues never replace the article on a network error. */ });
+   return ()=>controller.abort();
+ },[destination,locale]);
  if(!issues.length)return null;
- return <section aria-label={locale==='ru'?'Выпуски Island Pulse':'Island Pulse issues'} className="my-6 space-y-4"><h2 className="text-2xl font-display">Island Pulse</h2>{issues.map(issue=><details className="border border-line rounded-2xl p-4 bg-white" key={issue.id}><summary className="min-h-11 cursor-pointer font-semibold">{issue.content.title}</summary><p>{issue.content.summary}</p><ol className="list-decimal pl-6">{[...issue.content.pinnedIds,...issue.content.articleIds.filter((id:string)=>!issue.content.pinnedIds.includes(id))].map((id:string)=>{const article=articles.find(a=>a.id===id);return article?<li key={id}><a className="inline-flex min-h-11 items-center underline" href={'/lifestyle/'+destination+'/articles/'+article.slug+'?lang='+locale}>{issue.content.pinnedIds.includes(id)?'★ ':''}{article.title}</a></li>:null;})}</ol></details>)}</section>;
+ return <section aria-label={locale==='ru'?'Выпуски Island Pulse':'Island Pulse issues'} className="my-6 space-y-4">
+   <h2 className="text-2xl font-display">Island Pulse</h2>
+   {issues.map(issue=>{
+     const {articleIds,pinnedIds,title,summary}=issue.content;
+     const ordered=[...pinnedIds,...articleIds.filter(id=>!pinnedIds.includes(id))];
+     return <details className="border border-line rounded-2xl p-4 bg-white" key={issue.id}>
+       <summary className="min-h-11 cursor-pointer font-semibold">{title}</summary><p>{summary}</p>
+       <ol className="list-decimal pl-6">{ordered.map(id=>{
+         const article=issue.stories.find(story=>story.id===id);
+         if(!article)return null;
+         return <li key={id}>
+           <a className="inline-flex min-h-11 items-center underline" href={lifestyleArticleUrl({...article,destination})}>
+             {pinnedIds.includes(id)?'★ ':''}{article.title}
+           </a>
+         </li>;
+       })}</ol>
+     </details>;
+   })}
+ </section>;
 }
 
 export const PublishedLifestyleIssues= LifestylePublishedIssues;

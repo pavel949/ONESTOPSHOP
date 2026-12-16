@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
 import {stayTotal,type Stock} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
@@ -135,6 +136,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
     <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
      <strong>{title(u)}</strong>
      <p className="text-sm text-muted">{u.item.area} · {details(u)}</p>
+     <StayHost compact/>
      <StockPrice id={u.id}/>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
     </a>
@@ -215,6 +217,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
    </div>
    <aside ref={form} className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto space-y-3 rounded-2xl border border-line p-3 sm:p-4 scroll-mt-32">
     <h2 className="text-xl font-semibold">{t('Запросить доступность и цену','Request availability and price')}</h2>
+    <StayHost compact/>
     <p className="text-sm">{t('Оплата не требуется. Даты остаются открытыми до подтверждения.','No payment required. Dates are not held until confirmation.')}</p>
     <GuideRequest stockId={chosen.id} item={chosen.item} intent="rent" unitName={chosen.label||'Ocean Stone · 90 m²'} capacity={chosen.capacity??undefined}/>
    </aside>

@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import {saleFloor} from '../domain/directoryPresentation';
 import {unitSaleMode as selectedSaleMode} from '../domain/projectShowcase';
 import {RequestReceipt} from './RequestFields'
@@ -90,6 +91,7 @@ import {
 } from '../types';
 import {
   ADMIN_CONTACT_EMAIL,
+  HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -1175,7 +1177,7 @@ export default function RealEstateHub({
         propertyId: activeComplex.id,
         propertyCode: code,
         unitName: selectedUnit.name,
-        targetOwnerId: activeComplex.ownerId,
+        // myUNO handles the guest thread. The supplier remains linked for fulfilment.
         partnerId: activeComplex.partnerId,
         clientName: questionName.trim() || profile?.name || 'Guest',
         clientEmail: questionEmail.trim() || profile?.email || '',
@@ -1188,7 +1190,7 @@ export default function RealEstateHub({
       setActionSuccess(
         t(
           `Вопрос об объекте ${code} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
-          `Your question about ${code} has been sent to our desk (${ADMIN_CONTACT_EMAIL}). Track replies in My Hub or message us directly on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
+          `Your question about ${code} has been sent to myUNO. Track replies in My Hub or message us directly on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
       setQuestionText('');
@@ -1303,6 +1305,7 @@ export default function RealEstateHub({
     (instantBookOnly ? 1 : 0);
 
   const pdpTitle = activeComplex?.title || activeStay?.title || '';
+  const showContactEmail = modalActionMode === 'buy' || HAS_PUBLIC_CONTACT_EMAIL;
   const pdpArea = activeComplex?.area || activeStay?.area || '';
   const pdpRating = activeComplex?.rating || activeStay?.rating || 0;
   const pdpGallery = activeComplex
@@ -2006,7 +2009,10 @@ export default function RealEstateHub({
                         facts.areaSqm>0 && facts.areaSqm+t(' м²',' m²')].filter(Boolean).join(' · ')}
                     </p>
                     <p className="text-xs text-subtle truncate">
-                      {!selling ? (item.managedByTeam?t('Местная команда','Local team'):canonicalArea(item.area)) : item.highlights[0]
+                      {!selling ? <>
+                        <StayHost compact/>
+                        {item.managedByTeam && t('Местная команда','Local team')}
+                      </> : item.highlights[0]
                         ? translateAmenity(item.highlights[0], lang)
                         : getOwnershipLabel(item.ownershipType, t)}
                     </p>
@@ -2186,7 +2192,7 @@ export default function RealEstateHub({
                       <MessageSquare className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                     </a>
-                    <a
+                    {showContactEmail && <a
                       href={buildAdminMailtoUrl(
                         `Enquiry: ${activeComplex ? `[${getPropertyDisplayCode(activeComplex)}] ` : ''}${pdpTitle}`,
                         `Hello,\n\nI submitted a request for ${pdpTitle} (Check-in: ${checkInDate}, Guests: ${guestsCount}).\n\nThank you!`
@@ -2197,7 +2203,7 @@ export default function RealEstateHub({
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
-                    </a>
+                    </a>}
                     <button
                       type="button"
                       onClick={() => {
@@ -2273,24 +2279,7 @@ export default function RealEstateHub({
                         </span>}
                       </div>
 
-                      {/* Warm Local Team Host Guarantee */}
-                      <div className="bg-[#ECF7F2] border border-confirmed/25 rounded-2xl p-4 flex items-start gap-3.5">
-                        <ShieldCheck className="w-5 h-5 text-confirmed shrink-0 mt-0.5" />
-                        <div>
-                          <span className="font-semibold text-sm text-ink block">
-                            {t(
-                              'Помощь на месте',
-                              'Hosted & managed by our on-island team'
-                            )}
-                          </span>
-                          <p className="text-body mt-0.5 leading-relaxed">
-                            {t(
-                              'У команды на месте можно уточнить порядок заселения и регистрации по месту пребывания (TM30), а также задать вопросы о проживании.',
-                              'Unlike unmanned OTA listings, our local team welcomes you at check-in, files your TM30 address registration, and provides 24/7 maintenance and emergency care.'
-                            )}
-                          </p>
-                        </div>
-                      </div>
+                      {modalActionMode !== 'buy' && <StayHost property={pdpTitle}/>}
 
                       {/* Description */}
                       <p className="text-sm text-body leading-relaxed">
@@ -2630,8 +2619,8 @@ export default function RealEstateHub({
                             </h3>
                             <p className="text-muted mt-0.5">
                               {t(
-                                `Номер объекта — ${getPropertyDisplayCode(activeComplex)}. Связаться с нами можно по почте ${ADMIN_CONTACT_EMAIL} или в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
-                                `ID ${getPropertyDisplayCode(activeComplex)} · Routed to ${ADMIN_CONTACT_EMAIL} and WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
+                                `Номер объекта — ${getPropertyDisplayCode(activeComplex)}. Связаться с myUNO можно в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
+                                `ID ${getPropertyDisplayCode(activeComplex)} · Contact myUNO on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
                               )}
                             </p>
                           </div>
@@ -2723,7 +2712,7 @@ export default function RealEstateHub({
                               <MessageSquare className="w-3.5 h-3.5" />
                               <span>WhatsApp</span>
                             </a>
-                            <a
+                            {showContactEmail && <a
                               href={buildAdminMailtoUrl(
                                 `Property Question [${getPropertyDisplayCode(activeComplex)}]: ${activeComplex.title}`,
                                 `Property ID: ${getPropertyDisplayCode(activeComplex)}\nUnit: ${selectedUnit.name}\nDates: ${checkInDate} (${guestsCount} guests)\n\n${questionText}`
@@ -2734,7 +2723,7 @@ export default function RealEstateHub({
                             >
                               <Mail className="w-3.5 h-3.5 text-brand" />
                               <span>Email</span>
-                            </a>
+                            </a>}
                           </div>
                         </form>
                       ) : (

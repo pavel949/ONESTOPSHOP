@@ -1,3 +1,4 @@
+import {editionTrip,withEditionTrip} from './domain/editionTrip';
 import {ShopRoute,readShopId,resolveShop,nicheFor} from './components/ShopRoute';
 import {clearSchedules} from './domain/requestDraft'
 import {StaffCalendar} from './components/StaffCalendar'
@@ -8,6 +9,10 @@ import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
+import {AboutContent,HomeTrust} from './components/AboutContent';
+import {Brand} from './components/Brand';
+import {aboutCopy,aboutHref,aboutLinks,aboutRoute} from './domain/about';
+import {syncAboutHead,leaveAbout} from './domain/aboutHead';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
 import {getPropertyDisplayCode} from './utils/contactRouting';
@@ -256,6 +261,7 @@ import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
 
 type AppTab =
+  | 'about'
   | 'home'
   | 'stays'
   | 'experiences'
@@ -313,7 +319,8 @@ function getInitialUrlParams() {
       inv: 'all' as 'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers',
     };
   }
-  const params=marketParams(window.location.pathname,window.location.search);
+  const info = aboutRoute(window.location.pathname);
+  const params = info ? new URLSearchParams() : marketParams(window.location.pathname,window.location.search);
   const rawDest = params.get('dest') || 'phuket';
   const rawTabParam = params.get('tab');
   const normalizedTab = (rawTabParam === 'charters' ? 'experiences' : rawTabParam) as AppTab | null;
@@ -331,7 +338,7 @@ function getInitialUrlParams() {
   const rawInv = params.get('inv');
   return {
     dest: rawDest,
-    tab:
+    tab: info ? ('about' as AppTab) :
       normalizedTab && VALID_TABS.includes(normalizedTab)
         ? normalizedTab
         : rawProject
@@ -362,13 +369,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies,currency } = useCurrency();
   const mobilePreferences=useRef<HTMLDialogElement>(null)
-  const headerRef=useRef<HTMLElement>(null)
-  useEffect(()=>{
-    const update=()=>headerRef.current?.classList.toggle('past-intro',window.scrollY>400)
-    update()
-    window.addEventListener('scroll',update,{passive:true})
-    return ()=>window.removeEventListener('scroll',update)
-  },[])
   const {
     items: bundleItems,
     drawerOpen: bundleDrawerOpen,
@@ -429,8 +429,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
-  const [reading,setReading]=useState(()=>new URLSearchParams(window.location.search).has('read'))
+  const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
+  const infoPage = activeTab === 'about' ? aboutRoute(location.pathname) : undefined;
   // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
   // page mounts, so it cannot read the previous page's filters.
   const setActiveTab = (next: AppTab) => {
@@ -957,6 +958,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
+      if (next.tab === 'about') {
+        restoringHistoryRef.current = false;
+        if (location.hash) {
+          requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+          return;
+        }
+      }
       const y=history.state?.returnY || 0;
       window.scrollTo({ top: 0 });
       const homeScroll = next.tab === 'home' && history.state?.homeScroll;
@@ -2034,9 +2042,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     lang
   );
 
+  useEffect(() => {
+    if (!infoPage || !location.hash) return;
+    const frame = requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
+    return () => cancelAnimationFrame(frame);
+  }, [infoPage]);
+
   // Sync URL query params & dynamic SEO / GEO document head metadata
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    if (infoPage) {
+      const pageKey = syncAboutHead(infoPage, lang, locale);
+      if (lastPageKeyRef.current !== pageKey) track('tab_view', {tab:activeTab, destination:'phuket'});
+      lastPageKeyRef.current = pageKey;
+      restoringHistoryRef.current = false;
+      nextSearch.current = undefined;
+      return;
+    }
+    if (lastPageKeyRef.current?.startsWith('about|')) leaveAbout();
     const params = new URLSearchParams(window.location.search);
     params.set('dest', activeDestinationId);
     if(shopId&&(shop||dbLoading||catalogError)&&['experiences','services'].includes(activeTab))params.set('shop',shopId);else params.delete('shop');
@@ -2143,7 +2166,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       activeDestinationCountry
     );
     const nextDesc = editorial ? t(editorial.description, editorial.en) : baseDesc;
-    const nextTitle=editorial ? editorial.name + ' | OneStopShop' : route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | OneStopShop':baseTitle;
+    const nextTitle=editorial ? editorial.name + ' | myUNO' : route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | myUNO':baseTitle;
     document.title = nextTitle;
 
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -2167,6 +2190,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
     };
     canonical.setAttribute('href', publicUrl(locale));
+    document.querySelector('meta[property="og:url"]')?.setAttribute('content',publicUrl(locale));
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content',nextTitle);
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content',nextDesc);
     document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]').forEach(link => {
       if (editorial || ['ru', 'en'].includes(link.hreflang)) link.href = publicUrl(link.hreflang);
       else link.remove();
@@ -2183,12 +2209,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     realEstateView,
     realEstateDealIntent,
     activeProjectId,
-    experienceVerticalFilter,shop,shopId,dbLoading,catalogError,
+    experienceVerticalFilter,shop,shopId,dbLoading,catalogError,infoPage,
     investmentSection,
   ]);
 
-  if(firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
-  if (dbLoading && activeTab !== 'home' && activeTab !== 'drive') {
+  if(!infoPage&&firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
+  if (dbLoading && !infoPage && activeTab !== 'home' && activeTab !== 'drive') {
     return (
       <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">
         <RotateCw className="w-7 h-7 text-brand animate-spin mb-4" strokeWidth={1.75} />
@@ -2217,6 +2243,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const}];
 
+  const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
+  const magazineHref=withEditionTrip('/lifestyle'+edition+'?lang='+lang,
+    activeTab==='stays'||activeTab==='experiences'
+      ?editionTrip(new URLSearchParams(location.search),activeDestinationId,activeTab):new URLSearchParams());
+  const helpHref=buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName);
   const preferences=<>
     <label className="relative inline-flex items-center gap-1 min-h-11 px-2 text-xs font-semibold text-brand focus-within:ring-2 rounded-xl">
       <Globe size={16}/>{locale.toUpperCase()}<ChevronDown size={12}/>
@@ -2401,8 +2432,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header ref={headerRef} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white border-b border-line">
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
+        <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white">
+          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -2415,16 +2446,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 setOpenNavMenu(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-brand hover:text-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-11 font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-brand hover:text-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              OneStopShop
+              <Brand />
             </button>
 
             {/* Zone 2: Clean single-line navigation links + structured dropdown submenus */}
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="hidden xl:flex items-center gap-2"
+              className="main-markets hidden lg:flex items-center gap-3"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -2449,7 +2480,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       aria-expanded={menuKey?isMenuOpen:undefined}
                       onKeyDown={e=>{if(menuKey&&e.key==='ArrowDown'){e.preventDefault();setOpenNavMenu(menuKey)}}}
                       onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                      className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
+                      className={`relative min-h-16 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
                     >
@@ -2485,22 +2516,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </div>
                 );
               })}
-              <a href={'/lifestyle?lang='+lang} className="px-1 py-6 text-[13px] font-medium text-brand whitespace-nowrap">Lifestyle</a>
             </nav>
-
+            <nav className="masthead-tools flex items-center text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">Lifestyle</a>
+              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>SOS</button>
+              <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-xl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
+            </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
-              className="phone-prefs ml-auto inline-flex sm:hidden items-center gap-1 min-h-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
-              <Globe className="hidden min-[370px]:block size-4"/>{locale.toUpperCase()} · {currency}
+              className="phone-prefs inline-flex sm:hidden items-center justify-center gap-1 min-h-11 min-w-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
+              <Globe className="hidden min-[450px]:block size-4"/><span>{locale.toUpperCase()} · {currency}</span>
             </button>
             {activeTab==='home'&&<div className="phone-shortcuts">
-              <button type="button" className="text-brand font-semibold text-sm min-h-11" onClick={()=>{
+              <button type="button" aria-label={t('Поиск','Search')} className="grid place-items-center text-brand size-11" onClick={()=>{
                 const input=document.getElementById('hero-search-query')||document.querySelector<HTMLInputElement>('.intro-query input')
                 input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true})
-              }}>{t('Поиск','Search')}</button>
-              <button type="button" className="min-h-11 font-bold text-[#AA3524]" onClick={()=>setShowSosModal(true)}>SOS</button>
+              }}><Search size={19}/></button>
             </div>}
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
-            <div className="phone-actions flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="phone-actions flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
@@ -2512,22 +2545,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 }`}
               >
                 <ShoppingBag className="size-5 shrink-0" strokeWidth={1.75} />
-                <span className="hidden 2xl:inline">
-                  {bundleItems.length ? t('Корзина', 'Basket') : t('Маршрут', 'Trip Bag')}
-                </span>
                 {bundleItems.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-xs font-mono font-bold tabular-nums leading-none">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] grid place-items-center px-1 rounded-full bg-brand text-white border border-white text-xs font-mono font-bold tabular-nums leading-none">
                     {bundleItems.length}
                   </span>
                 )}
                 {bundleDiscountPct > 0 && (
-                  <span className="hidden sm:inline text-xs font-mono font-bold text-[#E9C978]">
+                  <span className="sr-only">
                     −{bundleDiscountPct}%
                   </span>
                 )}
               </button>
 
-              <div className="hidden sm:flex items-center gap-1">{preferences}</div>
+              <div className="wide-prefs hidden sm:flex items-center gap-1">{preferences}</div>
 
               {liveUid && (
                 <NotificationInbox
@@ -2559,7 +2589,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
                    {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
-                  <span className="text-xs font-semibold text-ink hidden sm:inline lg:hidden xl:inline max-w-32 truncate">
+                  <span className="text-xs font-semibold text-ink sr-only">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
@@ -2620,7 +2650,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     </div>
 
                     {/* Marketplace Directory (compact viewports < xl) */}
-                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line xl:hidden">
+                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
                         {t('Разделы платформы', 'Marketplaces')}
                       </div>
@@ -2639,6 +2669,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </button>
                         );
                       })}
+                    </div>
+
+                    <div className="grid gap-1 pb-2 border-b border-line">
+                      {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist">
+                        {t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket')}</a>}
+                      <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
+                      </a>
+                      <button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
+                        <ShoppingBag size={17}/>{t('План поездки','Trip itinerary')} {bundleItems.length>0&&'· '+bundleItems.length}
+                      </button>
+                      <button type="button" aria-haspopup="dialog" className="menu-prefs sm:hidden flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand"
+                        onClick={()=>{setAccountMenuOpen(false);mobilePreferences.current?.showModal()}}>
+                        <Globe size={17}/>{t('Язык и валюта','Language and currency')} · {locale.toUpperCase()} · {currency}
+                      </button>
                     </div>
 
                     {/* Personal & Concierge Workspace */}
@@ -2745,6 +2790,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <ClipboardList className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
+                      <a href={aboutHref('about',locale)} className="min-h-11 px-3 rounded-xl flex items-center text-[13px] font-medium text-ink hover:bg-mist">
+                        {aboutCopy[lang].links.about}
+                      </a>
 
                       <button
                         type="button"
@@ -2903,35 +2951,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <div className="flex justify-around items-center rounded-xl bg-mist py-2">{preferences}</div>
             <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
           </dialog>
-          {activeTab==='home'&&<nav className="phone-links sm:hidden flex items-center justify-between px-3 text-xs font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-            {activeDestinationId==='phuket'&&<button className="inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket')} ›</button>}
-            <a className="inline-flex gap-1 items-center min-h-11 hover:underline" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={16}/>{t('Помощь','Help')}</a>
-            <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
-            <a href={'/lifestyle?lang='+lang} className="min-h-11 inline-flex items-center">Lifestyle ›</a>
-          </nav>}
-          {/* Mobile compact nav row */}
-          <nav
-            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeTab==="consoles"||activeTab==="become-partner"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
-            aria-label={t('Мобильная навигация', 'Mobile navigation')}
-          >
-            {primaryNavItems.map((item) => {
-              const isActive=(activeHub?.id??activeTab)===item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-xs leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-brand text-brand font-semibold'
-                      : 'border-transparent text-muted hover:text-ink'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
         </header>
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
@@ -3066,8 +3085,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }}/>
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
-           {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className={(activeTab==='home'?'hidden sm:flex ':'flex ')+'flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1'}>
+           {['stays','services','experiences','investments','situations','transport','mobility'].includes(activeTab)&&(
+            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
                 <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">
                   <span>{t('Разделы','Categories')}</span>
@@ -3078,10 +3097,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
-              {activeTab!=='situations'&&<button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>}
-              <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              {activeTab!=='home'&&activeTab!=='situations'&&
+              {activeDestinationId==='phuket'&&<a className="home-tool" href={magazineHref}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">Lifestyle</span><span aria-hidden="true">›</span></a>}
+              <a className="inline-flex sm:hidden items-center justify-center min-w-11 min-h-11 font-medium" href={helpHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
+              {activeTab!=='situations'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
@@ -3155,7 +3173,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </div>
           )}
-          {!['home','services','experiences','situations','crm-profile','become-partner'].includes(activeTab) && (activeTab!=='investments'||buyingProject||preview||!catalogError) && catalogNotice}
+          {!['home','services','experiences','situations','crm-profile','become-partner','about'].includes(activeTab) && (activeTab!=='investments'||buyingProject||preview||!catalogError) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -3166,6 +3184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }
             >
             <AnimatePresence mode="wait">
+              {infoPage && <div key={infoPage}><AboutContent page={infoPage} lang={lang} locale={locale}/></div>}
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
@@ -3253,7 +3272,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
-                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} openGuide={openGuide}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/>}
+                        {activeDestinationId==='phuket' && <HomeTrust locale={locale}/>}
                         {!canPublish && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-2xl p-4 border border-line hover:border-brand">
                           <span className="font-semibold text-ink">{t('Сдаёте жильё, проводите экскурсии или оказываете услуги?','Have a property, activity or service to offer?')}</span>
                           <span className="min-h-11 inline-flex items-center rounded-xl px-4 bg-mist text-brand font-bold group-hover:underline">{t('Стать партнёром','Become a partner')} →</span>
@@ -3839,15 +3859,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </Suspense>
         )}
 
-        {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
+        {/* Editorial footer */}
         <footer className={`site-footer border-t border-line bg-mist shrink-0 ${browseNav?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
                 <div className="font-display font-extrabold text-lg text-ink">
-                  OneStopShop
+                  <Brand />
                 </div>
+                <p className="mt-1 text-sm font-medium text-brand">{lang==='ru' ? 'Помогать людям чувствовать себя за рубежом как дома.' : 'Make life abroad feel local.'}</p>
                 <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
                   {footerCopy?t(footerCopy.ru,footerCopy.en):t(...marketFooter(activeTab))}
                 </p>
@@ -3895,7 +3916,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
                   {name:t('Бесплатная консультация и тур','Free consultation & tour'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
-                ...(activeDestinationId==='phuket'?[{name:t('Всё о Пхукете','Explore Phuket'),go:()=>openGuide('all')}]:[]),
+                ...(activeDestinationId==='phuket'?[{name:t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket'),href:magazineHref}]:[]),
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
                 {name:t('Услуги по переезду','Relocation services'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
                 {name:t('Семья и образование','Family & education'),go:()=>openSituation('family_kids')},
@@ -3907,12 +3928,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Предлагать услуги','Offer services'),go:()=>location.assign(supplierHref(activeDestinationId,locale,activeTab==='situations'?'assistance':'services'))},
                 {name:t('Организовать впечатления','Host experiences'),go:()=>location.assign('/?tab=become-partner&track=experience_operator&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
-            ].map((group,i)=><details key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
+            ].map(group=><details key={group.title} aria-label={group.title} className="lg:col-span-2">
               <summary>{group.title}</summary>
-              {group.links.map(l=><button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
+              {group.links.map(l=>'href' in l
+                ? <a key={l.name} href={l.href} className="block text-left py-2 hover:text-brand">{l.name}</a>
+                : <button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
             </details>)}
-            {/* Col 4: 24/7 Direct Concierge & SOS */}
-            <details className="lg:col-span-3">
+            <details className="lg:col-span-2">
+              <summary>{aboutCopy[lang].links.about}</summary>
+              {aboutLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[lang][id].label}</a>)}
+            </details>
+            <details className="lg:col-span-2">
               <summary>
                 {t('Помощь и контакты', 'Help & contacts')}
               </summary>
@@ -3929,7 +3955,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </a>
                 {HAS_PUBLIC_CONTACT_EMAIL && (
                   <a
-                    href={buildAdminMailtoUrl(`OneStopShop Concierge (${activeDestinationName})`, "")}
+                    href={buildAdminMailtoUrl(`myUNO Concierge (${activeDestinationName})`, "")}
                     className="flex items-center gap-2 text-muted hover:text-brand"
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
@@ -3969,7 +3995,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <div className="border-t border-ink/[0.06] bg-mist/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7C848D]">
               <span>
-                © {new Date().getFullYear()} OneStopShop ·{' '}
+                © {new Date().getFullYear()} myUNO ·{' '}
                 {t(
                   'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'

@@ -3,7 +3,8 @@ import {poolUsage} from './marketPool'
 import {exactRouteUsd} from '../src/domain/yachtOptions'
 import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
-import {eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
+import {propertyConversation} from '../src/domain/guestThread';
+import {propertyOperator,eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -1293,11 +1294,16 @@ function startNotifier(): void {
         // A case first seen after startup: only a message sent today is news, not a status edit.
         if (prev === undefined && last?.sentAtText !== new Date().toISOString().slice(0, 10)) continue;
         const recipient = last?.senderRole === 'client' ? e.targetOwnerId : e.userId;
-        notify(recipient, `msg_${ch.doc.id}_${count}`, {
+        // Initial intake already creates the operator bell. Follow-ups on host
+        // threads have no supplier recipient and need the verified CRM operator.
+        const followUp = !recipient && last?.senderRole === 'client' && propertyConversation(ch.doc.get('enquiryType'))
+          ? propertyOperator(adminDb!, e.userId)
+          : Promise.resolve(recipient);
+        void followUp.then(uid => notify(uid, `msg_${ch.doc.id}_${count}`, {
           kind: 'enquiry_message', referenceId: ch.doc.id,
           titleRu: 'Новое сообщение', titleEn: 'New message',
           bodyRu: 'Откройте переписку', bodyEn: 'Open conversation',
-        }).catch(() => undefined);
+        })).catch(() => undefined);
       }
     },
     (err) => console.warn('[ledger] enquiry notifier stopped:')

@@ -21,3 +21,19 @@ test('a reply or agreed date is not booking confirmation and scheduled tables ca
  assert.equal(protectedThread({...r,status:'closed'}),false)
  assert.equal(protectedThread({...r,id:'slot_flow',subjectTitle:'Trip'}),true)
 })
+
+import {propertyConversation, enquiryTarget} from '../src/domain/guestThread'
+import {propertyOperator} from '../server/resortInbox'
+
+test('new property questions and booking requests reach myUNO while other marketplace recipients stay intact',async()=>{
+  for(const kind of ['property_question','booking_inquiry','rental_booking','purchase_inquiry']){
+    assert.equal(propertyConversation(kind),true)
+    assert.equal(enquiryTarget(kind,'listing-manager'),undefined)
+  }
+  for(const kind of ['service_enquiry','experience_enquiry']){
+    assert.equal(enquiryTarget(kind,'supplier'),'supplier')
+  }
+  const db={doc:(id:string)=>({get:async()=>({get:()=>id!=='admins/disabled'})})} as any
+  for(const uid of ['','guest','disabled','illegal/uid']) assert.equal(await propertyOperator(db,'guest',async()=>uid),undefined)
+  assert.equal(await propertyOperator(db,'guest',async()=>'verified'),'verified')
+})

@@ -1,4 +1,7 @@
 {
+ "Phuket guides": "Guides de Phuket",
+ "The magazine is temporarily unavailable.": "Le magazine est temporairement indisponible.",
+ "No published stories yet.": "Aucun article publié pour le moment.",
  "All new builds": "Tous les programmes neufs",
  "Ask for availability and pricing": "Demander les disponibilités et les prix",
  "Ask for developer inventory": "Demander les lots disponibles auprès du promoteur",
@@ -2792,7 +2795,6 @@
  "One post can go to several projects (developers often write one report for all).": "Un poste peut aller à plusieurs projets (les développeurs rédigent souvent un rapport pour tous).",
  "One subcategory per line. Keep existing codes.": "Une sous-catégorie par ligne. Conserver les codes existants.",
  "One tap, no forms: we already know the project and unit.": "Un seul robinet, pas de formulaires : nous connaissons déjà le projet et l'unité.",
- "One-Stop Abroad": "Un-stop à l'étranger",
  "One-Stop Trip Bundle": "Un seul voyage d'arrêt",
  "One-hour video consultation in Thai, English or French. Send a short summary and your deadline. Confirm whether advance document review costs extra.": "Une heure de consultation vidéo en thaï, anglais ou français. Envoyez un bref résumé et votre date limite. Confirmez si l'examen préalable des documents coûte plus cher.",
  "One-off / Project": "Un seul projet /",
@@ -2963,7 +2965,6 @@
  "Partner category": "Catégorie de partenaires",
  "Partner onboarding": "Partenaire à bord",
  "Partner payables": "Pays associés",
- "Partner with OneStopShop": "Partenaire avec OneStopShop",
  "Partners & Revenue": "Partenaires et revenus",
  "Party size": "Taille de la partie",
  "Passengers": "Passagers",
@@ -5516,5 +5517,16 @@
  "Monthly rentals": "Locations au mois",
  "For cars and yachts paid through the platform, leave the commission field blank. A custom rate can prevent confirmation of bank transfers and invoice payments. Custom rates are supported when the customer pays the supplier directly.": "Pour les voitures et les yachts réglés via la plateforme, laissez le champ de commission vide. Un taux personnalisé peut empêcher la confirmation des virements bancaires et des paiements de factures. Vous pouvez fixer un taux personnalisé si le client paie directement le prestataire.",
  "List a bouquet": "Proposer un bouquet",
- "Submit the listing for review. Our team checks its agreement separately.": "Envoyez la fiche pour examen. Notre équipe vérifie séparément son rattachement au contrat."
+ "Submit the listing for review. Our team checks its agreement separately.": "Envoyez la fiche pour examen. Notre équipe vérifie séparément son rattachement au contrat.",
+ "Partner with myUNO": "Devenir partenaire de myUNO",
+ "Your host": "Votre hôte",
+ "Contact your host": "Contacter votre hôte",
+ "Contact myUNO about your booking or stay.": "Pour toute question sur votre réservation ou votre séjour, contactez myUNO.",
+ "myUNO hosts every stay. You provide accurate property details, rates and availability. Our team reviews each listing before publication.": "myUNO accueille les voyageurs pour chaque séjour. Vous renseignez les caractéristiques exactes du logement, les tarifs et les disponibilités. Notre équipe examine chaque annonce avant sa publication.",
+ "Group homes in the same development in one listing. Add a separate unit for each home you rent individually. myUNO is the host for guests.": "Regroupez les logements d’une même résidence dans une seule annonce. Ajoutez une unité distincte pour chaque logement loué séparément. myUNO est l’hôte des voyageurs.",
+ "Other supplier tools": "Autres outils partenaires",
+ "Replace the saved draft for another property?": "Remplacer le brouillon enregistré pour un autre bien ?",
+ "This editor accepts up to 20 units. Contact the myUNO team to arrange a larger portfolio import.": "Cet éditeur permet d’ajouter jusqu’à 20 logements. Pour importer un portefeuille plus important, contactez l’équipe myUNO.",
+ "Property import": "Import de biens",
+ "Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.": "L’équipe myUNO vérifie les annonces et répond aux acheteurs. Pour les biens également proposés à la location, myUNO accueille les voyageurs."
 }

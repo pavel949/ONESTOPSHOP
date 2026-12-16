@@ -27,6 +27,12 @@ export async function ownerUid() {
     return "";
   }
 }
+export async function propertyOperator(db: Firestore, guest?: string, lookup = ownerUid) {
+  const uid = await lookup();
+  if (!uid || uid === guest || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid)) return;
+  if ((await db.doc('admins/' + uid).get()).get('active') === false) return;
+  return uid;
+}
 export function alertOwner(
   db: Firestore,
   tx: Transaction,
@@ -284,7 +290,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         body: JSON.stringify({
           sender: { email: RESORT_MAIL_FROM },
           to: [{ email: recipient }],
-          subject: r.isNew?"OneStopShop · Новая заявка":"OneStopShop · Обновление заявки",
+          subject: r.isNew?"myUNO · Новая заявка":"myUNO · Обновление заявки",
           textContent: "Откройте заявку в CRM / Open in CRM: " + r.id,
           headers: { idempotencyKey: task.id },
         }),
@@ -310,7 +316,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             chat_id: RESORT_TELEGRAM_CHAT,
-            text: "OneStopShop · CRM " + r.id,
+            text: "myUNO · CRM " + r.id,
           }),
           signal: AbortSignal.timeout(8000),
         },
