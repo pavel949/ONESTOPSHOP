@@ -261,8 +261,8 @@ const categoryPhoto = (path: readonly { id: string }[]) => {
 // data-offer-card keeps saved/recent tracking; the storefront card itself is borderless like the prototype.
 const PLAIN_CARD: React.CSSProperties = { border: 0, boxShadow: 'none', borderRadius: 0, background: 'transparent', overflow: 'visible' };
 /** Photo-first service card. The cover opens the matching service form; live actions stay below. */
-function ServiceCard({ id, image, minor, name, body, price, states, onOpen, saved, onSave, details, actions, reference }: {
-  id?: string; image?: string; minor?: React.ReactNode; name: string; body?: React.ReactNode; price: React.ReactNode;
+function ServiceCard({ id, image, minor, name, body, price, states, onOpen, saved, onSave, details, actions, reference, next }: {
+  next?: string; id?: string; image?: string; minor?: React.ReactNode; name: string; body?: React.ReactNode; price: React.ReactNode;
   states: OfferState[]; onOpen: () => void; saved: boolean; onSave: () => void;
   details?: React.ReactNode; actions?: React.ReactNode; reference?: string;
 }) {
@@ -278,7 +278,7 @@ function ServiceCard({ id, image, minor, name, body, price, states, onOpen, save
         <span className="mk-name">{name}</span>
         {body && <span className="mk-body"><span className="line-clamp-2">{body}</span></span>}
         <span className="flex flex-wrap gap-1.5 mb-2">{states.map(s => <span key={s}><AvailabilityLabel state={s} /></span>)}</span>
-        <span className="mk-price"><span className="min-w-0">{price}</span><ArrowRight aria-hidden size={18} className="shrink-0" /></span>
+        <span className="mk-price flex-wrap"><span className="min-w-0">{price}</span><span className="ml-auto inline-flex shrink-0 items-center gap-1 text-sm">{next && <span data-offer-action="">{next}</span>}<ArrowRight aria-hidden size={18} className="shrink-0" /></span></span>
       </button>
       <button type="button" className="mk-fav" aria-pressed={saved} onClick={onSave}
         aria-label={(saved ? t('Убрать из избранного: ', 'Remove from saved: ') : t('Сохранить: ', 'Save: ')) + name}>
@@ -1328,6 +1328,7 @@ export default function ServicesMarketplace({
         {currency!=='THB'&&ratesPerUsd.THB>0&&<small className="font-normal text-muted"> ≈ {formatPrice(row.price/ratesPerUsd.THB)}</small>}</>
         :t('Цена по запросу','Quote on request')}
       states={row.price?['on_request','indicative']:['on_request']}
+      next={transfer?t('Рассчитать трансфер','Price a transfer'):t('Уточнить условия','Check terms')}
       saved={browse.ids.includes(row.id)} onSave={()=>browse.toggle(row.id)} onOpen={open}/>;
   };
 
