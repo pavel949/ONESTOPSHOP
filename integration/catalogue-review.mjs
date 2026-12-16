@@ -25,7 +25,7 @@ function reviewDetails(d){
 // The external verifier must be authoritative: current source revision, field
 // provenance, applicable category obligations, real venue verification, safety,
 // media/contract rights and channel-specific restrictions. Never trust a client flag.
-export function createCatalogueReview({channel,authenticate,store,verifyReady,secret,clock=Date.now}){
+export function createCatalogueReview({channel,authenticate,store,verifyReady,secret,clock=Date.now,requireNativeReadback=false}){
  if(!['oss','myuno'].includes(channel)||typeof authenticate!=='function'||typeof store?.transact!=='function'||typeof verifyReady!=='function'||!Buffer.isBuffer(secret)||secret.length<32)throw Error('configuration');
  const mac=s=>createHmac('sha256',secret).update(s).digest();
  const sign=claims=>{const p=Buffer.from(JSON.stringify(claims)).toString('base64url');return p+'.'+mac(p).toString('base64url')};
@@ -35,13 +35,14 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
    const c=JSON.parse(Buffer.from(p,'base64url').toString('utf8'));return c&&Number.isSafeInteger(c.exp)&&c.exp>clock()?c:null;
   }catch{return null}
  };
- async function ready(r){
+ async function ready(r,tx){
   const now=clock();
   return Array.isArray(r.missing)&&r.missing.length===0&&r.draft?.rights?.[channel]?.status==='approved'&&
    id(r.draft.rights[channel].sourceId)&&Array.isArray(r.draft.tariffs)&&r.draft.tariffs.length>0&&
    r.draft.tariffs.every(t=>t.currency==='THB'&&t.status==='confirmed'&&unexpired(t.validity,now))&&
    r.draft.commercial?.status==='confirmed'&&unexpired(r.draft.commercial.validity,now)&&
-   await verifyReady(r,channel,now)===true;
+   await verifyReady(r,channel,now)===true&&
+   (!requireNativeReadback||(typeof tx.verifyNativeRevision==='function'&&await tx.verifyNativeRevision(r)===true));
  }
  const scope=(actor,c)=>({key:draftKey(channel,c.supplierId,c.offerId),actorId:actor.id,supplierId:c.supplierId,role:'review'});
  const decisionMatches=(d,r,s,actor,choice)=>d?.key===s.key&&d.channel===channel&&d.version===r.version&&d.digest===r.digest&&d.actorId===actor.id&&d.decision===choice&&d.publicationAllowed===false;
@@ -53,7 +54,7 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
     return await store.transact(s,async tx=>{
      if(tx.authorized!==true)return reply(403,'forbidden');
      const r=tx.current;if(!validRecord(r,body,s.key,channel))return reply(409,'stale_or_missing');
-     const decision=await tx.readDecision(r.version),eligible=await ready(r);
+     const decision=await tx.readDecision(r.version),eligible=await ready(r,tx);
      if(decision&&(!decisionMatches(decision,r,s,{id:decision.actorId},decision.decision)||!id(decision.actorId)||!['approve','reject'].includes(decision.decision)))return reply(409,'decision_conflict');
      const code=decision?(eligible?(decision.decision==='approve'?'approved':'rejected'):'approval_invalidated'):eligible?'ready':'needs_data';
      return reply(200,code,{key:s.key,channel,version:r.version,digest:r.digest,publicationAllowed:false,details:reviewDetails(r.draft)});
@@ -67,7 +68,7 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
     return await store.transact(s,async tx=>{
      if(tx.authorized!==true)return reply(403,'forbidden');
      const r=tx.current;if(!validRecord(r,body,s.key,channel))return reply(409,'stale_or_missing');
-     if(!await ready(r))return reply(409,'not_ready');
+     if(!await ready(r,tx))return reply(409,'not_ready');
      const old=await tx.readDecision(r.version);
      if(old)return reply(409,'already_decided');
      return reply(200,'ready',{key:s.key,version:r.version,digest:r.digest,token:sign({key:s.key,channel,actor:actor.id,version:r.version,digest:r.digest,exp:clock()+300000})});
@@ -83,7 +84,7 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
      if(tx.authorized!==true)return reply(403,'forbidden');
      const r=tx.current;
      if(!validRecord(r,body,s.key,channel)||r.digest!==c.digest)return reply(409,'stale_or_missing');
-     if(!await ready(r))return reply(409,'not_ready');
+     if(!await ready(r,tx))return reply(409,'not_ready');
      const old=await tx.readDecision(r.version);
      if(old)return decisionMatches(old,r,s,actor,body.decision)?reply(200,'noop',{version:r.version,publicationAllowed:false}):reply(409,'decision_conflict');
      await tx.saveDecision({key:s.key,channel,version:r.version,digest:r.digest,actorId:actor.id,decision:body.decision,decidedAt:new Date(clock()).toISOString(),publicationAllowed:false});
@@ -93,7 +94,7 @@ export function createCatalogueReview({channel,authenticate,store,verifyReady,se
     const checked=await store.transact(s,async tx=>{
      if(tx.authorized!==true)return reply(403,'forbidden');
      const r=tx.current;if(!validRecord(r,body,s.key,channel)||r.digest!==c.digest)return reply(409,'stale_or_missing');
-     if(!await ready(r))return reply(409,'not_ready');
+     if(!await ready(r,tx))return reply(409,'not_ready');
      const stored=await tx.readDecision(r.version);
      return decisionMatches(stored,r,s,actor,body.decision)?written:reply(409,'decision_readback_mismatch');
     });

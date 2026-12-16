@@ -1,4 +1,5 @@
 // Isolated PostgreSQL staging adapter. Not a production migration or route.
+import {readNativeMyunoRevision} from './catalogue-native-myuno.mjs';
 const id=v=>typeof v==='string'&&/^[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(v);
 const keyOk=v=>typeof v==='string'&&/^ch_[a-f0-9]{64}$/.test(v);
 const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
@@ -27,6 +28,7 @@ export function createPostgresTestCatalogueStore(sql,{channel}){
     if(current&&(current.key!==scope.key||current.supplierId!==scope.supplierId||current.channel!==channel))throw Error('scope mismatch');
     let wrote=false,audited=false;
     return fn({authorized:true,current,
+     async verifyNativeRevision(record){if(role!=='review'||record!==current)return false;return readNativeMyunoRevision(tx,record)},
      async save(record){
       if(role!=='intake'||wrote||record.key!==scope.key||record.supplierId!==scope.supplierId||record.channel!==channel||!ver(record.version)||!sha(record.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||(current&&record.version<=current.version))throw Error('invalid revision');
       wrote=true;

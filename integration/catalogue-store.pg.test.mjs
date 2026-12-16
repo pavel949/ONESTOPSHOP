@@ -79,7 +79,22 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   const reconcile=createCatalogueReconciliation({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r),readTables:readVersionTables});
   const receipt=await reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
   assert.equal(receipt.body.code,'verified');assert.equal(receipt.body.plan.version,2);
-  const ownerReview=createCatalogueReview({channel,authenticate,store,verifyReady:createSourceReviewVerifier(r=>verifiedLoader(r)),secret:Buffer.alloc(32,9),clock:()=>proof.now});
+  const ownerReview=createCatalogueReview({channel,authenticate,store,verifyReady:createSourceReviewVerifier(r=>verifiedLoader(r)),secret:Buffer.alloc(32,9),clock:()=>proof.now,requireNativeReadback:true});
+  // A valid private draft and source proof are insufficient if the actual
+  // native service or its receipt differs from the reviewed revision.
+  await admin`update public.services set availability_mode='instant' where id=${native.result.serviceId}`;
+  assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'needs_data');
+  assert.equal((await ownerReview.issue({authorization:'owner',body:v2})).status,409);
+  await admin`update public.services set availability_mode='request' where id=${native.result.serviceId}`;
+  const nativeToken=await ownerReview.issue({authorization:'owner',body:v2});
+  assert.equal(nativeToken.status,200);
+  await admin`update public.providers set commission_rate=12 where id=${native.result.providerId}`;
+  assert.equal((await ownerReview.decide({authorization:'owner',body:{...v2,token:nativeToken.body.token,decision:'approve'}})).body.code,'not_ready');
+  assert.equal((await admin`select record from catalogue_hub_private.decisions where key=${crmKey} and version=2`).length,0);
+  await admin`update public.providers set commission_rate=null where id=${native.result.providerId}`;
+  await admin`update catalogue_hub_private.native_receipts set version=1 where key=${crmKey}`;
+  assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'needs_data');
+  await admin`update catalogue_hub_private.native_receipts set version=2 where key=${crmKey}`;
   assert.equal((await ownerReview.status({authorization:'owner',body:v2})).body.code,'ready');
   const http=createCatalogueOwnerHttp({channel,review:ownerReview});
   const request=async body=>{const response=await http(new Request('http://127.0.0.1/review',{method:'POST',headers:{Authorization:'owner','Content-Type':'application/json'},body:JSON.stringify(body)}));if(!response.ok)throw Error('review_unavailable');return response.json()};
