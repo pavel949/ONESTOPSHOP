@@ -28,10 +28,10 @@ export function CrmPartnerQueue({region,deals,team,today,start}:{region:string;d
    {problem&&<p role="alert">Проверьте соединение и обновите список перед повтором.</p>}
    {!list.length&&<p>Новых кандидатов нет.</p>}
    {list.map(({row:a,id,count,areas})=>{
-     const d=deals[id]
+     const d=deals['enq_'+a.id]??deals[id]
      return <article key={id} className="rounded-xl border p-3 space-y-2">
        <strong>{a.companyName} · {a.contactName}</strong>
-       <p>{areas.join(', ')||'Район не указан'} · {a.unitOrServiceCount} ед. · Заявки с сайта: {count}</p>
+       <p>{a.track==='experience_operator'?'Впечатления':a.track==='service_provider'?'Услуги':segments[segment(a)]} · {areas.join(', ')||'Район не указан'} · {a.unitOrServiceCount} ед. · Заявки с сайта: {count}</p>
        <p>Для ответа по заявке: {a.email} · {a.phone} {a.whatsapp&&'· WhatsApp '+a.whatsapp}</p>
        <p>{a.portfolioSummary.replace(/^\[management_company\]/,'')}</p>
        <p>{d?.assigned?team[d.assigned]||d.assigned:'Без менеджера'} · {d?.action||'Нет следующего шага'} · {d?.due||'Нет срока'} {d?.due&&d.due<today&&!['won','lost'].includes(d.stage)&&'· Просрочено'}</p>

@@ -16,7 +16,7 @@ if(width<768)await click(/Показать|Применить|Готово/)
 await snap('dining')
 assert.match(await p.locator('main').innerText(),/В справочнике\s*·\s*2/)
 await go('tours')
-for(const x of ['Сегодня','Завтра','С детьми','На весь день']){
+for(const x of ['Сегодня','Завтра','С детьми','От 6 ч']){
  await click(x)
  assert.equal(await p.getByRole('button',{name:x,exact:true}).first().getAttribute('aria-pressed'),'true')
 }

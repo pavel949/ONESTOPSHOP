@@ -186,7 +186,7 @@ export function marketParams(path: string, search: string) {
 export function marketPageKey(params: URLSearchParams) {
   const tab = params.get('tab') || 'home';
   const destination = params.get('dest') || 'phuket';
-  const project = tab === 'stays' ? params.get('project') : null;
+  const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
   const niche = marketRoute(marketPath(params))?.niche?.[1];
   return tab + '|' + JSON.stringify([destination, project, niche,...(params.has('shop')?[params.get('shop')]:[])]);
 }

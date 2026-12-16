@@ -1,6 +1,10 @@
+import {CatalogState} from '../domain/catalogState'
 import {useStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
-import {ResidenceCounts} from './ResidenceCounts'
+import {residenceOffers} from '../domain/residenceOffers'
+import {managedResales} from '../domain/managedResales'
+import {ManagedResaleDetails} from './ManagedResaleCard'
+import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import {StayDates} from './ResortListing'
 import {StayFields} from './StayFields'
 import {ManagedHomes,configuredHomes} from './ManagedHomes'
@@ -26,9 +30,11 @@ export function useResidence(id: string | null | undefined, region: string) {
 
 export default function ResidenceLanding({
   item,
+  purchaseContext = false,
   back,
 }: {
   item: BangCard;
+  purchaseContext?: boolean;
   back: () => void;
 }) {
   const { lang, locale, t } = useLanguage();
@@ -38,16 +44,21 @@ export default function ResidenceLanding({
     const frame = requestAnimationFrame(() => setReturning(Boolean(window.history.state?.fromCatalogue)));
     return () => cancelAnimationFrame(frame);
   }, [item.id]);
-  const catalog = !returning && item.development && openDevelopments;
+  const catalog = !returning && !purchaseContext && item.development && openDevelopments;
   const [selection,setSelection]=useState("")
   const [slide, show] = useState(0);
-  const [intent, choose] = useState<'rent' | 'buy'>(item.development?'buy':'rent');
+  const [intent, choose] = useState<'rent' | 'buy'>(purchaseContext||item.development?'buy':'rent');
   const [zoom, expand] = useState(false);
+  const verified=React.useContext(CatalogState)==='ready'
   const resort=item.id==='layantara-villa-resort'
   const stay=React.useContext(StayDates)
   const touch=React.useRef(0)
   const stock=useStock()
   const managed=configuredHomes(stock)
+  const {sales,live,canonical}=useResidenceInventory(item.id)
+  const inventory=residenceOffers(canonical,live)
+  const resales=managedResales.filter(u=>sales.some(s=>s.id===u.id&&s.project===u.project))
+  const buyingResale=intent==='buy'&&resales.length>0
   const portfolio=managed.filter(u=>u.project===item.id)
   const apartments=portfolio.filter(u=>!stay||stayTotal(stock,u.id,stay.from,stay.until)!==-1)
   const matches=apartments.filter(u=>!stay||((!u.capacity||u.capacity>=stay.guests)&&(!stay.bedrooms||(u.bedrooms??0)>=stay.bedrooms)))
@@ -60,7 +71,7 @@ export default function ResidenceLanding({
   return (
     <article className="space-y-6 pb-24 min-w-0">
       <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
-        ← {returning ? t('К результатам поиска','Back to results') : catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
+        ← {returning ? t('К результатам поиска','Back to results') : purchaseContext ? t('К покупке недвижимости','Back to homes for sale') : catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
       {resort?<LayantaraHero gallery={()=>{show(0);expand(true)}}/>:<>
       <header>
@@ -74,6 +85,15 @@ export default function ResidenceLanding({
           {item.name}
         </h1>
         <ResidenceCounts id={item.id}/>
+        {resales.map(u=><a key={u.id} className="inline-flex min-h-11 items-center text-brand font-semibold underline" href="#managed-sale" onClick={e=>{
+          if(intent==='buy')return
+          e.preventDefault()
+          choose('buy')
+          requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView())
+        }}>
+          {t('Купить','Buy')} {u.label} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString(locale)} ฿ →
+        </a>)}
+        {buyingResale&&portfolio.length>0&&<button type="button" onClick={()=>choose('rent')} className="block min-h-11 text-brand underline">{t('Посмотреть аренду','View rentals')}</button>}
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
       </header>
       {item.development && <DevelopmentSummary item={item}/>}
@@ -154,7 +174,10 @@ export default function ResidenceLanding({
           </div>
         </dialog>
       )}
-      {portfolio.length>0&&<section className="space-y-3 min-w-0">
+      {buyingResale&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
+        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
+      </section>}
+      {intent==='rent'&&portfolio.length>0&&<section className="space-y-3 min-w-0">
         <h2 className="text-2xl font-semibold">{t('Выберите квартиру','Choose an apartment')}</h2>
         <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {portfolio.length}</p>
         {stay?.update&&<div className="bg-mist rounded-2xl p-3">
@@ -172,7 +195,7 @@ export default function ResidenceLanding({
         {!!apartments.length&&!matches.length&&<a href="#consult" className="block font-semibold text-brand">{t('Запросить индивидуальный подбор','Request help finding a stay')} →</a>}
         <ManagedHomes project={item.id} units={all?apartments:matches}/>
       </section>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] items-start">
+      <div className={buyingResale?"min-w-0":"grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] items-start"}>
         <div className="space-y-5 min-w-0">
           <h2 className="text-xl font-semibold">
             {t('О комплексе', 'Overview')}
@@ -206,7 +229,7 @@ export default function ResidenceLanding({
             </button>)}</div>}
 
           <ProfileFields item={item} onChoice={setSelection} />
-          {!item.development&&!resort&&<><h2 className="text-lg font-semibold">
+          {intent==='rent'&&!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
           </h2>
           <p>
@@ -216,8 +239,9 @@ export default function ResidenceLanding({
             )}
           </p></>}
         </div>
-        <aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
-          {resort?<><h2 className="font-semibold text-xl">{t('Связаться с курортом','Contact the resort')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
+        {!buyingResale&&<aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
+          {resort&&purchaseContext?<><p>{verified?t('Виллы доступны для запроса аренды.','Villa rentals are available on request.'):t('Не удалось проверить предложения продажи.','Sale listings could not be verified.')}</p>
+          <a className="inline-flex items-center min-h-11 text-brand font-semibold underline" href={'/?lang='+locale+'&tab=stays&view=projects&project='+item.id+trip}>{t('Выбрать виллу для аренды','Browse villa rentals')} →</a></>:resort?<><h2 className="font-semibold text-xl">{t('Связаться с курортом','Contact the resort')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>
@@ -228,28 +252,33 @@ export default function ResidenceLanding({
                 type="button"
                 className="rounded-lg min-h-11 aria-pressed:bg-teal-800 aria-pressed:text-white"
                 aria-pressed={k === intent}
-                onClick={() => choose(k)}
+                onClick={() => {
+                  choose(k)
+                  if(k==='buy'&&resales.length)requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView())
+                }}
               >
                 {k === 'rent' ? t('Аренда', 'Rent') : t('Покупка', 'Buy')}
               </button>
             ))}
           </div>
           <p className="text-sm">
-            {intent === 'rent' && managed.some(u=>u.project===item.id)
+            {!verified?t('Наличие уточняется по запросу.','Ask us to check availability.'):intent === 'rent' && managed.some(u=>u.project===item.id)
               ? t('Выберите квартиру в разделе апартаментов или отправьте общий запрос.', 'Choose an apartment or send a general enquiry.')
               : intent === 'rent'
               ? t(
                   'Пока нет опубликованных вариантов аренды. Укажите даты и число гостей.',
                   'No rentals listed yet. Send your dates and guest count.',
                 )
+              : inventory.sale>0
+              ? t('Укажите бюджет и число спален, чтобы получить подборку предложений продажи.', 'Share your budget and bedroom count for a selection of homes for sale.')
               : t(
                   'Пока нет опубликованных предложений продажи. Укажите бюджет и число спален.',
                   'No sale listings yet. Send your budget and bedroom count.',
                 )}
           </p>
           </>}
-          <GuideRequest selection={selection} item={item} intent={intent} />
-        </aside>
+          {!(resort&&purchaseContext)&&<GuideRequest selection={selection} item={item} intent={intent} />}
+        </aside>}
       </div>
       <section className="space-y-3">
         <h2 className="text-xl font-semibold">
@@ -262,7 +291,7 @@ export default function ResidenceLanding({
             .map((h) => (
               <a
                 href={
-                  '?lang=' + locale + '&tab=stays&view=projects&project=' + h.id + trip
+                  '/?lang=' + locale + (intent==='buy'?'&tab=investments&inv=directory&project=':'&tab=stays&view=projects&project=') + h.id + (intent==='buy'?'':trip)
                 }
                 key={h.id}
               >

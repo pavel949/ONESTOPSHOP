@@ -106,7 +106,9 @@ import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
 import {vehicleInventory} from '../src/domain/vehicleInventory'
 import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
 import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
-import {departureTimes} from '../src/domain/tourPrograms'
+import {anyDining,fitsDining,liveVenue} from '../src/domain/diningDiscovery'
+import {THB_PER_USD} from '../src/domain/seasonRules'
+import {departureTimes,requestSessions,offersChildFare} from '../src/domain/tourPrograms'
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
 import {projectForMarket} from '../src/domain/projectInventory.ts';
@@ -162,7 +164,7 @@ const trips = extract('ExperiencesAndCatalog', [
   'experienceVerticals','verticalById','SUBCATEGORY_RU_TITLES','getSubcategoryLabel','guests','tourPath','fleetPath',
   'scopedOfferings',
   'nicheOfferings',
-  'fleetNiche','localYachts','toursOnly','boatOnly',
+  'fleetNiche','localYachts','toursOnly','boatOnly','restaurantNiche',
   'filteredOfferings',
   'scopedCharters',
   'showChartersSection',
@@ -215,6 +217,8 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
   });
   const marine = trips({
     ...base,
+    withKids:false, diningFilters:anyDining, ratesPerUsd:{THB:THB_PER_USD},
+    fitsDining,liveVenue,requestSessions,offersChildFare,
     offerings: market.tours,
     verticals: inputs.catalogVerticals,
     charters: market.yachts,

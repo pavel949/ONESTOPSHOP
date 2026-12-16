@@ -68,7 +68,7 @@ import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
-import { collection, onSnapshot } from 'firebase/firestore';
+import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
 import { auth, db, googleProvider } from './firebase';
 import {
@@ -134,7 +134,6 @@ import {
   saveCanonicalCurrenciesRegistry,
   saveCanonicalTaxonomiesRegistry,
   saveCanonicalCommissionsRegistry,
-  fetchPartnerAccounts,
   submitPartnerApplication,
   updatePartnerAccountAdmin,
   fetchPromotions,
@@ -437,6 +436,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         window.history.replaceState(window.history.state, '', `${window.location.pathname}${p.toString() ? `?${p}` : ''}`);
       }
     }
+    if (next !== activeTab && !restoringHistoryRef.current) setActiveProjectId(null);
     setActiveTabRaw(next);
   };
   const lastPageKeyRef = useRef<string | null>(null);
@@ -603,6 +603,22 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     });
   }, [liveUid, isAdmin, queueRetry, resetWorkspace]);
 
+  // A stale partner decision must not appear to be an empty approval queue.
+  useEffect(() => {
+    setPartnersReady(false);
+    setPartnerAccounts([]);
+    if (!liveUid) return;
+    const accounts = collection(db, 'partnerAccounts');
+    const scope = isAdmin ? accounts : dbQuery(accounts, dbWhere('userId', '==', liveUid));
+    return onSnapshot(scope, { includeMetadataChanges: true }, snapshot => {
+      setPartnersReady(!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
+      setPartnerAccounts(snapshot.docs.map(row => ({ ...row.data(), id: row.id } as PartnerAccount)));
+    }, () => {
+      setPartnersReady(false);
+      setPartnerAccounts([]);
+    });
+  }, [liveUid, isAdmin, queueRetry]);
+
   const loadGeneration = useRef(0);
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string, retry = false) => {
@@ -683,7 +699,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             fsVerticals,
             fsOfferings,
             fsStaff,
-            fsPartners,
             fsPromos,
             fsReviews,
             fsPendingKyc,
@@ -697,7 +712,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             fetchCatalogVerticals(verifiedAdmin),
             fetchCatalogOfferings(user.uid, verifiedAdmin),
             fetchStaffRoster(),
-            fetchPartnerAccounts(user.uid, verifiedAdmin).catch(() => null),
             fetchPromotions(verifiedAdmin).catch(() => []),
             fetchReviews().catch(() => []),
             verifiedAdmin ? fetchPendingKycUsers().catch(() => []) : Promise.resolve([]),
@@ -706,8 +720,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           if (generation !== loadGeneration.current) return;
           applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
-          setPartnersReady(fsPartners !== null);
-          setPartnerAccounts(fsPartners ?? []);
           setReviews(fsReviews);
           setPendingKycUsers(fsPendingKyc);
           setInvestmentInquiries(ops.investmentInquiries);
@@ -1162,7 +1174,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       profile,
       userId: firebaseUser.uid,
     });
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    // The transaction already returned a purchase receipt. Reload failure cannot undo it.
+    void loadWorkspaceData(firebaseUser, activeDestinationId).catch(() => setDbLoading(false));
   };
 
   const handleCreateComplex = async (params: {
@@ -1614,6 +1627,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleCreateEnquiry = async (params: {
+    buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
     onCreated?: (id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
@@ -1649,7 +1663,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       clientPhone: params.clientPhone || current?.phone || '',
     });
     onCreated?.(enquiryId);
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    void loadWorkspaceData(firebaseUser, activeDestinationId).catch(() => setDbLoading(false));
   };
 
   const handleReplyEnquiry = async (params: {
@@ -1856,6 +1870,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if(payload.marketMode==='situations'){
       openSituation(payload.topic??'all',payload.query);
     } else if (payload.marketMode === 'buy') {
+      setActiveProjectId(null);
       setInvestmentSection('all');
       setHeroBuySearch({ ...stamp, criteria: payload.buy });
       setActiveTab('investments');
@@ -1917,6 +1932,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  function openBuyerProject(id:string){
+    setActiveTab('investments');
+    setRealEstateView('projects');
+    setActiveProjectId(id);
+  }
   function openHomeProject(id:string){
     openMarket('stays');
     setRealEstateView('projects');
@@ -2018,7 +2038,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       params.delete('reMode');
     }
-    if (activeTab === 'stays' && activeProjectId) {
+    if ((activeTab === 'stays' || activeTab === 'investments') && activeProjectId) {
       params.set('project', activeProjectId);
     } else {
       params.delete('project');
@@ -2068,6 +2088,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {
       track('tab_view', { tab: activeTab, destination: activeDestinationId });
+      if(activeProjectId && !restoringHistoryRef.current) window.scrollTo({top:0,behavior:'instant'});
       if (activeProjectId) track('project_view', { project: activeProjectId,destination:activeDestinationId });
     } else {
       // Same page, different filters: report which filters are set, so we learn which ones are used.
@@ -2079,7 +2100,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     lastPageKeyRef.current = pageKey;
     restoringHistoryRef.current = false;
 
-    const editorial = activeTab === 'stays' ? editorialDevelopment(activeProjectId) : undefined;
+    const editorial = (activeTab === 'stays' || activeTab === 'investments') ? editorialDevelopment(activeProjectId) : undefined;
     const { title: baseTitle, description: baseDesc } = pageMeta(
       activeTab as MetaTab,
       lang,
@@ -2104,7 +2125,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     const publicParams = new URLSearchParams();
     if (activeTab !== 'home') publicParams.set('tab', activeTab);
-    if (activeTab === 'stays' && activeProjectId) publicParams.set('project', activeProjectId);
+    if ((activeTab === 'stays' || activeTab === 'investments') && activeProjectId) publicParams.set('project', activeProjectId);
     if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
     const publicUrl = (locale: string) => {
       publicParams.set('lang', locale);
@@ -2179,7 +2200,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       experiences:t('Впечатления','Experiences'),
       services:t('Услуги','Services'),
       investments:t('Покупка недвижимости','Homes for sale'),
-      situations:t('Особенные ситуации','Special situations'),
+      situations:t('Помощь и безопасность','Help & Safety'),
     };
     const all={
       stays:t('Всё жильё','All stays'),
@@ -2223,6 +2244,27 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     </div>
   }
 
+  const browseNav = ['home','stays','experiences','services','situations','investments'].includes(activeTab)
+    && !reading && !bundleDrawerOpen && !activeProjectId && !new URLSearchParams(location.search).has('apt');
+  function focusBrowseSearch(){
+    const selector='main #hero-search-query, main .market-search input, main [data-stay-search], main input[type="search"]';
+    const field=document.querySelector<HTMLInputElement>(selector);
+    if(field){
+      field.focus({preventScroll:true});
+      field.scrollIntoView({block:'center'});
+      return;
+    }
+    if(activeTab==='investments') openMarket('investments');
+    else if(activeTab==='stays') openMarket('stays');
+    else setActiveTab('home');
+    window.scrollTo({top:0,behavior:'instant'});
+    requestAnimationFrame(()=>{
+      const search=document.querySelector<HTMLInputElement>(selector);
+      search?.focus({preventScroll:true});
+      search?.scrollIntoView({block:'center'});
+    });
+  }
+  const buyingProject=activeTab==='investments' && !!activeProjectId;
   const viewingDevelopment=activeTab==='stays' && !!activeProjectId && (!!editorialDevelopment(activeProjectId)||window.history.state?.fromSales);
   const activeHub=viewingDevelopment?salesHub:parentHub(activeTab);
   const footerCopy=Object.hasOwn(marketNames,activeTab)?normalize(activeTab as Market,pages.data[activeTab as Market]).footer:null;
@@ -2964,7 +3006,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
-          openProject: pid => {setActiveTab('stays');setRealEstateView('projects');setActiveProjectId(pid);window.scrollTo(0,0);}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -2996,14 +3039,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </div>
               </details>}
               {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
-              <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
+              {activeTab!=='situations'&&<button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>}
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              {activeTab!=='home'&&
+              {activeTab!=='home'&&activeTab!=='situations'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
 
-            <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {showQuiz && (
@@ -3068,7 +3111,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </div>
           )}
-          {!['home','services','experiences','situations','crm-profile'].includes(activeTab) && catalogNotice}
+          {!['home','services','experiences','situations','crm-profile','become-partner'].includes(activeTab) && (activeTab!=='investments'||buyingProject||preview||!catalogError) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -3176,7 +3219,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                     </motion.div>
               )}
 
-              {activeTab === 'stays' && (
+              {(activeTab === 'stays' || buyingProject) && (
                 <motion.div
                   key="stays_tab"
                   initial={{ opacity: 0, y: 6 }}
@@ -3186,7 +3229,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="space-y-10"
                 >
                   <div id="marketplace-catalog">
-                    <RealEstateHub key={marketVisit}
+                    <RealEstateHub key={buyingProject?'buyer-'+activeProjectId:marketVisit}
+                      purchaseContext={buyingProject}
+                      onBuyerBack={()=>{setActiveProjectId(null);window.scrollTo(0,0)}}
                       complexes={market.projects}
                       sourceProjects={propertyComplexes}
                       stays={stays}
@@ -3219,10 +3264,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       taxonomies={registries.taxonomies}
                       externalSearch={heroSearchRequest}
                       externalDealIntent={realEstateDealIntent} onModeChange={setRealEstateDealIntent}
-                      onOpenInvestments={()=>{setInvestmentSection('new_builds');setActiveTab('investments');window.scrollTo(0,0)}}
+                      onOpenInvestments={()=>{setActiveProjectId(null);setInvestmentSection('new_builds');setActiveTab('investments');window.scrollTo(0,0)}}
                     />
                   </div>
-                  {!canPublish && <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline"
+                  {!buyingProject && !canPublish && <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline"
                     href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=property_owner`}>
                     {t('Разместить предложение','List your offer')}
                   </a>}
@@ -3378,7 +3423,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </motion.div>
               )}
 
-              {activeTab === 'investments' && (
+              {activeTab === 'investments' && !buyingProject && (
                 <motion.div
                   key="investments_tab"
                   initial={{ opacity: 0, y: 6 }}
@@ -3387,6 +3432,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   <InvestmentRealEstate key={marketVisit}
+                    retryCatalog={()=>void loadWorkspaceData(firebaseUser,activeDestinationId,true)}
                     storedDevelopers={storedDevelopers}
                     complexes={market.projects}
                     sourceProjects={propertyComplexes}
@@ -3398,11 +3444,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     isAdmin={isAdmin}
                       canPublish={canPublish}
                     onRequireAuth={handleSignIn}
-                    onOpenProjectProfile={(pid) => {
-                      setActiveTab('stays');
-                      setRealEstateView('projects');
-                      setActiveProjectId(pid);
-                    }}
+                    onOpenProjectProfile={openBuyerProject}
                     onSubmitComplexPurchase={handleSubmitComplexPurchase}
                     onCreateComplex={handleCreateComplex}
                     onUpdateComplex={handleUpdateComplex}
@@ -3457,6 +3499,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       )}
                       savedStays={stays.filter((s) => savedPropertyIds.includes(s.id))}
                       onToggleSave={handleToggleSaveProperty}
+                      onOpenBuyerProject={openBuyerProject}
                       onOpenProject={(projectId) => {
                         setActiveTab('stays');
                         setRealEstateView('projects');
@@ -3647,7 +3690,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
-            <MarketAdvice current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            <MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
             {(activeTab!=='home'||activeDestinationId!=='phuket') && ['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
@@ -3658,9 +3701,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
         </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
 
-        {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
+        {browseNav && (
           <div className="sm:hidden">
-            <nav aria-label={t('Быстрая навигация','Quick navigation')}
+            <nav data-mobile-browse="" aria-label={t('Быстрая навигация','Quick navigation')}
               className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
               {([
                 [House,t('Главная','Home'),'home'],
@@ -3669,16 +3712,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [MessageCircle,t('Сообщения','Messages'),'enquiries'],
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
-                <button key={target} type="button" aria-current={target==='home'?'page':undefined}
+                <button key={target} type="button" aria-current={target===(activeTab==='home'?'home':'search')?'page':undefined}
                   className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-[11px] font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
-                      const field=document.getElementById('hero-search-query');
-                      field?.focus({preventScroll:true});
-                      field?.scrollIntoView({block:'center'});
+                      focusBrowseSearch();
                       return;
                     }
-                    if(target!=='home'){
+                    if(target==='home'){
+                      setActiveTab('home');
+                    }else{
                       const url=new URL(location.href);
                       url.searchParams.set('section',target);
                       window.history.replaceState(history.state,'',url);
@@ -3741,7 +3784,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
-        <footer className={`site-footer border-t border-line bg-mist shrink-0 ${activeTab==="home"?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":"mt-16"}`}>
+        <footer className={`site-footer border-t border-line bg-mist shrink-0 ${browseNav?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:block lg:col-span-12 space-y-4">

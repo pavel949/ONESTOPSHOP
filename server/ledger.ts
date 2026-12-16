@@ -1,5 +1,6 @@
+import {commissionUsd,CENT_PRECISION} from '../src/domain/commissionMoney';
 import {poolUsage} from './marketPool'
-import {routeUsd} from '../src/domain/yachtOptions'
+import {exactRouteUsd} from '../src/domain/yachtOptions'
 import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
@@ -227,7 +228,7 @@ async function projectPriceFloor(b: {
  * Recomputes a price floor from the listing itself. A client can choose dates and quantities,
  * but cannot pay less than the listed rate minus the maximum promo allowance.
  */
-async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
+async function priceFloorFor(inv: InvoiceDoc,rate:unknown): Promise<number | null | 'route-review'> {
   if (!adminDb) return null;
   const db = adminDb;
   const bookingSnap = await db.collection('bookings').doc(inv.referenceId).get();
@@ -241,7 +242,10 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
       monthlyRate: number;
     };
     const route=bookingSnap.get('yachtRoute')
-    if(route&&bookingSnap.id.startsWith('chbk_')&&(await db.collection('charters').doc(b.stayId).get()).exists)return routeUsd(route)||null
+    if(route&&bookingSnap.id.startsWith('chbk_')&&(await db.collection('charters').doc(b.stayId).get()).exists){
+      const exactRoute=exactRouteUsd(route,rate)
+      return exactRoute && cents(inv.amount)+cents(inv.discountAmount??0)===cents(exactRoute)?exactRoute:'route-review'
+    }
     const exact = await projectPriceFloor(b);
     if (exact !== undefined) return exact > 0 ? exact : null;
     const units = Math.max(1, Number(b.durationMonths) || 1);
@@ -421,6 +425,7 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   const sessionSnap = await db.collection('paymentSessions').doc(sessionId).get();
   if (!sessionSnap.exists) return { state: 'not_found' };
   const session = sessionSnap.data() as {
+    thbPerUsd?: number;
     uid: string | null;
     grossAmountUsd?: number;
     promoCode?:string;
@@ -494,7 +499,11 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
     }
   }
   for (const inv of invoices) {
-    const floor = await priceFloorFor(inv);
+    const floor = await priceFloorFor(inv,session.thbPerUsd);
+    if(floor==='route-review'){
+      await flagForReview([inv])
+      return {state:'review',message:'Route requires THB price confirmation'}
+    }
     const gross = (Number(inv.amount) || 0) + (Number(inv.discountAmount) || 0);
     if (floor !== null && gross < floor) {
       await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
@@ -737,13 +746,13 @@ async function confirmTransfer(req: Request, res: Response) {
             const config=(await tx.get(db.collection('platformRegistries').doc('tour_programs_'+listing.destinationId))).data()?.payload?.programs?.[listingId]
             const total=childTotal(listing,qty,order.childrenCount,config)
             checkTransfer(total&&config.childUsd===order.childUsd&&config.maxAge===order.childMaxAge&&base===cents(total),'Child tariff changed')
-          }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?routeUsd(order.yachtRoute):Math.round(price * qty)), 'Listing price changed');
+          }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?exactRouteUsd(order.yachtRoute,session.thbPerUsd):Math.round(price * qty)), 'Listing price changed');
         }
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
         const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
           partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
         pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
-        checkTransfer(i.verticalKey === vertical && i.platformCommission === Math.round(i.amount * (Number(rate.toFixed(2)) / 100)),
+        checkTransfer(i.verticalKey === vertical && i.platformCommission === commissionUsd(i.amount,rate,CENT_PRECISION),
           'Commission mismatch');
         checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Availability requires review');
         if (!service) {

@@ -1,3 +1,6 @@
+import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
+import {unitSaleMode} from '../domain/projectShowcase'
+import {useProjects} from './ProjectDirectory'
 import {RequestReceipt} from './RequestFields'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ManagedHomes} from './ManagedHomes'
@@ -107,6 +110,7 @@ import { useCurrency } from '../currency';
 import { enumLabel } from '../utils/enumLabels';
 
 interface ProjectProfilePageProps {
+  purchaseContext?: boolean;
   initialStay?: {nightly?:boolean;unitId?:string;from:string;until:string;guests:number;update?:(from:string,until:string,guests:number)=>void};
   project: PropertyComplex;
   bookings?: BookingRecord[];
@@ -214,6 +218,7 @@ function addDaysIso(dateStr: string, days: number): string {
 
 export default function ProjectProfilePage({
   initialStay,
+  purchaseContext = false,
   project: rawProject,
   bookings = [],
   destinationName,
@@ -334,7 +339,7 @@ export default function ProjectProfilePage({
   const [unitFloorTier, setUnitFloorTier] = useState<'all' | 'low' | 'mid' | 'high'>('all');
   const [unitSort, setUnitSort] = useState<'price_asc' | 'area_desc' | 'floor_desc'>('price_asc');
   const [unitTermView, setUnitTermView] = useState<'rent_long' | 'rent_short' | 'buy'>(() =>
-    initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
+    purchaseContext ? 'buy' : initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
     project.dealModes?.includes('rent_long')
       ? 'rent_long'
       : project.dealModes?.includes('rent_short')
@@ -401,7 +406,7 @@ export default function ProjectProfilePage({
     setUnitError(false);
     setFetchedUnits([]);
     setInspectingUnit(null);
-    setUnitTermView(initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
+    setUnitTermView(purchaseContext ? 'buy' : initialStay?.nightly&&project.dealModes?.includes('rent_short')?'rent_short':
       project.dealModes?.includes('rent_long') ? 'rent_long' :
       project.dealModes?.includes('rent_short') ? 'rent_short' : 'buy');
     setSelectedUnitId(initialStay?.unitId??null);
@@ -425,7 +430,7 @@ export default function ProjectProfilePage({
     return () => {
       mounted = false;
     };
-  }, [project.id, reloadUnits]);
+  }, [project.id, reloadUnits, purchaseContext]);
 
   // Keyboard shortcuts for Lightbox
   useEffect(() => {
@@ -496,10 +501,11 @@ export default function ProjectProfilePage({
     }));
   }, [fetchedUnits, project, loadingUnits, unitError]);
 
+  const placement=useProjects(project.destinationId,[project]).find(r=>r.key===project.id)?.setting;
+  const referenceUnit=saleReference(project,units,placement);
   const matchingUnits = useMemo(() => {
     const list = units.filter((u) => {
-      if (u.propertyId !== project.id) return false;
-      if (!(unitTermView === 'buy' ? u.salePrice > 0 : unitTermView === 'rent_short' ? u.pricePerNight > 0 : u.pricePerMonth > 0)) return false;
+      if (!supportsProjectIntent(project,u,unitTermView,placement)) return false;
       if (unitFloorTier !== 'all' && u.floor == null) return false;
       if (phaseFilter !== 'all' && u.phaseId !== phaseFilter) return false;
       if (buildingFilter !== 'all' && u.buildingId !== buildingFilter) return false;
@@ -524,7 +530,7 @@ export default function ProjectProfilePage({
             : x.pricePerMonth || x.pricePerNight * 30 || Number.MAX_SAFE_INTEGER;
       return priceOf(a) - priceOf(b);
     });
-  }, [units, project.id, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
+  }, [units, project, placement, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
 
   const filteredUnits = useMemo(()=>matchingUnits.filter(u=>u.availabilityStatus==='available' && u.availableCount>0),[matchingUnits]);
 
@@ -536,16 +542,8 @@ export default function ProjectProfilePage({
     return filteredUnits[0] || null;
   }, [selectedUnitId, units, filteredUnits]);
 
-  // Synchronize term view if selected unit doesn't support current mode
-  const effectiveBookingMode = useMemo<'rent_long' | 'rent_short' | 'buy'>(() => {
-    if (!selectedUnit) return 'rent_long';
-    if (unitTermView === 'rent_short' && selectedUnit.pricePerNight > 0) return 'rent_short';
-    if (unitTermView === 'rent_long' && selectedUnit.pricePerMonth > 0) return 'rent_long';
-    if (unitTermView === 'buy' && selectedUnit.salePrice > 0) return 'buy';
-    if (selectedUnit.pricePerMonth > 0) return 'rent_long';
-    if (selectedUnit.pricePerNight > 0) return 'rent_short';
-    return 'buy';
-  }, [selectedUnit, unitTermView]);
+  // An empty purchase result stays in purchase mode. Only explicit user input changes intent.
+  const effectiveBookingMode=unitTermView;
 
   const rentalRange = effectiveBookingMode === 'buy' ? null : effectiveBookingMode === 'rent_long'
     ? stayRange(checkInDate, durationMonths, 'months') : stayRange(checkInDate, durationNights, 'days');
@@ -677,17 +675,17 @@ export default function ProjectProfilePage({
         .join(' · ');
 
       if (effectiveBookingMode === 'buy') {
-        const buyMode = project.dealModes?.includes('buy_new')
-          ? 'buy_new'
-          : project.dealModes?.includes('buy_assignment')
-            ? 'buy_assignment'
-            : 'buy_resale';
+        const buyMode=unitSaleMode(project,selectedUnit.id,placement);
+        if(!buyMode){
+          setSubmitError(t('Тип сделки требует уточнения. Обратитесь к консультанту.','Please confirm the sale type with the advisor.'));
+          return;
+        }
         await onSubmitComplexPurchase({
           complex: project,
           unitName: unitLabel,
           salePrice: bookingCalculation.totalUsd,
           dealMode: buyMode,
-          notes: extraNotes,
+          notes: bookingNotes.trim(),
           unitId: selectedUnit?.id,
           phaseId: selectedUnit?.phaseId,
           buildingId: selectedUnit?.buildingId,
@@ -858,7 +856,7 @@ export default function ProjectProfilePage({
   const unitModes = (['rent_short','rent_long','buy'] as const).map(mode=>({
     mode,
     label:mode==='buy'?t('Купить','Buy'):mode==='rent_short'?t('Посуточно','Nightly'):t('Помесячно','Monthly'),
-    count:units.filter(u=>u.propertyId===project.id&&(mode==='buy'?u.salePrice:mode==='rent_short'?u.pricePerNight:u.pricePerMonth)>0).length
+    count:units.filter(u=>u.availabilityStatus==='available'&&u.availableCount>0&&supportsProjectIntent(project,u,mode,placement)).length
   })).filter(item=>item.count>0);
   const enquiry=buildAdminWhatsAppUrl(t('Подскажите, какие варианты есть в комплексе ','Please share options at ')+project.title+' ['+projectCode+']');
   const hasOptions=unitModes.length>0;
@@ -1405,8 +1403,8 @@ export default function ProjectProfilePage({
         project={project}
         phases={phases}
         buildings={buildings}
-        referencePrice={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.salePrice}
-        referenceSqm={units.filter((u) => u.salePrice > 0).sort((x, y) => x.salePrice - y.salePrice)[0]?.areaSqm}
+        referencePrice={referenceUnit?.salePrice}
+        referenceSqm={referenceUnit?.areaSqm}
       />
 
       {/* SECTION 5: FILTERABLE AVAILABLE UNITS CATALOG + INSTANT BOOKING PANEL */}
@@ -1593,10 +1591,7 @@ export default function ProjectProfilePage({
                     'No units match your current unit filters.'
                   )}
                 </p>
-                {hasOptions&&<button type="button" className="px-3 min-h-11 text-brand underline" onClick={()=>{
-                  resetOptions();
-                  if(!unitModes.some(item=>item.mode===unitTermView))setUnitTermView(unitModes[0].mode);
-                }}>{t('Сбросить фильтры и показать варианты','Reset filters and see options')}</button>}
+                {unitModes.some(item=>item.mode===unitTermView)&&<button type="button" className="px-3 min-h-11 text-brand underline" onClick={resetOptions}>{t('Сбросить фильтры и показать варианты','Reset filters and see options')}</button>}
                 <a className="block min-h-11 text-brand underline" href={enquiry}>{t('Запросить подбор в WhatsApp','Request options on WhatsApp')}</a>
               </div>
             ) : (
@@ -1991,7 +1986,7 @@ export default function ProjectProfilePage({
 
                 {/* Deal Mode Switch for Selected Unit */}
                 <div className="flex gap-1.5">
-                  {selectedUnit.pricePerMonth > 0 && (
+                  {supportsProjectIntent(project,selectedUnit,'rent_long',placement) && (
                     <button
                       type="button"
                       onClick={() => setUnitTermView('rent_long')}
@@ -2004,7 +1999,7 @@ export default function ProjectProfilePage({
                       {t('Помесячно', 'Monthly')}
                     </button>
                   )}
-                  {selectedUnit.pricePerNight > 0 && (
+                  {supportsProjectIntent(project,selectedUnit,'rent_short',placement) && (
                     <button
                       type="button"
                       onClick={() => setUnitTermView('rent_short')}
@@ -2017,7 +2012,7 @@ export default function ProjectProfilePage({
                       {t('Посуточно', 'Nightly')}
                     </button>
                   )}
-                  {selectedUnit.salePrice > 0 && (
+                  {supportsProjectIntent(project,selectedUnit,'buy',placement) && (
                     <button
                       type="button"
                       onClick={() => setUnitTermView('buy')}

@@ -1,3 +1,4 @@
+import {commissionUsd} from '../src/domain/commissionMoney';
 import { rentalQuote } from './rentalQuote';
 import { incidentKinds } from '../src/domain/direct';
 import { linkCalendar, calendarMembers } from './physicalCalendar';
@@ -292,7 +293,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
           replacement.listing.destinationId === r.destinationId && replacement.commissionRatePct === r.commissionRatePct);
         if (newPrice !== r.amountUsd) {
           patch.amountUsd = newPrice;
-          patch.commissionUsd = Math.round(newPrice * (r.commissionRatePct/100));
+          patch.commissionUsd = commissionUsd(newPrice,r.commissionRatePct,r.commissionPrecision);
           patch.originalAmountUsd = r.originalAmountUsd ?? r.amountUsd;
           patch.priceAmendment = cmd.incidentId;
         }
@@ -603,6 +604,7 @@ export function registerDirect(app: Express) {
             'dueAt',
             'depositReturnReference',
             'commissionRatePct',
+            'commissionPrecision',
             'commissionSource',
             'termDays',
             'rejection',

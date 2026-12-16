@@ -1,3 +1,5 @@
+import {catalogTrack,charterTrack} from '../src/domain/partnerScope';
+import {canCommitPartner} from './partnerCommitment';
 import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
@@ -32,6 +34,8 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  }
  const listing=direct.exists?direct:catalog
  if((direct.exists&&catalog.exists)||listing.get('approvalStatus')!=='approved'||order.get('calendarDecision')==='unavailable') return 'Listing unavailable'
+ if(direct.exists && order.get('status')==='pending' &&
+   !await canCommitPartner(db,listing.data()!,tx,'pending',service?'service_provider':charterTrack(listing.get('category'))))return 'Partner unavailable'
  const start=order.get(service?'dateScheduled':'checkInDate')
  const qty=order.get(service?'quantity':'durationMonths')??1
  if(!Number.isSafeInteger(qty)||qty<1||typeof start!=='string')return 'Invalid reservation'
@@ -40,6 +44,8 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    const stock=await read(db.collection('slotFlowerStock').doc(flowerStockKey(listing.get('ownerId'),destination,listing.ref.parent.id,id)))
    if(afterFlowerCutoff(destination,start,stock.get('cutoff')))return 'Same-day delivery cutoff passed'
    if(!enoughFlowerStock(stock.data(),qty))return 'Insufficient flower stock'
+   // Only the slot transaction holds both ingredients and delivery capacity.
+   if(stock.exists)return 'Choose a delivery slot to reserve flower stock'
  }
  const route=order.get('yachtRoute')
  if(route){
@@ -69,6 +75,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    if(!vertical||vertical==='restaurants')return 'Invalid booking category'
    const category=await read(db.collection('catalogVerticals').doc(vertical))
    if(!category.get('isActive')||(category.get('group')==='services')!==service)return 'Category unavailable'
+   if(order.get('status')==='pending' && !await canCommitPartner(db,listing.data()!,tx,'pending',catalogTrack(category.get('group'))))return 'Partner unavailable'
    exclusive=category.get('group')==='mobility'||(vertical==='sea_programs'&&unit==='per_trip')
    if(unit==='per_person'&&qty>listing.get('capacity'))return 'Capacity reduced'
  }

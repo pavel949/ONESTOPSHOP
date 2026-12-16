@@ -1,4 +1,8 @@
+import {ManagedResaleCard} from './ManagedResaleCard'
+import {availableResales,matchesManagedResale} from '../domain/managedResales'
+import {areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
+import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
 import {HousingFilterPanel} from './HousingFilterPanel'
 import {niches} from '../domain/marketHubs';
@@ -66,6 +70,7 @@ import {
 } from '../utils/contactRouting';
 
 interface InvestmentRealEstateProps {
+  retryCatalog?:()=>void;
   complexes: PropertyComplex[];
   sourceProjects?: PropertyComplex[];
   destinationId: string;
@@ -97,6 +102,7 @@ interface InvestmentRealEstateProps {
     structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
+    buyerBrief?: import('../domain/buyerBrief').PurchaseBrief;
     onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
@@ -113,6 +119,7 @@ interface InvestmentRealEstateProps {
 }
 
 export default function InvestmentRealEstate({
+  retryCatalog,
   complexes,
   sourceProjects = complexes,
   destinationId,
@@ -202,8 +209,10 @@ export default function InvestmentRealEstate({
   const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
 
   const rows=useProjects(destinationId,complexes)
+  const showResales=destinationId==='phuket'&&(activeSection==='all'||activeSection==='resale')
+  const managed=useMemo(()=>showResales?availableResales(rows):[],[showResales,rows])
   const referenceProjects=catalogState==='error' && ['all','directory','new_builds','developers'].includes(activeSection)
-    ? rows.filter(r=>r.visible && (activeSection==='new_builds'?r.offPlan:activeSection==='developers'?r.developerId:true)) : []
+    ? rows.filter(r=>r.visible && !managed.some(u=>u.project===r.id) && (activeSection==='new_builds'?r.offPlan:activeSection==='developers'?r.developerId:true)) : []
   const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
   const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
   const saleRows=useMemo<PropertyComplex[]>(()=>{
@@ -212,9 +221,9 @@ export default function InvestmentRealEstate({
   },[saleComplexes,activeSection,settings,eligibleProjects])
 
   const areaOptions = useMemo(() => {
-    const uniqueAreas = Array.from(new Set(saleComplexes.map((p) => p.area)));
+    const uniqueAreas = Array.from(new Set([...saleComplexes.map((p) => p.area),...managed.map(u=>u.home.area??"")]));
     return ['All', ...uniqueAreas];
-  }, [saleComplexes]);
+  }, [saleComplexes,managed]);
 
   const effectiveSelectedArea = areaOptions.includes(selectedArea) ? selectedArea : 'All';
 
@@ -245,9 +254,16 @@ export default function InvestmentRealEstate({
     criteriaActive,
   ]);
 
-  const pricedOffers=filteredProperties.filter(p=>getEffectiveSalePrice(p)>0)
+  const managedMatches=managed.filter(u=>{
+    const developer=u.home.project?.developerOrBrand?.trim()||''
+    if(selectedDeveloperFilter!=='All'&&developer.toLowerCase()!==selectedDeveloperFilter.toLowerCase())return false
+    if(effectiveSelectedArea!=='All'&&areaKey(effectiveSelectedArea)!==areaKey(u.home.area??""))return false
+    return matchesManagedResale(u,searchIdOrTitle,criteria)
+  })
+  const pricedOffers=ready?filteredProperties.filter(p=>getEffectiveSalePrice(p)>0):[]
+  const listingCount=pricedOffers.length+managedMatches.length
   const displayedProperties=pricedOffers
-  const projectCount=new Set(pricedOffers.map(p=>p.id)).size
+  const projectCount=new Set([...pricedOffers.map(p=>p.id),...managedMatches.map(u=>rows.find(r=>r.id===u.project)?.key??u.project)]).size
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -321,7 +337,9 @@ export default function InvestmentRealEstate({
       await onSubmitComplexPurchase({
         complex: selectedComplex,
         unitName: `${activeUnitName} [${code}]`,
-        salePrice: customPrice,
+        salePrice: selectedUnit?.salePrice ?? customPrice,
+        unitId: selectedUnit?.unitId,
+        source: 'project_summary',
         dealMode: activeDealMode,
         notes: [
           `Property ID: ${code}`,
@@ -472,20 +490,26 @@ export default function InvestmentRealEstate({
         )}
       </div>
 
-      {!ready ? <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
-        {catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
+      {onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}
+      {!ready && <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
+        {showResales?t('Показываем предложения под нашим управлением. Остальные цены и наличие пока не проверены.','Showing managed listings. Other prices and availability are not yet verified.'):catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
+        {catalogState==='error'&&retryCatalog&&<button className="ml-2 min-h-11 font-semibold underline text-brand" onClick={retryCatalog}>{t('Повторить','Retry')}</button>}
       </p>
-      {referenceProjects.length>0 && onOpenProjectProfile && <section className="space-y-2">
+      {(!showResales||(!criteriaActive&&!searchIdOrTitle.trim()&&effectiveSelectedArea==="All"&&selectedDeveloperFilter==="All")) && referenceProjects.length>0 && onOpenProjectProfile && <section className="space-y-2">
         <h2 className="text-base font-semibold">{t('О проектах без актуальных цен','Project information without live prices')}</h2>
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {referenceProjects.map(r=><button key={r.id} type="button" onClick={()=>viewProject(r.id)}
-            className="rounded-xl border border-line p-3 text-left min-h-12 hover:bg-mist">
-            <strong className="block text-brand">{r.title} →</strong>
-            <span className="text-sm text-muted">{activeSection==='developers'?r.developer:r.area}</span>
+            className="group rounded-2xl border border-line overflow-hidden text-left min-h-12 hover:bg-mist">
+            {r.image && <img alt="" loading="lazy" src={r.image} className="w-full aspect-[16/9] object-cover"/>}
+            <span className="block px-4 py-3">
+              <strong className="block text-brand group-hover:underline">{activeSection==='developers'&&r.developer?r.developer:r.title} →</strong>
+              <span className="text-sm text-muted">{activeSection==='developers'?r.title:r.area}</span>
+            </span>
           </button>)}
         </div>
       </section>}
-      </> : activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
+      </>}
+      {(!ready&&!showResales)?null:activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
         <ProjectDirectory key={activeSection} mode={activeSection} rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}/>
       ):(
         /* Filters & Portfolio List (New Builds / Resale) */
@@ -507,7 +531,7 @@ export default function InvestmentRealEstate({
               </button>
             </div>
           )}
-          {criteria.advise && advised.length > 0 && (
+          {ready && criteria.advise && advised.length > 0 && (
             <div className="grid gap-3 md:grid-cols-3">
               {advised.slice(0, 3).map(({ item, reasons }) => (
                 <button
@@ -543,7 +567,7 @@ export default function InvestmentRealEstate({
           </button>
           </div>
           <HousingFilterPanel id="buy-facets" open={facetsOpen} close={()=>setFacetsOpen(false)}
-            total={displayedProperties.length} reset={()=>setCriteria(EMPTY_BUY_CRITERIA)}>
+            total={listingCount} reset={()=>setCriteria(EMPTY_BUY_CRITERIA)}>
           <div className="flex flex-wrap gap-2 items-start">
             <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
               values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
@@ -551,7 +575,7 @@ export default function InvestmentRealEstate({
               values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
             <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
               values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
-            <Facet title={t('Застройщик','Developer')} items={saleComplexes.flatMap(p=>{const name=p.developerOrBrand?.trim();return name?[[name,name] as [string,string]]:[]})}
+            <Facet title={t('Застройщик','Developer')} items={Array.from(new Set([...saleComplexes.map(p=>p.developerOrBrand),...managed.map(u=>u.home.project?.developerOrBrand)].map(v=>v?.trim()||'').filter(Boolean))).map(v=>[v,v])}
               values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
             <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
               values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
@@ -559,14 +583,14 @@ export default function InvestmentRealEstate({
           </HousingFilterPanel>
           <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
             <span className="font-semibold text-ink">
-              {t('Объекты с ценой', 'Priced listings')} · {pricedOffers.length}
+              {t('Объекты с ценой', 'Priced listings')} · {listingCount}
             </span>
             <span className="text-muted">
               {t('Комплексы', 'Projects')} · {projectCount}
             </span>
           </div>
-          {displayedProperties.length === 0 ? (() => {
-            const hasActiveBuyFilters = saleRows.some(p=>getEffectiveSalePrice(p)>0) &&
+          {!ready&&listingCount===0&&!managed.length?null:listingCount === 0 ? (() => {
+            const hasActiveBuyFilters = (managed.length>0||saleRows.some(p=>getEffectiveSalePrice(p)>0)) &&
               (criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All');
             const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
             const directoryCount = rows.filter((r) => r.visible).length;
@@ -578,12 +602,17 @@ export default function InvestmentRealEstate({
                         'Ничего не найдено. Попробуйте снять часть фильтров.',
                         'No properties match your current filters.'
                       )
-                    : t(
-                        'Объявлений о продаже не найдено — каталог квартир от собственников и переуступок с открытыми ценами сейчас пополняется. Посмотрите новостройки и справочник комплексов или оставьте параметры для индивидуального подбора.',
-                        'No priced listings published in this section yet — our resale and assignment catalog is being populated. Explore new developments and residential complexes, or send your criteria below.'
-                      )}
+                    : activeSection==='assignments'
+                      ? t('Сейчас нет предложений по переуступке. Можно запросить подбор или посмотреть готовые квартиры.',
+                          'There are no assignments listed right now. Ask us to look for one or explore resale homes.')
+                      : t('В этом разделе пока нет предложений с опубликованной ценой. Оставьте параметры подбора.',
+                          'No priced listings in this section yet. Tell us what you are looking for.')}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
+                  {!hasActiveBuyFilters&&activeSection==='assignments'&&destinationId==='phuket'&&availableResales(rows).length>0&&
+                    <button type="button" className="min-h-11 px-4 rounded-xl bg-brand font-semibold text-white" onClick={()=>setActiveSection('resale')}>
+                      {t('Смотреть вторичное жильё','Explore resale homes')} →
+                    </button>}
                   {hasActiveBuyFilters && (
                     <button
                       type="button"
@@ -641,6 +670,7 @@ export default function InvestmentRealEstate({
             );
           })() : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              {managedMatches.map(u=><ManagedResaleCard key={u.id} unit={u} open={viewProject}/>)}
               {displayedProperties.map((p) => {
                 const propCode = getPropertyDisplayCode(p);
                 const salePrice = getEffectiveSalePrice(p);
@@ -901,6 +931,8 @@ export default function InvestmentRealEstate({
                       {t('Планировка', 'Unit / Floorplan')}
                     </label>
                     <select
+                      disabled={inquirySaving || !!inquirySuccess}
+                      aria-label={t('Планировка','Unit / Floorplan')}
                       value={selectedUnitIdx}
                       onChange={(e) => {
                         const idx = Number(e.target.value);
@@ -936,22 +968,22 @@ export default function InvestmentRealEstate({
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
                     <span className="text-muted">
-                      {t('Бюджет покупки', 'Acquisition budget')}
+                      {selectedUnit?t('Цена выбранного объекта','Selected unit price'):t('Бюджет покупки', 'Acquisition budget')}
                     </span>
                     <span className="font-mono font-semibold text-ink tabular-nums">
                       {formatPrice(customPrice)} {currency}
                     </span>
                   </div>
-                  <input
+                  {!selectedUnit && <input
                     type="range"
-                    aria-label={t('Бюджет покупки', 'Acquisition budget')}
+                    aria-label={selectedUnit?t('Цена выбранного объекта','Selected unit price'):t('Бюджет покупки', 'Acquisition budget')}
                     min={Math.max(1, Math.round((selectedUnit?.salePrice || getEffectiveSalePrice(selectedComplex)) * 0.75))}
                     max={Math.round((selectedUnit?.salePrice || getEffectiveSalePrice(selectedComplex)) * 1.4)}
                     step={1}
                     value={customPrice}
                     onChange={(e) => setCustomPrice(Number(e.target.value))}
                     className="w-full h-1.5 bg-wash cursor-pointer accent-brand"
-                  />
+                  />}
                 </div>
 
                 {selectedComplex.newDevelopmentSpecs && (
@@ -1042,7 +1074,7 @@ export default function InvestmentRealEstate({
                           {inquirySuccess === 'reserve'
                             ? t(
                                 `Заявка по объекту ${selectedCode} сохранена. Статус можно проверить в личном кабинете.`,
-                                `Reservation inquiry for ${selectedCode} saved. Our advisor will reach out with title & quota details.`
+                                `Purchase enquiry for ${selectedCode} saved. Our advisor will reach out with title & quota details.`
                               )
                             : t(
                                 `Вопрос по объекту ${selectedCode} отправлен. Ответ можно посмотреть в личном кабинете.`,
@@ -1050,6 +1082,7 @@ export default function InvestmentRealEstate({
                               )}
                         </span>
                       </div>
+                      {inquirySuccess==='reserve'&&<a className="block min-h-11 font-semibold text-brand underline" href={'/?tab=crm-profile&section=purchase&dest='+encodeURIComponent(selectedComplex.destinationId)}>{t('Моя покупка','My purchase')} →</a>}
                       {inquirySuccess==='question'&&<RequestReceipt id={receiptId} title={selectedCode}/>}
                       <div className="flex flex-wrap gap-2">
                         <a
@@ -1077,7 +1110,7 @@ export default function InvestmentRealEstate({
                       <div className="flex items-center gap-2 text-xs font-semibold text-confirmed">
                         <ShieldCheck className="w-4 h-4" />
                         <span>
-                          {t('Условия сделки', 'Submit Acquisition Reservation')}
+                          {t('Условия сделки', 'Viewing and purchase terms')}
                         </span>
                       </div>
                       <input

@@ -1456,6 +1456,16 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    function validBuyerBrief(data, b) {
+      return data.enquiryType == 'purchase_inquiry'
+        && !data.keys().hasAny(['targetOwnerId', 'partnerId', 'serviceId', 'propertyId'])
+        && b is map && b.keys().hasOnly(['purpose', 'area', 'maxThb', 'contactAllowed'])
+        && b.purpose in ['personal', 'investment', 'off_market', 'quick_sale']
+        && b.area is string && b.area.size() >= 2 && b.area.size() <= 100
+        && (!('maxThb' in b) || (b.maxThb is int && b.maxThb > 0 && b.maxThb <= 999999999999))
+        && b.contactAllowed == true;
+    }
+
     function isValidEnquiry(data) {
       return data.keys().hasAll([
           'id', 'userId', 'destinationId', 'enquiryType', 'subjectTitle',
@@ -1465,7 +1475,7 @@ service cloud.firestore {
         && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
         && data.keys().hasOnly(['touch',
           'id', 'userId', 'destinationId', 'enquiryType', 'subjectTitle',
-          'propertyId', 'propertyCode', 'unitName', 'serviceId',
+          'propertyId', 'propertyCode', 'unitName', 'serviceId', 'buyerBrief',
           'situationCategory', 'urgency', 'relatedBookingId', 'targetOwnerId', 'partnerId',
           'clientName', 'clientEmail', 'clientPhone',
           'checkInDate', 'checkOutDate', 'guests', 'message', 'messages',
@@ -1475,6 +1485,7 @@ service cloud.firestore {
         && isValidId(data.id)
         && isValidId(data.userId)
         && isValidId(data.destinationId)
+        && (!('buyerBrief' in data) || validBuyerBrief(data, data.buyerBrief))
         && data.enquiryType in ['property_question', 'booking_inquiry', 'rental_booking', 'purchase_inquiry', 'service_enquiry', 'experience_enquiry', 'life_situation', 'partner_application']
         && data.subjectTitle is string && data.subjectTitle.size() >= 2 && data.subjectTitle.size() <= 200
         && (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 128))
@@ -2711,14 +2722,26 @@ service cloud.firestore {
         && (existing().userId == me() || ('targetOwnerId' in existing() && existing().targetOwnerId == me()) || isAdmin());
       allow list: if isVerifiedUser()
         && (resource.data.userId == me() || resource.data.targetOwnerId == me() || isAdmin());
-      allow create: if isVerifiedUser() && isValidId(enquiryId) && ownRelatedBooking(incoming()) && isValidEnquiry(incoming())
+      // The original request (including its recipient, consent and quoted details) is immutable.
+      // Role-specific updates below may change only the conversation and its state.
+      function validThreadChange(d) {
+        return d.diff(existing()).affectedKeys().hasOnly(['status','messages','adminReply','updatedAt'])
+          && d.status in ['new','replied','scheduled','closed']
+          && (!('messages' in d) || (d.messages is list && d.messages.size() <= 30
+            && (d.messages.size() == 0 || d.messages[0] is map)))
+          && (!('adminReply' in d) || strMax(d.adminReply, 2000))
+          && d.updatedAt == request.time;
+      }
+      allow create: if resource == null && isVerifiedUser() && isValidId(enquiryId)
         && !enquiryId.matches('^slot_.*')
         && incoming().id == enquiryId
         && incoming().userId == request.auth.uid
         && incoming().status == 'new'
         && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
-      allow update: if isVerifiedUser() && isValidId(enquiryId) && isValidEnquiry(incoming())
+        && incoming().updatedAt == request.time
+        && ownRelatedBooking(incoming()) && isValidEnquiry(incoming());
+      allow update: if resource != null && isVerifiedUser() && isValidId(enquiryId)
+        && validThreadChange(incoming())
         && manualTableAllowed()
         && (!enquiryId.matches('^slot_.*') || incoming().diff(existing()).affectedKeys().hasOnly(['messages', 'adminReply', 'updatedAt']))
         && incoming().id == existing().id
@@ -2752,6 +2775,12 @@ service cloud.firestore {
 
     // 14. Partner Accounts & Tiered Onboarding Applications
     match /partnerAccounts/{partnerId} {
+      match /staffNotes/review {
+        allow get: if isAdmin();
+        allow create, update: if isAdmin() && incoming().keys().hasOnly(['text','updatedAt'])
+          && strMax(incoming().text,1000) && stamped('updatedAt')
+          && getAfterD('partnerAccounts',partnerId).data.updatedAt == request.time;
+      }
       allow get: if isValidId(partnerId) && isVerifiedUser()
         && (existing().userId == me() || isAdmin());
       allow list: if isVerifiedUser()

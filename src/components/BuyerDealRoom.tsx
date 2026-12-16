@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {watchPurchase} from '../domain/buyerSnapshot';
+import { useEffect, useMemo, useState } from 'react';
 import { Check, FileText } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -26,63 +27,74 @@ import type { Deal, DealEntry, DocumentRecord, ProjectUpdate } from '../types';
 type RoomTab = 'overview' | 'payments' | 'build' | 'meetings' | 'documents' | 'handover';
 
 /** The buyer's side of a deal: where it stands, what to pay, what is happening on site, and who to call. */
-export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (projectId: string) => void }) {
+export default function BuyerDealRoom({ onOpenProject, requested }: { requested?: {inquiryId:string}; onOpenProject?: (projectId: string) => void }) {
   const { t, lang } = useLanguage();
   const L = lang === 'ru' ? 'ru' : 'en';
   const { formatPrice } = useCurrency();
   const uid = auth.currentUser?.uid ?? '';
   const [deals, setDeals] = useState<Deal[] | null>(null);
   const [dealId, setDealId] = useState('');
-  const [entries, setEntries] = useState<DealEntry[]>([]);
-  const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
-  const [projectDocs, setProjectDocs] = useState<DocumentRecord[]>([]);
+  const [unlinked,missing]=useState(false);
+  const [reload,retry]=useState(0);
   const [tab, setTab] = useState<RoomTab>('overview');
-  const [error, setError] = useState('');
+  const [error, setError] = useState(false);
+  const [snapshot,show]=useState<{
+    key:string;
+    entries:DealEntry[] | null;
+    updates:ProjectUpdate[] | null;
+    docs:DocumentRecord[] | null;
+  }>();
+  const deal=deals?.find(d=>d.id===dealId && d.userId===uid);
+  const key=JSON.stringify([uid,deal?.id,reload]);
+  const data=snapshot?.key===key?snapshot:null;
+  const entries=data?.entries??[],updates=data?.updates??[],projectDocs=data?.docs??[];
 
-  const deal = deals?.find((d) => d.id === dealId);
+  useEffect(()=>{
+    setError(false);
+    if(!uid){setDeals([]);return}
+    setDeals(null);
+    return watchPurchase(()=>fetchDeals(uid,false),all=>{
+      const mine=all.filter(d=>d.userId===uid && (d.stage!=='lost'||('saleCancelled' in d&&d.saleCancelled===true)))
+        .sort((a,b)=>Number(a.stage==='lost')-Number(b.stage==='lost')||b.id.localeCompare(a.id));
+      setDealId(id=>mine.some(d=>d.id===id)?id:mine[0]?.id||'');
+      setDeals(mine);
+    },()=>{setDeals([]);setError(true)});
+  },[uid,reload]);
 
-  useEffect(() => {
-    if (!uid) return setDeals([]);
-    fetchDeals(uid, false)
-      .then((all) => {
-        const mine = all.filter((d) => d.stage !== 'lost' || ('saleCancelled' in d && d.saleCancelled === true)).sort((a, b) => Number(a.stage === 'lost') - Number(b.stage === 'lost') || b.id.localeCompare(a.id));
-        setDeals(mine);
-        if (mine[0]) setDealId(mine[0].id);
-      })
-      .catch(() => {
-        setDeals([]);
-        setError(t('Не удалось загрузить сделки. Обновите страницу.', 'Could not load your deals. Please refresh.'));
-      });
-  }, [uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{
+    if(!requested || !deals)return
+    const linked=deals.find(d=>d.userId===uid && d.inquiryId===requested.inquiryId)
+    missing(!linked)
+    if(linked){
+      setDealId(linked.id)
+      setTab('overview')
+    }
+  },[requested,deals,uid])
 
-  const load = useCallback(async (d: Deal) => {
-    setError('');
-    const owner = becomesOwnerAt(d.stage);
-    const [e, u, docs] = await Promise.all([
-      fetchDealEntries(d.id, uid, false).catch(() => [] as DealEntry[]),
-      fetchProjectUpdates(d.projectId, owner).catch(() => [] as ProjectUpdate[]),
-      fetchProjectDocuments(d.projectId, owner).catch(() => [] as DocumentRecord[]),
-    ]);
-    setEntries(e);
-    setUpdates(u.filter((x) => x.kind !== 'offer'));
-    setProjectDocs(docs);
-  }, [uid]);
+  useEffect(()=>{
+    if(!deal||unlinked||deal.stage==='lost')return;
+    const owner=becomesOwnerAt(deal.stage);
+    return watchPurchase(()=>Promise.all([
+      fetchDealEntries(deal.id,uid,false).catch(()=>null),
+      fetchProjectUpdates(deal.projectId,owner).catch(()=>null),
+      fetchProjectDocuments(deal.projectId,owner).catch(()=>null),
+    ]),([e,u,d])=>{
+      show({key,entries:e,updates:u?.filter(post=>post.kind!=='offer')??null,docs:d});
+    },()=>show({key,entries:null,updates:null,docs:null}));
+  },[deal,key,uid,unlinked]);
 
-  useEffect(() => {
-    if (deal) void load(deal);
-  }, [deal?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  const retryButton=<button type="button" className="min-h-11 px-2 underline text-brand" onClick={()=>retry(n=>n+1)}>{t('Повторить','Retry')}</button>;
   const today = todayLocal();
   const pay = useMemo(() => paymentSummary(entries, deal?.agreedPriceUsd, today), [entries, deal?.agreedPriceUsd, today]);
   const snags = handoverProgress(entries);
 
   if (deals === null) return <p className="text-sm text-muted">{t('Загружаем данные сделки…', 'Loading your purchase…')}</p>;
+  if(error)return <div role="alert">{t('Не удалось загрузить сделки.','Could not load purchases.')} {retryButton}</div>
   if (!deal) {
     return (
       <div className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">
         <p className="font-semibold text-ink">{t('Здесь появятся ваши сделки', 'Your purchase will appear here')}</p>
         <p className="mt-1">{t('Оставьте заявку на странице проекта. Мы поможем подобрать жильё. Здесь вы сможете следить за ходом строительства, проверять платежи и смотреть документы.', 'Send an enquiry from a project page. We will line up a unit, and here you will follow payments, construction and documents.')}</p>
-        {error && <p className="mt-2 text-red-700">{error}</p>}
       </div>
     );
   }
@@ -105,17 +117,18 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
 
   return (
     <div className="space-y-5 text-ink">
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
-      {deals.length > 1 && (
-        <select className="w-full rounded-lg border border-ink/[0.14] bg-white px-3 py-2 text-sm" value={dealId} onChange={(e) => { setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
+      {unlinked&&<p role="status">{t('К этой заявке нет доступной сделки. Выберите другую сделку.','No accessible deal for this enquiry. Select another deal.')}</p>}
+      {(unlinked||deals.length > 1) && (
+        <select className="w-full rounded-lg border border-ink/[0.14] bg-white px-3 py-2 text-sm" value={unlinked?'':dealId} onChange={(e) => { missing(false);show(undefined);setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
+          {unlinked&&<option value="" disabled>{t('Выберите сделку','Choose a deal')}</option>}
           {deals.map((d) => (
-            <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}{d.stage === 'lost' ? t(' · расторгнут', ' · cancelled') : ''}</option>
+            <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}{' · '+d.id.slice(-8)}{d.stage === 'lost' ? t(' · расторгнут', ' · cancelled') : ''}</option>
           ))}
         </select>
       )}
 
-      {cancellation ? <section className={card}>
+      {unlinked?null:cancellation ? <section className={card}>
         <h3 className="font-semibold">{deal.projectTitle} · {t('Договор расторгнут', 'Contract cancelled')}</h3>
         <p>{t('График платежей отменён. По документам поставщика возвращено', 'Instalments cancelled. Supplier records show a refund of')} {(refund / 100).toFixed(2)} USD.</p>
         <p>{t('Если деньги не поступили, свяжитесь с нами.', 'Contact us if you have not received the refund.')}</p>
@@ -124,6 +137,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       <header className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
+            <p className="text-sm text-muted">{t('Сделка','Deal')} · {deal.id.slice(-8)}</p>
             <p className="text-lg font-semibold">{deal.projectTitle}{deal.unitName ? ` · ${deal.unitName}` : ''}</p>
             <p className={muted}>
               {deal.agreedPriceUsd ? `${t('Согласованная цена', 'Agreed price')}: ${formatPrice(deal.agreedPriceUsd)}` : `${t('Ваш бюджет', 'Your budget')}: ${formatPrice(deal.budgetUsd)}`}
@@ -135,7 +149,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
             </button>
           )}
         </div>
-        <ol className="mt-4 grid grid-cols-7 gap-1" aria-label={t('Этапы сделки', 'Deal stages')}>
+        <ol className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7 [overflow-wrap:anywhere]" aria-label={t('Этапы сделки', 'Deal stages')}>
           {BUYER_STAGES.map((s, i) => (
             <li key={s} className="text-center" aria-current={i === stageIdx ? 'step' : undefined}>
               <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${i < stageIdx ? 'bg-brand text-white' : i === stageIdx ? 'bg-brand text-white ring-4 ring-brand/20' : 'bg-ink/[0.08] text-muted'}`}>
@@ -156,11 +170,15 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         ))}
       </nav>
 
+      {!data?<p role="status">{t('Загружаем данные сделки…','Loading purchase details…')}</p>:<>
+      {(!data.entries||!data.updates||!data.docs)&&<div role="alert" className="rounded-xl bg-amber-50 p-3">
+        {t('Не удалось загрузить','Could not load')} · {[!data.entries&&t('операции и платежи','activity and payments'),!data.updates&&t('ход строительства','construction updates'),!data.docs&&t('документы проекта','project documents')].filter(Boolean).join(', ')} {retryButton}
+      </div>}
       {tab === 'overview' && (
         <div className="grid gap-4 md:grid-cols-2">
           <section className={card}>
             <h3 className="text-sm font-semibold">{t('Ближайший платёж', 'Next payment')}</h3>
-            {pay.next ? (
+            {!data.entries?<p>{t('Платежи недоступны','Payments unavailable')}</p>:pay.next ? (
               <>
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatPrice(pay.next.amountUsd ?? 0)}</p>
                 <p className={muted}>{localizedEntry(pay.next, L).title} · {t('до', 'by')} {pay.next.date}</p>
@@ -172,7 +190,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
           </section>
           <section className={card}>
             <h3 className="text-sm font-semibold">{t('Новости строительства', 'Latest construction news')}</h3>
-            {updates.length === 0 && <p className={`mt-2 ${muted}`}>{t('Новостей пока нет.', 'No news yet.')}</p>}
+            {data.updates && updates.length === 0 && <p className={`mt-2 ${muted}`}>{t('Новостей пока нет.', 'No news yet.')}</p>}
             <ul className="mt-2 space-y-2">
               {updates.slice(0, 2).map((u) => (
                 <li key={u.id} className="text-sm"><span className={muted}>{u.date} · {POST_KIND_LABEL[u.kind][L]}</span><br />{localizedPost(u, L).title}</li>
@@ -197,7 +215,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         </div>
       )}
 
-      {tab === 'payments' && (
+      {tab === 'payments' && data.entries && (
         <section className={card}>
           {entriesOfKind(entries, 'payment').length === 0 ? (
             <p className="text-sm text-muted">{t('График платежей появится после подписания договора. Оплачивайте покупку напрямую застройщику. Платформа не принимает эти платежи.', 'The schedule appears once the contract is signed. You pay the developer directly, not through the platform.')}</p>
@@ -233,7 +251,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
       {tab === 'build' && (
         <section className={`${card} space-y-3`}>
           {!owner && <p className="rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-muted">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
-          {updates.length === 0 && <p className="text-sm text-muted">{t('Новостей пока нет.', 'No news yet.')}</p>}
+          {data.updates && updates.length === 0 && <p className="text-sm text-muted">{t('Новостей пока нет.', 'No news yet.')}</p>}
           <ul className="space-y-3">
             {updates.map((u) => {
               const p = localizedPost(u, L);
@@ -250,7 +268,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         </section>
       )}
 
-      {tab === 'meetings' && (
+      {tab === 'meetings' && data.entries && (
         <section className={card}>
           {entriesOfKind(entries, 'meeting').length === 0 && <p className="text-sm text-muted">{t('Встреч пока нет. Напишем вам, когда согласуем дату с застройщиком.', 'No meetings yet. We will message you when a date is agreed with the developer.')}</p>}
           <ul className="space-y-3">
@@ -269,14 +287,14 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         <section className={`${card} space-y-4`}>
           <div>
             <h3 className="text-sm font-semibold">{t('Ваши документы', 'Your documents')}</h3>
-            {docEntries.length === 0 && <p className={`mt-1 ${muted}`}>{t('Договор, чеки и акты появятся здесь.', 'Your contract, receipts and acts will appear here.')}</p>}
+            {data.entries && docEntries.length === 0 && <p className={`mt-1 ${muted}`}>{t('Договор, чеки и акты появятся здесь.', 'Your contract, receipts and acts will appear here.')}</p>}
             <ul className="mt-2 space-y-1">
               {docEntries.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-brand underline"><FileText className="h-4 w-4" />{localizedEntry(d, L).title} <span className={muted}>{d.date}</span></a></li>))}
             </ul>
           </div>
           <div>
             <h3 className="text-sm font-semibold">{t('Документы проекта', 'Project documents')}</h3>
-            {projectDocs.length === 0 && <p className={`mt-1 ${muted}`}>{t('Пока нет.', 'None yet.')}</p>}
+            {data.docs && projectDocs.length === 0 && <p className={`mt-1 ${muted}`}>{t('Пока нет.', 'None yet.')}</p>}
             <ul className="mt-2 space-y-1">
               {projectDocs.map((d) => (<li key={d.id}><a href={d.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm text-brand underline"><FileText className="h-4 w-4" />{d.title} <span className={muted}>{DOC_TYPE_LABEL[d.docType][L]}</span></a></li>))}
             </ul>
@@ -284,7 +302,7 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
         </section>
       )}
 
-      {tab === 'handover' && (
+      {tab === 'handover' && data.entries && (
         <section className={card}>
           {snags.total === 0 ? (
             <p className="text-sm text-muted">{t('Здесь будут замечания по итогам приёмки. Если заметили недочёт, напишите нам. Мы добавим его в список.', 'The snag list appears at handover. If you spot a defect, message us and we will add it.')}</p>
@@ -301,10 +319,11 @@ export default function BuyerDealRoom({ onOpenProject }: { onOpenProject?: (proj
               </ul>
             </>
           )}
-          <RentalOnboarding deal={deal} uid={uid} projectDocs={projectDocs} />
+          {data.docs&&<RentalOnboarding deal={deal} uid={uid} projectDocs={projectDocs} />}
           <div className="mt-4"><ContactActions topic={{ projectCode: deal.projectCode || deal.projectId, projectTitle: deal.projectTitle, unitName: deal.unitName }} compact /></div>
         </section>
       )}
+      </>}
       </>}
     </div>
   );

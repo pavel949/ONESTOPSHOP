@@ -3493,6 +3493,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               transition={{ duration: 0.16 }}
             >
               <AdminPlatformGrowthPanels
+                catalogVerticals={catalogVerticals}
                 mode={consoleView}
                 destinations={destinations}
                 activeDestinationId={activeDestinationId}

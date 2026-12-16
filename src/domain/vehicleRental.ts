@@ -33,3 +33,24 @@ export function vehicleRequestDraft(
   const [returnDate,end]=schedule.returnLocal.split('T')
   return {date,answers:{start,end,returnDate,pickup:pickup.trim(),drop:drop.trim()},notes:notes.trim()}
 }
+
+// The return date is excluded. Each pair is a half-open range of inventory lock document IDs.
+export type VehicleWindow={resource:string;from:string;until:string}
+export function vehicleWindows(rows:{resource:string;period:{start:string;end:string}}[]):VehicleWindow[]{
+ const windows=new Map<string,VehicleWindow>()
+ for(const {resource,period} of rows){
+  const from=resource+'__'+period.start,until=resource+'__'+period.end
+  if(from>=until||!resource)throw Error('Invalid vehicle availability window')
+  if(!windows.has(from)||windows.get(from)!.until<until)windows.set(from,{resource,from,until})
+ }
+ return Array.from(windows.values()).sort((a,b)=>a.from.localeCompare(b.from))
+}
+
+export function busyVehicles(windows:VehicleWindow[],documentIds:string[]){
+ const busy=new Set<string>()
+ for(const id of documentIds){
+  const resource=id.slice(0,-12)
+  if(windows.some(w=>w.resource===resource&&id>=w.from&&id<w.until))busy.add(resource)
+ }
+ return busy
+}

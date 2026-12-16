@@ -1,3 +1,4 @@
+import {splitUsd} from '../domain/commissionMoney';
 import {
   CalendarOwnership,
   CanonicalCommissionsRegistry,
@@ -221,8 +222,7 @@ export function resolveCommission(params: {
   const clampedPct = Math.min(50, Math.max(0, Number(ratePct.toFixed(2))));
   const rateDecimal = clampedPct / 100;
   const gross = Math.max(0, params.grossAmount);
-  const platformCommissionAmount = Math.round(gross * rateDecimal);
-  const providerPayoutAmount = Math.max(0, Math.round(gross * 100) - platformCommissionAmount * 100) / 100;
+  const {platformCommission:platformCommissionAmount,providerPayout:providerPayoutAmount}=splitUsd(gross,clampedPct);
 
   return {
     ratePct: clampedPct,

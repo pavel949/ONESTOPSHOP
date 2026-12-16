@@ -21,6 +21,7 @@ async function bundle(enable) {
       resolveDir: process.cwd(),
       contents: [
         "export * from './src/services/firestoreService'",
+        "export {reviewRevision} from './src/domain/partnerQueue'",
         "export {purgeDemoCatalog} from './src/services/demoPurge'",
         "export {seedDocumentPaths} from './src/data/seedPaths'",
         "export {bind} from './src/firebase'",
@@ -487,15 +488,51 @@ test('partner link is atomic, scoped to the destination, track and reviewed owne
   const local = await create(destinationId);
   const other = await create('other');
   const item = {collection:'serviceProviders',id:local,expectedOwnerId:userId};
+  const expectedRevision=admin.reviewRevision(await read('partnerAccounts',partnerId));
   const link = assignListings => admin.updatePartnerAccountAdmin({
+    expectedRevision,adminNotes:'Visible to applicant',staffNote:'Operator only',
     partnerId, status:'approved', verificationTier:'verified_partner', commissionOverridePct:12.5, assignListings,
   });
   await assert.rejects(link([item,{...item,id:other}]),/stale listing/);
   await assert.rejects(link([{...item,expectedOwnerId:adminId}]),/stale listing/);
   await assert.rejects(link([{...item,collection:'properties'}]),/wrong market/);
+  const catalogId='other_track_'+tag;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'catalogVerticals',catalogId),{isActive:true,group:'experiences'});
+    await setDoc(doc(ctx.firestore(),'catalogOfferings',catalogId),{
+      id:catalogId,approvalStatus:'approved',ownerId:userId,destinationId,verticalId:catalogId,
+    });
+  });
+  await assert.rejects(link([{...item,collection:'catalogOfferings',id:catalogId}]),/wrong market/);
+  assert.equal((await read('catalogOfferings',catalogId)).partnerId,undefined);
   assert.equal((await read('serviceProviders',local)).partnerId,undefined);
   assert.equal((await read('partnerAccounts',partnerId)).status,'pending');
   await link([item]);
+  assert.equal(await admin.partnerStaffNote(partnerId),'Operator only');
+  await denied(user.partnerStaffNote(partnerId));
+  const account=await read('partnerAccounts',partnerId);
+  assert.equal(account.adminNotes,'Visible to applicant');
+  assert.equal(account.staffNote,undefined);
+  assert.equal((await read('enquiries','enq_'+partnerId)).status,'closed');
+  await assert.rejects(link([item]));
+  assert.equal((await read('partnerAccounts',partnerId)).commissionOverridePct,12.5);
   assert.equal((await read('serviceProviders',local)).partnerId,partnerId);
   assert.equal((await read('serviceProviders',other)).partnerId,undefined);
 });
+
+test('private buyer brief is one staff-only purchase thread and cannot be routed to a supplier',async()=>{
+  const buyerBrief={purpose:'off_market',area:'Kamala',maxThb:12000000,contactAllowed:true}
+  const input={userId,destinationId,enquiryType:'purchase_inquiry',buyerBrief,
+    subjectTitle:'Private property search',message:'Find a home near Kamala',
+    clientName:'Guest',clientEmail:'buyer@example.test',clientPhone:''}
+  const id=await user.createCustomerEnquiry(input)
+  const row=await read('enquiries',id)
+  assert.deepEqual(row.buyerBrief,buyerBrief)
+  assert.equal(row.enquiryType,'purchase_inquiry')
+  assert.equal(await user.createCustomerEnquiry(input),id)
+  const other=env.authenticatedContext('unrelatedSupplier',{email_verified:true}).firestore()
+  await denied(getDocFromServer(doc(other,'enquiries',id)))
+  await denied(user.createCustomerEnquiry({...input,targetOwnerId:'unrelatedSupplier'}))
+  await denied(user.createCustomerEnquiry({...input,buyerBrief:{...buyerBrief,contactAllowed:false}}))
+  await denied(user.createCustomerEnquiry({...input,buyerBrief:{...buyerBrief,maxThb:-1}}))
+})

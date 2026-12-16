@@ -1009,7 +1009,7 @@ describe('R16 mixed basket receipts', () => {
           ? { dateScheduled: "2026-12-01", providerId: id, providerOwnerId: payeeId, quantity: 1, price: 95 }
           : { stayId: id, stayOwnerId: payeeId, durationMonths: 1, totalAmount: 95 }),
       });
-      const platformCommission = service ? 11 : 8;
+      const platformCommission = service ? 11.40 : 7.60; // 95 × 12% and 95 × 8%
       batch.set(invoice, {
         ...common,
         id: invoice.id,
@@ -1019,7 +1019,7 @@ describe('R16 mixed basket receipts', () => {
         referenceId: order.id,
         payeeId,
         platformCommission,
-        providerPayout: 95 - platformCommission,
+        providerPayout: service ? 83.60 : 87.40,
         appliedCommissionPct: service ? 12 : 8,
         billingType: service ? 'service' : 'rental',
         verticalKey: service ? 'local_service' : 'long_term_rental',
@@ -1053,6 +1053,15 @@ describe('R16 mixed basket receipts', () => {
     await account(confirm, proof, 409);
     for (const entry of entries) assert.equal((await entry.invoice.get()).get('status'), 'unpaid');
     assert.equal((await session.get()).get('status'), 'open');
+  });
+
+  it('requires review without repricing an unpaid legacy split', async () => {
+    const { proof, entries } = await basket(true);
+    await entries[0].invoice.update({platformCommission:11,providerPayout:84});
+    await account(confirm, proof, 409);
+    const old = await entries[0].invoice.get();
+    assert.deepEqual([old.get('status'),old.get('platformCommission'),old.get('providerPayout')],['unpaid',11,84]);
+    assert.equal((await entries[1].invoice.get()).get('status'),'unpaid');
   });
 
   it('recovers after an interrupted receipt upload before the transaction', async () => {
@@ -1135,9 +1144,9 @@ describe('R16 mixed basket receipts', () => {
       other = await rental.invoice.get();
     assert.deepEqual(
       [adjusted.get('partialRefundUsd'), adjusted.get('platformCommission'), adjusted.get('providerPayout')],
-      [20, 8.6, 66.4],
+      [20, 9, 66],
     );
-    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('amountUsd'), 66.4);
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('amountUsd'), 66);
     assert.equal((await db.doc('auditLog/partial_' + invoiceId).get()).get('amountUsd'), 20);
     assert.deepEqual(
       [other.get('status'), other.get('amount'), other.get('partialRefundUsd')],
@@ -1156,7 +1165,7 @@ describe('R16 mixed basket receipts', () => {
     );
     assert.deepEqual(
       [totals.paid, totals.escrow, totals.refunded, totals.commission, totals.payable],
-      [75, 95, 20, 8.6, 66.4],
+      [75, 95, 20, 9, 66],
     );
   });
 });

@@ -1,3 +1,6 @@
+import {catalogTrack} from '../domain/partnerScope';
+import {partnerStaffNote} from '../services/firestoreService';
+import {reviewRevision,partnerCapability} from '../domain/partnerQueue';
 import { isPromoActiveNow } from '../utils/platformRegistries';
 import { needsCalendarReview, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
 import React, { useMemo, useState } from 'react';
@@ -42,6 +45,7 @@ interface AdminPlatformGrowthPanelsProps {
   promotions: PlatformPromotion[];
   propertyComplexes: PropertyComplex[];
   catalogOfferings: CatalogOffering[];
+  catalogVerticals?: import('../types').CatalogVertical[];
   serviceProviders: ServiceProvider[];
   bookings: BookingRecord[];
   invoices: Invoice[];
@@ -51,6 +55,8 @@ interface AdminPlatformGrowthPanelsProps {
     verificationTier: PartnerAccount['verificationTier'];
     commissionOverridePct?: number | null;
     adminNotes?: string;
+    expectedRevision?: string;
+    staffNote?: string;
     assignListings?: ListingAssignment[];
   }) => Promise<void>;
   onUpsertPromotion: (promo: Omit<PlatformPromotion, 'id'> & { id?: string }) => Promise<void>;
@@ -70,6 +76,7 @@ export default function AdminPlatformGrowthPanels({
   promotions,
   propertyComplexes,
   catalogOfferings,
+  catalogVerticals = [],
   serviceProviders,
   bookings,
   invoices,
@@ -94,6 +101,8 @@ export default function AdminPlatformGrowthPanels({
         commissionOverridePct: string;
         verificationTier: PartnerAccount['verificationTier'];
         adminNotes: string;
+        expectedRevision: string;
+        staffNote?: string;
       }
     >
   >({});
@@ -106,10 +115,12 @@ export default function AdminPlatformGrowthPanels({
     if (acc.track === 'property_owner') {
       return propertyComplexes.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, ownerId: p.ownerId, partnerId: p.partnerId }));
     }
-    if (acc.track === 'experience_operator') {
-      return catalogOfferings.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((o) => ({ key: `catalogOfferings:${o.id}`, title: `${o.title} · ${o.area}`, ownerId: o.ownerId, partnerId: o.partnerId }));
-    }
-    return serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId, partnerId: sp.partnerId }));
+    const offerings = catalogOfferings.filter(row => row.destinationId === acc.destinationId &&
+      (!row.partnerId || row.partnerId === acc.id) &&
+      catalogTrack(catalogVerticals.find(v=>v.id===row.verticalId&&v.isActive)?.group)===acc.track)
+      .map(o=>({key:'catalogOfferings:'+o.id,title:o.title+' · '+o.area,ownerId:o.ownerId,partnerId:o.partnerId}));
+    if(acc.track==='experience_operator')return offerings;
+    return [...offerings, ...serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId, partnerId: sp.partnerId }))];
   };
 
   // Promo Creator state
@@ -149,6 +160,7 @@ export default function AdminPlatformGrowthPanels({
     nextStatus: PartnerAccount['status']
   ) => {
     const draft = partnerEdits[acc.id];
+    if(busyId)return;
     const rawRate = draft?.commissionOverridePct;
     setPartnerError('');
     const parsedRate = rawRate === undefined ? undefined : rawRate.trim() === '' ? null : Number(rawRate);
@@ -162,6 +174,8 @@ export default function AdminPlatformGrowthPanels({
     try {
       await onUpdatePartner({
         partnerId: acc.id,
+        expectedRevision: draft?.expectedRevision ?? reviewRevision(acc),
+        staffNote: draft?.staffNote,
         status: nextStatus,
         verificationTier: tier,
         commissionOverridePct: parsedRate,
@@ -177,6 +191,7 @@ export default function AdminPlatformGrowthPanels({
             : undefined,
       });
       setAssignByPartner((prev) => ({ ...prev, [acc.id]: [] }));
+      setPartnerEdits(prev=>{const next={...prev};delete next[acc.id];return next});
     } catch {
       setPartnerError(t('Не удалось подтвердить изменение условий. Обновите список.', 'Change not confirmed. Refresh the list.'));
     } finally {
@@ -247,7 +262,7 @@ export default function AdminPlatformGrowthPanels({
           </div>
 
           <div className="inline-flex flex-wrap items-center gap-1 bg-mist p-1 rounded-lg border border-line text-xs">
-            {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
+            {(['all', 'pending', 'approved', 'rejected','suspended'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
@@ -258,7 +273,7 @@ export default function AdminPlatformGrowthPanels({
                     : 'text-muted hover:text-ink'
                 }`}
               >
-                {st}
+                {st==='all'?t('Все','All'):enumLabel(st,t)}
               </button>
             ))}
           </div>
@@ -292,8 +307,12 @@ export default function AdminPlatformGrowthPanels({
                     : '',
                 verificationTier: acc.verificationTier,
                 adminNotes: acc.adminNotes || '',
+                expectedRevision:reviewRevision(acc),
+                staffNote:undefined,
               };
-              const isBusy = busyId === acc.id;
+              const stale=draft.expectedRevision!==reviewRevision(acc);
+              const isBusy = !!busyId || stale;
+              const editable=acc.status==='approved'||acc.status==='pending';
               const phone = (acc.whatsapp || acc.phone || '').replace(/[ ()-]/g, '');
               const validPhone = /^\+?[1-9]\d{7,14}$/.test(phone);
 
@@ -310,7 +329,7 @@ export default function AdminPlatformGrowthPanels({
                         </span>
                         <span className="text-ink/25">·</span>
                         <span className="text-xs font-mono text-brand uppercase">
-                          {enumLabel(acc.track, t)}
+                          {partnerCapability(acc)==='management_company'?t('Управляющая компания','Property management company'):enumLabel(acc.track, t)}
                         </span>
                         <span className="text-ink/25">·</span>
                         <span
@@ -344,10 +363,15 @@ export default function AdminPlatformGrowthPanels({
                   </div>
 
                   <p className="text-xs text-body bg-white border border-ink/[0.06] rounded-lg p-3 leading-relaxed">
-                    {acc.portfolioSummary}
+                    {acc.portfolioSummary.replace(/^\[management_company\]\s*/, '')}
                   </p>
 
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end">
+                  {stale&&<p role="alert">{t('Анкета изменилась. Проверьте актуальные данные перед решением.','Application changed. Review the latest details first.')}
+                    <button type="button" className="ml-2 min-h-11 underline" onClick={()=>{
+                      setPartnerEdits(prev=>{const next={...prev};delete next[acc.id];return next});
+                      setAssignByPartner(prev=>({...prev,[acc.id]:[]}))
+                    }}>{t('Загрузить актуальные данные','Discard draft and reload')}</button></p>}
+                  <fieldset disabled={!editable||isBusy} className="grid min-w-0 grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end">
                     <label className="space-y-1">
                       <span className="text-muted block">
                         {t('Уровень верификации', 'Verification Tier')}
@@ -393,10 +417,10 @@ export default function AdminPlatformGrowthPanels({
                     </label>
 
                     <label className="space-y-1">
-                      <span className="text-muted block">{t('Заметка админа', 'Admin Notes')}</span>
+                      <span className="text-muted block">{t('Ответ партнёру · виден заявителю', 'Feedback visible to the applicant')}</span>
                       <input
                         type="text"
-                        placeholder={t('Условия договора...', 'Contract terms...')}
+                        maxLength={1000} placeholder={t('Что уточнить или исправить?', 'What should the applicant clarify?')}
                         value={draft.adminNotes}
                         onChange={(e) =>
                           setPartnerEdits({
@@ -408,6 +432,16 @@ export default function AdminPlatformGrowthPanels({
                       />
                     </label>
 
+                    {draft.staffNote===undefined?<button type="button" className="min-h-11 underline" onClick={async()=>{
+                      try{
+                        const text=await partnerStaffNote(acc.id);
+                        setPartnerEdits(prev=>({...prev,[acc.id]:{...(prev[acc.id]??draft),staffNote:text}}))
+                      }catch{setPartnerError(t('Не удалось открыть внутреннюю заметку.','Could not load private note.'))}
+                    }}>{t('Открыть внутреннюю заметку','Open private staff note')}</button>:
+                      <label>{t('Только для администраторов','Admins only')}
+                        <textarea maxLength={1000} value={draft.staffNote} className="block w-full border rounded-lg p-2"
+                          onChange={e=>setPartnerEdits({...partnerEdits,[acc.id]:{...draft,staffNote:e.target.value}})}/>
+                      </label>}
                     <div className="space-y-1 sm:col-span-2">
                       <span className="text-muted block">
                         {t('После сохранения выбранные предложения перейдут партнёру. Его условия начнут действовать только для новых заказов.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
@@ -422,7 +456,8 @@ export default function AdminPlatformGrowthPanels({
                                 type="checkbox"
                                 disabled={owned}
                                 checked={owned || picked}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  setPartnerEdits(prev=>({...prev,[acc.id]:prev[acc.id]??draft}));
                                   setAssignByPartner((prev) => {
                                     const cur = prev[acc.id] || [];
                                     return {
@@ -430,7 +465,7 @@ export default function AdminPlatformGrowthPanels({
                                       [acc.id]: e.target.checked ? [...cur, item.key] : cur.filter((k) => k !== item.key),
                                     };
                                   })
-                                }
+                                }}
                               />
                               <span className="truncate">{item.title}</span>
                               {!owned && item.ownerId === acc.userId && <span>{t('Без договора','Unlinked')}</span>}
@@ -442,7 +477,7 @@ export default function AdminPlatformGrowthPanels({
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
+                      {editable&&<button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSavePartnerDecision(acc, 'approved')}
@@ -451,8 +486,8 @@ export default function AdminPlatformGrowthPanels({
                         {acc.status === 'approved'
                           ? t('Сохранить', 'Save Terms')
                           : t('Одобрить', 'Approve')}
-                      </button>
-                      {acc.status !== 'rejected' && (
+                      </button>}
+                      {acc.status === 'pending' && (
                         <button
                           type="button"
                           disabled={isBusy}
@@ -463,7 +498,7 @@ export default function AdminPlatformGrowthPanels({
                         </button>
                       )}
                     </div>
-                  </div>
+                  </fieldset>
                 </div>
               );
             })}

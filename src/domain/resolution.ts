@@ -1,3 +1,4 @@
+import {marketNames} from './marketCopy';
 export const issues = {
   housing: [
     'Жильё и депозит',
@@ -24,8 +25,8 @@ export const issues = {
     'Keep the itinerary, change policy and cancellation notice. Suggest alternative dates.',
   ],
   special: [
-    'Особенные ситуации',
-    'Special situations',
+    marketNames.situations.ru,
+    marketNames.situations.en,
     'Запишите хронологию событий и сроки. Не публикуйте паспортные и медицинские данные.',
     'Record key dates and deadlines. Do not share identity or medical documents.',
   ],

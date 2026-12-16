@@ -1,3 +1,4 @@
+import {marketNames} from './marketCopy';
 import type { AppLang } from '../i18n';
 
 export type MetaTab =
@@ -28,7 +29,7 @@ export function pageMeta(
     stays: [`Аренда жилья — ${place}`, `Stays in ${place}`],
     experiences: [`Впечатления — ${place}`, `Experiences in ${place}`],
     services: [`Услуги — ${place}`, `Services in ${place}`],
-    situations: [`Особенные ситуации — ${place}`, `Special situations — ${place}`],
+    situations: [`${marketNames.situations.ru} — ${place}`, `${marketNames.situations.en} — ${place}`],
     relocation: [`Переезд и визы — ${place}`, `Visas & relocation — ${place}`],
     investments: [`Покупка недвижимости — ${place}`, `Property for sale — ${place}`],
     'become-partner': ['Стать партнёром', 'Become a partner'],

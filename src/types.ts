@@ -1169,6 +1169,7 @@ export interface EnquiryMessage {
 }
 
 export interface CustomerEnquiry {
+  buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
   id: string;
   userId: string;
   destinationId: string;

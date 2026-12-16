@@ -106,6 +106,21 @@ export function results(data: Results, month: string, model: Model | '') {
     };
   });
   const inPeriod = (day?: string) => !month || day?.slice(0, 7) === month;
+  const cashEvents=rows.flatMap(r=>{
+    if(r.review)return []
+    return (r.movements??[]).filter(e=>inPeriod(e.day)).flatMap(e=>{
+      // If there is no accrual (e.g. refunded before release), match the contract
+      // on the receipt date. A later refund belongs to the same partner.
+      const mode=r.contract?.mode??resolve(r.assetSource,r.assetId,r.firstReceiptAt?.slice(0,10)??e.day,r.partnerId)?.mode??'unmatched'
+      return model&&mode!==model?[]:[{...e,order:key(r.orderSource,r.orderId)}]
+    })
+  }).sort((a,b)=>b.day.localeCompare(a.day))
+  const cashByDate={inflow:0,outflow:0,net:0,events:cashEvents}
+  for(const event of cashEvents){
+    if(event.amount>0)cashByDate.inflow=add(cashByDate.inflow,event.amount)
+    else cashByDate.outflow=add(cashByDate.outflow,-event.amount)
+    cashByDate.net=add(cashByDate.net,event.amount)
+  }
   const lines = rows.filter(
     (r) => inPeriod(r.date) && (!model || r.mode === model),
   );
@@ -165,6 +180,7 @@ export function results(data: Results, month: string, model: Model | '') {
   return {
     lines,
     costs,
+    cashByDate,
     income,
     out,
     margin: add(income, -out),

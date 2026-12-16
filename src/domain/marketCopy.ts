@@ -3,7 +3,7 @@ export const marketNames = {
   stays: { ru: 'Аренда жилья', en: 'Stays' },
   experiences: { ru: 'Впечатления', en: 'Experiences' },
   services: { ru: 'Услуги', en: 'Services' },
-  situations: { ru: 'Особенные ситуации', en: 'Special situations' },
+  situations: { ru: 'Помощь и безопасность', en: 'Help & Safety' },
 } as const;
 
 const footers: Record<string, [string, string]> = {

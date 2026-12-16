@@ -41,10 +41,19 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     return (!categories.length||categories.includes(root))&&(!types.length||types.includes(type))
   }
   function facets(paths:(readonly Branch[])[]){
-    const options=(i:number):[string,string][]=>paths.map(p=>[p[i].id,t(p[i].ru,p[i].en)]);
+    const scoped=route?.root?paths.filter(p=>p[0].id===route.root?.id):paths
+    const options=(i:number):[string,string][]=>scoped
+      .filter(p=>p[i]&&(!i||!categories.length||categories.includes(p[0].id)))
+      .map(p=>[p[i].id,t(p[i].ru,p[i].en)]);
+    const roots=options(0),leaves=options(1)
+    const meaningful=(choices:[string,string][],selection:string[])=>selection.length>0||new Set(choices.map(([id])=>id)).size>1
+    if(!meaningful(roots,categories)&&!meaningful(leaves,types))return null
     return <div className="flex flex-wrap items-start gap-2">
-      <Facet title={t('Категории','Categories')} items={options(0)} values={categories} change={v=>{setTrail([]);setCategories(v)}}/>
-      <Facet title={t('Тип','Type')} items={options(1)} values={types} change={v=>{setTrail([]);setTypes(v)}}/>
+      {meaningful(roots,categories)&&<Facet title={t('Категории','Categories')} items={roots} values={categories} change={v=>{
+        const validTypes=new Set(scoped.filter(p=>!v.length||v.includes(p[0].id)).map(p=>p[1]?.id))
+        setTrail([]);setCategories(v);setTypes(current=>current.filter(id=>validTypes.has(id)))
+      }}/>}
+      {meaningful(leaves,types)&&<Facet title={t('Тип','Type')} items={leaves} values={types} change={v=>{setTrail([]);setTypes(v)}}/>}
     </div>
   }
   const [panel,show]=useState('');
@@ -66,10 +75,10 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     }
     setDistricts(list('districts'));setCategories(list('branches'));setTypes(list('kinds'));setTrail(list('pathFilter').slice(0,3))
     const [unit,value]=(get('budget')||'').split(':')
-    setLimit(unit===currency&&Number(value)>0?value:'');filter(get('savedOnly')==='1')
+    setLimit(unit===currency&&Number.isFinite(Number(value))&&Number(value)>0?value:'');filter(get('savedOnly')==='1')
     if(service){
       const day=get('serviceDay')||''
-      setDate(/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=today&&Number.isFinite(Date.parse(day))?day:'')
+      setDate(/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=today&&Number.isFinite(Date.parse(day))&&new Date(day).toISOString().slice(0,10)===day?day:'')
     }
   })
   const [unit,setUnit]=useState(currency)
@@ -83,14 +92,17 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function reset(){choose([]);setDistricts([]);setLimit('');filter(false);show('');setDate('')}
   const count=[categories.length,types.length,near,limit,only,trail.length>(route?.root?1:0),service&&date].filter(Boolean).length;
-  const quick=<>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
+  const todayEnabled=quickIds.includes('today')||date===today;
+  const quickFilters=(includeDate:boolean)=><>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
+    if(id==='today'&&!includeDate)return null;
+    if(id==='near'&&!areas.length&&!near)return null;
     if(id==='near'&&areas.length)return <Fragment key={id}>{areaPicker}</Fragment>;
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
     return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
-    {panel==='near' && !areas.length && t('В предложениях пока не указаны районы','No areas listed yet')}
+
     {panel==='price' && <label className="block">{t('Максимальная цена за единицу, ','Maximum unit price, ')+currency}
       <input type="number" min="0" step="any" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
     </label>}
@@ -122,7 +134,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick,options,header,heart,reset,ids,only};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
 }
 
 // Keep only public listing identifiers in memory for the life of this tab.

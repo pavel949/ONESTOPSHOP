@@ -25,3 +25,23 @@ test('verified partner identity wins and cross-account or cross-region opportuni
  checkPartnerLink(input,d)
  for(const change of [{userId:'z'},{destinationId:'bangkok'},{contactId:'m_x'}])assert.throws(()=>checkPartnerLink(input,{...d,...change}))
 })
+
+import {partnerKey,partnerCapability,reviewRevision,verifyDecision} from '../src/domain/partnerQueue'
+test('owner, manager, service and tour capabilities retain distinct partner deals for one company',async()=>{
+ const accounts:PartnerAccount[]=[a,{...a,track:'service_provider'},{...a,track:'experience_operator'},{...a,portfolioSummary:'[management_company] 12 units'}]
+ const rows=candidates(accounts)
+ assert.equal(rows.length,4)
+ assert.equal(new Set(await Promise.all(rows.map(row=>partnerDealId(row.key)))).size,4)
+ assert.equal(partnerKey(a),partnerKey({...a,companyName:'  Ｅxample  '}))
+ assert.equal(partnerCapability(accounts[3]),'management_company')
+})
+test('a reviewed application cannot be rejected, revived or overwritten by a stale operator',()=>{
+ const first={...a,updatedAt:{seconds:12,nanoseconds:1}}
+ const second={...first,updatedAt:{seconds:12,nanoseconds:2}}
+ const expected=reviewRevision(first)
+ verifyDecision(first,'approved',expected)
+ assert.throws(()=>verifyDecision(second,'approved',expected),/stale/)
+ assert.throws(()=>verifyDecision({...first,status:'approved'},'rejected'))
+ assert.throws(()=>verifyDecision({...first,status:'rejected'},'approved'))
+ assert.throws(()=>verifyDecision({...first,status:'suspended'},'approved'))
+})

@@ -156,6 +156,7 @@ try {
     assert.equal(await btn('Найти юриста').count(), 0);
     await p.keyboard.press('Escape');
     console.log('PASS account menu, knowledge center and urgent guard');
+    await p.locator('summary').filter({hasText:'Помощь и контакты'}).click();
     await btn('Решение спорных ситуаций').click();
     await btn('Войти для обращения').waitFor();
     await p.keyboard.press('Escape');

@@ -1,3 +1,4 @@
+import {commissionUsd} from './commissionMoney';
 import { paymentReference } from './paymentReference';
 import type { DirectOrder } from './direct';
 
@@ -108,10 +109,10 @@ export function reconciles(r: DirectOrder & { commissionRatePct?: number }) {
   )
     return false;
   // Compare against the snapshot saved on creation. Legacy rows may lack a rate or term.
-  // Both service and rental quotes round commission to whole USD before collecting installments.
+  // Historical contracts keep their original rounding.
   const rate = r.commissionRatePct;
   if (rate !== undefined && (!Number.isFinite(rate) || rate < 0 || rate > 50 ||
-      Math.round(r.amountUsd * (rate / 100)) !== r.commissionUsd)) return false;
+      commissionUsd(r.amountUsd,rate,r.commissionPrecision) !== r.commissionUsd)) return false;
   if (['requested', 'accepted', 'cancelled'].includes(r.status) && r.receivedAt !== undefined) return false;
   if (
     ['received', 'completed', 'approved', 'refunded'].includes(r.status) &&

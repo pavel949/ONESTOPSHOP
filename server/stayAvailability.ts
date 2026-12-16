@@ -1,3 +1,5 @@
+import { regionalNightlyCheck } from './regionalStay';
+import {canCommitPartner} from './partnerCommitment';
 import type {Firestore} from 'firebase-admin/firestore'
 import {arrivalTerms,bookingNotice} from '../src/domain/residenceTerms'
 import {addDaysToIso} from '../src/utils/pricingCalendar'
@@ -10,6 +12,7 @@ export async function stayAvailability(db:Firestore,snap:FirebaseFirestore.Docum
   const b=snap.data()!
   if(propertySnap.get('approvalStatus')&&propertySnap.get('approvalStatus')!=='approved')return 'Property withdrawn'
   if(b.calendarDecision==='unavailable'||b.cancelledAt||b.status==='cancelled')return 'Reservation unavailable'
+  if(b.status==='pending' && !await canCommitPartner(db,propertySnap.data()!,tx,'pending','property_owner'))return 'Partner unavailable'
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
   if (!range) return 'Invalid booking interval';
   if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')?.dateOverrides))
@@ -21,6 +24,10 @@ export async function stayAvailability(db:Firestore,snap:FirebaseFirestore.Docum
   const minDays = minAllowedStayDays(propertySnap.data()!.legal);
   if (range.days < minDays) return `Stay is shorter than the ${minDays}-day minimum for this property`;
 
+  if (b.status === 'pending' && b.durationUnit === 'days') {
+    const problem = await regionalNightlyCheck(db, tx, propertySnap.get('destinationId'), range.days);
+    if (problem) return problem;
+  }
   const unitRef=b.unitId?propertySnap.ref.collection('unitTypes').doc(b.unitId):undefined
   const unit=unitRef?(await (tx?tx.get(unitRef):unitRef.get())).data():undefined
   if(b.unitId&&!unit)return 'Unit withdrawn'

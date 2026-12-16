@@ -1,3 +1,5 @@
+import {saleFloor} from '../domain/directoryPresentation';
+import {unitSaleMode as selectedSaleMode} from '../domain/projectShowcase';
 import {RequestReceipt} from './RequestFields'
 import {HousingFilterPanel} from './HousingFilterPanel'
 import {useStock} from './StockStore'
@@ -205,6 +207,8 @@ interface RealEstateHubProps {
   onOpenQuiz: () => void;
   hubView?: 'listings' | 'projects' | 'featured';
   onChangeHubView?: (view: 'listings' | 'projects' | 'featured') => void;
+  purchaseContext?: boolean;
+  onBuyerBack?: () => void;
   activeProjectId?: string | null;
   onSelectProjectId?: (projectId: string | null) => void;
   promotions?: PlatformPromotion[];
@@ -374,6 +378,8 @@ export default function RealEstateHub({
   hubView,
   onChangeHubView,
   activeProjectId,
+  purchaseContext = false,
+  onBuyerBack,
   onSelectProjectId,
   promotions = [],
   commissionsRegistry,
@@ -405,6 +411,7 @@ export default function RealEstateHub({
 
   function backToCatalogue(){
     if(history.state?.fromCatalogue){history.back();return}
+    if(purchaseContext && onBuyerBack){onBuyerBack();return}
     setCurrentProjectId(null);
     setCurrentHubView('projects');
     window.scrollTo(0,0);
@@ -1036,11 +1043,20 @@ export default function RealEstateHub({
     setActionLoading(true);
     try {
       if (modalActionMode === 'buy') {
-        const buyMode = activeComplex.dealModes.includes('buy_new') ? 'buy_new' : activeComplex.dealModes.includes('buy_assignment') && !activeComplex.dealModes.includes('buy_resale') ? 'buy_assignment' : 'buy_resale';
+        const unitId = selectedUnit.id === 'default' ? undefined : selectedUnit.id;
+        const buyMode = selectedSaleMode(activeComplex,unitId,directory.find(item=>item.key===activeComplex.id)?.setting);
+        if(!buyMode){
+          setActionError(t('Уточните тип сделки по выбранному объекту у консультанта.','Ask the advisor to verify the sale type for this unit.'));
+          return;
+        }
         await onSubmitComplexPurchase({
           complex: activeComplex,
           unitName: selectedUnit.name,
           salePrice: saleUsd,
+          unitId,
+          source: loadedUnits.length ? 'project_page' : 'project_summary',
+          phaseId: loadedUnits.find(u=>u.id===unitId)?.phaseId,
+          buildingId: loadedUnits.find(u=>u.id===unitId)?.buildingId,
           dealMode: buyMode,
           notes: actionNotes,
         });
@@ -1336,7 +1352,15 @@ export default function RealEstateHub({
        openProjectProfile(activeApt.project)
       }}/></div></StayDates.Provider>
   }
-  if(reference&&(!selectedFullProject||currentProjectId===resortId))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
+  if(purchaseContext&&currentProjectId&&catalogState!=='ready'&&(!reference||catalogState==='loading'))return <section role="status" className="p-5">
+    <button type="button" className="text-brand min-h-11" onClick={backToCatalogue}>← {t('К покупке недвижимости','Back to homes for sale')}</button>
+    <p>{catalogState==='loading'?t('Проверяем предложения…','Checking listings…'):t('Не удалось проверить предложения.','Listings could not be verified.')}</p>
+  </section>
+  if(reference&&(!selectedFullProject||(purchaseContext&&catalogState!=='ready')||(reference.item.id===resortId&&(!purchaseContext||!saleFloor(selectedFullProject,directory.find(r=>r.key===selectedFullProject.id)?.setting)))))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding purchaseContext={purchaseContext} item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
+  if(purchaseContext && currentProjectId && !selectedFullProject) return <section role="status" className="rounded-2xl border border-line p-5 space-y-3">
+    <button type="button" className="text-brand font-semibold min-h-11" onClick={backToCatalogue}>← {t('К покупке недвижимости','Back to homes for sale')}</button>
+    <p>{t('Не удалось проверить информацию о проекте. Посмотрите другие предложения или закажите подбор.','Project information could not be verified. Browse other homes or request a property search.')}</p>
+  </section>;
   if (selectedFullProject) {
     return (
       <section
@@ -1344,7 +1368,7 @@ export default function RealEstateHub({
         aria-label={t('О жилом комплексе', 'Residential Project Profile')}
         className="bg-white text-ink rounded-3xl p-5 md:p-7 border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)]"
       >
-        <ProjectProfilePage initialStay={{...dates,nightly:marketMode==='rent_short'||profileChoice?.id===selectedFullProject.id,
+        <ProjectProfilePage purchaseContext={purchaseContext} initialStay={purchaseContext?undefined:{...dates,nightly:marketMode==='rent_short'||profileChoice?.id===selectedFullProject.id,
           unitId:profileChoice?.id===selectedFullProject.id?profileChoice.unitId:stayMatches.get(selectedFullProject.id)?.unitId}}
           project={selectedFullProject}
           bookings={bookings}
@@ -1479,7 +1503,7 @@ export default function RealEstateHub({
               list="stay-project-search"
               id="re-search-where"
               type="text"
-              aria-label={t('Поиск по району, названию или номеру объекта', 'Filter by district, name or property ID')}
+              data-stay-search="" aria-label={t('Поиск по району, названию или номеру объекта', 'Filter by district, name or property ID')}
               placeholder={t(
                 'Район, комплекс, код',
                 'Area, residence, ID'

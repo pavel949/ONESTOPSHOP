@@ -90,3 +90,22 @@ test('U02 reconciles supplements per leg and requires review if unchanged totals
  assert.throws(()=>transferFeeRange({base:800,min:799,max:900}))
  assert.throws(()=>transferFeeRange({base:NaN,min:799,max:900}))
 })
+
+import {transferEnquiryFields,revalidateTransfer,type ReviewedTransfer} from '../src/domain/airportTransfer'
+test('final transfer enquiry retains both legs and rechecks current fare, bags, party and pickup time',async()=>{
+ const outbound={zone:2,people:3,van:false,returning:false,date:'2032-01-02',time:'10:00',seats:1,bags:2}
+ const back={...outbound,date:'2032-01-03',time:'12:00',returning:true}
+ const review:ReviewedTransfer={outbound,quote:estimateTransfer(outbound)!,inbound:{leg:back,quote:estimateTransfer(back)!}}
+ const before=()=>Date.parse('2032-01-02T02:59:59Z')
+ const current=async (leg:typeof review.outbound)=>estimateTransfer(leg)!
+ assert.deepEqual(transferEnquiryFields(review),{guests:3,checkInDate:outbound.date,checkOutDate:back.date})
+ assert.equal(await revalidateTransfer(review,current,before),true)
+ assert.equal(await revalidateTransfer(review,async leg=>leg.returning?{night:false,price:null}:current(leg),before),false)
+ assert.equal(await revalidateTransfer(review,async()=>{throw Error('offline')},before),false)
+ assert.equal(await revalidateTransfer({...review,inbound:{leg:{...back,people:2},quote:null}},current,before),false)
+ let elapsed=0
+ assert.equal(await revalidateTransfer(review,current,()=>before()+1000*elapsed++),false)
+ const sameDay={...review,inbound:{leg:{...back,date:outbound.date},quote:null}}
+ assert.deepEqual(transferEnquiryFields(sameDay),{guests:3,checkInDate:outbound.date})
+ assert.equal(await revalidateTransfer({outbound,quote:null},async()=>{throw Error()},before),true)
+})

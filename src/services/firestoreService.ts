@@ -1,3 +1,4 @@
+import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
 import {isListingPhoto} from '../domain/propertyStudio'
 import {childTotal} from '../domain/tourPrograms'
@@ -2835,7 +2836,8 @@ export async function createPropertyPurchaseInquiry(params: {
 }, store = db): Promise<void> {
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
-  const inquiryId = 'pinq_' + doc(collection(store, 'investmentInquiries')).id;
+  const pending=await purchaseIntent(params);
+  const {inquiryId,dealId}=pending;
   const safeBudget = salePrice;
   if (!Number.isFinite(safeBudget) || safeBudget <= 0) throw new Error('Missing purchase quote');
 
@@ -2887,7 +2889,7 @@ export async function createPropertyPurchaseInquiry(params: {
       });
 
       // The deal carries the whole chain (developer → project → phase → building → unit → buyer).
-      const dealId = sanitizeId(`deal_${inquiryId}`);
+
       const dealBody = buildDealBody(
         dealId,
         {
@@ -2916,8 +2918,19 @@ export async function createPropertyPurchaseInquiry(params: {
       batch.set(doc(store, 'deals', dealId), { ...attribution(), ...dealBody, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
 
     });
+    pending.complete();
     track('enquiry_submit', { kind: 'purchase' });
   } catch (err) {
+    // Missing documents cannot be read by guests. A retry of the same atomic
+    // create cannot overwrite createdAt. Accept only a matching committed pair.
+    const prior = await Promise.all([
+      getDocFromServer(doc(store,'investmentInquiries',inquiryId)),
+      getDocFromServer(doc(store,'deals',dealId)),
+    ]).catch(()=>null);
+    if(prior && samePurchase(params,inquiryId,prior[0].data(),prior[1].data())){
+      pending.complete();
+      return;
+    }
     handleFirestoreError(err, OperationType.WRITE, `investmentInquiries/${inquiryId}`);
   }
 }
@@ -3392,6 +3405,7 @@ export async function fetchCustomerEnquiries(
 }
 
 export async function createCustomerEnquiry(params: {
+  buyerBrief?: import('../domain/buyerBrief').PurchaseBrief;
   intentId?: string;
   userId: string;
   destinationId: string;
@@ -3440,6 +3454,7 @@ export async function createCustomerEnquiry(params: {
       userId: uid,
       destinationId: sanitizeId(params.destinationId),
       enquiryType: params.enquiryType,
+      ...(params.buyerBrief ? {buyerBrief:params.buyerBrief} : {}),
       subjectTitle: clampStr(params.subjectTitle, 200, 'Platform Enquiry'),
       ...(params.propertyId ? { propertyId: clampStr(params.propertyId, 128) } : {}),
       ...(params.propertyCode ? { propertyCode: clampStr(params.propertyCode, 40) } : {}),
@@ -3665,6 +3680,14 @@ export async function fetchPartnerAccounts(
   }
 }
 
+import {catalogTrack} from '../domain/partnerScope';
+import {partnerCapability,partnerKey,normalizedCompany,verifyDecision} from '../domain/partnerQueue';
+
+export async function partnerStaffNote(id:string){
+ const snap=await getDocFromServer(doc(db,'partnerAccounts',sanitizeId(id),'staffNotes','review'));
+ return snap.exists()?String(snap.get('text')):'';
+}
+
 export async function submitPartnerApplication(params: {
   userId: string;
   companyName: string;
@@ -3699,13 +3722,11 @@ export async function submitPartnerApplication(params: {
   };
   // Company identity survives edits and retries across tabs. Include legacy IDs
   // in the check and allow a new attempt only after a rejection.
-  const normalize = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
-  const company = normalize(application.companyName);
+  const company = normalizedCompany(application.companyName);
   const matching = (await getDocsFromServer(query(collection(db,'partnerAccounts'),where('userId','==',uid)))).docs
-    .filter(row => row.get('track')===application.track && row.get('destinationId')===application.destinationId &&
-      normalize(row.get('companyName'))===company);
+    .filter(row => partnerKey(row.data() as PartnerAccount)===partnerKey(application));
   const active = matching.find(row=>row.get('status')!=='rejected');
-  const partnerId = active?.id ?? 'prt_' + await fingerprint([uid,application.destinationId,application.track,company,matching.length]);
+  const partnerId = active?.id ?? 'prt_' + await fingerprint([uid,application.destinationId,partnerCapability(application),company,matching.length]);
   const ref = doc(db, 'partnerAccounts', partnerId);
   const enquiryId = 'enq_' + partnerId;
   const enquiry = doc(db,'enquiries',enquiryId);
@@ -3756,6 +3777,8 @@ export async function updatePartnerAccountAdmin(params: {
   status: PartnerAccount['status'];
   verificationTier: PartnerAccount['verificationTier'];
   commissionOverridePct?: number | null;
+  expectedRevision?: string;
+  staffNote?: string;
   adminNotes?: string;
   /** Listings handed to the partner on approval: enquiries and bookings then route to them. */
   assignListings?: ListingAssignment[];
@@ -3767,10 +3790,18 @@ export async function updatePartnerAccountAdmin(params: {
       const partnerSnap = await batch.get(partnerRef);
       if (!partnerSnap.exists()) throw new Error('missing partner');
       const account = partnerSnap.data() as PartnerAccount;
+      verifyDecision(account,params.status,params.expectedRevision);
+      // Only new partner admissions have the paired CRM thread. Read before writing.
+      const inboxRef = doc(db,'enquiries','enq_'+cleanId);
+      const inbox = account.status==='pending' && /^prt_[0-9a-f]{64}$/.test(cleanId)
+        ? await batch.get(inboxRef) : undefined;
+      if(inbox?.exists()&&(inbox.get('partnerId')!==cleanId||inbox.get('userId')!==account.userId||
+        inbox.get('destinationId')!==account.destinationId||inbox.get('enquiryType')!=='partner_application'))
+        throw Error('invalid partner enquiry');
       const assignments = params.assignListings || [];
       if (assignments.length > 100) throw new Error('too many assignments');
-      const targetCollection = account.track === 'property_owner' ? 'properties'
-        : account.track === 'service_provider' ? 'serviceProviders' : 'catalogOfferings';
+      const targetCollections = account.track==='property_owner'?['properties']:
+        account.track==='service_provider'?['serviceProviders','catalogOfferings']:['catalogOfferings'];
       const targetUid = sanitizeId(account.userId);
       const profRef = doc(db, 'users', targetUid, 'private', 'profile');
       const note = doc(db, 'users', targetUid, 'notifications', `partner_${cleanId}_approved`);
@@ -3779,8 +3810,14 @@ export async function updatePartnerAccountAdmin(params: {
       const notify = approved && account.status !== 'approved' && !(await batch.get(note)).exists();
       if (approved) {
         for (const item of assignments) {
-          if (item.collection !== targetCollection || item.id !== sanitizeId(item.id)) throw new Error('wrong market');
+          if (!targetCollections.includes(item.collection) || item.id !== sanitizeId(item.id)) throw new Error('wrong market');
           const listing = await batch.get(doc(db, item.collection, item.id));
+          if(item.collection==='catalogOfferings'){
+            const verticalId=listing.get('verticalId');
+            if(typeof verticalId!=='string'||!verticalId||sanitizeId(verticalId)!==verticalId)throw Error('wrong market');
+            const vertical=await batch.get(doc(db,'catalogVerticals',verticalId));
+            if(vertical.get('isActive')!==true||catalogTrack(vertical.get('group'))!==account.track)throw Error('wrong market');
+          }
           if (!listing.exists() || listing.get('destinationId') !== account.destinationId ||
             (item.expectedOwnerId && listing.get('ownerId') !== item.expectedOwnerId) ||
             (listing.get('partnerId') && listing.get('partnerId') !== cleanId)) throw new Error('stale listing');
@@ -3798,6 +3835,13 @@ export async function updatePartnerAccountAdmin(params: {
       }
       if (params.adminNotes !== undefined) {
         patch.adminNotes = clampStr(params.adminNotes, 1000);
+      }
+      if(params.staffNote!==undefined){
+        if(params.staffNote.length>1000||!params.expectedRevision)throw Error('invalid internal note');
+        batch.set(doc(partnerRef,'staffNotes','review'),{text:params.staffNote.trim(),updatedAt:serverTimestamp()});
+      }
+      if(inbox?.exists()&&inbox.get('status')!=='closed'){
+        batch.update(inboxRef,{status:'closed',updatedAt:serverTimestamp()});
       }
       batch.update(partnerRef, patch);
 

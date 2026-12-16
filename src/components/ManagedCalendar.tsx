@@ -10,6 +10,7 @@ import {GuideContact} from './GuideContact'
 import {homes} from '../data/bangGuide'
 import villas from '../data/layantara.json'
 import apartments from '../data/managedHomes.json'
+import {portfolioSales} from '../data/managedPortfolio'
 import {resortKey,unitMatches} from '../domain/residenceOffers'
 import type {HostProperty} from '../domain/HostSchedule'
 
@@ -72,6 +73,12 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
  },[retry])
  useEffect(()=>inspect(''),[project,category,search,days[0],selected])
  const names=new Map(homes.map(h=>[h.id,h.name]))
+ const forSale=portfolioSales.filter(u=>{
+   if(!data || (data.scope&&!data.scope.projects.includes(u.project)))return false
+   const onlineId=links?.linkedProject?.(u.project)?.propertyId??u.project
+   if(links?.projects?.some(p=>p.id===onlineId&&p.unitSummaries?.some(row=>row.salePrice>0&&unitMatches(row,u.id))))return false
+   return (!project||u.project===project)&&[u.label,names.get(u.project)].join(' ').toLowerCase().includes(search.trim().toLowerCase())
+ })
  const managed=apartments.filter(a=>{
    const link=links?.linkedProject?.(a.project)?.propertyId
    return !properties.some(p=>(p.id===a.project||p.id===link)&&'unitSummaries' in p&&p.unitSummaries?.some(u=>unitMatches(u,a.id)))
@@ -83,6 +90,15 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
  const filtered=rows.filter(r=>(!category||r.category===category)&&(!project||r.project===project)&&[r.code,r.category,names.get(r.project)].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
  const indexes=days.map(day=>board?.dates.indexOf(day)??-1)
  return <section className="min-w-0 space-y-3 border-t border-line pt-4">
+  {forSale.length>0&&!category&&<details className="rounded-xl border border-line px-3">
+    <summary className="cursor-pointer py-3 font-semibold text-brand">{t('Вторичное жильё','Secondary market')} · {forSale.length}</summary>
+    <p className="mb-2 text-sm text-muted">{t('Цена за квартиру. Тарифы и блокировки календаря относятся только к аренде.','Asking prices per home. Rates and calendar blocks apply to rentals only.')}</p>
+    {forSale.map(u=><a key={u.id} className="flex flex-wrap gap-2 items-center justify-between py-3 min-h-12 border-t border-line text-sm hover:underline"
+      href={'/?'+new URLSearchParams({tab:'investments',inv:'resale',project:u.project,lang:locale.split('-')[0]})}>
+      <span>{names.get(u.project)} {u.label} · Leasehold</span>
+      <strong className="text-brand tabular-nums">{u.salePriceTHB.toLocaleString(locale)} ฿ →</strong>
+    </a>)}
+  </details>}
   <h4 className="font-semibold">{t('Квартиры по запросу и виллы Layantara','On-request apartments and Layantara villas')} · {filtered.length}</h4>
   <div className="flex flex-wrap gap-2">
    <select aria-label={t('Комплекс','Residence')} className="min-w-0 max-w-full rounded-xl border p-2 min-h-11" value={project} onChange={e=>{select(e.target.value);setCategory("");setNight("");pick([])}}>

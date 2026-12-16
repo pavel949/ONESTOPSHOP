@@ -1,13 +1,13 @@
 import type {PartnerAccount} from '../types'
 export const segments={owner:'Собственники',management:'Управляющие компании',provider:'Поставщики'}
-export function segment(a:PartnerAccount){
+export function segment(a:Profile){
  return a.track!=='property_owner'?'provider':a.portfolioSummary?.startsWith('[management_company]')?'management':'owner'
 }
 export function candidates(rows:PartnerAccount[]){
  const groups=new Map<string,PartnerAccount[]>()
  for(const a of rows){
    if(a.status!=='pending')continue
-   const key=JSON.stringify([a.destinationId,a.userId,segment(a),a.companyName.trim().replace(/\s+/g,' ').toLowerCase()])
+   const key=partnerKey(a)
    const group=groups.get(key)??[]
    group.push(a)
    groups.set(key,group)
@@ -37,4 +37,25 @@ export function partnerIdentity(rows:PartnerAccount[],region:string){
       (a.status===prior.status&&(a.createdAtText||'')>(prior.createdAtText||'')))byUser.set(a.userId,a)
  }
  return byUser
+}
+
+// Use the contractual capability, not the broader CRM display segment.
+type Profile = Pick<PartnerAccount,'track'|'portfolioSummary'>
+export const partnerCapability=(a:Profile)=>a.track==='property_owner'&&a.portfolioSummary?.startsWith('[management_company]')?'management_company':a.track
+export const normalizedCompany=(name:string)=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
+export function partnerKey(a:Pick<PartnerAccount,'track'|'portfolioSummary'|'companyName'|'destinationId'|'userId'>){
+ const capability=partnerCapability(a)
+ // Retain established IDs for owner/management/service queues. Experiences
+ // require their own key even if a service business uses the same brand.
+ const scope=capability==='experience_operator'?capability:segment(a)
+ return JSON.stringify([a.destinationId,a.userId,scope,normalizedCompany(a.companyName)])
+}
+export function reviewRevision(a:PartnerAccount){
+ const time=(a as PartnerAccount & {updatedAt?:{seconds:number;nanoseconds:number}}).updatedAt
+ return JSON.stringify([a.status,a.verificationTier,a.commissionOverridePct??null,a.userId,a.destinationId,partnerCapability(a),time?.seconds,time?.nanoseconds])
+}
+export function verifyDecision(a:PartnerAccount,next:PartnerAccount['status'],expected?:string){
+ if(expected!==undefined && expected!==reviewRevision(a))throw Error('stale partner review')
+ if(!((a.status==='pending'&&(next==='approved'||next==='rejected'))||(a.status==='approved'&&next==='approved')))
+   throw Error('invalid partner transition')
 }

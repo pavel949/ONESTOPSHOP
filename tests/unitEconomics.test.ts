@@ -75,3 +75,23 @@ test('O02 settlement excludes missing receipts, separates supplier debt and dedu
  assert.equal(settlement([{...offline,paidOut:0,held:9500}])?.retained,0)
  assert.equal(settlement([{...offline,received:null}]),null)
 })
+
+import {results} from '../src/domain/businessResults'
+test('cash months reflect actual receipts, refunds, collections and recoveries, independent of accrual',()=>{
+ const jan='2030-01-21',feb='2030-02-03'
+ const events=(day:string,amount:number,category:string)=>({day,amount,category})
+ const report={...data.report,rows:[
+   {...base,state:'refunded',date:undefined,feeUsd:0,movements:[events(jan,10000,'receipt'),events(feb,-10000,'refund')]},
+   {...base,orderId:'b',source:'direct',state:'approved',movements:[events(jan,1200,'collection'),events(feb,800,'collection')]},
+   {...base,orderId:'c',movements:[events(jan,10000,'receipt'),events(jan,-8000,'payout'),events(feb,-2000,'refund'),events(feb,1600,'recovery')]},
+   {...base,orderId:'d',review:true,movements:[events(jan,99999,'receipt')]},
+ ]}
+ const input={...data,report} as unknown as Results
+ const first=results(input,'2030-01',''), second=results(input,'2030-02','')
+ assert.equal(first.cashByDate.inflow,21200)
+ assert.equal(first.cashByDate.outflow,8000)
+ assert.equal(second.cashByDate.net,-9600)
+ assert.equal(second.income,0)
+ assert.equal(results(input,'','').cashByDate.net,3600)
+ assert.equal(results(input,'','managed').cashByDate.net,0)
+})

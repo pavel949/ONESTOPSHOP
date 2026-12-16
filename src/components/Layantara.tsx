@@ -32,6 +32,7 @@ async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if(action==='request'&&r.status===410)return r.json()
   if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
@@ -72,6 +73,7 @@ export function Layantara() {
     timeZone: "Asia/Bangkok",
   }).format(new Date());
   const [resume,setResume]=useState(()=>loadDraft(min))
+  const [closedRequest,setClosedRequest]=useState<{key:string;id:string}>()
   const [recheck,setRecheck]=useState(0)
   const checkedAt=React.useRef(0)
   const [lookupFailed,failLookup]=useState(false)
@@ -101,7 +103,7 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
-    failLookup(false);setResume(null);clearDraft();setSplit({});setShare("");
+    setClosedRequest(undefined);failLookup(false);setResume(null);clearDraft();setSplit({});setShare("");
     warn("");
     show(undefined);
     choose([]);
@@ -261,6 +263,8 @@ export function Layantara() {
       "Please confirm availability and terms.",
     ),
   ].join("\n");
+  const selectionKey=JSON.stringify([from,until,selected,allocation,adults,children])
+  const repeatOf=closedRequest?.key===selectionKey?closedRequest.id:undefined
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!contact || !selected.length || busy || invalidSplit || (selected.length===1&&selected[0].fit==="exceeds")) return;
@@ -274,6 +278,7 @@ export function Layantara() {
         return;
       }
       const receipt = await call("request", {
+        repeatOf,
         from,
         until,
         selected,
@@ -281,13 +286,18 @@ export function Layantara() {
         adults: Number(adults),
         children: Number(children),
       });
+      if(receipt?.closedId){
+        setClosedRequest({key:selectionKey,id:receipt.closedId})
+        warn(t('Предыдущая заявка закрыта. Для новой заявки подтвердите отправку ещё раз.','Your earlier request is closed. Confirm again to send a new request.'))
+        return
+      }
       if (!receipt?.id) throw Error("missing confirmation");
       clearDraft();setResume(null);done({id:receipt.id,summary:quoteText});
       say(
-        t(
+        (receipt.existing?t('Такая заявка уже есть. Проверьте её статус в переписке.','You already have this request. Open it to check the current status.'):t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
           "Request sent. Please wait for confirmation from the resort before paying.",
-        ) +
+        )) +
           " · " +
           selected.map((o) => o.code).join(", ") +
           " · " +
@@ -746,6 +756,7 @@ export function Layantara() {
             </fieldset>}
             <div data-request-actions="" className="space-y-2">
             {selected.length===1&&selected[0].fit==='exceeds'?<p role="alert">{t('Нужна ещё одна вилла или меньшая группа','Select another villa or reduce the group')}</p>:
+            repeatOf?<button type="submit" className={button} disabled={busy||!contact||!validParty||invalidSplit}>{t("Отправить новую заявку","Send a new request")}</button>:
             <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty||invalidSplit} mode="request"/>}
             {!validParty && (
               <p role="alert">

@@ -1,3 +1,4 @@
+import {nextRequest} from './layantaraGuard'
 import {scopeOf,operations} from './stockOps'
 import {resort,visibleStock,canEdit} from '../src/domain/stockAccess'
 import {stockWeek} from './stockWeek'
@@ -74,7 +75,7 @@ export function registerLayantara(app: Express) {
        const actor=await requireUser(req)
        if(!actor)return res.sendStatus(401)
        try{return res.json(await resortStep(db,actor.uid,await isLedgerAdmin(actor),input))}
-       catch{return res.sendStatus(409)}
+       catch(e){return e instanceof Error&&e.message==="quote_changed"?res.status(409).json({error:"quote_changed"}):res.sendStatus(409)}
       }
       const rates = db.doc("layantaraConfig/rates");
       if(action==="apartments"){
@@ -244,7 +245,7 @@ export function registerLayantara(app: Express) {
       const total = options.some((o) => o.total === null)
         ? null
         : options.reduce((n, o) => n + o.total!, 0);
-      const id =
+      const rootId =
         "enq_" +
         createHash("sha256")
           .update(
@@ -261,7 +262,7 @@ export function registerLayantara(app: Express) {
           )
           .digest("hex")
           .slice(0, 40);
-      const record = db.collection("enquiries").doc(id);
+      const rootQuote = db.collection("layantaraQuotes").doc(rootId);
       const profile = await db.collection("users").doc(user.uid).get();
       const clientName = String(
         profile.get("name") || user.email || "Guest",
@@ -279,9 +280,22 @@ export function registerLayantara(app: Express) {
       const owner=await ownerUid();
       const now = FieldValue.serverTimestamp();
       const ok = await db.runTransaction(async (tx) => {
-        const [prior, latest] = await tx.getAll(record, rates);
+        const [root, latest] = await tx.getAll(rootQuote, rates);
         if (latest.get("revision") !== config.get("revision")) return false;
-        if (!prior.exists) {
+        const currentId=root.get("latestRequestId")??rootId
+        if(typeof currentId!=="string"||!/^enq_[a-f0-9]{40}$/.test(currentId))return false
+        const current=currentId===rootId?root:await tx.get(db.doc("layantaraQuotes/"+currentId))
+        const prior=await tx.get(db.doc("enquiries/"+currentId))
+        if(current.exists!==prior.exists || (root.exists&&!current.exists))return false
+        let id=rootId
+        if(prior.exists){
+          if(prior.get("userId")!==user.uid||prior.get("propertyId")!=="layantara-villa-resort")return false
+          const decision=nextRequest(currentId,current.get("state"),prior.get("status")==="closed",input.repeatOf)
+          if(decision.kind!=="create")return decision
+          id=decision.id
+        }
+        const record=db.doc("enquiries/"+id)
+        {
           const quote = settlement(
             schedule,
             options.map((o) => o.code),
@@ -332,10 +346,13 @@ export function registerLayantara(app: Express) {
           });
 
         }
-        return true;
+        if(id!==rootId)tx.update(rootQuote,{latestRequestId:id})
+        return {kind:"created",id} as const;
       });
-      if(ok)await drainInbox(db,id).catch(()=>{});
-      return ok ? res.json({ id }) : res.sendStatus(409);
+      if(!ok)return res.sendStatus(409)
+      if(ok.kind==="closed")return res.status(410).json({closedId:ok.id})
+      await drainInbox(db,ok.id).catch(()=>{});
+      return res.json({id:ok.id,existing:ok.kind==="existing"});
     } catch {
       return res.sendStatus(503);
     }

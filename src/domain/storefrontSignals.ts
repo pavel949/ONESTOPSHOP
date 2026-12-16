@@ -3,7 +3,7 @@ import {primaryServices,tourRoots} from './marketTree'
 
 const labels=new Map<string,string>([
   ...[...hubs,salesHub].map(h=>[h.id,h.ru] as [string,string]),
-  ['situations','Особенные ситуации'],['monthly','Помесячная аренда'],
+  ['situations','Помощь и безопасность'],['monthly','Помесячная аренда'],
   ...niches.map(n=>[n[1],n[2]] as [string,string]),
   ...[...primaryServices,...tourRoots].map(n=>[n.id,n.ru] as [string,string])
 ])

@@ -2,6 +2,17 @@
 
 [План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
 
+## Destination architecture and assisted sales
+
+See [the product scorecard and owner acceptance plan](product-architecture-9.md) for the changes based on revision `2b26358`. This iteration keeps four consumer entry points, a separate purchase journey and the existing catalog IDs. Commercial acceptance remains open.
+
+| Evidence | Verified locally | Still required |
+|---|---|---|
+| U01–U03, U06–U08 · fulfillment | The managed apartment and resort paths distinguish request-only inventory, review price changes and separate an enquiry from a confirmed booking. `tests/guestConversation.mjs` exercises a restaurant conversation, private buyer criteria and two separate resale viewing threads without invoices. | Real provider reconciliation, contact resolution, ownership of each request and public release checks |
+| U04, U10–U12, U15, U20 · browse | `tests/architecture9.cjs` checks buyer context on reload, back navigation, both resale searches, assignment isolation, public assistance and mobile navigation at 320, 390, 768 and 1440 CSS pixels. `tests/managedJourney.cjs` covers rental dates and return to filtered results. | Native-device checks and measured completion with customers |
+| S01–S14 · supply | Partner permission collection is an existing business process. Technical checks distinguish accounts by destination and activity, separate staff notes and validate linked suppliers before new commitments. | Inspect historic links and notes, verify unlisting and invitation scope with each role |
+| O01–O11 · finance and CRM | Isolated receipts, reversals, mixed baskets and fractional fees are covered. Direct partner, offline and sale events are distinguished. | Full reconciliation, response deadlines, real payment rails and external delivery |
+
 ## Active scope — AI Studio, concierge-assisted operation
 
 This section governs development priority and acceptance. The historical 14 P0 and 20 P1 rows below retain evidence and broader requirements. Do not count them as 34 current launch defects. The rows here are acceptance criteria, all pending a consolidated end-to-end run. Record failures by route and revision. Deferral is not completion.

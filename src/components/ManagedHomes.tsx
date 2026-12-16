@@ -1,7 +1,7 @@
 import {useStock,StockPrice} from './StockStore'
 import {stayTotal,type Stock} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
-import {ResidenceCounts} from './ResidenceCounts'
+import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
 import list from '../data/managedHomes.json'
 import {homes} from '../data/bangGuide'
@@ -108,6 +108,15 @@ function Rail({children,label,compact=false}:{children:React.ReactNode;label:str
  </div>
 }
 
+function PurchaseLink({unit}:{unit:Home}){
+ const {locale,t}=useLanguage()
+ const sale=useResidenceInventory(unit.project).sales.find(s=>s.id===unit.id)
+ if(!sale)return null
+ return <a className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline" href={'/?lang='+locale+'&tab=investments&inv=directory&project='+unit.project+'#managed-sale'}>
+  {t('Также продаётся','Also for sale')} · {t('Лизхолд','Leasehold')} · {sale.salePriceTHB.toLocaleString(locale)} ฿ →
+ </a>
+}
+
 export function ManagedHomes({project,units=managed,open,flat=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean}){
  const {t}=useLanguage()
  const stock=useStock()
@@ -129,6 +138,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
      <StockPrice id={u.id}/>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
     </a>
+    <PurchaseLink unit={u}/>
    </article>)
  const groups=groupHomes(rows)
  const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
@@ -182,6 +192,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   <button type="button" className="min-h-11 text-brand" onClick={back}>← {t('Назад','Back')}</button>
   <h1 className="font-semibold text-2xl md:text-4xl">{title(chosen)}</h1>
   <p>{chosen.item.address}</p>
+  <PurchaseLink unit={chosen}/>
   <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
    <div className="space-y-4 min-w-0">
     <Photos unit={chosen} large/>

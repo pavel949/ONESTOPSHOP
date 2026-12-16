@@ -5,7 +5,8 @@ type GuideMessage = {
   checkOutDate?: string;
   guests?: number;
   unitName?: string;
-  enquiryType: 'booking_inquiry' | 'property_question' | 'experience_enquiry' | 'service_enquiry';
+  propertyCode?: string;
+  enquiryType: 'purchase_inquiry' | 'booking_inquiry' | 'property_question' | 'experience_enquiry' | 'service_enquiry';
   subjectTitle: string;
   message: string;
   propertyId?: string;
@@ -18,6 +19,7 @@ export const GuideContact = React.createContext<{
     id: string,
   ) => { propertyId: string; completed: boolean } | undefined;
   openDevelopments?: () => void;
+  openBuyerProject?: (pid:string)=>void;
   openProject?: (pid: string) => void;
   authenticated: boolean;
   signIn: () => Promise<void>;

@@ -41,7 +41,8 @@
       "washer",
       "coffee",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "F705",
@@ -86,7 +87,8 @@
       "ac",
       "dryer",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "F706",
@@ -129,7 +131,8 @@
       "ac",
       "dryer",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "F412",
@@ -176,7 +179,8 @@
       "dryer",
       "coffee",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "D202",
@@ -219,7 +223,8 @@
       "washer",
       "coffee",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "E204",
@@ -260,7 +265,8 @@
       "washer",
       "toaster",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "oceanstone",
@@ -330,7 +336,8 @@
       "toaster",
       "desk",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "230",
@@ -378,7 +385,8 @@
       "washer",
       "coffee",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "B245",
@@ -420,7 +428,8 @@
       "washer",
       "coffee",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "H608",
@@ -466,7 +475,13 @@
       "dryer",
       "shuttle",
       "linen"
-    ]
+    ],
+    "ownershipType": "leasehold",
+    "sale": {
+      "mode": "buy_resale",
+      "status": "available",
+      "priceTHB": 5300000
+    }
   },
   {
     "id": "H408",
@@ -492,7 +507,8 @@
     ],
     "nightlyTHB": 0,
     "availability": "request",
-    "instantBook": false
+    "instantBook": false,
+    "ownershipType": "leasehold"
   },
   {
     "id": "E606",
@@ -535,7 +551,8 @@
       "washer",
       "coffee",
       "shuttle"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "E607",
@@ -577,7 +594,8 @@
       "washer",
       "coffee",
       "shuttle"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "B513",
@@ -616,7 +634,8 @@
       "parking",
       "security",
       "washer"
-    ]
+    ],
+    "ownershipType": "leasehold"
   },
   {
     "id": "C504",
@@ -656,6 +675,7 @@
       "security",
       "ac",
       "dryer"
-    ]
+    ],
+    "ownershipType": "leasehold"
   }
 ]

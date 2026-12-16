@@ -638,6 +638,9 @@ describe('developers, progress feed and deals', () => {
       await assert.rejects(createPropertyPurchaseInquiry(selected,store));
       await seedUnit('available',250000);
       await createPropertyPurchaseInquiry(selected,store);
+      // Retrying the same intent after a lost response recovers the committed
+      // inquiry/deal pair and must not increment the CRM opportunity twice.
+      await createPropertyPurchaseInquiry(selected,store);
       const leads = await getDocs(query(collection(client,'investmentInquiries'),where('userId','==','guestA')));
       assert.equal(leads.size,1);
       assert.equal((await getDoc(doc(client,'crmLeads','lead_guestA'))).get('dealSize'),250000);

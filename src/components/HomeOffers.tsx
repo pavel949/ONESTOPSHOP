@@ -1,3 +1,4 @@
+import {availableResales} from '../domain/managedResales'
 import {useProjects} from './ProjectDirectory'
 import {GuideContact} from './GuideContact'
 import {saleSlice} from '../domain/projectShowcase'
@@ -26,6 +27,8 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    return [primary,resale].filter((x):x is NonNullable<typeof x>=>!!x)
  })
  const cards=ready?saleCards(inventory,region):[]
+ const managed=region==='phuket'&&contact?.openBuyerProject?availableResales(directory)
+   .filter(s=>!directory.some(r=>r.id===s.project&&!r.visible)):[]
  const editorial=contact?.openProject?published.filter(r=>!cards.some(c=>c.p.id===r.key&&c.lane==='new-developments')):[]
 
  const rail=useRef<HTMLDivElement>(null)
@@ -45,11 +48,11 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
    <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
    <button type="button" className={link} onClick={()=>more('assignments')}>{t('Переуступки','Assignments')}</button>
-   {cards.length+editorial.length>3&&<div className="hidden md:flex ml-auto gap-2">
+   {cards.length+editorial.length+managed.length>3&&<div className="hidden md:flex ml-auto gap-2">
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}
   </div>
-  {cards.length+editorial.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
+  {cards.length+editorial.length+managed.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
    {editorial.map(r=><button type="button" key={r.key} className="home-development text-left" onClick={()=>contact?.openProject?.(r.id)}>
      {r.image&&<img loading="lazy" src={r.image} alt=""/>}
      <span className="block p-3">
@@ -57,6 +60,16 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
       <strong className="block">{r.title}</strong>
       {r.h&&<span className="development-copy">{locale==='ru'?r.h.description:r.h.en}</span>}
       <span className="text-sm text-brand">{t('Посмотреть проект','Explore project')} →</span>
+     </span>
+   </button>)}
+   {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist"
+     onClick={()=>contact?.openBuyerProject?.(s.project)}>
+     {(s.images[0]||s.home.images[0])&&<img loading="lazy" src={s.images[0]||s.home.images[0]} alt="" className="w-full aspect-[16/10] object-cover"/>}
+     <span className="p-3 flex flex-col gap-1 w-full grow">
+       <span className="text-xs text-brand font-semibold">{labels.resale} · {s.home.area||'Bangtao'}</span>
+       <strong className="text-sm md:text-base line-clamp-2">{[s.home.name,s.label].filter(Boolean).join(' · ')}</strong>
+       <span className="text-xs text-muted">{s.sqm&&s.sqm+' m² · '}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
+       <span className="mt-auto text-brand text-sm font-bold tabular-nums">{s.salePriceTHB.toLocaleString(locale)} THB</span>
      </span>
    </button>)}
    {cards.map(({p,lane,unit})=>{

@@ -1,4 +1,4 @@
-import {Discover} from './Discover';
+import {FlowerCheckout} from './FlowerCheckout';
 import {CatalogState} from '../domain/catalogState';
 import {StorefrontQuery} from './StorefrontQuery';
 import {RequestReview,ScheduleDraft} from './RequestReview'
@@ -9,9 +9,11 @@ import {vehicleInventory} from '../domain/vehicleInventory'
 import { useUrlFilters, oneOf } from '../hooks/useUrlFilters';
 import {VehicleDetails,useVehicleTerms,MigrateVehicleTerms} from './VehicleTerms'
 import {vehicleKey,vehicleMatches,lateReturnEstimate} from '../domain/vehicleTerms'
-import {AirportTransfer} from './AirportTransfer'
+import {transferEnquiryFields,type ReviewedTransfer} from '../domain/airportTransfer'
+import {AirportTransfer,verifyTransferReview} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
+import {useVehicleRange,vehiclePeriodOpen} from '../services/useVehicleRange'
 import {useMarketResults} from './MarketResults';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay';
@@ -281,7 +283,7 @@ export default function ServicesMarketplace({
         {t('Сейчас оплата недоступна. Вы можете задать вопрос об услуге.', 'Payment unavailable. You can still send an enquiry.')}
       </span>
     );
-    return (
+    const actions=(
       <>
         <span className="text-sm font-medium">{t('Способ заказа','Order options')}</span>
         {platform && <button type="button"
@@ -307,6 +309,10 @@ export default function ServicesMarketplace({
         </button>}
       </>
     );
+    if(kindFor(item)!=='flowers')return actions
+    return <FlowerCheckout key={JSON.stringify([item.id,item.ownerId,quickDate,today,profile?.userId])}
+      source={catalog?'catalogOfferings':'serviceProviders'} listingId={item.id} date={quickDate||today}
+      authenticated={isAuthenticated} login={onRequireAuth}>{actions}</FlowerCheckout>
   };
 
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
@@ -393,7 +399,7 @@ export default function ServicesMarketplace({
   const [enquiryMessage, setEnquiryMessage] = useState('');
   const [enquirySending, setEnquirySending] = useState(false);
   const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
-  const [transferReview,transferMode]=useState(false)
+  const [transferReview,transferMode]=useState<ReviewedTransfer>()
   const [transferNote,setTransferNote]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
@@ -417,7 +423,7 @@ export default function ServicesMarketplace({
       setEnquiryEmail(profile?.email || '');
       setEnquiryPhone(profile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
-      setEnquiryMessage('');setTransferNote('');transferMode(false);
+      setEnquiryMessage('');setTransferNote('');transferMode(undefined);
       thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
       setEnquiryDate('');
     }
@@ -538,7 +544,22 @@ export default function ServicesMarketplace({
   const nicheProviders=scopedProviders.filter(matchesProviderFilter);
   const nicheOffers=scopedOfferings.filter(matchesOfferingFilter);
   const nicheCars=['All','auto_rental','group:auto_rental'].includes(selectedCategory)?localCars:[];
-  const browse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...nicheProviders,...nicheOffers,...nicheCars],quickDate,setQuickDate,today,true);
+  const serviceBrowse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...nicheProviders,...nicheOffers,...nicheCars],quickDate,setQuickDate,today,true);
+  const fleetSearch=selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'
+  const monthlyPeriod=vehiclePeriod(quickDate,today,1,'months')
+  const rentalWindows=fleetPeriod?[
+    ...nicheCars.map(row=>({id:row.id,period:fleetPeriod})),
+    ...nicheOffers.flatMap(row=>{
+      if(!isVehicle(row))return []
+      const period=row.pricingUnit==='monthly'?monthlyPeriod:row.pricingUnit==='per_day'&&fleetSearch?fleetPeriod:null
+      return period?[{id:row.id,period}]:[]
+    }),
+    ...nicheProviders.filter(row=>!!providerKey(row)).map(row=>({id:row.id,period:fleetPeriod}))
+  ]:[]
+  const checkedVehicles=new Set(rentalWindows.map(row=>row.id))
+  const rentalAvailability=useVehicleRange(rentalWindows)
+  const browse={...serviceBrowse,matches:(...args:Parameters<typeof serviceBrowse.matches>)=>
+    serviceBrowse.matches(...args)&&(!checkedVehicles.has(args[0].id)||rentalAvailability.allows(args[0].id))}
   const areaFilter=browse.near||'All';
   const directory=phuketScope(destinationId,selectedCategory);
   const localRows=localMatches(directory,{
@@ -632,7 +653,7 @@ export default function ServicesMarketplace({
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
   const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
     teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
-  const resultCount = localRows.length + supplierCount;
+  const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
     browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,fleetDays,pickupClock,returnClock,
   },v=>{
@@ -643,7 +664,7 @@ export default function ServicesMarketplace({
   const offers=results.visible('offers',filteredOfferings);
   const people=results.visible('providers',filteredProviders);
   const cars=results.visible('cars',scopedCars);
-  const hasActiveFilters = Boolean(quickDate||pickupClock||returnClock||browse.trail.length) || browse.count>0 || sortBy!=='featured' ||
+  const hasActiveFilters = Boolean(fleetDays!==3||quickDate||pickupClock||returnClock||browse.trail.length) || browse.count>0 || sortBy!=='featured' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
     billingFilter !== 'all' ||
@@ -683,7 +704,7 @@ export default function ServicesMarketplace({
     setBookingForProvider(null);
     setBookingForCar(null);
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
-    const daily=isVehicle(offering)&&offering.pricingUnit==='per_day'&&selectedCategory==='auto_rental'
+    const daily=isVehicle(offering)&&offering.pricingUnit==='per_day'&&fleetSearch
     setUnits(daily?fleetDays:1);
     setBookingForOffering(offering);
     resetInstructions();
@@ -725,8 +746,8 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    transferMode(false);setTransferNote('');thread('');setKind(serviceKind(category));
-    answer(serviceKind(category)==='vehicle'&&selectedCategory==='auto_rental'
+    transferMode(undefined);setTransferNote('');thread('');setKind(serviceKind(category));
+    answer(serviceKind(category)==='vehicle'&&fleetSearch
       ? {start:pickupClock,end:returnClock,returnDate:fleetPeriod?.end||''}
       : {});
     setBrief({language:'',area:'',time:'',urgent:false});
@@ -750,6 +771,16 @@ export default function ServicesMarketplace({
     setCreateError(null);
     setShowCreateModal(true);
   };
+
+  const confirmRentalPeriod=async(id:string)=>{
+    if(!rentalPeriod)return false
+    const available=await vehiclePeriodOpen(id,rentalPeriod).catch(()=>false)
+    if(!available||targetDate<destinationDay(destinationId)||invalidServiceTime(targetDate,preferences.time,destinationId)){
+      setBookingError(t('Не удалось подтвердить весь срок аренды. Проверьте даты и повторите попытку.','Could not verify the full rental period. Check the dates and try again.'))
+      return false
+    }
+    return true
+  }
 
   const handleConfirmBooking = async () => {
     setBookingError(null);
@@ -790,6 +821,7 @@ export default function ServicesMarketplace({
       checkoutLock.current = true;
       setSubmittingPayment(true);
       try {
+        if(!await confirmRentalPeriod(bookingForCar.id))return
         const gross = charterGrossUsd(bookingForCar, days);
         if (!gross) {
           setBookingError(t('Цена за этот срок не указана.', 'No price listed for this duration.'));
@@ -833,6 +865,7 @@ export default function ServicesMarketplace({
       checkoutLock.current = true;
       setSubmittingPayment(true);
       try {
+        if(vehicle&&periodRental&&!await confirmRentalPeriod(vehicle.id))return
         const vert = catalogVerticals.find((v) => v.id === bookingForOffering.verticalId);
         const payment = await verifyAndConfirmPayment({
           grossAmountUsd: bookingForOffering.priceAmount*qty,
@@ -940,6 +973,10 @@ export default function ServicesMarketplace({
     enquiryLock.current=true;
     setEnquirySending(true);
     try {
+      if(transferReview&&(destinationId!=='phuket'||enquiryDate!==transferReview.outbound.date||!await verifyTransferReview(transferReview))){
+        setEnquiryError(t('Не удалось подтвердить время или тариф. Вернитесь к поездке и обновите расчёт.','Time or fare could not be confirmed. Edit the trip and refresh the estimate.'))
+        return
+      }
       await onCreateEnquiry({
         enquiryType: 'service_enquiry',
         onCreated:thread,
@@ -953,7 +990,7 @@ export default function ServicesMarketplace({
         clientName: enquiryName.trim() || profile?.name || 'Guest',
         clientEmail: enquiryEmail.trim() || profile?.email || '',
         clientPhone: enquiryPhone.trim() || profile?.phone || '',
-        checkInDate: enquiryDate || undefined,
+        ...(transferReview?transferEnquiryFields(transferReview):{checkInDate:enquiryDate||undefined}),
         message: enquiryBody,
       });
       forgetSchedule(draftKey)
@@ -1031,7 +1068,7 @@ export default function ServicesMarketplace({
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services'))}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
 
-      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer submitted={transferReview&&enquirySent} today={today} request={(title,date,message)=>{handleOpenEnquiry(title);transferMode(true);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
+      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="space-y-8">
         <div className="space-y-4">
@@ -1040,7 +1077,7 @@ export default function ServicesMarketplace({
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}/>
-          {selectedCategory==='auto_rental'&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+          {fleetSearch&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1150,11 +1187,20 @@ export default function ServicesMarketplace({
           {!hasActiveFilters&&<MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');setGear('all');
           }}/>}
-          {flowerGuides > 0 && <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
+          {flowerGuides > 0 && <section className="space-y-2">
+            <p className="text-sm font-semibold" role="status">{t('Подборка по запросу','By request')} · {flowerGuides}
+              {ready&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
+            <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
+            <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
+          </section>}
           </>
           {!ready && <p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist p-3 text-sm">
             {catalogState==='loading'?t('Загружаем услуги…','Loading services…'):t('Предложения поставщиков недоступны. Можно оставить запрос консьержу ниже.','Supplier listings are unavailable. You can still contact the concierge below.')}
           </p>}
+          {ready&&rentalAvailability.pending&&<div role="status" className="text-sm text-muted">
+            {rentalAvailability.failed?t('Не удалось проверить календарь транспорта.','Could not check the vehicle calendar.'):t('Проверяем транспорт на весь срок аренды…','Checking the entire rental period…')}
+            <button className="min-h-11 px-3 underline text-brand" type="button" onClick={rentalAvailability.retry}>{t('Повторить проверку','Retry')}</button>
+          </div>}
           {ready&&<Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>}
           <div className="flex flex-wrap gap-2">
           {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
@@ -1290,7 +1336,7 @@ export default function ServicesMarketplace({
                           {lang==='ru'&&car.titleRu||car.title}
                         </h3>
                         <p className="text-xs text-muted line-clamp-2"> {lang==='ru'&&car.specsRu||car.specs||car.description}</p>
-                        {selectedCategory==='auto_rental'&&(()=>{
+                        {fleetSearch&&(()=>{
                           const estimate=vehiclePeriod(quickDate||today,today,fleetDays,'days',car)
                           return <p className="font-semibold text-brand text-sm">
                             {t('За выбранный срок','Rental estimate')} · {!uncertainFare&&estimate?.gross?formatPrice(estimate.gross):t('по запросу','on request')}
@@ -1324,17 +1370,13 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {ready&&resultCount===0&&!flowerGuides&&selectedCategory!=='transfer'&&(
+            {ready&&!rentalAvailability.pending&&resultCount===0&&!flowerGuides&&selectedCategory!=='transfer'&&(
               <div role="status" className="rounded-2xl bg-mist p-4 text-center text-sm">
                 {hasActiveFilters?t('Нет совпадений. Измените условия поиска.','No matches. Try different filters.'):t('В этом разделе пока нет предложений.','No listings in this section yet.')}
                 {(hasActiveFilters||selectedCategory!=='All')&&<button type="button" className="block mx-auto min-h-11 underline text-brand" onClick={()=>{
                   if(!hasActiveFilters){resetCategory?.();setSelectedCategory('All')}
                   resetFilters()
                 }}>{hasActiveFilters?t('Сбросить поиск и фильтры','Clear search and filters'):t('Все услуги','All services')}</button>}
-              {hasActiveFilters&&<Discover initial="flowers" related={[
-                  ...nicheCars.filter(()=>!browse.trail.length||browse.trail[0]===carPath[0].id).map(listing=>({listing,open:()=>handleOpenCarBooking(listing)})),
-                  ...nicheOffers.filter(o=>!browse.trail.length||browse.trail[0]===offeringPath(o)[0].id).map(listing=>({listing,open:()=>handleOpenOfferingBooking(listing)}))
-                ]}/>}
               </div>
             )}
             {ready&&people.length>0&&<h2 className="text-lg font-semibold">{t('Исполнители','Service providers')}</h2>}
@@ -1974,7 +2016,7 @@ export default function ServicesMarketplace({
                       type="text"
                       required
                       maxLength={160}
-                      id="service-enquiry-Topic" value={enquiryTopic} readOnly={transferReview}
+                      id="service-enquiry-Topic" value={enquiryTopic} readOnly={!!transferReview}
                       onChange={(e) => setEnquiryTopic(e.target.value)}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
@@ -2062,12 +2104,12 @@ export default function ServicesMarketplace({
                         'Что ещё важно учесть?',
                         'Anything else we should know?'
                       )}
-                      id="service-enquiry-Message" readOnly={transferReview} value={enquiryMessage}
+                      id="service-enquiry-Message" readOnly={!!transferReview} value={enquiryMessage}
                       onChange={(e) => setEnquiryMessage(e.target.value)}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                     {transferReview&&<>
-                      <button type="button" className="min-h-11 font-semibold underline text-brand" onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
+                      <button type="button" className="min-h-11 font-semibold underline text-brand" disabled={enquirySending} onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
                       <label className="block">{t('Пожелания водителю','Driver instructions')}
                         <input className="block min-h-11 w-full rounded-xl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
                       </label>

@@ -1,3 +1,4 @@
+import {offerDeposit,sameQuote,reviewPrice} from './layantaraGuard'
 import {localRules} from './managedStock'
 import {retryWindow} from './resortDeliveryReceipt';
 import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
@@ -20,6 +21,7 @@ const next: Record<string, string[]> = {
   revise: ["working", "review"],
   review: ["working"],
   offer: ["review"],
+  reprice: ["review"],
   accept: ["offered"],
   withdraw: ["requested", "working", "review", "offered", "accepted", "payment", "confirmed"],
   cancel: ["cancelling"],
@@ -31,6 +33,7 @@ const stages: Record<string, string> = {
   claim: "working",
   review: "review",
   offer: "offered",
+  reprice: "review",
   accept: "accepted",
   withdraw: "cancelling",
   cancel: "cancelled",
@@ -68,6 +71,8 @@ export async function resortStep(
     until: q.until,
     price: q.quote?.grossSatang ?? null,
     deposit: q.deposit,
+    agreedDeposit:q.agreedDeposit,
+    longStay:serial(q.until)-serial(q.from)>=30,
     terms: q.terms,
     voucher: q.state === "confirmed" ? q.voucher : undefined,
     guests: row.guests,
@@ -180,6 +185,15 @@ export async function resortStep(
     changes.unitName = patch.units;
     changes.subjectTitle = "Layantara Villa Resort · " + patch.units;
   }
+  if(step==="reprice"){
+    const [{inventory},base,limits]=await Promise.all([readSource(),loadPartnerRates(),db.doc("layantaraConfig/rates").get()])
+    if(q.from<todayIso)throw Error()
+    const csv=limits.get("csv")
+    const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],limits.get("managed"))
+    tariffRevision=limits.get("revision")??0
+    patch.quote=reviewPrice(live.inventory,live.rates,units,q.from,q.until)
+    patch.priceRevision=tariffRevision
+  }
   if (["offer", "accept", "deposit", "confirm"].includes(step)) {
     reference =
       step === "offer"
@@ -242,6 +256,14 @@ export async function resortStep(
       throw Error();
     if (step === "offer") {
       if (!note) throw Error();
+      // Freeze the offered financial terms through acceptance and fulfilment.
+      // Before issue, reject even an equal gross if the cost split changed.
+      const base=await loadPartnerRates()
+      const csv=limits.get("csv")
+      const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],managed)
+      const price=reviewPrice(live.inventory,live.rates,units,q.from,q.until)
+      if(!sameQuote(price,q.quote))throw Error("quote_changed")
+      patch.priceRevision=tariffRevision
       patch.reference = reference;
       patch.terms = note;
       if (!q.quote) {
@@ -257,6 +279,7 @@ export async function resortStep(
           markupPercent: 20,
         };
       }
+      patch.agreedDeposit=offerDeposit(q.from,q.until,(patch.quote??q.quote).grossSatang,input.deposit)
       message =
         "Предложение / Offer · " +
         q.units +
@@ -266,7 +289,7 @@ export async function resortStep(
         q.until +
         " · " +
         ((patch.quote ?? q.quote).grossSatang / 100).toFixed(2) +
-        " THB\n" +
+        " THB\nПредоплата / Deposit · " + (patch.agreedDeposit/100).toFixed(2) + " THB\n" +
         note;
     }
     if (step === "accept")
@@ -276,6 +299,7 @@ export async function resortStep(
         !Number.isSafeInteger(input.deposit) ||
         input.deposit <= 0 ||
         input.deposit > q.quote.grossSatang ||
+        (q.agreedDeposit!=null&&input.deposit!==q.agreedDeposit) ||
         !note
       )
         throw Error();
@@ -291,7 +315,7 @@ export async function resortStep(
         found.status !== "Confirmed" ||
         !note ||
         input.verified !== true ||
-        !q.deposit
+        !q.deposit || (q.agreedDeposit!=null&&q.deposit!==q.agreedDeposit)
       )
         throw Error();
       patch.paymentRef = note;

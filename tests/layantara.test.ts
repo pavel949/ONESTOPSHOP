@@ -225,3 +225,45 @@ test('calendar errors and stale data are not confirmed vacancies',()=>{
  assert.equal(freshLookup(100,100+lookupLifetime),false)
  assert.equal(freshLookup(100,99),false)
 })
+
+import {reviewPrice,sameQuote,nextRequest,offerDeposit} from '../server/layantaraGuard'
+import {serial,type Inventory} from '../server/layantaraModel'
+
+test('reviewed price must still match at offer, even when the resort has placed a hold',()=>{
+ const from='2030-05-01',until='2030-05-03'
+ const start=serial(from)
+ const inv:Inventory={start,end:start+60,active:new Set(['V1']),bookings:[],blocked:new Map([['V1',new Set([start,start+1])]])}
+ const rates=parseRates('V1,2030-05-01,2030-06-01,5000,1,29')
+ const price=reviewPrice(inv,rates,['V1'],from,until)
+ assert.equal(price?.grossSatang,1200000)
+ assert.equal(sameQuote(price,reviewPrice(inv,rates,['V1'],from,until)),true)
+ assert.equal(sameQuote(price,reviewPrice(inv,[{...rates[0],net:600000}],['V1'],from,until)),false)
+ assert.equal(sameQuote(price,reviewPrice(inv,[],['V1'],from,until)),false)
+ assert.equal(sameQuote(null,null),true)
+ assert.throws(()=>reviewPrice({...inv,arrivalMinimum:()=>3},rates,['V1'],from,until))
+ assert.throws(()=>reviewPrice({...inv,active:new Set()},rates,['V1'],from,until))
+ assert.throws(()=>reviewPrice({...inv,end:start+1},rates,['V1'],from,until))
+})
+test('repeat requires explicit closed request acknowledgment and retry reuses one successor',()=>{
+ const id='enq_'+'a'.repeat(40)
+ assert.deepEqual(nextRequest(id,'requested',false,undefined),{kind:'existing',id})
+ for(const state of ['declined','cancelled']){
+   assert.equal(nextRequest(id,state,true,undefined).kind,'closed')
+   const again=nextRequest(id,state,true,id)
+   assert.equal(again.kind,'create')
+   assert.notEqual(again.id,id)
+   assert.deepEqual(nextRequest(id,state,true,id),again)
+   assert.deepEqual(nextRequest(again.id,'working',false,id),{kind:'existing',id:again.id})
+   assert.equal(nextRequest(again.id,'cancelled',true,id).kind,'closed')
+ }
+ assert.throws(()=>nextRequest(id,'requested',true,undefined))
+})
+test('public departure-exclusive schedule and deposit amounts stay consistent with the offer',()=>{
+ assert.equal(offerDeposit('2030-12-12','2030-12-17',10001),5001)
+ assert.equal(offerDeposit('2030-12-12','2030-12-18',10001),10001)
+ assert.equal(offerDeposit('2031-01-10','2031-01-16',10001),10001)
+ assert.equal(offerDeposit('2031-01-11','2031-01-16',10000),5000)
+ assert.throws(()=>offerDeposit('2030-12-12','2031-01-14',10000))
+ assert.throws(()=>offerDeposit('2030-12-12','2031-01-14',10000,10001))
+ assert.equal(offerDeposit('2030-12-12','2031-01-14',10000,3000),3000)
+})

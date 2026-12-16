@@ -128,6 +128,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
     [model, filter] = useState<Model | ''>(''),
     [find, search] = useState(''),
     [flag, selectFlag] = useState<PaymentFilter | ''>('');
+  const [cashLimit,showCash]=useState(30)
   const payout = checkOwnerReport(data.report, data.report.destination);
   const { offline, direct, sales } = data.report;
   const view = results(data, month, model);
@@ -226,6 +227,19 @@ function Summary({ data, go }: { data: Results; go: Go }) {
           Сбросить
         </button>
       </div>
+      <section className="space-y-2 rounded-2xl border border-line p-4">
+        <h4 className="text-lg font-semibold">Движение по заказам · {month||'всё время'} · UTC</h4>
+        <p>По дате операции. Включены подтверждённые ручные платежи, сборы комиссий и расчёты по сделкам. Платежи картой и расходы бизнеса сюда не входят.</p>
+        {view.excluded>0&&<p role="status">Есть записи для сверки. Итог может быть неполным.</p>}
+        <p>Поступления {invoiceUsd(view.cashByDate.inflow/100)} · Списания {invoiceUsd(view.cashByDate.outflow/100)} · Разница {invoiceUsd(view.cashByDate.net/100)}</p>
+        <details>
+          <summary className="cursor-pointer min-h-11">Операции за период · {view.cashByDate.events.length}</summary>
+          {view.cashByDate.events.slice(0,cashLimit).map((e,i)=><p key={i} className="break-words py-2">
+            {e.day} · {{receipt:'Оплата гостя',refund:'Возврат гостю',payout:'Выплата поставщику',recovery:'Возмещение от поставщика',collection:'Комиссия поставщика',sale:'Комиссия сделки',reversal:'Сторно комиссии'}[e.category]} · {invoiceUsd(e.amount/100)} · {e.order}
+          </p>)}
+          {cashLimit<view.cashByDate.events.length&&<button className="min-h-11 underline" type="button" onClick={()=>showCash(n=>n+30)}>Показать ещё</button>}
+        </details>
+      </section>
       <UnitEconomics key={month+model+data.report.asOf} data={data} month={month} model={model} go={go}/>
       <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-2xl p-5">
         {(

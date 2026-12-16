@@ -161,6 +161,20 @@ export function season(md: string) {
   if (md >= "12-22" || md <= "01-10") return "peak";
   return "high";
 }
+export function minimumStay(nights:number[]){
+  return nights.length >= 30
+      ? 30
+      : Math.max(
+          ...nights.map((n) => {
+            const md = iso(n).slice(5);
+            return md >= "04-01" && md < "11-01"
+              ? 1
+              : md >= "12-17" && md <= "12-21"
+                ? 3
+                : 5;
+          }),
+        );
+}
 export function availability(
   inv: Inventory,
   rates: Rate[],
@@ -173,19 +187,7 @@ export function availability(
   if (a < inv.start || b > inv.end || length < 1)
     throw Error("outside calendar");
   const nights = Array.from({ length }, (_, i) => a + i);
-  const minimum =
-    length >= 30
-      ? 30
-      : Math.max(
-          ...nights.map((n) => {
-            const md = iso(n).slice(5);
-            return md >= "04-01" && md < "11-01"
-              ? 1
-              : md >= "12-17" && md <= "12-21"
-                ? 3
-                : 5;
-          }),
-        );
+  const minimum = minimumStay(nights);
   const options = categories.flatMap((cat) =>
     cat.units
       .filter(

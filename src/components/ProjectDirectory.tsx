@@ -1,3 +1,7 @@
+import {availableResales} from '../domain/managedResales'
+import {THB_PER_USD} from '../domain/seasonRules'
+import {CatalogState} from '../domain/catalogState'
+import {directoryRow,developerNames} from '../domain/directoryPresentation'
 import {ResidenceCounts} from './ResidenceCounts'
 import React,{useContext,useMemo,useEffect,useState} from 'react'
 import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
@@ -70,14 +74,23 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  const [area,choose]=useState('')
  const [beach,coast]=useState('')
  const [stock,filter]=useState('')
- const [company,select]=useState('')
+ const [chosenCompany,select]=useState('')
  const [compare,mark]=useState<string[]>([])
  const [edit,manage]=useState(false)
- const published=rows.filter(r=>r.visible)
- const companies=Array.from(new Set(published.flatMap(r=>r.developerId?[r.developerId]:[])))
- const name=(id:string)=>developers.find(d=>d.id===id)?.name||published.find(r=>r.developerId===id)?.developer||id
+ const ready=useContext(CatalogState)==='ready'
+ const managed=mode==='new_builds'?[]:availableResales(rows)
+ const display=rows.map(r=>{
+   const item=directoryRow(r,ready)
+   const prices=managed.filter(u=>r.h&&u.project===r.id).map(u=>u.salePriceTHB/THB_PER_USD)
+   return prices.length?{...item,sale:true,salePrice:Math.min(item.salePrice||Infinity,...prices)}:item
+ })
+ const published=display.filter(r=>r.visible)
+ const names=developerNames(published,developers)
+ const companies=Array.from(names.keys())
+ const name=(id:string)=>names.get(id)||''
+ const company=names.has(chosenCompany)?chosenCompany:''
  const match=(v:string)=>v.toLowerCase().includes(query.trim().toLowerCase())
- const list=(admin&&edit?rows:published).filter(r=>mode==='directory'||(mode==='new_builds'?r.offPlan:r.developerId===company))
+ const list=(admin&&edit?display:published).filter(r=>mode==='directory'||(mode==='new_builds'?r.offPlan:r.developerId===company))
  const results=list.filter(r=>(!beach||r.beach===beach)&&(!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||r.area===area)&&match([r.title,r.area,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
  const selected=list.filter(r=>compare.includes(r.id))
  const grid=mode==='developers'&&!company
@@ -105,7 +118,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  {portfolio[0].image&&<img alt="" src={portfolio[0].image} className="aspect-[16/9] object-cover w-full"/>}
  <span className="block p-4"><strong>{name(id)}</strong><span className="block mt-2">{t('Проекты','Projects')} · {portfolio.length}　{t('Строятся','Off-plan')} · {portfolio.filter(r=>r.offPlan).length}</span></span></button>})}
  {!companies.some(id=>match(name(id)))&&<p>{t('Застройщиков не найдено','No matching developers')}</p>}</div>:<>
- {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,r.area,r.developer,r.p?.minSalePrice?formatPrice(r.p.minSalePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
+ {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,r.area,r.developer,r.salePrice?formatPrice(r.salePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
  <p role="status">{t('Проекты','Projects')} · {results.length}</p>
  {!results.length&&<button type="button" className={btn} onClick={()=>{search('');choose('');coast('');filter('')}}>{t('Нет совпадений. Сбросить фильтры','No matches. Clear filters')}</button>}
  <div className={results.length===1?'':'grid sm:grid-cols-2 lg:grid-cols-3 gap-4'}>
@@ -117,8 +130,8 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[]}:{key
  <ResidenceCounts id={r.id}/>
  <span className="block text-sm">{[r.rental&&t('Аренда','Rent'),r.sale&&t('Продажа','Sale'),r.assignment&&t('Переуступка','Assignment')].filter(Boolean).join(' · ')||t('Наличие по запросу','Check availability')}</span>
  {r.p?.completionQuarter&&<span className="block">{r.p.completionQuarter}</span>}
- {!!r.p?.minSalePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.p.minSalePrice)}</span>}
- {!!r.p?.minPricePerNight&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.p.minPricePerNight)}</span>}</span></button>
+ {!!r.salePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.salePrice)}</span>}
+ {!!r.nightPrice&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.nightPrice)}</span>}</span></button>
  <div className="p-4 pt-0 mt-auto flex flex-wrap items-center gap-2">
  <button type="button" className={btn+' text-brand'} onClick={()=>open(r.id)}>{t('О проекте','Explore project')} →</button>
  <label><input type="checkbox" checked={compare.includes(r.id)} disabled={compare.length>=3&&!compare.includes(r.id)} onChange={()=>mark(compare.includes(r.id)?compare.filter(k=>k!==r.id):[...compare,r.id])}/> {t('Сравнить','Compare')}</label>

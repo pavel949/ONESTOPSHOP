@@ -47,3 +47,36 @@ export function sameTransferTerms(a:TransferEstimate,b:TransferEstimate){
  return a.night===b.night && a.baggage===b.baggage &&
   a.price?.base===b.price?.base && a.price?.min===b.price?.min && a.price?.max===b.price?.max
 }
+
+// Preserve the exact legs reviewed in the fare calculator while the customer enters contact details.
+export type TransferLeg = Leg & {date:string; bags?:number|'16+'}
+export type ReviewedTransfer = {
+  outbound:TransferLeg
+  quote:TransferEstimate|null
+  inbound?:{leg:TransferLeg;quote:TransferEstimate|null}
+}
+
+export async function revalidateTransfer(review:ReviewedTransfer,
+  load:(leg:TransferLeg)=>Promise<TransferEstimate>,now:()=>number=Date.now){
+ const {outbound:first,inbound}=review
+ const valid=()=>validTransferSchedule(first.date,first.time,inbound?.leg,now())
+ if(!valid()||!routes[first.zone]||!Number.isInteger(first.people)||first.people<1||first.people>(first.van?8:3)||
+   !Number.isInteger(first.seats)||first.seats<0||first.seats>first.people)return false
+ if(inbound){
+   const back=inbound.leg
+   if(first.returning===back.returning||first.zone!==back.zone||first.van!==back.van||
+      first.people!==back.people||first.bags!==back.bags||first.seats!==back.seats)return false
+ }
+ const matches=async(leg:TransferLeg,shown:TransferEstimate|null)=>{
+   if(!shown)return true // An explicitly unpriced enquiry carries no estimate.
+   try{return sameTransferTerms(await load(leg),shown)}catch{return false}
+ }
+ const checked=await Promise.all([matches(first,review.quote),inbound?matches(inbound.leg,inbound.quote):true])
+ return checked.every(Boolean)&&valid()
+}
+
+export function transferEnquiryFields(review:ReviewedTransfer){
+ const date=review.outbound.date,back=review.inbound?.leg.date
+ // Same-day return times are preserved in the itinerary. CRM ranges require a later end date.
+ return {guests:review.outbound.people,checkInDate:date,...(back&&back>date?{checkOutDate:back}:{})}
+}

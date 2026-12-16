@@ -1,3 +1,5 @@
+import {availableResales,matchesManagedResale} from '../domain/managedResales'
+import {marketNames} from '../domain/marketCopy';
 import {heroDestinations,heroDestinationUrl} from '../domain/heroDestinations'
 import {LifestyleSuggestions} from './LifestyleSuggestions'
 import {SearchCategories} from './SearchCategories'
@@ -170,6 +172,14 @@ export default function FirstScreenConcierge({
   const toggle = <T,>(list: T[], v: T): T[] => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
   // Choosing any concrete filter cancels "recommend something", and vice versa.
   const setBuyField = (patch: Partial<BuyCriteria>) => setBuy((b) => ({ ...b, ...patch, advise: false }));
+  const guide = React.useContext(GuideContact);
+  const projects = useProjects(destId, guide?.projects ?? []);
+  const managed = useMemo(() => !multi && destId==='phuket' && guide?.openBuyerProject
+    ? availableResales(projects).filter(s=>!projects.some(r=>r.id===s.project&&!r.visible)) : [], [multi,destId,guide,projects]);
+  const resaleMatches = useMemo(() => {
+    if ((marketMode!=='all' && marketMode!=='buy') || query.trim().length<2) return [];
+    return managed.filter(u=>matchesManagedResale(u,query,marketMode==='buy'?buy:undefined));
+  }, [managed,query,marketMode,buy]);
   // Areas that actually have homes for sale here, so a chosen area can never match nothing by spelling.
   const buyAreas = useMemo(
     () =>
@@ -177,10 +187,10 @@ export default function FirstScreenConcierge({
         new Set(
           (multi?regions.flatMap(id=>regionalSources?.get(id)?.complexes||[]):searchSources?.complexes || [])
             .filter((c) => (multi || !c.destinationId || c.destinationId === destId) && isForSale(c.dealModes))
-            .map((c) => String(c.area))
+            .map((c) => String(c.area)).concat(managed.map(s=>s.home.area||"Bangtao"))
         )
       ).sort(),
-    [searchSources, destId, multi, regions, regionalSources]
+    [searchSources, destId, multi, regions, regionalSources, managed]
   );
   const buyCount = buy.areas.length + buy.kinds.length + buy.homeTypes.length + buy.priceBands.length + (buy.installment ? 1 : 0);
   const shelf=useShelf();
@@ -192,8 +202,6 @@ export default function FirstScreenConcierge({
     [catalogState,query, searchSources, destId, lang, guests, marketMode, buy,shelf.text]
   );
 
-  const guide = React.useContext(GuideContact);
-  const projects = useProjects(destId, guide?.projects ?? []);
   const profiles = useMemo(() => {
     if (multi || destId !== 'phuket' || marketMode !== 'all' || !guide?.openProject || query.trim().length < 2) return [];
     const words = query.toLowerCase().normalize('NFKC')
@@ -203,11 +211,11 @@ export default function FirstScreenConcierge({
     if (!words.length) return [];
     const liveIds = new Set([...(federated?.groups.rentals ?? []), ...(federated?.groups.buy ?? [])].map(hit => hit.id));
     return projects.filter(row => {
-      if (!row.h || !row.visible || liveIds.has(row.id) || liveIds.has(row.key)) return false;
+      if (resaleMatches.some(s=>s.project===row.id) || !row.h || !row.visible || liveIds.has(row.id) || liveIds.has(row.key)) return false;
       const text = [row.id, row.title, row.developer, districtKeywords(row.h), 'Phuket Пхукет'].join(' ').toLowerCase();
       return words.every(word => text.includes(word));
     });
-  }, [multi, destId, marketMode, guide, query, federated, projects]);
+  }, [multi, destId, marketMode, guide, query, federated, projects, resaleMatches]);
 
   const comparisons=useMemo(()=>!multi||catalogState!=='ready'?[]:regions.flatMap(id=>{
     const source=regionalSources?.get(id);
@@ -243,11 +251,11 @@ export default function FirstScreenConcierge({
   // One event per finished search: fired after the visitor stops typing, with the number of hits.
   useEffect(() => {
     const text = query.trim();
-    if (multi || text.length < 2 || (!federated && !profiles.length)) return undefined;
+    if (multi || text.length < 2 || (!federated && !resaleMatches.length&&!profiles.length)) return undefined;
     const total = !federated ? 0 : ui.group ? federated.totals[ui.group] : (Object.values(federated.totals) as number[]).reduce((sum, n) => sum + n, 0);
-    const timer = window.setTimeout(() => track('search_submit', { results: total + profiles.length }), 1200);
+    const timer = window.setTimeout(() => track('search_submit', { results: total + profiles.length + resaleMatches.length }), 1200);
     return () => window.clearTimeout(timer);
-  }, [query, federated, ui.group,multi,profiles.length]);
+  }, [query, federated, ui.group,multi,profiles.length,resaleMatches.length]);
 
   // A tab narrows the instant results to its own marketplace.
   const scoped = useMemo(() => {
@@ -265,7 +273,7 @@ export default function FirstScreenConcierge({
   const districts=marketMode==='all'&&!multi&&term.length>=2?curatedDistricts.filter(d=>areaKey(d).includes(term)).slice(0,4):[]
 
   const categories=marketMode==='all'&&!multi&&term.length>=2?heroDestinations(query,t):[]
-  const correction=marketMode==='all'&&!multi&&!profiles.length&&!districts.length&&!categories.length&&term.length>=4?
+  const correction=marketMode==='all'&&!multi&&!resaleMatches.length&&!profiles.length&&!districts.length&&!categories.length&&term.length>=4?
     [...curatedDistricts,...(destId==='phuket'?projects.flatMap(p=>p.title.split(/\s+/)):[]),...niches.map(n=>t(n[2],n[3]))].find(v=>nearName(term,areaKey(v))):undefined
 
   const handleSubmitSearch = (e: React.FormEvent) => {
@@ -284,7 +292,7 @@ export default function FirstScreenConcierge({
       document.getElementById('hero-search-query')?.focus();
       return;
     }
-    if (marketMode === 'all') {
+    if (marketMode === 'all' || resaleMatches.length) {
       const results=document.getElementById('all-results')
       results?.focus({preventScroll:true})
       results?.scrollIntoView({block:'nearest'})
@@ -322,7 +330,7 @@ export default function FirstScreenConcierge({
       placeholder: t('Прогулка на яхте, Пхи-Пхи…', 'Sunset yacht, Phi Phi…'),
       cta: t('Найти впечатления', 'Find experiences'),
     },
-    situations: {label:t('Особенные ситуации','Special situations'),placeholder:t('Что произошло?','What happened?'),cta:t('Найти','Search')},
+    situations: {label:t(marketNames.situations.ru,marketNames.situations.en),placeholder:t('Что произошло?','What happened?'),cta:t('Найти','Search')},
     services: {
       label: t('Какая услуга вам нужна?', 'What do you need?'),
       placeholder: t('Аренда авто, уборка, помощь с визой…', 'Cars, scooters, legal help…'),
@@ -330,7 +338,7 @@ export default function FirstScreenConcierge({
     },
   };
   const copy = MODE_COPY[marketMode];
-  const emptyAll = !multi && marketMode === 'all' && marketStats?.rent?.count === 0 && marketStats.buy?.count === 0 && marketStats.services?.count === 0 && marketStats.experiences?.count === 0;
+  const emptyAll = !managed.length && !multi && marketMode === 'all' && marketStats?.rent?.count === 0 && marketStats.buy?.count === 0 && marketStats.services?.count === 0 && marketStats.experiences?.count === 0;
   const stat = filteredRent||multi||marketMode === 'all'||marketMode==='situations' ? undefined : marketStats?.[marketMode];
   const searchForm = React.useRef<HTMLFormElement>(null);
   const validFor = (group: MarketGroup) =>
@@ -347,7 +355,7 @@ export default function FirstScreenConcierge({
                   { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
                   { id: 'services' as const, label: t('Услуги', 'Services') },
                   { id: 'buy' as const, label:t('Покупка недвижимости','Homes for sale') },
-                  { id: 'situations' as const, label:t('Особенные ситуации','Special situations') },
+                  { id: 'situations' as const, label:t(marketNames.situations.ru,marketNames.situations.en) },
                 ];
   const compact = marketMode === 'all';
   return (
@@ -658,7 +666,7 @@ export default function FirstScreenConcierge({
             recent={recent} clear={()=>updateRecent([])} repeat={q=>{chooseMode('all');setQuery(q);requestAnimationFrame(()=>{document.getElementById('hero-search-query')?.focus();searchForm.current?.requestSubmit()})}}/>}
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
           {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Данные о ценах и наличии временно недоступны.','Live prices and availability are temporarily unavailable.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
-          {catalogState==='ready' && (emptyAll || stat?.count===0) && query.trim().length<2 &&
+          {catalogState==='ready' && (emptyAll || (stat?.count===0 && !(managed.length && marketMode==='buy'))) && query.trim().length<2 &&
             <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>chooseMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (
             <button
@@ -714,6 +722,16 @@ export default function FirstScreenConcierge({
             <div className="flex flex-wrap gap-2 mt-1">{districts.map(d=><button type="button" key={d} className={quickChip}
               onClick={()=>onHeroSearch?.({...criteria(),marketMode:'rent',query:'',checkInDate,checkOutDate,guests,rental:{...emptyRental,areas:[d]}})}>{d}</button>)}</div>
           </section>}
+          {!!resaleMatches.length&&<section className="mt-2 rounded-2xl bg-white border border-line p-3">
+            <h2 className="font-semibold">{t('Вторичное жильё','Secondary market')}</h2>
+            {resaleMatches.map(s=><button key={s.id} type="button" onClick={()=>guide?.openBuyerProject?.(s.project)}
+                className="flex items-center gap-3 w-full min-h-12 text-left py-2 border-b border-line last:border-0 hover:bg-mist">
+              <span className="flex-1 text-sm font-semibold">{[s.home.name,s.label].filter(Boolean).join(' · ')}
+                <span className="block text-brand tabular-nums">{s.salePriceTHB.toLocaleString(lang)} THB · Leasehold</span>
+              </span>
+              <ArrowRight className="size-4 text-brand" aria-hidden="true"/>
+            </button>)}
+          </section>}
           {profiles.length > 0 && (
             <section className="mt-2 rounded-2xl bg-white border border-line p-3">
               <h2 className="font-semibold">{t('Проекты Пхукета', 'Phuket projects')}</h2>
@@ -729,7 +747,7 @@ export default function FirstScreenConcierge({
               ))}
             </section>
           )}
-          {!multi && !filteredRent && scoped && ((!profiles.length&&!districts.length&&!categories.length&&!correction) || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
+          {!multi && !filteredRent && scoped && ((!resaleMatches.length&&!profiles.length&&!districts.length&&!categories.length&&!correction) || Object.values(scoped.totals).some(n => Number(n) > 0)) && (
             <FederatedResults
               query={query}
               groups={scoped.groups}

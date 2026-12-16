@@ -1,7 +1,8 @@
 import {CrmPartnerQueue} from './CrmPartnerQueue'
-import {segment,segments,partnerIdentity,checkPartnerLink} from '../domain/partnerQueue'
+import {segment,segments,partnerIdentity,checkPartnerLink,partnerKey,partnerDealId,partnerCapability} from '../domain/partnerQueue'
 import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
 import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
+import {portfolioSales} from '../data/managedPortfolio'
 import { staySummary } from '../domain/crmRequests';
 import { askConfirm } from './ConfirmDialog';
 import {ResortRequest} from './ResortRequest'
@@ -439,7 +440,15 @@ export default function CommercialCRM(props: Props) {
     change('Контакты');
     setPerson({ id, data: clients.get(id) ?? blank() });
   };
+  const [partnerWarning,setPartnerWarning]=useState(false)
   const opportunity = (r: Case) => {
+    setPartnerWarning(false)
+    if(r.enquiryType==='partner_application'&&!deals[r.id]){
+      const partner=partners.find(a=>a.id===r.partnerId&&a.userId===r.userId&&a.destinationId===r.destinationId)
+      if(!partner){setPartnerWarning(true);return}
+      void partnerDealId(partnerKey(partner)).then(id=>startPartner(id,partner)).catch(()=>setPartnerWarning(true))
+      return
+    }
     change('Сделки');
     const data = deals[r.id] ?? draft(r, p);
     price(data.amount ? (data.amount / 100).toFixed(2) : '');
@@ -558,24 +567,32 @@ export default function CommercialCRM(props: Props) {
       )}
     </div>
   );
-  const body = () => {
-    if(tab==='Партнёры')return loaded!==15||failed?<p>Ожидаем данные CRM</p>:<div className="contents" key={region}><CrmPartnerQueue region={region} today={today} team={team} deals={deals} start={async(id,a)=>{
+  async function startPartner(id:string,a:PartnerAccount){
       const contactId='u_'+a.userId
       const application=await getDocFromServer(doc(db,'partnerAccounts',a.id))
-      if(!application.exists()||application.get('userId')!==a.userId||application.get('destinationId')!==region||application.get('status')!=='pending')throw Error('Application changed')
+      if(!application.exists()||application.get('userId')!==a.userId||application.get('destinationId')!==region||partnerKey(application.data() as PartnerAccount)!==partnerKey(a)||await partnerDealId(partnerKey(a))!==id)throw Error('Application changed')
+      const legacy=deals['enq_'+a.id]
+      if(legacy){
+        if(legacy.destinationId!==region||legacy.userId!==a.userId)throw Error('Invalid linked deal')
+        change('Сделки')
+        price(legacy.amount?(legacy.amount/100).toFixed(2):'')
+        setDeal({id:'enq_'+a.id,data:legacy})
+        return
+      }
       const ref=doc(db,'crmOpportunities',id)
       const existing=await getDocFromServer(ref)
       if(!existing.exists()){
+        if(application.get('status')!=='pending')throw Error('Application changed')
         if(!people[contactId]){
           try{
-            await persist(db,actor,'crmClients',contactId,{...blank(a.userId),roles:[segment(a)==='owner'?'Собственник':'Поставщик']})
+            await persist(db,actor,'crmClients',contactId,{...blank(a.userId,a.contactName,a.email,a.phone),roles:[segment(a)==='owner'?'Собственник':a.track==='experience_operator'?'Туроператор':'Поставщик']})
           }catch(err){
             if((await getDocFromServer(doc(db,'crmClients',contactId))).get('uid')!==a.userId)throw err
           }
         }
         const proposed:Opportunity={
           ...draft({userId:a.userId,destinationId:region} as Case,p),
-          contactId,assigned:actor,subject:(segments[segment(a)]+' · '+a.companyName).slice(0,140),
+          contactId,assigned:actor,subject:((partnerCapability(a)==='experience_operator'?'Впечатления':segments[segment(a)])+' · '+a.companyName).slice(0,140),
           source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
         }
         try{await persist(db,actor,'crmOpportunities',id,proposed)}
@@ -586,7 +603,9 @@ export default function CommercialCRM(props: Props) {
       change('Сделки')
       price(data.amount?(data.amount/100).toFixed(2):'')
       setDeal({id,data})
-    }}/></div>
+  }
+  const body = () => {
+    if(tab==='Партнёры')return loaded!==15||failed?<p>Ожидаем данные CRM</p>:<div className="contents" key={region}><CrmPartnerQueue region={region} today={today} team={team} deals={deals} start={startPartner}/></div>
     if (tab === 'Обращения')
       return (
         <CrmCases
@@ -995,6 +1014,10 @@ export default function CommercialCRM(props: Props) {
           <p>
             {r.clientName} · {r.clientPhone || r.clientEmail}
           </p>
+          {!d.contactId&&r.enquiryType==='purchase_inquiry'&&r.buyerBrief&&
+            <p className="rounded-xl bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
+          {!d.contactId&&r.enquiryType==='purchase_inquiry'&&portfolioSales.filter(u=>u.project===r.propertyId&&u.id===r.propertyCode).map(u=>
+            <a key={u.id} href={'/?tab=investments&inv=resale&project='+u.project} className="flex min-h-12 items-center text-brand font-semibold underline">Открыть предложение · {r.unitName} · Leasehold →</a>)}
           {staySummary(r) && <p className="rounded-xl bg-mist p-3 font-semibold">{staySummary(r)}</p>}
           <p>{r.message}</p>
           <div className="flex flex-wrap gap-2">
@@ -1111,7 +1134,7 @@ export default function CommercialCRM(props: Props) {
           </div>
           <fieldset className="rounded-xl border p-3 space-y-2">
             <legend>Контакт с поставщиком</legend>
-            {!d.contactId && r.enquiryType!=='life_situation' && r.enquiryType!=='partner_application' && <div key={id}><SupplierPreview row={r}/></div>}
+            {!d.contactId && !r.buyerBrief && r.enquiryType!=='life_situation' && r.enquiryType!=='partner_application' && <div key={id}><SupplierPreview row={r}/></div>}
             <p className="text-xs">Внутренняя запись. Бронирование и ответ гостю оформляются отдельно.</p>
             {!d.handoff ? <button type="button" className={btn} onClick={()=>patch({handoff:{...blankHandoff,supplier:r.partnerId||''}})}>Записать контакт</button> : <>
               <Input label="Поставщик или его ID" required max={120} value={d.handoff.supplier} set={supplier=>patch({handoff:{...d.handoff!,supplier}})}/>
@@ -1296,7 +1319,11 @@ export default function CommercialCRM(props: Props) {
                         onClick={() => opportunity(r)}
                       >
                         <strong>{r.subjectTitle}</strong>
-                        {staySummary(r) && <p className="text-sm">{staySummary(r)}</p>}
+                        {!d.contactId&&r.enquiryType==='purchase_inquiry'&&r.buyerBrief&&
+            <p className="rounded-xl bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
+          {!d.contactId&&r.enquiryType==='purchase_inquiry'&&portfolioSales.filter(u=>u.project===r.propertyId&&u.id===r.propertyCode).map(u=>
+            <a key={u.id} href={'/?tab=investments&inv=resale&project='+u.project} className="flex min-h-12 items-center text-brand font-semibold underline">Открыть предложение · {r.unitName} · Leasehold →</a>)}
+          {staySummary(r) && <p className="text-sm">{staySummary(r)}</p>}
                         <p>
                           {r.clientName} · {money(d.amount, d.currency)}
                         </p>
@@ -1340,6 +1367,7 @@ export default function CommercialCRM(props: Props) {
       {failed && (
         <p role="alert">Данные сделок не загружены. Проверьте доступ к CRM.</p>
       )}
+      {partnerWarning&&tab==='Обращения'&&<p role="alert">Сделка не открыта. Проверьте статус анкеты в разделе «Партнёры» и обновите данные.</p>}
       {body()}
     </section>
   );

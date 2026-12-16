@@ -34,7 +34,7 @@ test('route total from authoritative terms, no weekly substitution or stale rate
 
 import {routeSelection} from '../src/domain/yachtOptions'
 test('unpriced itinerary stays enquiry-only even when vessel base price exists',()=>{
- const terms={crew:true,fuel:false,conditions:'',routes:['Route A','Route B'],rates:{'Route B':3500}}
+ const terms={crew:true,fuel:false,conditions:'',routes:['Route A','Route B'],rates:{'Route B':3450}}
  assert.equal(routeSelection(terms,'Route A',2),'request')
  assert.equal(routeSelection(terms,'Route B',2),'priced')
  assert.equal(routeSelection(terms,'Route C',2),'withdrawn')
@@ -43,7 +43,7 @@ test('unpriced itinerary stays enquiry-only even when vessel base price exists',
  assert.equal(routeSelection(terms,'Route A',61),'invalid')
 })
 test('optional crew services are request only, withdrawn extras invalidate the selection',()=>{
- const input={routes:['Bay | 2000'],conditions:'',extras:['Catering','Water sports']}
+ const input={routes:['Bay | 2070'],conditions:'',extras:['Catering','Water sports']}
  const terms=parseTerms(input)
  assert.deepEqual(parseTerms(terms),terms)
  assert.equal(routeSelection(terms,'Bay',1,['Catering']),'request')
@@ -61,5 +61,19 @@ test('route quotes reject ambiguous notation and contradictory registry prices',
  const disputed=parseTerms({...data,rates:{Bay:2400}})
  assert.equal(disputed,undefined)
  assert.equal(validateRoute(disputed,{name:'Bay',quotedThb:5000},2),0)
- assert.equal(routeSelection(parseTerms(data),'Bay',2),'priced')
+ assert.equal(routeSelection(parseTerms(data),'Bay',2),'request')
+})
+
+import {exactRouteUsd,routeUsd} from '../src/domain/yachtOptions'
+test('THB itinerary cannot settle a rounded substitute or drift with a changed payment rail',()=>{
+ const quote={name:'Bay',quotedThb:10000}
+ const terms=parseTerms({routes:['Bay | 10000'],conditions:''})
+ assert.equal(routeUsd(quote),290) // old contracts still readable
+ assert.equal(exactRouteUsd(quote,34.5),0)
+ assert.equal(routeSelection(terms,'Bay',1),'request')
+ const exact=parseTerms({routes:['Bay | 10350'],conditions:''})
+ assert.equal(routeSelection(exact,'Bay',2,[],34.5),'priced')
+ assert.equal(routeSelection(exact,'Bay',2,[],36.2),'request')
+ assert.equal(exactRouteUsd({...quote,quotedThb:10350},undefined),0)
+ assert.equal(exactRouteUsd({...quote,quotedThb:10350},34.5),300)
 })

@@ -39,6 +39,12 @@ export function routeUsd(quote:RouteQuote){
  if(!Number.isSafeInteger(quote.quotedThb)||quote.quotedThb<=0)return 0
  return Math.round(quote.quotedThb/THB_PER_USD)
 }
+// Preserve historical routeUsd snapshots. New whole-USD checkout is safe only
+// when the session rate reproduces the listed THB total without rounding.
+export function exactRouteUsd(quote:RouteQuote,rate:unknown){
+ const usd=routeUsd(quote)
+ return rate===THB_PER_USD&&usd*THB_PER_USD===quote.quotedThb?usd:0
+}
 export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:number){
  if(!Number.isInteger(days)||days<1||days>60||!terms?.routes.includes(quote.name))return 0
  const daily=terms.rates?.[quote.name]
@@ -46,12 +52,12 @@ export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:n
 }
 
 // Never substitute a base rate for a named itinerary without an approved price.
-export function routeSelection(terms:YachtTerms|undefined,name:string,days:number,extras:string[]=[]){
+export function routeSelection(terms:YachtTerms|undefined,name:string,days:number,extras:string[]=[],rate:number=THB_PER_USD){
  if(!Number.isSafeInteger(days)||days<1||days>60)return 'invalid'
  if(extras.some(x=>!terms?.extras?.includes(x))||new Set(extras).size!==extras.length)return 'withdrawn'
  if(!name)return extras.length?'request':'base'
  if(!terms?.routes.includes(name))return 'withdrawn'
  const daily=terms.rates?.[name]
- if(extras.length||!daily||!Number.isSafeInteger(daily)||daily<1||!routeUsd({name,quotedThb:daily*days}))return 'request'
+ if(extras.length||!daily||!Number.isSafeInteger(daily)||daily<1||!exactRouteUsd({name,quotedThb:daily*days},rate))return 'request'
  return 'priced'
 }

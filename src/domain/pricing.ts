@@ -1,3 +1,4 @@
+import {commissionUsd,CENT_PRECISION} from './commissionMoney';
 import { calculateAirbnbStayQuote } from '../utils/pricingCalendar';
 import type { PropertyRateCard } from '../types';
 
@@ -85,10 +86,10 @@ export function expectedCommissionPct(p: { registryDefaultPct: number; partnerOv
   return Math.min(50, Math.max(0, pct));
 }
 
-/** Match the whole-dollar fee and two-decimal rate used by resolveCommission. */
+/** Match the cent fee and two-decimal rate used by resolveCommission. */
 export function commissionIsSufficient(p: { amount: number; platformCommission: number | undefined; ratePct: number }): boolean {
   if (p.platformCommission === undefined) return true; // legacy invoice without a split
   if (!Number.isFinite(p.ratePct) || p.ratePct < 0 || p.ratePct > 50 || !Number.isSafeInteger(cents(p.amount))) return false;
-  const fee = Math.round(p.amount * (Number(p.ratePct.toFixed(2)) / 100));
+  const fee = commissionUsd(p.amount,p.ratePct,CENT_PRECISION);
   return cents(p.platformCommission) >= cents(fee);
 }

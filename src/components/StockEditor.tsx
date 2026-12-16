@@ -1,3 +1,4 @@
+import {portfolioSales} from '../data/managedPortfolio'
 import {permission,type Scope} from '../domain/stockAccess'
 import React,{useState,useEffect} from 'react'
 import {authHeaders} from '../services/ledgerClient'
@@ -16,7 +17,7 @@ export async function stockApi(body?:{revision:number;change:Change}):Promise<{s
  return data
 }
 export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:string;data?:{stock:Stock;revision:number;scope?:Scope};reload:()=>void;saved:(d:{stock:Stock;revision:number;scope?:Scope})=>void}){
- const {t}=useLanguage()
+ const {t,locale}=useLanguage()
  const allowed=(action:string)=>!data?.scope||data.scope.rights.includes(permission(action))
  const initial=allowed('rate')?'rate':allowed('block')?'block':'profile'
  const [calendar,setCalendar]=useState('')
@@ -30,6 +31,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const [message,report]=useState('')
  const [profile,edit]=useState<Profile>({})
  const unit=ids.length===1?apartments.find(a=>a.id===ids[0]):undefined
+ const sale=unit&&portfolioSales.find(s=>s.id===unit.id)
  const villa=ids.some(id=>villaIds.has(id))
  const mixed=villa&&ids.some(id=>!villaIds.has(id))
  useEffect(()=>{edit(data?.stock[ids[0]]?.profile??{});setAction(initial);report('')},[ids.join(','),data?.revision])
@@ -57,6 +59,9 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  return <fieldset disabled={busy} className="space-y-3 rounded-xl p-3 bg-mist min-w-0">
   <legend className="font-semibold">{t('Выбрано','Selected')} · {ids.length}</legend>
   <p className="text-sm break-words">{ids.join(', ')}</p>
+  {unit?.ownershipType==='leasehold'&&<p className="text-sm">{t('Форма владения · Лизхолд','Tenure · Leasehold')}
+    {sale&&<strong className="block">{t('Цена продажи','Sale price')} · {sale.salePriceTHB.toLocaleString(locale)} ฿</strong>}
+  </p>}
   <select aria-label={t('Действие','Action')} className={field} value={action} onChange={e=>{setAction(e.target.value as Change['action']);report('')}}>{permitted.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
   {action==='import'?<label className="block">{t('Только занятые периоды. Одна строка на период, заезд,выезд в формате ГГГГ-ММ-ДД. Заменит весь предыдущий импорт этой квартиры. CLEAR очищает импорт.','One occupied period per line, YYYY-MM-DD,YYYY-MM-DD. Replaces this apartment’s previous import. CLEAR removes imported periods.')}<textarea className={field} rows={5} value={calendar} onChange={e=>setCalendar(e.target.value)}/></label>:action==='profile'&&unit?<div className="grid sm:grid-cols-2 gap-3">
    {(['sqm','floor','bedrooms','bathrooms','capacity'] as const).map((key,i)=><label key={key}>{t(['Площадь, м²','Этаж','Спальни','Санузлы','Максимум гостей'][i],['Area, m²','Floor','Bedrooms','Bathrooms','Guest limit'][i])}

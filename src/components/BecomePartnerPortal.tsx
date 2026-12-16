@@ -1,3 +1,4 @@
+import {partnerCapability,normalizedCompany} from '../domain/partnerQueue';
 import React, { useMemo, useState, useRef } from 'react';
 import {
   Building2,
@@ -226,9 +227,9 @@ export default function BecomePartnerPortal({
   const emptyOutline = Object.values(templates).some(text => text.trim() === portfolioSummary.trim());
   const details=partnerDetails(selectedTrack,portfolioSummary);
   const same = myPartnerAccounts.find(a =>
-    a.track === details.track && a.destinationId === destinationId &&
-    a.companyName.trim().toLowerCase() === companyName.trim().toLowerCase() &&
-    (a.status === 'pending' || a.status === 'approved')
+    partnerCapability(a) === selectedTrack && a.destinationId === destinationId &&
+    normalizedCompany(a.companyName) === normalizedCompany(companyName) &&
+    a.status !== 'rejected'
   );
   const toggleDistrict = (name: string) => {
     setSelectedDistricts((prev) =>
@@ -414,9 +415,9 @@ export default function BecomePartnerPortal({
                   </span>
                 </div>
                 <div className="text-muted">
-                  {enumLabel(acc.track, t)} · {acc.destinationId} ·{' '}
+                  {partnerCapability(acc)==='management_company'?t('Управляющая компания','Property management company'):enumLabel(acc.track,t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
-                    ? t('Календарь платформы (бронирование сразу)', 'Platform Calendar (Instant Book)')
+                    ? t('Календарь платформы', 'Platform calendar')
                     : t('Свой календарь (по запросу)', 'Partner Calendar (SLA)')}
                 </div>
                 <div className="flex items-center justify-between pt-2 border-t border-line font-mono tabular-nums">
@@ -432,6 +433,9 @@ export default function BecomePartnerPortal({
                       : t('Стандартная комиссия', 'Standard vertical rate')}
                   </span>
                 </div>
+            {acc.status==='pending'&&<p>{t('Заявка на проверке. Повторно отправлять её не нужно.','Under review. No need to resubmit.')}</p>}
+            {acc.status==='rejected'&&<p>{t('Исправьте данные и отправьте новую заявку по этому направлению.','Review the feedback and submit a revised application.')}</p>}
+            {acc.status==='suspended'&&<p>{t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.')}</p>}
             {acc.status === 'approved' && (
               <button
                 type="button"
@@ -444,7 +448,7 @@ export default function BecomePartnerPortal({
             )}
                 {acc.adminNotes && (
                   <p className="text-xs text-body pt-1">
-                    {t('Комментарий администратора', 'Admin note')}: {acc.adminNotes}
+                    {t('Ответ по вашей заявке', 'Application feedback')}: {acc.adminNotes}
                   </p>
                 )}
               </div>
@@ -554,7 +558,7 @@ export default function BecomePartnerPortal({
 
           {same && <p role="status" className="text-teal-900 text-sm">{same.status === 'pending'
             ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
-            : t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
+            : same.status==='suspended'?t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.'): t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
             <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-xs text-danger font-medium">
               {errorMsg}

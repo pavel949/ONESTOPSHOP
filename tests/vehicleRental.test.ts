@@ -51,3 +51,24 @@ test('late return quote keeps editable pickup and drop locations without a stale
   draft.answers.end='11:00'
   assert.doesNotMatch(draft.notes,/14:15|THB|2028/)
 })
+
+import {vehicleWindows,busyVehicles} from '../src/domain/vehicleRental'
+test('rental search excludes a middle-day closure, includes pickup and ignores return day',()=>{
+ const period=vehiclePeriod('2032-02-28','2032-02-01',3,'days')!
+ const windows=vehicleWindows(['car','other','bike'].map(resource=>({resource,period})))
+ assert.deepEqual(busyVehicles(windows,[
+  'car__2032-02-29','other__2032-02-28','bike__2032-03-02','bike__2032-02-27','outside__2032-02-28'
+ ]),new Set(['car','other']))
+ const day=vehicleWindows([{resource:'car',period:vehiclePeriod('2032-02-28','2032-02-01',1,'days')!}])
+ assert.equal(busyVehicles(day,['car__2032-02-29']).size,0)
+})
+test('overlapping aliases never shorten the check for a single vehicle',()=>{
+ const day=vehiclePeriod('2032-01-31','2032-01-01',1,'days')!
+ const month=vehiclePeriod('2032-01-31','2032-01-01',1,'months')!
+ for(const periods of [[day,month],[month,day]]){
+  const windows=vehicleWindows(periods.map(period=>({resource:'car_1',period})))
+  assert.equal(windows.length,1)
+  assert.ok(busyVehicles(windows,['car_1__2032-02-28']).has('car_1'))
+  assert.equal(busyVehicles(windows,['car_1__2032-02-29']).size,0)
+ }
+})

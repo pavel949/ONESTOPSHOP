@@ -9,6 +9,7 @@ import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import {
   references,
   referenceRecord,
+  referenceDevelopers,
   importReferences,
 } from '../src/services/referenceCatalog.ts';
 import {
@@ -17,7 +18,26 @@ import {
 } from '../src/services/projectLinks.ts';
 import { bangGuide, findCards } from '../src/data/bangGuide.ts';
 test('complete Bang Tao records without implicit yields or bookable stock', () => {
-  assert.equal(new Set(references.map((r) => r.id)).size, 19);
+  // bangFlowers contains both priced references and illustrative, quote-only styles.
+  assert.equal(references.filter(r=>r.section==='homes').length,8);
+  assert.equal(references.filter(r=>r.section==='dining').length,5);
+  const bouquets=references.filter(r=>r.section==='flowers');
+  assert.deepEqual(Object.fromEntries(bouquets.filter(r=>!r.id.startsWith('flowers-style-')).map(r=>[r.id,r.priceTHB])),{
+    'flowers-sensational-love':2000,'flowers-papaya-pop':2200,'flowers-pacific-dream':3000,
+    'flowers-andromeda':3200,'flowers-white-101':11550,'flowers-duet':12900,
+  });
+  const styles=bouquets.filter(r=>r.id.startsWith('flowers-style-'));
+  assert.deepEqual(styles.map(r=>r.id.slice('flowers-style-'.length)).sort(),
+    ['crimson','ivory','lemon','spring','lilac','daisy','sunset','lace','orchid','garden'].sort());
+  for(const style of styles){
+    assert.ok(!('priceTHB' in style));
+    assert.deepEqual(style.galleryImages,['/bang/flowers/'+style.id.slice('flowers-'.length)+'.svg']);
+    assert.match(style.en,/illustration/i);
+  }
+  assert.equal(references.length,29);
+  assert.equal(new Set(references.map((r) => r.id)).size, references.length);
+  assert.deepEqual(referenceDevelopers.map(d=>d.id).sort(),
+    ['rhom-bho-property','sansiri','fantasea-plus','millstone','princess-villa'].sort());
   assert.equal(findCards('homes', 'Sansiri').length, 1);
   assert.equal(findCards('homes', 'Rhom Bho').length, 3);
   for (const r of references) {
@@ -34,7 +54,7 @@ test('complete Bang Tao records without implicit yields or bookable stock', () =
           !r.businessPhone &&
           !r.website &&
           !r.source &&
-          r.priceTHB &&
+          r.mode === 'enquiry' &&
           r.currency === 'THB' &&
           r.composition.length,
       );
@@ -105,7 +125,7 @@ test('verified administrator imports once, other users cannot import or replace'
     const first = references[0];
     const path = 'destinationReferences/' + first.id;
     await assertFails(setDoc(doc(user('buyer76'), path), first));
-    assert.equal(await importReferences(staff), 24);
+    assert.equal(await importReferences(staff), references.length + referenceDevelopers.length);
     assert.equal(await importReferences(staff), 0);
     for (const row of references)
       assert.deepEqual(

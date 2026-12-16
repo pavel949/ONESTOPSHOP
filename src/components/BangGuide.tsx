@@ -581,7 +581,9 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
     photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
     approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
     item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
-  const reviewSummary=rent&&stockId?rentBase:summary
+  const reviewSummary=rent?rentBase:summary
+  const [stockWarning,setStockWarning]=useState('')
+  React.useEffect(()=>{setStockWarning('')},[stockId,party,arrival,departure])
   const [receipt,thread]=useState<{id:string;title:string;detail:string}>()
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
@@ -609,6 +611,7 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
         if(d.adults)count(Number(d.adults))}}/>}
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
+      {stockWarning&&<p className="text-sm font-medium text-amber-800" role="alert">{stockWarning}</p>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
       {dining&&<fieldset className="grid gap-3" disabled={status==='busy'}>
@@ -668,7 +671,14 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
             if(stockId){
               const fresh=await refreshStock()
               const total=stayTotal(fresh,stockId,arrival,departure)
-              if(total===-1||total!==quote||party>(fresh[stockId]?.profile?.capacity??capacity??39)){set('idle');return}
+              if(total===-1||total!==quote||party>(fresh[stockId]?.profile?.capacity??capacity??39)){
+                setStockWarning(total===-1?t('Даты больше недоступны. Выберите другой период.','Dates are no longer available. Choose another stay.')
+                  :party>(fresh[stockId]?.profile?.capacity??capacity??39)
+                  ?t('Вместимость изменилась. Проверьте число гостей.','Capacity changed. Check the number of guests.')
+                  :t('Цена изменилась. Проверьте новый расчёт и отправьте запрос повторно.','Price changed. Review the new estimate before submitting again.'))
+                set('idle');return
+              }
+              setStockWarning('')
             }
             await contact.send({
               onCreated:id=>thread({id,title:subjectTitle,detail:[summary,selection].filter(Boolean).join(" · ")}),
@@ -679,6 +689,7 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
                 ? {
                     enquiryType: rent?'booking_inquiry':'property_question',
                     ...(rent&&unitName?{unitName}:{}),
+                    ...(rent&&stockId?{propertyCode:stockId}:{}),
                     ...(rent?{checkInDate:arrival,checkOutDate:departure,guests:party}:{}),
                     propertyId:
                       contact.linkedProject?.(item.id)?.propertyId ?? item.id,

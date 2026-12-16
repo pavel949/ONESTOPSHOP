@@ -537,3 +537,10 @@ body:has(.search-categories[open]){overflow:hidden}
  .intro-search .rental-options [role=group]{width:100%}
  .phone-links{gap:4px;flex-wrap:wrap}
 }
+
+/* Keep browse actions reachable after a basket visit. Focused sheets own their bottom edge. */
+@media (max-width:639px){
+  body:has(dialog[open], [role="dialog"][aria-modal="true"], .order-sheet, main input:focus, main textarea:focus) [data-mobile-browse] {display:none}
+  body:has([data-mobile-browse]) main :is(button,a,input,select) {scroll-margin-bottom:calc(80px + env(safe-area-inset-bottom))}
+  [data-mobile-browse] [aria-current="page"] {color:var(--color-brand);font-weight:700}
+}

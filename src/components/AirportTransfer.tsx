@@ -3,7 +3,7 @@ import {BookingDate} from './RequestFields'
 import {consumeArrival} from '../domain/arrivalTransfer'
 import {useEffect,useState} from 'react'
 import {useLanguage} from '../i18n'
-import {transferFeeRange,sameTransferTerms,validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
+import {transferFeeRange,revalidateTransfer,type ReviewedTransfer,type TransferLeg,validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
 
 function loadEstimate(key:string,signal:AbortSignal):Promise<TransferEstimate>{
  return fetch('/api/transfers/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:signal})
@@ -16,12 +16,8 @@ function loadEstimate(key:string,signal:AbortSignal):Promise<TransferEstimate>{
     })
 }
 
-async function sameEstimate(key:string,shown?:TransferEstimate|null){
- if(!key||!shown)return true // Offline requests contain no fare commitment.
- try{
-   const fresh=await loadEstimate(key,AbortSignal.timeout(10000))
-   return sameTransferTerms(fresh,shown)
- }catch{return false}
+export function verifyTransferReview(review:ReviewedTransfer){
+ return revalidateTransfer(review,leg=>loadEstimate(JSON.stringify(leg),AbortSignal.timeout(10000)))
 }
 
 function useLegEstimate(key:string,retry:number){
@@ -41,7 +37,7 @@ function useLegEstimate(key:string,retry:number){
  return q
 }
 
-export function AirportTransfer({today,request,submitted}:{submitted?:boolean;today:string;request:(title:string,date:string,message:string)=>void}){
+export function AirportTransfer({today,request,submitted}:{submitted?:boolean;today:string;request:(title:string,date:string,message:string,review:ReviewedTransfer)=>void}){
  const {t}=useLanguage()
  const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
  const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
@@ -54,8 +50,10 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  },[])
  const first={zone,van,people,seats,time,returning:back}
  const luggage=bags===''?undefined:bags==='16+'?bags:Number(bags)
- const key=zone>=0&&time?JSON.stringify({...first,date,bags:luggage}):''
- const secondKey=key&&round&&returnTime?JSON.stringify({...secondLeg(first,returnTime),date:returnDate,bags:luggage}):''
+ const outbound:TransferLeg={...first,date,bags:luggage}
+ const inbound:TransferLeg={...secondLeg(first,returnTime),date:returnDate,bags:luggage}
+ const key=zone>=0&&time?JSON.stringify(outbound):''
+ const secondKey=key&&round&&returnTime?JSON.stringify(inbound):''
  const [retry,again]=useState(0)
  const q=useLegEstimate(key,retry)
  const second=useLegEstimate(secondKey,retry)
@@ -101,10 +99,11 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
    if(!key||pending||!address.trim()){warn(true);return}
    warn(false)
    check(true)
-   const verified=await Promise.all([sameEstimate(key,q),sameEstimate(secondKey,second)])
+   const review:ReviewedTransfer={outbound,quote:q??null,...(round?{inbound:{leg:inbound,quote:second??null}}:{})}
+   const verified=await verifyTransferReview(review)
    if(!form.isConnected)return
    check(false)
-   if(!verified.every(Boolean)){
+   if(!verified){
      notify(true)
      again(i=>i+1)
      return
@@ -113,7 +112,7 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
      move(form,1);warn(true);return
    }
    notify(false)
-   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
+   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'),review)
  }}>
  <fieldset disabled={checking} className="min-w-0 space-y-4">
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>

@@ -107,6 +107,7 @@ interface CrmProfileHubProps {
   savedStays?: StayListing[];
   onToggleSave?: (id: string) => void;
   onOpenProject?: (projectId: string) => void;
+  onOpenBuyerProject: (projectId: string) => void;
   onNavigateAction?: (target: QuickNavTarget) => void;
   onCompleteTicket?: (ticket: ServiceTicket) => Promise<void>;
   onToggleTask?: (task: RelocationTask) => Promise<void>;
@@ -209,6 +210,7 @@ export default function CrmProfileHub({
   savedStays = [],
   onToggleSave,
   onOpenProject,
+  onOpenBuyerProject,
   onNavigateAction,
   onCompleteTicket,
   onToggleTask,
@@ -446,7 +448,8 @@ export default function CrmProfileHub({
   const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
-  const hubTab=selection==='purchase' && !myInquiries.length?'trips':selection;
+  const [requestedPurchase,showPurchase]=useState<{inquiryId:string}>()
+  const hubTab=selection;
   const target=hubTab==='enquiries' && myEnquiries.some(e=>e.id===threadId)?threadId:null;
   React.useEffect(()=>{
     if(!target)return;
@@ -552,9 +555,7 @@ export default function CrmProfileHub({
           {
             id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
           },
-          ...(myInquiries.length > 0
-            ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
-            : []),
+          {id:'purchase' as const,label:t('Моя покупка','My purchase')},
           {
             id:'saved' as const,label:t('Избранное','Saved')+' ('+(savedTotal+otherSaved.length)+')',
           },
@@ -1677,7 +1678,9 @@ export default function CrmProfileHub({
         </div>
       )}
 
-      {hubTab === 'purchase' && <div className="space-y-6"><BuyerDealRoom onOpenProject={onOpenProject} />
+      {hubTab === 'purchase' && <div className="space-y-6"><div id="my-purchase-detail" tabIndex={-1} className="scroll-mt-32">
+        <BuyerDealRoom requested={requestedPurchase} onOpenProject={onOpenBuyerProject} />
+      </div>
           {/* Active Property Acquisition Inquiries */}
           <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex items-center justify-between">
@@ -1723,6 +1726,12 @@ export default function CrmProfileHub({
                     <p className="font-mono text-muted tabular-nums">
                       {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                     </p>
+                    <button type="button" className="min-h-11 text-brand font-semibold underline" onClick={()=>{
+                      showPurchase({inquiryId:inq.id})
+                      const room=document.getElementById('my-purchase-detail')
+                      room?.focus({preventScroll:true})
+                      room?.scrollIntoView({block:'start'})
+                    }}>{t('Проверить связанную сделку','View linked purchase')}</button>
                     {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
                   </div>
                 ))}

@@ -1,3 +1,5 @@
+import {matchesAgreement} from './partnerCommitment';
+import {commissionUsd,CENT_PRECISION} from '../src/domain/commissionMoney';
 import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {rentalSnapshot} from '../src/domain/residenceTerms';
 import {touchPattern} from '../src/domain/attribution';
@@ -124,6 +126,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       const stock=await tx.get(db.collection('slotFlowerStock').doc(flowerStockKey(listing.ownerId,listing.destinationId,source,listingId)));
       check(!afterFlowerCutoff(listing.destinationId,date,stock.get('cutoff')), 'Same-day delivery cutoff passed');
       check(enoughFlowerStock(stock.data(),quantity), 'Insufficient flower stock');
+      check(!stock.exists, 'Choose a delivery slot to reserve flower stock');
     }
     check(!flower || deliveryAddress || deliveryPoint, 'Delivery destination required');
     check(!(deliveryPoint || deliveryAddress) || !rental || source === 'mobility' ||
@@ -132,7 +135,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     const {supplierId, title, commission} = quote ? {
       supplierId: quote.supplierId, title: quote.title,
       commission: {ratePct:quote.commissionRatePct, source:quote.commissionSource,
-        platformCommissionAmount: Math.round(amountUsd * (quote.commissionRatePct / 100))}
+        platformCommissionAmount: commissionUsd(amountUsd,quote.commissionRatePct,CENT_PRECISION)}
     } : await serviceQuote();
 
     async function serviceQuote() {
@@ -170,7 +173,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       if (listing!.partnerId != null) {
         check(validId(listing!.partnerId), 'Invalid partner');
         const partner = (await tx.get(db.collection('partnerAccounts').doc(listing!.partnerId))).data();
-        check(partner?.status === 'approved' && partner.userId === supplierId, 'Partner unavailable');
+        check(matchesAgreement(listing!,partner,'service_provider'), 'Partner unavailable');
         partnerAccount = partner as PartnerAccount;
       }
       const defaults = DEFAULT_COMMISSIONS_REGISTRY.verticalDefaults;
@@ -193,7 +196,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       });
       return {supplierId, title, commission};
     }
-    check(validRate(commission.ratePct) && Number.isSafeInteger(commission.platformCommissionAmount),'Invalid commission');
+    check(validRate(commission.ratePct) && Number.isSafeInteger(Math.round(commission.platformCommissionAmount*100)),'Invalid commission');
     // Opt in for new requests only. Never shorten existing reservations on configuration changes.
     const minutes = process.env.DIRECT_REQUEST_HOLD_MINUTES?.trim();
     let holdExpiresAt: string | undefined;
@@ -232,6 +235,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
       listingId,
       quantity,
       commissionRatePct: commission.ratePct,
+      commissionPrecision:CENT_PRECISION,
       commissionSource: commission.source,
     };
     if (quote) {
