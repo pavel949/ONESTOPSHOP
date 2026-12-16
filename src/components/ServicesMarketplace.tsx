@@ -1013,7 +1013,7 @@ export default function ServicesMarketplace({
 
   const quoteRequest = t('Уточните, пожалуйста, доступность и итоговую стоимость.', 'Please confirm availability and the total price.');
   const contactSubject = [destinationName, enquiryTopic.trim() || t('Услуги', 'Services')].join(' · ');
-  const contactText = [contactSubject, enquiryDate, enquiryBody || quoteRequest].filter(Boolean).join('\n');
+  const contactText = [enquirySent&&threadId,contactSubject, enquiryDate, enquiryBody || quoteRequest].filter(Boolean).join('\n');
   const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(contactText);
   const activeEnquiryMailtoUrl = buildAdminMailtoUrl(contactSubject, contactText);
 
@@ -1037,7 +1037,7 @@ export default function ServicesMarketplace({
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}/>
-          {selectedCategory==='auto_rental'&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="grid grid-cols-2 gap-2 text-sm">
+          {selectedCategory==='auto_rental'&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1949,20 +1949,15 @@ export default function ServicesMarketplace({
                     <p className="font-display font-semibold text-base text-ink">
                       {t('Запрос отправлен', 'Enquiry Submitted')}
                     </p>
-                    <p className="text-xs text-muted leading-relaxed">
-                      {t(
-                        `Заявка сохранена в личном кабинете. Если вопрос срочный, напишите нам в WhatsApp.`,
-                        `Your enquiry is tracked in My Hub and routed to our team. For instant response, continue in WhatsApp or Email:`
-                      )}
-                    </p>
+                    <p className="text-sm text-muted">{t('Консьерж уточнит условия и ответит в переписке.','Your concierge will check the details and reply in Messages.')}</p>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <RequestReceipt id={threadId}/>
+                    <RequestReceipt id={threadId} title={enquiryTopic} detail={enquiryDate}/>
                     <a
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>

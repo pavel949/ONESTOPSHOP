@@ -59,9 +59,14 @@ export function BookingDate(props:React.InputHTMLAttributes<HTMLInputElement>){
  </span>
 }
 
-export function RequestReceipt({id}:{id:string}){
+export function RequestReceipt({id,title,detail,onClose,trips}:{trips?:boolean;id?:string;title?:string;detail?:string;onClose?:()=>void}){
  const {t,lang}=useLanguage()
- if(!id)return null
- const query=new URLSearchParams({tab:'crm-profile',section:'enquiries',thread:id,lang,dest:new URLSearchParams(location.search).get('dest')||'phuket'})
- return <a className="flex items-center min-h-11 underline font-semibold text-brand" href={'/?'+query}>{t('Открыть заявку','View request')} →</a>
+ if(!id&&!trips)return null
+ const query=new URLSearchParams({tab:'crm-profile',section:id?'enquiries':'trips',...(id?{thread:id}:{}),lang,dest:new URLSearchParams(location.search).get('dest')||'phuket'})
+ return <span data-request-receipt="" className="block space-y-2 text-center text-sm normal-case tracking-normal">
+   {title&&<strong className="block break-words text-ink">{title}</strong>}
+   {detail&&<span className="block text-muted">{detail}</span>}
+   <a className="flex w-full items-center justify-center min-h-12 rounded-xl bg-brand px-3 font-semibold text-white hover:brightness-95 focus-visible:outline-offset-2" href={'/?'+query}>{id?t('Открыть переписку','Open conversation'):t('Мои поездки','My trips')} →</a>
+   {onClose&&<button type="button" className="min-h-11 text-brand" onClick={onClose}>{t('Продолжить просмотр','Continue browsing')}</button>}
+ </span>
 }

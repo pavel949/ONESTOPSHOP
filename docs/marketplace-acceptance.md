@@ -47,6 +47,17 @@ Preview dependencies — sync the matching Firestore rules for the CRM handoff f
 
 Local run — npm run check:studio (163 search, 354 domain, 72 server, 28 focused tests and 160 loopback requests). Ten additional emulator tests across CRM, session, property inventory, intake, Layantara and delivery. Browser suite passed 21 with one production-only metadata test skipped. Follow-up storefront scripts passed. Browser run preceded the last request-only rental search change, which has unit coverage.
 
+### Guest UX follow-up after db42626
+
+| Scope | Evidence and limits |
+|---|---|
+| UX-01, 02, 06, 08, 12 | RequestReceipt links saved enquiries to their exact thread. Direct experience bookings without a conversation link to trips. Guest threads distinguish enquiry and booking state. The two-account restaurant test follows the link, confirms as manager and verifies the guest follow-up after reload. Guide flower and restaurant tests compare URLs with written IDs. Other verticals require individual confirmation. |
+| UX-03, 11 | Compact retry notice, separate missing and empty sale data, reference projects and emergency contacts. Profile omits the secondary mobile grid. Test network isolation separately from an empty account. |
+| UX-04, 07 | Guest message layout, short reference, protected scheduled chats, localized table protocol and common request titles. Free text is preserved. Other generated content still needs locale review. |
+| UX-05, 09, 10 | Shared responsive storefront controls and compact cards with vertical details. Outbound links include context where available. External chat replies are not synchronized. |
+
+Local checks included 18 mobile request journeys and 21 browser smoke tests (production metadata skipped). The separate route matrix once observed no visible tours heading at 1440px during navigation. An unchanged repeat passed all 24 cases. Monitor for recurrence. The legacy enquiries76 selector targets a filter instead of a card. Use guideConversation for current guide forms. Public deployment was not tested.
+
 ### Acceptance run
 
 Run `npm run check:studio` as a baseline. For each vertical exercise a successful manual response and a refusal or change with synthetic data. Record environment, revision, role, route, sanitized record IDs, expected vs observed totals and guest readback. Use pass, failed, blocked or untested per scenario. A local test alone does not prove AI Studio preview acceptance.

@@ -1,3 +1,4 @@
+import {RequestReceipt} from './RequestFields'
 import { useCurrency } from "../currency";
 import {loadDraft,saveDraft,clearDraft,type VillaOption} from '../domain/resortDraft'
 import {ResortCapacityEditor} from './ResortCapacityEditor'
@@ -59,7 +60,7 @@ export function Layantara() {
     [selection, choose] = useState<Option[]>([]);
   const [note, say] = useState(""),
     [busy, lock] = useState(false),
-    [sent, done] = useState(false);
+    [sent, done] = useState<{id:string;summary:string}|null>(null);
   const [preferred, prefer] = useState("");
   const [beds, filter] = useState(stay?.bedrooms===3?3:0);
   const [split,setSplit]=useState<Record<string,{adults?:string;children?:string}>>({})
@@ -99,7 +100,7 @@ export function Layantara() {
     show(undefined);
     choose([]);
     say("");
-    done(false);
+    done(null);
   };
   const unavailable = t(
     "Расписание недоступно для этих дат. Уточните наличие у команды курорта.",
@@ -266,7 +267,7 @@ export function Layantara() {
         children: Number(children),
       });
       if (!receipt?.id) throw Error("missing confirmation");
-      clearDraft();setResume(null);done(true);
+      clearDraft();setResume(null);done({id:receipt.id,summary:quoteText});
       say(
         t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
@@ -545,7 +546,14 @@ export function Layantara() {
             {t("Уточнить даты у курорта", "Ask about dates")}
           </button>
         )}
-        {note && (
+        {sent && <div className="grid gap-2">
+          <RequestReceipt id={sent.id} title="Layantara Villa Resort" detail={note}/>
+          <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
+            href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+sent.id,sent.summary].join("\n"))}>
+            {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
+          </a>
+        </div>}
+        {note && !sent && (
           <p role="status" className="font-semibold text-brand">
             {note}
           </p>
