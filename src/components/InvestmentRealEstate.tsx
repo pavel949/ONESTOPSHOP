@@ -1,3 +1,4 @@
+import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
 import {areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
@@ -552,15 +553,10 @@ export default function InvestmentRealEstate({
     .filter(r=>!query||matchesBilingualQuery([r.title,r.area,r.developer].join(' '),query.toLowerCase()));
   const showReference = (!showResales||(!criteriaActive&&!query&&effectiveSelectedArea==='All'&&selectedDeveloperFilter==='All'&&!bedrooms)) && referenceCards.length>0 && !!onOpenProjectProfile;
 
-  const managedCards = shownManaged.map(u => {
-    const facts = u.label
-      ? [bedroomText(u.bedrooms), u.sqm&&u.sqm+t(' м²',' m²'), u.floor&&t('Этаж ','Floor ')+u.floor].filter(Boolean).join(' · ')
-      : [t('Кондоминиум','Condominium'), t('Фото комплекса','Photo of the complex')].join(' · ');
-    return <React.Fragment key={'m-'+u.id}><OfferCard image={u.images[0]} name={[u.home.name,u.label].filter(Boolean).join(' · ')}
-      minor={[u.home.area, t('Вторичное жильё','Resale'), 'Leasehold'].filter(Boolean).join(' · ')}
-      body={facts} price={'฿'+u.salePriceTHB.toLocaleString('en-US')} states={['on_request']}
-      onOpen={()=>viewProject(u.project)} saved={savedHomes.includes(u.id)} onSave={()=>toggleSaved(u.id)}/></React.Fragment>;
-  });
+  const managedCards = shownManaged.map(u => <div key={'m-'+u.id} className="min-w-0">
+    <ManagedResaleCard unit={u} open={viewProject}/>
+    <button type="button" aria-pressed={savedHomes.includes(u.id)} onClick={()=>toggleSaved(u.id)} className="min-h-11 px-3 text-sm font-semibold text-brand">{savedHomes.includes(u.id)?t('Убрать из избранного','Remove from saved'):t('В избранное','Save')}</button>
+  </div>);
   const projectCards = displayedProperties.map(p => {
     const salePrice = getEffectiveSalePrice(p);
     const priced = (p.unitSummaries??[]).filter(u=>u.salePrice>0);
