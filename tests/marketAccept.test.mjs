@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {checkMarket} from '../scripts/market-accept.mjs'
+import {checkMarket,preserveRails} from '../scripts/market-accept.mjs'
 function fixture(path,override){
  return async(url,opts)=>{
    assert.equal(opts.redirect,'error')
@@ -33,7 +33,7 @@ test('guest release probe refuses stale clients, public admin endpoints, simulat
 })
 test('storefront acceptance distinguishes payment readiness and validates deep links',async()=>{
  const run=(path,res)=>checkMarket('https://example.invalid','expected','test',fixture(path,res))
- assert.deepEqual(await run(),{storefront:true,htmlRoutes:14,settlement:false,cardConfigured:false})
+ assert.deepEqual(await run(),{storefront:true,htmlRoutes:25,settlement:false,cardConfigured:false})
  await assert.rejects(run('/readyz',Response.json({ok:false})))
  await assert.rejects(run('/phuket/real-estate/projects',new Response('stale')))
 })
@@ -51,5 +51,21 @@ test('candidate identity is pinned before and after the route sweep even for sam
   if(drift)await assert.rejects(check,/Wrong Cloud Run revision/)
   else await check
   assert.equal(reads,2)
+ }
+})
+
+test('prevent losing working payment rails without requiring cards for request-only sites',()=>{
+ const requests={settlement:false,cardConfigured:false}
+ const offline={settlement:true,cardConfigured:false}
+ const cards={settlement:true,cardConfigured:true}
+ preserveRails(requests,requests)
+ preserveRails(requests,offline)
+ preserveRails(offline,cards)
+ assert.throws(()=>preserveRails(cards,offline),/Card configuration lost/)
+ assert.throws(()=>preserveRails(offline,requests),/Settlement readiness lost/)
+})
+test('reject a stale editorial or professional services entry',async()=>{
+ for(const path of ['/lifestyle/phuket','/phuket/services/legal']){
+  await assert.rejects(checkMarket('https://example.invalid','expected','test',fixture(path,new Response('stale'))),/Wrong client build/)
  }
 })

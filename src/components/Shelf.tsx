@@ -57,7 +57,7 @@ export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof
   const {t}=useLanguage();
   const shelf=useShelf();
   const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
-  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 w-full min-w-0">
+  return <nav aria-label={t('Категории недвижимости','Property categories')} className="flex overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 w-full min-w-0 max-sm:[&>button]:shrink-0 max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:justify-center">
     {options.map(n=>{
       const isSelected=n.id===active;
       return <button key={n.id} type="button" aria-pressed={isSelected} onClick={()=>select(n.id)}

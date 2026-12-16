@@ -54,6 +54,8 @@ const SEARCH_CONTEXT_KEYS = ['q', 'date', 'guests'];
 
 /** Every filter key any page may put in the URL. */
 const ALL_FILTER_KEYS = [
+  'party','marina','boatRoute','crew','fuel','guideLanguage','freeCancel','rentalDays','gear','pickupClock','returnClock',
+  'districts','branches','kinds','pathFilter','budget','savedOnly','serviceDay',
   // experiences
   'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
   // rentals

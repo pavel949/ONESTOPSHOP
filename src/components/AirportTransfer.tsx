@@ -3,7 +3,7 @@ import {BookingDate} from './RequestFields'
 import {consumeArrival} from '../domain/arrivalTransfer'
 import {useEffect,useState} from 'react'
 import {useLanguage} from '../i18n'
-import {routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
+import {validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
 
 function useLegEstimate(key:string,retry:number){
  const [result,save]=useState<{key:string;quote:TransferEstimate|null}>()
@@ -68,12 +68,11 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  }
  return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={e=>{
    e.preventDefault()
-   if(step===1){
-     if(!date||!time||zone<0||Date.parse(date+'T'+time+':00+07:00')<=Date.now()||(round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))){warn(true);return}
-     move(e.currentTarget,2);return
+   if(zone<0||zone>=routes.length||!Number.isInteger(zone)||!validTransferSchedule(date,time,round?{date:returnDate,time:returnTime}:undefined)){
+     move(e.currentTarget,1);warn(true);return
    }
-   if(step===2){move(e.currentTarget,3);return}
-   if((round&&(!returnDate||!returnTime||returnDate+'T'+returnTime<=date+'T'+time))||!key||pending||!address.trim()||!date||Date.parse(date+'T'+time+':00+07:00')<=Date.now()){warn(true);return}
+   if(step<3){move(e.currentTarget,step+1);return}
+   if(!key||pending||!address.trim()){warn(true);return}
    warn(false)
    request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
  }}>

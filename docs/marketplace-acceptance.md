@@ -1,5 +1,34 @@
 # Marketplace acceptance register · 14 December 2026
 
+## Stage A — AI Studio development
+
+Run `npm ci` then `npm run check:studio` with Node 22+ before syncing main. This checks types, builds the app, runs search, domain, server, transfer and flower suites and probes the built client/server on loopback. No cloud login, production deployment or data writes are required. Browser and emulator journeys remain separate CI checks. Compare the synced commit and verify the preview with its own Firebase configuration.
+
+- P0-10 — mobile Chromium with Auth and Firestore emulators distinguishes an empty region from an interrupted catalogue connection and recovers on Retry. The test now targets the current status message.
+- P1-08 — reject expired or impossible delivery days with no cutoff configured. Combine flower type and occasion. Supplier inventory and proof of delivery remain open.
+- P1-09 — recheck Phuket pickup and return time at each step and return to scheduling if expired. Net × 1.40 applies to both legs, night rates and child seats. Missing Chalong van fare remains request-only. Live operator confirmation remains open.
+- Other partial items below retain their functional scope. Complete the relevant admin, customer, order and CRM journeys before claiming acceptance.
+
+## Stage B — public launch
+
+Keep P0-01, live revision checks, deployed rules, real availability, dispatch, payment settlement and recovery evidence as launch requirements. A private Cloud Run 403 does not prevent Stage A. Git sync does not publish rules, secrets or scheduled jobs. Existing release controls and Layantara import remain separate.
+
+## Release decision after 9d099ba · storefront audit
+
+**Hold public release.** Existing gates below remain authoritative. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.
+
+| Plan area | Evidence from this pass | Required before full acceptance |
+|---|---|---|
+| Navigation and search | 12 direct pages at 360px RU and 1440px EN. Seven mobile photo routes, reload and Back. Search menu at 320/390/1440. Admin-edited and translated search labels matched in tests. | Deep scroll and return after login, browser history on devices, all six language journeys. |
+| Filters and housing | Housing panels at seven widths. Layantara now times out to request-only after 12s and recovers on retry. Emulator checks exact holds and party limits. | Live Reyaa reconciliation, policy overrides, category inventory and price parity. |
+| Yachts, tours and dining | Mobile emulator checks included yacht party limits, restaurant request for four at 19:30, confirmation and cancellation. Show VIP session for two reached CRM with no premature invoice. Ticket class limits now affect eligible sessions. | Real supplier seats, table assignment, charter contract, live holds and settlement. |
+| Vehicles, flowers, transfers, specialists | Verified vehicle time URL restore, bouquet preferences and immutable calculated transfer details with separate driver notes. Legal and transfers opened at both widths. | Vehicle inspection and settlement, florist stock and delivery proof, signed fare register, professional assignment and delivery. |
+| Admin, CRM and finance | 79 Firebase emulator cases passed including request idempotency, privacy, claims, commissions, receipts, refunds and review authorization. Fixed local test server port collision. CLI could not persist local config on exit. A focused eight-case repeat with writable XDG_CONFIG_HOME exited cleanly. | Production roles, readback, notifications, live business totals, payment webhooks, backup and recovery drill. |
+| Launch | Public Cloud Run probes from this environment returned 403 on /, /api/release, /healthz/ and /phuket/experiences/yachts, 404 on /healthz. No IAM changes. Prior main CI failed at home/mobile tests. Corrected the stale nine-chip assertion to verify ten exact destinations. Local mobileTop and homeRails rerun. | Verify current GitHub CI, approval and release, anonymous/public versus private routes, source hash and deployed rules. |
+
+Local checks include build, typecheck, 160 search, 354 domain and 72 server tests. Counts across suites may overlap. npm run test:e2e now also runs shopRoutes, marketChoices, housingPanels, shopMatrix and resortLookupTimeout. These five ran separately against the preview. tests/showHandoff.mjs requires the isolated firebase.direct-test.json Auth and Firestore emulators. P1-11/12 project sales and source ingestion, P1-17 emergency operations, and P1-18 dispute handling were not re-certified in this pass.
+
+
 [Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `81d1ca118b9fa2152ff23dc75fce068184107a7d`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 ## Owner repeat customers and volume
@@ -239,3 +268,37 @@ Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remo
 - The home search reads the public Lifestyle feed only after a visitor starts searching. Suggestions use destination, locale, publication status and text relevance. A matching magazine search link remains when the feed is offline.
 - Rental URLs preserve district selection in stayAreas, alongside stayTypes and beds. tests/searchMenu.cjs verifies mobile and desktop, restoration in a new tab, Back, spelling suggestions, recent searches, keyboard focus and exclusion of unpublished or wrong-island articles with fixture data.
 - Preview browser suite passed 21 cases. The production metadata case is separate. The compiled offline test passed at 320, 390 and 1440 px. Live availability still needs Cloud Run access. An unauthenticated calendar POST returned HTTP 403. This does not prove that the calendar is empty.
+
+## Mobile storefronts · category navigation and filters
+
+Local Chromium, preview catalogue, no live orders or payments. The table distinguishes verified examples from platform-wide acceptance.
+
+| Scope | Evidence | Remaining acceptance |
+|---|---|---|
+| UX-01/02/03, UX-11 | tests/shopRoutes.cjs checks photo entry, removal of root grid, reload and Back for flowers, cars, bikes, yachts, tours, shows and gastronomy at 390px. Header navigation checked separately by smoke.test.ts. | Check all supplier-defined category IDs and translations. Cars and bikes share car-rental with shop=cars or shop=bikes. Gastronomy covers activities and remains separate from restaurants. |
+| UX-04/05 | URL tests plus manual reload of rentalDays=7, gear=auto, party, crew and fuel. Parent entry records scroll. | Verify exact scroll restoration with remote media, long paginated lists, device Back, nested booking dialogs and every filter combination. |
+| UX-06/12 | Mobile filter dialog opens/closes on seven photo routes. tests/housingPanels.cjs covers stays and investments at 320, 360, 390, 430, 768, 1024, 1440. | Physical iOS and Android, keyboard and screen-reader pass on every vertical pending. |
+| UX-07/08/09 | Flower examples separated from catalogue count and labelled estimates. Fixed off_rentalbike_phuket image. Restaurant directory distinguished from live tables. | Reconcile supplier prices, inventory, photos, matching counts and request-only flags in production. |
+| UX-10 | Hero destination suggestions, Russian and English aliases, tests/heroSearch.test.ts and tests/searchMenu.cjs. | Broader multilingual relevance and zero-result recovery need production evidence. |
+| P1 | Two-column bouquet examples, vehicle duration estimates, party sizes, programme dates, agenda strip, yacht terms when present, transfer filter, compare saved visible listings, tab-local recent interactions. | Actual florist slots and fulfilment tracking, event sessions and ticket inventory, restaurant table inventory, vehicle pickup/return times, universal comparison and conversion analytics across all product types are not certified. |
+
+Run VITE_CATALOG_PREVIEW=true npx vite --port 5283 then set E2E_BASE_URL=http://localhost:5283 and CHROMIUM_PATH to the installed browser and run node tests/shopRoutes.cjs and node tests/housingPanels.cjs. Standard suites are npm run test:search, npm run test:domain and npm run test:e2e. The production metadata test requires E2E_PRODUCTION. No database migration.
+
+### Storefront follow-up · booking inputs and owner reporting
+
+- Flowers: facets use actual tags and composition. Customers can request a photo and prior approval of substitutions. The request summary carries these preferences. Supplier fulfilment and delivery tracking remain open.
+- Cars: pickup and return times use the destination clock. Incomplete times and late returns suppress the fixed estimate and require review. The selected times survive reload. No supplier acceptance or payment was performed.
+- Dining and events: authorised table times come from slots that fit the party. Show sessions come from published departures and ticket limits and prefill a request. Live availability, seat allocation and venue confirmations require provider acceptance.
+- Owner signals: storefront sessions count a visit once and count same-storefront enquiries or order submissions once per session. These are client events, not payment evidence. Historical events without the new field are excluded. Only known storefront identifiers are accepted. Production data capture and authenticated dashboard review remain pending.
+- Local evidence: npm run lint and build, 159 search, 354 domain, 72 server tests, 17 focused test cases across flowerSelection, diningSearch, tourPrograms and vehicleRental. Counts can overlap. Seven shopRoutes cases and two targeted browser smoke tests passed. Run tests/marketChoices.cjs with the same local preview and Chromium variables as shopRoutes.cjs for flower preferences and vehicle times. No outbound order was submitted.
+
+### 16 December 2026 · Follow-up verification
+
+Priority counts unchanged. The following checks cover parts of open items.
+
+- P0 release — check 25 storefront paths against the tagged revision before rule changes and against live traffic after promotion. Check release identity, assets and configured payment capabilities. Local build, lint, publish check and 16 release-related tests passed. Live rollback remains untested.
+- P0 access — both Cloud Run origins returned HTTP 403 on /, /api/release, /healthz/, /readyz and /phuket/experiences/yachts. Run scripts/cloud-access-check.sh in authenticated Cloud Shell to compare anonymous and authenticated requests and inspect import status. IAM, live rules, current inventory and public release remain unverified.
+- P1 stays — Chromium simulated timeout, manual retry and 422 calendar coverage. Live Reyaa calendar still needs verification.
+- P1-07 vehicles — preserve pickup/return details and provisional late fees through handoff. Five vehicle tests passed.
+- P1 experiences — server reads before handoff reject stale terms, unpublished yachts and overlapping multi-day locks. Auth/Firestore emulator journeys covered yacht changes, show handoff and restaurant CRM confirmation/cancellation. Final transaction still required to reserve. External supplier acceptance outstanding.
+- Regression suites passed locally (160 search, 354 domain, 72 server). No production orders placed.

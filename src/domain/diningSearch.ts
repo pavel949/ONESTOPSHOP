@@ -16,3 +16,10 @@ export function waitlistHours(shifts:TableWindow[],slots:OpenTable[],party:numbe
    Number.isSafeInteger(s.capacity)&&tableFits(s.capacity,party,s.hour,preferred)&&
    !slots.some(o=>o.hour===s.hour&&o.remaining>=party)).map(s=>s.hour))].sort((a,b)=>a-b)
 }
+
+/** Local hours with at least one table that fits the whole party; never pool tables. */
+export function tableHours(slots:OpenTable[],party:number){
+ if(party>100)return []
+ return [...new Set(slots.filter(s=>Number.isInteger(s.hour)&&s.hour>=0&&s.hour<24&&
+   Number.isSafeInteger(s.remaining)&&tableFits(s.remaining,party,s.hour,'')).map(s=>s.hour))].sort((a,b)=>a-b)
+}

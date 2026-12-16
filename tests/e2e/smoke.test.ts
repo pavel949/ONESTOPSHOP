@@ -285,6 +285,8 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
   await form.locator('button[type=submit]').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
+  for(const field of ['Topic','Date','Message'])assert.equal(await page.locator('#service-enquiry-'+field).isEditable(),false)
+  await page.getByLabel('Пожелания водителю').fill('Позвонить при встрече')
   const message=await page.locator('textarea:visible').last().inputValue()
   for(const detail of ['Мест багажа · 3','1050','2030-10-22','23:30','6750','7800'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
@@ -385,7 +387,12 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         const nav=page.getByRole('navigation',{name:tab==='investments'?'Категории недвижимости':'Подборки каталога'});
         await nav.getByRole('button',{name:new RegExp(label)}).first().click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
-        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        if(tab==='investments')await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        else {
+          await page.locator('main h1').filter({hasText:tab==='services'?'Аренда транспорта':label}).waitFor();
+          await page.locator('main header').getByRole('button',{name:tab==='services'?/Все услуги/:/Все впечатления/}).waitFor();
+          assert.equal(await nav.count(),0);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
     }finally{await page.close()}
@@ -470,8 +477,8 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    assert.ok(await first.isChecked())
    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth))
    await dialog.getByText('Close',{exact:true}).click()
-   await page.locator('button[aria-haspopup=dialog]').filter({hasText:'Rawai'}).last().click()
-   await dialog.getByText(/Find stays · Rawai/).click()
+   await page.locator('[data-magazine] a[href*="read=rawai"]').click()
+   await page.locator('#lifestyle-library').getByText(/Find stays · Rawai/).click()
    await page.waitForURL(/tab=stays/)
    assert.ok(!page.url().includes('read='))
    await open(page,'tab=home&lang=en&read=kamala')

@@ -1,6 +1,6 @@
 import type {TransferEstimate} from '../src/domain/airportTransfer'
-// Customer price = supplier net + 50%, rounded up to a whole baht.
-const gross=(net:number)=>Math.ceil(net*150/100)
+// Customer price = supplier net + 40%, rounded up to a whole baht.
+const gross=(net:number)=>Math.ceil(net*140/100)
 const priced=(net:number,seats:number)=>{
  const base=gross(net)
  return {base,min:base+seats*gross(200),max:base+seats*gross(300)}
@@ -61,7 +61,7 @@ function day(value:unknown):value is string{
  const d=new Date(value)
  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===value
 }
-const validFare=(v:unknown)=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&Number.isSafeInteger(v*150)
+const validFare=(v:unknown)=>v===null||typeof v==='number'&&Number.isSafeInteger(v)&&v>0&&Number.isSafeInteger(v*140)
 export function readTariffs(raw:string):Tariff[]{
  const rows=JSON.parse(raw)
  if(!Array.isArray(rows))throw Error('Expected transfer tariff rows')

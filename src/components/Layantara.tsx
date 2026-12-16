@@ -18,7 +18,7 @@ const button =
   "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
 type Option = VillaOption;
 type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
-async function call(action: string, body: unknown = {}) {
+async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
   const headers =
     action === "search" || action === "calendar"
       ? {}
@@ -26,6 +26,7 @@ async function call(action: string, body: unknown = {}) {
   const r = await fetch("/api/layantara/" + action, {
     method: "POST",
     cache: "no-store",
+    signal,
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
@@ -112,9 +113,12 @@ export function Layantara() {
     if (!dates || sent || busy) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
+    let request: AbortController;
     async function load() {
+      request = new AbortController();
+      const deadline = setTimeout(() => request.abort(), 15000);
       try {
-        const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) });
+        const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) },request.signal);
         if (!live) return;
         show(next);
         if (
@@ -137,18 +141,23 @@ export function Layantara() {
             ),
           );
         else say("");
-      } catch {
+      } catch (error) {
         if (live) {
           show(undefined);
           choose([]);
-          say(unavailable);
+          say(error instanceof Error && error.message === "422"
+            ? t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability")
+            : unavailable);
         }
+      } finally {
+        clearTimeout(deadline);
       }
       if (live) timer = setTimeout(load, 60000);
     }
     void load();
     return () => {
       live = false;
+      request.abort();
       clearTimeout(timer);
     };
   }, [from, until, sent, busy, locale, adults, children, beds,recheck,contact?.authenticated]);
@@ -340,6 +349,11 @@ export function Layantara() {
             document.querySelectorAll<HTMLInputElement>("#villa-dates input"),
           );
           if (!inputs.every((i) => i.reportValidity())) return;
+          if (dates && !sent) {
+            show(undefined);
+            say("");
+            setRecheck(n=>n+1);
+          }
           document
             .getElementById("villa-results")
             ?.scrollIntoView({ block: "start" });
@@ -469,9 +483,6 @@ export function Layantara() {
         <div id="villa-results" className="scroll-mt-36" />
         {from && until && !dates && (
           <p role="alert">{t("Проверьте даты", "Check your dates")}</p>
-        )}
-        {dates && !result && !note && (
-          <p>{t("Проверяем наличие…", "Checking availability…")}</p>
         )}
         {preferred && !until && (
           <p role="status">

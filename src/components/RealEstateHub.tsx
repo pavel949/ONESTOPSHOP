@@ -1,3 +1,4 @@
+import {HousingFilterPanel} from './HousingFilterPanel'
 import {useStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
@@ -1385,7 +1386,7 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="space-y-1">
+        <div className="flex flex-row-reverse justify-between items-center w-full sm:w-auto sm:block">
           <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
         </div>
@@ -1424,13 +1425,13 @@ export default function RealEstateHub({
             {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
           </button>))}
       </div>}
-      <div role="group" aria-label={t('Тип жилья','Property type')} className="flex flex-wrap gap-2">
+      <div role="group" aria-label={t('Тип жилья','Property type')} className="flex sm:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none] max-sm:[&>button]:shrink-0 max-sm:[&>button]:px-2.5">
         {([['all',t('Все типы','All types')],['condo',t('Кондоминиумы и квартиры','Condos & apartments')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
           const active=id==='all'?!classes.length:id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id)
           return <button key={id} type="button" aria-pressed={active}
             className="min-h-11 px-3.5 text-sm rounded-xl font-semibold border border-line bg-white text-ink hover:border-brand/50 hover:bg-teal-50/50 transition-colors cursor-pointer aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:shadow-xs"
             onClick={()=>{setCategoryTab('all');setClasses(id==='all'?[]:active?classes.filter(c=>id==='condo'?(c!=='condo'&&c!=='serviced_apartment'):c!==id):[...classes,id])}}>
-            {active&&id!=='all'?'✓ ':''}{label}
+            {active&&id!=='all'?'✓ ':''}{id==='condo'?<><span className="sm:hidden">{t('Кондо','Condos')}</span><span className="hidden sm:inline">{label}</span></>:label}
           </button>
         })}
       </div>
@@ -1469,9 +1470,9 @@ export default function RealEstateHub({
 
       {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
       <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 lg:!col-span-1">
+        <div className="flex items-center gap-2 lg:!col-span-1">
           {/* Inline District / Keyword Filter */}
-          <div className="sm:flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-mist border border-line focus-within:border-brand transition-colors">
+          <div className="flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-mist border border-line focus-within:border-brand transition-colors">
             <Search className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.75} />
             <input
               list="stay-project-search"
@@ -1554,7 +1555,9 @@ export default function RealEstateHub({
             onGuests={v=>setGuestsCount(Number(v))}/>
         </div>
 
-        <div id="stay-more-filters" className="space-y-3 [&_select]:text-base">
+        <HousingFilterPanel open={showFiltersPanel} close={()=>setShowFiltersPanel(false)} id="stay-more-filters"
+         total={catalogState==='ready'?filteredItems.length+requestHomes.length+Number(countResort):undefined}>
+        <div className="space-y-3 [&_select]:text-base">
         <div className={showFiltersPanel?'':'hidden sm:block'}>
         <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
           extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
@@ -1619,6 +1622,7 @@ export default function RealEstateHub({
           )}
         </AnimatePresence>
         </div>
+        </HousingFilterPanel>
       </div>
 
       {catalogState!=='ready'&&resortCard}

@@ -1,3 +1,4 @@
+import {HousingFilterPanel} from './HousingFilterPanel';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -37,17 +38,19 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
             trigger.current?.focus();
           }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
         )}
-        <span role="status" className="ml-auto">{inventoryLabel?t('Для заказа','Bookable'):t('Найдено', 'Results')}: {resultCount}</span>
+        <span role="status" className="ml-auto">{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</span>
       </div>
-      <div id={id} className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}
+      <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>
+      <div className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}
         onKeyDown={event => {
           if (event.key === 'Escape' && open && trigger.current?.offsetWidth) close();
         }}>
         {children}
-        <button type="button" className={"min-h-11 w-full rounded-xl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
+        <button type="button" className={"hidden sm:block min-h-11 w-full rounded-xl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
           {t('К результатам', 'View results')} ({resultCount})
         </button>
       </div>
+      </HousingFilterPanel>
     </div>
   );
 }
