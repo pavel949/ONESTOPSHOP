@@ -40,3 +40,18 @@ test('API-only startup does not read the optional HTML template; HTML requests l
  await handler({path:'/lifestyle/phuket',query:{lang:'ru'},get:()=> '127.0.0.1:3000',protocol:'http'},res,()=>{});
  assert.equal(loads,1);assert.match(html,/<html lang="ru">/);assert.match(html,/canonical[^>]+127\.0\.0\.1:3000/);
 });
+
+test('only the editorial byline changes in public HTML and Article metadata',()=>{
+ for (const [author,expected,type] of [
+   ['OneStopShop Editorial','myUNO Editorial','Organization'],
+   ['myUNO Editorial','myUNO Editorial','Organization'],
+   ['Test editor','Test editor','Person'],
+ ]){
+   const publication={...article,author};
+   const result=renderLifestyleHtml('/lifestyle/phuket/articles/fixture-guide',[publication],'https://example.com','ru')!;
+   assert.ok(result.body.includes('<p>'+expected+' · '));
+   assert.ok(result.head.includes(JSON.stringify({'@type':type,name:expected})));
+   assert.doesNotMatch(result.head+result.body,/OneStopShop/);
+   assert.equal(publication.author,author);
+ }
+});

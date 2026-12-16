@@ -217,7 +217,7 @@ const TEMPLATE = `<!doctype html><html lang="en"><head><title>Old</title>
 test('prerender: public tab gets its own title, canonical, language and H1', () => {
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
-  assert.match(html, /<title>Покупка недвижимости — Phuket \| One-Stop Abroad<\/title>/);
+  assert.match(html, /<title>Покупка недвижимости — Phuket \| myUNO<\/title>/);
   assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
   assert.match(html, /<h1>Покупка недвижимости<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
@@ -353,4 +353,36 @@ test('stay sessions preserve the tariff rate and quote satang even with a differ
     assert.deepEqual(checkoutFx(100.25,true),{thbPerUsd:34.5,thbAmount:3458.63});
     assert.deepEqual(checkoutFx(100.25,false),{thbPerUsd:36.2,thbAmount:3629.05});
   });
+});
+
+test('information routes are public HTML independent of project data and preserve referral links', async t => {
+  const app = express();
+  const origin = 'https://example.test';
+  registerPrerender(app, async () => TEMPLATE, async () => { throw Error('no inventory access'); }, origin);
+  app.use(notFound);
+  const server = app.listen(0,'127.0.0.1');
+  t.after(() => { server.close(); });
+  await once(server,'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const get = (path: string) => fetch('http://127.0.0.1:'+address.port+path, {
+    redirect: 'manual', headers: {'Accept-Language': 'ru-RU,ru;q=0.8'},
+  });
+  for (const path of ['/about','/about/team','/about/pavel-ignatev','/about/trust','/how-it-works']) {
+    for (const [suffix,lang] of [['?lang=en&tab=stays&project=hidden&utm_source=test','en'],['/','ru'],['?lang=th','en']]) {
+      const response = await get(path+suffix);
+      assert.equal(response.status, 200);
+      const html = await response.text();
+      assert.ok(html.includes('<html lang="'+lang+'">'));
+      assert.ok(html.includes('rel="canonical" href="'+origin+path+'?lang='+lang+'"'));
+      assert.doesNotMatch(html,/utm_source|project=hidden/);
+      assert.match(html, /<h1\b/);
+    }
+  }
+  for (const [path,anchor] of [['olga-ignateva','olga'],['reyaa','resort']]) {
+    const response = await get('/about/'+path+'?lang=ru&utm_source=team');
+    assert.equal(response.status,308);
+    assert.equal(response.headers.get('location'),'/about/team?lang=ru&utm_source=team#'+anchor);
+  }
+  assert.equal((await get('/about/not-a-person')).status,404);
 });

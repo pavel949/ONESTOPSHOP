@@ -23,7 +23,7 @@ test('built fallback metadata does not promise unconfigured payments or promote 
   assert.doesNotMatch(template, /ais-pre-|FAQPage|PromptPay|Apple Pay|high-yield|vetted/i);
   assert.match(template, /name="viewport" content="width=device-width/);
   assert.match(template, /name="robots" content="index, follow"/);
-  assert.match(template, /<title>One-Stop Abroad/);
+  assert.match(template, /<title>myUNO/);
   one(template, /name="description" content="([^"]+)"/g);
   assert.equal(JSON.parse(one(template, /<script type="application\/ld\+json">([\s\S]+?)<\/script>/g))['@type'], 'WebSite');
 });
@@ -125,4 +125,63 @@ test('published development links resolve in every language without an inventory
     assert.ok(html.includes(item.name));
     assert.ok(!html.includes('"@type":"Offer"'));
   }
+});
+
+test('information pages share two real translations, visible facts and stable structured entities', () => {
+  const { renderAboutPage } = require('../server/prerender.ts', import.meta.url);
+  const { aboutCopy, aboutPaths, aboutHref, linkedIn } = require('../src/domain/about.ts', import.meta.url);
+  const xml = buildSitemap(origin, []);
+  const titles = new Set(), descriptions = new Set(), people = new Set();
+  assert.deepEqual(Object.values(aboutPaths).sort(), [
+    '/about', '/about/pavel-ignatev', '/about/team', '/about/trust', '/how-it-works',
+  ]);
+  assert.doesNotMatch(xml, /about\/(reyaa|olga-ignateva)|(?:how-it-works|about[\w/-]*)\?lang=(?:th|de|fr|zh)/);
+  for (const lang of ['en','ru']) {
+    const home = renderPage(template, origin, {tab:'home',lang});
+    assert.ok(home.includes('href="' + aboutHref('about',lang) + '"'));
+    for (const id of Object.keys(aboutPaths)) {
+      const html = renderAboutPage(template, origin, id, lang);
+      const url = origin + aboutHref(id,lang);
+      assert.equal(xml.split('<loc>'+url+'</loc>').length, 2);
+      assert.equal(one(html, /<html lang="([^"]+)"/g), lang);
+      assert.equal(one(html, /rel="canonical" href="([^"]+)"/g), url);
+      assert.equal(one(html, /property="og:url" content="([^"]+)"/g), url);
+      const title = one(html, /<title>([^<]+)<\/title>/g);
+      const desc = one(html, /name="description" content="([^"]+)"/g);
+      titles.add(title);
+      descriptions.add(desc);
+      for (const prefix of ['og','twitter']) {
+        assert.ok(html.includes('"'+prefix+':title" content="'+title+'"'));
+        assert.ok(html.includes('"'+prefix+':description" content="'+desc+'"'));
+      }
+      assert.equal([...html.matchAll(/hreflang="/g)].length, 2);
+      for (const alt of ['en','ru']) {
+        assert.ok(html.includes('hreflang="'+alt+'" href="'+origin+aboutHref(id,alt)+'"'));
+      }
+      const body = one(html, /<main>([\s\S]+)<\/main>/g);
+      assert.equal([...body.matchAll(/<h1\b/g)].length, 1);
+      assert.match(body, /<h2\b/);
+      assert.doesNotMatch(html, /one[- ]?stop[- ]?(abroad|shop)|Ombudsman|Омбудсмен|ANCOR|FAQPage|aggregateRating|governmentAgency/i);
+      const graph = JSON.parse(one(html, /<script type="application\/ld\+json"[^>]*>([\s\S]+?)<\/script>/g))['@graph'];
+      const entity = type => graph.find(o=>o['@type'] === type);
+      const page = entity(id === 'founder' ? 'ProfilePage' : id === 'team' || id === 'about' ? 'AboutPage' : 'WebPage');
+      assert.equal(page.url, url);
+      assert.equal(page.inLanguage, lang);
+      assert.equal(page.name, aboutCopy[lang][id].title);
+      assert.equal(page.description, aboutCopy[lang][id].description);
+      assert.equal(page.publisher['@id'], entity('Organization')['@id']);
+      assert.equal(page.isPartOf['@id'], entity('WebSite')['@id']);
+      assert.equal(entity('BreadcrumbList').itemListElement.at(-1).item, url);
+      const person = entity('Person');
+      if (id === 'founder' || id === 'team') {
+        assert.deepEqual(person.sameAs, [linkedIn]);
+        assert.ok(body.includes('href="'+linkedIn+'"'));
+        assert.ok(body.includes(person.name));
+        assert.equal(entity('Organization').founder['@id'], person['@id']);
+        people.add(person['@id']);
+      }
+      if (id === 'founder') assert.equal(page.mainEntity['@id'], person['@id']);
+    }
+  }
+  assert.deepEqual([titles.size, descriptions.size, people.size], [10,10,1]);
 });

@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import {validLookup,freshLookup,lookupLifetime,selectionStillQuoted,resortEnquiry,type ResortEnquiry} from '../domain/resortLookup'
 import {RequestReceipt} from './RequestFields'
 import { useCurrency } from "../currency";
@@ -439,6 +440,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
             "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
           )}
         </p>
+        <StayHost compact/>
         {mount ? createPortal(picker, mount) : picker}
         <NightBoard
           beds={beds}
@@ -714,6 +716,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         {reviewing && (
           <section ref={requestPanel} id="villa-request" tabIndex={-1} className="scroll-mt-36 space-y-3">
             <h3 className="text-lg font-semibold">{t("Ваша заявка", "Your request")}</h3>
+            <StayHost compact/>
             <p className="font-semibold">
               {from} – {until} · {t("Гостей", "Guests")}{" "}
               {Number(adults) + Number(children)}

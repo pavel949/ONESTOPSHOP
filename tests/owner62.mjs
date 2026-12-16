@@ -6,6 +6,8 @@ import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
+// Pass --management for the property management company path on a fresh emulator.
+const management=process.argv.includes('--management');
 const app=initializeApp({projectId:'demo-onestop'});
 try {
   const db=getFirestore(app);
@@ -38,18 +40,28 @@ try {
       await open("stays");
       await p.getByRole('link',{name:'Разместить предложение'}).tap();
       await btn('Перейти к анкете').tap();
-      assert.equal(await p.getByLabel('Направление партнёрства').inputValue(),'property_owner');
+      const category=p.getByLabel('Направление партнёрства');
+      assert.equal(await category.inputValue(),'property_owner');
+      if(management){
+        await category.selectOption('management_company');
+        await p.getByRole('heading',{name:'Подключите объекты под управлением'}).waitFor();
+        assert.equal(new URL(p.url()).searchParams.get('supply'),'managed');
+      }
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
       await form.locator('input[type=email]').fill(partnerEmail);
       const fields=form.locator('input[type=text][required]');
       for(const [i,v] of ['Company QA','Demo QA'].entries())await fields.nth(i).fill(v);
       await fields.nth(2).pressSequentially('+12025550123');
-      await form.locator('textarea').fill('Test partner property for mobile publication');
+      const summary='Test partner property for mobile publication';
+      await form.locator('textarea').fill(summary);
       await form.locator('[type=submit]').tap();
       await p.getByText(/Заявка отправлена\. Мы/).waitFor();
       const rows=await db.collection('partnerAccounts').where('userId','==',partner.uid).get();
       assert.equal(rows.size,1); assert.equal(rows.docs[0].get('status'),'pending');
       assert.equal(rows.docs[0].get('whatsapp'),'+12025550123');
+      // The capability has one owner account and a management marker when applicable.
+      assert.equal(rows.docs[0].get('track'),'property_owner');
+      assert.equal(rows.docs[0].get('portfolioSummary'),(management?'[management_company] ':'')+summary);
       await login(email);
       await consoleTab('partners');
       const search=p.getByRole('searchbox',{name:/Поиск по компании/});
@@ -73,6 +85,9 @@ try {
     await btn('Открыть кабинет партнёра').tap();
     await menu.waitFor();
     assert.equal(await menu.inputValue(),'owner');
+    const specialty=management?'Управляющая компания':'Аренда жилья';
+    await p.getByText('Company QA · '+specialty,{exact:true}).waitFor();
+    console.log('PASS owner workspace and matching listing guidance',specialty);
     const studio=p.getByRole('dialog').filter({has:p.getByLabel('Закрыть студию объекта')});
     const launch=()=>p.getByRole('button',{name:/Apply to List Property|Добавить объект недвижимости/}).first().tap();
     await launch();
@@ -153,7 +168,55 @@ try {
     console.log('PASS admin draft intake and arrivals');
     await p.evaluate(async()=>{const sdk=await import('/src/firebase.ts');await sdk.auth.signOut()});
     await open('stays');
-    await p.getByText(title,{exact:true}).first().waitFor();
-    console.log('PASS guest finds owner listing');
+    const card=p.locator('article[data-offer-card]').filter({has:btn(title)});
+    await card.getByText('Ваш хост · myUNO',{exact:true}).waitFor();
+    console.log('PASS guest finds owner listing with myUNO as host');
+
+    const guest=await getAuth(app).createUser({email:'guest'+Date.now()+'@example.test',password,emailVerified:true});
+    await login(guest.email);
+    await open('stays');
+    await card.getByRole('button',{name:title,exact:true}).tap();
+    await p.getByText('Команда myUNO отвечает на вопросы о бронировании и проживании.',{exact:true}).waitFor();
+    const hostLink=p.getByRole('link',{name:'Связаться с хостом · WhatsApp'});
+    const hostUrl=new URL(await hostLink.getAttribute('href'));
+    const contacts=await p.evaluate(async()=>{
+      const config=await import('/src/utils/contactRouting.ts');
+      return {phone:config.ADMIN_WHATSAPP_NUMBER,email:config.ADMIN_CONTACT_EMAIL};
+    });
+    assert.equal(hostUrl.origin+hostUrl.pathname,'https://wa.me/'+contacts.phone);
+    assert.ok(hostUrl.searchParams.get('text')?.includes(title));
+    await btn('Задать вопрос').tap();
+    const question=p.locator('form').filter({has:btn('Отправить вопрос координатору')});
+    await question.getByPlaceholder('Иван Петров').fill('Guest QA');
+    await question.locator('input[type=email]').fill(guest.email);
+    const text='Are monthly utilities included?';
+    await question.locator('textarea').fill(text);
+    await question.locator('[type=submit]').tap();
+    await p.getByRole('heading',{name:'Вопрос отправлен'}).waitFor();
+    const enquiries=await db.collection('enquiries').where('userId','==',guest.uid).get();
+    assert.equal(enquiries.size,1);
+    const thread=enquiries.docs[0];
+    assert.equal(thread.get('enquiryType'),'property_question');
+    assert.equal(thread.get('propertyId'),property.id);
+    assert.equal(thread.get('partnerId'),rows.docs[0].id);
+    assert.equal(thread.get('targetOwnerId'),undefined);
+    assert.equal(thread.get('recipientEmail'),contacts.email);
+    assert.equal(thread.get('messages')[0].text,text);
+    console.log('PASS guest question reaches myUNO with supplier and listing context');
+
+    // Use the signed-in client against the emulator, since the Admin SDK bypasses rules.
+    const readStatus=()=>p.evaluate(async id=>{
+      const {auth}=await import('/src/firebase.ts');
+      if(auth.emulatorConfig?.port!==9595)throw Error('Expected local emulator');
+      const token=await auth.currentUser.getIdToken();
+      return (await fetch('http://127.0.0.1:8585/v1/projects/demo-onestop/databases/(default)/documents/enquiries/'+id,
+        {headers:{Authorization:'Bearer '+token}})).status;
+    },thread.id);
+    assert.equal(await readStatus(),200);
+    await login(partnerEmail);
+    assert.equal(await readStatus(),403);
+    await login(email);
+    assert.equal(await readStatus(),200);
+    console.log('PASS thread readable by guest and admin, private from supplier');
   });
 }finally{await deleteApp(app)}

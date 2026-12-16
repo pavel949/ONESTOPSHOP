@@ -1,3 +1,9 @@
+export const editorialByline = 'myUNO Editorial';
+// Resolve only the former house byline. Keep signed articles and stored revisions intact.
+export function publicByline(author: string) {
+  return author === 'OneStopShop Editorial' ? editorialByline : author;
+}
+
 export const lifestyle = {
   home: { path: '/lifestyle', label: 'Lifestyle', ru: 'Lifestyle: жизнь на островах', en: 'Lifestyle: island life', introRu: 'Места, открытия, идеи на выходные и вопросы, которые меняют жизнь на островах.', introEn: 'Places to go, new openings, weekend ideas and the questions shaping island life.' },
   phuket: { path: '/lifestyle/phuket', label: 'Phuket Lifestyle', ru: 'Жизнь на Пхукете', en: 'Living in Phuket', introRu: 'Рыбные рестораны, семейные маршруты, районы и городская среда. Практические советы и отдельный взгляд на то, как меняется Пхукет.', introEn: 'Seafood, family days out, neighbourhoods and urban life. Practical guides and perspectives on how Phuket is changing.' },

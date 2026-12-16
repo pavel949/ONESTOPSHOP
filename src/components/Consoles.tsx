@@ -447,6 +447,8 @@ export default function Consoles({
   const [requested,requestSection] = useState<string|null>(()=>new URLSearchParams(location.search).get('desk'))
   const consoleView = resolveSection(requested)
   const launch = isAdmin ? undefined : partnerWorkspace(partnerAccounts,activeAgreementId,currentUid,activeDestinationId,consoleView,catalogVerticals)
+  const propertyWorkspace = !isAdmin && consoleView==='owner' && (!launch || launch.target==='property')
+  const SupplierTools = propertyWorkspace ? 'details' : 'div'
   const guidance = launch ? partnerLanes(t)[launch.lane] : undefined
   function openSupplierForm(catalog: boolean) {
     const draft = catalog ? catalogDraft : tourDraft
@@ -609,7 +611,7 @@ export default function Consoles({
 
   const handleDownloadInvoice = (inv: Invoice) => {
     const printContent = `
-      ONE-STOP ABROAD PLATFORM
+      myUNO
           ACCOUNT STATEMENT
 Invoice ID: ${inv.id}
 Reference: ${inv.referenceId}
@@ -962,6 +964,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
                   )}
                 </p>}
+                {propertyWorkspace && <p className="mt-3 text-sm leading-relaxed text-body" data-property-host="myUNO">
+                  {t('Объединяйте жильё в одном комплексе в одно объявление. Для каждой квартиры или виллы, которую можно снять отдельно, добавляйте свой юнит. Гостей принимает myUNO.',
+                    'Group homes in the same development in one listing. Add a separate unit for each home you rent individually. myUNO is the host for guests.')}
+                </p>}
                 {launch?.target==='fleet' && fleetForm}
                 <div className="grid sm:grid-cols-3 gap-2 mt-3">
                   {[
@@ -970,20 +976,33 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     {key:'service', enabled:!!onCreateProvider, Icon:Briefcase, label:t('Добавить сервис / услугу', 'Apply to List Service'), open:openServiceForm},
                     {key:'experience', enabled:!!onCreateOffering, Icon:Sparkles, label:t('Добавить впечатление / тур', 'Apply to List Experience'), open:()=>openSupplierForm(false)},
                     {key:'catalog', enabled:!!onCreateOffering && launch?.target==='catalog', Icon:Briefcase, label:t('Добавить букет','List a bouquet'), open:()=>openSupplierForm(true)},
-                  ].filter(action=>action.enabled).sort((a,b)=>Number(b.key===launch?.target)-Number(a.key===launch?.target))
+                  ].filter(action=>action.enabled && (!propertyWorkspace || action.key==='property')).sort((a,b)=>Number(b.key===launch?.target)-Number(a.key===launch?.target))
                     .map(({key,Icon,label,open})=><button key={key} type="button" onClick={open}
                       className={'min-h-11 w-full py-2 px-3 font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer '+
                         ((launch?.target??'property')===key?'bg-brand hover:bg-brand-hover text-white':'bg-wash hover:bg-mist text-ink')}>
                       <Icon className="w-3.5 h-3.5 shrink-0"/><span>{label}</span>
                     </button>)}
+                  {propertyWorkspace && onCreateComplex && portfolio.length>0 &&
+                    <button type="button" className="min-h-11 rounded-md bg-wash text-ink font-semibold hover:bg-mist" onClick={()=>jumpTo('host-listings')}>
+                      {t('Ваши объявления','Your listings')} · {portfolio.length}
+                    </button>}
                 </div>
               </div>
 
             {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
               <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
+            <SupplierTools className="space-y-3">
+              {propertyWorkspace && <>
+                <summary className="min-h-11 cursor-pointer py-3 text-brand font-semibold">{t('Другие инструменты поставщика','Other supplier tools')}</summary>
+                <div className="flex flex-wrap gap-2">
+                  {onCreateProvider && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={openServiceForm}>{t('Добавить сервис / услугу', 'Apply to List Service')}</button>}
+                  {onCreateOffering && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={()=>openSupplierForm(false)}>{t('Добавить впечатление / тур', 'Apply to List Experience')}</button>}
+                </div>
+              </>}
             {launch?.target!=='fleet' && fleetForm}
             <SupplierAvailability verticals={catalogVerticals} admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
             <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
+            </SupplierTools>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
         )}
@@ -1011,7 +1030,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
-            <nav aria-label={t('Кабинет хозяина','Host tools')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
+            <nav aria-label={t('Управление объектами','Property management')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
               <button type="button" onClick={()=>showBookings(destinationDay(activeDestinationId),'arrival')}>{t('Заезды сегодня','Arrivals today')}</button>
               <button type="button" onClick={()=>jumpTo('host-week')}>{t('Календарь','Calendar')}</button>
               {onCreateComplex&&<button type="button" onClick={()=>jumpTo('host-listings')}>{t('Объявления','Listings')} · {portfolio.length}</button>}

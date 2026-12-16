@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 40 40" fill="none">
+  <title>myUNO</title>
+  <circle cx="20" cy="10.5" r="5.5" fill="#C68A27"/>
+  <g stroke="#075E59" stroke-linecap="round">
+    <path d="M5 6v14a15 15 0 0 0 30 0V6" stroke-width="5.5"/>
+    <path d="M11.5 22q4.25-3.5 8.5 0t8.5 0" stroke-width="3.2"/>
+  </g>
+</svg>

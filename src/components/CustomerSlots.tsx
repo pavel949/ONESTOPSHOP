@@ -602,7 +602,7 @@ function VisitAftercare({row,busy,saved}:{row:Reservation;busy:boolean;saved:()=
  const [sending,send]=useState(false)
  const [error,fail]=useState(false)
  if(row.status==='confirmed'&&row.title){
-   const voucher=['One Stop Shop',t('Бронь столика','Table reservation'),row.id,
+   const voucher=['myUNO',t('Бронь столика','Table reservation'),row.id,
      row.title,row.date+' · '+clock(row.hour)+' '+(row.zone||''),row.resourceName,
      t('Гостей','Guests')+' · '+row.quantity,
      t('Перед визитом проверьте статус брони. Ваучер не подтверждает оплату.','Check reservation status before visiting. This voucher is not proof of payment.')

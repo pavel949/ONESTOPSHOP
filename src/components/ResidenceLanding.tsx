@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {CatalogState} from '../domain/catalogState'
 import {useStock} from './StockStore'
@@ -87,6 +88,7 @@ export default function ResidenceLanding({
           {item.name}
         </h1>
         <ResidenceCounts id={item.id}/>
+        {intent==='rent'&&!item.development&&!purchaseContext&&<StayHost compact/>}
         {resales.map(u=><a key={u.id} className="inline-flex min-h-11 items-center text-brand font-semibold underline" href="#managed-sale" onClick={e=>{
           if(intent==='buy')return
           e.preventDefault()
@@ -243,7 +245,7 @@ export default function ResidenceLanding({
         </div>
         {!buyingResale&&<aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
           {resort&&purchaseContext?<><p>{verified?t('Виллы доступны для запроса аренды.','Villa rentals are available on request.'):t('Не удалось проверить предложения продажи.','Sale listings could not be verified.')}</p>
-          <a className="inline-flex items-center min-h-11 text-brand font-semibold underline" href={'/?lang='+locale+'&tab=stays&view=projects&project='+item.id+trip}>{t('Выбрать виллу для аренды','Browse villa rentals')} →</a></>:resort?<><h2 className="font-semibold text-xl">{t('Связаться с курортом','Contact the resort')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
+          <a className="inline-flex items-center min-h-11 text-brand font-semibold underline" href={'/?lang='+locale+'&tab=stays&view=projects&project='+item.id+trip}>{t('Выбрать виллу для аренды','Browse villa rentals')} →</a></>:resort?<><h2 className="font-semibold text-xl">{t('Связаться с хостом','Contact your host')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>

@@ -5,6 +5,7 @@ import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
   Check,
   CheckCircle2,
+  ChevronDown,
   CalendarCheck2,
   Clock,
   ArrowRight,
@@ -313,7 +314,7 @@ function PartnerForm({
     <div className="space-y-5 text-ink [overflow-wrap:anywhere]">
       <header className="border-b border-line pb-5 space-y-3">
         <p className="text-sm font-semibold text-brand">
-          {t('Партнёрам OneStopShop', 'Partner with OneStopShop')} · {market}
+          {t('Партнёрам myUNO', 'Partner with myUNO')} · {market}
           {lane!=='stays' && lane!=='managed' && <span className="block sm:inline sm:before:content-['·_'] sm:ml-1">{subject}</span>}
         </p>
         <h1 className="text-page text-ink">
@@ -457,20 +458,33 @@ function PartnerForm({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-sm font-medium text-body min-w-0">
                 {t('Направление партнёрства','Partner category')}
-                <select className="block mt-1 w-full rounded-xl border p-3 text-ink" value={selectedTrack}
-                  onChange={e => choose(supplyIntent(e.target.value, undefined).supply)}>
-                  {tracks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-                </select>
+                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-xl border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
+                  <span aria-hidden="true">{tracks.find(item=>item.id===selectedTrack)?.title}</span>
+                  <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
+                  <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={selectedTrack}
+                    onChange={e => choose(supplyIntent(e.target.value, undefined).supply)}>
+                    {tracks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                  </select>
+                </span>
               </label>
               {options.length > 1 && <label className="text-sm font-medium text-body min-w-0">
                 {t('Специализация', 'Speciality')}
-                <select className="block mt-1 w-full rounded-xl border p-3 text-ink" value={lane}
-                  onChange={e => choose(e.target.value as SupplyLane)}>
-                  {options.map(key => <option key={key} value={key}>{lanes[key].title}</option>)}
-                </select>
+                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-xl border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
+                  <span aria-hidden="true">{listing.title}</span>
+                  <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
+                  <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={lane}
+                    onChange={e => choose(e.target.value as SupplyLane)}>
+                    {options.map(key => <option key={key} value={key}>{lanes[key].title}</option>)}
+                  </select>
+                </span>
               </label>}
             </div>
             <aside aria-live="polite" className="rounded-xl bg-teal-50 p-4 text-sm leading-relaxed text-teal-950">
+              {details.track==='property_owner' && <p className="mb-3" data-property-host="myUNO">
+                {lane==='sales' || lane==='developer' ? t('Команда myUNO проверяет объявления и отвечает на вопросы покупателей. Для сдачи в аренду myUNO остаётся принимающей стороной.', 'Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.')
+                  : t('myUNO принимает гостей во всех объектах. Вы указываете точные сведения о жилье, тарифы и доступность. Наша команда проверяет каждое объявление перед публикацией.',
+                  'myUNO hosts every stay. You provide accurate property details, rates and availability. Our team reviews each listing before publication.')}
+              </p>}
               <strong>{t('Что подготовить','What to prepare')} · {listing.title}</strong>
               <ul className="my-2 space-y-1">
                 {listing.prompts.map(prompt => <li key={prompt} className="flex gap-2 items-start">
@@ -510,7 +524,6 @@ function PartnerForm({
                 required
                 autoComplete="organization" minLength={2} maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder={listing.title}
                 className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
               />
             </label>

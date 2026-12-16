@@ -36,5 +36,5 @@ const js = assets
   .replace(/<\/script/gi, '<\\/script');
 writeFileSync(
   output,
-  `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Bang Tao · One-Stop Abroad</title><style>${css}</style><body><div id="root"></div><script>${js}</script></body></html>`,
+  `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Bang Tao · myUNO</title><style>${css}</style><body><div id="root"></div><script>${js}</script></body></html>`,
 );

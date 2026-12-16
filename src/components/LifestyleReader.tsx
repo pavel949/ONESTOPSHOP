@@ -1,6 +1,6 @@
 import {PublishedLifestyleIssues} from './LifestyleIssueDesk';
 import {useEffect,useState} from 'react';
-import {lifestyleArticleUrl,lifestyleRank,safeLifestyleUrl,type LifestyleArticle} from '../domain/lifestyle';
+import {publicByline,lifestyleArticleUrl,lifestyleRank,safeLifestyleUrl,type LifestyleArticle} from '../domain/lifestyle';
 function youtubeEmbed(url:string){try{const u=new URL(url);const id=u.hostname==='youtu.be'?u.pathname.slice(1):['www.youtube.com','youtube.com'].includes(u.hostname)?u.searchParams.get('v'):null;return id&&/^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id:null;}catch{return null;}}
 export default function LifestyleReader({destination,locale}:{destination:'phuket'|'bali';locale:'ru'|'en'}) {
  const t=(ru:string,en:string)=>locale==='ru'?ru:en;
@@ -21,7 +21,7 @@ export default function LifestyleReader({destination,locale}:{destination:'phuke
  <a href={href(root,{q,audience,...(topic?{section:topic}:{})})} className="inline-flex min-h-11 text-brand">← {t('К результатам поиска','Back to results')}</a>
  <p className="text-sm text-muted">{current.topic} · {current.kind==='review'?t('Проверили на себе','Visited by our editors'):current.kind}</p>
  <h1 className="font-display text-3xl sm:text-4xl my-4">{current.title}</h1><p className="text-lg">{current.summary}</p>
- <p className="text-sm text-muted my-5">{current.author} · {t('Проверено','Checked')} <time dateTime={current.checkedAt}>{current.checkedAt}</time> · {t('Версия','Revision')} {current.revision}</p>
+ <p className="text-sm text-muted my-5">{publicByline(current.author)} · {t('Проверено','Checked')} <time dateTime={current.checkedAt}>{current.checkedAt}</time> · {t('Версия','Revision')} {current.revision}</p>
  {current.event&&<p>{t('Даты','Dates')}: {current.event.startsAt} — {current.event.endsAt}</p>}
  <div className="leading-relaxed space-y-4">{current.body.split(/\n\s*\n/).map((p,i)=><p className="whitespace-pre-line" key={i}>{p}</p>)}</div>
  <div className="grid gap-5 mt-6">{current.media.filter(m=>safeLifestyleUrl(m.url)).map((m,i)=><figure key={i}>{m.kind==='image'?<img loading="lazy" src={m.url} alt={m.alt} className="max-w-full rounded-xl"/>:m.kind==='pdf'?<a download href={m.url} className="min-h-11 inline-flex items-center underline">{t('Скачать PDF','Download PDF')}: {m.alt}</a>:<><a href={m.url} target="_blank" rel="noopener noreferrer" className="underline">{m.alt}</a>{youtubeEmbed(m.url)&&<iframe className="w-full aspect-video border-0" loading="lazy" title={m.alt} src={youtubeEmbed(m.url)!} sandbox="allow-scripts allow-same-origin allow-presentation" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin"/>}<details><summary>{t('Текстовая версия видео','Video transcript')}</summary><p className="whitespace-pre-line">{m.transcript}</p></details></>}<figcaption className="text-sm text-muted">{m.alt} · {m.license}</figcaption></figure>)}</div>

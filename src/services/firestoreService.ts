@@ -1,3 +1,4 @@
+import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
 import {isListingPhoto} from '../domain/propertyStudio'
@@ -3469,6 +3470,7 @@ export async function createCustomerEnquiry(params: {
   const enquiryId = 'enq_' + await fingerprint([key, params.intentId || pending.id]);
   const ref = doc(db, 'enquiries', enquiryId);
   const createdAtText = new Date().toISOString().split('T')[0];
+  const target = enquiryTarget(params.enquiryType, params.targetOwnerId);
   const initialMsgText = clampStr(params.message, 2000, 'Requesting details');
   const initialMessage: EnquiryMessage = {
     senderRole: 'client',
@@ -3498,7 +3500,7 @@ export async function createCustomerEnquiry(params: {
       ...(params.relatedBookingId
         ? { relatedBookingId: sanitizeId(params.relatedBookingId) }
         : {}),
-      ...(params.targetOwnerId ? { targetOwnerId: sanitizeId(params.targetOwnerId) } : {}),
+      ...(target ? { targetOwnerId: sanitizeId(target) } : {}),
       ...(params.partnerId ? { partnerId: sanitizeId(params.partnerId) } : {}),
       clientName: clampStr(params.clientName, 120, 'Guest'),
       clientEmail: clampStr(params.clientEmail, 160, 'guest@example.com'),

@@ -1,7 +1,9 @@
 import {SafetyPage,safetyLang} from './components/Safety';
 import {TranslationProvider} from './components/Translations';
 import {captureTouch} from './domain/attribution';
+import {normalizeTeamUrl} from './domain/about';
 captureTouch();
+normalizeTeamUrl();
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';

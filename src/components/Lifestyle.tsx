@@ -46,7 +46,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
   return <div className="min-h-screen bg-mist text-ink">
     <header className="bg-white border-b border-line">
       <nav className="mx-auto max-w-6xl px-4 sm:px-8 min-h-14 flex items-center justify-between flex-wrap gap-3" aria-label={t('Навигация Lifestyle','Lifestyle navigation')}>
-        <a href={home} className="font-bold text-brand min-h-11 inline-flex items-center">OneStopShop</a>
+        <a href={home} className="font-bold text-brand min-h-11 inline-flex items-center">myUNO</a>
         <div className="flex items-center gap-3">
           <a href={query('/lifestyle')} className="text-brand min-h-11 inline-flex items-center" aria-current={page==='home'?'page':undefined}>Lifestyle</a>
           <a href={changeLanguage(lang==='ru'?'en':'ru')} className="min-h-11 min-w-11 inline-flex items-center justify-center text-brand font-semibold" aria-label={t('Читать на английском','Read in Russian')}>{lang==='ru'?'EN':'RU'}</a>

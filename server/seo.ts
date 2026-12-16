@@ -1,3 +1,4 @@
+import { aboutPaths, aboutHref, type AboutId } from '../src/domain/about';
 import { developments } from '../src/data/developments';
 import { languages } from '../src/locales';
 import type { Express } from 'express';
@@ -47,6 +48,8 @@ export function buildSitemap(
 ): string {
   const urls = [
     `${origin}/`,
+    ...(Object.keys(aboutPaths) as AboutId[]).flatMap(page =>
+      (['en','ru'] as const).map(lang => origin + aboutHref(page, lang))),
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
     ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),

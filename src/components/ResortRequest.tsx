@@ -153,7 +153,7 @@ export function ResortRequest({
               href={
                 "data:text/plain;charset=utf-8," +
                 encodeURIComponent(
-                  "OneStopShop · " +
+                  "myUNO · " +
                     data.voucher +
                     "\n" +
                     row.clientName +

@@ -1,3 +1,4 @@
+import { StayHost } from './StayHost'
 import {validLookup,lookupLifetime} from '../domain/resortLookup'
 import {ResidenceCounts} from './ResidenceCounts'
 import { createContext, useEffect, useState } from "react";
@@ -128,6 +129,7 @@ export function ResortListing({
           )}
         </span>
         <ResidenceCounts id="layantara-villa-resort"/>
+        <StayHost compact/>
         {from && until && until > from && (
           <span role="status" className="block text-sm tabular-nums">
             <span className="block text-muted">{from.split("-").reverse().join(".")} – {until.split("-").reverse().join(".")}</span>

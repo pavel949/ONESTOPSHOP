@@ -484,7 +484,7 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
  .site-header.past-intro .phone-login{display:none}
 }
 @media(max-width:379px){
- .site-header:has(.phone-bag:not(.phone-empty))>div:first-child>button:first-child{max-width:74px;overflow:hidden;text-overflow:ellipsis}
+ .site-header:has(.phone-bag:not(.phone-empty))>div:first-child>button:first-child{font-size:13px;letter-spacing:-.035em}
 }
 
 .offer-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}
@@ -514,7 +514,7 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
  .home-development:only-child .development-copy{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;color:var(--color-muted);font-size:14px;margin-bottom:12px}
 }
 @media(max-width:1023px){
- .footer-groups details:last-child,.footer-groups details[open]{grid-column:1/-1}
+ .footer-groups details[open]{grid-column:1/-1}
  .footer-groups details{border-bottom:1px solid var(--color-line)}
  .footer-groups details>summary{font-size:13px;line-height:1.2;gap:4px}
  .footer-groups details+details{border-top:0}

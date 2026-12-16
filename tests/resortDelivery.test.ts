@@ -12,7 +12,7 @@ test('manager retry only resends failed channels, concurrent retries converge an
   const id='enq_'+'a'.repeat(40);
   const row={userId:'guest',destinationId:'phuket',clientName:'Demo'};
   await db.doc('enquiries/'+id).create(row);
-  await db.doc('layantaraQuotes/'+id).create({units:'V1',state:'requested'});
+  await db.doc('layantaraQuotes/'+id).create({units:'V1',state:'requested',from:'2030-02-01',until:'2030-02-03'});
   await db.runTransaction(tx=>intake(db,tx,id,row,'staff'));
   const env=process.env;
   process.env={...env,BREVO_API_KEY:'fixture',RESORT_MAIL_FROM:'sender@example.test',RESORT_TELEGRAM_TOKEN:'fixture',RESORT_TELEGRAM_CHAT:'fixture'};
