@@ -29,6 +29,7 @@
     "test:server": "tsx --test tests/directRetry.test.ts tests/launch85.test.mjs tests/statement84.test.ts tests/server.test.ts tests/ledgerHealth.test.ts tests/cardConfig.test.ts tests/refundProof.test.ts tests/checkStripe.test.mjs tests/checkReadiness.test.mjs tests/crmThread.test.ts tests/reconcileBank.test.mjs tests/readinessIncident.test.mjs tests/probeStripeSandbox.test.mjs tests/checkFirebaseTarget.test.mjs",
     "test:restore:stripe": "bash scripts/restoreStripe.sh",
     "check:firebase:target": "node scripts/checkFirebaseTarget.mjs --config firebase.target.json",
+    "check:rules-size": "node scripts/checkRulesSize.mjs firestore.rules",
     "check:stripe:sandbox": "node scripts/probeStripeSandbox.mjs",
     "reconcile:bank": "node scripts/reconcile-bank.mjs",
     "check:readiness": "node scripts/checkReadiness.mjs",
