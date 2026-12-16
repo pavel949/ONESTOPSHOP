@@ -11,8 +11,12 @@ export const flowerFacets=[
 ] as const
 
 export function selectFlowers(rows: BangCard[], type: string, ceiling: string, order: string, facets:string[]=[]) {
+  const occasions = new Set(['birthday','wedding','anniversary','date']);
+  const chosen = flowerFacets.filter(([key]) => facets.includes(key));
+  const groups = [chosen.filter(([key]) => !occasions.has(key)), chosen.filter(([key]) => occasions.has(key))];
   const selected = rows.filter(row =>
-    (!facets.length || flowerFacets.some(([key,,,regex])=>facets.includes(key)&&regex.test([...row.tagsEn,...(row.composition||[])].join(' ')))) &&
+    (!facets.length || (chosen.length > 0 && groups.every(group => !group.length ||
+      group.some(([,,,regex]) => regex.test([...row.tagsEn,...(row.composition||[])].join(' ')))))) &&
     (!type || row.productType === type) &&
     (!ceiling || (row.priceTHB != null && row.priceTHB <= Number(ceiling))));
   if (order) selected.sort((a,b) => {

@@ -14,7 +14,7 @@ await mobileRun(async(p,base)=>{
  const url='http://127.0.0.1:8585/**'
  await p.route(url,r=>r.abort())
  await visit()
- await p.getByText(/Не удалось обновить предложения/).first().waitFor({timeout:45000})
+ await p.getByRole("status").filter({hasText:/Данные о ценах и наличии временно недоступны/}).first().waitFor({timeout:45000})
  assert.equal(await p.getByRole("status").filter({hasText:/Здесь пока нет опубликованных/}).count(),0)
  console.log('PASS catalog connection failure distinct from empty region')
  await p.unroute(url)

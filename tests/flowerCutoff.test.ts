@@ -14,3 +14,10 @@ test('local same-day flower cutoff applies on the exact minute, remains optional
  assert.equal(afterFlowerCutoff('phuket','2030-01-02','00:00',now),false)
  assert.notEqual(flowerStockKey('o','phuket','catalogOfferings','a'),flowerStockKey('o','phuket','serviceProviders','a'))
 })
+test('local midnight rejects yesterday and impossible dates even without a supplier cutoff',()=>{
+ const now=new Date('2030-02-28T17:00:00Z')
+ for(const cutoff of [undefined,'','12:00']){
+  for(const date of ['2030-02-28','2030-02-29','2030-04-31',''])assert.equal(afterFlowerCutoff('phuket',date,cutoff,now),true)
+  assert.equal(afterFlowerCutoff('phuket','2030-03-01',cutoff,now),false)
+ }
+})

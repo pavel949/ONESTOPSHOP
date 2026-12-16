@@ -1,5 +1,18 @@
 # Marketplace acceptance register · 14 December 2026
 
+## Stage A — AI Studio development
+
+Run `npm ci` then `npm run check:studio` with Node 22+ before syncing main. This checks types, builds the app, runs search, domain, server, transfer and flower suites and probes the built client/server on loopback. No cloud login, production deployment or data writes are required. Browser and emulator journeys remain separate CI checks. Compare the synced commit and verify the preview with its own Firebase configuration.
+
+- P0-10 — mobile Chromium with Auth and Firestore emulators distinguishes an empty region from an interrupted catalogue connection and recovers on Retry. The test now targets the current status message.
+- P1-08 — reject expired or impossible delivery days with no cutoff configured. Combine flower type and occasion. Supplier inventory and proof of delivery remain open.
+- P1-09 — recheck Phuket pickup and return time at each step and return to scheduling if expired. Net × 1.40 applies to both legs, night rates and child seats. Missing Chalong van fare remains request-only. Live operator confirmation remains open.
+- Other partial items below retain their functional scope. Complete the relevant admin, customer, order and CRM journeys before claiming acceptance.
+
+## Stage B — public launch
+
+Keep P0-01, live revision checks, deployed rules, real availability, dispatch, payment settlement and recovery evidence as launch requirements. A private Cloud Run 403 does not prevent Stage A. Git sync does not publish rules, secrets or scheduled jobs. Existing release controls and Layantara import remain separate.
+
 ## Release decision after 9d099ba · storefront audit
 
 **Hold public release.** Existing gates below remain authoritative. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.

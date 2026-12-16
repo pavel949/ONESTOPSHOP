@@ -51,7 +51,7 @@ jobs:
       - name: Booking permissions and inventory concurrency
         run: bash scripts/rules-budget.sh npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-bookings51 "node --import tsx --test tests/bookings51.test.mjs"
       - name: Supplier and CRM safeguards
-        run: node --import tsx --test tests/flowerCutoff.test.ts tests/tourDepartureGuard.test.ts tests/resolutionReminders.test.ts tests/crmOwnership.test.ts tests/sudaraKit.test.ts tests/tourPrograms.test.ts
+        run: node --import tsx --test tests/flowerCutoff.test.ts tests/flowerSelection.test.ts tests/tourDepartureGuard.test.ts tests/resolutionReminders.test.ts tests/crmOwnership.test.ts tests/sudaraKit.test.ts tests/tourPrograms.test.ts
       - name: Import 10000 synthetic units and verify journals (emulator)
         run: npm run test:import
       - name: Storage rules tests (emulator)

@@ -23,3 +23,7 @@ test('flower tags and composition match real examples with inclusive price and m
   assert.equal(selectFlowers(flowers,'bouquet','2000','',['roses']).length,1)
   assert.equal(selectFlowers(flowers,'basket','','',['hydrangea']).length,0)
 })
+test('flower varieties are alternatives but must match the requested occasion',()=>{
+ const rows=['roses wedding','roses birthday','carnations birthday','lily birthday'].map(tag=>({...flowers[0],tagsEn:[tag],composition:[]}))
+ assert.deepEqual(selectFlowers(rows,'','','',['roses','carnations','birthday']),rows.slice(1,3))
+})
