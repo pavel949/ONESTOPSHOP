@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, ArrowUpRight, ChevronRight, MapPin, MessagesSquare, UsersRound, House, Compass, KeyRound, LifeBuoy, CalendarDays, BriefcaseBusiness, Building2 } from 'lucide-react';
-import { aboutCopy, aboutHref, linkedIn, type AboutId, type AboutLang } from '../domain/about';
+import { aboutCopy, aboutHref, aboutLanguage, linkedIn, type AboutId, type AboutLang } from '../domain/about';
 import type { AboutTarget } from '../domain/aboutCopy';
 import { customerHref, supplierHref } from '../domain/invite';
 import { monthly } from '../domain/marketHubs';
@@ -17,8 +17,9 @@ const reading = 'text-body leading-relaxed max-w-[69ch]';
 const icons = {stays: House, experiences:Compass, monthly:CalendarDays, services:BriefcaseBusiness, investments:KeyRound, relocation:LifeBuoy};
 
 export function HomeTrust({locale}:{locale:Locale}) {
-  const {home,links}=aboutCopy[locale==='ru'?'ru':'en'];
-  return <section data-home-trust className="flex items-center flex-wrap gap-4 sm:gap-6 border-y border-line py-6">
+  const contentLanguage=aboutLanguage(locale);
+  const {home,links}=aboutCopy[contentLanguage];
+  return <section lang={contentLanguage} data-home-trust className="flex items-center flex-wrap gap-4 sm:gap-6 border-y border-line py-6">
     <img src="/myuno.svg" width="52" height="52" alt="" className="hidden sm:block"/>
     <div className="flex-1 min-w-[min(100%,18rem)]">
       <h2 className="font-display text-xl font-bold tracking-tight text-ink">{home.heading}</h2>
