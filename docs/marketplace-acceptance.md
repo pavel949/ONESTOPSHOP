@@ -385,3 +385,13 @@ Priority counts unchanged. The following checks cover parts of open items.
 - P1-07 vehicles — preserve pickup/return details and provisional late fees through handoff. Five vehicle tests passed.
 - P1 experiences — server reads before handoff reject stale terms, unpublished yachts and overlapping multi-day locks. Auth/Firestore emulator journeys covered yacht changes, show handoff and restaurant CRM confirmation/cancellation. Final transaction still required to reserve. External supplier acceptance outstanding.
 - Regression suites passed locally (160 search, 354 domain, 72 server). No production orders placed.
+
+## Phuket storefronts · local verification after ef6a95f
+
+[Four mobile screens at 390 px](marketplace-mobile-local.jpg) use an intentionally offline catalogue API. Availability and product counts in this fixture are not production evidence.
+
+- P0 01–03, 06–07 — partial. The local Firebase journeys covered flowers and dining enquiries, CRM table request without invoice, reply and guest follow-up. Separate emulator coverage includes Layantara retry and pricing safeguards. Verify every supplier quote, fee and availability source before relying on live totals.
+- P0 04–05, 08 — partial. Run `node tests/localMarketScreens.cjs` after building with Chromium installed. Checked four tabs at 320/390/768/1440, services and experiences empty search, navigation to flowers/tours and browser back. Deep scroll and every combination of filter, restored date and destination remain outside this matrix.
+- P1 09–15 — one collections row, expandable category browser, search-first stays, situation recovery and local thematic groups. Groups use visible catalogue rows only. No invented popularity, weather suitability or same-day availability.
+- P1 16–21 — partial. Shared discovery rails, concierge copy, filter analytics without raw preferences. Full card consolidation, vertical-specific CTAs, personalised alternatives, attribution and conversion reporting still need acceptance. The older visual99 script expects three unrelated recommendations even on empty searches and is not an acceptance test for this change.
+- P2 remains a separate stage. Production, supplier APIs, live payments and notification delivery are excluded.

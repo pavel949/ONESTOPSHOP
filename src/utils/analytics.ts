@@ -1,3 +1,4 @@
+import {marketParams} from '../domain/marketHubs'
 import {shopFor} from '../domain/storefrontSignals';
 import {captureTouch} from '../domain/attribution';
 /**
@@ -27,15 +28,14 @@ export function track(name: AnalyticsName, props: AnalyticsProps = {}): void {
   if (typeof window === 'undefined') return;
   try {
     const lang = document.documentElement.lang === 'en' ? 'en' : 'ru';
-    const params=new URLSearchParams(location.search)
+    const params=marketParams(location.pathname,location.search)
     if(params.get('demo')==='1'||params.get('role')==='admin'||params.get('tab')==='consoles')return
     const touch=captureTouch(); const source=touch.split(':')[0].replace(/^-$/,'')
     const origin=source?(['google','instagram','facebook','line','telegram','partner'].includes(source)?source:'other'):'organic'
     const {query,filter,...allowed}=props
     const body = JSON.stringify({ name, sessionId: sessionId(), lang, props:{...allowed,storefront:shopFor(params),click:touch.split(':')[3],origin,destination:props.destination||params.get('dest')||'phuket'} });
-    const blob = new Blob([body], { type: 'application/json' });
-    if (navigator.sendBeacon && navigator.sendBeacon('/api/events', blob)) return;
-    void fetch('/api/events', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
+    // A same-origin beacon can disclose the entire search URL as Referer.
+    void fetch('/api/events', { method: 'POST', referrerPolicy:'no-referrer', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {});
   } catch {
     /* analytics must never break the page */
   }

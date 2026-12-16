@@ -3003,8 +3003,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </aside>
           )}
 
-            {!demo && !shop && !currentNiche && (activeTab==='experiences'||activeTab==='services') &&
-              <NicheLinks hub={activeTab} active={currentNiche?.[1]} open={openMarket}/>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>

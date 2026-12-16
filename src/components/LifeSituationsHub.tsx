@@ -265,7 +265,7 @@ export default function LifeSituationsHub({
                 : activeCategoryMeta.labelEn
               : t(
                   'Особенные ситуации',
-                  'Planning, local services and urgent help'
+                  'Special situations'
                 )}</>}
         description={<>{activeCategoryMeta
               ? lang === 'ru'
@@ -275,7 +275,7 @@ export default function LifeSituationsHub({
                   'Выберите тему или свяжитесь с координатором. Уточните стоимость и сроки до заказа.',
                   'Browse offers or contact a coordinator. Confirm availability, timing and prices before ordering.'
                 )}</>}
-        actions={<><button
+        actions={(destinationId!=='phuket'||emergencyContext)&&<button
             type="button"
             onClick={onOpenSos}
             className="px-4 py-2.5 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
@@ -283,7 +283,7 @@ export default function LifeSituationsHub({
             <AlertTriangle className="w-3.5 h-3.5" />
             <span>{t('Срочная помощь', 'Urgent help')}</span>
           </button>
-</>}
+}
       />
 
       {!(destinationId==='phuket'&&emergencyContext)&&<TeamContact locale={locale}/>}
@@ -305,20 +305,20 @@ export default function LifeSituationsHub({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap bg-wash p-1 rounded-xl border border-line text-xs">
+          <div role="group" aria-label={t('Срок и тип задачи','Timing and request type')} className="inline-flex flex-wrap bg-wash p-1 rounded-xl border border-line text-sm">
             {(
               [
-                { id: 'all', ru: 'Все ситуации', en: 'All Situations' },
-                { id: 'urgent', ru: 'Срочно или сегодня', en: 'Urgent / Today' },
-                { id: 'planned', ru: 'По плану', en: 'Planned / Event' },
-                { id: 'relocation', ru: 'Переезд', en: 'Relocation / Long' },
+                { id: 'all', ru: 'Все', en: 'All' },
+                { id: 'urgent', ru: 'Срочно', en: 'Urgent' },
+                { id: 'planned', ru: 'По плану', en: 'Planned' },
+                { id: 'relocation', ru: 'Переезд', en: 'Relocation' },
               ] as const
             ).filter(opt=>opt.id==="all"||quickIds.includes(opt.id)||urgencyFilter===opt.id).map((opt) => (
               <button
                 key={opt.id}
                 aria-pressed={urgencyFilter===opt.id}
                 type="button"
-                onClick={() => setUrgencyFilter(opt.id)}
+                onClick={() => setUrgencyFilter(urgencyFilter===opt.id?'all':opt.id)}
                 className={`px-3 min-h-11 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   urgencyFilter === opt.id
                     ? 'bg-brand text-white font-semibold shadow-xs'
@@ -357,7 +357,7 @@ export default function LifeSituationsHub({
         <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>
         {filteredSituations.length>0&&(topics.length>0||selectedCategory!=='all'||urgencyFilter!=='all'||searchQuery.trim()) && <button type="button" className="min-h-11 text-brand underline" onClick={()=>{setSearchQuery('');setUrgencyFilter('all');setSelectedCategory('all')}}>{t('Сбросить поиск и фильтры','Clear search and filters')}</button>}
       </div>
-      {((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && (urgencyFilter==='all'||urgencyFilter==='urgent'))) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
           <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
@@ -372,11 +372,11 @@ export default function LifeSituationsHub({
       </div>
 
       {filteredSituations.length === 0 ? (
-        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-4 sm:p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
             {t(
               'По вашему запросу ничего не нашли. Измените фильтры или опишите задачу координатору.',
-              'No exact preset matched — you can send a custom request.'
+              'No matches. Clear the filters or describe what you need to our team.'
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -387,9 +387,9 @@ export default function LifeSituationsHub({
                 setUrgencyFilter('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
             >
-              {t('Сбросить фильтры', 'Reset Filters')}
+              {t('Сбросить фильтры', 'Reset filters')}
             </button>
             <button
               type="button"
@@ -404,16 +404,16 @@ export default function LifeSituationsHub({
                   problemEn: 'Custom on-site coordination request.',
                   deliverablesRu: ['Личный координатор на русском языке', 'План решения'],
                   deliverablesEn: ['Dedicated bilingual coordinator', 'Action plan'],
-                  responseTimeRu: 'Ответ примерно за 30 мин',
-                  responseTimeEn: '30 min response',
+                  responseTimeRu: 'Уточним после обращения',
+                  responseTimeEn: 'To be agreed',
                   priceGuideRu: 'Стоимость по запросу',
                   priceGuideEn: 'Custom quote',
                   actionType: 'enquiry',
                 })
               }
-              className="px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
             >
-              {t('Описать ситуацию', 'Send Custom Situation')}
+              {t('Описать ситуацию', 'Describe your situation')}
             </button>
           </div>
         </div>
@@ -510,7 +510,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         onClick={() => openRequestModal(sit)}
-                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{t('Запросить помощь', 'Request Help')}</span>
@@ -525,7 +525,7 @@ export default function LifeSituationsHub({
       )}
 
       {/* Trust & Custom Situation CTA Strip */}
-      <div className="bg-wash border border-line rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      {filteredSituations.length>0&&<div className="bg-wash border border-line rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5 max-w-2xl">
           <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center shrink-0 text-brand">
             <ShieldCheck className="w-5 h-5" />
@@ -568,8 +568,8 @@ export default function LifeSituationsHub({
                 problemEn: 'Tell us what you need arranged on the ground.',
                 deliverablesRu: ['Личный русскоязычный координатор', 'Смета до начала работы'],
                 deliverablesEn: ['Bilingual coordinator', 'Clear upfront quote'],
-                responseTimeRu: 'Ответ примерно за 30 мин',
-                responseTimeEn: 'Within 30 min',
+                responseTimeRu: 'Уточним после обращения',
+                responseTimeEn: 'To be agreed',
                 priceGuideRu: 'Стоимость по запросу',
                 priceGuideEn: 'Custom quote',
                 actionType: 'enquiry',
@@ -581,7 +581,7 @@ export default function LifeSituationsHub({
             <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Modal: Request Help for Life Situation */}
       <AnimatePresence>

@@ -1,3 +1,5 @@
+import {BrowseContext} from './Discover'
+import {NicheLinks} from './MarketplaceGrid'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
 import {Facet} from './Facet';
@@ -199,6 +201,15 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   const route=useContext(ShopRoute)
   if(route?.slug&&!route.root&&route.slug!=='car-rental')compact=true
   const [expanded,expand]=useState(false);
+  const browse=useContext(BrowseContext)
+  const landing=browse&&route&&!route.root&&!route.slug&&!trail.length
+  if(landing&&!expanded)return <section className="min-w-0 space-y-2">
+    <div className="flex items-center justify-between gap-2">
+      <h2 className="font-semibold text-base">{scope==='services'?t('Что вам нужно?','What do you need?'):t('Чем заняться?','What would you like to do?')}</h2>
+      {!!paths.length&&<button type="button" className="min-h-11 text-sm text-brand font-semibold" aria-expanded={false} onClick={()=>expand(true)}>{t('Все категории','All categories')} ›</button>}
+    </div>
+    <NicheLinks hub={scope} open={browse.open}/>
+  </section>
   const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
   return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
     {names.slice(0,trail.length+1).map((name,i)=>{
@@ -213,7 +224,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
       if((route?.root&&nodes.size===1&&!trail[i])||!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
       return <div key={i} role="group" aria-label={name}>
         <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
-        {!i&&nodes.size>limit&&<button type="button" className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
+        {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
           {trail[i]&&<button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
         <div className={i||compact?'flex overflow-x-auto gap-2 [&>button]:shrink-0 [&>button]:max-w-[80%]':'market-photos grid grid-cols-3 gap-2 '+(expanded?'':'market-strip ')+(visible.length===5?'market-five':'')}>
           {visible.map(n=>{

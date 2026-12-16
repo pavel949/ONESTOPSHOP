@@ -1,3 +1,4 @@
+import {LocalCollections} from './LocalCollections'
 import { Heart } from 'lucide-react';
 
 import type { LocalService } from '../domain/phuketReferences';
@@ -7,13 +8,13 @@ import { CategoryArt } from './CategoryArt';
 import { photoFor } from '../data/photos';
 import { useShelf } from './Shelf';
 export function PhuketServiceCards({
-  rows,total,
+  rows,total,discovery,
   ask,
   ids,
   toggle,
 }: {
   rows: LocalService[];
-  total:number;
+  total:number; discovery?:boolean;
   ask: (title: string, id: string) => void;
   ids: string[];
   toggle: (id: string) => void;
@@ -26,17 +27,22 @@ export function PhuketServiceCards({
   return (
     <section className="space-y-3" data-phuket-directory>
       <h2 className="text-lg font-semibold">
-        {t('Услуги на Пхукете по заявке', 'Phuket services by request')} ·{' '}
+        {t('Подбор через консьержа', 'Concierge requests')} ·{' '}
         {total}
       </h2>
       <p className="text-sm text-stone-600">
         {t(
-          'Цены указаны для ориентира по данным на 13 декабря 2026 года. Фото иллюстративные. Уточните стоимость и свободное время перед заказом.',
-          'Reference prices as of 13 Dec 2026. Our team checks availability and terms before you order. Illustrative photos.',
+          'Цены указаны для ориентира по данным на 13 декабря 2026 года. Фото иллюстративные. Команда на Пхукете уточнит цену и время у исполнителя.',
+          'Reference prices as of 13 Dec 2026. Our Phuket team checks availability and terms before you order. Illustrative photos.',
         )}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {rows.map((row) => {
+      <LocalCollections rows={rows} group={discovery?row=>{
+        const root=row.path[0].id
+        if(['travel','cars','bikes'].includes(root))return t('По прилёте и в дороге','Arrivals and transport')
+        if(['law','visas','business'].includes(root))return t('Документы и бизнес','Documents and business')
+        if(root==='flowers')return t('Цветы и подарки','Flowers and gifts')
+        return t('Для дома и семьи','Home and family')
+      }:undefined} render={(row) => {
           const title = t(row.ru, row.en);
           const saved = ids.includes(row.id);
           const leaf = row.path[2];
@@ -93,7 +99,8 @@ export function PhuketServiceCards({
                 </span>
                 <button
                   type="button"
-                  className="bg-teal-900 hover:bg-teal-800 px-4 text-white min-h-11 rounded-xl font-semibold text-sm"
+                  data-offer-action="" aria-label={t('Уточнить условия','Check terms')+' · '+title}
+                  className="bg-brand hover:bg-brand-hover px-4 text-white min-h-11 rounded-xl font-semibold text-sm"
                   onClick={() => ask(title, row.id)}
                 >
                   {t('Уточнить условия', 'Check terms')}
@@ -101,8 +108,7 @@ export function PhuketServiceCards({
               </div>
             </article>
           );
-        })}
-      </div>
+        }}/>
     </section>
   );
 }

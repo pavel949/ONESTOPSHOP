@@ -1,3 +1,5 @@
+import {Discover} from './Discover';
+import {CatalogState} from '../domain/catalogState';
 import {StorefrontQuery} from './StorefrontQuery';
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
@@ -11,7 +13,6 @@ import {AirportTransfer} from './AirportTransfer'
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useMarketResults} from './MarketResults';
-import {Discover} from './Discover';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay';
 import {PhuketServiceCards} from './PhuketServiceCards';
@@ -245,6 +246,8 @@ export default function ServicesMarketplace({
   externalSearchQuery,
 }: ServicesMarketplaceProps) {
   const { lang, t } = useLanguage();
+  const catalogState=React.useContext(CatalogState);
+  const ready=catalogState==="ready";
   const { formatPrice, currency } = useCurrency();
   const rails = usePaymentRails();
   const providerPolicy = usePaymentPolicy('serviceProviders');
@@ -640,7 +643,7 @@ export default function ServicesMarketplace({
   const offers=results.visible('offers',filteredOfferings);
   const people=results.visible('providers',filteredProviders);
   const cars=results.visible('cars',scopedCars);
-  const hasActiveFilters = browse.count>0 || sortBy!=='featured' ||
+  const hasActiveFilters = Boolean(quickDate||pickupClock||returnClock||browse.trail.length) || browse.count>0 || sortBy!=='featured' ||
     Boolean(q) ||
     teamFilter !== 'all' ||
     billingFilter !== 'all' ||
@@ -648,7 +651,7 @@ export default function ServicesMarketplace({
     carCapacityFilter !== 'all'||gear!=='all';
 
   const resetFilters = () => {
-    browse.reset();setSortBy('featured');setFleetDays(3);setPickupClock('');setReturnClock('');
+    browse.reset();setQuickDate('');setSortBy('featured');setFleetDays(3);setPickupClock('');setReturnClock('');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
@@ -1144,26 +1147,16 @@ export default function ServicesMarketplace({
             {browse.facets(paths)}
         </MobileFilters>
           {browse.options}
-          <MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
+          {!hasActiveFilters&&<MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
             browse.choose(trail);setCarCapacityFilter('all');setGear('all');
-          }}/>
+          }}/>}
           {flowerGuides > 0 && <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>}
           </>
-          {localRows.length > 0 && (
-            <p className="text-sm text-stone-700" role="status">
-              {supplierCount > 0 && <>{t('Предложения поставщиков','Supplier listings')} · {supplierCount} / </>}
-              {t('По заявке','By request')} · {localRows.length}
-            </p>
-          )}
-          <Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>
-          <div className="flex flex-wrap gap-2"><button
-            type="button"
-            onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-            className="min-h-11 px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
-          >
-            <Send className="w-3.5 h-3.5" />
-            <span>{t('Оставить заявку', 'Send enquiry')}</span>
-          </button>
+          {!ready && <p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist p-3 text-sm">
+            {catalogState==='loading'?t('Загружаем услуги…','Loading services…'):t('Предложения поставщиков недоступны. Можно оставить запрос консьержу ниже.','Supplier listings are unavailable. You can still contact the concierge below.')}
+          </p>}
+          {ready&&<Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>}
+          <div className="flex flex-wrap gap-2">
           {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
           {canPublish && (
           <button
@@ -1177,7 +1170,8 @@ export default function ServicesMarketplace({
           )}</div>
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
-            {offers.map((off) => {
+            {ready&&offers.length>0&&<h2 className="text-lg font-semibold">{t('Предложения поставщиков','Supplier listings')}</h2>}
+            {ready&&offers.map((off) => {
               const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
               const subLabel =
                 lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
@@ -1263,8 +1257,8 @@ export default function ServicesMarketplace({
               );
             })}
 
-            {results.more('offers',filteredOfferings.length)}
-            {showCarsSection && scopedCars.length > 0 && (
+            {ready&&results.more('offers',filteredOfferings.length)}
+            {ready&&showCarsSection && scopedCars.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-brand inline-flex items-center gap-1.5">
@@ -1330,40 +1324,21 @@ export default function ServicesMarketplace({
               </div>
             )}
 
-            {resultCount === 0 && !flowerGuides ? (
-              <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
-                <p className="text-sm text-ink font-medium">
-                  {t(
-                    `В регионе «${destinationName}» нет услуг по вашему запросу. Измените фильтры или оставьте заявку.`,
-                    `No verified providers matched these filters in ${destinationName}.`
-                  )}
-                </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      resetCategory?.();setSelectedCategory('All');
-                      resetFilters();
-                    }}
-                    className="min-h-11 px-4 py-2 bg-wash hover:bg-[#E7E2D8] text-ink text-xs font-medium rounded-xl cursor-pointer"
-                  >
-                    {t('Показать все услуги', `Show All ${destinationName} Services`)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
-                  >
-                    {t('Оставить заявку на подбор', 'Send Custom Enquiry')}
-                  </button>
-                </div>
-          <Discover initial="flowers" related={[
-            ...nicheCars.filter(()=>!browse.trail.length||browse.trail[0]===carPath[0].id).map(listing=>({listing,open:()=>handleOpenCarBooking(listing)})),
-            ...nicheOffers.filter(o=>!browse.trail.length||browse.trail[0]===offeringPath(o)[0].id).map(listing=>({listing,open:()=>handleOpenOfferingBooking(listing)}))
-          ]}/>
-
+            {ready&&resultCount===0&&!flowerGuides&&selectedCategory!=='transfer'&&(
+              <div role="status" className="rounded-2xl bg-mist p-4 text-center text-sm">
+                {hasActiveFilters?t('Нет совпадений. Измените условия поиска.','No matches. Try different filters.'):t('В этом разделе пока нет предложений.','No listings in this section yet.')}
+                {(hasActiveFilters||selectedCategory!=='All')&&<button type="button" className="block mx-auto min-h-11 underline text-brand" onClick={()=>{
+                  if(!hasActiveFilters){resetCategory?.();setSelectedCategory('All')}
+                  resetFilters()
+                }}>{hasActiveFilters?t('Сбросить поиск и фильтры','Clear search and filters'):t('Все услуги','All services')}</button>}
+              {hasActiveFilters&&<Discover initial="flowers" related={[
+                  ...nicheCars.filter(()=>!browse.trail.length||browse.trail[0]===carPath[0].id).map(listing=>({listing,open:()=>handleOpenCarBooking(listing)})),
+                  ...nicheOffers.filter(o=>!browse.trail.length||browse.trail[0]===offeringPath(o)[0].id).map(listing=>({listing,open:()=>handleOpenOfferingBooking(listing)}))
+                ]}/>}
               </div>
-            ) : (
+            )}
+            {ready&&people.length>0&&<h2 className="text-lg font-semibold">{t('Исполнители','Service providers')}</h2>}
+            {ready&&(
               people.map((provider) => {
                 const unitSuffix = provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service');
                 const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
@@ -1458,26 +1433,26 @@ export default function ServicesMarketplace({
               })
             )}
           </div>
-          {results.more('providers',filteredProviders.length)}
-          <PhuketServiceCards rows={results.visible('local',localRows)} total={localRows.length} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
+          {ready&&results.more('providers',filteredProviders.length)}
+          <PhuketServiceCards discovery={selectedCategory==='All'&&!hasActiveFilters} rows={results.visible('local',localRows)} total={localRows.length} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
           {results.more('local',localRows.length)}
         </div>
 
         {/* Assistance and existing orders */}
         <div className="grid gap-4 items-start">
-          {/* Direct Concierge Desk Card */}
+          {/* Concierge Card */}
           <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] items-center bg-mist border border-line p-5 rounded-2xl">
             <div>
               <span className="text-xs font-semibold text-ochre uppercase tracking-wider">
-                {t('Консьерж', 'Direct Concierge Desk')}
+                {t('Консьерж', 'Concierge')}
               </span>
               <h3 className="text-card text-ink mt-0.5">
-                {t('Не нашли нужную услугу?', 'Need a Custom Service Quote?')}
+                {t('Не нашли нужную услугу?', 'Can’t find the service you need?')}
               </h3>
               <p className="text-xs text-muted mt-1 leading-relaxed">
                 {t(
                   'Опишите задачу. Менеджер проверит, кто может её выполнить. Статус заявки можно посмотреть в личном кабинете.',
-                  'All service enquiries are tracked in your dashboard and routed directly to our concierge lead.'
+                  'Describe your task. Our team will check availability. Track your request in your account.'
                 )}
               </p>
             </div>

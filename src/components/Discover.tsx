@@ -40,6 +40,7 @@ export function Discover({
         /^(https:\/\/|\/(?!\/))/.test(o.image),
     )
     .slice(0, 3);
+  if(!home&&!options.length)return null;
   const local = ctx.region === 'phuket';
   const sections = {
     homes: t('Комплексы', 'Residences'),
@@ -102,7 +103,7 @@ export function Discover({
           </p>
         </>
       )}
-      {local ? (
+      {home&&(local ? (
         <>
           <div className="flex gap-1 flex-wrap my-2">
             {(Object.keys(sections) as Section[]).map((id) => (
@@ -150,7 +151,7 @@ export function Discover({
             </button>
           ))}
         </div>
-      )}
+      ))}
     </section>
   );
 }
