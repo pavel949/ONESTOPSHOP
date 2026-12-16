@@ -2,6 +2,21 @@
 
 [План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
 
+## Supply and demand onboarding after `e8d0d52` · 16 December 2026
+
+[Audit, screenshots, supplier playbook, metrics and next launch gates](onboarding.md). This section tracks development readiness. Public capacity, provider response and commercial conversion require pilot data.
+
+| Launch work | Verified locally | Still open |
+|---|---|---|
+| S02–S05 · acquisition, application and review | 16 specialties under four application paths. Links support six languages. `supplier81.mjs` exercised validation, duplicate prevention and retry. `partner61.mjs` passed CRM assignment with follow-up, review, provider role, pending service, explicit agreement link, moderation, guest visibility and search filters. `supplyIntent.browser.mjs` covered revisions, explicit draft recovery and account changes. | Review partner terms and onboarding with Thai operators. Preview links depend on preview access. |
+| S06 onward · first listing and agreement | `partnerWorkspace.test.ts` covers all 16 routes and guards. `partner61.mjs --operator` exercised application, approval, experience draft, review, public visibility, and car and yacht resubmission. `partnerActivation.browser.mjs` checked queue filters, manual transfers and stale data at 320, 390 and 1440 px. | Manually verify each real supplier, permission, contract and first bookable offer. No automatic grant from an invite. First publication time remains unknown. |
+| Guest entry and enquiry | `onboarding.browser.mjs` ran against isolated Auth and Firestore. Checked anonymous plan, return, budget in monthly search, yacht entry, admin links and Thai flower catalog. `market60.mjs` covered public browsing, filtering and partner navigation across eight widths. `portfolioEntry.cjs` passed at 320, 390 and 1440 px. | Real device and popup behavior, copy review and verified first replies in each region. |
+| Explicit guest send | `requestSignIn.browser.mjs` replayed five enquiry flows with React and synthetic Auth and CRM responses, including cancellation and identity reset. | Provider delivery and native checkout still need separate acceptance. A request remains unconfirmed. |
+| Data and revenue | 188 Firestore tests passed with the runtime budget guard. Fresh admin, partner status and booking cases covered link authorization, stale recipients, suspension and an unchanged 18/82 split on a 100 USD test invoice. | Platform-managed charter payments require the default rate. Custom overrides can block settlement, and the panel warns the operator. Validate real payment, refund and payout channels before launch. |
+| U21 · funnel | Analytics tests check allowed fields and first-choice cohorts. Dashboard smoke covered CRM, dispatch, commission and refunds. | Same-session submissions give a directional measure. Reconcile against verified business records. |
+
+TypeScript, release build, `npm run test:studio` (775 tests), `npm run test:onboarding:ui` and `node scripts/accept-local.mjs` passed. The release checks also passed 16 metadata and release tests, `homeRails.cjs` and `mobileTop.cjs`. The local release check made 160 requests at concurrency eight. The tested source fingerprint was `9c190f3ab030cc26bff18f678cd81f24dc0de6c63bc41226f556e215068c1281`. The standalone rules estimate was 234,849 bytes before the safety allowance. A local check cannot guarantee Firebase publication. No live deploy, permission change, invitation, payment or booking was made.
+
 ## Admin and four remaining development scenarios after `49be492` · 16 December 2026
 
 [Admin walkthrough, operating model and screenshots](admin-panel-audit.md) · [Updated development scorecard](studio-nine.md). The four revised scores reflect demonstrated recovery paths. Customer conversion, deployed permissions, real inventory and staff sign-off are separate gates.

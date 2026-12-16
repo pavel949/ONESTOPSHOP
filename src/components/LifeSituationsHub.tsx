@@ -1,3 +1,4 @@
+import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
 import {TeamContact} from './TeamContact';
@@ -127,9 +128,11 @@ export default function LifeSituationsHub({
 
   // Situation Request Modal
   const [activeSituation, setActiveSituation] = useState<LifeSituationItem | null>(null);
-  const [reqName, setReqName] = useState(profile?.name || '');
-  const [reqEmail, setReqEmail] = useState(profile?.email || '');
-  const [reqPhone, setReqPhone] = useState(profile?.phone || '');
+  const signIn = useRequestSignIn(!!activeSituation, isAuthenticated, onRequireAuth, 'situations', destinationId);
+  const requestProfile = signIn.acceptsProfile(profile?.userId) ? profile : null;
+  const [reqName, setReqName] = useState(requestProfile?.name || '');
+  const [reqEmail, setReqEmail] = useState(requestProfile?.email || '');
+  const [reqPhone, setReqPhone] = useState(requestProfile?.phone || '');
   const today=destinationDay(destinationId);
   const [reqDate, setReqDate] = useState(today);
   const [reqDetails, setReqDetails] = useState('');
@@ -140,24 +143,24 @@ export default function LifeSituationsHub({
   const [reqError, setReqError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profile) {
-      setReqName((prev) => prev || profile.name || '');
-      setReqEmail((prev) => prev || profile.email || '');
-      setReqPhone((prev) => prev || profile.phone || '');
+    if (requestProfile) {
+      setReqName((prev) => prev || requestProfile.name || '');
+      setReqEmail((prev) => prev || requestProfile.email || '');
+      setReqPhone((prev) => prev || requestProfile.phone || '');
     }
-  }, [profile]);
+  }, [requestProfile]);
 
-  const previousOwner = React.useRef(profile?.userId)
-  useEffect(()=>{
-    // A guest can sign in without losing their draft. Never carry a member’s case into another account.
-    if(previousOwner.current && (!isAuthenticated||profile?.userId!==previousOwner.current)){
-      setActiveSituation(null);setReqDetails('');setSelectedBookingId('');setReceiptId('')
-      setReqName(isAuthenticated?profile?.name||'':'')
-      setReqPhone(isAuthenticated?profile?.phone||'':'')
-      setReqEmail(isAuthenticated?profile?.email||'':'')
+  const previousOwner = React.useRef(signIn.generation);
+  React.useLayoutEffect(() => {
+    if (previousOwner.current !== signIn.generation) {
+      setActiveSituation(null);setReqDetails('');setSelectedBookingId('');setReceiptId('');
+      setReqName(requestProfile?.name || '');
+      setReqPhone(requestProfile?.phone || '');
+      setReqEmail(requestProfile?.email || '');
+      setSubmitting(false);setSentSuccess(false);setReqError(null);
     }
-    previousOwner.current=isAuthenticated?profile?.userId:undefined
-  },[profile,isAuthenticated])
+    previousOwner.current = signIn.generation;
+  }, [requestProfile, signIn.generation]);
   const matchingSituations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return LIFE_SITUATIONS_CATALOG.filter((item) => {
@@ -211,27 +214,28 @@ export default function LifeSituationsHub({
       return;
     }
     if (!isAuthenticated) {
-      onRequireAuth();
+      void signIn.signIn();
       return;
     }
     setSubmitting(true);
     try {
 
       await onCreateEnquiry({
-        onCreated:setReceiptId,
+        onCreated:id=>{if(signIn.isCurrent())setReceiptId(id)},
         enquiryType: 'life_situation',
         subjectTitle: '[' + t('Помощь и безопасность','Help & Safety') + '] ' + t(activeSituation.titleRu, activeSituation.titleEn),
         situationCategory: activeSituation.category,
         urgency: activeSituation.urgency,
         ...(userBookings.some(b=>b.id===selectedBookingId) ? { relatedBookingId: selectedBookingId } : {}),
-        clientName: reqName.trim() || profile?.name || 'Guest',
-        clientEmail: reqEmail.trim() || profile?.email || '',
-        clientPhone: reqPhone.trim() || profile?.phone || '',
+        clientName: reqName.trim() || requestProfile?.name || 'Guest',
+        clientEmail: reqEmail.trim() || requestProfile?.email || '',
+        clientPhone: reqPhone.trim() || requestProfile?.phone || '',
         ...(reqDate ? {checkInDate: reqDate} : {}),
         message: activeSituation.id.startsWith('sit_entry_') ? t(activeSituation.titleRu, activeSituation.titleEn) : reqDetails.trim(),
       });
-      setSentSuccess(true);
+      if (signIn.isCurrent()) setSentSuccess(true);
     } catch (err) {
+      if (!signIn.isCurrent()) return;
       console.error('LifeSituationsHub operation failed');
       setReqError(
         t(
@@ -240,7 +244,7 @@ export default function LifeSituationsHub({
         )
       );
     } finally {
-      setSubmitting(false);
+      if (signIn.isCurrent()) setSubmitting(false);
     }
   };
 
@@ -654,7 +658,7 @@ export default function LifeSituationsHub({
                       )}
                     </p>
                   </div>
-                  <RequestReceipt id={receiptId}/>
+                  <RequestReceipt destinationId={destinationId} id={receiptId}/>
                   <div className="flex flex-col gap-2">
                     <a
                       href={whatsappUrl}
@@ -686,6 +690,7 @@ export default function LifeSituationsHub({
                 </div>
               ) : (
                 <form onSubmit={handleSubmitSituationRequest} className="p-6 space-y-3.5 text-xs">
+                  <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   {reqError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
@@ -704,7 +709,7 @@ export default function LifeSituationsHub({
                       </label>
                       <input
                         type="text"
-                        required
+                        required={isAuthenticated}
                         id="situationName" value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
@@ -728,7 +733,7 @@ export default function LifeSituationsHub({
                       <label htmlFor="situationEmail" className="text-muted block mb-1">{t('Электронная почта', 'Email')}</label>
                       <input
                         type="email"
-                        required
+                        required={isAuthenticated}
                         id="situationEmail" value={reqEmail}
                         onChange={(e) => setReqEmail(e.target.value)}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
@@ -789,10 +794,10 @@ export default function LifeSituationsHub({
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || signIn.busy}
                     className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
-                    {submitting
+                    {signIn.busy ? t('Входим…','Signing in…') : submitting
                       ? t('Отправляем…', 'Submitting...')
                       : isAuthenticated
                         ? t('Отправить заявку', 'Send Request to Coordinator')

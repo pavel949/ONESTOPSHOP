@@ -184,3 +184,110 @@ test('shop sessions require a local visit, deduplicate submissions and isolate d
  assert.equal(sanitizeEvent(row('tab_view','arbitrary'))?.props.storefront,undefined)
  assert.equal(sanitizeEvent(row('tab_view'))?.props.storefront,'flowers')
 })
+
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { OnboardingSignals } from '../src/components/OnboardingSignals';
+import { onboardingTotals } from '../server/marketSignals';
+import { track } from '../src/utils/analytics';
+
+test('onboarding measures only subsequent submits on the same side, region, session and first choice', () => {
+  const marker = (kind: string, value = 'intent', sessionId = 'session1') => ({
+    sessionId, name: 'onboarding', props: {kind, value, destination: 'phuket'},
+  });
+  const event = (name: string, destination = 'phuket', sessionId = 'session1') => ({
+    sessionId, name, props: {destination},
+  });
+  const report = onboardingTotals([
+    event('order_submit'),
+    event('partner_submit'),
+    marker('services', 'auth_gate'),
+    marker('not-a-choice'),
+    marker('services'),
+    marker('services'),
+    marker('services', 'auth_gate'),
+    marker('services', 'auth_gate'),
+    marker('experiences'),
+    marker('experiences', 'resume'),
+    marker('management_company'),
+    marker('management_company', 'blocked'),
+    event('enquiry_submit'),
+    event('order_submit'),
+    marker('experiences', 'blocked'), // after first request
+    event('partner_submit', 'bali'),
+    event('partner_submit', 'phuket', 'other-session'),
+    marker('concierge', 'intent', 'session2'),
+    event('contact_click', 'phuket', 'session2'),
+    marker('property_owner', 'intent', 'session3'),
+    event('partner_submit', 'phuket', 'session3'),
+    event('partner_submit', 'phuket', 'session3'),
+    event('tab_view', 'phuket', 'session4'),
+    event('search_submit', 'phuket', 'session4'),
+  ], 'phuket');
+  assert.deepEqual(report.demand, {started: 2, submitted: 1, authGate: 1, resumed: 1, blocked: 0});
+  assert.deepEqual(report.supply, {started: 2, submitted: 1, authGate: 0, resumed: 0, blocked: 1});
+  assert.deepEqual(report.choices.map(row => [row.kind, row.submitted]), [
+    ['concierge', 0], ['management_company', 0], ['property_owner', 1], ['services', 1],
+  ]);
+  assert.doesNotMatch(JSON.stringify(report), /session1|session2/);
+  const html = renderToStaticMarkup(createElement(OnboardingSignals, {data: report}));
+  assert.match(html, /Управляющая компания/);
+  assert.match(html, /1 \/ 2/);
+  const empty = renderToStaticMarkup(createElement(OnboardingSignals, {data: onboardingTotals([], 'phuket')}));
+  assert.match(empty, /не зафиксирован выбор/);
+  assert.doesNotMatch(empty, /%|NaN/);
+});
+
+test('onboarding markers exclude URL, referral, free text and extra fields both in transit and at ingestion', () => {
+  const sessionId = 'session123';
+  const payloads: unknown[] = [];
+  const props = {kind:'stays', value:'intent', destination:'phuket'};
+  const extra = {query:'test@example.org', filter:'test', project:'private', channel:'private'};
+  const raw = {name:'onboarding', sessionId, props};
+  assert.deepEqual(sanitizeEvent({...raw, props:{...props, ...extra, origin:'partner'}}), raw);
+  for (const bad of [{kind:'guest@example.org'}, {value:'private'}, {destination:'guest@example.org'},
+    {destination:'p123456789'}, {destination:null}, {kind:['stays']}, {value:0}]) {
+    assert.equal(sanitizeEvent({...raw, props:{...props, ...bad}}), null);
+  }
+  const savedFetch = globalThis.fetch;
+  const location = {pathname:'/', search:'?ref=private&utm_source=google&query=secret'};
+  Object.assign(globalThis, {
+    window: {sessionStorage:{getItem:()=>sessionId}},
+    document: {documentElement:{lang:'en'}},
+    location,
+    fetch: async (_url: string, init: RequestInit) => {
+      payloads.push({data: JSON.parse(String(init.body)), policy:init.referrerPolicy});
+    },
+  });
+  try {
+    track('onboarding', {...props, ...extra});
+    track('onboarding', {...props, kind:'private'});
+    location.search = '?demo=1';
+    track('onboarding', props);
+    location.search = '?tab=consoles';
+    track('onboarding', props);
+    assert.deepEqual(payloads, [{data:raw, policy:'no-referrer'}]);
+  } finally {
+    globalThis.fetch = savedFetch;
+    for (const key of ['window', 'document', 'location']) Reflect.deleteProperty(globalThis, key);
+  }
+});
+
+test('supplier lane is validated against the partner path and kept distinct from demand and other supplier lanes', () => {
+  const choice = (channel: string, sessionId = 'session1', kind = 'property_owner') => ({
+    name:'onboarding', sessionId, props:{destination:'phuket', kind, value:'intent', channel},
+  });
+  assert.equal(sanitizeEvent(choice('developer'))?.props.channel, 'developer');
+  assert.equal(sanitizeEvent(choice('restaurants'))?.props.channel, undefined);
+  assert.equal(sanitizeEvent(choice('private text'))?.props.channel, undefined);
+  assert.equal(sanitizeEvent(choice('stays','session1','stays'))?.props.channel, undefined);
+  const result = onboardingTotals([
+    choice('sales'), choice('developer'), choice('developer', 'session2'), choice('stays','session1','stays'),
+    {name:'partner_submit', sessionId:'session1', props:{destination:'phuket'}},
+  ], 'phuket');
+  assert.equal(result.supply.started, 2);
+  assert.equal(result.demand.started, 1);
+  assert.equal(result.choices.find(row => row.channel === 'sales')?.submitted, 1);
+  assert.equal(result.choices.find(row => row.channel === 'developer')?.submitted, 0);
+  assert.equal(result.demand.submitted, 0);
+});

@@ -1,9 +1,10 @@
+import {onboardingProps} from '../src/domain/onboardingSignals';
 import {shopLabel} from '../src/domain/storefrontSignals';
 import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
 const EVENT_NAMES = [
-  'web_vital', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
+  'web_vital', 'onboarding', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
 ] as const;
 type EventName = (typeof EVENT_NAMES)[number];
 
@@ -39,6 +40,10 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
     return {name:raw.name, props:{kind, value, viewport}};
   }
   if (typeof raw.sessionId !== 'string' || !SESSION.test(raw.sessionId)) return null;
+  if (raw.name === 'onboarding') {
+    const props = onboardingProps((raw.props ?? {}) as Record<string, unknown>);
+    return props ? {name: raw.name, sessionId: raw.sessionId, props} : null;
+  }
   const props: AnalyticsEvent['props'] = {};
   if (raw.props && typeof raw.props === 'object') {
     for (const [key, value] of Object.entries(raw.props as Record<string, unknown>)) {

@@ -59,10 +59,10 @@ export function BookingDate(props:React.InputHTMLAttributes<HTMLInputElement>){
  </span>
 }
 
-export function RequestReceipt({id,title,detail,onClose,trips}:{trips?:boolean;id?:string;title?:string;detail?:string;onClose?:()=>void}){
- const {t,lang}=useLanguage()
+export function RequestReceipt({id,title,detail,onClose,trips,destinationId}:{destinationId?:string;trips?:boolean;id?:string;title?:string;detail?:string;onClose?:()=>void}){
+ const {t,locale}=useLanguage()
  if(!id&&!trips)return null
- const query=new URLSearchParams({tab:'crm-profile',section:id?'enquiries':'trips',...(id?{thread:id}:{}),lang,dest:new URLSearchParams(location.search).get('dest')||'phuket'})
+ const query=new URLSearchParams({tab:'crm-profile',section:id?'enquiries':'trips',...(id?{thread:id}:{}),lang:locale,dest:destinationId||new URLSearchParams(location.search).get('dest')||'phuket'})
  return <span data-request-receipt="" className="block space-y-2 text-center text-sm normal-case tracking-normal">
    {title&&<strong className="block break-words text-ink">{title}</strong>}
    {detail&&<span className="block text-muted">{detail}</span>}

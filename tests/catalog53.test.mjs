@@ -1,5 +1,5 @@
 import {matchesStayType} from '../src/domain/residenceOffers';
-import { isForSale } from '../src/domain/buySearch';
+import { EMPTY_BUY_CRITERIA, isForSale } from '../src/domain/buySearch';
 import { observeListenRecovery } from './firestoreBackoff';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
@@ -102,7 +102,7 @@ after(async () => {
   await env?.cleanup();
 });
 import * as storefront from '../src/domain/storefrontSearch';
-import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
+import {showcase,saleSlice,eligibleSales} from '../src/domain/projectShowcase'
 import {vehicleInventory} from '../src/domain/vehicleInventory'
 import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
 import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
@@ -138,7 +138,7 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
-      isForSale,saleSlice,eligibleSales,settings:new Map(),vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
+      isForSale,saleSlice,eligibleSales,vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
       boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
@@ -157,7 +157,7 @@ function extract(file, names) {
 }
 const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
 const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
-const buy = extract('InvestmentRealEstate', ['saleComplexes','eligibleProjects','saleRows','filteredProperties']);
+const buy = extract('InvestmentRealEstate', ['saleComplexes','settings','eligibleProjects','saleRows','filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
   'hasIncludedTransfer',
@@ -209,6 +209,8 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
   });
   const sales = buy({
     ...base,
+    rows: showcase(destinationId,base.complexes,()=>undefined,{}),
+    criteria: EMPTY_BUY_CRITERIA,
     searchIdOrTitle: '',
     criteriaActive: false,
     activeSection: 'all',

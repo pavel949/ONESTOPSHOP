@@ -1,3 +1,5 @@
+import type { SupplyLane } from '../src/domain/supplyIntent';
+import {onboardingSide, onboardingProps, type OnboardingKind} from '../src/domain/onboardingSignals';
 import {shopTotals} from '../src/domain/storefrontSignals';
 import type { Express } from 'express';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
@@ -104,6 +106,60 @@ export function signals(rows: Signal[], destination: string) {
       .filter((s) => s.visits),
   };
 }
+// Events arrive in server timestamp order. Count the first explicit choice per
+// side, destination and session. A submission before that choice cannot qualify.
+export function onboardingTotals(rows: Signal[], destination: string) {
+  const sessions = new Map<string, {
+    kind: OnboardingKind;
+    channel?: SupplyLane;
+    auth_gate: boolean;
+    resume: boolean;
+    blocked: boolean;
+    submitted: boolean;
+  }>();
+  for (const { sessionId, name, props } of rows) {
+    if (!sessionId || props?.destination !== destination) continue;
+    if (name === 'onboarding') {
+      const event = onboardingProps(props);
+      if (!event) continue;
+      const key = onboardingSide(event.kind) + ':' + sessionId;
+      const prior = sessions.get(key);
+      if (!prior && event.value === 'intent') {
+        sessions.set(key, {kind: event.kind, channel: event.channel, auth_gate: false, resume: false, blocked: false, submitted: false});
+      } else if (prior && !prior.submitted && event.value !== 'intent') {
+        prior[event.value] = true;
+      }
+      continue;
+    }
+    if (name !== 'partner_submit' && name !== 'order_submit' && name !== 'enquiry_submit') continue;
+    const session = sessions.get((name === 'partner_submit' ? 'supply:' : 'demand:') + sessionId);
+    if (session) session.submitted = true;
+  }
+  const totals = () => ({started: 0, authGate: 0, resumed: 0, blocked: 0, submitted: 0});
+  const sides = {demand: totals(), supply: totals()};
+  const choices = new Map<string, ReturnType<typeof totals> & {
+    kind: OnboardingKind;
+    channel?: SupplyLane;
+  }>();
+  for (const session of sessions.values()) {
+    const { kind, channel } = session;
+    const key = kind + ':' + (channel || '');
+    const byChoice = choices.get(key) ?? {kind, channel, ...totals()};
+    choices.set(key, byChoice);
+    for (const row of [byChoice, sides[onboardingSide(session.kind)]]) {
+      row.started++;
+      if (session.auth_gate) row.authGate++;
+      if (session.resume) row.resumed++;
+      if (session.blocked) row.blocked++;
+      if (session.submitted) row.submitted++;
+    }
+  }
+  return {
+    ...sides,
+    choices: Array.from(choices.values())
+      .sort((a,b) => b.started - a.started || a.kind.localeCompare(b.kind)),
+  };
+}
 export async function marketSnapshot(
   db: Firestore,
   destination: string,
@@ -124,14 +180,13 @@ export async function marketSnapshot(
             'props.origin',
             'props.results',
             'props.tab','props.storefront',
+            'props.kind', 'props.value', 'props.channel',
           )
           .limit(20001),
       );
       if (events.size > 20000) throw Error('limit');
-      const traffic = signals(
-        events.docs.map((d) => d.data() as Signal),
-        destination,
-      );
+      const rows = events.docs.map((d) => d.data() as Signal);
+      const traffic = signals(rows, destination);
       const names = [
         'stays',
         'properties',
@@ -200,7 +255,13 @@ export async function marketSnapshot(
           };
         }),
       );
-      return { traffic, storefronts:shopTotals(events.docs.map(d=>d.data() as Signal),destination), groups, asOf: events.readTime.toDate().toISOString() };
+      return {
+        traffic,
+        onboarding: onboardingTotals(rows, destination),
+        storefronts: shopTotals(rows, destination),
+        groups,
+        asOf: events.readTime.toDate().toISOString(),
+      };
     },
     { readOnly: true },
   );

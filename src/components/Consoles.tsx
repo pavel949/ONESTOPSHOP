@@ -1,3 +1,5 @@
+import {partnerWorkspace} from '../domain/partnerWorkspace';
+import {partnerLanes} from './PartnerLanes';
 import { adminOrderScope } from '../domain/adminOrderScope';
 import { manualConversation, resortThread } from '../domain/guestThread';
 import {SupplyAudit} from './SupplyAudit'
@@ -81,6 +83,7 @@ import {
   Send,
   Copy,
 } from 'lucide-react';
+import InviteLinks from './InviteLinks';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import type { ListingAssignment } from '../services/firestoreService';
@@ -244,6 +247,7 @@ interface ConsolesProps {
   destinations?: DestinationConfig[];
   registries?: PlatformRegistriesState;
   partnerAccounts?: PartnerAccount[];
+  activeAgreementId?: string;
   promotions?: PlatformPromotion[];
   onUpdatePartner?: (params: {
     partnerId: string;
@@ -326,6 +330,7 @@ export default function Consoles({
   destinations = [],
   registries,
   partnerAccounts = [],
+  activeAgreementId,
   promotions = [],
   onUpdatePartner,
   onUpsertPromotion,
@@ -358,14 +363,15 @@ export default function Consoles({
   const [serviceError, setServiceError] = useState('');
   const [savingService, setSavingService] = useState(false);
   const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
-  const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],{
+  const emptyService = {
     offerType:'',image:'',area:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
     priceAmount: 120,
     priceUnit: 'Package',
     description: '',
-  });
+  };
+  const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],emptyService);
 
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
@@ -440,6 +446,30 @@ export default function Consoles({
   }
   const [requested,requestSection] = useState<string|null>(()=>new URLSearchParams(location.search).get('desk'))
   const consoleView = resolveSection(requested)
+  const launch = isAdmin ? undefined : partnerWorkspace(partnerAccounts,activeAgreementId,currentUid,activeDestinationId,consoleView,catalogVerticals)
+  const guidance = launch ? partnerLanes(t)[launch.lane] : undefined
+  function openSupplierForm(catalog: boolean) {
+    const draft = catalog ? catalogDraft : tourDraft
+    if (launch?.target===(catalog?'catalog':'experience') && launch.verticalId && Object.values(draft.value).every(value=>value==='')) {
+      const verticalId=launch.verticalId
+      draft.update({...draft.value,verticalId,pricingUnit:verticalId==='flowers'?'per_visit':verticalId==='restaurants'?'per_person':''})
+    }
+    setCatalogService(catalog)
+    setExpFormMsg(null)
+    setExpError('')
+    setExpModalOpen(true)
+  }
+  function openServiceForm() {
+    if (launch?.serviceCategory && (Object.keys(emptyService) as (keyof typeof emptyService)[])
+      .every(key=>serviceForm[key]===emptyService[key])) {
+      setServiceForm({...serviceForm,category:launch.serviceCategory})
+    }
+    setServiceFormMsg(null)
+    setServiceError('')
+    setServiceModalOpen(true)
+  }
+  const fleetForm = currentUid && <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+
   const previousRole=React.useRef(activeRole)
   React.useEffect(()=>{
     if(previousRole.current!==activeRole){
@@ -921,62 +951,37 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <h3 className="text-card text-ink">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
-                <p className="text-muted mt-1 leading-relaxed">
+                {launch && guidance ? <div className="mt-2 space-y-2 rounded-xl bg-mist p-3 [overflow-wrap:anywhere]">
+                  <strong>{launch.account.companyName} · {guidance.title}</strong>
+                  <ul className="list-disc pl-5">{guidance.prompts.map(prompt=><li key={prompt}>{prompt}</li>)}</ul>
+                  <p>{t('Отправьте карточку на проверку. Команда отдельно проверит её привязку к договору.',
+                    'Submit the listing for review. Our team checks its agreement separately.')}</p>
+                </div> : <p className="text-muted mt-1 leading-relaxed">
                   {t(
                     'Разместите жильё, предложите услугу или организуйте экскурсию. Перед публикацией мы проверим заявку.',
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
                   )}
-                </p>
+                </p>}
+                {launch?.target==='fleet' && fleetForm}
                 <div className="grid sm:grid-cols-3 gap-2 mt-3">
-                  {onCreateComplex && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingComplex(null);
-                        setStudioOpen(true);
-                      }}
-                      className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Building2 className="w-3.5 h-3.5" />
-                      <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
-                    </button>
-                  )}
-                  {onCreateProvider && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setServiceFormMsg(null);
-                        setServiceError('');
-                        setServiceModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Briefcase className="w-3.5 h-3.5 text-brand" />
-                      <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
-                    </button>
-                  )}
-                  {onCreateOffering && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatalogService(false);
-                        setExpFormMsg(null);
-                        setExpError('');
-                        setExpModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-brand" />
-                      <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
-                    </button>
-                  )}
+                  {[
+                    {key:'property', enabled:!!onCreateComplex, Icon:Building2, label:t('Добавить объект недвижимости', 'Apply to List Property'),
+                      open:()=>{setEditingComplex(null);setStudioOpen(true)}},
+                    {key:'service', enabled:!!onCreateProvider, Icon:Briefcase, label:t('Добавить сервис / услугу', 'Apply to List Service'), open:openServiceForm},
+                    {key:'experience', enabled:!!onCreateOffering, Icon:Sparkles, label:t('Добавить впечатление / тур', 'Apply to List Experience'), open:()=>openSupplierForm(false)},
+                    {key:'catalog', enabled:!!onCreateOffering && launch?.target==='catalog', Icon:Briefcase, label:t('Добавить букет','List a bouquet'), open:()=>openSupplierForm(true)},
+                  ].filter(action=>action.enabled).sort((a,b)=>Number(b.key===launch?.target)-Number(a.key===launch?.target))
+                    .map(({key,Icon,label,open})=><button key={key} type="button" onClick={open}
+                      className={'min-h-11 w-full py-2 px-3 font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer '+
+                        ((launch?.target??'property')===key?'bg-brand hover:bg-brand-hover text-white':'bg-wash hover:bg-mist text-ink')}>
+                      <Icon className="w-3.5 h-3.5 shrink-0"/><span>{label}</span>
+                    </button>)}
                 </div>
               </div>
 
-
             {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
               <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
-            <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+            {launch?.target!=='fleet' && fleetForm}
             <SupplierAvailability verticals={catalogVerticals} admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
             <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
@@ -3511,7 +3516,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
             >
+              {isAdmin && consoleView==='partners' && <InviteLinks destination={activeDestinationId}/>}
               <AdminPlatformGrowthPanels
+                charters={charters}
+                onOpenModeration={()=>setConsoleView('admin')}
                 synced={synced}
                 catalogVerticals={catalogVerticals}
                 mode={consoleView}

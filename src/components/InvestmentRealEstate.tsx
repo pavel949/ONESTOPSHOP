@@ -657,7 +657,7 @@ export default function InvestmentRealEstate({
 
                 <SearchAssistance
                   destinationId={destinationId}
-                  key={JSON.stringify([destinationId, activeSection, isAuthenticated])}
+                  key={JSON.stringify([destinationId, activeSection])}
                   type="purchase_inquiry"
                   topic={t('Подбор недвижимости для покупки', 'Home purchase') + ' · ' + destinationName}
                   criteria={[

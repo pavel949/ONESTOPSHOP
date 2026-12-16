@@ -1,3 +1,4 @@
+import { OnboardingSignals } from './OnboardingSignals';
 import {shopLabel} from '../domain/storefrontSignals'
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
@@ -159,6 +160,7 @@ export default function MarketSignals({
               </p>
             </>
           )}
+          {snapshot.onboarding && <OnboardingSignals data={snapshot.onboarding} />}
           <p className="text-stone-600">
             События браузера могут быть заблокированы или повторены. Поиск
             отражает подсказки главной страницы. Клики и отправка формы не

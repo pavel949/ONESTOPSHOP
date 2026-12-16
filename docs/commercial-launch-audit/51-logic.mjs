@@ -39,11 +39,14 @@ test('OSS-03 route payload holds dates and capacity',()=>{
   const captures={};
   const nextSearch={};
   const route = extract('App',['routeHeroSearch'],{nextSearch,experienceCollection,window:{scrollTo(){}},
+    activeDestinationId:'phuket',track:(name,payload)=>{captures.signal={name,payload}},
     ...Object.fromEntries(['setRealEstateView','setRealEstateDealIntent','setActiveProjectId','setHeroSearchRequest','setActiveTab','setHeroExpSearch','setExperienceVerticalFilter'].map(k=>[k,v=>captures[k]=v]))});
   const rent={marketMode:'rent',query:'Yachts',guests:4,checkInDate:'2030-03-21',checkOutDate:'2030-03-27'};
   route(rent);
+  assert.deepEqual(captures.signal,{name:'onboarding',payload:{kind:'stays',value:'intent',destination:'phuket'}});
   assert.deepEqual(captures.setHeroSearchRequest,rent);
   route({...rent,marketMode:'experiences'});
+  assert.deepEqual(captures.signal,{name:'onboarding',payload:{kind:'experiences',value:'intent',destination:'phuket'}});
   assert.equal(captures.setHeroExpSearch.date,rent.checkInDate);
   assert.equal(captures.setHeroExpSearch.guests,4);
   assert.equal(captures.setExperienceVerticalFilter,'hub:yachts');

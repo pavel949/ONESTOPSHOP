@@ -1,3 +1,4 @@
+import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {needsVehicleQuote,providerTariff,serviceTerms,selectedServiceDate} from '../domain/serviceCheckout';
 import {FlowerCheckout} from './FlowerCheckout';
 import {CatalogState} from '../domain/catalogState';
@@ -398,9 +399,11 @@ export default function ServicesMarketplace({
   const [enquiryServiceId, setEnquiryServiceId] = useState<string | undefined>(undefined);
   const [enquiryTargetOwnerId, setEnquiryTargetOwnerId] = useState<string | undefined>(undefined);
   const [enquiryPartnerId, setEnquiryPartnerId] = useState<string | undefined>(undefined);
-  const [enquiryName, setEnquiryName] = useState(profile?.name || '');
-  const [enquiryEmail, setEnquiryEmail] = useState(profile?.email || '');
-  const [enquiryPhone, setEnquiryPhone] = useState(profile?.phone || '');
+  const signIn = useRequestSignIn(showEnquiryModal, isAuthenticated, onRequireAuth, 'services', destinationId);
+  const requestProfile = signIn.acceptsProfile(profile?.userId) ? profile : null;
+  const [enquiryName, setEnquiryName] = useState(requestProfile?.name || '');
+  const [enquiryEmail, setEnquiryEmail] = useState(requestProfile?.email || '');
+  const [enquiryPhone, setEnquiryPhone] = useState(requestProfile?.phone || '');
   const [enquiryDate, setEnquiryDate] = useState('');
   const enquiryLock=React.useRef(false);
   const [enquiryMessage, setEnquiryMessage] = useState('');
@@ -422,28 +425,29 @@ export default function ServicesMarketplace({
   const [enquirySent, setEnquirySent] = useState(false);
   const [enquiryError, setEnquiryError] = useState<string | null>(null);
 
-  const previousCustomer = React.useRef(profile?.userId);
-  useEffect(() => {
-    if (previousCustomer.current && previousCustomer.current !== profile?.userId) {
+  const previousCustomer = React.useRef(signIn.generation);
+  React.useLayoutEffect(() => {
+    if (previousCustomer.current !== signIn.generation) {
       setShowEnquiryModal(false);
-      setEnquiryName(profile?.name || '');
-      setEnquiryEmail(profile?.email || '');
-      setEnquiryPhone(profile?.phone || '');
+      setEnquiryName(requestProfile?.name || '');
+      setEnquiryEmail(requestProfile?.email || '');
+      setEnquiryPhone(requestProfile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
       setEnquiryMessage('');setTransferNote('');transferMode(undefined);
       thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
-      setEnquiryDate('');
+      setEnquiryDate('');setEnquiryError(null);
+      enquiryLock.current=false;setEnquirySending(false);
     }
-    previousCustomer.current = profile?.userId;
-  }, [profile?.userId]);
+    previousCustomer.current = signIn.generation;
+  }, [signIn.generation, requestProfile]);
 
   useEffect(() => {
-    if (profile) {
-      setEnquiryName((prev) => prev || profile.name || '');
-      setEnquiryEmail((prev) => prev || profile.email || '');
-      setEnquiryPhone((prev) => prev || profile.phone || '');
+    if (requestProfile) {
+      setEnquiryName((prev) => prev || requestProfile.name || '');
+      setEnquiryEmail((prev) => prev || requestProfile.email || '');
+      setEnquiryPhone((prev) => prev || requestProfile.phone || '');
     }
-  }, [profile]);
+  }, [requestProfile]);
 
   // Real partner registration modal
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -953,7 +957,7 @@ export default function ServicesMarketplace({
     e.preventDefault();
     setEnquiryError(null);
     if(enquiryLock.current)return;
-    if(enquiryTopic.trim().length<2||!enquiryName.trim()||enquiryDate&&enquiryDate<today){
+    if(enquiryTopic.trim().length<2||(isAuthenticated&&!enquiryName.trim())||enquiryDate&&enquiryDate<today){
       setEnquiryError(t('Укажите тему и имя. Если выбираете дату, укажите сегодня или более поздний день.','Add your name and subject. If setting a date, choose today or later.'));
       return;
     }
@@ -973,7 +977,7 @@ export default function ServicesMarketplace({
       return;
     }
     if (!isAuthenticated) {
-      onRequireAuth();
+      void signIn.signIn();
       return;
     }
     if (!onCreateEnquiry) return setEnquiryError(t('Заявки временно недоступны. Свяжитесь с нами напрямую.','Enquiries are temporarily unavailable. Please contact us directly.'));
@@ -981,12 +985,14 @@ export default function ServicesMarketplace({
     setEnquirySending(true);
     try {
       if(transferReview&&(destinationId!=='phuket'||enquiryDate!==transferReview.outbound.date||!await verifyTransferReview(transferReview))){
+        if (!signIn.isCurrent()) return;
         setEnquiryError(t('Не удалось подтвердить время или тариф. Вернитесь к поездке и обновите расчёт.','Time or fare could not be confirmed. Edit the trip and refresh the estimate.'))
         return
       }
+      if (!signIn.isCurrent()) return;
       await onCreateEnquiry({
         enquiryType: 'service_enquiry',
-        onCreated:thread,
+        onCreated:id=>{if(signIn.isCurrent())thread(id)},
         ...(requestKind==='vehicle'&&answers.returnDate&&answers.returnDate>enquiryDate?{checkOutDate:answers.returnDate}:{}),
         ...(answers.adults?{guests:Number(answers.adults)+Number(answers.children||0)}:{}),
         subjectTitle: enquiryTopic.trim() || `${destinationName} Service Enquiry`,
@@ -994,16 +1000,18 @@ export default function ServicesMarketplace({
         targetOwnerId: enquiryTargetOwnerId,
         partnerId: enquiryPartnerId,
         relatedBookingId: personalStays.find(b=>b.id===preselectedBookingId)?.id,
-        clientName: enquiryName.trim() || profile?.name || 'Guest',
-        clientEmail: enquiryEmail.trim() || profile?.email || '',
-        clientPhone: enquiryPhone.trim() || profile?.phone || '',
+        clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
+        clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
+        clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
         ...(transferReview?transferEnquiryFields(transferReview):{checkInDate:enquiryDate||undefined}),
         message: enquiryBody,
       });
+      if (!signIn.isCurrent()) return;
       forgetSchedule(draftKey)
       if(transferReview)forgetSchedule('airport-hkt')
       setEnquirySent(true);
     } catch (err) {
+      if (!signIn.isCurrent()) return;
       console.error('ServicesMarketplace operation failed');
       setEnquiryError(
         t(
@@ -1012,8 +1020,10 @@ export default function ServicesMarketplace({
         )
       );
     } finally {
-      enquiryLock.current=false;
-      setEnquirySending(false);
+      if (signIn.isCurrent()) {
+        enquiryLock.current=false;
+        setEnquirySending(false);
+      }
     }
   };
 
@@ -1980,7 +1990,7 @@ export default function ServicesMarketplace({
                     <p className="text-sm text-muted">{t('Консьерж уточнит условия и ответит в переписке.','Your concierge will check the details and reply in Messages.')}</p>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <RequestReceipt id={threadId} title={enquiryTopic} detail={enquiryDate}/>
+                    <RequestReceipt destinationId={destinationId} id={threadId} title={enquiryTopic} detail={enquiryDate}/>
                     <a
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
@@ -2040,7 +2050,7 @@ export default function ServicesMarketplace({
                       </label>
                       <input
                         type="text"
-                        required
+                        required={isAuthenticated}
                         maxLength={100}
                         id="service-enquiry-Name" value={enquiryName}
                         onChange={(e) => setEnquiryName(e.target.value)}
@@ -2065,7 +2075,7 @@ export default function ServicesMarketplace({
                       <label htmlFor="service-enquiry-Email" className="text-muted block mb-1">Email</label>
                       <input
                         type="email"
-                        required
+                        required={isAuthenticated}
                         maxLength={160}
                         id="service-enquiry-Email" value={enquiryEmail}
                         onChange={(e) => setEnquiryEmail(e.target.value)}
@@ -2120,7 +2130,7 @@ export default function ServicesMarketplace({
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
                     {transferReview&&<>
-                      <button type="button" className="min-h-11 font-semibold underline text-brand" disabled={enquirySending} onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
+                      <button type="button" className="min-h-11 font-semibold underline text-brand" disabled={enquirySending || signIn.busy} onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
                       <label className="block">{t('Пожелания водителю','Driver instructions')}
                         <input className="block min-h-11 w-full rounded-xl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
                       </label>
@@ -2132,14 +2142,15 @@ export default function ServicesMarketplace({
                     </button>}
                   </div>
 
+                  <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-red-800">{enquiryError}</p>}
                   <button
                     type="submit"
-                    disabled={enquirySending}
+                    disabled={enquirySending || signIn.busy}
                     className="sticky bottom-0 min-h-12 w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
-                    {enquirySending
+                    {signIn.busy ? t('Входим…','Signing in…') : enquirySending
                       ? t('Отправляем…', 'Sending...')
                       : isAuthenticated
                         ? t('Отправить запрос', 'Submit Service Enquiry')

@@ -80,8 +80,11 @@ try {
     await p.getByLabel('Событие').selectOption('paidAtText');
     await check('Оплачено','USD 100.00');
     await p.getByLabel('Событие').selectOption('refundedAtText');
-    await check('Комиссия платформы','USD 0.00');
-    await p.getByText(/Возвращено USD 101.00/).waitFor();
+    // Refunds have their own period and amount, with no earnings summary.
+    await check('Возвращено','USD 101.00');
+    assert.equal(await p.getByText('Комиссия платформы',{exact:true}).count(),0);
+    await p.getByLabel('Месяц',{exact:true}).selectOption('2028-02');
+    await check('Возвращено','USD 101.00');
     console.log('PASS commissions and refund periods');
     await choose.selectOption('provider');
     await check('Всего заказов','3');

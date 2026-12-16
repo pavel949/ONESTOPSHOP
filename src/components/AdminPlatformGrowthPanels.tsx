@@ -1,7 +1,8 @@
 import {askConfirm} from './ConfirmDialog'
 import { PartnerStatusControl } from './PartnerStatusControl';
-import {firstListing,assignmentReview} from '../domain/partnerJourney'
-import {catalogTrack} from '../domain/partnerScope';
+import {assignmentReview} from '../domain/partnerJourney'
+import {activationOrder, canLink, partnerInventory} from '../domain/partnerActivation';
+import {PartnerActivationCard, PartnerActivationFilters, PartnerListingPicker, allActivations} from './PartnerActivation';
 import {partnerStaffNote} from '../services/firestoreService';
 import {reviewRevision,partnerCapability} from '../domain/partnerQueue';
 import { isPromoActiveNow } from '../utils/platformRegistries';
@@ -52,6 +53,8 @@ interface AdminPlatformGrowthPanelsProps {
   catalogOfferings: CatalogOffering[];
   catalogVerticals?: import('../types').CatalogVertical[];
   serviceProviders: ServiceProvider[];
+  charters?: import('../types').CharterListing[];
+  onOpenModeration?: () => void;
   bookings: BookingRecord[];
   invoices: Invoice[];
   onUpdatePartner: (params: {
@@ -84,6 +87,8 @@ export default function AdminPlatformGrowthPanels({
   catalogOfferings,
   catalogVerticals = [],
   serviceProviders,
+  charters,
+  onOpenModeration,
   bookings,
   invoices,
   onUpdatePartner,
@@ -103,7 +108,7 @@ export default function AdminPlatformGrowthPanels({
   );
   const [now, setNow] = useState(Date.now);
   React.useEffect(() => {
-    if (mode !== 'commissions' || !synced) return;
+    if (mode === 'promos' || !synced) return;
     const tick = () => setNow(Date.now());
     tick();
     const timer = window.setInterval(tick, 30_000);
@@ -128,18 +133,11 @@ export default function AdminPlatformGrowthPanels({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [assignByPartner, setAssignByPartner] = useState<Record<string, string[]>>({});
 
-  /** Listings a partner of this track can take over; key = `${collection}:${id}`. */
-  const listingsForTrack = (acc: PartnerAccount) => {
-    if (acc.track === 'property_owner') {
-      return propertyComplexes.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, source:p,approvalStatus:p.approvalStatus,ownerId: p.ownerId, partnerId: p.partnerId }));
-    }
-    const offerings = catalogOfferings.filter(row => row.destinationId === acc.destinationId &&
-      (!row.partnerId || row.partnerId === acc.id) &&
-      catalogTrack(catalogVerticals.find(v=>v.id===row.verticalId&&v.isActive)?.group)===acc.track)
-      .map(o=>({key:'catalogOfferings:'+o.id,title:o.title+' · '+o.area,source:o,approvalStatus:o.approvalStatus,ownerId:o.ownerId,partnerId:o.partnerId}));
-    if(acc.track==='experience_operator')return offerings;
-    return [...offerings, ...serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, source:sp,approvalStatus:sp.approvalStatus,ownerId: sp.ownerId, partnerId: sp.partnerId }))];
-  };
+  const [activationFilter, setActivationFilter] = useState(allActivations);
+  const [pageSize, setPageSize] = useState(20);
+  const inventory: ReturnType<typeof partnerInventory> | null = useMemo(() => mode === 'partners' && synced ? partnerInventory({
+    propertyComplexes, catalogOfferings, catalogVerticals, providers: serviceProviders, charters: charters ?? [],
+  }) : null, [mode, synced, propertyComplexes, catalogOfferings, catalogVerticals, serviceProviders, charters]);
 
   // Promo Creator state
   const [promoDraft, setPromoDraft] = useState({
@@ -178,7 +176,7 @@ export default function AdminPlatformGrowthPanels({
     nextStatus: PartnerAccount['status']
   ) => {
     const draft = partnerEdits[acc.id];
-    if(busyId)return;
+    if(busyId||!inventory)return;
     const rawRate = draft?.commissionOverridePct;
     setPartnerError('');
     const parsedRate = rawRate === undefined ? undefined : rawRate.trim() === '' ? null : Number(rawRate);
@@ -194,8 +192,9 @@ export default function AdminPlatformGrowthPanels({
     const tier = nextStatus === 'approved' && selectedTier === 'pending_review' ? 'verified_partner' : selectedTier;
     setBusyId(acc.id);
     try {
-      const options=listingsForTrack(acc)
-      const links=assignmentReview(acc,options,nextStatus==='approved'?assignByPartner[acc.id]||[]:[])
+      const picked=nextStatus==='approved'?assignByPartner[acc.id]||[]:[]
+      const options=picked.length ? [...inventory.activation(acc).listings,...inventory.transfers(acc)].filter(canLink) : []
+      const links=assignmentReview(acc,options,picked)
       const transfers=links.filter(l=>l.transfer)
       if(transfers.length&&!await askConfirm(
         t('Изменить владельца этих предложений? Условия нового партнёра будут применяться к будущим заказам.','Change ownership of these listings? New partner terms apply to future orders.')+
@@ -265,6 +264,10 @@ export default function AdminPlatformGrowthPanels({
 
   // --- MODE 1: PARTNER CRM & APPROVALS ---
   if (mode === 'partners') {
+    if (!inventory) return <p role="status" className="rounded-xl border p-4 text-sm">
+      {t('Ждём актуальные данные по договорам и предложениям. Если загрузка затянулась, обновите страницу.',
+        'Waiting for current agreements and listings. Refresh the page if loading stalls.')}
+    </p>
     const filteredPartners = partnerAccounts.filter((p) => {
       if (partnerFilter !== 'all' && p.status !== partnerFilter) return false;
       const term = partnerSearch.trim().toLowerCase();
@@ -272,47 +275,55 @@ export default function AdminPlatformGrowthPanels({
         .some(value => value?.toLowerCase().includes(term));
     });
 
+    const rows = filteredPartners
+      .filter(acc => (!activationFilter.region || acc.destinationId===activationFilter.region) &&
+        (activationFilter.capability==='all'||partnerCapability(acc)===activationFilter.capability))
+      .map(inventory.activation)
+    const {task}=activationFilter
+    const results=rows.filter(row=>task==='all'||row.tasks.includes(task)).sort(activationOrder)
+    const regions=[...new Set([...partnerAccounts.map(a=>a.destinationId),activationFilter.region].filter(Boolean))].sort()
+
     return (
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-card text-ink flex items-center gap-2">
               <Users className="w-4 h-4 text-brand" />
               <span>{t('Партнёры и заявки на сотрудничество', 'Partner CRM & Tiered Approvals')}</span>
             </h3>
-            <p className="text-xs text-muted mt-0.5">
-              {t(
-                'Проверяйте заявки собственников и управляющих. Для каждого партнёра можно указать уровень проверки и ставку комиссии.',
-                'Approve property owners and local operators, assign verification tiers, and set custom partner commission overrides.'
-              )}
-            </p>
+
           </div>
 
-          <div className="inline-flex flex-wrap items-center gap-1 bg-mist p-1 rounded-lg border border-line text-xs">
-            {(['all', 'pending', 'approved', 'rejected','suspended'] as const).map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setPartnerFilter(st)}
-                className={`px-3 py-1 rounded-md capitalize transition-colors cursor-pointer ${
-                  partnerFilter === st
-                    ? 'bg-wash text-brand font-medium'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {st==='all'?t('Все','All'):enumLabel(st,t)}
-              </button>
-            ))}
-          </div>
+          <label className="flex items-center max-w-full gap-2 text-sm">
+            {t('Статус','Status')}
+            <select className="min-h-11 min-w-0 bg-white border border-line rounded-lg px-3" value={partnerFilter}
+              onChange={e=>{
+                setPageSize(20)
+                setPartnerFilter(e.target.value as typeof partnerFilter)
+                setActivationFilter({...activationFilter,task:'all'})
+              }}>
+              {(['all','pending','approved','rejected','suspended'] as const).map(st=>(
+                <option key={st} value={st}>{st==='all'?t('Все','All'):enumLabel(st,t)}</option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <label className="block text-sm text-ink">
           {t('Поиск по компании, контакту, телефону, почте или ID', 'Search company, contact, phone, email or ID')}
-          <input type="search" value={partnerSearch} onChange={e => setPartnerSearch(e.target.value)}
-            className="mt-1 block w-full rounded-lg border border-gray-300 px-3 py-2" />
+          <input type="search" value={partnerSearch} onChange={e => { setPageSize(20); setPartnerSearch(e.target.value) }}
+            className="mt-1 block min-h-11 w-full rounded-lg border border-line px-3 py-2" />
         </label>
+        <PartnerActivationFilters rows={rows} regions={regions} filter={activationFilter}
+          onChange={filter=>{setPageSize(20);setActivationFilter(filter)}}/>
+        <div className="flex flex-wrap justify-between items-center text-sm gap-2">
+          <strong role="status">{t('Найдено заявок','Matching applications')} · {results.length}</strong>
+          <button type="button" className="text-brand min-h-11 underline" onClick={()=>{
+            setPartnerSearch(''); setPartnerFilter('all'); setActivationFilter(allActivations); setPageSize(20)
+          }}>{t('Сбросить фильтры','Reset filters')}</button>
+        </div>
         {partnerError && <p role="alert">{partnerError}</p>}
-        {filteredPartners.length === 0 ? (
+        {results.length === 0 ? (
           <div className="bg-mist border border-line rounded-xl p-10 text-center space-y-2">
             <p className="text-sm font-medium text-ink">
               {t('Нет заявок по выбранным условиям', 'No matching applications')}
@@ -326,7 +337,8 @@ export default function AdminPlatformGrowthPanels({
           </div>
         ) : (
           <div className="space-y-4">
-            {filteredPartners.map((acc) => {
+            {results.slice(0,pageSize).map((row) => {
+              const {account:acc}=row
               const draft = partnerEdits[acc.id] || {
                 commissionOverridePct:
                   typeof acc.commissionOverridePct === 'number'
@@ -337,8 +349,10 @@ export default function AdminPlatformGrowthPanels({
                 expectedRevision:reviewRevision(acc),
                 staffNote:undefined,
               };
-              const options=listingsForTrack(acc)
-              const milestone=firstListing(acc,options.map(o=>({...o,createdAt:'createdAt' in o.source?o.source.createdAt:undefined})))
+              const charterTerms = draft.commissionOverridePct.trim() !== '' && (
+                row.listings.some(item=>item.partnerId===acc.id&&item.key.startsWith('charters:')) ||
+                assignByPartner[acc.id]?.some(key=>key.startsWith('charters:'))
+              )
               const stale=draft.expectedRevision!==reviewRevision(acc);
               const isBusy = !!busyId || stale;
               const editable=acc.status==='approved'||acc.status==='pending';
@@ -348,7 +362,7 @@ export default function AdminPlatformGrowthPanels({
               return (
                 <div
                   key={acc.id}
-                  className="bg-mist border border-line rounded-xl p-5 space-y-4"
+                  className="min-w-0 [overflow-wrap:anywhere] bg-mist border border-line rounded-xl p-3 sm:p-5 space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="space-y-1">
@@ -376,7 +390,7 @@ export default function AdminPlatformGrowthPanels({
                       <div className="text-xs text-muted">
                         {acc.contactName} · {acc.email} · {acc.phone} · {acc.destinationId} (
                         {acc.districtsServed.join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
-                        {t('позиций', 'listings')}
+                        {t('позиций в заявке', 'listings declared')}
                       </div>
                     </div>
 
@@ -384,7 +398,7 @@ export default function AdminPlatformGrowthPanels({
                       href={`https://wa.me/${phone.replace(/^\+/, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3 py-1.5 rounded-md border border-emerald-500/30 text-confirmed hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
+                      className="min-h-11 px-3 py-1.5 rounded-md border border-emerald-500/30 text-confirmed hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp</span>
@@ -395,17 +409,17 @@ export default function AdminPlatformGrowthPanels({
                     {acc.portfolioSummary.replace(/^\[management_company\]\s*/, '')}
                   </p>
 
-                  {acc.status==='approved'&&<div className="rounded-lg bg-white p-3 text-sm space-y-1">
-                    <p>{t('По договору','Linked listings')} · {milestone.linked} · {t('Опубликовано','Published')} · {milestone.live} · {t('На проверке','Pending review')} · {milestone.pending}</p>
-                    {milestone.minutes!==undefined&&<p>{t('От заявки до создания первого связанного предложения, мин','Application to first linked listing creation, minutes')} · {milestone.minutes}</p>}
-                    {milestone.unlinked>0?<p>{t('Предложения заявителя без привязки к договору. Проверьте компанию перед назначением.','Applicant listings without an agreement. Check the company before linking.')} · {milestone.unlinked}</p>
-                      :!milestone.linked&&<p>{t('Пригласите партнёра создать первое предложение в кабинете.','Invite the partner to create a first listing in their workspace.')}</p>}
-                  </div>}
+                  <PartnerActivationCard row={row} now={now}
+                    onOpenModeration={acc.destinationId===activeDestinationId ? onOpenModeration : undefined}/>
                   {stale&&<p role="alert">{t('Анкета изменилась. Проверьте актуальные данные перед решением.','Application changed. Review the latest details first.')}
                     <button type="button" className="ml-2 min-h-11 underline" onClick={()=>{
                       setPartnerEdits(prev=>{const next={...prev};delete next[acc.id];return next});
                       setAssignByPartner(prev=>({...prev,[acc.id]:[]}))
                     }}>{t('Загрузить актуальные данные','Discard draft and reload')}</button></p>}
+                  {charterTerms&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                    {t('Для яхт и авто с оплатой через платформу оставьте стандартную комиссию. Индивидуальная ставка может помешать подтверждению оплаты по счёту или банковским переводом. При прямой оплате поставщику индивидуальная ставка поддерживается.',
+                      'For cars and yachts paid through the platform, leave the commission field blank. A custom rate can prevent confirmation of bank transfers and invoice payments. Custom rates are supported when the customer pays the supplier directly.')}
+                  </p>}
                   <fieldset disabled={!editable||isBusy} className="grid min-w-0 grid-cols-1 md:grid-cols-4 gap-3 text-xs items-end">
                     <label className="space-y-1">
                       <span className="text-muted block">
@@ -477,48 +491,20 @@ export default function AdminPlatformGrowthPanels({
                         <textarea maxLength={1000} value={draft.staffNote} className="block w-full border rounded-lg p-2"
                           onChange={e=>setPartnerEdits({...partnerEdits,[acc.id]:{...draft,staffNote:e.target.value}})}/>
                       </label>}
-                    <div className="space-y-1 sm:col-span-2">
-                      <span className="text-muted block">
-                        {t('После сохранения выбранные предложения перейдут партнёру. Его условия начнут действовать только для новых заказов.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
-                      </span>
-                      <div className="max-h-36 overflow-y-auto rounded-md border border-ink/[0.1] divide-y divide-[#14171A]/[0.06]">
-                        {options.sort((a,b)=>Number(b.ownerId===acc.userId)-Number(a.ownerId===acc.userId)).map((item) => {
-                          const owned = item.ownerId === acc.userId && item.partnerId === acc.id;
-                          const picked = (assignByPartner[acc.id] || []).includes(item.key);
-                          return (
-                            <label key={item.key} className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                disabled={owned||!!item.partnerId||!item.ownerId||(!picked&&(assignByPartner[acc.id]?.length??0)>=100)}
-                                checked={owned || picked}
-                                onChange={(e) => {
-                                  setPartnerEdits(prev=>({...prev,[acc.id]:prev[acc.id]??draft}));
-                                  setAssignByPartner((prev) => {
-                                    const cur = prev[acc.id] || [];
-                                    return {
-                                      ...prev,
-                                      [acc.id]: e.target.checked ? [...cur, item.key] : cur.filter((k) => k !== item.key),
-                                    };
-                                  })
-                                }}
-                              />
-                              <span className="break-words min-w-0">{item.title} · {item.key}
-                                {item.ownerId&&item.ownerId!==acc.userId&&<span className="block text-amber-800">{t('Смена владельца','Owner transfer')} · {item.ownerId}</span>}
-                              </span>
-                              {!owned && item.ownerId === acc.userId && <span>{t('Без договора','Unlinked')}</span>}
-                              {owned && <span className="ml-auto text-xs text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
-                            </label>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
+                    {editable&&<PartnerListingPicker listings={row.listings} transfers={()=>inventory.transfers(acc)}
+                      selected={assignByPartner[acc.id]??[]} onChange={(key,checked)=>{
+                        setPartnerEdits(prev=>({...prev,[acc.id]:prev[acc.id]??draft}))
+                        setAssignByPartner(prev=>{
+                          const current=prev[acc.id]??[]
+                          return {...prev,[acc.id]:checked ? [...current,key] : current.filter(item=>item!==key)}
+                        })
+                      }}/>}
+                    <div className="flex flex-wrap items-center gap-2 md:col-span-2">
                       {editable&&<button
                         type="button"
                         disabled={isBusy}
                         onClick={() => handleSavePartnerDecision(acc, 'approved')}
-                        className="flex-1 px-3 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer"
+                        className="flex-1 min-h-11 px-3 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer"
                       >
                         {acc.status === 'approved'
                           ? t('Сохранить', 'Save Terms')
@@ -529,7 +515,7 @@ export default function AdminPlatformGrowthPanels({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleSavePartnerDecision(acc, 'rejected')}
-                          className="px-3 py-2 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer"
+                          className="min-h-11 px-3 py-2 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer"
                         >
                           {t('Отклонить', 'Reject')}
                         </button>
@@ -538,11 +524,13 @@ export default function AdminPlatformGrowthPanels({
                   </fieldset>
                   {(acc.status === 'approved' || acc.status === 'suspended') && (
                     <PartnerStatusControl key={reviewRevision(acc)} account={acc} disabled={isBusy}
-                      listings={options.filter(item => item.partnerId === acc.id || (item.ownerId === acc.userId && !item.partnerId))} />
+                      listings={row.listings} />
                   )}
                 </div>
               );
             })}
+            {pageSize<results.length&&<button type="button" className="min-h-11 rounded-xl border border-line px-4 font-semibold"
+              onClick={()=>setPageSize(n=>n+20)}>{t('Показать ещё','Show more')} · {results.length-pageSize}</button>}
           </div>
         )}
       </div>

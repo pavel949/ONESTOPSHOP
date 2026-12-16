@@ -1229,7 +1229,7 @@ export default function ExperiencesAndCatalog({
             ...localYachts.filter(()=>(yachting||!focused)&&(!browse.trail.length||browse.trail[0]===fleetPath[0].id)).map(listing=>({listing,open:()=>chooseCharter(listing)})),
             ...nicheOfferings.filter(o=>!browse.trail.length||browse.trail[0]===tourPath(o)[0].id).map(listing=>({listing,open:()=>chooseExperience(listing)}))
           ]}/>}
-          <SearchAssistance initialGuests={minGuests} destinationId={destinationId} key={JSON.stringify([profile?.userId, destinationId, selectedVerticalId,dateFilter,guests,searchQuery])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
+          <SearchAssistance initialGuests={minGuests} destinationId={destinationId} key={JSON.stringify([destinationId, selectedVerticalId,dateFilter,guests,searchQuery])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
             initialDate={dateFilter} kind={restaurantNiche?'dining':yachting?'yacht':'tour'}
             criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны','Restaurants'):selectedVerticalId==='hub:yachts'?t('Яхты','Yachts'):'',searchQuery.trim()]}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>

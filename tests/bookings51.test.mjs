@@ -173,6 +173,26 @@ test('65 + 66 + 68 service cannot be paid by client, admin confirms, owner deliv
   assert.equal((await lookup('payouts/'+invoice.id)).amountUsd,88);
   await assert.rejects(buyer.completeServiceOrderAndReleaseEscrow({ticket,invoice:paid,actingUid:buyer.uid}));
 });
+test('assigned fleet checkout requires the current owner and an open agreement',async()=>{
+  const partnerId='partner_'+suffix;
+  const account=db.doc('partnerAccounts/'+partnerId);
+  await account.set({id:partnerId,status:'approved',track:'experience_operator',userId:owner.uid,destinationId:'phuket'});
+  const boat=listing('partnerBoat',{category:'yacht',pricePerDay:100,pricePerWeek:630,partnerId});
+  const book=(p,charter)=>buyer.createCharterBooking({...p,charter,startDate:date,durationDays:1});
+  const {booking,invoice,confirm,params}=await reserve('charters',boat,100,p=>book(p,boat));
+  assert.equal(booking.stayOwnerId,owner.uid);
+  const paid=await confirm();
+  assert.equal(paid.platformCommission,18);
+  assert.equal(paid.providerPayout,82);
+  const next={...boat,id:'partnerNext'+suffix};
+  await db.doc('charters/'+next.id).set(next);
+  await assert.rejects(book(params,{...next,ownerId:admin.uid}),{code:'permission-denied'});
+  await account.update({status:'suspended'});
+  await assert.rejects(book(params,next),{code:'permission-denied'});
+  assert.equal((await db.collection('bookings').where('stayId','==',next.id).get()).size,0);
+  assert.deepEqual(await lookup('invoices/'+invoice.id),paid);
+  assert.equal(await locks(booking.id),1);
+});
 test('67 charter releases only after owner completion',async()=>{
   const {invoice,booking,confirm}=await charter();
   const paid=await confirm();

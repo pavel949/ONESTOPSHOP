@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { getDocFromServer, getDocs, doc, collection, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { getDocFromServer, getDocs, doc, collection, setDoc, deleteDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 // Real client functions, different SDK contexts, local rules. No Firebase project config.
 const tag = randomUUID().slice(0, 8);
@@ -457,6 +457,21 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
     { rating: -1 },
     { dealModes: [] },
     { coordinates: { lat: 3 } },
+    { propertyCode: 'x' },
+    { developerId: '' },
+    { partnerId: 'not/valid' },
+    { address: null },
+    { galleryImages: 'wrong type' },
+    { highlights: Array(11).fill('overflow') },
+    { houseRules: Array(15).fill('overflow') },
+    { listingScope: 'other' },
+    { calendarOwnership: 'other' },
+    { otaSync: [] },
+    { legal: {} },
+    { legal: { rentalLicense: 'unknown', landTitle: 'other_invalid' } },
+    { legal: { rentalLicense: 'unknown', condoRegistrationNo: 'a'.repeat(61) } },
+    { legal: { rentalLicense: 'unknown', reviewedAt: null } },
+    { legal: { rentalLicense: 'unknown', notes: 'я'.repeat(401) } },
   ]) {
     await denied(setDoc(ref, { ...original, ...patch, updatedAt: serverTimestamp() }));
   }
@@ -466,6 +481,72 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
   const { area, ...partial } = original;
   await denied(setDoc(ref, { ...partial, updatedAt: serverTimestamp() }));
   assert.equal((await read('properties', propertyId)).title, listing.title);
+});
+
+test('fleet activation binds approved cars and yachts once, keeps history and stops stale or suspended routing', async () => {
+  const apply = track => user.submitPartnerApplication({
+    userId, companyName:'Fixture fleet', contactName:'QA', email:profile.email, phone:'+12025550123',
+    destinationId, districtsServed:[], track, calendarPreference:'platform_owned',
+    portfolioSummary:'Charter fleet', unitOrServiceCount:1,
+  });
+  const carAccount=await apply('service_provider');
+  const yachtAccount=await apply('experience_operator');
+  const charter=(category,zone=destinationId) => ({
+    ...listing, destinationId:zone, category, pricePerDay:100, pricePerWeek:650, capacity:4, specs:'Fixture',
+  });
+  const car=await admin.createCharterListing(charter('car'),adminId,true);
+  const boat=await admin.createCharterListing(charter('yacht'),adminId,true);
+  const remote=await admin.createCharterListing(charter('car','other'),adminId,true);
+  const pending=await user.createCharterListing(charter('car'),userId,false);
+  const history={status:'completed',userId,stayOwnerId:adminId,stayId:boat};
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),'bookings',boat),history);
+  });
+  const item=(id,expectedOwnerId=adminId)=>({collection:'charters',id,expectedOwnerId});
+  const link=async (partnerId,assignListings)=>admin.updatePartnerAccountAdmin({
+    partnerId, assignListings, expectedRevision:admin.reviewRevision(await read('partnerAccounts',partnerId)),
+    status:'approved', verificationTier:'verified_partner',
+  });
+  await assert.rejects(link(carAccount,[item(car),item(boat)]),/wrong market/);
+  await assert.rejects(link(carAccount,[item(car),item(car)]),/duplicate charter/);
+  await assert.rejects(link(carAccount,[item(car),item(remote)]),/stale listing/);
+  await assert.rejects(link(carAccount,[item(car,userId)]),/stale listing/);
+  await assert.rejects(link(carAccount,[item(pending,userId)]),/stale listing/);
+  assert.equal((await read('charters',car)).partnerId,undefined);
+  assert.equal((await read('partnerAccounts',carAccount)).status,'pending');
+  await link(carAccount,[item(car)]);
+  // Even a direct client batch cannot pair a boat with a car agreement.
+  const mismatch=writeBatch(db);
+  mismatch.update(doc(db,'partnerAccounts',carAccount),{updatedAt:serverTimestamp()});
+  mismatch.update(doc(db,'charters',boat),{ownerId:userId,partnerId:carAccount,updatedAt:serverTimestamp()});
+  await denied(mismatch.commit());
+  await link(yachtAccount,[item(boat)]);
+  await assert.rejects(link(yachtAccount,[item(boat,userId)]),/stale listing/);
+  for(const [id,partnerId] of [[car,carAccount],[boat,yachtAccount]]){
+    const row=await read('charters',id);
+    assert.equal(row.partnerId,partnerId);
+    assert.equal(row.ownerId,userId);
+  }
+  const owner=env.authenticatedContext(userId,{email_verified:true}).firestore();
+  const ref=doc(owner,'charters',boat);
+  await denied(deleteDoc(ref));
+  await denied(updateDoc(doc(db,'charters',boat),{ownerId:adminId,updatedAt:serverTimestamp()}));
+  const enquiry={
+    userId:adminId,destinationId,enquiryType:'experience_enquiry',serviceId:boat,
+    subjectTitle:'Charter',message:'Please check a date',clientName:'QA',clientEmail:profile.email,
+  };
+  await denied(admin.createCustomerEnquiry({...enquiry,targetOwnerId:adminId}));
+  const id=await admin.createCustomerEnquiry({...enquiry,targetOwnerId:userId});
+  assert.equal((await read('enquiries',id)).targetOwnerId,userId);
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await updateDoc(doc(ctx.firestore(),'partnerAccounts',yachtAccount),{status:'suspended'});
+  });
+  await denied(admin.createCustomerEnquiry({...enquiry,targetOwnerId:userId,message:'Another date'}));
+  await updateDoc(ref,{approvalStatus:'rejected',updatedAt:serverTimestamp()});
+  await denied(updateDoc(ref,{category:'car',updatedAt:serverTimestamp()}));
+  await denied(updateDoc(doc(db,'charters',boat),{approvalStatus:'approved',updatedAt:serverTimestamp()}));
+  assert.deepEqual(await read('bookings',boat),history);
+  assert.equal((await read('enquiries',id)).targetOwnerId,userId);
 });
 
 test('partner link is atomic, scoped to the destination, track and reviewed owner', async () => {

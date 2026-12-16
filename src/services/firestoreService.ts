@@ -3713,7 +3713,7 @@ export async function fetchPartnerAccounts(
   }
 }
 
-import {catalogTrack} from '../domain/partnerScope';
+import {catalogTrack,charterTrack} from '../domain/partnerScope';
 import {partnerCapability,partnerKey,normalizedCompany,verifyDecision} from '../domain/partnerQueue';
 
 export async function partnerStaffNote(id:string){
@@ -3833,6 +3833,11 @@ export async function updatePartnerAccountAdmin(params: {
         throw Error('invalid partner enquiry');
       const assignments = params.assignListings || [];
       if (assignments.length > 100) throw new Error('too many assignments');
+      const charters = assignments.filter(item => item.collection === 'charters');
+      if (charters.length) {
+        if (params.status !== 'approved' || !params.expectedRevision) throw Error('invalid charter review');
+        if (new Set(charters.map(item => item.id)).size !== charters.length) throw Error('duplicate charter');
+      }
       const targetCollections = account.track==='property_owner'?['properties']:
         account.track==='service_provider'?['serviceProviders','catalogOfferings']:['catalogOfferings'];
       const targetUid = sanitizeId(account.userId);
@@ -3843,8 +3848,16 @@ export async function updatePartnerAccountAdmin(params: {
       const notify = approved && account.status !== 'approved' && !(await batch.get(note)).exists();
       if (approved) {
         for (const item of assignments) {
-          if (!targetCollections.includes(item.collection) || item.id !== sanitizeId(item.id)) throw new Error('wrong market');
+          if ((item.collection !== 'charters' && !targetCollections.includes(item.collection)) ||
+            item.id !== sanitizeId(item.id)) throw new Error('wrong market');
           const listing = await batch.get(doc(db, item.collection, item.id));
+          if (item.collection === 'charters') {
+            // Transfer only the reviewed, unlinked listing. Historical orders retain their original payee.
+            if (!item.expectedOwnerId || listing.get('approvalStatus') !== 'approved' ||
+              listing.get('partnerId') !== undefined) throw Error('stale listing');
+            const track = charterTrack(listing.get('category'));
+            if (!track || track !== account.track) throw Error('wrong market');
+          }
           if(item.collection==='catalogOfferings'){
             const verticalId=listing.get('verticalId');
             if(typeof verticalId!=='string'||!verticalId||sanitizeId(verticalId)!==verticalId)throw Error('wrong market');

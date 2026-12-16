@@ -61,6 +61,7 @@ export interface HeroSearchPayload {
   buy?: BuyCriteria;
   rental?:RentalFiltersValue;
   rentalMode?: 'rent_long' | 'rent_short';
+  monthlyUsd?: number;
   /** Quick-picked service group (see SERVICE_GROUPS_META). */
   serviceGroup?: string;
   topic?:LifeSituationCategoryId;
@@ -77,6 +78,7 @@ interface FirstScreenConciergeProps {
   onSelectRole: (role: PlatformRole) => void;
   retry?:()=>void;
   onNavigateAction: (target: QuickActionTarget) => void;
+  planReady?: boolean;
   onOpenQuiz: () => void;
   onOpenSos: () => void;
   onHeroSearch?: (payload: HeroSearchPayload) => void;
@@ -114,7 +116,7 @@ export default function FirstScreenConcierge({
   onDestinationSelect,
   retry,
   onNavigateAction,
-  onOpenQuiz,
+  planReady, onOpenQuiz,
   onOpenSos,
   initialSearch,
   onHeroSearch, topics=[],
@@ -430,7 +432,7 @@ export default function FirstScreenConcierge({
                 onClick={onOpenQuiz}
                 className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand transition-colors cursor-pointer whitespace-nowrap"
               >
-                <span>{t('Помогите выбрать', 'Help me choose')}</span>
+                <span>{planReady ? t('Мой план','My plan') : t('Помогите выбрать', 'Help me choose')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>

@@ -1,12 +1,9 @@
 import {revisionFields} from '../domain/partnerJourney';
 import {askConfirm} from './ConfirmDialog';
 import {partnerCapability,normalizedCompany} from '../domain/partnerQueue';
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
-  Building2,
-  Briefcase,
-  Compass,
-  ShieldCheck,
+  Check,
   CheckCircle2,
   CalendarCheck2,
   Clock,
@@ -32,7 +29,12 @@ import {
 } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
 
-type ApplicationPath = PartnerTrack | 'management_company';
+import { track } from '../utils/analytics';
+import { partnerLanes } from './PartnerLanes';
+import { manualConfirmation, revisionLane, supplyIntent, supplyPrefix, supplyTrack,
+  type ApplicationPath, type SupplyLane } from '../domain/supplyIntent';
+import { discardPartnerDraft, readPartnerDraft, savePartnerDraft, type PartnerDraft } from '../domain/partnerDraft';
+
 const managerPrefix = '[management_company] ';
 export function partnerDetails(path:ApplicationPath, summary:string){
   const text=summary.trim().replace(/^(?:\[management_company\]\s*)+/i,'');
@@ -47,6 +49,8 @@ interface BecomePartnerPortalProps {
   myPartnerAccounts: PartnerAccount[];
   profile: UnifiedUserProfile | null;
   isAuthenticated: boolean;
+  currentUid?: string | null;
+  accountsReady: boolean;
   onRequireAuth: () => void;
   onOpenPartnerConsole: (account: PartnerAccount) => void;
   onSubmitApplication: (input: {
@@ -64,211 +68,176 @@ interface BecomePartnerPortalProps {
   }) => Promise<void>;
 }
 
-export default function BecomePartnerPortal({
+function currentIntent() {
+  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
+  return supplyIntent(params.get('track'), params.get('supply'));
+}
+
+export default function BecomePartnerPortal(props: BecomePartnerPortalProps) {
+  // Carry an anonymous in-progress form through a sign-in popup in memory only.
+  // Every identity change gets a fresh form, even if the previous profile is still loading.
+  const handoff = useRef<PartnerDraft | undefined>(undefined);
+  const uid = props.isAuthenticated ? props.currentUid || '' : '';
+  return <PartnerForm key={uid ? 'user:' + uid : 'guest'} {...props} uid={uid} handoff={handoff} />;
+}
+
+function PartnerForm({
   destinations,
   activeDestinationId,
   registries,
-  myPartnerAccounts,
-  profile,
-  isAuthenticated,
+  uid, accountsReady, handoff,
+  myPartnerAccounts: accounts, profile: candidate,
   onRequireAuth,
   onOpenPartnerConsole,
   onSubmitApplication,
-}: BecomePartnerPortalProps) {
+ }: BecomePartnerPortalProps & {key?: string, uid: string, handoff: React.MutableRefObject<PartnerDraft | undefined>}) {
   const { lang, locale, t } = useLanguage();
-  const [selectedTrack, selectTrack] = useState<ApplicationPath>(() => {
-    const track = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('track');
-    return track === 'management_company' || track === 'experience_operator' || track === 'service_provider' ? track : 'property_owner';
-  });
-  function setSelectedTrack(path:ApplicationPath){
-    const url=new URL(window.location.href);
-    url.searchParams.set('track',path);
-    window.history.replaceState(window.history.state,'',url);
-    if(emptyOutline)setPortfolioSummary('');
-    setErrorMsg(null);
-    setSubmittedNotice(null);
-    selectTrack(path);
-  }
-  const [destinationId, setDestinationId] = useState<string>(activeDestinationId);
-  const [selectedDistricts, setSelectedDistricts] = useState<string[]>([]);
-  const [calendarPreference, setCalendarPreference] =
-    useState<CalendarOwnership>('platform_owned');
-  const [companyName, setCompanyName] = useState('');
-  const [contactName, setContactName] = useState(profile?.name || '');
-  const [email, setEmail] = useState(profile?.email || '');
-  const [phone, setPhone] = useState(profile?.phone || '');
-  const [unitOrServiceCount, setUnitOrServiceCount] = useState(1);
-  const [portfolioSummary, setPortfolioSummary] = useState('');
+  const isAuthenticated = !!uid;
+  const profile = uid && candidate?.userId === uid ? candidate : undefined;
+  const myPartnerAccounts = uid && accountsReady ? accounts.filter(a => a.userId === uid) : [];
+  const [initial] = useState(() => uid ? handoff.current : undefined);
+  useEffect(() => { if (uid) handoff.current = undefined; }, [uid, handoff]);
+  const [saved, setSaved] = useState(() => readPartnerDraft(uid));
+  const [draftNotice, setDraftNotice] = useState('');
+  const [lane, setLane] = useState<SupplyLane>(() => initial?.lane || currentIntent().supply);
+  const selectedTrack = supplyTrack[lane];
+  const [destinationId, setDestinationId] = useState(initial?.destinationId || activeDestinationId);
+  const [selectedDistricts, setSelectedDistricts] = useState<string[]>(initial?.districts || []);
+  const [calendarPreference, setCalendarPreference] = useState<CalendarOwnership>(initial?.calendarPreference || 'partner_external');
+  const [companyName, setCompanyName] = useState(initial?.companyName || '');
+  const [typedName, setContactName] = useState(initial?.contactName || undefined);
+  const [typedEmail, setEmail] = useState(initial?.email || undefined);
+  const [typedPhone, setPhone] = useState(initial?.phone || undefined);
+  const contactName = typedName ?? profile?.name ?? '';
+  const email = typedEmail ?? profile?.email ?? '';
+  const phone = typedPhone ?? profile?.phone ?? '';
+  const [unitOrServiceCount, setUnitOrServiceCount] = useState(initial?.count ?? 1);
+  const [portfolioSummary, setPortfolioSummary] = useState(initial?.summary || '');
   const [submitting, setSubmitting] = useState(false);
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const selectedDest = useMemo(
-    () => destinations.find((d) => d.id === destinationId) || destinations[0],
-    [destinations, destinationId]
-  );
-
-  const vDefaults = registries.commissions.verticalDefaults;
-
-  const tracks: {
-    id: ApplicationPath;
-    icon: React.ReactNode;
-    title: string;
-    subtitle: string;
-    rateSummary: string;
-    benefits: string[];
-  }[] = [
-    {
-      id: 'property_owner',
-      icon: <Building2 className="w-5 h-5 text-brand" />,
-      title: t('Собственник недвижимости', 'Property owner'),
-      subtitle: t(
-        'Квартиры, виллы, отели, жилые и курортные комплексы для аренды и продажи',
-        'Villas, condominiums, hotels, projects & resorts for short-term rent, long-term rent & sales'
-      ),
-      rateSummary: t(
-        `Краткосрочная аренда ${vDefaults.short_term_rental}% · Долгосрочная аренда ${vDefaults.long_term_rental}% · Продажа ${vDefaults.property_sale}%`,
-        locale==='th'? `เช่าระยะสั้น ${vDefaults.short_term_rental}% · ระยะยาว ${vDefaults.long_term_rental}% · ขาย ${vDefaults.property_sale}%` : `Short-Term ${vDefaults.short_term_rental}% · Long-Term ${vDefaults.long_term_rental}% · Sales ${vDefaults.property_sale}%`
-      ),
-      benefits: [
-        t(
-          'Карточка объекта с картой и фотографиями, отдельный календарь для каждой квартиры',
-          'Unified asset profile with Google Maps sync, unit media & canonical calendar'
-        ),
-        t(
-          'Заявки от туристов, арендаторов и покупателей',
-          'Direct demand from international travelers, expats & property buyers'
-        ),
-        t(
-          'Для эксклюзивных объектов можно согласовать отдельную комиссию',
-          'Negotiable custom commission tier for multi-unit or exclusive portfolios'
-        ),
-      ],
-    },
-    {
-      id:'management_company',
-      icon:<Briefcase className="w-5 h-5 text-brand"/>,
-      title:t('Управляющая компания','Property management company'),
-      subtitle:t('Для команд, которые ведут квартиры, виллы или отели от имени собственников.','For teams managing homes, villas or hotels on behalf of owners.'),
-      rateSummary:t('Согласуем условия для вашего портфеля до публикации.','We will agree portfolio terms before publication.'),
-      benefits:[
-        t('Укажите комплексы и число объектов под управлением.','List the projects and units you manage.'),
-        t('Уточните, кто обновляет цены и подтверждает даты.','Tell us who updates rates and confirms availability.'),
-      ],
-    },
-    {
-      id: 'service_provider',
-      icon: <Briefcase className="w-5 h-5 text-brand" />,
-      title: t('Поставщик услуг', 'Service provider'),
-      subtitle: t(
-        'Помощь с визами, юридические консультации, уборка, ремонт и трансферы',
-        'Visas, legal conveyancing, transfers, villa care, drivers, tutors & repairs'
-      ),
-      rateSummary: t(
-        `Комиссия ${vDefaults.local_service}% · Выплата после выполнения работы`,
-        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.local_service}% · รับเงินหลังให้บริการ` : `Standard ${vDefaults.local_service}% commission · Payout after completion`
-      ),
-      benefits: [
-        t(
-          'Принимайте заявки и проверяйте, оплачен ли заказ',
-          'Receive enquiries and check payment status for each order'
-        ),
-        t(
-          'Сроки ответа и отзывы видны в кабинете',
-          'Verified Partner badge with SLA tracking and repeat client retention'
-        ),
-        t(
-          'Цены в разных валютах, учёт в долларах США',
-          'Display prices in multiple currencies with USD accounting'
-        ),
-      ],
-    },
-    {
-      id: 'experience_operator',
-      icon: <Compass className="w-5 h-5 text-brand" />,
-      title: t('Организатор впечатлений', 'Experience operator'),
-      subtitle: t(
-        'Аренда яхт, морские прогулки, спа, гастрономические туры и индивидуальные экскурсии',
-        'Private yacht charters, island expeditions, wellness retreats & curated tours'
-      ),
-      rateSummary: t(
-        `Комиссия ${vDefaults.experience_charter}% · Бронирование сразу или по запросу`,
-        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.experience_charter}% · จองทันทีหรือรอยืนยัน` : `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
-      ),
-      benefits: [
-        t(
-          'Предложения могут попасть в подборку на главной странице',
-          'Eligible for Hero Spotlight merchandising & seasonal member deals'
-        ),
-        t(
-          'Условия отмены и бронирования',
-          'Transparent cancellation terms'
-        ),
-        t(
-          'Клиенты могут найти программу через общий поиск',
-          'Guests can discover your offers through marketplace search'
-        ),
-      ],
-    },
-  ];
-
   const sending = useRef(false);
-  const guide = {
-    management_company:t('Опишите портфель и ваши полномочия. Не прикладывайте документы или персональные данные владельцев.','Describe your portfolio and authority. Do not include documents or owner personal data.'),
-    property_owner: t('Укажите комплекс, корпус и номер объекта, сроки аренды или продажи, цену и залог. Если объект уже есть в реестре, выберите его при размещении.', 'List the project, building, unit, rental or sale terms, price and deposit. Reuse the existing unit when listing.'),
-    service_provider: t('Укажите услугу, районы выезда, длительность и цену. Что входит в стоимость и за что нужно доплатить?', 'Include coverage, duration, price, inclusions and extra charges.'),
-    experience_operator: t('Опишите маршрут, место встречи, расписание и размер группы. Уточните, за что указана цена — за человека или за всю группу.', 'Include the route, meeting point, times and group size. Specify whether the price is per guest or per group.')
-  }[selectedTrack];
-  const templates = {
-    management_company:t('Комплексы и количество объектов — \nПолномочия — \nКалендарь и тарифы — \nПодтверждение заявок — ','Projects and unit count — \nManagement authority — \nCalendar and rates — \nRequest confirmation — '),
-    property_owner: t('Комплекс и объект — \nАренда или продажа — \nЦена и валюта — \nЗалог и условия — ', 'Project and unit — \nRent or sale — \nPrice and currency — \nDeposit and terms — '),
-    service_provider: t('Услуга — \nРайоны и часы работы — \nЦена и валюта — \nЧто входит в стоимость — ', 'Service — \nArea and hours — \nPrice and currency — \nInclusions — '),
-    experience_operator: t('Программа и место встречи — \nРасписание и длительность — \nРазмер группы — \nЦена и валюта — ', 'Activity and meeting point — \nSchedule and duration — \nGroup size — \nPrice and currency — ')
-  };
-  const template = templates[selectedTrack];
-  const emptyOutline = Object.values(templates).some(text => text.trim() === portfolioSummary.trim());
-  const details=partnerDetails(selectedTrack,portfolioSummary);
+  const selectedDest = destinations.find(d => d.id === destinationId);
+  const vDefaults = registries.commissions.verticalDefaults;
+  const tracks: {id: ApplicationPath, title: string}[] = [
+    {id: 'property_owner', title: t('Собственник, брокер или застройщик', 'Property owner, broker or developer')},
+    {id: 'management_company', title: t('Управляющая компания', 'Property management company')},
+    {id: 'service_provider', title: t('Поставщик услуг', 'Service provider')},
+    {id: 'experience_operator', title: t('Организатор впечатлений', 'Experience operator')},
+  ];
+  const lanes = useMemo(() => partnerLanes(t), [t]);
+  const laneKeys = Object.keys(lanes) as SupplyLane[];
+  const options = laneKeys.filter(key => supplyTrack[key] === selectedTrack);
+  const listing = lanes[lane];
+  const template = listing.prompts.map(label => label + ' — ').join('\n');
+  const emptyOutline = portfolioSummary.trim() === template.trim() ||
+    (portfolioSummary.split('\n').length === 3 && portfolioSummary.split('\n').every(line => line.trim().endsWith('—')));
+  const prefix = supplyPrefix(lane);
+  const details = partnerDetails(selectedTrack, portfolioSummary);
   const same = myPartnerAccounts.find(a =>
     partnerCapability(a) === selectedTrack && a.destinationId === destinationId &&
     normalizedCompany(a.companyName) === normalizedCompany(companyName) &&
     a.status !== 'rejected'
   );
+
+  function signal(value: 'intent' | 'auth_gate' | 'blocked' | 'resume', kind = selectedTrack, destination = destinationId, channel = lane) {
+    if (value === 'intent') {
+      const key = 'oss:partner:intent:' + channel + ':' + destination;
+      try {
+        if (sessionStorage.getItem(key)) return;
+        sessionStorage.setItem(key, '1');
+      } catch { /* Analytics stays optional in embedded views. */ }
+    }
+    track('onboarding', {kind, value, destination, channel});
+  }
+
+  function choose(next: SupplyLane) {
+    const url = new URL(window.location.href);
+    url.searchParams.set('track', supplyTrack[next]);
+    url.searchParams.set('supply', next);
+    window.history.replaceState(window.history.state, '', url);
+    if (emptyOutline) setPortfolioSummary('');
+    setErrorMsg(null);
+    setSubmittedNotice(null);
+    setDraftNotice('');
+    setLane(next);
+    signal('intent', supplyTrack[next], destinationId, next);
+  }
+
+  function draft(): PartnerDraft {
+    return {lane, destinationId, companyName, contactName, email, phone, districts: selectedDistricts,
+      calendarPreference, count: unitOrServiceCount, summary: emptyOutline ? '' : portfolioSummary};
+  }
+  function requireAuth() {
+    handoff.current = draft();
+    signal('intent');
+    signal('auth_gate');
+    onRequireAuth();
+  }
+  function discard() {
+    discardPartnerDraft(uid);
+    setSaved(undefined);
+    setDraftNotice('');
+  }
+  async function save() {
+    if (saved && !await askConfirm(t('Заменить сохранённый черновик?', 'Replace your saved draft?'))) return;
+    const data = draft();
+    if (!savePartnerDraft(uid, data)) {
+      setDraftNotice(t('Не удалось сохранить. Проверьте поля и доступ к хранилищу браузера.', 'Could not save. Check the fields and browser storage permissions.'));
+      return;
+    }
+    setSaved(data);
+    setDraftNotice(t('Черновик сохранён в этой вкладке.', 'Draft saved in this tab.'));
+  }
   const toggleDistrict = (name: string) => {
     setSelectedDistricts((prev) =>
       prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
     );
   };
 
-  async function revise(fields:NonNullable<ReturnType<typeof revisionFields>>){
-    if(sending.current)return
-    if((companyName.trim()||portfolioSummary.trim()||selectedDistricts.length)&&
-      !await askConfirm(t('Заменить текущий черновик данными из заявки?','Replace the current draft with this application?')))return
-    setSelectedTrack(fields.path)
-    setCompanyName(fields.companyName)
-    setContactName(fields.contactName)
-    setEmail(fields.email)
-    setPhone(fields.phone)
-    setDestinationId(fields.destinationId)
-    setCalendarPreference(fields.calendarPreference)
-    setSelectedDistricts(fields.districts)
-    setUnitOrServiceCount(fields.count)
-    setPortfolioSummary(fields.summary)
-    document.getElementById('partner-form')?.scrollIntoView({block:'start'})
+  async function restore(fields: PartnerDraft) {
+    if (sending.current) return;
+    if ((companyName.trim() || portfolioSummary.trim() || selectedDistricts.length || typedName || typedEmail || typedPhone) &&
+      !await askConfirm(t('Заменить данные анкеты?', 'Replace the current form details?'))) return;
+    const area = destinations.find(d => d.id === fields.destinationId);
+    if (!area) {
+      setDraftNotice(t('Этот регион больше не доступен.', 'This destination is no longer available.'));
+      return;
+    }
+    choose(fields.lane);
+    setCompanyName(fields.companyName);
+    setContactName(fields.contactName);
+    setEmail(fields.email);
+    setPhone(fields.phone);
+    setDestinationId(fields.destinationId);
+    setCalendarPreference(fields.calendarPreference);
+    setSelectedDistricts(fields.districts.filter(d => area.neighborhoods.some(n => n.name === d)));
+    setUnitOrServiceCount(fields.count);
+    setPortfolioSummary(fields.summary);
+    signal('resume', supplyTrack[fields.lane], fields.destinationId, fields.lane);
+    document.getElementById('partner-form')?.scrollIntoView({block: 'start'});
+  }
+
+  function blocked(message: string) {
+    signal('blocked');
+    setErrorMsg(message);
+    requestAnimationFrame(() => document.getElementById('partner-error')?.focus());
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    signal('intent');
     setErrorMsg(null);
     setSubmittedNotice(null);
 
     if (!isAuthenticated) {
-      onRequireAuth();
+      requireAuth();
       return;
     }
 
-    if (sending.current) return;
+    if (sending.current || !accountsReady) return;
     if (same || !selectedDest || selectedDest.id !== destinationId || emptyOutline || !/^[+]?[(0-9][0-9 .()/-]*$/.test(phone.trim()) || !/^\d{7,15}$/.test(phone.replace(/\D/g,''))) {
-      setErrorMsg(same ? t('Анкета уже есть. Проверьте её статус в списке заявок.', 'An application already exists. Check your applications.')
+      blocked(same ? t('Анкета уже есть. Проверьте её статус в списке заявок.', 'An application already exists. Check your applications.')
         : !selectedDest || selectedDest.id !== destinationId ? t('Выберите регион работы.', 'Select a destination.')
         : emptyOutline ? t('Заполните шаблон описания.', 'Complete the outline.')
         : t('Проверьте телефон. Укажите от 7 до 15 цифр, включая код страны.', 'Use 7 to 15 digits including the country code.'));
@@ -276,12 +245,12 @@ export default function BecomePartnerPortal({
       return;
     }
     if(!Number.isSafeInteger(unitOrServiceCount)||unitOrServiceCount<1||unitOrServiceCount>5000){
-      setErrorMsg(t('Укажите целое количество от 1 до 5000.','Enter a whole number from 1 to 5000.'))
+      blocked(t('Укажите целое количество от 1 до 5000.','Enter a whole number from 1 to 5000.'))
       return
     }
-    if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || details.portfolioSummary.replace(/^\[management_company\] /,'').length < 2 || details.portfolioSummary.length>1500) {
+    if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || details.portfolioSummary.replace(/^\[management_company\] /,'').length < 2 || details.portfolioSummary.length + prefix.length>1500) {
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
-      setErrorMsg(
+      blocked(
         t(
           'Укажите название, контактные данные и кратко опишите объекты или услуги.',
           'Please complete company/brand name, contact details, and portfolio summary.'
@@ -302,10 +271,12 @@ export default function BecomePartnerPortal({
         destinationId,
         districtsServed: selectedDistricts,
         track: details.track,
-        calendarPreference,
-        portfolioSummary: details.portfolioSummary,
+        calendarPreference: manualConfirmation(lane) ? 'partner_external' : calendarPreference,
+        portfolioSummary: prefix + details.portfolioSummary,
         unitOrServiceCount,
       });
+      if (saved?.lane === lane && saved.destinationId === destinationId &&
+        (!saved.companyName.trim() || normalizedCompany(saved.companyName) === normalizedCompany(companyName))) discard();
       setSubmittedNotice(
         t(
           'Заявка отправлена. Мы проверим данные. Если заявку одобрят, вы сможете открыть кабинет партнёра.',
@@ -313,6 +284,8 @@ export default function BecomePartnerPortal({
         )
       );
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
+      setSelectedDistricts([]);
+      setUnitOrServiceCount(1);
       setCompanyName('');
       setPortfolioSummary('');
     } catch (err) {
@@ -329,7 +302,7 @@ export default function BecomePartnerPortal({
   };
 
   const market = localizeDestinationName(destinationId, selectedDest?.name || destinationId, lang);
-  const subject = tracks.find(track => track.id === selectedTrack)?.title;
+  const subject = listing.title;
   const enquiry = t(
     `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
     locale==='th'? `สนใจสมัครเป็นพาร์ทเนอร์ ประเภท ${subject} พื้นที่ ${market}` : `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
@@ -337,68 +310,44 @@ export default function BecomePartnerPortal({
   const waDirectUrl = buildWhatsAppUrl(enquiry);
 
   return (
-    <div className="space-y-6 text-ink">
-      {/* Editorial Hero */}
-      <div className="border-b border-line pb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
-        <div className="lg:col-span-8 space-y-3">
-          <p className="text-sm font-semibold text-brand">
-            {t('Партнёрам OneStopShop', 'Partner with OneStopShop')}
-          </p>
-          <h1 className="text-page text-ink">
-            {selectedTrack==='management_company'?t('Подключите объекты под управлением','List your managed properties'):t(
-              'Разместите своё предложение',
-              'List your property, service or experience'
-            )}
-          </h1>
-          <p className="text-sm text-muted max-w-2xl leading-relaxed">
-            {selectedTrack==='management_company'?t('Укажите комплексы, количество квартир или вилл и способ ведения календаря. После проверки заявки команда согласует с вами условия размещения.','Tell us which properties you manage, how many units you have and how you track availability. Our team will review your application and discuss listing terms.'):t(
-              'Выберите направление и заполните анкету. Когда заявку одобрят, добавьте предложение в кабинете партнёра и отправьте его на проверку. После публикации клиенты смогут найти его в поиске.',
-              'Choose a category and apply. Once approved, open your workspace, add a listing and submit it for review. Published listings appear in search.'
-            )}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {!isAuthenticated && <button type="button" onClick={onRequireAuth} className="min-h-11 px-4 rounded-xl bg-teal-900 text-white text-sm">
-              {t('Войти через Google','Sign in with Google')}
-            </button>}
-            <button type="button" className="min-h-11 px-4 rounded-xl border border-teal-800 text-teal-900 text-sm"
-              onClick={()=>document.getElementById('partner-form')?.scrollIntoView({block:'start'})}>
-              {t('Перейти к анкете','Go to application')}
-            </button>
-          </div>
+    <div className="space-y-5 text-ink [overflow-wrap:anywhere]">
+      <header className="border-b border-line pb-5 space-y-3">
+        <p className="text-sm font-semibold text-brand">
+          {t('Партнёрам OneStopShop', 'Partner with OneStopShop')} · {market}
+          {lane!=='stays' && lane!=='managed' && <span className="block sm:inline sm:before:content-['·_'] sm:ml-1">{subject}</span>}
+        </p>
+        <h1 className="text-page text-ink">
+          {lane === 'managed' ? t('Подключите объекты под управлением','List your managed properties')
+            : t('Разместите своё предложение', 'List your property, service or experience')}
+        </h1>
+        <p className="text-sm text-muted max-w-2xl leading-relaxed">
+          {t('Подайте заявку и согласуйте условия с командой. После одобрения вы сможете добавить первое предложение и отправить его на проверку.',
+            'Apply and agree terms with our team. Once approved, add your first listing and submit it for review.')}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="min-h-11 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm"
+            onClick={() => {signal('intent'); document.getElementById('partner-form')?.scrollIntoView({block:'start'});}}>
+            {t('Перейти к анкете','Go to application')}
+          </button>
+          {!isAuthenticated && <button type="button" onClick={requireAuth} className="min-h-11 px-4 rounded-xl border border-teal-800 text-teal-900 text-sm">
+            {t('Войти через Google','Sign in with Google')}
+          </button>}
+          <a href={waDirectUrl} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center gap-2 px-2 text-brand text-sm font-medium hover:underline">
+            <MessageCircle className="w-4 h-4" /> WhatsApp
+          </a>
         </div>
+      </header>
 
-        <div className="lg:col-span-4 bg-white border border-line rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-          <div className="flex items-center gap-2 text-xs font-semibold text-brand">
-            <ShieldCheck className="w-4 h-4 shrink-0 text-confirmed" />
-            <span>{t('Как подтверждать бронирования', 'How bookings work')}</span>
-          </div>
-          <p className="text-xs text-muted leading-relaxed">
-            {t(
-              `Если вы ведёте календарь на платформе, гости могут сразу забронировать свободные даты. Если используете свой календарь, ответьте на запрос в течение ${registries.commissions.defaultPartnerSlaHours} ч.`,
-              locale==='th'? `ใช้ปฏิทินแพลตฟอร์มสำหรับจองทันที หรือยืนยันเองภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
-            )}
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
-            <a
-              href={waDirectUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-confirmed hover:text-brand font-semibold transition-colors"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>{ADMIN_WHATSAPP_DISPLAY}</span>
-            </a>
-            <span className="text-ink/20">·</span>
-            <a
-              href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
-              className="inline-flex items-center gap-1.5 text-ink hover:text-brand font-medium transition-colors"
-            >
-              <Mail className="w-3.5 h-3.5 text-brand" />
-              <span>{ADMIN_CONTACT_EMAIL}</span>
-            </a>
-          </div>
-        </div>
-      </div>
+      {saved && (
+        <aside className="flex flex-wrap items-center gap-3 rounded-xl bg-mist p-4 text-sm">
+          <span className="grow font-semibold">{t('Сохранённый черновик', 'Saved draft')} · {lanes[saved.lane].title}</span>
+          <button type="button" disabled={submitting} className="min-h-11 px-3 rounded-xl border border-brand text-brand"
+            onClick={() => void restore(saved)}>{t('Продолжить', 'Resume draft')}</button>
+          <button type="button" disabled={submitting} className="min-h-11 px-3 text-danger"
+            onClick={discard}>{t('Удалить черновик', 'Discard saved draft')}</button>
+        </aside>
+      )}
 
       {/* Existing Partner Applications Status (if any) */}
       {myPartnerAccounts.length > 0 && (
@@ -426,7 +375,7 @@ export default function BecomePartnerPortal({
                 key={acc.id}
                 className="bg-mist border border-line rounded-xl p-4 space-y-2 text-xs"
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-ink">{acc.companyName}</span>
                   <span
                     className={`font-mono uppercase text-xs font-semibold ${
@@ -444,9 +393,9 @@ export default function BecomePartnerPortal({
                   {partnerCapability(acc)==='management_company'?t('Управляющая компания','Property management company'):enumLabel(acc.track,t)} · {acc.destinationId} ·{' '}
                   {acc.calendarPreference === 'platform_owned'
                     ? t('Календарь платформы', 'Platform calendar')
-                    : t('Свой календарь (по запросу)', 'Partner Calendar (SLA)')}
+                    : t('Свой календарь (по запросу)', 'Partner calendar on request')}
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-line font-mono tabular-nums">
+                <div className="flex flex-wrap gap-2 items-center justify-between pt-2 border-t border-line font-mono tabular-nums">
                   <span className="text-muted">
                     {t('Уровень', 'Tier')}: {enumLabel(acc.verificationTier, t)}
                   </span>
@@ -461,7 +410,7 @@ export default function BecomePartnerPortal({
                 </div>
             {acc.status==='pending'&&<p>{t('Заявка на проверке. Повторно отправлять её не нужно.','Under review. No need to resubmit.')}</p>}
             {fields&&<><p>{t('Исправьте данные и отправьте заявку на повторную проверку.','Review your details and submit a revised application.')}</p>
-              <button type="button" disabled={submitting} className="min-h-11 rounded-xl border border-brand px-4 text-brand font-semibold" onClick={()=>void revise(fields)}>
+              <button type="button" disabled={submitting} className="min-h-11 rounded-xl border border-brand px-4 text-brand font-semibold" onClick={()=>void restore({...fields,...revisionLane(fields.path, fields.summary)})}>
                 {t('Исправить заявку','Revise application')}
               </button></>}
             {acc.status==='suspended'&&<p>{t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.')}</p>}
@@ -469,7 +418,7 @@ export default function BecomePartnerPortal({
               <button
                 type="button"
                 onClick={() => onOpenPartnerConsole(acc)}
-                className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>{t('Открыть кабинет партнёра', 'Open Partner Console')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -486,98 +435,53 @@ export default function BecomePartnerPortal({
         </div>
       )}
 
-      {/* 3 Partner Tracks Selector */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        {tracks.map((track) => {
-          const isSelected = selectedTrack === track.id;
-          return (
-            <button
-              key={track.id}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => {
-                setSelectedTrack(track.id);
-                setErrorMsg(null);
-                setSubmittedNotice(null);
-                document.getElementById('partner-form')?.scrollIntoView({block:'start'});
-              }}
-              className={`text-left overflow-hidden rounded-2xl border transition-colors cursor-pointer flex flex-col ${
-                isSelected
-                  ? 'bg-teal-50 border-brand'
-                  : 'bg-white border-line hover:border-brand'
-              }`}
-            >
-              <img alt="" loading="lazy" className="w-full h-28 sm:h-40 object-cover"
-                src={{management_company:'/demo/c16.webp',property_owner:'/demo/c16.webp',service_provider:'/demo/c03.webp',experience_operator:'/demo/p08.webp'}[track.id]} />
-              <div className="space-y-3 p-4 w-full">
-                <div className="flex items-center justify-between">
-                  {track.icon}
-                  <span
-                    className={`text-sm font-semibold ${
-                      isSelected ? 'text-brand' : 'text-muted'
-                    }`}
-                  >
-                    {isSelected ? t('Выбрано', 'Selected') : t('Выбрать', 'Select track')}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-card text-ink">
-                    {track.title}
-                  </h3>
-                  <p className="text-sm text-muted mt-1">{track.subtitle}</p>
-                </div>
-                <div className="text-sm font-semibold text-brand tabular-nums pt-2 border-t border-line">
-                  {track.rateSummary}
-                </div>
-              </div>
-
-              <ul className="space-y-2 text-sm text-muted px-4 pb-4">
-                {track.benefits.map((b, i) => (
-                  <li key={i} className="flex items-start gap-2">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
-                    <span>{b}</span>
-                  </li>
-                ))}
-              </ul>
-            </button>
-          );
-        })}
-      </div>
-
       {/* Structured Partner Application Form */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <form
           id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
-          className="lg:col-span-8 bg-white border border-line rounded-2xl p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
+          onChange={event => {
+            if (!(event.target instanceof HTMLSelectElement)) signal('intent');
+            setSubmittedNotice(null);
+            setErrorMsg(null);
+            setDraftNotice('');
+          }}
+          onInvalid={event => {
+            const first = event.currentTarget.querySelector('input:invalid, textarea:invalid, select:invalid');
+            if (first === event.target) signal('blocked');
+          }}
+          className="lg:col-span-8 min-w-0 bg-white border border-line rounded-2xl p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
         >
-          <div className="border-b border-line pb-4 flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 className="text-panel text-ink">
-                {t('Анкета партнёра', 'Partner Onboarding Application')}
-              </h2>
-              <p className="text-xs text-muted mt-0.5">
-                {t(
-                  'Администратор проверит заявку. Если её одобрят, вы сможете согласовать условия.',
-                  'We’ll review your application. Once approved, you can add your first listing.'
-                )}
-              </p>
+          <fieldset className="min-w-0 space-y-4" disabled={submitting}>
+            <legend className="text-panel text-ink">1 · {t('Ваше предложение', 'Your offer')}</legend>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <label className="text-sm font-medium text-body min-w-0">
+                {t('Направление партнёрства','Partner category')}
+                <select className="block mt-1 w-full rounded-xl border p-3 text-ink" value={selectedTrack}
+                  onChange={e => choose(supplyIntent(e.target.value, undefined).supply)}>
+                  {tracks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+                </select>
+              </label>
+              {options.length > 1 && <label className="text-sm font-medium text-body min-w-0">
+                {t('Специализация', 'Speciality')}
+                <select className="block mt-1 w-full rounded-xl border p-3 text-ink" value={lane}
+                  onChange={e => choose(e.target.value as SupplyLane)}>
+                  {options.map(key => <option key={key} value={key}>{lanes[key].title}</option>)}
+                </select>
+              </label>}
             </div>
-            <label className="text-xs font-semibold text-teal-900 w-full">
-              {t('Направление партнёрства','Partner category')}
-              <select className="block mt-1 w-full rounded-xl border p-3" value={selectedTrack}
-                onChange={e=>setSelectedTrack(e.target.value as ApplicationPath)}>
-                {tracks.map(track=><option key={track.id} value={track.id}>{track.title}</option>)}
-              </select>
-              <span className="block mt-2">{tracks.find(track=>track.id===selectedTrack)?.rateSummary}</span>
-            </label>
-          </div>
-
-          <aside className="rounded-xl bg-teal-50 p-3 text-sm leading-relaxed text-teal-950">
-            <strong>{t('Что подготовить','What to prepare')}</strong>
-            <p>{guide}</p>
-            <p>{t('Не прикладывайте паспортные и банковские данные.', 'Leave out identity documents and bank details.')}</p>
-          </aside>
+            <aside aria-live="polite" className="rounded-xl bg-teal-50 p-4 text-sm leading-relaxed text-teal-950">
+              <strong>{t('Что подготовить','What to prepare')} · {listing.title}</strong>
+              <ul className="my-2 space-y-1">
+                {listing.prompts.map(prompt => <li key={prompt} className="flex gap-2 items-start">
+                  <Check aria-hidden className="size-4 shrink-0 mt-1 text-brand" />{prompt}
+                </li>)}
+              </ul>
+              <p>{t('Не прикладывайте паспортные и банковские данные.', 'Leave out identity documents and bank details.')}</p>
+            </aside>
+          </fieldset>
+          {isAuthenticated && !accountsReady &&
+            <p role="status" className="text-sm text-brand">{t('Проверяем ваши заявки. До окончания проверки можно сохранить черновик.', 'Checking your existing applications. You can save a draft while we check.')}</p>}
           {submittedNotice && (
             <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-confirmed/25 text-xs text-confirmed flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -589,11 +493,13 @@ export default function BecomePartnerPortal({
             ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
             : same.status==='suspended'?t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.'): t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
-            <div role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-xs text-danger font-medium">
+            <div id="partner-error" tabIndex={-1} role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-xs text-danger font-medium">
               {errorMsg}
             </div>
           )}
 
+          <fieldset disabled={submitting} className="min-w-0 space-y-4">
+          <legend className="text-panel text-ink">2 · {t('Контакты и регион', 'Contact and area')}</legend>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
             <label className="space-y-1.5">
               <span className="text-muted font-medium block">
@@ -604,7 +510,7 @@ export default function BecomePartnerPortal({
                 required
                 autoComplete="organization" minLength={2} maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                placeholder={t('Например, Andaman Luxury Villas', 'e.g. Andaman Luxury Villas')}
+                placeholder={listing.title}
                 className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
               />
             </label>
@@ -659,6 +565,7 @@ export default function BecomePartnerPortal({
               <select
                 value={destinationId}
                 onChange={(e) => {
+                  signal('intent', selectedTrack, e.target.value);
                   setDestinationId(e.target.value);
                   setSelectedDistricts([]);
                 }}
@@ -691,10 +598,10 @@ export default function BecomePartnerPortal({
 
           {/* Canonical Districts Selector */}
           {selectedDest && selectedDest.neighborhoods.length > 0 && (
-            <div className="space-y-2 text-xs">
-              <span className="text-muted font-medium block">
-                {t('Районы работы (необязательно)', 'Districts served (optional)')}
-              </span>
+            <details className="space-y-2 text-sm">
+              <summary className="min-h-11 pt-3 cursor-pointer text-brand font-medium">
+                {t('Районы работы (необязательно)', 'Districts served (optional)')} · {selectedDistricts.length}/15
+              </summary>
               <div className="flex flex-wrap gap-2">
                 {selectedDest.neighborhoods.map((n) => {
                   const active = selectedDistricts.includes(n.name);
@@ -705,7 +612,7 @@ export default function BecomePartnerPortal({
                       disabled={!active && selectedDistricts.length >= 15}
                       aria-pressed={active}
                       onClick={() => toggleDistrict(n.name)}
-                      className={`px-3 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
+                      className={`min-h-11 px-3 py-1.5 rounded-lg border text-sm transition-colors cursor-pointer ${
                         active
                           ? 'bg-brand/10 border-brand text-brand font-semibold'
                           : 'bg-mist border-ink/[0.1] text-muted hover:text-ink hover:border-brand/40'
@@ -716,13 +623,18 @@ export default function BecomePartnerPortal({
                   );
                 })}
               </div>
-            </div>
+            </details>
           )}
+          </fieldset>
 
-          {/* Calendar Ownership Model Selection */}
+          <fieldset disabled={submitting} className="min-w-0 space-y-3">
+          <legend className="text-panel text-ink">3 · {t('Условия и отправка', 'Terms and submission')}</legend>
+          {manualConfirmation(lane) ?
+            <p className="text-sm text-muted">{t('Запросы согласуются с вами индивидуально.', 'You review and confirm each enquiry individually.')}</p>
+            :
           <div className="space-y-2.5 text-xs">
             <span className="text-muted font-medium block">
-              {t('Как вы будете подтверждать бронирования', 'Calendar Ownership & Booking Model')}
+              {t('Как вы будете подтверждать бронирования', 'How will you confirm requests?')}
             </span>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <button
@@ -741,8 +653,8 @@ export default function BecomePartnerPortal({
                 </div>
                 <p className="text-xs text-muted">
                   {t(
-                    'Обновляйте свободные даты на платформе. Возможность мгновенной брони зависит от настроек предложения.',
-                    'Manage availability on the platform. Instant booking depends on the listing settings.'
+                    'Ведите свободные даты на платформе. Условия подтверждения определяются для каждого предложения.',
+                    'Manage availability here. Set confirmation terms for each listing.'
                   )}
                 </p>
               </button>
@@ -760,22 +672,20 @@ export default function BecomePartnerPortal({
                 <div className="flex items-center gap-2 font-semibold text-ink">
                   <Clock className="w-4 h-4 text-ochre" />
                   <span>
-                    {t(
-                      `Свой календарь · срок ответа до ${registries.commissions.defaultPartnerSlaHours} ч`,
-                      locale==='th'? `ปฏิทินพาร์ทเนอร์ · ตอบภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
-                    )}
+                    {t('Свой календарь', 'My own calendar')}
                   </span>
                 </div>
                 <p className="text-xs text-muted">
                   {t(
                     'Проверяйте даты в своём календаре и отвечайте на каждый запрос. Если даты заняты, сообщите об этом гостю.',
-                    'You confirm availability on request; if the dates are taken, we find the guest a replacement.'
+                    'Check your calendar and reply to each request. Let the guest know if the dates are taken.'
                   )}
                 </p>
               </button>
             </div>
           </div>
 
+          }
           {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-teal-900 underline" type="button" onClick={()=>{
             setPortfolioSummary(template);
             document.getElementById('partner-description')?.focus();
@@ -787,13 +697,20 @@ export default function BecomePartnerPortal({
             <textarea
               required
               rows={4}
-              id="partner-description" minLength={2} maxLength={selectedTrack==='management_company'?1500-managerPrefix.length:1500} value={portfolioSummary}
+              id="partner-description" minLength={2} maxLength={1500 - prefix.length - (selectedTrack==='management_company' ? managerPrefix.length : 0)} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
-              placeholder={guide}
+              placeholder={template}
               className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
             />
           </label>
 
+          {isAuthenticated && <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button type="button" className="min-h-11 border border-brand text-brand px-4 rounded-xl" onClick={() => void save()}>
+              {t('Сохранить черновик', 'Save draft')}
+            </button>
+            <p className="text-muted">{t('С контактами, только в этой вкладке до 24 часов или выхода из аккаунта.', 'Includes contact details. Kept in this tab for up to 24 hours or until sign-out.')}</p>
+            {draftNotice && <p role="status" className="text-brand">{draftNotice}</p>}
+          </div>}
           <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-line">
             <div className="text-xs text-muted">
               {!isAuthenticated
@@ -808,7 +725,7 @@ export default function BecomePartnerPortal({
             </div>
             <button
               type="submit"
-              disabled={submitting || !!same}
+              disabled={submitting || !!same || (isAuthenticated && !accountsReady)}
               className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -821,13 +738,25 @@ export default function BecomePartnerPortal({
               </span>
             </button>
           </div>
+          </fieldset>
         </form>
 
-        {/* Right Column: Commercial Terms & Guest Protection Preview */}
-        <div className="lg:col-span-4 space-y-5">
+        {/* Right Column: Commercial terms and operator contact */}
+        <div className="lg:col-span-4 min-w-0 space-y-5">
+          <div className="rounded-2xl bg-mist p-5 text-sm">
+            <h3 className="text-subhead">{t('Условия сотрудничества', 'Partner onboarding')}</h3>
+            <a href={waDirectUrl} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-2 text-brand min-h-11 hover:underline">
+              <MessageCircle size={16} />{ADMIN_WHATSAPP_DISPLAY}
+            </a>
+            <a href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
+              className="flex items-center gap-2 text-brand min-h-11 hover:underline">
+              <Mail size={16} />{ADMIN_CONTACT_EMAIL}
+            </a>
+          </div>
           <div className="bg-white border border-line rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
             <h3 className="text-subhead text-ink">
-              {t('Комиссии', 'Canonical Commission Schedule')}
+              {t('Комиссии', 'Standard commissions')}
             </h3>
             <div className="space-y-2 text-xs">
               {(
@@ -858,22 +787,6 @@ export default function BecomePartnerPortal({
             </p>
           </div>
 
-          <div className="bg-white border border-line rounded-2xl p-5 space-y-3 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-            <div className="flex items-center gap-2 text-sm font-display font-semibold text-ink">
-              <ShieldCheck className="w-4 h-4 text-confirmed" />
-              <span>{t('Как защищаем интересы клиентов', 'Customer Protection Standard')}</span>
-            </div>
-            <div className="space-y-3 text-xs">
-              {registries.taxonomies.protectionHighlights.map((item, idx) => (
-                <div key={idx} className="space-y-0.5">
-                  <div className="font-semibold text-ink">{t(item.titleRu, item.titleEn)}</div>
-                  <div className="text-muted leading-relaxed">
-                    {t(item.detailRu, item.detailEn)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
     </div>

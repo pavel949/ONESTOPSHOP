@@ -606,7 +606,7 @@ service cloud.firestore {
           'id', 'destinationId', 'title', 'category', 'area',
           'pricePerDay', 'pricePerWeek', 'capacity', 'specs',
           'image', 'description', 'ownerId', 'approvalStatus',
-          'titleRu', 'specsRu', 'descriptionRu', 'createdAt', 'updatedAt'
+          'titleRu', 'specsRu', 'descriptionRu', 'partnerId', 'createdAt', 'updatedAt'
         ])
         && isValidId(d.id)
         && isValidId(d.destinationId)
@@ -1110,6 +1110,9 @@ service cloud.firestore {
     }
 
     function isValidPropertyComplex(data) {
+      // Full projects with licence details can hit the 1000-expression limit.
+      // get() validates optional fields once. Defaults apply only to absent keys,
+      // are never stored, and leave explicitly null or mistyped fields invalid.
       // Required fields are accessed directly and checked below.
       return data.keys().hasOnly([
           'id', 'propertyCode', 'listingScope', 'destinationId', 'title', 'propertyClass', 'dealModes',
@@ -1127,8 +1130,8 @@ service cloud.firestore {
           'createdAt', 'updatedAt'
         ])
         && data.id.matches('^[a-zA-Z0-9_-]{1,128}$')
-        && (!('propertyCode' in data) || (data.propertyCode.matches('(?s)^.{2,40}$')))
-        && (!('listingScope' in data) || data.listingScope in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort', 'hotel'])
+        && data.get('propertyCode', 'xx').matches('(?s)^.{2,40}$')
+        && data.get('listingScope', 'standalone') in ['standalone', 'single_unit_in_project', 'portfolio_in_project', 'full_resort', 'hotel']
         && data.destinationId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.title.matches('(?s)^.{2,160}$')
         && data.propertyClass.matches('(?s)^.{2,40}$')
@@ -1136,9 +1139,9 @@ service cloud.firestore {
         && data.dealModes[0] is string
         && data.area.matches('(?s)^.{1,80}$')
         && data.ownershipType in ['freehold', 'leasehold', 'mixed_quota', 'hotel_managed']
-        && (!('developerId' in data) || isValidId(data.developerId))
-        && (!('developerOrBrand' in data) || (data.developerOrBrand.matches('(?s)^.{0,120}$')))
-        && (!('completionQuarter' in data) || (data.completionQuarter.matches('(?s)^.{0,40}$')))
+        && data.get('developerId', 'x').matches('^[a-zA-Z0-9_-]{1,128}$')
+        && data.get('developerOrBrand', '').matches('(?s)^.{0,120}$')
+        && data.get('completionQuarter', '').matches('(?s)^.{0,40}$')
         && (!('newDevelopmentSpecs' in data) || (data.newDevelopmentSpecs is map && data.newDevelopmentSpecs.size() <= 16))
         && data.minPricePerNight >= 0 && data.minPricePerNight <= 250000
         && data.minPricePerMonth >= 0 && data.minPricePerMonth <= 2000000
@@ -1153,19 +1156,19 @@ service cloud.firestore {
         && (!('areaSqm' in data) || (data.areaSqm >= 1 && data.areaSqm <= 500000))
         && (!('rateCard' in data) || (data.rateCard is map && data.rateCard.size() <= 40
           && (!('dateOverrides' in data.rateCard) || (data.rateCard.dateOverrides is list && data.rateCard.dateOverrides.size() <= 365))))
-        && (!('galleryImages' in data) || (data.galleryImages is list && data.galleryImages.size() <= 16))
-        && (!('highlights' in data) || (data.highlights is list && data.highlights.size() <= 10))
-        && (!('houseRules' in data) || (data.houseRules is list && data.houseRules.size() <= 14))
+        && listMax(data.get('galleryImages', []), 16)
+        && listMax(data.get('highlights', []), 10)
+        && listMax(data.get('houseRules', []), 14)
         && data.amenities is list && data.amenities.size() <= 32
         && (data.amenities.size() == 0 || data.amenities[0] is string)
         && data.unitSummaries is list && data.unitSummaries.size() <= 24
         && (data.unitSummaries.size() == 0 || data.unitSummaries[0] is map)
         && data.managedByTeam is bool
-        && (!('otaSync' in data) || data.otaSync is map)
+        && data.get('otaSync', {}) is map
         && (!('coordinates' in data) || (data.coordinates is map && data.coordinates.keys().hasOnly(['lat', 'lng']) && data.coordinates.lat is number && data.coordinates.lng is number))
-        && (!('address' in data) || (data.address.matches('(?s)^.{0,240}$')))
-        && (!('googlePlaceId' in data) || (data.googlePlaceId.matches('(?s)^.{0,200}$')))
-        && (!('googleMapsUri' in data) || (data.googleMapsUri.matches('(?s)^.{0,500}$')))
+        && data.get('address', '').matches('(?s)^.{0,240}$')
+        && data.get('googlePlaceId', '').matches('(?s)^.{0,200}$')
+        && data.get('googleMapsUri', '').matches('(?s)^.{0,500}$')
         && (!('distances' in data) || (data.distances is list && data.distances.size() <= 16 && (data.distances.size() == 0 || data.distances[0] is map)))
         && (!('videoTours' in data) || (data.videoTours is list && data.videoTours.size() <= 8 && (data.videoTours.size() == 0 || data.videoTours[0] is map)))
         && (!('projectSpecs' in data) || (data.projectSpecs is map && data.projectSpecs.size() <= 16))
@@ -1176,8 +1179,8 @@ service cloud.firestore {
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
         && data.ownerId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.approvalStatus in ['pending', 'approved', 'rejected']
-        && optId(data, 'partnerId') && publishable(data)
-        && (!('calendarOwnership' in data) || data.calendarOwnership in ['platform_owned', 'partner_external'])
+        && data.get('partnerId', 'x').matches('^[a-zA-Z0-9_-]{1,128}$') && publishable(data)
+        && data.get('calendarOwnership', 'platform_owned') in ['platform_owned', 'partner_external']
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('commissionOverridePct' in data) || (data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
         && (!('featuredPriority' in data) || (data.featuredPriority >= 0 && data.featuredPriority <= 999))
@@ -1259,13 +1262,12 @@ service cloud.firestore {
 
     function isValidLegal(l) {
       return l is map
-        && l.keys().hasAll(['rentalLicense'])
         && l.keys().hasOnly(['rentalLicense', 'landTitle', 'condoRegistrationNo', 'reviewedAt', 'notes'])
         && l.rentalLicense in ['hotel_licensed', 'residential_only', 'unknown']
-        && (!('landTitle' in l) || l.landTitle in ['chanote', 'nor_sor_3_gor', 'nor_sor_3', 'other', 'unknown'])
-        && (!('condoRegistrationNo' in l) || (l.condoRegistrationNo is string && l.condoRegistrationNo.size() <= 60))
-        && (!('reviewedAt' in l) || (l.reviewedAt is string && l.reviewedAt.size() <= 10))
-        && (!('notes' in l) || (l.notes is string && l.notes.size() <= 400));
+        && l.get('landTitle', 'unknown') in ['chanote', 'nor_sor_3_gor', 'nor_sor_3', 'other', 'unknown']
+        && l.get('condoRegistrationNo', '').matches('(?s)^.{0,60}$')
+        && l.get('reviewedAt', '').matches('(?s)^.{0,10}$')
+        && l.get('notes', '').matches('(?s)^.{0,400}$');
     }
 
     function isValidPhase(d) {
@@ -1798,15 +1800,31 @@ service cloud.firestore {
 
     // 4b. Yacht Charters & Luxury Vehicle Fleet
     match /charters/{charterId} {
+      // The agreement and asset must be reviewed in the same transaction.
+      function linkApprovedCharter(d) {
+        let p = getAfterD('partnerAccounts',d.partnerId).data;
+        return p.updatedAt == request.time && p.status == 'approved' && p.userId == d.ownerId
+          && p.destinationId == d.destinationId
+          && p.track == (d.category == 'yacht' ? 'experience_operator' : 'service_provider');
+      }
+      function validCharterLink(d) {
+        return 'partnerId' in existing()
+          ? (!changed().hasAny(['ownerId','category','destinationId','partnerId']) && publishable(d))
+          : (!('partnerId' in d) || (isAdmin() && isValidId(d.partnerId)
+            && existing().approvalStatus == 'approved'
+            && changed().hasOnly(['ownerId','partnerId','updatedAt']) && linkApprovedCharter(d)));
+      }
       allow get: if isValidId(charterId) && (existing().approvalStatus == 'approved' || (isVerifiedUser() && ownerOrAdmin(existing())));
       allow list: if resource.data.approvalStatus == 'approved' || (isVerifiedUser() && ownerOrAdmin(resource.data));
       allow create: if isVerifiedUser() && isValidId(charterId) && isValidCharter(incoming())
         && incoming().id == charterId
+        && !('partnerId' in incoming())
         && incoming().ownerId == me()
         && (incoming().approvalStatus == 'pending' || isAdmin())
         && stamped('createdAt')
         && stamped('updatedAt');
       allow update: if isVerifiedUser() && isValidId(charterId) && isValidCharter(incoming())
+        && validCharterLink(incoming())
         && kept('id')
         && (kept('ownerId') || isAdmin())
         && kept('createdAt')
@@ -1825,7 +1843,8 @@ service cloud.firestore {
                 'capacity', 'specs', 'image', 'description', 'updatedAt'
               ]))
         );
-      allow delete: if isVerifiedUser() && isValidId(charterId) && (isAdmin() || existing().ownerId == me());
+      allow delete: if isVerifiedUser() && isValidId(charterId)
+        && (isAdmin() || (existing().ownerId == me() && !('partnerId' in existing())));
     }
 
     // 4c. Hierarchical Property Complexes & Unit Types
@@ -2466,9 +2485,16 @@ service cloud.firestore {
         && !exists(/databases/$(database)/documents/physicalCalendarLinks/$(d.stayId)/targets/listing)
         && !exists(/databases/$(database)/documents/physicalCalendarLinks/$(d.stayId)/targets/$('unit_' + d.unitId)));
     }
+    // A previously opened checkout must not send a new request to the former owner.
+    function charterRoute(id,owner,destination) {
+      let asset = getD('charters',id).data;
+      return !('partnerId' in asset) || (asset.ownerId == owner && asset.destinationId == destination
+        && asset.approvalStatus == 'approved' && partnerOpen(asset));
+    }
     function bookingPlatformAllowed(id) {
       return existsD('stays', id) ? platformAllowed('stays',id)
-        : existsD('charters', id) ? platformAllowed('charters',id)
+        : existsD('charters', id) ? (charterRoute(id,incoming().stayOwnerId,incoming().destinationId)
+          && platformAllowed('charters',id))
         : existsP(id) ? platformAllowed('properties',id)
         : catalogPlatformAllowed(id);
     }
@@ -2763,7 +2789,8 @@ service cloud.firestore {
       return (d.enquiryType == 'partner_application' || partnerOpen(d))
         && (!('propertyId' in d) || openOrAbsent('properties', d.propertyId))
         && (!('serviceId' in d) || (openOrAbsent('serviceProviders',d.serviceId)
-          && openOrAbsent('catalogOfferings',d.serviceId)));
+          && openOrAbsent('catalogOfferings',d.serviceId)
+          && (!existsD('charters',d.serviceId) || charterRoute(d.serviceId,d.get('targetOwnerId',''),d.destinationId))));
     }
     match /enquiries/{enquiryId} {
       // Timed reservations are created and cancelled together with their locks by the server.

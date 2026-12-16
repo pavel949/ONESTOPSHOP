@@ -187,6 +187,7 @@ export interface CharterListing {
   specsRu?: string;
   descriptionRu?: string;
   ownerId: string;
+  partnerId?: string;
   approvalStatus: ApprovalStatus;
 }
 

@@ -128,7 +128,7 @@ try {
     console.log('PASS explicit agreement link');
     await consoleTab('admin');
     const entry=p.locator('article').filter({hasText:name});
-    await entry.getByRole('button',{name:'Verify & Publish'}).tap();
+    await entry.getByRole('button',{name:'Проверить и опубликовать'}).tap();
     await p.getByText('Изменение сохранено.',{exact:true}).first().waitFor();
     assert.equal((await service.ref.get()).get('approvalStatus'),'approved');
     await logout();

@@ -576,7 +576,9 @@ export default function RealEstateHub({
   useEffect(() => {
     if (!externalSearch) return;
     setAreas(externalSearch.rental?.areas??[]);setClasses(externalSearch.rental?.classes??[]);setMinBedrooms(externalSearch.rental?.bedrooms??0);setCategoryTab('all');setSearchArea(externalSearch.query);
-    setBudgetInput('');setOwnershipFilter('all');
+    const cap=externalSearch.rentalMode==='rent_long' ? externalSearch.monthlyUsd : undefined;
+    setBudgetInput(cap && cap>0 && Number.isFinite(cap) ? String(Math.ceil(cap * (ratesPerUsd[currency] || 1))) : '');
+    setOwnershipFilter('all');
     if(externalSearch.checkInDate>=destinationDay(destinationId)&&externalSearch.checkOutDate>externalSearch.checkInDate){
     setCheckInDate(externalSearch.checkInDate);
     setCheckOutDate(externalSearch.checkOutDate);
@@ -1739,8 +1741,9 @@ export default function RealEstateHub({
             setEditingStay(true)
             requestAnimationFrame(()=>{const area=document.getElementById('stay-criteria');area?.scrollIntoView({block:'center'});area?.querySelector('input')?.focus({preventScroll:true})})
           }}>{t('Изменить даты и число гостей','Change dates and guests')}</button>}
-          <SearchAssistance destinationId={destinationId} key={JSON.stringify([profile?.userId, destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
-            criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'',marketMode==='buy'?'':checkInDate+' — '+checkOutDate,marketMode==='buy'?'':t('Гостей','Guests')+' · '+guestsCount]}
+          <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
+            criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'']}
+            {...(marketMode==='buy'?{}:{initialDate:checkInDate,departureDate:checkOutDate,initialGuests:guestsCount})}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
           <Discover initial="homes"/>
         </div>

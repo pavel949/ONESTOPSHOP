@@ -245,6 +245,11 @@ import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
 import {BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
+import { StartVisit, VisitPlanner } from './components/VisitPlanner';
+import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type Visit } from './domain/visit';
+import { supplierHref, supplierLane } from './domain/invite';
+import { RequestMember } from './components/RequestSignIn';
+import { clearPartnerDrafts } from './domain/partnerDraft';
 import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
@@ -396,6 +401,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     buildDefaultPlatformRegistries()
   );
   const [partnerAccounts, setPartnerAccounts] = useState<PartnerAccount[]>([]);
+  const [agreementId, setAgreementId] = useState<string>();
   const [promotions, setPromotions] = useState<PlatformPromotion[]>([]);
 
   const [stays, setStays] = useState<StayListing[]>([]);
@@ -568,6 +574,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [queueReady, setQueueReady] = useState(false);
   const [queueRetry, setQueueRetry] = useState(0);
   const liveUid = isAuthenticated ? firebaseUser!.uid : null;
+  const activeAgreement = partnersReady && liveUid && activeTab==='consoles'
+    ? partnerAccounts.find(a=>a.id===agreementId && a.status==='approved' &&
+        a.userId===liveUid && a.destinationId===activeDestinationId) : undefined;
+  useEffect(()=>{ if(activeTab!=='consoles')setAgreementId(undefined) },[activeTab]);
+  useEffect(()=>{setAgreementId(undefined)},[liveUid]);
 
   const pages=usePages(activeDestinationId);
   const shelf=useAccountShelf(liveUid,activeDestinationId);
@@ -847,6 +858,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     clearDriveAccessToken();
     await signOut(auth);
     clearSchedules();
+    clearPartnerDrafts();
     setActiveTab('stays');
   };
 
@@ -1790,7 +1802,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       ...input,
       userId: firebaseUser.uid,
     });
-    track('partner_submit',{kind:'supplier',destination:activeDestinationId});
+    track('partner_submit',{kind:input.track,destination:input.destinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1867,6 +1879,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   /** One router for every search entry point: hero tabs, "see all" and result clicks. */
   const routeHeroSearch = (payload: HeroSearchPayload) => {
+    if(payload.marketMode!=='situations'){
+      const kind=payload.marketMode==='buy'?'investments':payload.marketMode==='rent'?'stays':
+        payload.marketMode==='all'?'concierge':payload.marketMode;
+      track('onboarding',{kind,value:'intent',destination:activeDestinationId});
+    }
     nextSearch.current = payload;
     const stamp = { query: payload.query, timestamp: payload.timestamp };
     if(payload.marketMode==='situations'){
@@ -1976,17 +1993,32 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleQuizComplete = (results: {
-    role: PlatformRole;
-    visaType: VisaType;
-    budget: number;
-    withKids: boolean;
-    servicesNeeded: string[];
-  }) => {
-    setVisaType(results.visaType);
-    void handleRoleSwitch(results.role);
+  // Keep private answers in memory for this workspace only. No contact or budget in URLs.
+  const [plannerOpen, setPlannerOpen] = useState(false);
+  const [visit, setVisit] = useState<Visit|null>(null);
+  useEffect(()=>{setVisit(null);setPlannerOpen(false)},[activeDestinationId,liveUid]);
+  const handleQuizComplete = (results: Preferences) => {
     setShowQuiz(false);
+    setVisit(fromQuiz(results));
+    setPlannerOpen(true);
   };
+
+  function pickVisit(task: VisitTask) {
+    setPlannerOpen(false);
+    if(task==='host') {
+      location.assign(supplierHref(activeDestinationId,locale,'stays'));
+      return;
+    }
+    const entry = visitTarget(task);
+    if(!entry) {
+      openSituation(task==='schools'?'family_kids':'business_finance');
+      return;
+    }
+    if(task==='monthly' && visit?.monthlyUsd) {
+      routeHeroSearch({marketMode:'rent',rentalMode:'rent_long',monthlyUsd:visit.monthlyUsd,
+        guests:1,query:'',checkInDate:'',checkOutDate:'',timestamp:Date.now()});
+    } else openMarket(entry);
+  }
 
   const activeDestination = destinations.find((d) => d.id === activeDestinationId);
   const rawDestinationName = activeDestination ? activeDestination.name : 'Phuket';
@@ -2018,6 +2050,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
     if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas')}
+    if(activeTab!=='become-partner'){params.delete('track');params.delete('supply')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
@@ -2280,6 +2313,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setReading(true);
   }
   function openSituation(category:LifeSituationCategoryId|'all',query=''){
+    track('onboarding',{kind:'situations',value:'intent',destination:activeDestinationId});
     setSituationQuery(query);
     newMarketVisit(n=>n+1);setOpenNavMenu(null);setSituationCategoryFilter(category);
     setActiveTab('situations');
@@ -2291,6 +2325,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
+    track('onboarding',{kind:tab,value:'intent',destination:activeDestinationId});
     setOpenNavMenu(null);
     setActiveProjectId(null);
     setHeroSearchRequest(null);setHeroBuySearch(null);setHeroServiceSearch(null);setHeroExpSearch(null);
@@ -2876,7 +2911,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </nav>}
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeTab==="consoles"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeTab==="consoles"||activeTab==="become-partner"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -3012,7 +3047,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3054,6 +3089,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
+            {plannerOpen && <VisitPlanner destination={activeDestinationName} visit={visit} setVisit={setVisit}
+              close={()=>setPlannerOpen(false)} pick={pickVisit} quiz={()=>{setPlannerOpen(false);setShowQuiz(true)}}
+              help={()=>{setPlannerOpen(false);openSituation('all')}}/>}
             {showQuiz && (
               <motion.div
                 initial={{ opacity: 0 }}
@@ -3136,7 +3174,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="space-y-6 md:space-y-8"
+                  className="space-y-2 sm:space-y-6 md:space-y-8"
                 >
                       <FirstScreenConcierge
                         retry={()=>void loadWorkspaceData(firebaseUser,activeDestinationId,true)}
@@ -3147,7 +3185,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onDestinationSelect={handleDestinationSwitch}
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
-                        onOpenQuiz={() => setShowQuiz(true)}
+                        planReady={!!visit} onOpenQuiz={() => setPlannerOpen(true)}
                         onOpenSos={() => setShowSosModal(true)}
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
@@ -3197,6 +3235,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
+                      <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>
                       <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
                         {(!catalogError||preview)&&catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
@@ -3215,6 +3254,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
                         {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} openGuide={openGuide}/>}
+                        {!canPublish && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-2xl p-4 border border-line hover:border-brand">
+                          <span className="font-semibold text-ink">{t('Сдаёте жильё, проводите экскурсии или оказываете услуги?','Have a property, activity or service to offer?')}</span>
+                          <span className="min-h-11 inline-flex items-center rounded-xl px-4 bg-mist text-brand font-bold group-hover:underline">{t('Стать партнёром','Become a partner')} →</span>
+                        </a>}
                         <section data-support className="rounded-2xl bg-mist p-4 flex flex-wrap items-center gap-x-5">
                           <h2 className="font-bold mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-2 text-brand min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={17}/>WhatsApp</a>
@@ -3274,7 +3317,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     />
                   </div>
                   {!buyingProject && !canPublish && <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline"
-                    href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=property_owner`}>
+                    href={supplierHref(activeDestinationId,locale,'stays')}>
                     {t('Разместить предложение','List your offer')}
                   </a>}
                 </motion.div>
@@ -3465,7 +3508,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {!canPublish && activeTab==='investments' && (
             <div className="flex justify-center mt-5">
               <a className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-900 underline underline-offset-4"
-                href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=${'property_owner'}`}>
+                href={supplierHref(activeDestinationId,locale,supplierLane('investments',currentNiche?.[1]))}>
                 {t('Разместить предложение','List your offer')}
               </a>
             </div>
@@ -3559,6 +3602,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   <BecomePartnerPortal
+                    currentUid={firebaseUser?.uid} accountsReady={partnersReady}
                     destinations={destinations}
                     activeDestinationId={activeDestinationId}
                     registries={registries}
@@ -3571,7 +3615,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     isAuthenticated={isAuthenticated}
                     onRequireAuth={handleSignIn}
                     onOpenPartnerConsole={async account => {
+                      if (!partnersReady || !liveUid || account.userId!==liveUid || account.status!=='approved'
+                        || !destinations.some(d=>d.id===account.destinationId)) return;
                       if (account.destinationId !== activeDestinationId) await handleDestinationSwitch(account.destinationId);
+                      if (auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
+                      // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
+                      setAgreementId(account.id);
                       setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
                       setActiveTab('consoles');
                       window.scrollTo(0,0);
@@ -3616,6 +3665,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   <Consoles
+                    activeAgreementId={activeAgreement?.id}
                     queueReady={queueReady}
                     synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}
                     settings={()=>{setActiveTab('destination-config');window.scrollTo(0,0)}}
@@ -3637,7 +3687,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     leads={crmLeads}
                     invoices={invoices}
                     enquiries={enquiries}
-                    activeRole={activeRole}
+                    activeRole={activeAgreement ? (activeAgreement.track==='property_owner'?'owner':'provider') : activeRole}
                     currentUid={firebaseUser?.uid || null}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
@@ -3692,7 +3742,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {(activeTab==='services'||activeTab==='experiences') && catalogNotice}
             {!canPublish && (activeTab==='services'||activeTab==='experiences') &&
               <a className="block text-center rounded-xl bg-teal-900 text-white font-semibold p-4"
-                href={`/?tab=become-partner&lang=${locale}&dest=${encodeURIComponent(activeDestinationId)}&track=${activeTab==='services'?'service_provider':'experience_operator'}`}>
+                href={supplierHref(activeDestinationId,locale,supplierLane(activeTab,currentNiche?.[1]))}>
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
@@ -3705,7 +3755,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
+        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
 
         {browseNav && (
           <div className="sm:hidden">
@@ -3854,7 +3904,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Стать партнёром','Become a partner'),go:()=>{setActiveTab('become-partner');window.scrollTo(0,0)}},
                 {name:t('Разместить жильё или отель','List a property or hotel'),go:()=>location.assign('/?tab=become-partner&track=property_owner&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Подключить объекты УК','List a managed portfolio'),go:()=>location.assign('/?tab=become-partner&track=management_company&dest='+activeDestinationId+'&lang='+locale)},
-                {name:t('Предлагать услуги','Offer services'),go:()=>location.assign('/?tab=become-partner&track=service_provider&dest='+activeDestinationId+'&lang='+locale)},
+                {name:t('Предлагать услуги','Offer services'),go:()=>location.assign(supplierHref(activeDestinationId,locale,activeTab==='situations'?'assistance':'services'))},
                 {name:t('Организовать впечатления','Host experiences'),go:()=>location.assign('/?tab=become-partner&track=experience_operator&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
             ].map((group,i)=><details key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
