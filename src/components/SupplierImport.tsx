@@ -29,7 +29,8 @@ export default function SupplierImport(props: Props) {
 }
 
 function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
-  const {t} = useLanguage();
+  const {t,locale} = useLanguage();
+  const thai=locale==='th';
   const [mode,setMode] = useState<ImportMode>('service');
   const header = mode === 'service' ? serviceAreaHeader : supplierHeaders[mode];
   const [raw,setRaw] = useState('');
@@ -38,20 +39,20 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   const [message,setMessage] = useState('');
   const scope = {uid,destinationId,verticals,listings:[...providers,...offerings]};
   const modes = {
-    service:t('Новые услуги','New services'),
-    experience:t('Новые впечатления','New experiences'),
-    prices:t('Обновить цены','Update prices'),
+    service:thai?'เพิ่มบริการ':t('Новые услуги','New services'),
+    experience:thai?'เพิ่มกิจกรรม':t('Новые впечатления','New experiences'),
+    prices:thai?'แก้ไขราคา':t('Обновить цены','Update prices'),
   };
   const errors = {
-    private:t('Уберите контакты, ссылки и номера документов из публичных полей. Проверьте кодировку UTF-8.','Remove contacts, links and ID numbers from public fields. Check UTF-8 encoding.'),
-    format:t('Проверьте шапку, разделители и количество столбцов.','Check header, separators and column count.'),
-    limits:t('До 1 000 строк и 2 МБ. Каждые 100 изменений подтверждаются отдельно.','Up to 1,000 rows and 2 MB. Confirm each batch of 100 changes separately.'),
-    duplicate:t('Название или идентификатор уже используется.','Duplicate title or ID.'),
-    price:t('Укажите положительную целую цену в USD в допустимом диапазоне.','Enter a positive whole USD price within range.'),
-    service:t('Проверьте название, категорию, единицу цены и описание.','Check name, category, pricing unit and description.'),
-    experience:t('Проверьте программу, категорию, район, цену и вместимость.','Check experience, category, district, price and capacity.'),
-    missing:t('Позиция недоступна или изменилась. Получите свежий шаблон.','Listing unavailable or changed. Get a fresh template.'),
-    rate:t('Формат тарифа требует ручного редактирования.','This rate must be edited manually.'),
+    private:thai?'ลบข้อมูลติดต่อ ลิงก์ และเลขเอกสารออกจากช่องสาธารณะ':t('Уберите контакты, ссылки и номера документов из публичных полей. Проверьте кодировку UTF-8.','Remove contacts, links and ID numbers from public fields. Check UTF-8 encoding.'),
+    format:thai?'ตรวจสอบชื่อคอลัมน์ จำนวนคอลัมน์ ตัวคั่น และการเข้ารหัส UTF-8':t('Проверьте шапку, разделители и количество столбцов.','Check header, separators and column count.'),
+    limits:thai?'สูงสุด 1,000 แถว ขนาด 2 MB ยืนยันครั้งละ 100 รายการ':t('До 1 000 строк и 2 МБ. Каждые 100 изменений подтверждаются отдельно.','Up to 1,000 rows and 2 MB. Confirm each batch of 100 changes separately.'),
+    duplicate:thai?'ชื่อหรือรหัสซ้ำ':t('Название или идентификатор уже используется.','Duplicate title or ID.'),
+    price:thai?'กรอกราคาเป็นจำนวนเต็มบวกในสกุล USD':t('Укажите положительную целую цену в USD в допустимом диапазоне.','Enter a positive whole USD price within range.'),
+    service:thai?'ตรวจสอบชื่อ ประเภท หน่วยราคา และรายละเอียด':t('Проверьте название, категорию, единицу цены и описание.','Check name, category, pricing unit and description.'),
+    experience:thai?'ตรวจสอบกิจกรรม หมวดหมู่ พื้นที่ ราคา และจำนวนผู้เข้าร่วม':t('Проверьте программу, категорию, район, цену и вместимость.','Check experience, category, district, price and capacity.'),
+    missing:thai?'ข้อมูลเปลี่ยนแปลง กรุณาดาวน์โหลดแม่แบบใหม่':t('Позиция недоступна или изменилась. Получите свежий шаблон.','Listing unavailable or changed. Get a fresh template.'),
+    rate:thai?'กรุณาแก้ไขราคานี้ด้วยตนเอง':t('Формат тарифа требует ручного редактирования.','This rate must be edited manually.'),
   };
   function reset(text: string) {
     setRaw(text);
@@ -80,8 +81,8 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       if(remaining.length) setPlan({...plan,rows:remaining});
       else reset('');
       const done = mode === 'prices'
-        ? t('Цены обновлены. Статусы не изменены.','Prices updated. Statuses unchanged.')
-        : t('Предложения отправлены на модерацию.','Listings submitted for review.');
+        ? thai?'แก้ไขราคาแล้ว สถานะไม่เปลี่ยน':t('Цены обновлены. Статусы не изменены.','Prices updated. Statuses unchanged.')
+        : thai?'ส่งรายการให้ตรวจสอบแล้ว':t('Предложения отправлены на модерацию.','Listings submitted for review.');
       setMessage(done+' '+t('Подтверждено до строки','Confirmed through row')+' '+batch.rows.at(-1)!.line+'. '+t('Осталось изменений','Changes remaining')+' · '+remaining.length);
       try { await refresh(); }
       catch { setMessage(done+' '+t('Обновите страницу.','Reload this page.')); }
@@ -93,11 +94,14 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   }
   return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-stone-200 px-4 py-2 text-sm">
     <summary className="cursor-pointer py-3 font-semibold text-teal-900">
-      {t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
+      {thai?'นำเข้าบริการและกิจกรรมจากตาราง':t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
     </summary>
     <fieldset disabled={busy} className="space-y-3 min-w-0 pb-3">
       <p>{destinationId} · {t('CSV или вставка из таблицы.','CSV or paste from spreadsheet.')} {errors.limits}</p>
-      <label className="block">{t('Операция','Action')}
+      <p className="rounded-lg bg-amber-50 p-3 text-sm">{thai
+        ? 'เลือกไฟล์ CSV แบบ UTF-8 หรือวางข้อมูลจาก Google Sheets ใช้ราคาเป็นจำนวนเต็ม USD เท่านั้น (ไม่ใช่บาท) ใช้เลขไทยได้ ห้ามเปลี่ยนหัวตาราง ตรวจสอบข้อมูลก่อนยืนยัน'
+        : t('Цены в таблице — целые USD, не баты. Не меняйте заголовки.','Use whole USD amounts, not THB. Keep column headers unchanged.')}</p>
+      <label className="block">{thai?'เลือกการทำรายการ':t('Операция','Action')}
         <select value={mode} className="block w-full mt-1 rounded-lg border bg-white px-3 min-h-11"
           onChange={e=>{setMode(e.target.value as ImportMode);reset('');}}>
           {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
@@ -126,8 +130,14 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       </>}
       <div className="flex gap-2 flex-wrap items-center">
         <button type="button" className={button} onClick={()=>reset(supplierTemplate(mode,scope))}>
-          {t('Вставить шаблон','Insert template')}
+          {thai?'ใส่แม่แบบ':t('Вставить шаблон','Insert template')}
         </button>
+        <button type="button" className={button} onClick={()=>{
+          const url=URL.createObjectURL(new Blob(['\uFEFF',supplierTemplate(mode,scope)],{type:'text/csv;charset=utf-8'}));
+          const a=document.createElement('a');
+          a.href=url;a.download='supplier-'+mode+'-USD.csv';a.click();
+          setTimeout(()=>URL.revokeObjectURL(url),1000);
+        }}>{thai?'ดาวน์โหลดแม่แบบ CSV':t('Скачать шаблон CSV','Download CSV template')}</button>
         <input type="file" accept=".csv,.tsv,.txt" aria-label={t('Выбрать файл CSV','Choose CSV file')}
           className="max-w-full min-h-11 py-2" onChange={async e=>{
             const file=e.currentTarget.files?.[0];
@@ -146,9 +156,9 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}
       <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={header}
         onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
-      <button type="button" className={button} onClick={()=>preview()} disabled={!raw.trim()}>{t('Проверить таблицу','Preview changes')}</button>
+      <button type="button" className={button} onClick={()=>preview()} disabled={!raw.trim()}>{thai?'ตรวจสอบข้อมูลก่อนบันทึก':t('Проверить таблицу','Preview changes')}</button>
       <button type="button" className={button} onClick={()=>preview(true)} disabled={!raw.trim()}>
-        {t('Продолжить прерванный импорт','Resume interrupted import')}
+        {thai?'นำเข้าต่อจากครั้งก่อน':t('Продолжить прерванный импорт','Resume interrupted import')}
       </button>
       <p>{t('Если загрузка прервалась, выберите исходный файл и ту же операцию. Сверим таблицу с сервером, пропустим совпадающие строки и покажем остаток для подтверждения.',
         'Select the original file and operation to resume. We compare with the server, skip matching rows and show remaining changes for review.')}</p>
@@ -166,9 +176,9 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
           </li>)}
         </ul>
         <button type="button" className={button+' bg-teal-900 text-white'} disabled={!!plan.errors.length || !plan.rows.length}
-          onClick={apply}>{mode==='prices'?t('Сохранить цены','Save prices'):t('На модерацию','Submit for review')} ({Math.min(maxSupplierRows,plan.rows.length)} / {plan.rows.length})</button>
+          onClick={apply}>{mode==='prices'?thai?'บันทึกราคา':t('Сохранить цены','Save prices'):thai?'ส่งให้ตรวจสอบ':t('На модерацию','Submit for review')} ({Math.min(maxSupplierRows,plan.rows.length)} / {plan.rows.length})</button>
       </>}
     </fieldset>
-    <p role="status">{busy?t('Подождите…','Working…'):message}</p>
+    <p role="status">{busy?thai?'กำลังดำเนินการ…':t('Подождите…','Working…'):message}</p>
   </details>;
 }

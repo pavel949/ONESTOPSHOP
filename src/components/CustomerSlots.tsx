@@ -1,7 +1,7 @@
 import {BookingDate} from './RequestFields'
 import { askConfirm } from './ConfirmDialog';
 import {tableRequest} from '../domain/localMarkets';
-import {tableFits,waitlistHours,tableHours} from '../domain/diningSearch';
+import {firstTableHour,tableStillOpen,tableFits,waitlistHours,tableHours} from '../domain/diningSearch';
 import {SlotInvoice} from "./SlotInvoice";
 import {VisitBill,type BillRow} from './SlotCommerce';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
@@ -124,9 +124,18 @@ function Picker({
   );
   const [hour,selectHour]=useState('')
   const [sent,recordSent]=useState<string[]>([])
-  const availableHours=dining&&data?tableHours(data.slots,Number(quantity)):[]
-  const waiting=dining&&data&&requestWaitlist?waitlistHours(data.tableWindows??[],data.slots,Number(quantity),hour):[]
-  const fits=(slot:Availability['slots'][number])=>dining?tableFits(slot.remaining,Number(quantity),slot.hour,hour):slot.remaining>0
+  const [,tick]=useState(0)
+  useEffect(()=>{
+    if(!dining)return
+    const update=()=>tick(v=>v+1)
+    const timer=window.setInterval(update,30000)
+    window.addEventListener('focus',update)
+    return ()=>{window.clearInterval(timer);window.removeEventListener('focus',update)}
+  },[dining])
+  const firstHour=dining?firstTableHour(destinationId,date):0
+  const availableHours=dining&&data?tableHours(data.slots,Number(quantity)).filter(h=>h>=firstHour):[]
+  const waiting=dining&&data&&requestWaitlist?waitlistHours(data.tableWindows??[],data.slots,Number(quantity),hour).filter(h=>h>=firstHour):[]
+  const fits=(slot:Availability['slots'][number])=>dining?slot.hour>=firstHour&&tableFits(slot.remaining,Number(quantity),slot.hour,hour):slot.remaining>0
   const [point,setPoint] = useState<DeliveryPoint>();
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
@@ -135,7 +144,16 @@ function Picker({
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
   const retry = useRef<{ key: string; id: string } | undefined>(undefined);
-  const chosen = data && choice !== undefined ? data.slots[choice] : undefined;
+  const selection = data && choice !== undefined ? data.slots[choice] : undefined;
+  const chosen = selection && fits(selection) ? selection : undefined;
+  useEffect(()=>{
+    if(!dining||busy)return
+    if(hour&&Number(hour)<firstHour)selectHour('')
+    if(selection&&selection.hour<firstHour){
+      setChoice(undefined)
+      setMessage(t('Выбранное время уже прошло. Выберите другое время.','Your selected time has passed. Choose another time.'))
+    }
+  },[dining,busy,hour,firstHour,selection,t])
   const valid =
     chosen &&
     Number.isSafeInteger(Number(quantity)) &&
@@ -239,8 +257,17 @@ function Picker({
           ...(notes.trim() ? { notes: notes.trim() } : {}),
         };
         const key = JSON.stringify(payload);
-        if (retry.current?.key !== key)
+        if (retry.current?.key !== key) {
+          // Retry uncertain submissions with their original id even if they used the last seats.
+          if(dining){
+            const fresh=await slotCall<Availability>('read',{listingId,source,date})
+            if(!tableStillOpen(fresh,data.version,chosen,Number(quantity),destinationId,date)){
+              setMessage(t('Столик или время больше недоступны. Проверьте расписание.','This table or time is no longer available. Check the schedule.'))
+              return
+            }
+          }
           retry.current = { key, id: crypto.randomUUID() };
+        }
         const result = await slotCall<Reservation>('reserve', {
           ...payload,
           requestId: retry.current.id,
@@ -436,7 +463,7 @@ function Picker({
                 onChange={e=>{if(chosen&&!tableFits(chosen.remaining,Number(e.target.value),chosen.hour,hour))setChoice(undefined);setQuantity(e.target.value)}}/></label>
               <label>{t('Местное время','Local time')}<select className={field} value={hour} onChange={e=>{setChoice(undefined);selectHour(e.target.value)}}>
                 <option value="">{t('Любое','Any')}</option>
-                {[...new Set<number>(data.tableWindows?.map(s=>s.hour)??data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
+                {[...new Set<number>(data.tableWindows?.map(s=>s.hour)??data.slots.map(s=>s.hour))].filter(h=>h>=firstHour).sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
               </select></label>
             </div>}
             {availableHours.length>0&&<div role="group" aria-label={t('Свободное время','Available times')} className="flex flex-wrap gap-2">

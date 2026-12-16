@@ -407,3 +407,11 @@ Priority counts unchanged. The following checks cover parts of open items.
 - U02/U03. AirportTransfer checks the fare separately from child seats. Confirm passenger count, per-trip quote and request content in each vertical before sign-off.
 - Local runs: 635 checks in check:studio, portfolioEntry.cjs at 320/390/1440, localMarketScreens.cjs at 320/390/768/1440 and visitorFilters.cjs at 360/1440. These fixtures do not cover external OAuth, live prices or real supplier commitments.
 - partner61.mjs passed on Auth and Firestore emulators. Pending listing hidden, agreement linked, approved listing visible, team and billing filters and reset verified.
+
+## Portfolio and supplier follow-up · local pilot
+
+- S01. Admin coverage ignores seed IDs and separates linked records whose agreements are missing, inactive or inconsistent. Counts reflect loaded data. No automatic withdrawal or verification of independent fallback suppliers.
+- S04/S07. Mobile partner entry in Russian and Thai checked at 320, 390 and 1440 px. [Thai local screenshot](partner-thai.jpg). Translation needs native review. Supplier CSV uses whole USD, including Thai numeric input. This is separate from accommodation rates in THB.
+- S07. Auth and Firestore emulator run with unitImportEmulator.test.mjs and supplierImport.test.ts passed all four tests. Physical inventory batches of 100, 1,000 and 10,000 persisted, with interrupted 1,000-row import retried. Multi-company isolation, delegated roles and real external calendar reconciliation remain open.
+- S05/O01. partner61.mjs on the mobile emulator harness checked assignment from the queue, persisted contact, one opportunity with owner, action and deadline, review, service creation, agreement, publication and filters. No evidence yet for simultaneous claims by two managers or real notifications.
+- U01/O02. Dining availability and financial reconciliation have domain coverage. A real restaurant reservation and payout reconciliation require separate acceptance. Full check:studio suite passed 640 checks including local HTTP smoke as an additional step.

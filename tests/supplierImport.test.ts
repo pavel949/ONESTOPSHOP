@@ -64,3 +64,14 @@ test('bulk creation, replay protection, pending edits and stale rejection',
     }
   } finally {await env.cleanup()}
 });
+
+test('Thai spreadsheet numbers are accepted without changing labels, prices stay whole USD',async()=>{
+ const parse=(price:string,detail='บริการรับส่ง')=>planSupplierImport('service',supplierHeaders.service+'\nรถรับส่ง,driver,'+price+',per_hour,'+detail,scope)
+ const plan=await parse('๒๕')
+ assert.equal(plan.rows[0].listing.priceAmount,25)
+ assert.equal(plan.rows[0].listing.description,'บริการรับส่ง')
+ assert.equal((await parse('๒๕฿')).errors[0].reason,'price')
+ assert.equal((await parse('๒๕','โทร ๐๘๐๐๐๐๐๐๐๐')).errors[0].reason,'private')
+ const tour=await planSupplierImport('experience',tours.replace(',25,',',๒๕,').replace(',5,',',๕,'),scope)
+ assert.equal(tour.rows[0].listing.priceAmount,25)
+})

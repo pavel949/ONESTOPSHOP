@@ -84,3 +84,15 @@ test('CSV records are split only after parsing quoted newlines; broken quoting c
   assert.deepEqual(parseDelimited(text), [['code','view'],['A','garden\nview'],['B','sea']]);
   assert.throws(() => parseDelimited(text.replace('view"', 'view')), /unterminated_quote/);
 });
+
+import {editImportCell} from '../src/domain/unitImport'
+test('correction preserves source, clears conflicts and prevents reused mappings',()=>{
+ const data=[['title'],['code','status'],['A','sold'],[' a ','sold']]
+ const mapping={code:0,status:1}
+ assert.match(prepareImportRows(data.slice(2),mapping).errors[0],/row 2: duplicate.*row 1/)
+ const corrected=editImportCell(data,1,2,0,'B')
+ assert.equal(data[3][0],' a ')
+ assert.equal(prepareImportRows(corrected.slice(2),mapping).rows.length,2)
+ assert.throws(()=>editImportCell(data,1,0,0,'X'))
+ assert.deepEqual(prepareImportRows(data.slice(2),{code:0,price:0}).errors,['duplicate_mapping'])
+})

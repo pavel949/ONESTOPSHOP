@@ -35,7 +35,7 @@ export function CrmPartnerQueue({region,deals,team,today,start}:{region:string;d
        <p>Для ответа по заявке: {a.email} · {a.phone} {a.whatsapp&&'· WhatsApp '+a.whatsapp}</p>
        <p>{a.portfolioSummary.replace(/^\[management_company\]/,'')}</p>
        <p>{d?.assigned?team[d.assigned]||d.assigned:'Без менеджера'} · {d?.action||'Нет следующего шага'} · {d?.due||'Нет срока'} {d?.due&&d.due<today&&!['won','lost'].includes(d.stage)&&'· Просрочено'}</p>
-       <button type="button" disabled={busy} className="min-h-11 rounded-xl px-3 bg-teal-900 text-white" onClick={async()=>{wait(true);error(false);try{await start(id,a)}catch{error(true)}finally{wait(false)}}}>{d?'Открыть сделку':'Связать контакт и подготовить сделку'}</button>
+       <button type="button" disabled={busy} className="min-h-11 rounded-xl px-3 bg-teal-900 text-white" onClick={async()=>{wait(true);error(false);try{await start(id,a)}catch{error(true)}finally{wait(false)}}}>{d?'Открыть сделку':'Назначить мне и создать сделку'}</button>
      </article>
    })}
  </section>

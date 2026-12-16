@@ -15,3 +15,13 @@ test('pending applications grouped by account, company, region and segment witho
  assert.equal(await partnerDealId(candidates([b])[0].key),id)
  assert.notEqual(await partnerDealId(rows[1].key),id)
 })
+import {partnerIdentity,checkPartnerLink} from '../src/domain/partnerQueue'
+test('verified partner identity wins and cross-account or cross-region opportunities cannot be opened',()=>{
+ const input={...a,contactName:'Pending'}
+ const result=partnerIdentity([input,{...input,status:'approved',contactName:'Verified'},input,{...input,userId:'z',destinationId:'bangkok'}],'phuket')
+ assert.equal(result.size,1)
+ assert.equal(result.get('x')?.contactName,'Verified')
+ const d={userId:'x',destinationId:'phuket',contactId:'u_x'}
+ checkPartnerLink(input,d)
+ for(const change of [{userId:'z'},{destinationId:'bangkok'},{contactId:'m_x'}])assert.throws(()=>checkPartnerLink(input,{...d,...change}))
+})

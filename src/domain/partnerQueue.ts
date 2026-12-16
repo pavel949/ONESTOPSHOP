@@ -21,3 +21,20 @@ export async function partnerDealId(key:string){
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('partner-queue:'+key))
  return 'manual_'+Array.from(new Uint8Array(digest).slice(0,10),b=>b.toString(16).padStart(2,'0')).join('')
 }
+
+// Deal IDs survive repeat submissions. Never associate another company simply
+// because it shares a representative, email or phone number.
+export function checkPartnerLink(a:PartnerAccount,d:{contactId?:string;destinationId:string;userId:string}){
+ if(d.contactId!=='u_'+a.userId||d.userId!==a.userId||d.destinationId!==a.destinationId)
+   throw Error('Partner deal link mismatch')
+}
+export function partnerIdentity(rows:PartnerAccount[],region:string){
+ const byUser=new Map<string,PartnerAccount>()
+ for(const a of rows){
+   if(a.destinationId!==region||!a.userId||!['approved','pending'].includes(a.status))continue
+   const prior=byUser.get(a.userId)
+   if(!prior||(a.status==='approved'&&prior.status!=='approved')||
+      (a.status===prior.status&&(a.createdAtText||'')>(prior.createdAtText||'')))byUser.set(a.userId,a)
+ }
+ return byUser
+}

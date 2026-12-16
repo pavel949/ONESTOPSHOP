@@ -21,6 +21,14 @@ for(const width of [320,390,1440]){
    assert.equal(await select.inputValue(),track)
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
  }
+ await p.goto('http://127.0.0.1:3384/?lang=th&tab=become-partner&track=management_company')
+ await p.locator('#partner-form select').first().waitFor()
+ const heading=p.locator('main h1').first()
+ await p.waitForTimeout(600)
+ console.log(width,await heading.innerText())
+ if(process.env.SHOTS)await p.screenshot({path:process.env.SHOTS+'/thai'+width+'.png'})
+ assert.match(await heading.innerText(),/[ก-๙]/)
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width)
  console.log(width,'partner routes OK')
  await p.close()
 }

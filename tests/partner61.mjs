@@ -53,6 +53,21 @@ try {
       assert.equal(rows.size,1); assert.equal(rows.docs[0].get('status'),'pending');
       assert.equal(rows.docs[0].get('whatsapp'),'+12025550123');
       await login(email);
+      if(!operator){
+        await consoleTab('crm')
+        const desk=p.locator('[data-desk]')
+        await desk.getByText('Партнёры',{exact:true}).first().tap()
+        await desk.getByRole('button',{name:/^Поставщики ·/}).tap()
+        await desk.getByRole('button',{name:'Назначить мне и создать сделку'}).tap()
+        const opportunities=db.collection('crmOpportunities').where('contactId','==','u_'+partner.uid)
+        for(let i=0;i<80&&(await opportunities.get()).empty;i++)await p.waitForTimeout(200)
+        const result=await opportunities.get()
+        assert.equal(result.size,1)
+        assert.equal(result.docs[0].get('assigned'),uid)
+        assert.ok(result.docs[0].get('due')&&result.docs[0].get('action'))
+        assert.equal((await db.doc('crmClients/u_'+partner.uid).get()).get('uid'),partner.uid)
+        console.log('PASS partner assignment, client, owner and follow-up')
+      }
       await consoleTab('partners');
       const search=p.getByRole('searchbox',{name:/Поиск по компании/});
       await search.fill(partnerEmail);

@@ -1,5 +1,5 @@
 import {CrmPartnerQueue} from './CrmPartnerQueue'
-import {segment,segments} from '../domain/partnerQueue'
+import {segment,segments,partnerIdentity,checkPartnerLink} from '../domain/partnerQueue'
 import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
 import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
 import { staySummary } from '../domain/crmRequests';
@@ -14,7 +14,7 @@ import { addDaysToIso } from '../utils/pricingCalendar';
 import { CrmOrders } from './CrmOrders';
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
+  collection,getDocFromServer,
   doc,
   onSnapshot,
   query,
@@ -24,6 +24,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type {
+  PartnerAccount,
   CustomerEnquiry as Case,
   BookingRecord,
   ServiceTicket,
@@ -388,6 +389,10 @@ export default function CommercialCRM(props: Props) {
     ];
     return () => stops.forEach((f) => f());
   }, [actor, region]);
+  const [partners,setPartners]=useState<PartnerAccount[]>([])
+  useEffect(()=>onSnapshot(query(collection(db,'partnerAccounts'),where('destinationId','==',region)),s=>{
+    setPartners(s.docs.map(d=>({...d.data(),id:d.id} as PartnerAccount)))
+  },()=>setPartners([])),[region,actor])
   const clients = new Map<string, Contact>();
   for (const l of leads)
     if (l.userId)
@@ -406,6 +411,10 @@ export default function CommercialCRM(props: Props) {
         ),
       );
     }
+  for(const [uid,a] of partnerIdentity(partners,region)){
+    const key='u_'+uid
+    if(people[key]&&!clients.has(key))clients.set(key,blank(uid,a.contactName,a.email,a.phone))
+  }
   for (const [k, c] of Object.entries(people as Record<string, Contact>)) {
     const u = clients.get(k);
     clients.set(
@@ -552,12 +561,28 @@ export default function CommercialCRM(props: Props) {
   const body = () => {
     if(tab==='Партнёры')return loaded!==15||failed?<p>Ожидаем данные CRM</p>:<div className="contents" key={region}><CrmPartnerQueue region={region} today={today} team={team} deals={deals} start={async(id,a)=>{
       const contactId='u_'+a.userId
-      if(!people[contactId])await persist(db,actor,'crmClients',contactId,{...blank(a.userId),roles:[segment(a)==='owner'?'Собственник':'Поставщик']})
-      const data:Opportunity=deals[id]??{
-        ...draft({userId:a.userId,destinationId:region} as Case,p),
-        contactId,assigned:actor,subject:(segments[segment(a)]+' · '+a.companyName).slice(0,140),
-        source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
+      const application=await getDocFromServer(doc(db,'partnerAccounts',a.id))
+      if(!application.exists()||application.get('userId')!==a.userId||application.get('destinationId')!==region||application.get('status')!=='pending')throw Error('Application changed')
+      const ref=doc(db,'crmOpportunities',id)
+      const existing=await getDocFromServer(ref)
+      if(!existing.exists()){
+        if(!people[contactId]){
+          try{
+            await persist(db,actor,'crmClients',contactId,{...blank(a.userId),roles:[segment(a)==='owner'?'Собственник':'Поставщик']})
+          }catch(err){
+            if((await getDocFromServer(doc(db,'crmClients',contactId))).get('uid')!==a.userId)throw err
+          }
+        }
+        const proposed:Opportunity={
+          ...draft({userId:a.userId,destinationId:region} as Case,p),
+          contactId,assigned:actor,subject:(segments[segment(a)]+' · '+a.companyName).slice(0,140),
+          source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
+        }
+        try{await persist(db,actor,'crmOpportunities',id,proposed)}
+        catch(err){if(!(err instanceof Error&&err.message==='conflict'))throw err}
       }
+      const data=(existing.exists()?existing:await getDocFromServer(ref)).data() as Opportunity
+      checkPartnerLink(a,data)
       change('Сделки')
       price(data.amount?(data.amount/100).toFixed(2):'')
       setDeal({id,data})

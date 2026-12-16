@@ -182,27 +182,29 @@ export interface ParseOptions {
 
 /** Turns table rows (header already removed) into typed rows; bad rows become errors, never silent guesses. */
 export function rowsFromTable(table: string[][], mapping: ColumnMapping, opts: ParseOptions = {}): ParsedImport {
-  return parsePart(table, mapping, opts, new Set(), 0);
+  return parsePart(table, mapping, opts, new Map(), 0);
 }
 
 /** Preflight the whole file before exposing even the first batch. Keep original data row numbers. */
 export function prepareImportRows(table: string[][], mapping: ColumnMapping, opts: ParseOptions = {}): ParsedImport {
   if (table.length > IMPORT_FILE_MAX_ROWS) return { rows: [], errors: ['file_row_limit'] };
-  const seen = new Set<string>();
+  const seen = new Map<string,number>();
   const rows: ImportRow[] = [];
   const errors: string[] = [];
   for (let start = 0; start < table.length; start += IMPORT_MAX_ROWS) {
     const part = parsePart(table.slice(start, start + IMPORT_MAX_ROWS), mapping, opts, seen, start);
     rows.push(...part.rows);
     errors.push(...part.errors);
-    if (part.errors.includes('invalid_exchange_rate') || part.errors.includes('no_code_column')) break;
+    if (part.errors.includes('duplicate_mapping') || part.errors.includes('invalid_exchange_rate') || part.errors.includes('no_code_column')) break;
   }
   return { rows: errors.length ? [] : rows, errors };
 }
 
-function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions, seen: Set<string>, offset: number): ParsedImport {
+function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions, seen: Map<string,number>, offset: number): ParsedImport {
   const rows: ImportRow[] = [];
   const errors: string[] = [];
+  const columns = Object.values(mapping).filter(c => c !== undefined);
+  if (new Set(columns).size !== columns.length) return {rows, errors:['duplicate_mapping']};
   if (mapping.code === undefined) return { rows, errors: ['no_code_column'] };
   if (table.length > IMPORT_MAX_ROWS) return { rows, errors: ['too_many_rows'] };
   const rate = opts.priceToUsd ?? 1;
@@ -214,8 +216,8 @@ function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions
     if (!code && r.every((c) => !c)) return;
     if (!code || code.length > 32) return void errors.push(`row ${line}: code`);
     const key = JSON.stringify([(get(r, 'building') ?? '').trim().toLowerCase(), code.toLowerCase()]);
-    if (seen.has(key)) return void errors.push(`row ${line}: duplicate ${code}`);
-    seen.add(key);
+    if (seen.has(key)) return void errors.push(`row ${line}: duplicate ${code} (row ${seen.get(key)})`);
+    seen.set(key,line);
 
     const statusRaw = get(r, 'status');
     const status = normalizeStatus(statusRaw);
@@ -511,4 +513,15 @@ export function journalLines(diff: ImportDiff, applied: UnitChange[]): string[] 
     if (lines.length >= JOURNAL_MAX_LINES) break;
   }
   return lines.map((l) => l.slice(0, 160));
+}
+
+
+// Editable preview uses 1-based data row numbers, independent of title/header rows.
+export function editImportCell(table:string[][],header:number,line:number,column:number,value:string){
+ const index=header+line
+ if(!Number.isInteger(header)||header<0||!Number.isInteger(line)||line<1||!table[index]||
+   !Number.isInteger(column)||column<0||column>=table[header].length)throw Error('invalid_import_cell')
+ const copy=table.slice()
+ copy[index]=Array.from({length:Math.max(column+1,table[index].length)},(_,i)=>i===column?value:(table[index][i]??''))
+ return copy
 }

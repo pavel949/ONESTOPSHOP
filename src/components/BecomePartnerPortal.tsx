@@ -72,7 +72,7 @@ export default function BecomePartnerPortal({
   onOpenPartnerConsole,
   onSubmitApplication,
 }: BecomePartnerPortalProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const [selectedTrack, selectTrack] = useState<ApplicationPath>(() => {
     const track = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('track');
     return track === 'management_company' || track === 'experience_operator' || track === 'service_provider' ? track : 'property_owner';
@@ -125,7 +125,7 @@ export default function BecomePartnerPortal({
       ),
       rateSummary: t(
         `Краткосрочная аренда ${vDefaults.short_term_rental}% · Долгосрочная аренда ${vDefaults.long_term_rental}% · Продажа ${vDefaults.property_sale}%`,
-        `Short-Term ${vDefaults.short_term_rental}% · Long-Term ${vDefaults.long_term_rental}% · Sales ${vDefaults.property_sale}%`
+        locale==='th'? `เช่าระยะสั้น ${vDefaults.short_term_rental}% · ระยะยาว ${vDefaults.long_term_rental}% · ขาย ${vDefaults.property_sale}%` : `Short-Term ${vDefaults.short_term_rental}% · Long-Term ${vDefaults.long_term_rental}% · Sales ${vDefaults.property_sale}%`
       ),
       benefits: [
         t(
@@ -163,7 +163,7 @@ export default function BecomePartnerPortal({
       ),
       rateSummary: t(
         `Комиссия ${vDefaults.local_service}% · Выплата после выполнения работы`,
-        `Standard ${vDefaults.local_service}% commission · Payout after completion`
+        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.local_service}% · รับเงินหลังให้บริการ` : `Standard ${vDefaults.local_service}% commission · Payout after completion`
       ),
       benefits: [
         t(
@@ -190,7 +190,7 @@ export default function BecomePartnerPortal({
       ),
       rateSummary: t(
         `Комиссия ${vDefaults.experience_charter}% · Бронирование сразу или по запросу`,
-        `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
+        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.experience_charter}% · จองทันทีหรือรอยืนยัน` : `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
       ),
       benefits: [
         t(
@@ -308,7 +308,7 @@ export default function BecomePartnerPortal({
   const subject = tracks.find(track => track.id === selectedTrack)?.title;
   const enquiry = t(
     `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
-    `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
+    locale==='th'? `สนใจสมัครเป็นพาร์ทเนอร์ ประเภท ${subject} พื้นที่ ${market}` : `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
   );
   const waDirectUrl = buildWhatsAppUrl(enquiry);
 
@@ -351,7 +351,7 @@ export default function BecomePartnerPortal({
           <p className="text-xs text-muted leading-relaxed">
             {t(
               `Если вы ведёте календарь на платформе, гости могут сразу забронировать свободные даты. Если используете свой календарь, ответьте на запрос в течение ${registries.commissions.defaultPartnerSlaHours} ч.`,
-              `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
+              locale==='th'? `ใช้ปฏิทินแพลตฟอร์มสำหรับจองทันที หรือยืนยันเองภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
             )}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
@@ -427,7 +427,7 @@ export default function BecomePartnerPortal({
                     {typeof acc.commissionOverridePct === 'number'
                       ? t(
                           `Ваша комиссия ${acc.commissionOverridePct}%`,
-                          `Custom Rate: ${acc.commissionOverridePct}%`
+                          locale==='th'? `อัตราพิเศษ ${acc.commissionOverridePct}%` : `Custom Rate: ${acc.commissionOverridePct}%`
                         )
                       : t('Стандартная комиссия', 'Standard vertical rate')}
                   </span>
@@ -591,7 +591,7 @@ export default function BecomePartnerPortal({
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-muted font-medium block">Email *</span>
+              <span className="text-muted font-medium block">{t('Электронная почта *','Email *')}</span>
               <input
                 type="email"
                 required
@@ -729,7 +729,7 @@ export default function BecomePartnerPortal({
                   <span>
                     {t(
                       `Свой календарь · срок ответа до ${registries.commissions.defaultPartnerSlaHours} ч`,
-                      `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
+                      locale==='th'? `ปฏิทินพาร์ทเนอร์ · ตอบภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
                     )}
                   </span>
                 </div>
