@@ -1,4 +1,5 @@
-import { language, type Locale } from '../locales';
+import { type Locale } from '../locales';
+import { resolveContentLocale } from './contentLocales';
 import { aboutCopy, type AboutLang } from './aboutCopy';
 export { aboutCopy, type AboutLang };
 
@@ -9,7 +10,9 @@ export const aboutPaths = {
 export type AboutId = keyof typeof aboutPaths;
 export const linkedIn = 'https://www.linkedin.com/in/pavelignatiev/';
 export const aboutLinks: AboutId[] = ['about','how','team','trust'];
-export const aboutLanguage = (locale?: string|null): AboutLang => language(locale) === 'ru' ? 'ru' : 'en';
+// Only published language editions may be selected; add new editions to aboutCopy first.
+export const aboutLanguage = (locale?: string|null): AboutLang =>
+  resolveContentLocale(locale, Object.keys(aboutCopy) as AboutLang[]) as AboutLang ?? 'en';
 export const aboutHref = (id: AboutId, locale: Locale) => aboutPaths[id] + '?lang=' + locale;
 
 export function aboutRoute(pathname: string): AboutId | undefined {
