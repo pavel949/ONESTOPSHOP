@@ -696,7 +696,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
       ...(platformOwner?[{id:'results' as const,label:t('Результат бизнеса','Business results'),icon:Percent},{id:'signals' as const,label:t('Спрос и предложение','Marketplace signals'),icon:Layers}]:[]),
       {id:'portfolio' as const,label:t('Портфель объектов','Portfolio'),icon:Building2},
       {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
-      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Гиды и новости','Guides and news'),icon:Megaphone}]:[])
+      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Библиотека гидов','Guide library'),icon:Megaphone}]:[])
     ]}]:[]),
     {
       title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
@@ -752,6 +752,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
   return (
     <div className="bg-white text-ink min-w-0 rounded-2xl sm:p-4 sm:border sm:border-line">
       <button className="mb-3 rounded-xl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{isAdmin?t('Центр урегулирования · Очередь','Resolution center · Queue'):t('Мои обращения','My cases')}</button>
+      {isAdmin && (activeDestinationId==='phuket'||activeDestinationId==='bali') && (
+        <a className="ml-2 inline-flex gap-2 items-center min-h-11 mb-3 px-4 rounded-xl bg-brand text-white font-semibold"
+          href={'/lifestyle/editorial?destination='+activeDestinationId+'&lang='+(lang==='ru'?'ru':'en')}>
+          <Megaphone className="size-4" aria-hidden/>{t('Редакция Lifestyle','Lifestyle editorial desk')}
+        </a>
+      )}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
         <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
@@ -854,7 +860,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
           {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
-              {consoleView==='content'&&t('Гиды и новости','Guides and news')}
+              {consoleView==='content'&&t('Библиотека гидов','Guide library')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Экстренные обращения и дежурная команда', 'Emergency response team')}

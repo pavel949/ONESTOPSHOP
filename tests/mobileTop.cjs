@@ -1,18 +1,29 @@
 const assert=require('node:assert/strict')
 const app=require('express')(),{chromium}=require('playwright')
 app.use(require('express').static('dist'));app.use((req,res)=>req.url.startsWith('/api/')?res.sendStatus(503):res.sendFile(process.cwd()+'/dist/index.html'))
-const server=app.listen(3154,'127.0.0.1')
+const server=app.listen(0,'127.0.0.1')
 ;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
-try{for(let width of [320,390,430,768,1440]){
-let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDefaultTimeout(3500)
+try{for(let width of [320,360,390,430,640,768,1024,1280,1440]){
+let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDefaultTimeout(12000)
 let snap=async name=>{await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,name)}
-await p.goto('http://127.0.0.1:3154/?tab=home&lang=ru')
-await p.locator('header.site-header').waitFor()
-await p.waitForTimeout(600)
-console.log(width,await p.locator('header.site-header').evaluate(h=>[h.offsetHeight,h.scrollWidth,document.documentElement.scrollWidth]))
+await p.goto('http://127.0.0.1:'+server.address().port+'/?tab=home&lang=ru')
+const top=p.locator('header.site-header')
+await top.waitFor()
+await p.evaluate(()=>document.fonts.ready)
+const height=width<640?56:width<1024?64:68
+assert.equal(await top.evaluate(h=>h.offsetHeight),height,'Single masthead at '+width)
+assert.equal(await top.evaluate(h=>h.scrollWidth),width,'No clipped masthead at '+width)
+assert.equal(await top.locator('a[data-edition]').getAttribute('href'),'/lifestyle/phuket?lang=ru')
+assert.equal(await top.getByRole('button',{name:'SOS',exact:true}).count(),1)
+assert.equal(await p.locator('.intro-modes').count(),0)
+assert.ok(await p.locator('.intro-search [data-search-mode]').isVisible())
+for(const action of ['a[data-edition]','button:text-is("SOS")','.phone-menu']){
+ const box=await top.locator(action).boundingBox()
+ assert.ok(box&&box.height>=44&&box.width>=44&&box.x>=0&&box.x+box.width<=width+1,action+' at '+width)
+}
+console.log(width,height,'px masthead')
 if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg'})
 if(width===390||width===1440){
- const top=p.locator('header.site-header,aside[aria-label="Связь с командой"]')
  assert.equal(await top.getByRole('button',{name:/Безопасность/}).count(),0)
  assert.equal(await top.getByRole('button',{name:'SOS',exact:true}).count(),1)
  const shortcuts=await p.locator('.phone-chips button').evaluateAll(nodes=>nodes.map(n=>n.dataset.shortcut).sort())
@@ -23,21 +34,27 @@ if(width===390||width===1440){
  const guide=p.locator('dialog.guide-library[open]')
  await guide.getByText('1669',{exact:true}).first().waitFor()
  await guide.getByText('Закрыть',{exact:true}).click()
- await top.getByRole('button',{name:/Всё о Пхукете/}).first().click()
+ await top.locator('.phone-menu').click()
+ await top.locator('[data-open-guides]').click()
  await guide.getByRole('button',{name:/Безопасность и экстренные/}).click()
  await guide.getByText('1669',{exact:true}).first().waitFor()
  await guide.getByText('Закрыть',{exact:true}).click()
 }
 if(width<640){
- await p.locator('.phone-prefs').click()
+ if(await p.locator('.phone-prefs').isVisible())await p.locator('.phone-prefs').click()
+ else {
+   await top.locator('.phone-menu').click()
+   await top.locator('.menu-prefs').click()
+ }
  await p.locator('dialog[open] select').first().selectOption('en')
  await p.locator('dialog[open] select').last().selectOption('THB')
  await p.getByRole('button',{name:'Done',exact:true}).click()
- assert.match(await p.locator('.phone-prefs').innerText(),/EN.*THB/)
+ assert.match(await p.locator('.phone-prefs').getAttribute('aria-label'),/EN.*THB/)
+ assert.equal(await top.locator('a[data-edition]').getAttribute('href'),'/lifestyle/phuket?lang=en')
  await p.evaluate(()=>scrollTo(0,700))
  await p.locator('.phone-shortcuts').waitFor()
  await p.locator('.phone-shortcuts button').first().click()
- await p.waitForTimeout(500)
+ await p.waitForFunction(()=>document.activeElement?.id==='hero-search-query')
 }
 await snap('top')
 await p.close()

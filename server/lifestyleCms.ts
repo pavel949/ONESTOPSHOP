@@ -1,48 +1,18 @@
-import {validLifestyleAssetReference,assertLifestyleAssetReferences,assertLifestyleMediaForPublication} from './lifestyleMedia';
+import {assertLifestyleAssetReferences,assertLifestyleMediaForPublication} from './lifestyleMedia';
 import type { Express, Request } from 'express';
 import { isDeepStrictEqual } from 'node:util';
-import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import { FieldPath, Timestamp, FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { ledgerDb, requireUser, BOOTSTRAPPED_ADMIN_EMAIL } from './ledger';
+
+import { idPattern, slugPattern, only, normalizeDraft, validLifestyleContent, localDay, needsSafetyReview, pastEvent } from './lifestyleContent';
+import type { LifestyleArticle } from '../src/domain/lifestyle';
+import { editionDay, editionFilters, storyItem, matchItem, type Destination } from '../src/domain/edition';
+export {validLifestyleContent, type LifestyleContent} from './lifestyleContent';
 
 type Actor = { uid: string; email?: string };
 type Role = 'author' | 'publisher' | 'admin';
-export type LifestyleContent = {
-  locale: 'ru' | 'en'; slug: string; title: string; summary: string; body: string;
-  topic: string; audience: string[]; kind: 'guide' | 'news' | 'event' | 'review';
-  area: string; author: string; checkedAt: string;
-  sources: { title: string; url: string }[];
-  media: { kind: 'image' | 'pdf' | 'video'; url: string; alt: string; license: string; transcript?: string; assetId?: string }[];
-  relatedCategories: string[]; visitEvidence?: string;
-  event?: { startsAt: string; endsAt: string };
-};
-const idPattern = /^[a-zA-Z0-9_-]{1,128}$/;
 const destinations = new Set(['phuket', 'bali']);
 const fail = (status: number, message: string): never => { throw Object.assign(new Error(message), { status }); };
-const plain = (v: unknown, max: number, min = 0): v is string => typeof v === 'string' && v.length >= min && v.length <= max && !/[<>\u0000-\u0008]/.test(v);
-const https = (v: unknown): v is string => { try { const u = new URL(String(v)); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; } };
-const youtube=(v:unknown)=>{try{const u=new URL(String(v));const id=u.hostname==='youtu.be'?u.pathname.slice(1):['youtube.com','www.youtube.com'].includes(u.hostname)&&u.pathname==='/watch'?u.searchParams.get('v'):null;return u.protocol==='https:'&&!!id&&/^[A-Za-z0-9_-]{11}$/.test(id);}catch{return false;}};
-const day = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v + 'T00:00:00Z')) && new Date(v + 'T00:00:00Z').toISOString().slice(0, 10) === v;
-const only = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).every(k => keys.includes(k));
-
-export function validLifestyleContent(value: unknown): value is LifestyleContent {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const c = value as Record<string, any>;
-  if (!only(c, ['locale','slug','title','summary','body','topic','audience','kind','area','author','checkedAt','sources','media','relatedCategories','visitEvidence','event'])) return false;
-  if (!['ru','en'].includes(c.locale) || typeof c.slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(c.slug) || c.slug.length > 128 ||
-    !plain(c.title,160,1) || !plain(c.summary,500,1) || !plain(c.body,50000,1) || !plain(c.topic,120,1) ||
-    !plain(c.area,120) || !plain(c.author,160,1) || !day(c.checkedAt) || !['guide','news','event','review'].includes(c.kind)) return false;
-  if (!Array.isArray(c.audience) || c.audience.length > 12 || !c.audience.every((x: unknown) => plain(x,80,1)) ||
-    !Array.isArray(c.relatedCategories) || c.relatedCategories.length > 12 || !c.relatedCategories.every((x: unknown) => plain(x,120,1))) return false;
-  if (!Array.isArray(c.sources) || !c.sources.length || c.sources.length > 20 || !c.sources.every((s: any) => s && typeof s === 'object' && !Array.isArray(s) && only(s,['title','url']) && plain(s.title,200,1) && https(s.url))) return false;
-  if (!Array.isArray(c.media) || c.media.length > 30 || !c.media.every((m: any) => m && typeof m === 'object' && !Array.isArray(m) && only(m,['kind','url','alt','license','transcript','assetId']) &&
-    ['image','pdf','video'].includes(m.kind) && (m.assetId===undefined?https(m.url):['phuket','bali'].some(destination=>validLifestyleAssetReference(m,destination))) && plain(m.alt,500,1) && plain(m.license,1000,1) &&
-    (m.transcript === undefined || plain(m.transcript,30000)) && (m.kind !== 'video' || (!m.assetId&&youtube(m.url)&&plain(m.transcript,30000,1))))) return false;
-  if (c.visitEvidence !== undefined && !plain(c.visitEvidence,3000,1)) return false;
-  if (c.kind === 'review' && !plain(c.visitEvidence,3000,1)) return false;
-  if (c.event !== undefined && (!c.event || typeof c.event !== 'object' || Array.isArray(c.event) || !only(c.event,['startsAt','endsAt']) || !day(c.event.startsAt) || !day(c.event.endsAt) || c.event.endsAt < c.event.startsAt)) return false;
-  return c.kind !== 'event' || !!c.event;
-}
-
 /** Mirrors existing firestore.rules. Grants remain Phuket-only; no role creation here. */
 export async function lifestyleRole(db: Firestore, actor: Actor, destination: string, tx?: Transaction): Promise<Role | null> {
   if (!destinations.has(destination)) return null;
@@ -59,50 +29,90 @@ const millis = (v: any) => typeof v?.toMillis === 'function' ? v.toMillis() : ty
 export function editorialArticle(id: string, d: Record<string, any>) {
   return { id, destination: d.destination, ...d.content, revision: d.revision, status: d.status, updatedAt: millis(d.updatedAt), publishedAt: millis(d.publishedAt) };
 }
-export function publicLifestyleArticle(id: string, d: Record<string, any>) {
+function editorView(id:string, d:Record<string,any>, actor:Actor) {
+  return {...editorialArticle(id,d),isLastEditor:d.lastEditor===actor.uid};
+}
+
+export function publicLifestyleArticle(id: string, d: Record<string, any>, now=Date.now(), archive=false):LifestyleArticle|null {
   // Explicit projection never leaks lastEditor, reviewer identities, or private revision history.
   if (d.status !== 'published' || !validLifestyleContent(d.content) || d.content.media.some((m:any)=>m.assetId||/\/api\/(?:editorial\/)?lifestyle\/[^/]+\/media\//.test(m.url))) return null;
-  const { visitEvidence: _privateVisitEvidence, ...content } = d.content;
-  return editorialArticle(id, { ...d, content });
+  const {visitEvidence,owner,question,reviewNote,checkedBy,...content} = d.content;
+  if ((content.publishAt && Date.parse(content.publishAt)>now) || (content.expiresAt && Date.parse(content.expiresAt)<=now)) return null;
+  if (needsSafetyReview(d.content,d.destination,now)) return null;
+  const eventPast=pastEvent(d.content,d.destination,now);
+  if (eventPast && !archive) return null;
+  return editorialArticle(id,{...d,content:{...content,...(eventPast?{eventPast}: {})}});
 }
 
 export async function saveLifestyleArticle(db: Firestore, actor: Actor, destination: string, id: string, input: any) {
   if (!destinations.has(destination) || !idPattern.test(id)) fail(400,'Invalid article path');
-  if (!input || typeof input !== 'object' || Array.isArray(input) || !only(input,['expectedRevision','action','content']) || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 || !['draft','review','publish','archive'].includes(input.action)) fail(400,'Invalid revision or action');
-  if (!validLifestyleContent(input.content)) fail(400,'Invalid editorial content');
+  if (!input || typeof input !== 'object' || Array.isArray(input) || !only(input,['expectedRevision','action','content']) || !Number.isSafeInteger(input.expectedRevision) || input.expectedRevision < 0 || !['draft','review','changes','publish','archive'].includes(input.action)) fail(400,'Invalid revision or action');
+  const content = input.action==='draft' || input.action==='archive'
+    ? normalizeDraft(input.content) : validLifestyleContent(input.content) ? input.content : null;
+  if (!content) fail(400,'Invalid editorial content');
   const draft = db.doc(root(destination) + '/drafts/' + id);
   const published = db.doc(root(destination) + '/published/' + id);
   await db.runTransaction(async tx => {
     const role = await lifestyleRole(db,actor,destination,tx);
     if (!role) fail(403,'Editorial access required');
-    if (['publish','archive'].includes(input.action) && role === 'author') fail(403,'Publisher required');
+    if (['changes','publish','archive'].includes(input.action) && role === 'author') fail(403,'Publisher required');
     const current = await tx.get(draft), live = await tx.get(published);
     const prior = current.data();
-    const slugRef = db.doc(root(destination) + '/slugs/' + input.content.locale + '-' + input.content.slug);
-    const slot = await tx.get(slugRef);
-    if (input.action === 'publish' && slot.exists && slot.get('articleId') !== id) fail(409,'This locale and slug are already published');
-    if (live.exists && input.action === 'publish' && (live.get('content.slug') !== input.content.slug || live.get('content.locale') !== input.content.locale)) fail(409,'Published URL is immutable; create a new article');
     if ((prior?.revision ?? 0) !== input.expectedRevision) fail(409,'Article changed; reload before saving');
-    if (input.action === 'publish' && (prior?.status !== 'review' || prior.lastEditor === actor.uid)) fail(409,'A different publisher must review this revision');
-    if (input.action === 'publish' && !isDeepStrictEqual(prior.content, input.content)) fail(409,'Save changes and submit for review first');
-    if (input.action === 'archive' && !live.exists) fail(409,'No published article to archive');
-    if (input.content.checkedAt > new Date().toISOString().slice(0,10)) fail(400,'Verification date cannot be in the future');
-    await assertLifestyleAssetReferences(db,destination,input.content.media,tx);
-    if(input.action==='publish')await assertLifestyleMediaForPublication(db,destination,input.content.media,tx);
+    const publishing = input.action === 'publish';
+    if (publishing || input.action==='changes') {
+      if (prior?.status !== 'review' || prior.lastEditor === actor.uid) fail(409,'A different publisher must review this revision');
+      const expected = publishing ? prior.content : {...prior.content,reviewNote:content.reviewNote};
+      if (!isDeepStrictEqual(expected,content)) fail(409,'Save changes and submit for review first');
+      if (!publishing && !content.reviewNote?.trim()) fail(400,'Add feedback for the author');
+    }
+    if (input.action==='archive' && !live.exists) fail(409,'No published article to archive');
+    if (publishing || input.action==='review') {
+      const today=localDay(destination,Date.now());
+      if (content.checkedAt>today || content.media.some(m=>m.capturedAt && m.capturedAt>today))
+        fail(400,'Verification and capture dates cannot be in the future');
+      if (content.expiresAt && Date.parse(content.expiresAt)<=Date.now()) fail(400,'Story has expired');
+      const release = Math.max(Date.now(),content.publishAt ? Date.parse(content.publishAt) : 0);
+      if (needsSafetyReview(content,destination,release)) fail(400,'Update the safety review date before publication');
+    }
+    await assertLifestyleAssetReferences(db,destination,content.media,tx);
+    const slugRef = publishing ? db.doc(root(destination)+'/slugs/'+content.locale+'-'+content.slug) : null;
+    if (publishing) {
+      await assertLifestyleMediaForPublication(db,destination,content.media,tx);
+      const slot = await tx.get(slugRef!);
+      if (slot.exists && slot.get('articleId') !== id) fail(409,'This locale and slug are already published');
+      if (live.exists && (live.get('content.slug') !== content.slug || live.get('content.locale') !== content.locale))
+        fail(409,'Published URL is immutable; create a new article');
+      if (content.storyId) {
+        const siblings=await tx.get(published.parent.where('content.storyId','==',content.storyId));
+        if (siblings.docs.some(s=>s.id!==id && s.get('content.locale')===content.locale))
+          fail(409,'This translation already belongs to another article');
+      }
+      if (live.exists && live.get('content.storyId') && live.get('content.storyId')!==content.storyId)
+        fail(409,'Published story ID is immutable');
+      if (live.exists && content.publishAt && Date.parse(content.publishAt)>Date.now()
+          && millis(live.get('publishedAt'))<=Date.now()) fail(409,'Cannot schedule a replacement for an already live article');
+    }
     const revision = input.expectedRevision + 1;
-    const status = input.action === 'draft' ? 'draft' : input.action === 'review' ? 'review' : input.action === 'publish' ? 'published' : 'archived';
-    const record = { destination, content: input.content, revision, status, updatedAt: FieldValue.serverTimestamp(),
+    const status = ['draft','changes'].includes(input.action) ? 'draft' : input.action === 'review' ? 'review' : input.action === 'publish' ? 'published' : 'archived';
+    const record = { destination, content, revision, status, updatedAt: FieldValue.serverTimestamp(),
       publishedAt: live.get('publishedAt') ?? prior?.publishedAt ?? null,
       lastEditor: ['draft','review'].includes(input.action) ? actor.uid : prior?.lastEditor ?? actor.uid };
-    if (input.action === 'publish') record.publishedAt = live.get('publishedAt') ?? prior?.publishedAt ?? FieldValue.serverTimestamp();
+    if (publishing) {
+      const scheduled = content.publishAt ? Date.parse(content.publishAt) : 0;
+      // A correction retains the original publication date. For a scheduled story,
+      // the publication date is its release time, not when the editor approved it.
+      if (scheduled>Date.now()) record.publishedAt = Timestamp.fromMillis(scheduled);
+      else if (!record.publishedAt || millis(record.publishedAt)>Date.now()) record.publishedAt = FieldValue.serverTimestamp();
+    }
     tx.set(draft,record);
     tx.create(draft.collection('revisions').doc(String(revision)), { ...record, actor: actor.uid, action: input.action });
     tx.create(draft.collection('events').doc(String(revision)), { revision, actor: actor.uid, action: input.action, at: FieldValue.serverTimestamp() });
-    if (input.action === 'publish') tx.set(slugRef,{articleId:id});
-    if (input.action === 'publish') tx.set(published, { destination, content: input.content, revision, status:'published', updatedAt: FieldValue.serverTimestamp(), publishedAt:record.publishedAt });
+    if (slugRef) tx.set(slugRef,{articleId:id});
+    if (publishing) tx.set(published, { destination, content, revision, status:'published', updatedAt: FieldValue.serverTimestamp(), publishedAt:record.publishedAt });
     if (input.action === 'archive') tx.delete(published);
   });
-  return editorialArticle(id,(await draft.get()).data()!);
+  return editorView(id,(await draft.get()).data()!,actor);
 }
 
 export function registerLifestyleCms(app: Express) {
@@ -119,12 +129,12 @@ export function registerLifestyleCms(app: Express) {
   };
   const base = '/api/editorial/lifestyle/:destination';
   app.get(base + '/access',handle(async(req,db,actor) => ({role:await lifestyleRole(db,actor!,String(req.params.destination))})));
-  app.get(base + '/articles',handle(async(req,db) => ({articles:(await db.collection(root(String(req.params.destination)) + '/drafts').limit(200).get()).docs.map(d => editorialArticle(d.id,d.data()))})));
-  app.get(base + '/articles/:id',handle(async(req,db) => {
+  app.get(base + '/articles',handle(async(req,db,actor) => listArticles(db,String(req.params.destination),req.query,actor!)));
+  app.get(base + '/articles/:id',handle(async(req,db,actor) => {
     if (!idPattern.test(String(req.params.id))) fail(400,'Invalid article id');
     const d=await db.doc(root(String(req.params.destination))+'/drafts/'+req.params.id).get();
     if (!d.exists) fail(404,'Article not found');
-    return {article:editorialArticle(d.id,d.data()!)};
+    return {article:editorView(d.id,d.data()!,actor!)};
   }));
   app.get(base + '/articles/:id/history',handle(async(req,db) => {
     if (!idPattern.test(String(req.params.id))) fail(400,'Invalid article id');
@@ -136,11 +146,117 @@ export function registerLifestyleCms(app: Express) {
     if (!process.env.FIRESTORE_EMULATOR_HOST && process.env.LIFESTYLE_CMS_ENABLED !== 'true') fail(503,'Editorial publication gate is closed');
     return {article:await saveLifestyleArticle(db,actor!,String(req.params.destination),String(req.params.id),req.body)};
   }));
-  app.get('/api/lifestyle/:destination/articles',handle(async(req,db) => ({articles:(await db.collection(root(String(req.params.destination))+'/published').limit(200).get()).docs.map(d=>publicLifestyleArticle(d.id,d.data())).filter(Boolean)}),false));
+  app.get('/api/lifestyle/:destination/articles',handle(async(req,db) => {
+    const page=await listLifestyleStories(db,String(req.params.destination),req.query);
+    if (req.query.format!=='links') return page;
+    const articles=page.articles.map(({id,destination,locale,slug,title,status})=>({id,destination,locale,slug,title,status}));
+    return {articles,nextCursor:page.nextCursor};
+  },false));
+  app.get('/api/lifestyle/:destination/articles/by-slug/:locale/:slug',handle(async(req,db) => {
+    const {destination,locale,slug}=req.params;
+    const result=await findLifestyleStory(db,String(destination),String(locale),String(slug));
+    if (!result) fail(404,'Article not found');
+    return result;
+  },false));
   app.get('/api/lifestyle/:destination/articles/:id',handle(async(req,db) => {
     if (!idPattern.test(String(req.params.id))) fail(400,'Invalid article id');
     const d=await db.doc(root(String(req.params.destination))+'/published/'+req.params.id).get();
     const article=d.exists ? publicLifestyleArticle(d.id,d.data()!) : null;
     if (!article) fail(404,'Article not found'); return {article};
   },false));
+}
+
+// One deterministic sort for the reader, editor and SSR. Keep full Firestore precision
+// so two writes in the same millisecond cannot skip a story at a page boundary.
+function encodeCursor(time:Timestamp|number,id:string) {
+  const tuple=typeof time==='number' ? [time,null,id] : [time.seconds,time.nanoseconds,id];
+  return Buffer.from(JSON.stringify(tuple)).toString('base64url');
+}
+function decodeCursor(value:unknown):[Timestamp|number,string] {
+  if (typeof value==='string' && /^[a-zA-Z0-9_-]{1,300}$/.test(value)) {
+    try {
+      const tuple=JSON.parse(Buffer.from(value,'base64url').toString('utf8'));
+      if (Array.isArray(tuple) && tuple.length===3 && Number.isSafeInteger(tuple[0])
+        && (tuple[1]===null || Number.isInteger(tuple[1])) && typeof tuple[2]==='string' && idPattern.test(tuple[2]))
+        return [tuple[1]===null ? tuple[0] : new Timestamp(tuple[0],tuple[1]),tuple[2]];
+    } catch { /* report a malformed cursor without disclosing data */ }
+  }
+  return fail(400,'Invalid article cursor');
+}
+
+async function listArticles(db:Firestore,destination:string,query:Record<string,unknown>,editor?:Actor) {
+  const {lang,topic,section,archive,cursor}=query;
+  const limit=typeof query.limit==='number'||typeof query.limit==='string'? Number(query.limit) :
+    query.limit===undefined ? 200 : NaN;
+  if (!destinations.has(destination) || !Number.isSafeInteger(limit) || limit<1 || limit>200
+    || (lang!==undefined && lang!=='ru' && lang!=='en')
+    || [topic,section].some(v=>v!==undefined && (typeof v!=='string'|| v.length>150)))
+    fail(400,'Invalid article query');
+  const parameters=new URLSearchParams();
+  for(const key of ['audience','q','area','kind','when']){
+    const value=query[key];
+    if(value===undefined) continue;
+    if(typeof value!=='string' || value.length>150) return fail(400,'Invalid article filter');
+    parameters.set(key,value);
+  }
+  const filters=editionFilters(parameters);
+  const island=destination as Destination;
+  const time=editor?'updatedAt':'publishedAt';
+  const articles:LifestyleArticle[]=[];
+  const now=Date.now();
+  const day=editionDay(island,new Date(now));
+  const pageSize=Math.min(100,Math.max(24,limit+1));
+  const base=db.collection(root(destination)+(editor?'/drafts':'/published'))
+    .orderBy(time,'desc').orderBy(FieldPath.documentId(),'desc').limit(pageSize);
+  let page=cursor===undefined ? base : base.startAfter(...decodeCursor(cursor));
+  let nextCursor:string|null=null;
+  // A limit on unfiltered documents previously made later languages inaccessible.
+  // Continue the ordered scan until one extra eligible result or the actual end.
+  while (true) {
+    const batch=await page.get();
+    for (const doc of batch.docs) {
+      const data=doc.data();
+      if (data.destination!==destination || (lang && data.content?.locale!==lang)) continue;
+      const article=editor ? editorView(doc.id,data,editor) : publicLifestyleArticle(doc.id,data,now,archive==='1');
+      // An exact editorial topic and a grouped public section are distinct filters.
+      if (!article || (topic && article.topic!==topic)) continue;
+      if ((section || filters.size) && !matchItem(storyItem(article),String(section||''),filters,day,island)) continue;
+      if (articles.length===limit) return {articles,nextCursor};
+      articles.push(article);
+      if (articles.length===limit) nextCursor=encodeCursor(data[time],doc.id);
+    }
+    if (batch.size<pageSize) return {articles,nextCursor:null};
+    page=base.startAfter(batch.docs.at(-1)!);
+  }
+}
+
+export function listLifestyleStories(db:Firestore,destination:string,query:Record<string,unknown>={}) {
+  return listArticles(db,destination,query);
+}
+
+export async function findLifestyleStory(db:Firestore,destination:string,locale:string,slug:string) {
+  if (!destinations.has(destination) || (locale!=='ru' && locale!=='en') || !slugPattern.test(slug) || slug.length>128) return null;
+  const published=db.collection(root(destination)+'/published');
+  const now=Date.now();
+  async function bySlug(language:string) {
+    const slot=await db.doc(root(destination)+'/slugs/'+language+'-'+slug).get();
+    const id=slot.get('articleId');
+    // Existing imports made before the slug registry may have no slot.
+    const doc=typeof id==='string' && idPattern.test(id) ? await published.doc(id).get() :
+      (await published.where('content.slug','==',slug).get()).docs.find(d=>d.get('content.locale')===language);
+    if (!doc?.exists || doc.get('destination')!==destination || doc.get('content.locale')!==language || doc.get('content.slug')!==slug) return null;
+    return publicLifestyleArticle(doc.id,doc.data()!,now,true);
+  }
+  const article=await bySlug(locale);
+  if (!article) return null;
+  const other=locale==='en'?'ru':'en';
+  const alternates:Partial<Record<'ru'|'en',string>>={[locale]:article.slug};
+  if (article.storyId) {
+    const siblings=await published.where('content.storyId','==',article.storyId).get();
+    for (const doc of siblings.docs) {
+      const candidate=publicLifestyleArticle(doc.id,doc.data(),now,true);
+      if (candidate?.destination===destination && candidate.locale===other) alternates[other]=candidate.slug;
+    }
+  }
+  return {article,alternates};
 }

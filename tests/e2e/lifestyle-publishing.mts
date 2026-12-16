@@ -1,6 +1,7 @@
 /** Emulator-only independent acceptance. Run with firebase.direct-test.json, firestore+auth. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
@@ -75,7 +76,7 @@ try {
   assert.equal((await request('/api/editorial/lifestyle/phuket/articles')).status, 401);
   assert.equal((await request('/api/editorial/lifestyle/phuket/articles', 'outsider')).status, 403);
   assert.equal((await request('/api/editorial/lifestyle/bali/articles', 'author')).status, 403);
-  vite = await createServer({cacheDir:'/tmp/lifestyle-publishing-vite',server:{hmr:false,watch:null,host:'127.0.0.1',port:5587,strictPort:true,proxy:{'/api':{target:api}}},plugins:[{
+  vite = await createServer({cacheDir:tmpdir()+'/lifestyle-publishing-vite',server:{hmr:false,watch:null,host:'127.0.0.1',port:5587,strictPort:true,proxy:{'/api':{target:api}}},plugins:[{
     name:'publishing-emulator-only',enforce:'pre',transform(code,id){
       if(!id.endsWith('/src/firebase.ts'))return;
       const local=code.replace('initializeApp(firebaseConfig)',"initializeApp({projectId:'demo-onestop',apiKey:'demo',appId:'demo'})")
@@ -110,7 +111,9 @@ try {
     const author=await login('author',width);
     await author.getByRole('button',{name:'Создать материал',exact:true}).click();
     for(const [label,value]of [['Заголовок',title],['Адрес статьи',slug],['Краткое описание','Synthetic blank-created story; never editorial content.'],['Текст','Synthetic publishing acceptance content. This article exists only in local demo-onestop.'],['Автор','Synthetic author'],['Дата проверки','2026-12-15'],['Рубрика','civic'],['Район','Phuket']])await author.getByLabel(label,{exact:true}).fill(value);
-    await author.getByLabel(/Источники \(название/).fill('Synthetic primary source | https://www.tourismthailand.org/');
+    await author.getByRole('button',{name:/Добавить источник/}).click();
+    await author.getByLabel('Название источника',{exact:true}).fill('Synthetic primary source');
+    await author.getByLabel('Ссылка на источник',{exact:true}).fill('https://www.tourismthailand.org/');
     const saved=author.waitForResponse(r=>r.url().includes('/api/editorial/lifestyle/phuket/articles/')&&r.request().method()==='PUT');
     await author.getByRole('button',{name:'Сохранить черновик',exact:true}).click();
     const response=await saved;assert.equal(response.status(),200,await response.text());
@@ -160,7 +163,8 @@ try {
     await publisher.getByRole('button',{name:'Опубликовать',exact:true}).click();assert.equal((await blocked).status(),409,'Unscanned uploaded bytes cannot be published');
     await publisher.getByText(/unscanned|непровер|доверенной проверки/i).first().waitFor();
     assert.equal((await request('/api/lifestyle/phuket/articles/'+initial.id)).status,404);
-    await publisher.screenshot({path:'/tmp/lifestyle-upload-blocked-'+width+'.png',fullPage:true});
+    await publisher.screenshot({path:tmpdir()+'/lifestyle-upload-blocked-'+width+'.png',fullPage:true});
+    await author.getByRole('button',{name:'Изменить версию',exact:true}).click();
     await author.getByRole('button',{name:'Удалить медиа',exact:true}).click();
     await Promise.all([author.waitForResponse(r=>r.url().endsWith('/articles/'+initial.id)&&r.request().method()==='PUT'&&r.status()===200),author.getByRole('button',{name:'На проверку',exact:true}).click()]);
     await publisher.reload();await publisher.getByRole('button',{name:title,exact:true}).click();
@@ -194,7 +198,7 @@ try {
     const projection=(await publicIssues.json()).issues.find((i:any)=>i.id===issue.id);assert.ok(projection);assert.deepEqual(projection.content.pinnedIds,[initial.id]);assert.equal('notificationMode'in projection.content,false);
     await publisher.reload();await publisher.getByRole('button',{name:'Выпуски',exact:true}).first().click();await publishingIssue.getByRole('button',{name:new RegExp('^'+issueTitle+' · ')}).click();
     assert.equal(await publishingIssue.getByLabel('Закрепить '+title,{exact:true}).isChecked(),true);
-    await publisher.screenshot({path:'/tmp/lifestyle-issue-pinned-'+width+'.png',fullPage:true});
+    await publisher.screenshot({path:tmpdir()+'/lifestyle-issue-pinned-'+width+'.png',fullPage:true});
     const deliveryBefore=await deliverySnapshot();
     const notification=await request('/api/editorial/lifestyle/phuket/issues/'+issue.id+'/notification-test','author',{},'POST');
     assert.equal(notification.status,200);const notificationResult=await notification.json();
@@ -297,7 +301,7 @@ try {
     const approved=publisher.waitForResponse(r=>r.url().endsWith('/ads/'+ad.id)&&r.request().method()==='PUT');
     await publisherAd.getByRole('button',{name:'Одобрить рекламу',exact:true}).click();const approvedResponse=await approved;assert.equal(approvedResponse.status(),200);assert.equal((await approvedResponse.json()).ad.status,'approved');
     await publisher.reload();await publisher.getByRole('button',{name:'Реклама',exact:true}).first().click();await publisherAd.getByRole('button',{name:new RegExp('^'+adTitle+' · approved')}).click();
-    await publisher.screenshot({path:'/tmp/lifestyle-ad-approved-'+width+'.png',fullPage:true});
+    await publisher.screenshot({path:tmpdir()+'/lifestyle-ad-approved-'+width+'.png',fullPage:true});
     const publicAds=await request('/api/lifestyle/phuket/ads');const publicText=await publicAds.text();assert.equal(publicText.includes(adTitle),false);assert.equal(publicText.includes(creativeUrl),false);
     const publicPage=await(await fetch(api+'/lifestyle/phuket?lang=ru')).text();assert.equal(publicPage.includes(adTitle),false);assert.equal(publicPage.includes(creativeUrl),false);
     const paused=publisher.waitForResponse(r=>r.url().endsWith('/ads/'+ad.id)&&r.request().method()==='PUT');await publisherAd.getByRole('button',{name:'Приостановить рекламу',exact:true}).click();const pausedResponse=await paused;assert.equal(pausedResponse.status(),200);assert.equal((await pausedResponse.json()).ad.status,'paused');
@@ -313,6 +317,6 @@ try {
   assert.deepEqual(errors,[]);
 }catch(error){
  console.error('Publishing page errors:',errors);
- if(browser)for(const context of browser.contexts())for(const page of context.pages()){console.error('Publishing diagnostic DOM:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,6000));await page.screenshot({path:'/tmp/lifestyle-publishing-failure.png',fullPage:true}).catch(()=>{});}
+ if(browser)for(const context of browser.contexts())for(const page of context.pages()){console.error('Publishing diagnostic DOM:',(await page.locator('body').innerText().catch(()=>'' )).slice(0,6000));await page.screenshot({path:tmpdir()+'/lifestyle-publishing-failure.png',fullPage:true}).catch(()=>{});}
  throw error;
 }finally{await browser?.close();await vite?.close();server.kill('SIGTERM');await deleteApp(app);}

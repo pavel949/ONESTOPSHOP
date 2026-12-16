@@ -39,14 +39,23 @@ export function buildRobots(origin: string): string {
 }
 
 type GuideMap = { id: string; updated: number }[];
+type LifestyleMap = {loc:string; lastmod:string; archive?:boolean}[];
 export function buildSitemap(
   origin: string,
   projectIds: string[],
   lastmod?: string,
   guides?: GuideMap,
-  lifestyleEntries: {loc:string;lastmod:string}[] = [],
+  lifestyleEntries: LifestyleMap = [],
 ): string {
+  // Discover only editions with a public story in this language. Preserve the legacy guide index.
+  const editions = new Set<string>();
+  for (const entry of lifestyleEntries) {
+    if (!entry.loc.startsWith(origin + '/lifestyle/')) continue;
+    const match = entry.loc.slice(origin.length).match(/^\/lifestyle\/(phuket|bali)\/articles\/[a-z0-9-]+\?lang=(ru|en)$/);
+    if (match) editions.add(origin + '/lifestyle/' + match[1] + (entry.archive ? '/archive' : '') + '?lang=' + match[2]);
+  }
   const urls = [
+    ...editions,
     `${origin}/`,
     ...(Object.keys(aboutPaths) as AboutId[]).flatMap(page =>
       (['en','ru'] as const).map(lang => origin + aboutHref(page, lang))),
@@ -101,7 +110,7 @@ export function registerSeoRoutes(
   listProjectIds: () => Promise<string[]>,
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
-  listLifestyle?:(origin:string)=>Promise<{loc:string;lastmod:string}[]>,
+  listLifestyle?:(origin:string)=>Promise<LifestyleMap>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
@@ -111,7 +120,7 @@ export function registerSeoRoutes(
   app.get('/sitemap.xml', async (req, res) => {
     let ids: string[] = [];
     let guides: GuideMap | undefined;
-    let lifestyleEntries: {loc:string;lastmod:string}[] = [];
+    let lifestyleEntries: LifestyleMap = [];
     try {
       [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([])]);
     } catch {

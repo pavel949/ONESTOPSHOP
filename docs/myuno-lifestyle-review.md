@@ -1,5 +1,7 @@
 # myUNO Lifestyle · From a destination directory to a daily edition
 
+> [Phuket pilot implementation, screenshots, verification and remaining launch work](myuno-lifestyle-pilot.md). The audit below records the earlier build.
+
 **Product and editorial review | 16 December 2026 | Phuket pilot**
 
 **Recommendation.** Let readers enter the Phuket edition directly today. Earn the right to make it the front page by publishing a useful local briefing consistently, then test it against the search-led homepage. Keep direct booking and owner links available throughout. The pilot can run alongside the existing homepage without rewriting marketplace navigation.

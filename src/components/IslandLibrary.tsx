@@ -1,4 +1,5 @@
 import {lifestyleFilter,lifestyleRank,lifestyleTopic} from '../domain/lifestyle';
+import {EmergencySource, emergencyPhones, safetyCopy} from './Safety';
 import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
 import {guideDestination,guideLinkLabel} from '../domain/guides';
@@ -58,6 +59,9 @@ export default function IslandLibrary({
   const i=lang==='ru'?0:1
   const initial=lifestyleFilter(new URL(location.href));
   const [category,choose]=useState('')
+  const [includeRussian,setIncludeRussian]=useState(false)
+  const previousCard=useRef<string>('')
+  const pendingFocus=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null);
   const names:Record<string,string>={'Все темы':'Topic','Все районы':'Area','Все форматы':'Format','Сортировка':'Sort by','По обновлению':'Last updated','По дате выхода':'Published','По названию':'Title','Подписки':'Following'}
   function label(value:string){
@@ -127,18 +131,41 @@ export default function IslandLibrary({
   }, [editor,page]);
   useEffect(()=>{
     if(!page)return;
-    const onPop=()=>{pick(current()??'');requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));};
+    const onPop=()=>{
+      const next=current()??'';
+      if(next===id)return;
+      pendingFocus.current=true;
+      pick(next);
+    };
     window.addEventListener('popstate',onPop);
     return ()=>window.removeEventListener('popstate',onPop);
-  },[page]);
+  },[page,id]);
+  useEffect(()=>{
+    if(editor||(!pendingFocus.current&&(!page||!id)))return;
+    pendingFocus.current=false;
+    const frame=requestAnimationFrame(()=>{
+      const container:HTMLElement|null=page?heading.current?.closest('section')??null:modal.current
+      if(!container||container.closest('details:not([open])'))return
+      const target=(!id||id==='all')&&previousCard.current
+        ? container.querySelector<HTMLButtonElement>('[data-guide-card="'+CSS.escape(previousCard.current)+'"]')
+        : null
+      const focus=target??(page?heading.current:container.querySelector<HTMLElement>('header button'))
+      focus?.focus({preventScroll:true})
+      if(target)target.scrollIntoView({block:'nearest'})
+      else if(page)container.scrollIntoView({block:'start'})
+    })
+    return ()=>cancelAnimationFrame(frame)
+  },[editor,page,id])
   function open(next: string) {
+    if(next)previousCard.current=next
+    pendingFocus.current=true
     const u = new URL(location.href);
     if(next||!page)u.searchParams.set('read',next||'all');else u.searchParams.delete('read');
     if(page){
       if(text)u.searchParams.set('q',text);else u.searchParams.delete('q');
+      u.hash='lifestyle-library';
       if(u.href!==location.href)history.pushState(history.state,'',u);
-      onNavigate?.();
-      requestAnimationFrame(()=>heading.current?.focus({preventScroll:true}));
+      if(next)onNavigate?.();
     }else history.replaceState(history.state,'',u);
     say('');
     pick(next);
@@ -176,7 +203,8 @@ export default function IslandLibrary({
   const selected=entries.find(g=>g.id===id)
   const panel=panels && Object.hasOwn(panels,id)?panels[id]:null
   const searchable=entries.map(g=>({...g,body:[g.body,label(g.topic),label(g.kind),label(g.area)].join(' ')}))
-  const scoped=searchable.filter(g=>(!category||(g.article&&'category' in g.article&&g.article.category===category))&&(!page||initial.view!=='photos'||photo(g.image))&&(!page||initial.view!=='tools'||(g.article?.checklist.length??0)>0));
+  const inLanguage=!i||includeRussian ? searchable : searchable.filter(g=>g.article)
+  const scoped=inLanguage.filter(g=>(!category||(g.article&&'category' in g.article&&g.article.category===category))&&(!page||initial.view!=='photos'||photo(g.image))&&(!page||initial.view!=='tools'||(g.article?.checklist.length??0)>0));
   const found=selectGuides(scoped,text,topic,area,kind,sort,following) as IndexEntry[];
   if(page&&text.trim()&&sort==='По обновлению')found.sort((a,b)=>lifestyleRank(b.title,text)-lifestyleRank(a.title,text));
   const sub = (key: string) => (
@@ -228,6 +256,10 @@ export default function IslandLibrary({
                 {t('Все статьи','All articles · RU')}
               </a>
             </div>
+            {i===1&&searchable.some(g=>!g.article)&&<label className="flex items-center gap-2 min-h-11 cursor-pointer">
+              <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-teal-800"/>
+              {t('Показывать также материалы на русском','Include Russian-language guides')}
+            </label>}
             <input
               className="w-full min-h-12 border border-line rounded-xl p-3 text-base bg-white"
               aria-label={t('Поиск по гидам','Search guides')}
@@ -282,7 +314,7 @@ export default function IslandLibrary({
                   filter('');
                   search('');
                   locate('');
-                  choose('');show('');
+                  choose('');show('');setIncludeRussian(false);
                   order('По обновлению');
                 }}
               >
@@ -304,7 +336,7 @@ export default function IslandLibrary({
                 {t('По вашему запросу пока нет материалов. Попробуйте убрать один из фильтров или','No guides found. Remove a filter or')}{' '}
                 <a
                   className="underline"
-                  href={buildAdminWhatsAppUrl('Хочу задать вопрос о Пхукете')}
+                  href={buildAdminWhatsAppUrl(t('Хочу задать вопрос о Пхукете','I have a question about Phuket.'))}
                 >
                   {t('напишите нам','contact us')}
                 </a>
@@ -316,6 +348,7 @@ export default function IslandLibrary({
               {found.map((g) => (
                 <button type="button"
                   key={g.id}
+                  data-guide-card={g.id}
                   onClick={() => open(g.id)}
                   className="text-left bg-white rounded-2xl overflow-hidden border border-line hover:border-brand flex flex-col"
                 >
@@ -351,7 +384,7 @@ export default function IslandLibrary({
       </div>);
   if(page)return <section id="lifestyle-library" className="min-w-0 scroll-mt-8 bg-white rounded-2xl border border-line">
     <div className="px-4 pt-5 md:px-7">
-      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold outline-none">{t('Материалы Phuket Lifestyle','Phuket Lifestyle stories')}</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold focus-visible:outline-brand">{t('Практические гиды по Пхукету','Practical Phuket guides')}</h2>
       {!!id&&id!=='all'&&<button type="button" className={button+' mt-3'} onClick={()=>open('')}>{t('← Все материалы','← All guides')}</button>}
     </div>{content}
   </section>;
@@ -379,9 +412,10 @@ export default function IslandLibrary({
   );
 }
 function Article({ g }: { g: Guide }) {
+  const {locale}=useLanguage();
   const beach = beaches[g.id];
   return (
-    <article className="max-w-3xl mx-auto space-y-4">
+    <article lang="ru" className="max-w-3xl mx-auto space-y-4">
       <p>
         {g.topic} · {g.area} · {g.kind}
       </p>
@@ -397,17 +431,15 @@ function Article({ g }: { g: Guide }) {
         </p>
       )}
       {g.topic === 'Экстренная помощь' && (
-        <div className="flex gap-2 flex-wrap">
-          <a className={button} href="tel:1669">
-            Скорая помощь · 1669
-          </a>
-          <a className={button} href="tel:1155">
-            Туристическая полиция · 1155
-          </a>
-          <a className={button} href="tel:191">
-            Полиция · 191
-          </a>
-        </div>
+        <aside className="space-y-2 rounded-2xl border border-red-200 p-3">
+          <p className="font-semibold text-red-900">{safetyCopy(locale,'urgent')}</p>
+          <div className="flex gap-2 flex-wrap">
+            {emergencyPhones.map(([number,key])=><a key={number} className={button} href={'tel:'+number}>
+              {safetyCopy(locale,key)} · {number}
+            </a>)}
+          </div>
+          <EmergencySource locale={locale}/>
+        </aside>
       )}
       {photo(g.image) && (
         <img

@@ -55,3 +55,119 @@ test('only the editorial byline changes in public HTML and Article metadata',()=
    assert.equal(publication.author,author);
  }
 });
+
+test('Lifestyle opens the Phuket edition. Its canonical, archive and old guide links remain distinct',()=>{
+ const root=renderLifestyleHtml('/lifestyle',[article],'https://example.com/','ru')!;
+ assert.equal(root.canonical,'https://example.com/lifestyle/phuket?lang=ru');
+ assert.equal(root.noindex,false);
+ assert.match(root.body,/\/lifestyle\/phuket\/archive\?lang=ru/);
+ assert.match(root.body,/\/phuket\/guides\?lang=ru/);
+ assert.doesNotMatch(root.head,/hreflang/);
+ assert.equal(lifestyleSeoRoute('/lifestyle/phuket/category/%E0%A4%A'),null);
+ assert.equal(lifestyleSeoRoute('/lifestyle/phuket/articles/bad%2Fid'),null);
+});
+
+test('alternate language links require an explicit published translation, with original-only fallback',()=>{
+ const path='/lifestyle/phuket/articles/'+article.slug;
+ const original={...article,storyId:'verified-link'};
+ const missing=renderLifestyleHtml(path,[original],'https://example.com','en')!;
+ assert.equal(missing.status,404);
+ assert.match(missing.body,/href="\/lifestyle\/phuket\/articles\/fixture-guide\?lang=ru" lang="ru"/);
+ assert.doesNotMatch(missing.head,/hreflang/);
+ const translation={...original,id:'other',locale:'en' as const,slug:'translated'};
+ const available=renderLifestyleHtml(path,[original,translation],'https://example.com','ru')!;
+ assert.match(available.head,/hreflang="en" href="https:\/\/example.com\/lifestyle\/phuket\/articles\/translated\?lang=en"/);
+ assert.match(available.head,/hreflang="ru"/);
+ for(const other of [{...translation,status:'draft'},{...translation,slug:original.slug,storyId:'unrelated'}]){
+   assert.doesNotMatch(renderLifestyleHtml(path,[original,other],'https://example.com','ru')!.head,/hreflang/);
+ }
+});
+
+test('visible reporting matches the media, event, byline and source metadata',()=>{
+ const report:LifestyleArticle={...article,kind:'event',venue:'Test venue',area:'Bangtao',
+  event:{startsAt:'2026-02-12',endsAt:'2026-02-14'},eventPast:true,correction:'Timing corrected',disclosure:'Partner invitation',
+  media:[
+   {kind:'image',url:'https://example.org/beach.jpg',alt:'View',license:'Granted',credit:'Photo credit'},
+   {kind:'video',url:'https://youtu.be/aabbccddee1',alt:'Film',license:'Granted',poster:'https://example.org/poster.jpg',transcript:'On the promenade',durationSeconds:61},
+   {kind:'pdf',url:'https://example.org/map.pdf',alt:'Map',license:'Granted'},
+  ],sources:[...article.sources,{title:'Unsafe',url:'javascript:alert(1)'}]};
+ const page=renderLifestyleHtml('/lifestyle/phuket/articles/'+article.slug,[report],'https://example.com','ru')!;
+ assert.match(page.head,/og:image" content="https:\/\/example.org\/beach.jpg/);
+ for(const value of ['Test venue','2026-02-12','Photo credit','On the promenade','map.pdf','Test source','Timing corrected','Partner invitation','Мероприятие завершилось'])
+  assert.ok(page.body.includes(value),value);
+ assert.doesNotMatch(page.head+page.body,/javascript:/);
+ const data=JSON.parse(page.head.match(/application\/ld\+json">([\s\S]*?)<\/script>/)![1]);
+ assert.equal(data.about['@type'],'Event');
+ assert.equal(data.about.location.name,'Test venue');
+ assert.equal(data.video[0]['@type'],'VideoObject');
+ assert.equal(data.video[0].duration,'PT61S');
+ assert.doesNotMatch(renderLifestyleHtml('/lifestyle',[report],'https://example.com','ru')!.body,/articles\/fixture-guide/);
+ assert.match(renderLifestyleHtml('/lifestyle/phuket/archive',[report],'https://example.com','ru')!.body,/articles\/fixture-guide/);
+});
+
+test('sitemap adds exactly one matching edition alongside its stories and keeps archived guides',async()=>{
+ const {buildSitemap}=await import('../server/seo');
+ const base='https://example.com';
+ const xml=buildSitemap(base,[],undefined,[],lifestyleSitemapEntries([article,{...article,slug:'another'}],base));
+ assert.equal(xml.match(/\/lifestyle\/phuket\?lang=ru/g)?.length,1);
+ assert.match(xml,/\/phuket\/guides/);
+ assert.doesNotMatch(xml,/\/lifestyle\/phuket\?lang=en|\/lifestyle\/bali/);
+});
+
+test('direct article requests use the CMS slug lookup without loading an island feed or an unrelated destination',async()=>{
+ const {registerLifestylePages}=await import('../server/lifestyleSeo');
+ const {id,destination,status,revision,updatedAt,publishedAt,...fields}=article;
+ const content={...fields,title:'A walk $& by the sea',storyId:'story-1'};
+ const record={destination,status,revision,updatedAt,publishedAt,content};
+ const snapshot={id,exists:true,data:()=>record,get:(key:string)=>({
+  'content.locale':content.locale,'content.slug':content.slug,destination,
+ } as Record<string,unknown>)[key]};
+ const calls:string[]=[];
+ const db={
+  doc(path:string){
+   calls.push(path);
+   return {get:async()=>({get:()=>path.endsWith('/ru-fixture-guide')?id:undefined})};
+  },
+  collection(path:string){
+   calls.push(path);
+   return {
+    doc:(key:string)=>({get:async()=>{assert.equal(key,id);return snapshot;}}),
+    where:()=>({get:async()=>({docs:[snapshot]})}),
+    get:async()=>{throw new Error('Whole collection read');},
+   };
+  },
+ };
+ let handler:any;
+ const template='<html lang="en"><head><title>Old</title><meta name="twitter:title" content="Old"><link rel="canonical" href="/old"><script type="application/ld+json">{"name":"Old"}</script></head><body><div id="root"></div></body></html>';
+ registerLifestylePages({get:(_:unknown,fn:any)=>{handler=fn;}} as any,async()=>template,db as any,'https://example.org');
+ async function request(lang:string){
+  const result={status:0,html:''};
+  const res:any={status(code:number){result.status=code;return this;},set(){return this;},type(){return this;},send(body:string){result.html=body;}};
+  await handler({path:'/lifestyle/phuket/articles/fixture-guide',query:{lang},get:()=>'',protocol:'https'},res,(e:Error)=>{throw e;});
+  return result;
+ }
+ const ru=await request('ru');
+ assert.equal(ru.status,200);
+ assert.equal(ru.html.match(/<h1>/g)?.length,1);
+ assert.match(ru.html,/A walk \$&amp; by the sea/);
+ assert.doesNotMatch(ru.html,/Old|\/old/);
+ const en=await request('en');
+ assert.equal(en.status,404);
+ assert.match(en.html,/fixture-guide\?lang=ru" lang="ru"/);
+ assert.doesNotMatch(en.html,/hreflang|Test source/);
+ assert.ok(calls.every(path=>path.startsWith('lifestyleBooks/phuket/')));
+});
+
+test('a grouped public section shows its localized name and matching editorial topics',()=>{
+ for (const locale of ['en','ru'] as const) {
+   const related={...article,locale,title:'Family story'};
+   const other={...related,slug:'other',title:'Unrelated',topic:'food'};
+   const result=renderLifestyleHtml('/lifestyle/phuket/category/living',[related,other],'https://example.test',locale)!;
+   assert.ok(result.title.startsWith(locale==='ru'?'Жизнь на острове':'Living Here'));
+   assert.equal(result.noindex,false);
+   assert.match(result.body,/Family story/);
+   assert.doesNotMatch(result.body,/Unrelated/);
+   const exact=renderLifestyleHtml('/lifestyle/phuket/category/family',[related,other],'https://example.test',locale)!;
+   assert.match(exact.body,/Family story/);
+ }
+});

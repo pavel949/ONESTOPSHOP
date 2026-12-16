@@ -1,7 +1,6 @@
 import { aboutCopy, aboutHref, aboutLanguage, aboutPaths, aboutRoute, teamAnchor, type AboutId, type AboutLang } from '../src/domain/about';
 import { aboutSchema } from '../src/domain/aboutSchema';
 import { AboutContent } from '../src/components/AboutContent';
-import { lifestyle,lifestylePage } from '../src/domain/lifestyle';
 import { phuketHomes } from '../src/data/phuketHomes';
 import { editorialDevelopment } from '../src/data/developments';
 import { language, languages, localText, type Locale } from '../src/locales';
@@ -194,6 +193,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
   const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
+  const lifestyleLink = home ? `<a href="/lifestyle/phuket?lang=${lang}">Phuket Lifestyle</a>` : '';
   const aboutLink = home ? `<a href="${aboutHref('about', lang)}">${escapeHtml(aboutCopy[lang].links.about)}</a>` : '';
   if (home && preload) {
     const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
@@ -203,12 +203,12 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}</nav>
+          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav>
         </div>
       </main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
   }
-  const block = `<div id="root"><main><h1>${h1}</h1><p>${escapeHtml(description)}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}${aboutLink}</main></div>`;
+  const block = `<div id="root"><main><h1>${h1}</h1><p>${escapeHtml(description)}</p>${extra ? `<p>${extra}</p>` : ''}${safetyLink}${aboutLink}${lifestyleLink}</main></div>`;
   return html.replace('<div id="root"></div>', () => block);
 }
 
@@ -255,33 +255,7 @@ export function registerPrerender(
       next(error);
     }
   });
-  app.get(['/lifestyle','/lifestyle/phuket','/lifestyle/bali'],async(req,res,next)=>{
-    try{
-      const id=lifestylePage(req.path);
-      if(!id)return notFound(req,res);
-      const lang=req.query.lang==='ru'?'ru':'en';
-      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
-      const item=lifestyle[id], title=escapeHtml(lang==='ru'?item.ru:item.en);
-      const description=escapeHtml(lang==='ru'?item.introRu:item.introEn);
-      const canon=escapeHtml(origin+item.path+'?lang='+lang);
-      const noindex=id==='bali'||['read','q','section','view'].some(k=>Object.hasOwn(req.query,k));
-      const alternates=['ru','en'].map(l=>'<link rel="alternate" hreflang="'+l+'" href="'+escapeHtml(origin+item.path+'?lang='+l)+'" />').join('');
-      const links=Object.values(lifestyle).map(row=>'<a href="'+row.path+'?lang='+lang+'">'+row.label+'</a>').join(' ');
-      const body='<div id="root"><main class="launch-home"><h1>'+title+'</h1><p>'+description+'</p><nav>'+links+(id==='phuket'?' <a href="/phuket/guides">Phuket guides</a>':'')+'</nav></main></div>';
-      const html=(await readTemplate()).replace(/<html lang="[^"]*"/,'<html lang="'+lang+'"')
-        .replace(/<title>[\s\S]*?<\/title>/,()=>'<title>'+title+' | '+item.label+' · myUNO</title>')
-        .replace(/<meta\s+name="description"[^>]*>/,()=>'<meta name="description" content="'+description+'" />')
-        .replace(/<link\s+rel="canonical"[^>]*>/,()=>'<link rel="canonical" href="'+canon+'" />'+(noindex?'':alternates))
-        .replace(/<meta\s+name="robots"[^>]*>/,()=>'<meta name="robots" content="'+(noindex?'noindex,follow':'index,follow')+'" />')
-        .replace(/<meta\s+property="og:title"[^>]*>/,()=>'<meta property="og:title" content="'+title+'" />')
-        .replace(/<meta\s+property="og:description"[^>]*>/,()=>'<meta property="og:description" content="'+description+'" />')
-        .replace(/<meta\s+property="og:url"[^>]*>/,()=>'<meta property="og:url" content="'+canon+'" />')
-        .replace(/<meta\s+name="twitter:title"[^>]*>/,()=>'<meta name="twitter:title" content="'+title+'" />')
-        .replace(/<meta\s+name="twitter:description"[^>]*>/,()=>'<meta name="twitter:description" content="'+description+'" />')
-        .replace('<div id="root"></div>',()=>body);
-      return res.type('html').send(html);
-    }catch(error){next(error)}
-  });
+  // registerLifestylePages owns the edition, archives and articles, including /lifestyle.
   app.get('/phuket/safety',async(req,res,next)=>{
     try{
       const origin=publicOrigin(appUrl,req.get('host'),req.protocol);

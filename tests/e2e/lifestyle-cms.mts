@@ -1,6 +1,7 @@
 /** Emulator-only independent acceptance. Run with firebase.direct-test.json, firestore+auth. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
@@ -90,7 +91,7 @@ try {
   assert.equal(unknown.status, 404);
   assert.match(unknown.headers.get('x-robots-tag') || '', /noindex/);
   console.log('PASS actual emulator seed, RU/EN destination isolation, direct SSR/metadata and unknown404');
-  vite = await createServer({ cacheDir: '/tmp/lifestyle-acceptance-vite', server: { hmr: false, watch: null, host: '127.0.0.1', port: 5387, strictPort: true, proxy: { '/api': { target: api } } }, plugins: [{
+  vite = await createServer({ cacheDir: tmpdir()+'/lifestyle-acceptance-vite', server: { hmr: false, watch: null, host: '127.0.0.1', port: 5387, strictPort: true, proxy: { '/api': { target: api } } }, plugins: [{
     name: 'lifestyle-emulator-only', enforce: 'pre', transform(code, id) {
       if (!id.endsWith('/src/firebase.ts')) return;
       const local = code.replace('initializeApp(firebaseConfig)', "initializeApp({projectId:'demo-onestop',apiKey:'demo',appId:'demo'})")
@@ -109,6 +110,22 @@ try {
     const created = await request(path, 'author', { expectedRevision: 0, action: 'draft', content });
     assert.equal(created.status, 200, await created.text());
     const author = await login('author', width);
+    if (width === 360) {
+      await author.getByRole('button', {name:'Создать материал',exact:true}).click();
+      const autosaved=author.waitForResponse(r=>r.request().method()==='PUT' && r.url().includes('/articles/'));
+      await author.getByLabel('Заголовок',{exact:true}).fill('Unfinished idea');
+      const draftResponse=await autosaved;
+      assert.equal(draftResponse.status(),200);
+      const incomplete=(await draftResponse.json()).article;
+      assert.equal(incomplete.body,'');
+      assert.equal((await request('/api/lifestyle/phuket/articles/'+incomplete.id)).status,404);
+      await author.reload();
+      await author.getByRole('button',{name:'Unfinished idea',exact:true}).click();
+      assert.equal(await author.getByLabel('Заголовок',{exact:true}).inputValue(),'Unfinished idea');
+      assert.ok(await author.getByRole('button',{name:'На проверку',exact:true}).isDisabled());
+      await author.reload();
+      console.log('PASS incomplete autosave, private resume and blocked review');
+    }
     await author.getByRole('button', { name: title, exact: true }).click();
     await author.getByLabel('Заголовок', { exact: true }).fill(title + ' saved');
     await Promise.all([author.waitForResponse(r => r.url().includes(path) && r.request().method() === 'PUT' && r.status() === 200), author.getByRole('button', { name: 'Сохранить черновик', exact: true }).click()]);
@@ -142,7 +159,7 @@ try {
     assert.equal(await author.getByLabel('Заголовок',{exact:true}).count(),0,'Denied identity cannot retain editor');
     assert.equal(await author.getByRole('list',{name:'История изменений',exact:true}).count(),0,'Auth switch must clear private history');
     assert.equal(await author.getByRole('article',{name:'Предпросмотр материала',exact:true}).count(),0,'Auth switch must clear preview');
-    await author.screenshot({path:'/tmp/lifestyle-denied-'+width+'.png',fullPage:true});
+    await author.screenshot({path:tmpdir()+'/lifestyle-denied-'+width+'.png',fullPage:true});
     await switchUser('author');
     await author.getByRole('button',{name:title+' saved',exact:true}).click();
     assert.equal(await author.getByLabel('Заголовок',{exact:true}).inputValue(),title+' saved');
@@ -154,6 +171,18 @@ try {
     await Promise.all([author.waitForResponse(r => r.url().includes(path) && r.request().method() === 'PUT' && r.status() === 200), author.getByRole('button', { name: 'На проверку', exact: true }).click()]);
     const publisher = await login('publisher', width);
     await publisher.getByRole('button', { name: title + ' saved', exact: true }).click();
+    if (width === 360) {
+      const feedback='Double check accessibility at the venue';
+      await publisher.getByLabel('Что исправить · для автора',{exact:true}).fill(feedback);
+      await Promise.all([publisher.waitForResponse(r => r.url().includes(path) && r.request().method()==='PUT' && r.status()===200), publisher.getByRole('button',{name:'Вернуть автору',exact:true}).click()]);
+      await author.reload();
+      await author.getByRole('button', {name:title+' saved',exact:true}).click();
+      await author.getByText(new RegExp(feedback)).waitFor();
+      await Promise.all([author.waitForResponse(r => r.url().includes(path) && r.request().method()==='PUT' && r.status()===200),author.getByRole('button',{name:'На проверку',exact:true}).click()]);
+      await publisher.reload();
+      await publisher.getByRole('button', {name: title+' saved',exact:true}).click();
+      console.log('PASS private reviewer feedback and resubmission');
+    }
     await publisher.getByRole('button', { name: 'Предпросмотр', exact: true }).click();
     await publisher.getByText(draft.content.body, { exact: true }).first().waitFor();
     assert.equal((await db.doc('lifestyleBooks/phuket/published/' + id).get()).exists, false);
@@ -174,38 +203,42 @@ try {
     const liveDraft = (await db.doc('lifestyleBooks/phuket/drafts/' + id).get()).data()!;
     assert.equal((await request(path, 'publisher', { expectedRevision: liveDraft.revision, action: 'archive', content: liveDraft.content })).status, 200);
     assert.equal((await request('/api/lifestyle/phuket/articles/' + id)).status, 404);
-    await publisher.screenshot({path:'/tmp/lifestyle-editorial-'+width+'.png',fullPage:true});
+    await publisher.screenshot({path:tmpdir()+'/lifestyle-editorial-'+width+'.png',fullPage:true});
     await author.close(); await publisher.close();
     const reader = await browser.newPage({ viewport: { width, height: 900 }, serviceWorkers: 'block' });
     await reader.route('**/*', route => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' && ['5387','8585','9595'].includes(u.port) ? route.continue() : route.abort(); });
     reader.on('pageerror', e => errors.push(e.message));
     await reader.goto(base + '/lifestyle/phuket?lang=en&section=civic');
-    const magazine = reader.locator('#magazine');
-    await magazine.getByLabel('Search magazine', { exact: true }).fill('car');
-    await magazine.getByRole('button', { name: 'Search', exact: true }).click();
-    const story = magazine.getByRole('link', { name: /without a car/i });
+    const magazine = reader.getByRole('main');
+    await reader.getByRole('button', {name:'Search Lifestyle',exact:true}).click();
+    await reader.getByRole('searchbox', { name:'Search Lifestyle',exact:true }).fill('car');
+    await reader.getByRole('button', { name: 'Search', exact: true }).click();
+    await reader.waitForURL(url=>url.pathname==='/lifestyle/phuket/category/civic' && url.searchParams.get('q')==='car');
+    const story = magazine.locator('a[href*="/articles/phuket-life-without-a-car"]').first();
     await story.waitFor();
-    const storyTitle = await story.innerText();
+    const storyTitle = 'Can you live in Phuket without a car? Test three routes';
     await story.click();
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     const directUrl = reader.url();
     assert.ok(new URL(directUrl).searchParams.get('q') === 'car');
     await reader.goBack();
-    assert.equal(await magazine.getByLabel('Search magazine', { exact: true }).inputValue(), 'car');
+    await story.waitFor();
+    assert.equal(await reader.locator('#edition-search input[name=q]').inputValue(), 'car');
     await reader.goForward();
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     await magazine.getByRole('link', { name: /Back to results/ }).click();
-    assert.equal(new URL(reader.url()).searchParams.get('section'),'civic','Return link must preserve section');
-    assert.equal(await magazine.getByLabel('Search magazine', { exact: true }).inputValue(), 'car');
+    await reader.waitForURL(url=>url.pathname==='/lifestyle/phuket/category/civic' && url.searchParams.get('q')==='car');
+    await story.waitFor();
+    assert.equal(await reader.locator('#edition-search input[name=q]').inputValue(), 'car');
     await reader.goto(directUrl);
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     await reader.reload();
     await magazine.getByRole('heading', { name: storyTitle, exact: true }).waitFor();
     assert.ok(await reader.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'public reader overflow');
-    await reader.screenshot({path:'/tmp/lifestyle-reader-'+width+'.png',fullPage:true});
+    await reader.screenshot({path:tmpdir()+'/lifestyle-reader-'+width+'.png',fullPage:true});
     await reader.goto(base + '/lifestyle/bali?lang=en');
-    await reader.locator('#magazine').getByRole('link', { name: /Bali family ideas/i }).waitFor();
-    assert.equal(await reader.locator('#magazine').getByRole('link', { name: /without a car/i }).count(), 0);
+    await magazine.getByRole('link', { name: /Bali family ideas/i }).first().waitFor();
+    assert.equal(await magazine.getByRole('link', { name: /without a car/i }).count(), 0);
     await reader.close();
     console.log('PASS public search/return/direct/reload and island isolation at ' + width);
     console.log('PASS author save/reload, separate publisher preview, private draft, stale revision and roles at ' + width);

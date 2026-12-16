@@ -388,7 +388,7 @@ export default function FirstScreenConcierge({
             data-compact={compact}
           >
             {/* Top Mini Intent Switcher inside Capsule */}
-            <div className="grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:flex sm:flex-wrap items-center gap-2 p-2 sm:p-0">
+            <div className="intro-scope grid grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:flex sm:flex-wrap items-center gap-2 p-2 sm:p-0">
               {destinations.length>1&&onDestinationSelect&&regionalSources?
                 <div className="region-picker min-w-0">
                   <Facet hideSingle title={multi?t('Направления','Destinations'):destName} items={regionNames} values={regions}
@@ -402,35 +402,13 @@ export default function FirstScreenConcierge({
               <button type="button" data-search-mode={marketMode} aria-haspopup="dialog" aria-expanded={menu}
                 aria-label={t('Область поиска','Search category')+' · '+searchModes.find(m=>m.id===marketMode)?.label}
                 onClick={()=>showMenu(true)}
-                className="min-w-0 lg:hidden flex items-center justify-between text-left gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-sm hover:bg-teal-100">
+                className="min-w-0 sm:min-w-52 flex items-center justify-between text-left gap-1 bg-teal-50 rounded-xl min-h-11 px-2 font-semibold text-brand text-sm hover:bg-teal-100">
                 {searchModes.find(m=>m.id===marketMode)?.label}<CategoryArrow size={16} className="shrink-0"/>
               </button>
-              <div className="intro-modes hidden lg:flex flex-wrap max-w-full items-center sm:gap-1 overflow-x-auto">
-                {searchModes.map((tab) => {
-                  const selected=marketMode===tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => chooseMode(tab.id)}
-                      className={`min-h-11 px-1.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                        selected
-                          ? 'bg-brand text-white'
-                          : 'text-muted hover:text-ink hover:bg-mist'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-                <a className="min-h-11 px-2 inline-flex items-center text-brand text-sm font-semibold hover:underline" href={magazine}>Lifestyle</a>
-              </div>
-
               <button
                 type="button"
                 onClick={onOpenQuiz}
-                className="hidden sm:inline-flex items-center gap-1 text-sm font-semibold text-brand hover:text-brand transition-colors cursor-pointer whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-11 ml-auto items-center gap-1 text-sm font-semibold text-brand hover:text-brand transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>{planReady ? t('Мой план','My plan') : t('Помогите выбрать', 'Help me choose')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -667,7 +645,7 @@ export default function FirstScreenConcierge({
           {menu&&<SearchCategories destination={multi?undefined:destId} modes={searchModes} current={marketMode} choose={chooseMode} close={()=>showMenu(false)} magazine={magazine}
             recent={recent} clear={()=>updateRecent([])} repeat={q=>{chooseMode('all');setQuery(q);requestAnimationFrame(()=>{document.getElementById('hero-search-query')?.focus();searchForm.current?.requestSubmit()})}}/>}
           {catalogState==='loading' && <div role="status" aria-busy="true" className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"><span className="sr-only">{t('Обновляем каталог…','Updating the catalogue…')}</span></div>}
-          {catalogState==='error' && <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{t('Данные о ценах и наличии временно недоступны.','Live prices and availability are temporarily unavailable.')} {retry&&<button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
+          {catalogState==='error' && <p role="status" className="mt-2 flex items-center gap-2 px-2 sm:px-4 bg-white rounded-xl text-[13px] leading-snug sm:text-sm"><span>{t('Данные о ценах и наличии временно недоступны.','Live prices and availability are temporarily unavailable.')}</span> {retry&&<button type="button" className="min-h-11 shrink-0 px-1 text-brand font-semibold underline" onClick={retry}>{t('Повторить','Retry')}</button>}</p>}
           {catalogState==='ready' && (emptyAll || (stat?.count===0 && !(managed.length && marketMode==='buy'))) && query.trim().length<2 &&
             <p role="status" className="mt-2 p-3 bg-white rounded-xl text-sm">{emptyAll ? t('Здесь пока нет опубликованных предложений. Посмотрите разделы ниже или свяжитесь с нами.', 'No offers published here yet. Explore the categories below or contact us.') : t('В этом разделе пока нет предложений.','No offers in this category yet.')} {marketMode !== "all" && <button type="button" className="underline text-brand min-h-11" onClick={()=>chooseMode('all')}>{t('Все разделы','All categories')}</button>}</p>}
           {catalogState==='ready' && marketMode !== 'all' && query.trim().length < 2 && stat && stat.count > 0 && (

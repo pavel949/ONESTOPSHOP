@@ -501,15 +501,8 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
   try{
    await open(page,'tab=home&lang=en')
    const dialog=page.locator('dialog.guide-library')
-   const safety = width < 640
-     ? page.locator('nav.phone-links').getByRole('button', { name: /^Safety\b/ })
-     : page.locator('aside button.home-tool').filter({hasText:'Safety'})
-   if(await safety.count())await safety.click()
-   else{
-    const emergencyScope=width<640?page.locator('nav.phone-links'):page.locator('aside').filter({has:page.locator('button.home-tool')})
-    await emergencyScope.getByRole('button',{name:'SOS',exact:true}).click()
-    await page.getByRole('button',{name:/Guides for accidents, illness and other emergencies/}).click()
-   }
+   await page.locator('header.site-header').getByRole('button',{name:'SOS',exact:true}).click()
+   await page.getByRole('button',{name:/Guides for accidents, illness and other emergencies/}).click()
    await dialog.waitFor()
    await dialog.getByText('1669',{exact:true}).first().waitFor()
    await page.keyboard.press('Escape')
@@ -546,12 +539,9 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
    for(const width of [360,390,430,768,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900})
     await page.waitForTimeout(200)
-    const utilityScope = width < 640
-      ? page.locator('nav.phone-links')
-      : page.locator('aside').filter({has:page.locator('button.home-tool')})
-    const guide=utilityScope.getByRole('button',{name:/^(Explore|Гид|Всё о Пхукете)(?:\s|$)/})
-    const legacySafety=utilityScope.getByRole('button',{name:/^(Safety|Безопасность)(?:\s|$)/})
-    const assistance=await legacySafety.count()?legacySafety:utilityScope.getByRole('button',{name:'SOS',exact:true})
+    const utilityScope=page.locator('header.site-header')
+    const guide=page.locator('[data-magazine] button[aria-haspopup=dialog]')
+    const assistance=utilityScope.getByRole('button',{name:'SOS',exact:true})
     assert.equal(await guide.count(),1,lang+' guide '+width)
     assert.equal(await assistance.count(),1,lang+' emergency access '+width)
     for(const button of [guide,assistance]){
@@ -568,7 +558,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'detached'})
     await page.waitForFunction((selector) => document.activeElement?.matches(selector),
-      width < 640 ? 'nav.phone-links button' : 'aside button.home-tool')
+      '[data-magazine] button[aria-haspopup=dialog]')
     assert.ok(await trigger.evaluate(el => document.activeElement === el), lang+' guide focus '+width)
    }
   }

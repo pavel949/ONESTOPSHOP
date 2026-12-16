@@ -50,6 +50,35 @@ export async function saveLifestyleIssue(db:Firestore,actor:Actor,destination:st
  });
  return issueProjection(id,(await draft.get()).data());
 }
+// Resolve issue members directly, even when articles have fallen off the newest feed page.
+// Deduplicate references and expose only the approved link text and slug to the reader.
+export async function listPublishedIssues(db:Firestore,destination:string) {
+ const root=base(destination);
+ const docs=await db.collection(root+'/publishedIssues').orderBy('publishedAt','desc').limit(100).get();
+ const issues=docs.docs.flatMap(d=>{
+   const issue=publicIssueProjection(d.id,d.data());
+   return issue && issue.destination===destination ? [issue] : [];
+ });
+ const ids=[...new Set(issues.flatMap(issue=>issue.content.articleIds))];
+ const links=new Map<string,{locale:string;id:string;title:string;slug:string}>();
+ const now=Date.now();
+ for (let i=0;i<ids.length;i+=100) {
+   const refs=ids.slice(i,i+100).map(id=>db.doc(root+'/published/'+id));
+   for (const d of await db.getAll(...refs)) {
+     if (!d.exists || d.get('destination')!==destination) continue;
+     const article=publicLifestyleArticle(d.id,d.data()!,now);
+     if (article) {
+       const {id,locale,title,slug}=article;
+       links.set(id,{id,locale,title,slug});
+     }
+   }
+ }
+ return issues.flatMap(issue=>{
+   const stories=issue.content.articleIds.map(id=>links.get(id));
+   return stories.every(story=>story?.locale===issue.content.locale) ? [{...issue,stories}] : [];
+ });
+}
+
 export function registerLifestyleIssues(app:Express){
  const handle=(fn:(req:Request,db:Firestore,actor:Actor|null)=>Promise<any>,auth=true)=>async(req:any,res:any)=>{res.set('Cache-Control','no-store');try{if(!['phuket','bali'].includes(req.params.destination))return res.sendStatus(404);const db=ledgerDb();if(!db)return res.status(503).json({error:'Editorial database unavailable'});const actor=auth?await requireUser(req):null;if(auth&&!actor)return res.sendStatus(401);if(auth&&!await lifestyleRole(db,actor!,req.params.destination))return res.sendStatus(403);res.json(await fn(req,db,actor));}catch(e:any){res.status(e.status||500).json({error:e.status?e.message:'Editorial operation failed'});}};
  for(const [plural,kind] of [['issues','issue'],['ads','ad']] as const){
@@ -59,7 +88,9 @@ export function registerLifestyleIssues(app:Express){
   app.get(path+'/:id/history',handle(async(req,db)=>{if(!idOk(req.params.id))fail(400,'Invalid id');return {events:(await db.collection(base(String(req.params.destination))+'/'+plural+'/'+req.params.id+'/events').orderBy('revision','desc').limit(100).get()).docs.map(d=>({...d.data(),at:millis(d.get('at'))}))};}));
   app.put(path+'/:id',handle(async(req,db,actor)=>{if(!process.env.FIRESTORE_EMULATOR_HOST&&process.env.LIFESTYLE_CMS_ENABLED!=='true')fail(503,'Editorial publication gate is closed');return {[kind]:await saveLifestyleIssue(db,actor!,String(req.params.destination),String(req.params.id),req.body,kind)};}));
  }
- app.get('/api/lifestyle/:destination/issues',handle(async(req,db)=>{const destination=String(req.params.destination);const issues=await db.collection(base(destination)+'/publishedIssues').limit(100).get();const result=[];for(const d of issues.docs){const issue=publicIssueProjection(d.id,d.data());if(!issue)continue;const refs=await Promise.all(issue.content.articleIds.map((id:string)=>db.doc(base(destination)+'/published/'+id).get()));if(refs.every(a=>a.exists&&a.get('destination')===destination&&a.get('content.locale')===issue.content.locale&&publicLifestyleArticle(a.id,a.data()!)))result.push(issue);}return {issues:result};},false));
+ app.get('/api/lifestyle/:destination/issues',handle(async(req,db)=>({
+   issues:await listPublishedIssues(db,String(req.params.destination)),
+ }),false));
  // Preview payload only: no notification delivery or subscription writes exist in this module.
  app.post('/api/editorial/lifestyle/:destination/issues/:id/notification-test',handle(async(req,db)=>{if(!process.env.FIRESTORE_EMULATOR_HOST)fail(503,'Notification tests require an emulator');if(!idOk(req.params.id))fail(400,'Invalid id');const d=await db.doc(base(String(req.params.destination))+'/issues/'+req.params.id).get();if(!d.exists)fail(404,'Issue not found');return {testOnly:true,delivered:false,preview:{title:d.get('content.title'),summary:d.get('content.summary')}};}));
 }

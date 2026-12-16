@@ -1,44 +1,53 @@
+import {lifestyleGuides} from '../domain/lifestyleGuides'
 import {ChevronRight} from 'lucide-react'
 import {useLanguage} from '../i18n'
 import {lifestyleArticleUrl,safeLifestyleUrl} from '../domain/lifestyle'
 import {usePublishedArticles} from './LifestyleSuggestions'
 
 const reading = [
- ['phuket-neighbourhood-trial','bang','Как выбрать район для переезда','Choosing a neighbourhood'],
- ['phuket-school-shortlist','kamala','Как сравнить школы','Comparing schools'],
- ['phuket-rental-handover','rawai','Что проверить при заселении','Rental handover checklist'],
+ ['phuket-neighbourhood-trial','Как выбрать район для переезда','Choosing a neighbourhood'],
+ ['phuket-school-shortlist','Как сравнить школы','Comparing schools'],
+ ['phuket-rental-handover','Что проверить при заселении','Rental handover checklist'],
 ] as const
 
 export default function DestinationDiscovery({dest,openGuide}:{dest:'phuket'|'bali';openGuide:(id:string)=>void}){
  const {t,lang}=useLanguage()
- const latest=usePublishedArticles(dest).sort((a,b)=>(b.publishedAt??0)-(a.publishedAt??0)).slice(0,3)
+ const {articles,state}=usePublishedArticles(dest)
+ const latest=articles.slice(0,3)
  const magazine='/lifestyle/'+dest+'?lang='+lang
  const cards=latest.map(article=>{
-   const image=article.media?.find(item=>item.kind==='image')
+   const image=article.media?.find(item=>item.kind==='image'&&safeLifestyleUrl(item.url))
    return {href:lifestyleArticleUrl(article),title:article.title,summary:article.summary,
-     src:image&&safeLifestyleUrl(image.url),alt:image?.alt||''}
+     src:image?.url,alt:image?.alt||'',guide:false,
+     label:article.publishedAt?new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric',timeZone:dest==='phuket'?'Asia/Bangkok':'Asia/Makassar'}).format(article.publishedAt):'Lifestyle'}
  })
- if(dest==='phuket')for(const [id,image,ru,en] of reading){
+ const guides=dest==='phuket'?lifestyleGuides(lang):[]
+ if(dest==='phuket'&&state!=='loading')for(const [id,ru,en] of reading){
    if(cards.length===3)break
-   cards.push({href:magazine+'&read='+id+'#lifestyle-library',title:t(ru,en),summary:'',src:'/guides/'+image+'.webp',alt:''})
+   const article=guides.find(g=>g.id===id)
+   if(article)cards.push({href:article.href,title:t(ru,en),summary:article.summary,src:article.image,alt:article.alt,guide:true,label:t('Гид','Guide')})
  }
  return <section data-magazine className="space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-2">
     <h2 className="text-section">{t('Журнал Lifestyle','Lifestyle magazine')} · {dest==='phuket'?t('Пхукет','Phuket'):t('Бали','Bali')}</h2>
     <a className="home-tool text-sm" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
+   {state==='error'&&<p role="status" className="text-sm text-muted">{t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}
+   {state==='ready'&&!latest.length&&<p role="status" className="text-sm text-muted">{t('Публикаций пока нет.','No published stories yet.')}</p>}
    {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3">
-    {cards.map(({href,title,src,summary,alt},slot)=><a key={slot} href={href}
-      className="w-[83%] shrink-0 snap-start sm:w-auto min-w-0 overflow-hidden rounded-2xl border border-line hover:border-brand bg-white break-words">
-      {src&&<img key={src} src={src} className="aspect-[2/1] object-cover w-full" loading="lazy" alt={alt} onError={e=>e.currentTarget.hidden=true}/>}
-      <h3 className="flex items-center justify-between gap-2 p-4 font-semibold">{title}<ChevronRight size={16} className="shrink-0 text-brand"/></h3>
+    {cards.map(({href,title,src,summary,alt,guide,label})=><a key={href} href={href} data-story-kind={guide?'guide':'article'}
+      className="w-[83%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-2xl border border-line hover:border-brand bg-white break-words">
+      {src&&<img key={src} src={src} className="aspect-video object-cover w-full" loading="lazy" alt={alt} onError={e=>e.currentTarget.hidden=true}/>}
+      <span className="block text-sm text-brand mx-4 mt-3">{label}</span>
+      <h3 className="flex items-center justify-between gap-2 p-4 pt-1 font-semibold">{title}<ChevronRight size={16} className="shrink-0 text-brand"/></h3>
       {summary&&<p className="mx-4 mb-4 text-sm line-clamp-3">{summary}</p>}
     </a>)}
    </div>}
-   {dest==='phuket'&&<div className="flex flex-wrap gap-x-5 text-sm font-semibold text-brand">
+   {dest==='phuket'&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-brand">
+    <span className="text-ink">{t('Гиды по Пхукету','Phuket guides')}</span>
     {Object.entries({bang:'Bangtao',kamala:'Kamala',rawai:'Rawai'}).map(([id,name])=>
       <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}
-    <button type="button" className="min-h-11 hover:underline" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Все гиды','Browse all guides')}</button>
+    <button type="button" className="min-h-11 hover:underline" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Browse all guides')}</button>
    </div>}
  </section>
 }

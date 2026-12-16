@@ -6,7 +6,7 @@ import {captureTouch} from '../domain/attribution';
  * Funnel events (docs/PRODUCT_AUDIT.md, section 8). Fire-and-forget: a failed or blocked request
  * never affects the page. Only short, non-personal values are sent; the server drops the rest.
  */
-export type AnalyticsName = 'tab_view' | 'onboarding' | 'search_submit' | 'filter_apply' | 'project_view' | 'contact_click' | 'enquiry_submit'|'partner_submit'|'order_submit';
+export type AnalyticsName = 'editorial' | 'tab_view' | 'onboarding' | 'search_submit' | 'filter_apply' | 'project_view' | 'contact_click' | 'enquiry_submit'|'partner_submit'|'order_submit';
 export type AnalyticsProps = Partial<Record<'tab' | 'query' | 'results' | 'filter' | 'value' | 'project' | 'channel' | 'kind' | 'destination', string | number | boolean>>;
 
 const KEY = 'osa_sid';

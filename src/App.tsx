@@ -1,3 +1,4 @@
+import {editionTrip,withEditionTrip} from './domain/editionTrip';
 import {ShopRoute,readShopId,resolveShop,nicheFor} from './components/ShopRoute';
 import {clearSchedules} from './domain/requestDraft'
 import {StaffCalendar} from './components/StaffCalendar'
@@ -368,13 +369,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies,currency } = useCurrency();
   const mobilePreferences=useRef<HTMLDialogElement>(null)
-  const headerRef=useRef<HTMLElement>(null)
-  useEffect(()=>{
-    const update=()=>headerRef.current?.classList.toggle('past-intro',window.scrollY>400)
-    update()
-    window.addEventListener('scroll',update,{passive:true})
-    return ()=>window.removeEventListener('scroll',update)
-  },[])
   const {
     items: bundleItems,
     drawerOpen: bundleDrawerOpen,
@@ -2249,6 +2243,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const}];
 
+  const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
+  const magazineHref=withEditionTrip('/lifestyle'+edition+'?lang='+lang,
+    activeTab==='stays'||activeTab==='experiences'
+      ?editionTrip(new URLSearchParams(location.search),activeDestinationId,activeTab):new URLSearchParams());
+  const helpHref=buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName);
   const preferences=<>
     <label className="relative inline-flex items-center gap-1 min-h-11 px-2 text-xs font-semibold text-brand focus-within:ring-2 rounded-xl">
       <Globe size={16}/>{locale.toUpperCase()}<ChevronDown size={12}/>
@@ -2433,8 +2432,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header ref={headerRef} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white border-b border-line">
-          <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
+        <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white">
+          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -2447,7 +2446,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 setOpenNavMenu(null);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-brand hover:text-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-11 font-display font-extrabold text-sm min-[380px]:text-base sm:text-xl tracking-tight text-brand hover:text-brand-hover transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Brand />
             </button>
@@ -2456,7 +2455,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="hidden xl:flex items-center gap-2"
+              className="main-markets hidden lg:flex items-center gap-3"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -2481,7 +2480,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       aria-expanded={menuKey?isMenuOpen:undefined}
                       onKeyDown={e=>{if(menuKey&&e.key==='ArrowDown'){e.preventDefault();setOpenNavMenu(menuKey)}}}
                       onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                      className={`relative py-6 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
+                      className={`relative min-h-16 text-[13px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
                     >
@@ -2517,22 +2516,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </div>
                 );
               })}
-              <a href={'/lifestyle?lang='+lang} className="px-1 py-6 text-[13px] font-medium text-brand whitespace-nowrap">Lifestyle</a>
             </nav>
-
+            <nav className="masthead-tools flex items-center text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">Lifestyle</a>
+              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>SOS</button>
+              <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-xl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
+            </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
-              className="phone-prefs ml-auto inline-flex sm:hidden items-center gap-1 min-h-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
-              <Globe className="hidden min-[370px]:block size-4"/>{locale.toUpperCase()} · {currency}
+              className="phone-prefs inline-flex sm:hidden items-center justify-center gap-1 min-h-11 min-w-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
+              <Globe className="hidden min-[450px]:block size-4"/><span>{locale.toUpperCase()} · {currency}</span>
             </button>
             {activeTab==='home'&&<div className="phone-shortcuts">
-              <button type="button" className="text-brand font-semibold text-sm min-h-11" onClick={()=>{
+              <button type="button" aria-label={t('Поиск','Search')} className="grid place-items-center text-brand size-11" onClick={()=>{
                 const input=document.getElementById('hero-search-query')||document.querySelector<HTMLInputElement>('.intro-query input')
                 input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true})
-              }}>{t('Поиск','Search')}</button>
-              <button type="button" className="min-h-11 font-bold text-[#AA3524]" onClick={()=>setShowSosModal(true)}>SOS</button>
+              }}><Search size={19}/></button>
             </div>}
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
-            <div className="phone-actions flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="phone-actions flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
@@ -2544,22 +2545,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 }`}
               >
                 <ShoppingBag className="size-5 shrink-0" strokeWidth={1.75} />
-                <span className="hidden 2xl:inline">
-                  {bundleItems.length ? t('Корзина', 'Basket') : t('Маршрут', 'Trip Bag')}
-                </span>
                 {bundleItems.length > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full bg-white text-brand text-xs font-mono font-bold tabular-nums leading-none">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] grid place-items-center px-1 rounded-full bg-brand text-white border border-white text-xs font-mono font-bold tabular-nums leading-none">
                     {bundleItems.length}
                   </span>
                 )}
                 {bundleDiscountPct > 0 && (
-                  <span className="hidden sm:inline text-xs font-mono font-bold text-[#E9C978]">
+                  <span className="sr-only">
                     −{bundleDiscountPct}%
                   </span>
                 )}
               </button>
 
-              <div className="hidden sm:flex items-center gap-1">{preferences}</div>
+              <div className="wide-prefs hidden sm:flex items-center gap-1">{preferences}</div>
 
               {liveUid && (
                 <NotificationInbox
@@ -2591,7 +2589,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
                    {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
-                  <span className="text-xs font-semibold text-ink hidden sm:inline lg:hidden xl:inline max-w-32 truncate">
+                  <span className="text-xs font-semibold text-ink sr-only">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
@@ -2652,7 +2650,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     </div>
 
                     {/* Marketplace Directory (compact viewports < xl) */}
-                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line xl:hidden">
+                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
                         {t('Разделы платформы', 'Marketplaces')}
                       </div>
@@ -2671,6 +2669,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </button>
                         );
                       })}
+                    </div>
+
+                    <div className="grid gap-1 pb-2 border-b border-line">
+                      {activeDestinationId==='phuket'&&<button type="button" data-open-guides className="min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist" aria-haspopup="dialog"
+                        onClick={()=>{setAccountMenuOpen(false);accountMenuRef.current?.querySelector('button')?.focus();openGuide('all')}}>{t('Всё о Пхукете','Explore Phuket')}</button>}
+                      <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
+                        <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
+                      </a>
+                      <button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
+                        <ShoppingBag size={17}/>{t('План поездки','Trip itinerary')} {bundleItems.length>0&&'· '+bundleItems.length}
+                      </button>
+                      <button type="button" aria-haspopup="dialog" className="menu-prefs sm:hidden flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand"
+                        onClick={()=>{setAccountMenuOpen(false);mobilePreferences.current?.showModal()}}>
+                        <Globe size={17}/>{t('Язык и валюта','Language and currency')} · {locale.toUpperCase()} · {currency}
+                      </button>
                     </div>
 
                     {/* Personal & Concierge Workspace */}
@@ -2938,35 +2951,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <div className="flex justify-around items-center rounded-xl bg-mist py-2">{preferences}</div>
             <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
           </dialog>
-          {activeTab==='home'&&<nav className="phone-links sm:hidden flex items-center justify-between px-3 text-xs font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-            {activeDestinationId==='phuket'&&<button className="inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket')} ›</button>}
-            <a className="inline-flex gap-1 items-center min-h-11 hover:underline" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={16}/>{t('Помощь','Help')}</a>
-            <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
-            <a href={'/lifestyle?lang='+lang} className="min-h-11 inline-flex items-center">Lifestyle ›</a>
-          </nav>}
-          {/* Mobile compact nav row */}
-          <nav
-            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeTab==="consoles"||activeTab==="become-partner"||activeTab==="about"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
-            aria-label={t('Мобильная навигация', 'Mobile navigation')}
-          >
-            {primaryNavItems.map((item) => {
-              const isActive=(activeHub?.id??activeTab)===item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                  className={`flex min-h-[44px] items-center justify-center px-1 text-center text-xs leading-tight font-medium border-b-2 transition-colors cursor-pointer ${
-                    isActive
-                      ? 'border-brand text-brand font-semibold'
-                      : 'border-transparent text-muted hover:text-ink'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              );
-            })}
-          </nav>
         </header>
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
@@ -3101,8 +3085,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }}/>
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
-           {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className={(activeTab==='home'?'hidden sm:flex ':'flex ')+'flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1'}>
+           {['stays','services','experiences','investments','situations','transport','mobility'].includes(activeTab)&&(
+            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
                 <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">
                   <span>{t('Разделы','Categories')}</span>
@@ -3114,9 +3098,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </div>
               </details>}
               {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
-              {activeTab!=='situations'&&<button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>}
-              <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              {activeTab!=='home'&&activeTab!=='situations'&&
+              <a className="inline-flex sm:hidden items-center justify-center min-w-11 min-h-11 font-medium" href={helpHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
+              {activeTab!=='situations'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}

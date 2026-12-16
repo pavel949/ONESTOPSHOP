@@ -4,7 +4,7 @@ import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
 const EVENT_NAMES = [
-  'web_vital', 'onboarding', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
+  'web_vital', 'onboarding', 'editorial', 'tab_view', 'search_submit', 'filter_apply', 'project_view', 'contact_click', 'enquiry_submit','partner_submit','order_submit',
 ] as const;
 type EventName = (typeof EVENT_NAMES)[number];
 
@@ -40,6 +40,15 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
     return {name:raw.name, props:{kind, value, viewport}};
   }
   if (typeof raw.sessionId !== 'string' || !SESSION.test(raw.sessionId)) return null;
+  if (raw.name === 'editorial') {
+    const {kind, destination, project, click} = (raw.props ?? {}) as Record<string,unknown>;
+    if (typeof kind!=='string' || !['edition','read','save','market','supply','map'].includes(kind) ||
+        (destination!=='phuket' && destination!=='bali')) return null;
+    const props: AnalyticsEvent['props']={kind,destination};
+    if (typeof project==='string' && /^[a-f0-9-]{20,64}$/i.test(project)) props.project=project;
+    if (typeof click==='string' && /^[a-f0-9]{32}$/.test(click)) props.click=click;
+    return {name:raw.name,sessionId:raw.sessionId,props};
+  }
   if (raw.name === 'onboarding') {
     const props = onboardingProps((raw.props ?? {}) as Record<string, unknown>);
     return props ? {name: raw.name, sessionId: raw.sessionId, props} : null;

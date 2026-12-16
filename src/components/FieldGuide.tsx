@@ -2,7 +2,10 @@ import {niches} from '../domain/marketHubs'
 import {useState,type ReactNode} from 'react'
 import {phuketAreas} from '../data/phuketAreas'
 import {phuketPlaybooks} from '../data/phuketPlaybooks'
-import {starterGuides} from '../data/islandGuides'
+import {beaches,starterGuides} from '../data/islandGuides'
+import {phuketOutings} from '../data/phuketOutings'
+import {lifestyleGuides} from '../domain/lifestyleGuides'
+import {guideDestination} from '../domain/guides'
 import type {Guide} from '../domain/guides'
 import type {LifeSituationCategoryId} from '../types'
 
@@ -16,11 +19,17 @@ const topicsById:Record<string,string>={
  'phuket-rental-handover':'Аренда','phuket-business-before-lease':'Бизнес',
  'phuket-home-bills':'Аренда','phuket-car-rental-return':'Транспорт'
 }
-export const defaults:Guide[]=[...starterGuides,...phuketPlaybooks.map(p=>({
+export const defaults:Guide[]=[...starterGuides,...phuketOutings.map(p=>{
+ const district=starterGuides.find(g=>g.id===p.district)!
+ return {
+   id:p.id,topic:p.category==='food'?'Рестораны':'Отдых',kind:'Инструкция',area:district.area,
+   title:p.title[0],body:p.intro[0],image:district.image,source:'',video:'',services:'',review:'',published:0,updated:0
+ }
+}),...phuketPlaybooks.map(p=>({
  id:p.id,topic:topicsById[p.id]??'Переезд',kind:'Инструкция',area:'Весь Пхукет',title:p.title[0],body:p.intro[0],
  source:'',image:'',video:'',services:'',review:'',published:0,updated:0
 }))]
-const articles=[...phuketAreas,...phuketPlaybooks]
+const articles=[...phuketAreas,...phuketPlaybooks,...phuketOutings]
 export function field(g:Guide){
  return defaults.includes(g)?articles.find(p=>p.id===g.id):undefined
 }
@@ -37,11 +46,23 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
  })
  function save(items:number[]){set(items);try{sessionStorage.setItem(key,JSON.stringify(items))}catch{}}
  const area='area' in p?p.area:''
+ const card=lifestyleGuides(i?'en':'ru').find(card=>card.id===p.id)
+ const cover=card?.image || image
+ const credit=beaches[/^\/guides\/([a-z]+)\.webp$/.exec(cover)?.[1] ?? '']
+ const outing='district' in p
+ const activity=outing&&guideDestination(p.category==='food'?'Рестораны':'Отдых')
  const service=p.id.includes('car-rental')?'car-rental':p.id.includes('business')?'legal':p.id.includes('home-bills')||p.id.includes('handover')?'cleaning':'transfers'
  const niche=niches.find(n=>n[1]===service)
  return <article className="mx-auto max-w-3xl space-y-6 text-base leading-relaxed">
    <h2 className="text-section font-semibold">{p.title[i]}</h2>
-   {image&&<img src={image} alt="" className="w-full aspect-[5/2] rounded-2xl object-cover"/>}
+   {cover&&<figure>
+     <img src={cover} alt={card?.alt || ''} className="w-full aspect-[5/2] rounded-2xl object-cover"/>
+     {credit&&<figcaption className="mt-2 text-xs text-muted">
+       {i?'Photo':'Фото'} · <a className="underline" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(credit[3])}>{i ? credit[4].replace(' (предположительно)', ' (attributed)') : credit[4]}</a>
+       {' · '}{credit[5]?<a className="underline" href={'https://creativecommons.org/licenses/'+credit[5]+'/'}>CC {credit[5].toUpperCase()}</a>:i?'Public domain':'Общественное достояние'}
+       {' · '}{i?'WebP crop':'WebP, кадрирование'}
+     </figcaption>}
+   </figure>}
    <p className="text-lg">{p.intro[i]}</p>
    {p.sections.map(s=><section key={s.heading[0]}><h3 className="font-semibold text-xl mb-2">{s.heading[i]}</h3><p>{s.body[i]}</p></section>)}
    <section className="bg-white rounded-2xl p-4 border border-line">
@@ -52,8 +73,11 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
      <button type="button" disabled={!done.length} onClick={()=>save([])} className="underline text-brand min-h-11 disabled:opacity-50">{i?'Clear checks':'Снять отметки'}</button>
    </section>
    <div className="flex gap-2 flex-wrap">
-    <button type="button" className="home-tool" onClick={()=>go('rent',area)}>{i?'Find stays':'Найти жильё'}{area?' · '+area:''} →</button>
-    {niche&&<button type="button" className="home-tool" onClick={()=>go('services','',niche[5])}>{niche[i?3:2]} →</button>}
+    {activity&&<a className="home-tool" href={activity[0]+'?lang='+(i?'en':'ru')}>
+      {p.category==='food'?(i?'Explore restaurants':'Смотреть рестораны'):(i?'Explore tours':'Смотреть экскурсии')} →
+    </a>}
+    {!outing&&<button type="button" className="home-tool" onClick={()=>go('rent',area)}>{i?'Find stays':'Найти жильё'}{area?' · '+area:''} →</button>}
+    {niche&&(!outing||p.category!=='food')&&<button type="button" className="home-tool" onClick={()=>go('services','',niche[5])}>{niche[i?3:2]} →</button>}
    </div>
  </article>
 }
