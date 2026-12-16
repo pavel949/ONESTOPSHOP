@@ -1,31 +1,44 @@
 import {ChevronRight} from 'lucide-react'
 import {useLanguage} from '../i18n'
+import {lifestyleArticleUrl,safeLifestyleUrl} from '../domain/lifestyle'
+import {usePublishedArticles} from './LifestyleSuggestions'
 
-const guides = [
- ['phuket-neighbourhood-trial','Как выбрать район для переезда','Choosing a neighbourhood'],
- ['phuket-school-shortlist','Как сравнить школы','Comparing schools'],
- ['phuket-rental-handover','Чек-лист при заселении','Rental handover checklist'],
- ['local','Жильё, визы и местные правила','Housing, visas and local rules'],
+const reading = [
+ ['phuket-neighbourhood-trial','bang','Как выбрать район для переезда','Choosing a neighbourhood'],
+ ['phuket-school-shortlist','kamala','Как сравнить школы','Comparing schools'],
+ ['phuket-rental-handover','rawai','Что проверить при заселении','Rental handover checklist'],
 ] as const
-export default function DestinationDiscovery({openGuide}:{openGuide:(id:string)=>void}){
- const {t}=useLanguage()
- return <section className="space-y-4">
+
+export default function DestinationDiscovery({dest,openGuide}:{dest:'phuket'|'bali';openGuide:(id:string)=>void}){
+ const {t,lang}=useLanguage()
+ const latest=usePublishedArticles(dest).sort((a,b)=>(b.publishedAt??0)-(a.publishedAt??0)).slice(0,3)
+ const magazine='/lifestyle/'+dest+'?lang='+lang
+ const cards=latest.map(article=>{
+   const image=article.media?.find(item=>item.kind==='image')
+   return {href:lifestyleArticleUrl(article),title:article.title,summary:article.summary,
+     src:image&&safeLifestyleUrl(image.url),alt:image?.alt||''}
+ })
+ if(dest==='phuket')for(const [id,image,ru,en] of reading){
+   if(cards.length===3)break
+   cards.push({href:magazine+'&read='+id+'#lifestyle-library',title:t(ru,en),summary:'',src:'/guides/'+image+'.webp',alt:''})
+ }
+ return <section data-magazine className="space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-section">{t('Бесплатные гиды по Пхукету','Free Phuket guides')}</h2>
-    <button type="button" className="home-tool text-sm" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Все гиды','Browse all guides')} <ChevronRight size={16}/></button>
+    <h2 className="text-section">{t('Журнал Lifestyle','Lifestyle magazine')} · {dest==='phuket'?t('Пхукет','Phuket'):t('Бали','Bali')}</h2>
+    <a className="home-tool text-sm" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
-   <div className="grid grid-cols-3 gap-2 sm:gap-4">
+   {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3">
+    {cards.map(({href,title,src,summary,alt},slot)=><a key={slot} href={href}
+      className="w-[83%] shrink-0 snap-start sm:w-auto min-w-0 overflow-hidden rounded-2xl border border-line hover:border-brand bg-white break-words">
+      {src&&<img key={src} src={src} className="aspect-[2/1] object-cover w-full" loading="lazy" alt={alt} onError={e=>e.currentTarget.hidden=true}/>}
+      <h3 className="flex items-center justify-between gap-2 p-4 font-semibold">{title}<ChevronRight size={16} className="shrink-0 text-brand"/></h3>
+      {summary&&<p className="mx-4 mb-4 text-sm line-clamp-3">{summary}</p>}
+    </a>)}
+   </div>}
+   {dest==='phuket'&&<div className="flex flex-wrap gap-x-5 text-sm font-semibold text-brand">
     {Object.entries({bang:'Bangtao',kamala:'Kamala',rawai:'Rawai'}).map(([id,name])=>
-     <button type="button" key={id} aria-haspopup="dialog" className="overflow-hidden rounded-xl border border-line hover:border-brand text-brand bg-white" onClick={()=>openGuide(id)}>
-       <img src={'/guides/'+id+'.webp'} className="aspect-[2/1] object-cover w-full" loading="lazy" alt=""/>
-       <span className="flex min-h-11 items-center justify-center gap-1 text-sm font-semibold">{name}<ChevronRight size={14}/></span>
-     </button>)}
-   </div>
-   <div className="grid sm:grid-cols-2 gap-3">
-    {guides.map(([key,ru,en])=><button type="button" key={key} aria-haspopup="dialog" onClick={()=>openGuide(key)}
-      className="flex items-center justify-between text-left p-4 border border-line rounded-xl font-semibold hover:bg-mist hover:border-brand">
-      {t(ru,en)}<ChevronRight size={18} className="shrink-0 text-brand"/>
-    </button>)}
-   </div>
+      <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}
+    <button type="button" className="min-h-11 hover:underline" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Все гиды','Browse all guides')}</button>
+   </div>}
  </section>
 }

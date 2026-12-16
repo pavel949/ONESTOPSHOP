@@ -1,4 +1,5 @@
 import { askConfirm } from './ConfirmDialog';
+import { DriveFilePickerModal } from './GoogleDriveWorkspace';
 import { catalogSheet, catalogFileLimit } from '../domain/catalogFile';
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -27,6 +28,7 @@ export function CatalogIntake({
   const [rows, show] = useState<Excerpt[]>([]);
   const [busy, wait] = useState(false);
   const [error, report] = useState('');
+  const [driveOpen, setDriveOpen] = useState(false);
   function update(text: string) {
     change(text);
     show([]);
@@ -177,6 +179,21 @@ export function CatalogIntake({
           }}
         />
       </label>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setDriveOpen(true)}
+        className="border px-3.5 py-2 rounded-xl font-semibold hover:bg-mist cursor-pointer disabled:opacity-50"
+      >
+        {t('Выбрать из Google Диска', 'Pick from Google Drive')}
+      </button>
+      <DriveFilePickerModal
+        open={driveOpen}
+        onClose={() => setDriveOpen(false)}
+        filter="catalog"
+        exportMode="catalog-text"
+        onPickFile={(file) => readFile(file)}
+      />
       <p>
         {t(
           'Excel, CSV, TSV или TXT. Из таблицы берём только первый лист и столбцы «Название», «Район», «Описание». Название обязательно. До 12 строк без заголовка. Цены не импортируются.',

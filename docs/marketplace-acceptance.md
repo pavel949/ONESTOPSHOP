@@ -1,5 +1,117 @@
 # Marketplace acceptance register · 14 December 2026
 
+## Active scope — AI Studio, concierge-assisted operation
+
+This section governs development priority and acceptance. The historical 14 P0 and 20 P1 rows below retain evidence and broader requirements. Do not count them as 34 current launch defects. The rows here are acceptance criteria, all pending a consolidated end-to-end run. Record failures by route and revision. Deferral is not completion.
+
+### P0 — data integrity and fulfilment
+
+| Gate | Evidence required in AI Studio or isolated emulators | Original references |
+|---|---|---|
+| A0-1 Catalogue | Publish, edit and withdraw an offer as permitted staff. Search, cards, detail and deep links agree on IDs, publication, unit, parent project, category, currency and price unit. Dual rent/sale uses one property with separate terms. Distinguish loading, empty and error. | P0-10, P0-12, P1-11 |
+| A0-2 Requests and CRM | Submit twice including retry after lost response. One request, one linked client and commercial opportunity, with source, supplier, selected options, dates, party, currency, quote and conversation preserved after reload. Distinct requests remain distinct. Operator receives an in-app alert and can find unassigned requests. | P0-05, P0-06, P0-07, P1-16 |
+| A0-3 Booking | Recheck known inventory, terms and price before confirmation. A changed quote requires guest review. Unverified external availability stays on request. Test competing confirmations, cancellation and date release for platform-managed inventory. Never label a request as paid or booked. | P0-04, P0-08, P0-09, P1-01–03 |
+| A0-4 Operator and supplier | Assign/reassign a manager and supplier, record manual contact, supplier acceptance or refusal, alternative and expiry. Send offer, capture guest decision, confirm only after allocation and applicable terms, then fulfil or cancel. Verify timestamps, actor, outcome and consistent guest, CRM and admin history. Block invalid transitions and duplicate confirmations. | P0-06, P0-09, P1-04–10, P1-18 |
+| A0-5 Finance | Test with fixtures. Reconcile supplier net, markup, agreed gross, currency, adjustments, amount due, earned commission and reversal per order. Separate quoted, confirmed, collected and earned amounts. No income on inquiry or duplicate events. Check totals by customer, vertical, supplier, service and unit. | P0-08, P0-11, P0-12, P1-15 |
+| A0-6 Permissions | Guest, assigned operator, unrelated supplier and admin must see only authorized records and actions. Verify denied reads and writes, including direct URLs. Keep internal costs and private notes out of guest responses. | P0-03, P0-13 |
+
+### P1 — usable workflows
+
+| Gate | Evidence required | Original references |
+|---|---|---|
+| A1-1 Discovery | From home and direct URL, open each dedicated storefront. Verify search, category filters, clear, matching counts, back navigation, scroll and restored selection. | P1-02, P1-13 |
+| A1-2 Details and forms | Verify relevant photos, units, inclusions, conditions, dates, cancellation, price basis and a clear request action. Preserve safe draft fields through sign-in. Validate required data before handoff. | P1-01–12 |
+| A1-3 Operations | Filter inbox by owner, supplier, due date and status. Surface overdue, failed and unassigned requests. Verify manual follow-up, guest reply, dispute and cancellation history. | P1-16–18 |
+| A1-4 Presentation | Mobile and desktop. Check readable labels, keyboard, no clipped controls, language and currency continuity through the guest journey. Suppress duplicate or unrelated upsells. | P1-13–15, P1-19–20 |
+| A1-5 Reporting | Filter by period and vertical, drill from totals to the source order and CRM client. Show missing cost separately from zero. Compare like currencies or record the conversion rate and date. | P1-15, P1-16 |
+
+### Integrated candidate after 97497ec — local evidence
+
+The evidence below covers specific acceptance paths. Full AI Studio preview and supplier acceptance remain unverified. Keep each parent gate partial until the remaining scenarios pass.
+
+| Gate | Implemented and checked locally | Outstanding evidence |
+|---|---|---|
+| A0-1 | Federated search uses a single eligible unit for capacity and nightly price. Sold investments, rejected properties and exhausted units are excluded. Managed request-only stays omit a numeric price. | Publish, edit, withdraw and inspect stale detail links as staff in preview. |
+| A0-2 | Intake now handles a first snapshot containing follow-ups. Replay cannot mark a read notification unread. Emulator recovery tests cover six commercial types, one contact, distinct opportunities, concurrent retry and history. | Verify actual preview listener, manager delivery and replies after reconnect. |
+| A0-3 | Property orders keep property identity when catalogue IDs collide. Firestore tests cover withdrawal, holds, capacity, cancellation and stale resort actions. | Competing external updates and operator amendment through guest readback. |
+| A0-4 | Commercial CRM stores manual supplier, reply outcome, conditions and expiry with revision history. No automatic guest confirmation. | Operator-to-guest offer acceptance, refusal, expiry and fulfilment for each vertical. |
+| A0-5 | Duplicate accounting links flagged across reporting periods. Receipts remain separate from commissions and missing costs. | Reconcile actual preview transactions, reversals and currency conversions per channel. |
+| A0-6 | Disabled and deleted accounts denied by authenticated API. Guest denied internal opportunity read. Message notification previews omit private text. | Verify all delegated supplier roles and server identity permissions in preview. |
+| A1-1 | Search and reset tested on phone and desktop, including deep links, Back, Layantara, rentals and sales. | Full destination and scroll restoration matrix. |
+| A1-2 | Shared stay controls validate dates and party. Mobile quote test verifies both transfer legs at 40% markup (980 + 6300 = 7280 THB). | Safe sign-in restoration for all request types. |
+| A1-3 | Operator filters by manager and supplier outcome with expiry and history. | Follow-up queue through escalation, dispute and closure. |
+| A1-4 | Shared storefront search clear button, Escape and focus. Flower and yacht mobile checks, home and guides at eight widths. | Other languages, currency handoff and physical-device review. |
+| A1-5 | Supplier breakdown, customer order filtering, receipts and missing-cost filter in Unit Economics. | Cross-check source orders and CRM customer links in preview. |
+
+Preview dependencies — sync the matching Firestore rules for the CRM handoff field before testing writes. Server intake requires the Firebase Admin runtime and access to the intended database. Revocation checks require firebaseauth.users.get. Git sync alone changes none of these settings. Production remains separate.
+
+Local run — npm run check:studio (163 search, 354 domain, 72 server, 28 focused tests and 160 loopback requests). Ten additional emulator tests across CRM, session, property inventory, intake, Layantara and delivery. Browser suite passed 21 with one production-only metadata test skipped. Follow-up storefront scripts passed. Browser run preceded the last request-only rental search change, which has unit coverage.
+
+### Guest UX follow-up after db42626
+
+| Scope | Evidence and limits |
+|---|---|
+| UX-01, 02, 06, 08, 12 | RequestReceipt links saved enquiries to their exact thread. Direct experience bookings without a conversation link to trips. Guest threads distinguish enquiry and booking state. The two-account restaurant test follows the link, confirms as manager and verifies the guest follow-up after reload. Guide flower and restaurant tests compare URLs with written IDs. Other verticals require individual confirmation. |
+| UX-03, 11 | Compact retry notice, separate missing and empty sale data, reference projects and emergency contacts. Profile omits the secondary mobile grid. Test network isolation separately from an empty account. |
+| UX-04, 07 | Guest message layout, short reference, protected scheduled chats, localized table protocol and common request titles. Free text is preserved. Other generated content still needs locale review. |
+| UX-05, 09, 10 | Shared responsive storefront controls and compact cards with vertical details. Outbound links include context where available. External chat replies are not synchronized. |
+
+Local checks included 18 mobile request journeys and 21 browser smoke tests (production metadata skipped). The separate route matrix once observed no visible tours heading at 1440px during navigation. An unchanged repeat passed all 24 cases. Monitor for recurrence. The legacy enquiries76 selector targets a filter instead of a card. Use guideConversation for current guide forms. Public deployment was not tested.
+
+### Acceptance run
+
+Run `npm run check:studio` as a baseline. For each vertical exercise a successful manual response and a refusal or change with synthetic data. Record environment, revision, role, route, sanitized record IDs, expected vs observed totals and guest readback. Use pass, failed, blocked or untested per scenario. A local test alone does not prove AI Studio preview acceptance.
+
+- Stays and Layantara — project, unit/category, dates, guests, nightly breakdown and policy. Example net THB 10,000 + 20% = THB 12,000, platform THB 2,000.
+- Transfer — terminal, route, direction, flight if known, local time, passengers, baggage, seats and meeting point. Example net THB 500 + 40% = THB 700, platform THB 200. Both percentages are on net.
+- Yacht, tour, event — vessel or program, departure, party, ticket type where applicable and extras.
+- Restaurant, flowers — party and preferred time or bouquet, substitutions, delivery window and address.
+- Vehicles, other services — pickup and return, driver requirements or service scope, location and agreed estimate.
+- Real estate — project, unit, primary/secondary/assignment, consultation or viewing and lead outcome. Never create a stay or recognize a sale from an enquiry.
+- Special situations — verified emergency contacts and safe escalation, minimal personal data. Do not delay urgent assistance behind checkout.
+
+### Deferred work
+
+Manual supplier confirmation recorded by an authorized operator is acceptable. Defer restaurant table optimization and queue automation, inventory ERP, automatic dispatch, ticket scanning, supplier APIs, OCR pipelines and automated campaigns. Preserve current stock checks, existing integrations and protections. If direct booking is offered, its inventory and authorization checks remain mandatory.
+
+Stage B before public launch covers Cloud Run and public routing, deployed Firebase policies, live Reyaa sync, actual notifications and supplier reconciliation, real payment processing and refunds, monitoring, backup, restore and rollback (P0-01–14 live portions). Keep these separate from Studio development. No public release authorized by this checklist.
+
+## Stage A — AI Studio development
+
+Run `npm ci` then `npm run check:studio` with Node 22+ before syncing main. This checks types, builds the app, runs search, domain, server, transfer and flower suites and probes the built client/server on loopback. No cloud login, production deployment or data writes are required. Browser and emulator journeys remain separate CI checks. Compare the synced commit and verify the preview with its own Firebase configuration.
+
+- P0-10 — mobile Chromium with Auth and Firestore emulators distinguishes an empty region from an interrupted catalogue connection and recovers on Retry. The test now targets the current status message.
+- P1-08 — reject expired or impossible delivery days with no cutoff configured. Combine flower type and occasion. Supplier inventory and proof of delivery remain open.
+- P1-09 — recheck Phuket pickup and return time at each step and return to scheduling if expired. Net × 1.40 applies to both legs, night rates and child seats. Missing Chalong van fare remains request-only. Live operator confirmation remains open.
+- Other partial items below retain their functional scope. Complete the relevant admin, customer, order and CRM journeys before claiming acceptance.
+
+### Stage A follow-up · 16 December
+
+- P0-09 / P0-12 / P1-08 — direct orders and availability checks now compare bouquet quantities and ingredient limits against managed stock. Missing records remain unmanaged. Non-slot checks do not reserve inventory. Supplier fulfilment remains open.
+- P1-09 — before moving to the enquiry, recheck each available transfer estimate, including baggage and overnight status. Changed or failed quotes require review. Offline requests carry no price commitment. This does not settle the fare or dispatch a driver.
+- P1-20 — suppress duplicate offers for the guest’s linked non-cancelled transfer tickets. Unlinked requests, attribution and other pairs remain open.
+- Local evidence — 602 tests across search, domain, server, flower and transfer suites. Chromium request journeys passed at 320, 390 and 430 CSS pixels, including the changed-fare case at 320. Synthetic loopback check completed 160 requests. No external bookings or settlements. Parent statuses unchanged.
+
+## Stage B — public launch
+
+Keep P0-01, live revision checks, deployed rules, real availability, dispatch, payment settlement and recovery evidence as launch requirements. A private Cloud Run 403 does not prevent Stage A. Git sync does not publish rules, secrets or scheduled jobs. Existing release controls and Layantara import remain separate.
+
+## Release decision after 9d099ba · storefront audit
+
+**Hold public release.** Historical assessment against the broader roadmap. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.
+
+| Plan area | Evidence from this pass | Required before full acceptance |
+|---|---|---|
+| Navigation and search | 12 direct pages at 360px RU and 1440px EN. Seven mobile photo routes, reload and Back. Search menu at 320/390/1440. Admin-edited and translated search labels matched in tests. | Deep scroll and return after login, browser history on devices, all six language journeys. |
+| Filters and housing | Housing panels at seven widths. Layantara now times out to request-only after 12s and recovers on retry. Emulator checks exact holds and party limits. | Live Reyaa reconciliation, policy overrides, category inventory and price parity. |
+| Yachts, tours and dining | Mobile emulator checks included yacht party limits, restaurant request for four at 19:30, confirmation and cancellation. Show VIP session for two reached CRM with no premature invoice. Ticket class limits now affect eligible sessions. | Real supplier seats, table assignment, charter contract, live holds and settlement. |
+| Vehicles, flowers, transfers, specialists | Verified vehicle time URL restore, bouquet preferences and immutable calculated transfer details with separate driver notes. Legal and transfers opened at both widths. | Vehicle inspection and settlement, florist stock and delivery proof, signed fare register, professional assignment and delivery. |
+| Admin, CRM and finance | 79 Firebase emulator cases passed including request idempotency, privacy, claims, commissions, receipts, refunds and review authorization. Fixed local test server port collision. CLI could not persist local config on exit. A focused eight-case repeat with writable XDG_CONFIG_HOME exited cleanly. | Production roles, readback, notifications, live business totals, payment webhooks, backup and recovery drill. |
+| Launch | Public Cloud Run probes from this environment returned 403 on /, /api/release, /healthz/ and /phuket/experiences/yachts, 404 on /healthz. No IAM changes. Prior main CI failed at home/mobile tests. Corrected the stale nine-chip assertion to verify ten exact destinations. Local mobileTop and homeRails rerun. | Verify current GitHub CI, approval and release, anonymous/public versus private routes, source hash and deployed rules. |
+
+Local checks include build, typecheck, 160 search, 354 domain and 72 server tests. Counts across suites may overlap. npm run test:e2e now also runs shopRoutes, marketChoices, housingPanels, shopMatrix and resortLookupTimeout. These five ran separately against the preview. tests/showHandoff.mjs requires the isolated firebase.direct-test.json Auth and Firestore emulators. P1-11/12 project sales and source ingestion, P1-17 emergency operations, and P1-18 dispute handling were not re-certified in this pass.
+
+
 [Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `81d1ca118b9fa2152ff23dc75fce068184107a7d`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 ## Owner repeat customers and volume
@@ -35,7 +147,7 @@ TypeScript and production build passed. Local runs passed 340 domain, 157 search
 | ID | State | Evidence and next action |
 |---|---|---|
 | P0-01 | Blocked | GET /, /api/release, /healthz/ and /phuket/experiences/yachts returned 403. Operator to compare authorized candidate, intended public domain, ingress, proxy and IAM. Keep admin authorization intact. |
-| P0-02 | Partial | Release probe now checks 14 HTML paths, source identity, JavaScript and admin denial. Reject different JS entries across routes, HTML masquerading as JS, stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
+| P0-02 | Partial | Release probe now checks 25 HTML paths, source identity, JavaScript and admin denial. Reject different JS entries across routes, HTML masquerading as JS, stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
 | P0-03 | Partial | Property update and booking create checks reordered with all original predicates retained. Local Firestore and Storage suites passed. The baseline hit the 1,000-expression limit. Conditional checks now gate expensive validators. Denied writes still include evaluation diagnostics. Optimize and verify failure reasons, compiled size, named DB, bucket and deployed versions before release. |
 | P0-04 | Blocked | Local calendar and tariff tests cover holidays, checkout and holds. Resort manager to verify source permissions, scheduler and current samples against Reyaa. |
 | P0-05 | Local pass / live blocked | Emulator creates a linked request, rejects stale submissions and supports withdrawal. Run controlled guest request against designated live test inventory and clean up. |
@@ -168,3 +280,108 @@ The commands are repository equivalents for reruns. This run used isolated custo
 - A21–A24: synthetic import and consent checks, assistance and settlement guards. No live emergency dispatch or rollback drill.
 
 Next engineering priorities are eliminating rule-budget denials, browser verification of villa allocations, closing specialist fulfillment gaps and automating safe source reconciliation. Live sign-off belongs to the release operator, resort, finance and provider owners.
+
+### Managed stay enquiries — local verification
+
+- CRM inbox and linked deal views derive unit, arrival, departure, nights and party from the existing enquiry. No extra booking, deal or inventory hold is created by this display change.
+- TypeScript and production build passed. Firestore emulator on loopback passed 32 CRM tests. Re-ran all 15 newCrm cases with a synthetic D201 enquiry, three guests, two nights. Admin retrieval, guest reply, unrelated-user denial, retry and closure passed. This covers the service and rules, not a signed-in production browser submission.
+- P0-01 and P0-02 remain open. Anonymous requests from the test environment to the numeric Cloud Run root and the alternate service URL with tab=stays&apt=D201 returned HTTP 403. Verify the intended public origin and deployed fingerprint before claiming live delivery. Production rules, manager notifications and supplier calendars remain unverified.
+
+### AI Studio preparation — cross-marketplace regression
+
+Scope is local. Public release is deferred. The implementation plan contains 14 P0 and 20 P1 entries. The evidence below advances individual criteria only.
+
+| Register | Local result | Outstanding evidence |
+|---|---|---|
+| P0-06, P1-16 | Six commercial enquiry kinds now use the same intake eligibility as sales, restricted to new requests. Firestore emulator replay across a 100-document page boundary plus concurrent registration produced one contact, six assigned deals, six history entries, six notifications and six delivery tasks. | Live listener, verified manager identity, operator UI and external delivery. |
+| P0-07 | Server startup checks the last 24 hours for missed new enquiries and runs a delivery queue pass. Existing markers prevent duplicate intake. Layantara's dedicated booking flow, private assistance and partner applications stay separate. | Older requests require reconciliation. Startup does not guarantee periodic delivery. No real email or Telegram sent in tests. |
+| P1-02, P1-03 | On-request apartments check residence pool amenities. Pool selection is stored in the URL. Resort suggestions respect restrictive ownership filters. | Real inventory and supplier confirmation. |
+| P1-15, P1-16 | Finance tests covered deposits, stored rates, zero commissions, duplicate receipts and unit economics. Unquoted enquiries start with zero deal amount and do not post revenue. | Real settlements, currency reconciliation and sign-off. |
+
+Local counts: domain 346, server 72, search 158, CRM and notification tests 36, finance 36. Total 648 passed, zero failed or skipped, 608 distinct test names after removing elapsed times. Suites overlap. TypeScript and production build passed with a bundle size warning. No assertion of full marketplace or translation coverage.
+
+Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remote catalogue simulated offline. Covered D201 gallery, pool selection, request dates, guest count, WhatsApp URL, reload and return to the residence. No external request was sent.
+
+### Residence browsing and administrator calendar
+
+- P1-02 / P1-19. Managed apartments group by canonical residence. B245 and 230 belong to THE BASE Cherngtalay (Sansiri). Multiple types are alternatives. Layantara is both a villa and hotel result. Project counts include managed apartments or villa roster plus eligible published unit summaries, matching known codes within a linked project. Rent and sale are independent totals. They do not guarantee availability for requested dates. Missing remote data is marked separately. Unknown or inconsistent codes still require reconciliation.
+- P1-16. Administrator shortcut to the owner calendar. On-request units with no calendar show an explicit missing integration state. The read-only Layantara grid uses the existing calendar API in satang and refreshes every minute. It cannot distinguish blocked nights from sold nights. Linked platform units retain their existing booking drilldown and display configured nightly rates before stay-level discounts.
+- Local acceptance. 183 catalogue, project and filter tests including emulator checks plus 6 host schedule tests passed. Guest flow in Chromium at 320, 390, 768 and 1440 px with remote catalogue unavailable. Administrator calendar component fixture at 390 and 1440 px verified 54 rows, B245 search, villa selection, rates and 503 handling. No authenticated production admin session, live supplier or apartment calendar verification. Build passed with the existing size warning.
+
+### Managed inventory and compact home navigation
+
+- Local checks: mobileTop.cjs (320, 390, 430, 768, 1440 CSS pixels, language and currency), managedCalendar.cjs (mock API, 15 apartments and 39 villas), managedJourney.cjs (guest selection and request form).
+- managedStock.test.ts requires the Firestore emulator for transaction checks. Admin changes use a shared revision and history. Local date ranges exclude checkout. Removing a local block preserves partner occupancy.
+- Apartment guest rates and villa net rates are separate. Short villa stays apply the existing 20% markup. Apartments without a complete rate remain on request.
+- Pending production acceptance: deploy matching client and server, verify authenticated admin writes and public reads, compare with live partner occupancy. External apartment feeds have not been supplied.
+
+### Managed calendar P0/P1 follow-up
+
+- P0 scoped staff access and independent rights implemented. Emulator checks include cross-project denial, permission escalation, revocation before save, stale undo. Production access acceptance pending. No accounts provisioned.
+- P0 apartment occupancy import implemented for complete interval replacements. Source feeds and automatic refresh remain open. Apartments stay request-only.
+- P1 weekly villa revenue, RevPAR, commission and direct contribution require linked booking amounts and recorded costs. Daily comparison starts after deployment of the sync job. No backfill or apartment financial coverage claimed.
+- P1 weekly tasks, local events, completion, inventory history and latest-revision undo implemented. No automatic staff assignments or event feed. Forecast uses Open-Meteo with a separate TMD link. Verify commercial provider terms and live API before launch.
+- Local evidence: 45 tests across managedStock, layantara, HostSchedule and complexAudit124 including Firestore emulator. Chromium managedCalendar fixture at 320/390/768/1440. Production build and type check. No production writes.
+
+## Mobile navigation and Layantara booking follow-up
+
+- Local production build and TypeScript checks passed. Search suite passed 158 tests. The targeted resort, inventory and integration run passed 64 tests.
+- Chromium mobile emulation at 320, 390 and 430 CSS pixels covered the homepage and two- and three-bedroom selection. tests/mobileResortJourney.cjs supplies synthetic search results, checks viewport width and verifies that WhatsApp is reachable with the selected villa and total. No message is sent. Back navigation restored horizontal offsets in the tested rails. Vertical position can shift as content loads.
+- The nightly partner grid covers stays of 1–29 nights. LAYANTARA_RATE_PERIODS optionally replaces the verified schedule with a JSON array of triples [start date, exclusive end date, exact column label]. Configure consistently on the server and import job. Gaps require a quote. Use explicit long-stay net rates for 30–365 nights. The public markup is 20% of net.
+- Production acceptance remains open. Direct source checks found 39 active villas and 56 positive rate cells. The Cloud Run calendar returned HTTP 403. Verify live dates and totals against the sheets, then confirm authenticated request, CRM record and manager notification before sign-off.
+
+## Booking UX follow-up
+
+- Local build and TypeScript checked. tests/requestJourney.cjs runs offline Chromium at 320, 390 and 430 CSS pixels. It checks yacht and excursion request drafts, restaurant date entry, transfer steps and back navigation, rental pickup and airport flight details. No external message is sent. The 18 combinations passed.
+- Search suite 158 passed. Transfer, vehicle, trip, supplier and tour tests 22 passed. Resort and inventory suite 64 passed. CRM suite including intake recovery 33 passed using local Firestore emulation where required. These suites overlap in scope.
+- Additional checks covered mobile Layantara selection with fixture prices and the managed apartment journey. Service requests use the existing enquiry record and preserve specialist preferences in its message. Dates and guests are supplied as structured fields where available. A submitted request does not guarantee a reservation.
+- Still open for production acceptance. Verify Google sign-in with real accounts, live availability and supplier terms, actual CRM delivery and external notification receipts. Test device keyboards, checkout and payment with configured providers. Draft continuity across full reloads, uniform review and sticky controls on every vertical, and unified cross-vertical history remain partial. The test suite does not certify those journeys.
+
+## AI Studio handoff — review, recovery and order history
+
+- Sync GitHub main into AI Studio, then run the preview. This change requires no new credentials, collections, rules or index migrations. Sync alone does not publish the production backend.
+- Open a Phuket transfer, choose route, date and passengers, then reload the same tab. Restore the schedule and verify a fresh quote. Enter the address again. Restore never submits. The 30-minute session draft excludes contacts, flight numbers, free text, address and prices. Reopen the same listing or form to restore its dated selection. Closing a tab or changing devices is outside scope.
+- Shared review applies to enquiry paths in guide cards, services and experiences. Existing Layantara, payment and supplier confirmation screens keep their own checks. Production acceptance still requires authenticated delivery, real pricing and notification evidence.
+- Under Orders, search the combined index or filter by type. It links to the underlying visible bookings, service tickets, buyer direct orders, messages, purchase enquiries and active assistance. No duplicate orders are written. Results cover records loaded for the account and destination, not a global accounting export.
+- Local evidence includes a production build, TypeScript, 158 search tests, 33 CRM tests, 13 release/SEO/market acceptance tests, 18 mobile scenarios including transfer reload, and an isolated order index browser check. The GitHub workflow reruns draft, mobile and order index checks. No remote CI or live deployment result is implied.
+
+## Search and Lifestyle integration after PR 44
+
+- PR 44 merged as bc645d4. The category dialog supports keyboard dismissal and all-market text search. Desktop tabs and mobile choices keep separate in-memory queries. Recent submitted phrases are limited to five per destination in the current browser tab. Special situations and input with numbers or @ are excluded.
+- The home search reads the public Lifestyle feed only after a visitor starts searching. Suggestions use destination, locale, publication status and text relevance. A matching magazine search link remains when the feed is offline.
+- Rental URLs preserve district selection in stayAreas, alongside stayTypes and beds. tests/searchMenu.cjs verifies mobile and desktop, restoration in a new tab, Back, spelling suggestions, recent searches, keyboard focus and exclusion of unpublished or wrong-island articles with fixture data.
+- Preview browser suite passed 21 cases. The production metadata case is separate. The compiled offline test passed at 320, 390 and 1440 px. Live availability still needs Cloud Run access. An unauthenticated calendar POST returned HTTP 403. This does not prove that the calendar is empty.
+
+## Mobile storefronts · category navigation and filters
+
+Local Chromium, preview catalogue, no live orders or payments. The table distinguishes verified examples from platform-wide acceptance.
+
+| Scope | Evidence | Remaining acceptance |
+|---|---|---|
+| UX-01/02/03, UX-11 | tests/shopRoutes.cjs checks photo entry, removal of root grid, reload and Back for flowers, cars, bikes, yachts, tours, shows and gastronomy at 390px. Header navigation checked separately by smoke.test.ts. | Check all supplier-defined category IDs and translations. Cars and bikes share car-rental with shop=cars or shop=bikes. Gastronomy covers activities and remains separate from restaurants. |
+| UX-04/05 | URL tests plus manual reload of rentalDays=7, gear=auto, party, crew and fuel. Parent entry records scroll. | Verify exact scroll restoration with remote media, long paginated lists, device Back, nested booking dialogs and every filter combination. |
+| UX-06/12 | Mobile filter dialog opens/closes on seven photo routes. tests/housingPanels.cjs covers stays and investments at 320, 360, 390, 430, 768, 1024, 1440. | Physical iOS and Android, keyboard and screen-reader pass on every vertical pending. |
+| UX-07/08/09 | Flower examples separated from catalogue count and labelled estimates. Fixed off_rentalbike_phuket image. Restaurant directory distinguished from live tables. | Reconcile supplier prices, inventory, photos, matching counts and request-only flags in production. |
+| UX-10 | Hero destination suggestions, Russian and English aliases, tests/heroSearch.test.ts and tests/searchMenu.cjs. | Broader multilingual relevance and zero-result recovery need production evidence. |
+| P1 | Two-column bouquet examples, vehicle duration estimates, party sizes, programme dates, agenda strip, yacht terms when present, transfer filter, compare saved visible listings, tab-local recent interactions. | Actual florist slots and fulfilment tracking, event sessions and ticket inventory, restaurant table inventory, vehicle pickup/return times, universal comparison and conversion analytics across all product types are not certified. |
+
+Run VITE_CATALOG_PREVIEW=true npx vite --port 5283 then set E2E_BASE_URL=http://localhost:5283 and CHROMIUM_PATH to the installed browser and run node tests/shopRoutes.cjs and node tests/housingPanels.cjs. Standard suites are npm run test:search, npm run test:domain and npm run test:e2e. The production metadata test requires E2E_PRODUCTION. No database migration.
+
+### Storefront follow-up · booking inputs and owner reporting
+
+- Flowers: facets use actual tags and composition. Customers can request a photo and prior approval of substitutions. The request summary carries these preferences. Supplier fulfilment and delivery tracking remain open.
+- Cars: pickup and return times use the destination clock. Incomplete times and late returns suppress the fixed estimate and require review. The selected times survive reload. No supplier acceptance or payment was performed.
+- Dining and events: authorised table times come from slots that fit the party. Show sessions come from published departures and ticket limits and prefill a request. Live availability, seat allocation and venue confirmations require provider acceptance.
+- Owner signals: storefront sessions count a visit once and count same-storefront enquiries or order submissions once per session. These are client events, not payment evidence. Historical events without the new field are excluded. Only known storefront identifiers are accepted. Production data capture and authenticated dashboard review remain pending.
+- Local evidence: npm run lint and build, 159 search, 354 domain, 72 server tests, 17 focused test cases across flowerSelection, diningSearch, tourPrograms and vehicleRental. Counts can overlap. Seven shopRoutes cases and two targeted browser smoke tests passed. Run tests/marketChoices.cjs with the same local preview and Chromium variables as shopRoutes.cjs for flower preferences and vehicle times. No outbound order was submitted.
+
+### 16 December 2026 · Follow-up verification
+
+Priority counts unchanged. The following checks cover parts of open items.
+
+- P0 release — check 25 storefront paths against the tagged revision before rule changes and against live traffic after promotion. Check release identity, assets and configured payment capabilities. Local build, lint, publish check and 16 release-related tests passed. Live rollback remains untested.
+- P0 access — both Cloud Run origins returned HTTP 403 on /, /api/release, /healthz/, /readyz and /phuket/experiences/yachts. Run scripts/cloud-access-check.sh in authenticated Cloud Shell to compare anonymous and authenticated requests and inspect import status. IAM, live rules, current inventory and public release remain unverified.
+- P1 stays — Chromium simulated timeout, manual retry and 422 calendar coverage. Live Reyaa calendar still needs verification.
+- P1-07 vehicles — preserve pickup/return details and provisional late fees through handoff. Five vehicle tests passed.
+- P1 experiences — server reads before handoff reject stale terms, unpublished yachts and overlapping multi-day locks. Auth/Firestore emulator journeys covered yacht changes, show handoff and restaurant CRM confirmation/cancellation. Final transaction still required to reserve. External supplier acceptance outstanding.
+- Regression suites passed locally (160 search, 354 domain, 72 server). No production orders placed.

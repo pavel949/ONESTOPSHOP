@@ -1,3 +1,4 @@
+import {localRules} from './managedStock'
 import {retryWindow} from './resortDeliveryReceipt';
 import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -137,13 +138,13 @@ export async function resortStep(
     .trim()
     .slice(0, 500);
   if (step === "check" || step === "revise" || step === "review") {
-    const [{ inventory }, base, config] = await Promise.all([
+    const [{ inventory:sourceInventory }, base, config] = await Promise.all([
       readSource(),
       loadPartnerRates(),
       db.doc("layantaraConfig/rates").get(),
     ]);
     const csv = config.get("csv");
-    const rates = [...(csv ? parseRates(csv) : []), ...base];
+    const {inventory,rates}=localRules(sourceInventory,[...(csv ? parseRates(csv) : []), ...base],config.get("managed"));
     tariffRevision = config.get("revision") ?? 0;
     const { options, minimum } = availability(
       inventory,
@@ -219,6 +220,8 @@ export async function resortStep(
     )
       throw Error();
     const limits=await db.doc("layantaraConfig/rates").get()
+    const managed=limits.get('managed')
+    if(units.some(code=>managed?.[code]?.blocks?.some((span:{from:string;until:string})=>span.from<q.until&&span.until>q.from)))throw Error()
     tariffRevision=limits.get("revision")??0
     const fit=allocationFit(parseCapacity(limits.get('capacityCsv')??''),units,q.from,q.until,q.adults,q.children,q.allocation)
     const guest = guestRecord(found, values);

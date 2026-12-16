@@ -1,4 +1,4 @@
-import { partnerRates } from "./layantaraModel";
+import { partnerRates,today } from "./layantaraModel";
 import { GoogleAuth, Impersonated } from "google-auth-library";
 import { createHash } from "node:crypto";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -241,6 +241,8 @@ export async function syncGuests(db: Firestore) {
     };
     await db.runTransaction(async tx => {
       requireLease(await tx.get(lock), token);
+      const daily=db.collection('inventoryDays').doc(today())
+      if(!(await tx.get(daily)).exists)tx.create(daily,{at:stats.at,rows:inventory.bookings.map(({id,arrival,departure,units,status})=>({id,arrival,departure,units,status}))})
       tx.set(lock, stats, { merge: true });
     });
     return stats;
@@ -265,5 +267,5 @@ export async function loadPartnerRates() {
     timeout: 15000,
     retry: false,
   });
-  return partnerRates(data.values);
+  return partnerRates(data.values, process.env.LAYANTARA_RATE_PERIODS);
 }

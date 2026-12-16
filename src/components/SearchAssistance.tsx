@@ -1,3 +1,7 @@
+import {RequestReview,ScheduleDraft} from './RequestReview'
+import {forgetSchedule} from '../domain/requestDraft'
+import {RequestFields,describe,BookingDate,type Kind,type Answers} from './RequestFields'
+import {destinationDay} from '../domain/destinationClock'
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import React, { useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
@@ -5,12 +9,13 @@ import type { EnquiryType } from '../types';
 
 type Request = {
   onCreated?: (id:string)=>void;
+  serviceId?:string; checkInDate?:string; guests?:number; targetOwnerId?:string; partnerId?:string;
   enquiryType: EnquiryType;
   subjectTitle: string;
   message: string;
 };
 export function SearchAssistance({
-  specific,
+  specific,kind,initialDate,serviceId,owner,partner,
   destinationId,
   topic,
   criteria,
@@ -20,7 +25,8 @@ export function SearchAssistance({
   send,
 }: {
   key?: string;
-  specific?:boolean;
+  serviceId?:string; owner?:string; partner?:string;
+  specific?:boolean; kind?:Kind; initialDate?:string;
   destinationId: string;
   topic: string;
   criteria: string[];
@@ -34,8 +40,16 @@ export function SearchAssistance({
   const [message, edit] = useState('');
   const [thread, setThread] = useState('');
   const lock = useRef(false);
+  const [answers,change]=useState<Answers>({})
+  const [chosen,pick]=useState('')
+  const draftKey=JSON.stringify([destinationId,kind,serviceId])
+  const date=chosen||initialDate||''
+  const today=destinationDay(destinationId)
+  const [expanded,expand]=useState(false)
+  const invalid=!!(date&&date<today)||[answers.adults,answers.children].some((v,i)=>v&&(!Number.isInteger(+v)||+v<1-i))||contextLength()>1800
+  function contextLength(){return describe(kind,answers,t).length+criteria.join(' · ').slice(0,450).length+message.trim().length+16}
   if (!send) return null;
-  const context = criteria.filter(Boolean).join(' · ').slice(0, 450);
+  const context = [criteria.filter(Boolean).join(' · ').slice(0,450),date,describe(kind,answers,t)].filter(Boolean).join('\n');
   const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang, section:'enquiries', ...(thread?{thread}:{})});
   const suggestion = specific ? t('Уточните доступные даты и итоговую стоимость.', 'Please check dates and the total price.') : t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
   if (state === 'sent')
@@ -55,25 +69,30 @@ export function SearchAssistance({
     );
   return (
     <details
-      data-assistance
+      open={expanded} onToggle={e=>expand(e.currentTarget.open)} data-assistance
       className={specific?'w-full space-y-2 text-sm text-left text-teal-950':'rounded-xl border bg-teal-50 p-3 mx-auto max-w-lg text-sm text-left text-teal-950'}
     >
       <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-teal-900 hover:bg-teal-800 text-white rounded-xl text-center':'cursor-pointer font-semibold py-3'}>
-        {specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
+        {kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
       {!specific && <p>{topic}</p>}
-      {context && <p className="break-words text-xs my-2">{context}</p>}
-      <p className="my-2">
+      {kind&&expanded&&<>
+        {serviceId&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date}} apply={({date,...rest})=>{pick(date||'');change({...answers,...rest})}}/>}
+        <label className="block mt-3">{t('Желаемая дата','Preferred date')}<BookingDate min={today} value={date} onChange={e=>pick(e.target.value)}/></label>
+        <RequestFields kind={kind} data={answers} change={change} min={today}/>
+      </>}
+      {kind?<RequestReview title={topic} body={[context,message.trim()].filter(Boolean).join('\n')}/>:context && <p className="break-words whitespace-pre-line text-sm my-2">{context}</p>}
+      {!kind&&<p className="my-2">
         {t(
           'Передадим команде параметры выше и ваши пожелания. Заявка не требует оплаты и не закрепляет даты.',
           'Our team will receive these search details and your preferences. No payment or reservation is made.',
         )}
-      </p>
-      <a href={buildAdminWhatsAppUrl([topic,context,suggestion].filter(Boolean).join('\n'))}
+      </p>}
+      {invalid?<p role="alert">{t('Проверьте дату, число гостей и длину сообщения.','Check date, party size and message length.')}</p>:<a href={buildAdminWhatsAppUrl([topic,context,message.trim()||suggestion].filter(Boolean).join('\n'))}
         className="flex items-center justify-center min-h-11 rounded-xl bg-teal-900 text-white font-semibold px-3 my-2"
         target="_blank" rel="noopener noreferrer">
         {t('Спросить в WhatsApp', 'Ask on WhatsApp')}
-      </a>
+      </a>}
       <p className="text-xs mb-3">{t('Откроется черновик с параметрами поиска. Отправьте его в WhatsApp или оставьте заявку здесь.',
         'Send the draft with your search details on WhatsApp or submit a request here.')}</p>
       {!authenticated ? (
@@ -84,24 +103,27 @@ export function SearchAssistance({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (lock.current || message.trim().length < 2) return;
+            if (invalid || lock.current || (!kind&&message.trim().length < 2)) return;
             lock.current = true;
             set('sending');
             try {
               await send({
                 onCreated:setThread,
+                ...(date?{checkInDate:date}:{}),
+                ...(answers.adults?{guests:Number(answers.adults)+Number(answers.children||0)}:{}),
+                ...(serviceId?{serviceId}:{}),...(owner?{targetOwnerId:owner}:{}),...(partner?{partnerId:partner}:{}),
                 enquiryType: type,
                 subjectTitle: topic.slice(0, 180),
-                message: [context, message.trim()].filter(Boolean).join('\n'),
+                message: [context, message.trim()||suggestion].filter(Boolean).join('\n'),
               });
-              set('sent');
+              forgetSchedule(draftKey);set('sent');
             } catch {
               set('error');
               lock.current = false;
             }
           }}
         >
-          {!message && <button type="button" className="min-h-11 underline text-left"
+          {!message && !kind && <button type="button" className="min-h-11 underline text-left"
             onClick={() => edit(suggestion)}>{specific?t('Вставить вопрос о цене и датах','Insert question about price and dates'):t('Вставить запрос вариантов и цен','Insert a request for options and prices')}</button>}
           <label>
             {t('Что важно учесть?', 'What matters to you?')}
@@ -110,9 +132,9 @@ export function SearchAssistance({
               disabled={state === 'sending'}
               value={message}
               onChange={(e) => edit(e.target.value)}
-              required
+              required={!kind}
               minLength={2}
-              maxLength={1400}
+              maxLength={Math.max(1,1799-context.length)}
               rows={3}
             />
           </label>
@@ -127,7 +149,7 @@ export function SearchAssistance({
           )}
           <button
             type="submit"
-            disabled={message.trim().length < 2 || state === 'sending'}
+            disabled={invalid||(!kind&&message.trim().length < 2) || state === 'sending'}
             className="rounded-xl bg-teal-900 text-white px-4 mt-2 min-h-11 disabled:opacity-50"
           >
             {state === 'sending'

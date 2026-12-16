@@ -96,6 +96,30 @@ try {
     assert.equal(await guests.inputValue(), '6');
     assert.equal(await p.getByLabel('Желаемое время выхода').inputValue(), '');
     console.log('PASS yacht capacity and clean reopen');
+    const boatDoc=db.doc('charters/qa-yacht');
+    const listing=(await boatDoc.get()).data();
+    const registry=db.doc('platformRegistries/yachts_phuket');
+    const terms={routes:['Sunset'],rates:{Sunset:20000},fuel:true,crew:true,conditions:'Day charter'};
+    const publish=value=>registry.set({payload:{boats:{'qa-yacht':value}}});
+    const day=offset=>new Date(Date.now()+offset*86400000).toISOString().slice(0,10);
+    const check=()=>p.evaluate(async ({listing,date,terms})=>{
+      const {freshYacht}=await import('/src/components/experienceRecheck.ts');
+      return freshYacht(listing,date,3,terms,'Sunset',[]);
+    },{listing,date:day(10),terms});
+    await publish(terms);
+    assert.equal(await check(),true);
+    await publish({...terms,rates:{Sunset:21000}});
+    assert.equal(await check(),false,'repriced route');
+    await publish({...terms,fuel:false});
+    assert.equal(await check(),false,'changed fuel terms');
+    await publish(terms);
+    const lock=db.doc('inventoryLocks/qa-yacht__'+day(11));
+    await lock.set({date:day(11)});
+    assert.equal(await check(),false,'middle day conflict');
+    await lock.delete();
+    await boatDoc.update({approvalStatus:'pending'});
+    assert.equal(await check(),false,'withdrawn vessel');
+    console.log('PASS fresh yacht rates, terms, middle-day conflict and withdrawal');
   });
 } finally {
   await deleteApp(app);

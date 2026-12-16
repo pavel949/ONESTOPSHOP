@@ -1005,7 +1005,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
-            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
+            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
@@ -1878,6 +1878,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
+                <button type="button" className="lg:col-span-3 rounded-xl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
+                  {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →
+                </button>
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
                 <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">

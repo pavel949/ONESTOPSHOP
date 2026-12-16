@@ -59,3 +59,34 @@ test('stale sale membership cannot list a rental-only villa',()=>{
  assert.ok(result.groups.rentals.some(h=>h.id==='c1'))
  assert.ok(!result.groups.buy.some(h=>h.id==='c1'))
 })
+
+test('dual listing matches guest capacity and rate on the same available rental unit',()=>{
+ const property={...src.complexes[0],dealModes:['rent_short','buy_resale'],unitSummaries:[
+   {availableCount:1,maxGuests:8,salePrice:350000,pricePerNight:0},
+   {availableCount:0,maxGuests:6,pricePerNight:20},
+   {availableCount:1,maxGuests:2,pricePerNight:90},
+   {availableCount:1,maxGuests:4,pricePerNight:180}
+ ]} as unknown as SearchSources['complexes'][number]
+ const find=(guests:number)=>federatedSearch('bangtao',{...src,complexes:[property],saleIds:new Set(['c1'])},{isRu:false,destinationId:'phuket',guests}).groups
+ assert.equal(find(2).rentals[0].priceUsd,90)
+ assert.equal(find(4).rentals[0].priceUsd,180)
+ assert.equal(find(6).rentals.some(hit=>hit.id==='c1'),false)
+ assert.equal(find(6).buy[0].priceUsd,350000)
+})
+test('stale search sources cannot surface rejected listings or sold investments',()=>{
+ const result=federatedSearch('',{...src,complexes:[{...src.complexes[0],approvalStatus:'rejected',dealModes:['buy_resale','rent_short']}],saleIds:new Set(['c1']),stays:[{...src.stays[0],approvalStatus:'pending'}],investments:[{...src.investments[0],status:'sold'}]},{isRu:false,browse:true})
+ assert.equal(result.totals.rentals,0)
+ assert.equal(result.totals.buy,0)
+})
+
+test('managed unpriced nightly units remain discoverable by request without suggesting free or sold stock',()=>{
+ const find=(availableCount:number,salePrice:number)=>{
+   const property={...src.complexes[0],managedByTeam:true,dealModes:['rent_short'],minPricePerNight:0,
+    unitSummaries:[{availableCount,salePrice,maxGuests:2,pricePerNight:0}]} as unknown as SearchSources['complexes'][number]
+   return federatedSearch('bangtao',{...src,complexes:[property]},{isRu:false,destinationId:'phuket',guests:2}).groups.rentals.find(x=>x.id==='c1')
+ }
+ assert.equal(find(1,0)?.priceUnit,'night')
+ assert.equal(find(1,0)?.priceUsd,undefined)
+ assert.equal(find(0,0),undefined)
+ assert.equal(find(1,200000),undefined)
+})

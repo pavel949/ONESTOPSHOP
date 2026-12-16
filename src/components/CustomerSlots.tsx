@@ -1,6 +1,7 @@
+import {BookingDate} from './RequestFields'
 import { askConfirm } from './ConfirmDialog';
 import {tableRequest} from '../domain/localMarkets';
-import {tableFits,waitlistHours} from '../domain/diningSearch';
+import {tableFits,waitlistHours,tableHours} from '../domain/diningSearch';
 import {SlotInvoice} from "./SlotInvoice";
 import {VisitBill,type BillRow} from './SlotCommerce';
 import {BouquetChange,SlotIssue,incidentState,type IncidentRow} from './SlotIncidents';
@@ -123,6 +124,7 @@ function Picker({
   );
   const [hour,selectHour]=useState('')
   const [sent,recordSent]=useState<string[]>([])
+  const availableHours=dining&&data?tableHours(data.slots,Number(quantity)):[]
   const waiting=dining&&data&&requestWaitlist?waitlistHours(data.tableWindows??[],data.slots,Number(quantity),hour):[]
   const fits=(slot:Availability['slots'][number])=>dining?tableFits(slot.remaining,Number(quantity),slot.hour,hour):slot.remaining>0
   const [point,setPoint] = useState<DeliveryPoint>();
@@ -316,7 +318,7 @@ function Picker({
         <div className="flex items-end gap-2">
           <label className="flex-1 min-w-0">
             {t('Дата', 'Date')} · {data?.zone}
-            <input
+            <BookingDate
               type="date"
               className={field}
               value={date}
@@ -436,6 +438,14 @@ function Picker({
                 <option value="">{t('Любое','Any')}</option>
                 {[...new Set<number>(data.tableWindows?.map(s=>s.hour)??data.slots.map(s=>s.hour))].sort((a,b)=>a-b).map(h=><option value={h} key={h}>{clock(h)}</option>)}
               </select></label>
+            </div>}
+            {availableHours.length>0&&<div role="group" aria-label={t('Свободное время','Available times')} className="flex flex-wrap gap-2">
+              <p className="w-full text-sm">{t('Свободное время','Available times')} · {data.zone}</p>
+              {availableHours.map(h=><button key={h} type="button" aria-pressed={String(h)===hour}
+                className="rounded-xl min-h-11 px-3 border aria-pressed:bg-brand aria-pressed:text-white"
+                onClick={()=>{setChoice(undefined);selectHour(hour===String(h)?'':String(h))}}>
+                {clock(h)}
+              </button>)}
             </div>}
             {waiting.length>0&&<details className="rounded-xl bg-mist p-3">
               <summary className="min-h-11 cursor-pointer font-semibold">{t('Лист ожидания на занятое время','Waitlist for unavailable times')}</summary>

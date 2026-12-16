@@ -114,12 +114,20 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
     match /crmOpportunities/{id} {
+      function validHandoff(h) {
+        return h is map && h.keys().hasOnly(['supplier','outcome','details','expires'])
+          && crmText(h.supplier,120) && h.supplier.size()>0
+          && crmText(h.details,500) && h.details.size()>0
+          && h.outcome in ['requested','available','alternative','declined']
+          && (h.expires=='' || h.expires.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+      }
       function validOpportunity(d) {
         let contact=d.get('contactId','');
         let manual=contact!='';
         let source=manual ? getD('crmClients', contact).data
                           : getD('enquiries', id).data;
-        return d.keys().hasOnly(['rev','editor','updated','userId','destinationId','stage','assigned','source','amount','currency','action','due','note','reason','event','contactId','subject','fields'])
+        return d.keys().hasOnly(['rev','editor','updated','userId','destinationId','stage','assigned','source','amount','currency','action','due','note','reason','event','contactId','subject','fields','handoff'])
+          && (!('handoff' in d) || validHandoff(d.handoff))
           && crmExtras(d.get('fields',{})) && crmText(d.get('subject',''),140)
           && (resource==null || (existing().get('contactId','')==contact && d.destinationId==existing().destinationId && existing().userId==d.userId))
           && (manual ? (id.matches('^manual_[A-Za-z0-9]{20}$') && isValidId(contact) && isValidId(d.destinationId)

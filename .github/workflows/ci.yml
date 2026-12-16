@@ -35,7 +35,7 @@ jobs:
       - name: Verify built client and server release
         run: node --test tests/release.test.mjs tests/seo.test.mjs tests/marketAccept.test.mjs tests/recoveryEvidence.test.mjs
       - name: Marketplace acceptance regressions
-        run: node --import tsx --test tests/resortDeliveryReceipt.test.ts tests/emergencySource.test.ts tests/airportTransfer.test.ts tests/resortCapacity.test.ts tests/developerSources.test.ts tests/yachtOptions.test.ts tests/layantara.test.ts
+        run: node --import tsx --test tests/resortDeliveryReceipt.test.ts tests/emergencySource.test.ts tests/airportTransfer.test.ts tests/arrivalTransfer.test.ts tests/resortCapacity.test.ts tests/developerSources.test.ts tests/yachtOptions.test.ts tests/layantara.test.ts
       - name: Check built HTML and API under local concurrency
         run: node scripts/accept-local.mjs
       - name: Search tests
@@ -44,12 +44,14 @@ jobs:
         run: npm run test:domain
       - name: Server config and rate limit tests
         run: npm run test:server
+      - name: Firestore listener recovery without watchdog churn
+        run: node --import tsx --test tests/realtimeListenRecovery.test.ts
       - name: Firestore rules tests (emulator)
         run: bash scripts/rules-budget.sh npm run test:rules
       - name: Booking permissions and inventory concurrency
         run: bash scripts/rules-budget.sh npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-bookings51 "node --import tsx --test tests/bookings51.test.mjs"
       - name: Supplier and CRM safeguards
-        run: node --import tsx --test tests/flowerCutoff.test.ts tests/tourDepartureGuard.test.ts tests/resolutionReminders.test.ts tests/crmOwnership.test.ts tests/sudaraKit.test.ts tests/tourPrograms.test.ts
+        run: node --import tsx --test tests/flowerCutoff.test.ts tests/flowerSelection.test.ts tests/supplierHandoff.test.ts tests/tourDepartureGuard.test.ts tests/resolutionReminders.test.ts tests/crmOwnership.test.ts tests/sudaraKit.test.ts tests/tourPrograms.test.ts
       - name: Import 10000 synthetic units and verify journals (emulator)
         run: npm run test:import
       - name: Storage rules tests (emulator)
@@ -58,8 +60,24 @@ jobs:
         run: npm run test:ledger
       - name: Install browser for end-to-end tests
         run: npx playwright install --with-deps chromium
+      - name: Lifestyle CMS and private publication acceptance (emulators)
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:lifestyle
+      - name: Verify scheduling drafts and mobile booking journeys
+        run: |
+          node --import tsx --test tests/requestDraft.test.ts tests/searchDistricts.test.ts
+          node tests/orderIndex.cjs
+          node tests/requestJourney.cjs
+          node tests/searchMenu.cjs
       - name: Browser smoke tests (phone and desktop)
         run: npm run test:e2e
+      - name: Fresh-main home rail and mobile integration regressions
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          node tests/storefrontQuery.mjs
+          node tests/homeRails.cjs
+          node tests/mobileTop.cjs
       - name: Verify live dashboard, CRM and campaign permissions
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"

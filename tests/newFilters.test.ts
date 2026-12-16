@@ -1,3 +1,4 @@
+import {matchesStayType} from '../src/domain/residenceOffers';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
@@ -72,7 +73,7 @@ const home = {
   minPricePerMonth:1500, minPricePerNight:140, projectedYield:6,
 };
 const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
-  shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+  shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
   unifiedItems:[
     {...home,id:'a'},
     {...home,id:'b',maxGuests:3,bedrooms:1,propertyClass:'condo',ownershipType:'leasehold',
@@ -112,6 +113,7 @@ const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
   ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  withKids:false,restaurantNiche:false,diningFilters:{},ratesPerUsd:{THB:35},
     boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
@@ -360,6 +362,7 @@ test('202/204/206 reset restores the default track, fleet, day and all secondary
   const expected: Inputs = {
     GuideLang:'', FreeCancel:false, Boat:anyBoat,
     SelectedVerticalId:'all', IncludeFleet:true, SelectedSubcategory:'All', SearchQuery:'',
+    WithKids:false,DiningFilters:{},
     MinGuests:0, CapacityFilter:'all', DateFilter:'', PricingScopeFilter:'all',
     DurationFilter:'all', TransferOnly:false, InHouseOnly:false, SortBy:'featured',
   };
@@ -368,7 +371,7 @@ test('202/204/206 reset restores the default track, fleet, day and all secondary
   const setters = Object.fromEntries(Object.keys(expected).map(key =>
     ['set'+key, (value: unknown) => { changes[key] = value; }]));
   const code = declarations('components/ExperiencesAndCatalog.tsx', ['resetAllFilters']);
-  runInNewContext(code+'\nresetAllFilters();', {...setters,anyBoat,filterBoat:setters.setBoat,resetVertical(){cleared=true},browse:{reset(){}}}, {timeout:1000});
+  runInNewContext(code+'\nresetAllFilters();', {...setters,anyDining:{},anyBoat,filterBoat:setters.setBoat,resetVertical(){cleared=true},browse:{reset(){}}}, {timeout:1000});
   assert.equal(cleared,true);
   assert.deepEqual(changes, expected);
 });

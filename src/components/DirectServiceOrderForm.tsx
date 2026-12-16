@@ -1,3 +1,4 @@
+import {BookingDate} from './RequestFields'
 import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
@@ -184,7 +185,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
             <label className="block">
               {closed && <span role="alert" className="block text-red-700">{t('Дата недоступна. Выберите другую.', 'Date unavailable. Choose another date.')}</span>}
               {t('Дата услуги', 'Service date')}
-              <input
+              <BookingDate
                 required
                 type="date"
                 min={destinationDay(destinationId)}

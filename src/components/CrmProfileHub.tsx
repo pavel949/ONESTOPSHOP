@@ -1,3 +1,6 @@
+import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
+import {hasStayTransfer} from '../domain/arrivalTransfer'
+import {OrderIndex} from './OrderIndex'
 import {GuestVoucher} from './GuestVoucher'
 import {ResortRequest} from './ResortRequest'
 import {LocalTranslation} from './LocalTranslation';
@@ -597,7 +600,23 @@ export default function CrmProfileHub({
         </div>
         {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
-        <DirectDesk role="buyer" account={profile.userId} />
+        <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[
+          ...myBookings.map(b=>({key:'booking-'+b.id,group:t('Бронирования','Bookings'),title:b.stayTitle,date:b.checkInDate,status:humanizeStatus(b.status)})),
+          ...myTickets.map(b=>({key:'ticket-'+b.id,group:t('Услуги','Services'),title:b.providerName,date:b.dateScheduled,status:humanizeStatus(b.status)})),
+          ...direct.filter(b=>b.buyerId===profile.userId).map(b=>({key:'direct-'+b.id,group:t('Прямые заказы','Direct orders'),title:b.title,date:b.date,status:enumLabel(b.status,t)})),
+          ...myEnquiries.map(b=>({key:'thread-'+b.id,group:t('Обращения','Enquiries'),title:guestSubject(b.subjectTitle,t),date:b.checkInDate,status:threadState(b,t)})),
+          ...myInquiries.map(b=>({key:'purchase-'+b.id,group:t('Покупка недвижимости','Property purchase'),title:b.propertyTitle,status:humanizeStatus(b.status)})),
+          ...activeSos.map(b=>({key:'help-'+b.id,group:t('Помощь','Assistance'),title:enumLabel(b.category,t),status:humanizeStatus(b.status)}))
+        ]} open={key=>{
+          if(key.startsWith('thread-')){setHubTab('enquiries');focusThread(key.slice(7));return}
+          if(key.startsWith('purchase-'))setHubTab('purchase')
+          if(key.startsWith('direct-'))reset()
+          requestAnimationFrame(()=>{
+            const node=document.getElementById(key)
+            node?.focus({preventScroll:true})
+            node?.scrollIntoView({block:'center'})
+          })
+        }}/>}/>
       </>}
       {/* TAB 1: TRIPS, STAYS & SERVICES */}
       {hubTab === 'trips' && (
@@ -678,9 +697,7 @@ export default function CrmProfileHub({
                       (!offlineOrder || cancelCheckout || isAdmin) &&
                       (bk.status === 'pending' || bk.status === 'escrow');
                     const linkedTickets = myTickets.filter((tk) => tk.relatedBookingId === bk.id);
-                    const hasTransferBooked = linkedTickets.some((tk) =>
-                      tk.category.toLowerCase().includes('transfer')
-                    );
+                    const hasTransferBooked = hasStayTransfer(linkedTickets, bk.id);
                     const hasCleaningBooked = linkedTickets.some((tk) =>
                       tk.category.toLowerCase().includes('clean')
                     );
@@ -690,7 +707,7 @@ export default function CrmProfileHub({
 
                     return (
                       <div
-                        key={bk.id}
+                        key={bk.id} id={'booking-'+bk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-3 text-xs"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
@@ -1158,7 +1175,7 @@ export default function CrmProfileHub({
                 <div className="space-y-2.5">
                   {activeSos.map((req) => (
                     <div
-                      key={req.id}
+                      key={req.id} id={'help-'+req.id} tabIndex={-1}
                       className="bg-mist border border-line rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div>
@@ -1222,7 +1239,7 @@ export default function CrmProfileHub({
                     const isTicketReviewOpen = reviewFormTargetId === 'service_ticket:'+tk.id;
                     return (
                       <div
-                        key={tk.id}
+                        key={tk.id} id={'ticket-'+tk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-2.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1448,8 +1465,11 @@ export default function CrmProfileHub({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-4 text-sm">
                 {myEnquiries.map((enq) => {
+                  const booking=myBookings.find(b=>b.id===enq.relatedBookingId)
+                  const locked=protectedThread(enq)
+                  const label=guestSubject(enq.subjectTitle,t)
                   const thread =
                     Array.isArray(enq.messages) && enq.messages.length > 0
                       ? enq.messages
@@ -1503,23 +1523,37 @@ export default function CrmProfileHub({
                             )}
                           </div>
                           <span className="font-semibold text-sm text-ink block">
-                            {enq.subjectTitle}
+                            {label}
                           </span>
                         </div>
                         <span
-                          className={`text-xs capitalize font-semibold shrink-0 ${
-                            enq.status === 'replied'
+                          className={`text-xs font-semibold max-w-[45%] ${
+                            (enq.status === 'replied' || locked)
                               ? 'text-confirmed'
                               : enq.status === 'closed'
                                 ? 'text-muted'
                                 : 'text-ochre'
                           }`}
                         >
-                          {enumLabel(enq.status, t)}
+                          {threadState(enq,t)}
                         </span>
                       </div>
 
-                      <ResortRequest row={enq} t={t}/>
+                      <div className="rounded-xl bg-white p-3 text-sm space-y-1">
+                        <p className="text-xs text-muted">{t('Номер обращения','Enquiry ID')} · <span title={enq.id}>{enq.id.length>20?enq.id.slice(-10):enq.id}</span></p>
+                        {booking && <button type="button" className="text-brand min-h-11 underline font-semibold text-left" onClick={()=>{
+                          setHubTab('trips')
+                          requestAnimationFrame(()=>{
+                            const node=document.getElementById('booking-'+booking.id)
+                            node?.focus({preventScroll:true})
+                            node?.scrollIntoView({block:'center'})
+                          })
+                        }}>{t('Связанная бронь','Linked booking')} · {booking.stayTitle} · {humanizeStatus(booking.status)} →</button>}
+                        {locked ? <p>{t('Чтобы изменить или отменить бронь, напишите консьержу. Сообщение само по себе не отменяет бронь.','Message the concierge to request changes or cancellation. Sending a message does not cancel your booking.')}</p>
+                        : enq.status==='closed'?<p>{t('Переписка завершена. Статус брони проверяйте отдельно.','Conversation closed. Check booking status separately.')}</p>
+                        : ['rental_booking','booking_inquiry','experience_enquiry','service_enquiry'].includes(enq.enquiryType)&&<p>{t('Статус обращения не подтверждает бронь. Проверьте ответ и условия заказа.','Enquiry status does not confirm a booking. Check the reply and order terms.')}</p>}
+                      </div>
+                      <ResortRequest row={enq} t={t} hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`)}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-xs text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}
@@ -1533,7 +1567,7 @@ export default function CrmProfileHub({
                         </p>
                       )}
 
-                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      <div role="log" aria-label={label} tabIndex={0} className="space-y-2 max-h-80 overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-brand">
                         {thread.map((msg, idx) => (
                           <div
                             key={`${enq.id}_m_${idx}`}
@@ -1549,13 +1583,13 @@ export default function CrmProfileHub({
                                   msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
                                 }
                               >
-                                {msg.senderName}
+                                {msg.senderRole==='client'?t('Вы','You'):t('Консьерж','Concierge')}
                               </span>
                               {msg.sentAtText && (
-                                <span className="font-mono text-subtle">{msg.sentAtText}</span>
+                                <span className="whitespace-nowrap tabular-nums text-subtle">{msg.sentAtText}</span>
                               )}
                             </div>
-                            <p className="mt-0.5 leading-relaxed text-body">{msg.text}<LocalTranslation text={msg.text}/></p>
+                            <p className="mt-0.5 leading-relaxed text-body whitespace-pre-wrap">{guestTableText(enq,msg.text,t)}<LocalTranslation text={msg.text}/></p>
                             <MessageAttachments items={msg.attachments} />
                           </div>
                         ))}
@@ -1575,8 +1609,8 @@ export default function CrmProfileHub({
                                   [enq.id]: e.target.value,
                                 })
                               }
-                              aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
-                              className="w-full min-w-0 min-h-11 text-base px-3 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-ink outline-none focus:border-brand"
+                              aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответ…', 'Reply…')}
+                              className="w-full min-w-0 min-h-11 text-base px-2 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-ink outline-none focus:border-brand"
                             />
                             <AttachToCaseButton
                               enquiryId={enq.id}
@@ -1608,7 +1642,7 @@ export default function CrmProfileHub({
                               <span className="sr-only sm:not-sr-only">{t('Отправить', 'Send')}</span>
                             </button>
                           </div>
-                          <div className="flex justify-end">
+                          {!locked&&<div className="flex justify-end">
                             <button
                               type="button"
                               disabled={sendingReplyEnqId !== null}
@@ -1631,7 +1665,7 @@ export default function CrmProfileHub({
                             >
                               {t('Закрыть запрос', 'Mark Resolved & Close')}
                             </button>
-                          </div>
+                          </div>}
                         </div>
                       )}
                     </div>
@@ -1675,7 +1709,7 @@ export default function CrmProfileHub({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {myInquiries.map((inq) => (
                   <div
-                    key={inq.id}
+                    key={inq.id} id={'purchase-'+inq.id} tabIndex={-1}
                     className="bg-mist border border-line rounded-xl p-4 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">

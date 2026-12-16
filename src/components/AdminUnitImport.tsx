@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DriveFilePickerModal } from './GoogleDriveWorkspace';
 import { fingerprint } from '../domain/intent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -83,6 +84,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [driveOpen, setDriveOpen] = useState(false);
 
   const project = projects.find((p) => p.id === projectId);
 
@@ -290,6 +292,14 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                   e.target.value = '';
                 }}
               />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDriveOpen(true)}
+                className={`${btn} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}
+              >
+                {t('Выбрать из Google Диска', 'Pick from Google Drive')}
+              </button>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-600">{t('Выберите корпус, если все объекты относятся к нему', 'Building (if the file covers one building)')}</label>
@@ -307,6 +317,15 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
           </div>
         </fieldset>
       )}
+      <DriveFilePickerModal
+        open={driveOpen}
+        onClose={() => setDriveOpen(false)}
+        filter="spreadsheets"
+        exportMode="spreadsheet"
+        onPickFile={(file, item) =>
+          guard(async () => acceptTable(await tableFromFile(file), `Google Drive: ${item.name}`))
+        }
+      />
 
       {table && parsed && diff && (
         <>

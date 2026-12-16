@@ -1,3 +1,4 @@
+import {shopTotals} from '../src/domain/storefrontSignals';
 import type { Express } from 'express';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
 import {
@@ -122,7 +123,7 @@ export async function marketSnapshot(
             'props.destination',
             'props.origin',
             'props.results',
-            'props.tab',
+            'props.tab','props.storefront',
           )
           .limit(20001),
       );
@@ -199,7 +200,7 @@ export async function marketSnapshot(
           };
         }),
       );
-      return { traffic, groups, asOf: events.readTime.toDate().toISOString() };
+      return { traffic, storefronts:shopTotals(events.docs.map(d=>d.data() as Signal),destination), groups, asOf: events.readTime.toDate().toISOString() };
     },
     { readOnly: true },
   );

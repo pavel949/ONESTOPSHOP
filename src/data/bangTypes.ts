@@ -21,8 +21,11 @@ export interface BangCard {
   website?: string;
   currency?: 'THB';
   productType?: 'bouquet' | 'box' | 'basket';
+  bouquetSize?: 'S' | 'M' | 'L';
   composition?: string[];
   cuisine?: string[];
+  diningPlaces?: string[];
+  diningOccasions?: string[];
   businessPhone?: string;
   openingHours?: string;
   deliveryTerms?: string;

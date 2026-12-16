@@ -19,6 +19,7 @@ import { enumLabel } from '../utils/enumLabels';
 
 interface EmergencySosModalProps {
   isOpen: boolean;
+  onGuide?:()=>void;
   onClose: () => void;
   destinationId: string;
   destinationName: string;
@@ -66,6 +67,7 @@ function getCategoryLabel(cat: EmergencyCategory, lang: AppLang): string {
 
 export default function EmergencySosModal({
   isOpen,
+  onGuide,
   onClose,
   destinationId,
   destinationName,
@@ -175,7 +177,7 @@ export default function EmergencySosModal({
             </div>
 
             <div className="p-6 space-y-5">
-              {destinationId==='phuket'&&<PhuketHelp/>}
+              {destinationId==='phuket'&&<><PhuketHelp/>{onGuide&&<button type="button" className="text-brand font-semibold underline min-h-11" onClick={onGuide}>{t('Инструкции при ДТП, болезни и других происшествиях','Guides for accidents, illness and other emergencies')} →</button>}</>}
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (
                 <div className="space-y-2.5">

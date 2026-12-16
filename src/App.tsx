@@ -1,7 +1,11 @@
+import {ShopRoute,readShop,nicheFor} from './components/ShopRoute';
+import {clearSchedules} from './domain/requestDraft'
+import {StaffCalendar} from './components/StaffCalendar'
 import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
-import {ResortListing} from './components/ResortListing'
+import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
+import {HomeRentals} from './components/HomeRail'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeOffers} from './components/HomeOffers';
@@ -48,14 +52,19 @@ import {
   Menu,
   X,
   Briefcase,
+  Building2,
+  Check,
+  ChevronRight,
+  ClipboardList,
   Globe,
-  Sparkles,
   ChevronDown,
   LifeBuoy,
+  HardDrive,
   ShoppingBag,
   MessageCircle,
   Mail,
 } from 'lucide-react';
+import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
 import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 
@@ -211,6 +220,7 @@ const InvestmentRealEstate = lazy(() => import('./components/InvestmentRealEstat
 const Consoles = lazy(() => import('./components/Consoles'));
 const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
 const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
+const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
 import GeoKnowledgeSection from './components/GeoKnowledgeSection';
 import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
 const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
@@ -234,7 +244,7 @@ import { useCurrency } from './currency';
 import NotificationInbox from './components/NotificationInbox';
 import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
-import {Discover,BrowseContext,Suggestions} from './components/Discover';
+import {BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
 import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import SettlementBanner from './components/SettlementBanner';
@@ -252,7 +262,8 @@ type AppTab =
   | 'become-partner'
   | 'consoles'
   | 'crm-profile'
-  | 'destination-config';
+  | 'destination-config'
+  | 'drive';
 
 const VALID_TABS: AppTab[] = [
   'home',
@@ -266,6 +277,7 @@ const VALID_TABS: AppTab[] = [
   'consoles',
   'crm-profile',
   'destination-config',
+  'drive',
 ];
 
 const VALID_ROLES: PlatformRole[] = [
@@ -344,7 +356,15 @@ function getInitialUrlParams() {
 function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const { lang, locale, setLang, t } = useLanguage();
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
-  const { syncCanonicalCurrencies } = useCurrency();
+  const { syncCanonicalCurrencies,currency } = useCurrency();
+  const mobilePreferences=useRef<HTMLDialogElement>(null)
+  const headerRef=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    const update=()=>headerRef.current?.classList.toggle('past-intro',window.scrollY>400)
+    update()
+    window.addEventListener('scroll',update,{passive:true})
+    return ()=>window.removeEventListener('scroll',update)
+  },[])
   const {
     items: bundleItems,
     drawerOpen: bundleDrawerOpen,
@@ -358,6 +378,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const initialParams = getInitialUrlParams();
   const saved: HeroSearchPayload | undefined = window.history.state?.search;
   const nextSearch = useRef<HeroSearchPayload | undefined>(undefined);
+  const pendingAptRef = useRef<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
@@ -408,6 +429,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
   // page mounts, so it cannot read the previous page's filters.
   const setActiveTab = (next: AppTab) => {
+    if(next!==activeTab&&!restoringHistoryRef.current)setShop(undefined);
     if (next !== activeTab && !restoringHistoryRef.current && typeof window !== 'undefined') {
       const p = new URLSearchParams(window.location.search);
       if (PAGE_FILTER_KEYS.some((k) => p.has(k))) {
@@ -421,6 +443,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects' | 'featured'>(initialParams.view);
+  const [shop,setShop]=useState(()=>readShop(initialParams.tab));
   const [marketVisit, newMarketVisit]=useState(0);
   const [realEstateDealIntent, setRealEstateDealIntent] = useState<
     'all' | 'rent_short' | 'rent_long' | 'buy' | null
@@ -808,7 +831,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleSignOut = async () => {
+    clearDriveAccessToken();
     await signOut(auth);
+    clearSchedules();
     setActiveTab('stays');
   };
 
@@ -889,6 +914,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     const onPop = () => {
       const next = getInitialUrlParams();
+      setShop(readShop(next.tab));
+      if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
       restoringHistoryRef.current = next.tab!=='consoles'||lastPageKeyRef.current!==marketPageKey(new URLSearchParams(location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
@@ -907,9 +934,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setRealEstateView(next.view);
       const y=history.state?.returnY || 0;
       window.scrollTo({ top: 0 });
-      if(y) {
+      const homeScroll = next.tab === 'home' && history.state?.homeScroll;
+      if(y || homeScroll) {
         const url=location.href;
-        setTimeout(()=>{if(location.href===url)window.scrollTo(0,y)},400);
+        setTimeout(()=>{
+          if(location.href !== url) return;
+          if(homeScroll) restoreHomeScroll(homeScroll);
+          window.scrollTo({top:y, behavior:'instant'});
+        },400);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -1890,6 +1922,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setRealEstateView('projects');
     setActiveProjectId(id);
   }
+  function openHomeApartment(id:string){
+    pendingAptRef.current=id;
+    if(activeDestinationId!=='phuket')setActiveDestinationId('phuket');
+    openMarket('stays');
+  }
 
   const handleSelectPromo = (promo: PlatformPromotion) => {
     if(!linkedPromotion(promo,market))return;
@@ -1948,9 +1985,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     params.set('dest', activeDestinationId);
+    if(shop && ['experiences','services'].includes(activeTab))params.set('shop',shop.id);else params.delete('shop');
     params.set('lang', locale);
     params.set('role', activeRole);
     params.set('tab', activeTab);
+    const nextApt = pendingAptRef.current;
+    if (nextApt) {
+      params.set('apt', nextApt);
+      pendingAptRef.current = null;
+    }
+    if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
+    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {
@@ -1996,6 +2041,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     const path=marketPath(params);
     const route=marketRoute(path);
+    if(new URLSearchParams(location.search).get('inventory')==='1')params.set('inventory','1')
     const nextUrl=path+'?'+params.toString();
     // A new page (tab or project) gets its own history entry so Back works;
     // filter tweaks only replace the current one.
@@ -2008,7 +2054,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
       if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
-      window.history.pushState({ fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
+      window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
       if (search?.marketMode !== 'buy') setHeroBuySearch(null);
@@ -2018,6 +2064,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       window.history.replaceState({ ...window.history.state, pageKey, destination: activeDestinationId, search: nextSearch.current ?? window.history.state?.search }, '', nextUrl);
     }
+    if (nextApt) window.dispatchEvent(new Event('apartmentchange'));
     nextSearch.current = undefined;
     if (lastPageKeyRef.current !== pageKey) {
       track('tab_view', { tab: activeTab, destination: activeDestinationId });
@@ -2080,11 +2127,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     realEstateView,
     realEstateDealIntent,
     activeProjectId,
-    experienceVerticalFilter,
+    experienceVerticalFilter,shop,
     investmentSection,
   ]);
 
-  if (dbLoading && activeTab !== 'home') {
+  if(firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
+  if (dbLoading && activeTab !== 'home' && activeTab !== 'drive') {
     return (
       <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">
         <RotateCw className="w-7 h-7 text-brand animate-spin mb-4" strokeWidth={1.75} />
@@ -2124,18 +2172,54 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <HeaderCurrencySelect destination={activeDestination}/>
   </>;
   function marketMenu(id:Hub|'situations'){
-    const row="w-full px-3 min-h-11 text-left rounded-xl hover:bg-mist text-sm font-medium";
-    const all={stays:t('Всё жильё','All stays'),experiences:t('Все впечатления','All experiences'),services:t('Все услуги','All services'),investments:t('Все объекты на продажу','All homes for sale'),situations:t('Все ситуации','All situations')};
+    const itemBase="group/item w-full px-3 min-h-11 rounded-xl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer";
+    const itemClass=(active:boolean)=>`${itemBase} ${active?'bg-teal-50 text-brand font-semibold':'text-ink font-medium hover:bg-teal-50/70 hover:text-brand'}`;
+    const headings={
+      stays:t('Аренда жилья','Stays'),
+      experiences:t('Впечатления','Experiences'),
+      services:t('Услуги','Services'),
+      investments:t('Покупка недвижимости','Homes for sale'),
+      situations:t('Особенные ситуации','Special situations'),
+    };
+    const all={
+      stays:t('Всё жильё','All stays'),
+      experiences:t('Все впечатления','All experiences'),
+      services:t('Все услуги','All services'),
+      investments:t('Все объекты на продажу','All homes for sale'),
+      situations:t('Все ситуации','All situations'),
+    };
     const situation=openSituation;
-    return <div className="grid gap-1" role={id==='services'||id==='situations'?'navigation':undefined}
+    const featuredActive=activeTab==='stays'&&realEstateView==='featured';
+    return <div className="grid gap-0.5" role={id==='services'||id==='situations'?'navigation':undefined}
       aria-label={id==='services'||id==='situations'?t('Разделы каталога','Categories'):undefined}>
-      {id==='situations'?LIFE_SITUATION_CATEGORIES.map(c=>
-        <button key={c.id} type="button" className={row} onClick={()=>situation(c.id)}>{t(c.labelRu,c.labelEn)}</button>):
-       id==='services'?SERVICE_GROUPS_META.map(g=>
-        <button key={g.id} type="button" className={row} onClick={()=>{openMarket('services');setServiceCategoryFilter(`group:${g.id}`)}}>{t(g.labelRu,g.labelEn)}</button>):
-        <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateDealIntent==='rent_long'?'monthly':currentNiche?.[1]}/>}
-      {id==='stays'&&activeDestinationId==='phuket'&&<button className={row} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>{t('Лучшие комплексы для аренды','Best rental projects')}</button>}
-      <button type="button" className={row+' text-brand border-t border-line'} onClick={()=>id==='situations'?situation('all'):openMarket(id)}>{all[id]} →</button>
+      <div className="px-3 pt-1 pb-1.5 mb-0.5 text-xs font-semibold text-muted border-b border-line/80 select-none">
+        {headings[id]}
+      </div>
+      {id==='situations'?LIFE_SITUATION_CATEGORIES.map(c=>{
+        const isCurrent=activeTab==='situations'&&situationCategoryFilter===c.id;
+        return <button key={c.id} type="button" aria-pressed={isCurrent} className={itemClass(isCurrent)} onClick={()=>situation(c.id)}>
+          <span className="min-w-0">{t(c.labelRu,c.labelEn)}</span>
+          {isCurrent?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+        </button>;
+      }):
+       id==='services'?SERVICE_GROUPS_META.map(g=>{
+        const isCurrent=activeTab==='services'&&serviceCategoryFilter===`group:${g.id}`;
+        return <button key={g.id} type="button" aria-pressed={isCurrent} className={itemClass(isCurrent)} onClick={()=>{openMarket('services');setServiceCategoryFilter(`group:${g.id}`)}}>
+          <span className="min-w-0">{t(g.labelRu,g.labelEn)}</span>
+          {isCurrent?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+        </button>;
+      }):
+        <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateView!=='featured'&&realEstateDealIntent==='rent_long'?'monthly':activeTab==='stays'&&realEstateView==='featured'?undefined:currentNiche?.[1]}/>}
+      {id==='stays'&&activeDestinationId==='phuket'&&<button aria-pressed={featuredActive} className={itemClass(featuredActive)} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>
+        <span className="min-w-0">{t('Лучшие комплексы для аренды','Best rental projects')}</span>
+        {featuredActive?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
+      </button>}
+      <div className="mt-1 pt-1 border-t border-line/80">
+        <button type="button" className="w-full px-3 min-h-11 rounded-xl flex items-center justify-between gap-2 text-left text-sm font-semibold text-brand hover:bg-teal-50 transition-colors cursor-pointer" onClick={()=>id==='situations'?situation('all'):openMarket(id)}>
+          <span>{all[id]}</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      </div>
     </div>
   }
 
@@ -2158,6 +2242,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     window.scrollTo(0,0);
   }
   function openMarket(entry:Hub|Niche){
+    setShop(undefined);
+    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
@@ -2190,9 +2276,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   ) : retryingCatalog ? (
     <p role="status" className="p-3 text-center">{t('Восстанавливаем соединение…', 'Reconnecting…')}</p>
   ) : catalogError ? (
-    <div role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
-      <strong>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</strong>
-      <p>{t('Проверьте подключение или повторите запрос через несколько секунд.', 'Check your connection or retry in a few seconds.')}</p>
+    <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-mist px-3 text-sm text-ink">
+      <span>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</span>
       <button className="min-h-11 font-semibold underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
         {t('Повторить', 'Retry')}
       </button>
@@ -2237,7 +2322,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header className="site-header sticky top-0 z-40 bg-white border-b border-line">
+        <header ref={headerRef} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white border-b border-line">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-8 h-14 sm:h-[72px] flex items-center justify-between gap-1 sm:gap-6">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
@@ -2309,27 +2394,36 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className={`site-submenu absolute top-full -mt-1 bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_48px_rgba(20,23,26,0.14)] p-2 z-50 text-xs ${
-                            'left-0 w-72 max-h-[75vh] overflow-y-auto'
-                          }`}
+                          className="site-submenu absolute top-full left-0 -mt-1 w-76 max-h-[75vh] overflow-y-auto overscroll-contain bg-white border border-line rounded-2xl shadow-[0_18px_44px_rgba(23,35,33,0.12)] p-2.5 z-50 text-xs"
                         >
                           {marketMenu(menuKey)}
-
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
                 );
               })}
+              <a href={'/lifestyle?lang='+lang} className="px-1 py-6 text-[13px] font-medium text-brand whitespace-nowrap">Lifestyle</a>
             </nav>
 
+            <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
+              className="phone-prefs ml-auto inline-flex sm:hidden items-center gap-1 min-h-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
+              <Globe className="hidden min-[370px]:block size-4"/>{locale.toUpperCase()} · {currency}
+            </button>
+            {activeTab==='home'&&<div className="phone-shortcuts">
+              <button type="button" className="text-brand font-semibold text-sm min-h-11" onClick={()=>{
+                const input=document.getElementById('hero-search-query')||document.querySelector<HTMLInputElement>('.intro-query input')
+                input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true})
+              }}>{t('Поиск','Search')}</button>
+              <button type="button" className="min-h-11 font-bold text-[#AA3524]" onClick={()=>setShowSosModal(true)}>SOS</button>
+            </div>}
             {/* Zone 3: Trip Bundle Bag + Unified Account & Workspace Popover */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <div className="phone-actions flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setBundleDrawerOpen(true)}
                 aria-label={bundleItems.length ? t('Корзина, позиций — ', 'Basket items — ') + bundleItems.length : t('Открыть план поездки', 'Open Trip Bundle Bag')}
-                className={`relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                className={`phone-bag ${bundleItems.length?"":"phone-empty"} relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
                     : 'bg-white text-ink border-line hover:border-brand/40'
@@ -2366,14 +2460,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 />
               )}
 
-              {!firebaseUser && (
-                <button type="button" onClick={handleSignIn} disabled={signingIn}
-                  aria-label={t('Войти через Google', 'Sign in with Google')}
-                  aria-busy={signingIn}
-                  className="sm:hidden inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-3 text-sm font-semibold text-white disabled:opacity-70">
-                  {signingIn ? t('Вход…', 'Wait…') : t('Войти', 'Sign in')}
-                </button>
-              )}
               <div ref={accountMenuRef} className="relative shrink-0">
                 <button
                   type="button"
@@ -2383,13 +2469,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
+                  className="phone-menu inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
                 >
                   {accountMenuOpen ? (
                     <X className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   ) : (
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
+                   {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
                   <span className="text-xs font-semibold text-ink hidden sm:inline lg:hidden xl:inline max-w-32 truncate">
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
@@ -2407,9 +2494,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-2.5 w-[min(340px,calc(100vw-24px))] sm:w-[348px] max-h-[calc(100dvh-80px)] overflow-y-auto overscroll-contain bg-white border border-ink/[0.1] rounded-2xl shadow-[0_20px_50px_rgba(20,23,26,0.16)] p-4 space-y-4 z-50 text-xs"
+                    className="absolute right-0 mt-2 w-[min(340px,calc(100vw-24px))] sm:w-[356px] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain bg-white border border-line rounded-2xl shadow-[0_18px_46px_rgba(23,35,33,0.14)] p-3.5 space-y-3 z-50 text-xs"
                   >
-                    {/* Account Status */}
+                    {/* Account Identity Header */}
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
                       <div className="min-w-0">
                         <div className="font-display font-bold text-sm text-ink truncate">
@@ -2417,7 +2504,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
                             : t('Гостевой доступ', 'Guest Mode')}
                         </div>
-                        <div className="text-xs text-muted break-words">
+                        <div className="text-xs text-muted break-words mt-0.5">
                           {isAuthenticated
                             ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
@@ -2430,7 +2517,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setAccountMenuOpen(false);
                             void handleSignOut();
                           }}
-                          className="px-3 py-1.5 rounded-lg border border-line text-muted hover:text-ink hover:bg-mist font-medium inline-flex items-center gap-1 cursor-pointer shrink-0"
+                          className="min-h-10 px-3 py-1.5 rounded-xl border border-line text-muted hover:text-ink hover:bg-mist font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
                           <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Выйти', 'Sign Out')}</span>
@@ -2442,7 +2529,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setAccountMenuOpen(false);
                             void handleSignIn();
                           }}
-                          className="px-3.5 py-1.5 rounded-lg bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                          className="min-h-10 px-3.5 py-1.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
                         >
                           <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Войти', 'Sign In')}</span>
@@ -2450,14 +2537,34 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-1 gap-1 xl:hidden">
-                      {primaryNavItems.map(({id,label})=><button key={id} type="button" aria-current={(activeHub?.id??activeTab)===id?'page':undefined}
-                        className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium aria-[current=page]:bg-teal-50"
-                        onClick={()=>{setAccountMenuOpen(false);id==='situations'?openSituation('all'):openMarket(id)}}>{label}</button>)}
+                    {/* Marketplace Directory (compact viewports < xl) */}
+                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line xl:hidden">
+                      <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                        {t('Разделы платформы', 'Marketplaces')}
+                      </div>
+                      {primaryNavItems.map(({id,label})=>{
+                        const active=(activeHub?.id??activeTab)===id;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            aria-current={active?'page':undefined}
+                            className="group/nav w-full min-h-11 px-3 rounded-xl flex items-center justify-between gap-2 text-left text-[13px] font-medium text-ink hover:bg-mist aria-[current=page]:bg-teal-50 aria-[current=page]:text-brand aria-[current=page]:font-semibold transition-colors cursor-pointer"
+                            onClick={()=>{setAccountMenuOpen(false);id==='situations'?openSituation('all'):openMarket(id)}}
+                          >
+                            <span>{label}</span>
+                            <ChevronRight className="size-3.5 shrink-0 text-muted/50 group-hover/nav:text-brand aria-hidden" aria-hidden="true" />
+                          </button>
+                        );
+                      })}
                     </div>
-                    {/* Workspace Navigation Links */}
-                    <div className="grid grid-cols-1 gap-1">
-                      <button type="button" className="text-left rounded-xl hover:bg-mist min-h-11 px-3 font-medium" onClick={()=>{setAccountMenuOpen(false);openCenter()}}>{t('Решение спорных ситуаций','Resolution center')}</button>
+
+                    {/* Personal & Concierge Workspace */}
+                    <div className="grid grid-cols-1 gap-0.5">
+                      <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                        {t('Кабинет и сервисы', 'Account & services')}
+                      </div>
+
                       <button
                         type="button"
                         onClick={() => {
@@ -2468,18 +2575,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             setActiveTab('crm-profile');
                           }
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                           activeTab === 'crm-profile'
-                            ? 'bg-brand/[0.08] text-brand'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <span className="inline-flex items-center gap-2.5">
-                          <UserCheck className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                          <span>{t('Личный кабинет', 'My Hub & Bookings')}</span>
+                        <span className="inline-flex items-center gap-2.5 min-w-0">
+                          <UserCheck className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span className="truncate">{t('Личный кабинет', 'My Hub & Bookings')}</span>
                         </span>
                         {profile?.kycStatus === 'verified' && (
-                          <span className="text-xs font-semibold text-confirmed">
+                          <span className="text-xs font-semibold text-confirmed shrink-0">
                             {t('Профиль подтверждён', 'Verified')}
                           </span>
                         )}
@@ -2489,16 +2596,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          openSituation('all');
+                          setActiveTab('drive');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                          activeTab === 'situations'
-                            ? 'bg-brand/[0.08] text-brand'
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'drive'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <LifeBuoy className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                        <span>{t(marketNames.situations.ru,marketNames.situations.en)}</span>
+                        <HardDrive className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
                       </button>
 
                       <button
@@ -2507,72 +2614,42 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           setAccountMenuOpen(false);
                           setActiveTab('relocation');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
                           activeTab === 'relocation'
-                            ? 'bg-brand/[0.08] text-brand'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Compass className="w-4 h-4 text-brand" strokeWidth={1.6} />
+                        <Compass className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Визы и релокация', 'Visas & Relocation')}</span>
                       </button>
-
-                      {hasOperatorOrPartnerAccess && (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              setActiveTab('consoles');
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-medium transition-colors cursor-pointer ${
-                              activeTab === 'consoles'
-                                ? 'bg-brand/[0.08] text-brand'
-                                : 'text-ink hover:bg-mist'
-                            }`}
-                          >
-                            <span className="inline-flex items-center gap-2.5">
-                              <Briefcase className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                              <span>
-                                {isAdmin
-                                  ? t('Панель администратора', 'Admin & Operations OS')
-                                  : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
-                              </span>
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setAccountMenuOpen(false);
-                              setActiveTab('destination-config');
-                            }}
-                            className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                              activeTab === 'destination-config'
-                                ? 'bg-brand/[0.08] text-brand'
-                                : 'text-ink hover:bg-mist'
-                            }`}
-                          >
-                            <Settings2 className="w-4 h-4 text-brand" strokeWidth={1.6} />
-                            <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
-                          </button>
-                        </>
-                      )}
 
                       <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          setActiveTab('become-partner');
+                          openSituation('all');
                         }}
-                        className={`w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium transition-colors cursor-pointer ${
-                          activeTab === 'become-partner'
-                            ? 'bg-brand/[0.08] text-brand'
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'situations'
+                            ? 'bg-teal-50 text-brand font-semibold'
                             : 'text-ink hover:bg-mist'
                         }`}
                       >
-                        <Briefcase className="w-4 h-4 text-gold" strokeWidth={1.6} />
-                        <span>{t('Стать партнёром', 'Become a Partner')}</span>
+                        <LifeBuoy className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t(marketNames.situations.ru,marketNames.situations.en)}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAccountMenuOpen(false);
+                          openCenter();
+                        }}
+                        className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Решение спорных ситуаций', 'Resolution center')}</span>
                       </button>
 
                       <button
@@ -2581,39 +2658,105 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           setAccountMenuOpen(false);
                           setShowQuiz(true);
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-left font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
+                        className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium text-ink hover:bg-mist transition-colors cursor-pointer"
                       >
-                        <Sparkles className="w-4 h-4 text-gold" strokeWidth={1.6} />
+                        <ClipboardList className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
 
-                      <button type="button" className="sm:hidden min-h-11 w-full px-3 text-left font-medium text-brand"
-                        onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}>
-                        {t('Экстренные контакты','Emergency contacts')} →
-                      </button>
                       <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
-                          setShowSosModal(true);
+                          setActiveTab('become-partner');
                         }}
-                        className="w-full px-3 py-2 rounded-xl flex items-center justify-between text-left font-semibold text-danger bg-[#FDECEC]/70 hover:bg-[#FDECEC] transition-colors cursor-pointer mt-1"
+                        className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                          activeTab === 'become-partner'
+                            ? 'bg-teal-50 text-brand font-semibold'
+                            : 'text-ink hover:bg-mist'
+                        }`}
                       >
-                        <span className="inline-flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4" strokeWidth={1.75} />
-                          <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
-                        </span>
+                        <Building2 className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                        <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
                     </div>
 
-                    {/* Destination & Preferences */}
-                    <div className="pt-3 border-t border-line space-y-3">
-                      <div className="flex items-center justify-between gap-2">
+                    {hasOperatorOrPartnerAccess && (
+                      <div className="pt-2.5 border-t border-line grid grid-cols-1 gap-0.5">
+                        <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
+                          {t('Управление и операции', 'Operations')}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setActiveTab('consoles');
+                          }}
+                          className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'consoles'
+                              ? 'bg-teal-50 text-brand font-semibold'
+                              : 'text-ink hover:bg-mist'
+                          }`}
+                        >
+                          <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span>
+                            {isAdmin
+                              ? t('Панель администратора', 'Admin & Operations OS')
+                              : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setActiveTab('destination-config');
+                          }}
+                          className={`w-full min-h-11 px-3 py-2 rounded-xl flex items-center gap-2.5 text-left text-[13px] font-medium transition-colors cursor-pointer ${
+                            activeTab === 'destination-config'
+                              ? 'bg-teal-50 text-brand font-semibold'
+                              : 'text-ink hover:bg-mist'
+                          }`}
+                        >
+                          <Settings2 className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
+                          <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Emergency Assistance & Preferences */}
+                    <div className="pt-2.5 border-t border-line space-y-2.5">
+                      <div className="grid grid-cols-1 gap-1">
+                        <button
+                          type="button"
+                          className="sm:hidden min-h-11 w-full px-3 rounded-xl flex items-center justify-between text-left text-[13px] font-medium text-brand hover:bg-teal-50 transition-colors cursor-pointer"
+                          onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}
+                        >
+                          <span>{t('Экстренные контакты','Emergency contacts')}</span>
+                          <span aria-hidden="true">→</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAccountMenuOpen(false);
+                            setShowSosModal(true);
+                          }}
+                          className="w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between text-left text-[13px] font-semibold text-danger bg-[#FDECEC]/75 hover:bg-[#FDECEC] transition-colors cursor-pointer"
+                        >
+                          <span className="inline-flex items-center gap-2.5">
+                            <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                            <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
+                          </span>
+                          <ChevronRight className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 px-1">
                         <label
                           htmlFor="menu-territory-select"
                           className="text-xs font-semibold text-muted inline-flex items-center gap-1.5"
                         >
-                          <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.6} />
+                          <MapPin className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.7} />
                           <span>{t('Направление', 'Destination')}</span>
                         </label>
                         <select
@@ -2622,7 +2765,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           onChange={(e) => {
                             void handleDestinationSwitch(e.target.value);
                           }}
-                          className="bg-mist text-ink border border-ink/[0.1] rounded-lg px-2.5 py-1 text-xs font-medium cursor-pointer"
+                          className="bg-mist text-ink border border-line rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer hover:border-brand/40 transition-colors"
                         >
                           {destinations.map((dest) => (
                             <option key={dest.id} value={dest.id}>
@@ -2634,11 +2777,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       </div>
 
                       {hasOperatorOrPartnerAccess && (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 px-1">
                           <span className="text-xs font-semibold text-muted block">
                             {t('Выберите роль', 'View perspective')}
                           </span>
-                          <div className="flex flex-wrap gap-1">
+                          <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-mist border border-line/70">
                             {perspectiveRoles.map((role) => {
                               const isRoleActive = activeRole === role.id;
                               return (
@@ -2649,10 +2792,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                     setAccountMenuOpen(false);
                                     void handleRoleSwitch(role.id);
                                   }}
-                                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer border ${
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                                     isRoleActive
-                                      ? 'bg-brand text-white border-brand'
-                                      : 'bg-mist text-muted border-line hover:text-ink'
+                                      ? 'bg-brand text-white shadow-xs'
+                                      : 'text-muted hover:text-ink hover:bg-white'
                                   }`}
                                 >
                                   {role.label}
@@ -2670,10 +2813,23 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
           </div>
 
-          <div className="sm:hidden flex justify-end items-center gap-2 px-4 border-t border-line">{preferences}</div>
+          <dialog ref={mobilePreferences} aria-label={t('Язык и валюта','Language and currency')} className="m-auto w-[90vw] max-w-sm p-5 rounded-2xl backdrop:bg-black/40" onClick={e=>{if(e.target===e.currentTarget)mobilePreferences.current?.close()}}>
+            <div className="space-y-4"><div className="flex items-center justify-between">
+              <strong>{t('Язык и валюта','Language and currency')}</strong>
+              <button className="size-11 text-xl" aria-label={t('Закрыть','Close')} type="button" onClick={()=>mobilePreferences.current?.close()}>×</button>
+            </div>
+            <div className="flex justify-around items-center rounded-xl bg-mist py-2">{preferences}</div>
+            <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
+          </dialog>
+          {activeTab==='home'&&<nav className="phone-links sm:hidden flex items-center justify-between px-3 text-xs font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+            {activeDestinationId==='phuket'&&<button className="inline-flex items-center gap-1" type="button" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Explore Phuket')} ›</button>}
+            <a className="inline-flex gap-1 items-center min-h-11 hover:underline" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={16}/>{t('Помощь','Help')}</a>
+            <button className="text-[#AA3524] font-bold" type="button" onClick={()=>setShowSosModal(true)}>SOS</button>
+            <a href={'/lifestyle?lang='+lang} className="min-h-11 inline-flex items-center">Lifestyle ›</a>
+          </nav>}
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -2795,7 +2951,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* MAIN VIEWPORT */}
-        <Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        <ShopRoute.Provider value={{root:shop,slug:currentNiche?.[1],enter:branch=>{
+          if(activeTab!=='services'&&activeTab!=='experiences')return;
+          const niche=branch&&nicheFor(activeTab,branch.id);
+          if(!branch&&history.state?.parentShop===activeTab){history.back();return}
+          openMarket(niche??activeTab);
+          if(branch&&(!niche||niche[1]==='car-rental'))setShop(branch)
+        }}}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+          projects:market.projects,
+          referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
             const link = guideLinks[id];
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
@@ -2820,10 +2984,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
            {['stays','services','experiences','investments','situations','transport','mobility','home'].includes(activeTab)&&(
-            <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
-              {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="relative mr-auto">
-                <summary className="cursor-pointer min-h-11 content-center font-semibold">{t('Разделы','Categories')}</summary>
-                <div className="absolute z-30 top-full left-0 bg-white p-2 shadow-xl rounded-2xl border border-line w-64 max-h-[55vh] overflow-y-auto"
+            <aside aria-label={t('Связь с командой','Contact the team')} className={(activeTab==='home'?'hidden sm:flex ':'flex ')+'flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1'}>
+              {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
+                <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">
+                  <span>{t('Разделы','Categories')}</span>
+                  <ChevronDown className="size-4 text-brand transition-transform duration-150 group-open/cat:rotate-180" aria-hidden="true"/>
+                </summary>
+                <div className="site-submenu absolute z-30 top-full left-0 mt-1.5 bg-white p-2.5 shadow-[0_18px_44px_rgba(23,35,33,0.12)] rounded-2xl border border-line w-[min(18rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto overscroll-contain"
                   onClick={event=>{if ((event.target as HTMLElement).closest('button')) event.currentTarget.closest('details')?.removeAttribute('open')}}>
                   {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
@@ -2831,15 +2998,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
               <button type="button" className="font-bold min-h-11 px-2 text-[#AA3524]"  onClick={()=>setShowSosModal(true)}>SOS</button>
               <a className="inline-flex items-center justify-center gap-2 min-w-11 min-h-11 font-medium" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only sm:not-sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
-              {activeDestinationId==='phuket'&&activeTab==='home'?
-                <button type="button" aria-haspopup="dialog" className="home-tool order-[-1]" onClick={()=>openGuide('safety')}>
-                  {safetyCopy(locale,'title')} <span aria-hidden="true">›</span>
-                </button>:
+              {activeTab!=='home'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
             </aside>
           )}
 
-            {!demo && (activeTab==='experiences'||activeTab==='services') &&
+            {!demo && !shop && !currentNiche && (activeTab==='experiences'||activeTab==='services') &&
               <NicheLinks hub={activeTab} active={currentNiche?.[1]} open={openMarket}/>}
             <MarketAdvice before current={currentNiche?.[1]} tab={activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
@@ -2882,6 +3046,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <ConfirmHost />
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             isOpen={showSosModal}
+            onGuide={()=>{setShowSosModal(false);openGuide('safety')}}
             onClose={() => setShowSosModal(false)}
             destinationId={activeDestinationId}
             destinationName={activeDestinationName}
@@ -2905,7 +3070,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </div>
           )}
-          {!['home','services','experiences'].includes(activeTab) && catalogNotice}
+          {!['home','services','experiences','situations','crm-profile'].includes(activeTab) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -2919,6 +3084,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
+                  onClickCapture={rememberHomeScroll}
                   initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
@@ -2926,6 +3092,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="space-y-6 md:space-y-8"
                 >
                       <FirstScreenConcierge
+                        retry={()=>void loadWorkspaceData(firebaseUser,activeDestinationId,true)}
                         initialSearch={window.history.state?.draft}
                         activeRole={activeRole}
                         activeDestination={activeDestination}
@@ -2984,12 +3151,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       />
 
                       <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
-                        {catalogNotice}
+                        {(!catalogError||preview)&&catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
                           onSelectPromo={handleSelectPromo}
                         />}
-                        {activeDestinationId==='phuket'&&<ResortListing t={t} open={()=>{setActiveTab('stays');setRealEstateView('projects');setActiveProjectId('layantara-villa-resort');window.scrollTo(0,0)}}/>}
+                        <HomeRentals projects={market.projects} region={activeDestinationId} open={openHomeProject} openApartment={openHomeApartment} all={()=>{openMarket('stays');setRealEstateView('projects')}}/>
+                        <Suggestions items={shelf.items} services={market.services} tours={market.tours}
+                          search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
                         <HomeOffers all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})} projects={market.projects} region={activeDestinationId}
                           more={lane=>openMarket(lane==='rentals'?'stays':niches.find(n=>n[1]===lane)!)}
                           open={(p,lane,unitId)=>{
@@ -2998,13 +3167,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
-                        <Suggestions items={shelf.items} services={market.services} tours={market.tours}
-                          search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}/>
-                        {activeDestinationId==='phuket'&&<Discover home initial={shelf.items.experiences.length?'dining':shelf.items.services.length?'flowers':'homes'}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} openGuide={openGuide}/>}
+                        <section data-support className="rounded-2xl bg-mist p-4 flex flex-wrap items-center gap-x-5">
+                          <h2 className="font-bold mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
+                          <a className="inline-flex items-center gap-2 text-brand min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={17}/>WhatsApp</a>
+                          {activeDestinationId==='phuket'&&<button type="button" className="text-brand min-h-11" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
+                          <button type="button" className="text-danger font-bold min-h-11 min-w-11" onClick={()=>setShowSosModal(true)}>SOS</button>
+                        </section>
                       </MarketplaceGrid>
-                      {activeDestinationId==='phuket' && <DestinationDiscovery
-                        openGuide={openGuide}
-                      />}
                                     </motion.div>
               )}
 
@@ -3150,7 +3320,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     promotions={promotions}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
-                    initialCategory={serviceCategoryFilter} resetCategory={()=>setServiceCategoryFilter('All')}
+                    initialCategory={serviceCategoryFilter} resetCategory={()=>{setShop(undefined);setServiceCategoryFilter('All')}}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3458,6 +3628,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   />
                 </motion.div>
               )}
+
+              {activeTab === 'drive' && (
+                <motion.div
+                  key="drive_tab"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <GoogleDriveWorkspace />
+                </motion.div>
+              )}
             </AnimatePresence>
             </Suspense>
             {(activeTab==='services'||activeTab==='experiences') && catalogNotice}
@@ -3476,7 +3658,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-teal-900 underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider>
+        </main></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
 
         {activeTab==='home' && !reading && !bundleDrawerOpen && !bundleStarted && (
           <div className="sm:hidden">
@@ -3490,7 +3672,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
                 <button key={target} type="button" aria-current={target==='home'?'page':undefined}
-                  className="min-h-16 flex-1 flex flex-col items-center justify-center gap-1 text-xs font-semibold aria-[current=page]:text-brand"
+                  className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-[11px] font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
                       const field=document.getElementById('hero-search-query');
@@ -3562,9 +3744,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
         {/* COHESIVE 4-COLUMN EDITORIAL FOOTER */}
         <footer className={`site-footer border-t border-line bg-mist shrink-0 ${activeTab==="home"?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":"mt-16"}`}>
-          <div className="max-w-7xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 text-xs text-muted">
+          <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
             {/* Col 1: Brand & Destination Proof */}
-            <div className="lg:col-span-12 space-y-4">
+            <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
                 <div className="font-display font-extrabold text-lg text-ink">
                   OneStopShop
@@ -3589,10 +3771,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
 
             {/* Col 2: Marketplaces */}
-            <div className="lg:col-span-2 space-y-2.5">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
+            <details className="lg:col-span-2">
+              <summary>
                 {t('Разделы каталога', 'Marketplaces')}
-              </div>
+              </summary>
               <ul className="space-y-2">
                 {[
                   ...primaryNavItems.map(({id,label})=>({label,onClick:()=>id==='situations'?openSituation('all'):openMarket(id)})),
@@ -3608,7 +3790,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </details>
 
             {[
               {title:t('Недвижимость','Real estate'),links:[
@@ -3625,15 +3807,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Стать партнёром','Become a partner'),go:()=>{setActiveTab('become-partner');window.scrollTo(0,0)}},
                 {name:t('Разместить жильё или отель','List a property or hotel'),go:()=>location.assign('/?tab=become-partner&track=property_owner&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
-            ].map((group,i)=><nav key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
-              <h3 className="font-display text-xs font-bold uppercase tracking-wider text-ink mb-2">{group.title}</h3>
+            ].map((group,i)=><details key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
+              <summary>{group.title}</summary>
               {group.links.map(l=><button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
-            </nav>)}
+            </details>)}
             {/* Col 4: 24/7 Direct Concierge & SOS */}
-            <div className="lg:col-span-3 space-y-3">
-              <div className="font-display font-bold text-xs uppercase tracking-wider text-ink">
+            <details className="lg:col-span-3">
+              <summary>
                 {t('Помощь и контакты', 'Help & contacts')}
-              </div>
+              </summary>
               <div className="space-y-1.5">
                 <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
@@ -3680,7 +3862,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </button>
                 )}
               </div>
-            </div>
+            </details>
           </div>
 
           {/* Sub-Footer Legal & Auth Strip */}

@@ -18,10 +18,12 @@ const money = (n: number) => (n == null ? "—" : (n / 100).toFixed(2) + " THB")
 export function ResortRequest({
   row,
   admin = false,
+  hasTransfer = false,
   t,
 }: {
   row: CustomerEnquiry;
   admin?: boolean;
+  hasTransfer?: boolean;
   t: (a: string, b: string) => string;
 }) {
   const [data, set] = useState<any>(),
@@ -166,7 +168,7 @@ export function ResortRequest({
               "accept",
               t("Принимаю предложение и условия", "Accept offer and terms"),
             )}
-          {!admin && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
+          {!admin && !hasTransfer && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
             <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests)}>
               {t("Подобрать трансфер из аэропорта к заезду","Plan an airport transfer for check-in")} →
             </a>

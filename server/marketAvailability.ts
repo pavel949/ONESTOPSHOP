@@ -1,4 +1,4 @@
-import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
+import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
 import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
@@ -16,12 +16,17 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const id=order.get(service?'providerId':'stayId')
  if(!id)return service?'Missing provider':null
  const read=(ref:FirebaseFirestore.DocumentReference)=>tx?tx.get(ref):ref.get()
+ // Property reservations are unambiguous. A same-ID catalogue or charter
+ // document must never bypass property withdrawal, capacity or hold checks.
+ if(!service&&order.id.startsWith('prbk_')){
+   const property=await read(db.collection('properties').doc(id))
+   return property.exists?stayAvailability(db,order,property,tx):'Property withdrawn'
+ }
  const [direct,catalog]=await Promise.all([service?'serviceProviders':'charters','catalogOfferings'].map(c=>read(db.collection(c).doc(id))))
  if(!direct.exists&&!catalog.exists){
    if(!service){
      const property=await read(db.collection('properties').doc(id))
      if(property.exists)return stayAvailability(db,order,property,tx)
-     if(order.id.startsWith('prbk_'))return 'Property withdrawn'
    }
    return service||order.get('verticalKey')==='experience_charter'?'Listing withdrawn':null
  }
@@ -34,6 +39,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    const destination=listing.get('destinationId')
    const stock=await read(db.collection('slotFlowerStock').doc(flowerStockKey(listing.get('ownerId'),destination,listing.ref.parent.id,id)))
    if(afterFlowerCutoff(destination,start,stock.get('cutoff')))return 'Same-day delivery cutoff passed'
+   if(!enoughFlowerStock(stock.data(),qty))return 'Insufficient flower stock'
  }
  const route=order.get('yachtRoute')
  if(route){

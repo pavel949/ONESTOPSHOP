@@ -1,3 +1,9 @@
+import {RequestReview,ScheduleDraft} from './RequestReview'
+import {forgetSchedule} from '../domain/requestDraft'
+import {BookingDate,RequestReceipt} from './RequestFields'
+import {useStock,refreshStock} from './StockStore'
+import {stayTotal} from '../domain/managedStock'
+import {ResidenceCounts} from './ResidenceCounts'
 import {defaultFlowers,FlowerSelection} from './FlowerSelection'
 import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
 import {StayFields} from './StayFields'
@@ -76,7 +82,8 @@ export function AddressPresets({
     </label>
   );
 }
-function Details({ item, close }: { item: BangCard; close: () => void }) {
+type DiningPrefs={ids:Set<string>;day:string;party:number}
+function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: BangCard; close: () => void }) {
   const { t, lang } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -271,7 +278,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
           )}
-          <GuideRequest item={item} />
+          <GuideRequest item={item} diningPrefs={diningPrefs}/>
           {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
@@ -297,6 +304,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
 }
 
 export function BangGuide({
+  diningPrefs,
   pager,
   compact=false,
   section,
@@ -306,6 +314,7 @@ export function BangGuide({
   district = 'all',
   kind = 'all',
 }: {
+  diningPrefs?:DiningPrefs;
   section: Section;
   destinationId: string;
   query?: string;
@@ -320,7 +329,7 @@ export function BangGuide({
   const [item, select] = useState<BangCard>();
   const [flowers,filterFlowers]=useState(defaultFlowers)
   if (destinationId !== 'phuket') return null;
-  const candidates = findCards(section, query, district, kind).map((r): BangCard => {
+  const candidates = findCards(section, query, district, kind).filter(c=>!diningPrefs||diningPrefs.ids.has(c.id)).map((r): BangCard => {
     if (!r.project || !contact?.linkedProject?.(r.id)?.completed) return r;
     return {
       ...r,
@@ -334,19 +343,19 @@ export function BangGuide({
       en: 'Handover confirmed. Specifications below come from project materials.',
     };
   });
-  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order):candidates
+  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order,flowers.facets):candidates
   if (!candidates.length && !standalone) return null;
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
       {rows.slice(0,3).map(row=><button type="button" key={row.id} onClick={()=>select(row)}
-        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-stone-200 bg-white hover:border-teal-700">
+        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-line bg-white hover:border-brand hover:shadow-sm transition-all cursor-pointer">
         <img loading="lazy" alt="" src={row.images[0]} className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[3/2] object-cover shrink-0"/>
-        <span className="p-3 min-w-0"><strong className="block text-sm break-words">{row.name}</strong>
-          <span className="block text-xs text-teal-800 mt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Подробнее','Details')} →</span></span>
+        <span className="p-3.5 min-w-0 flex-1 flex flex-col gap-1"><strong className="block text-sm sm:text-base font-semibold text-ink break-words">{row.name}</strong>
+          <span className="block text-xs font-semibold text-brand mt-auto pt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Открыть карточку','View card')} →</span></span>
       </button>)}
     </div>
-    <p className="mt-2 text-xs text-muted">{t('Справочные карточки. Цены и доступность уточним по запросу.','Directory entries. Confirm prices and availability on request.')}</p>
-    {item&&<Details item={item} close={()=>select(undefined)}/>}
+    <p className="mt-2 text-xs text-muted">{t('Справочные карточки каталога. Уточним цены и наличие по вашему запросу.','Catalog reference cards. Prices and availability are confirmed on request.')}</p>
+    {item&&<Details diningPrefs={diningPrefs} item={item} close={()=>select(undefined)}/>}
   </>;
   const title =
     section === 'homes'
@@ -360,19 +369,19 @@ export function BangGuide({
       aria-label={title}
       className="min-w-0 text-stone-900 my-5"
     >
-      <p className="text-xs font-semibold tracking-widest uppercase text-teal-800">
-        {section === 'homes'
+      <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-teal-800'}>
+        {section === 'homes'||section==='flowers'
           ? t('Пхукет', 'Phuket')
-          : t('Пхукет   /   Банг Тао', 'Phuket   /   Bang Tao')}
+          : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
       </p>
-      <h2 className="font-semibold text-2xl sm:text-3xl tracking-tight my-2">
+      <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
         {title}{' '}
         <span className="text-base font-normal text-stone-500">
           {rows.length}
         </span>
       </h2>
       <p className="mb-4 text-sm text-stone-600">
-        {section==='flowers'?t('Цены ориентировочные. Уточним состав, наличие и итог с доставкой на выбранную дату.','Indicative prices. We’ll confirm the flowers, availability and total including delivery for your date.'):t(
+        {section==='flowers'?t('Цены до доставки. Флорист подтвердит состав и итоговую цену.','Estimates exclude delivery. The florist will confirm the flowers and total.'):t(
           section === 'homes'
             ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
             : 'Перед заказом мы уточним цену и наличие.',
@@ -381,11 +390,10 @@ export function BangGuide({
             : 'Local guide · confirm availability and prices',
         )}
       </p>
-      {section==='flowers'&&<FlowerSelection value={flowers} change={filterFlowers} count={rows.length}/>}
+      {section==='flowers'&&<FlowerSelection candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
       <div
         className={
-          'grid gap-4 sm:grid-cols-2 ' +
-          (section === 'flowers' ? 'xl:grid-cols-2' : '')
+          section === 'flowers' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'
         }
       >
         {(pager?.visible('guide',rows)??rows).map((row) => (
@@ -415,7 +423,13 @@ export function BangGuide({
                 </span>
               )}
             </div>
-            <div className="p-4 space-y-2 w-full">
+            {section==='flowers'?<div className="flex flex-col flex-1 gap-1 w-full p-3 break-words">
+              <h3 className="text-sm font-semibold">{row.name}</h3>
+              <span className="text-xs text-muted">{(lang==='ru'?row.tags:row.tagsEn).slice(0,2).join(' · ')}</span>
+              {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
+              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
+              <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
+            </div>:<><div className="p-4 space-y-2 w-full">
               <p className="text-xs font-medium text-teal-800">
                 {row.supplier ||
                   (lang === 'ru' ? row.tags : row.tagsEn.map(x=>t(x,x)))
@@ -432,6 +446,7 @@ export function BangGuide({
                   </strong>
                 )}
               </div>
+              {section==='homes'&&<ResidenceCounts id={row.id}/>}
               <p className="text-sm leading-relaxed text-stone-600 line-clamp-2">
                 {t(row.description, row.en)}
               </p>
@@ -439,12 +454,12 @@ export function BangGuide({
             <div className="mt-auto flex gap-1.5 w-full items-center text-xs text-stone-600 px-4 pb-4">
               <MapPin className="shrink-0" size={15} />
               <span className="truncate">{row.address}</span>
-            </div>
+            </div></>}
           </button>
         ))}
       </div>
       {pager?.more('guide',rows.length)}
-      {item && <Details item={item} close={() => select(undefined)} />}
+      {item && <Details diningPrefs={diningPrefs} item={item} close={() => select(undefined)} />}
     </section>
   );
 }
@@ -536,46 +551,79 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
   );
 }
 
-export function GuideRequest({ item,intent,selection,unitName,capacity,initialNote="" }: { unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { diningPrefs?:DiningPrefs;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
   const rent=intent==='rent' && item.id!=='layantara-villa-resort' && !!item.project
   const [arrival,arrive]=useState(stay?.from||'')
   const [departure,depart]=useState(stay?.until||'')
-  const [party,count]=useState(stay?.guests||2)
+  const [party,count]=useState(diningPrefs?.party||stay?.guests||2)
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
   const flower=!!item.productType
-  const [day,setDay]=useState('')
+  const [photoApproval,askPhoto]=useState(false)
+  const [approveChanges,askChanges]=useState(false)
+  const [day,setDay]=useState(diningPrefs?.day||'')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
-  const invalid=flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39))
-  const summary=flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
+  const stock=useStock()
+  const quote=stockId?stayTotal(stock,stockId,arrival,departure):null
+  const dining=!!item.cuisine&&!flower&&!rent
+  const invalid=(dining&&(day<today||!timeWindow||Date.parse(day+'T'+timeWindow+':00+07:00')<=Date.now()||!Number.isInteger(party)||party<1))||quote===-1|| (flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000))))
+  React.useEffect(()=>{
+    if(rent&&unitName&&arrival&&departure>arrival)stay?.update?.(arrival,departure,party)
+  },[arrival,departure,party,unitName,rent])
+  React.useEffect(()=>{
+    if(rent&&!unitName&&stay){arrive(stay.from);depart(stay.until);count(stay.guests)}
+  },[rent,unitName,stay?.from,stay?.until,stay?.guests])
+  const rentBase=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
+  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
+    photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
+    approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
+    item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
+  const reviewSummary=rent&&stockId?rentBase:summary
+  const [receipt,thread]=useState<{id:string;title:string;detail:string}>()
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
   if (!contact) return null;
   if (status === 'sent')
     return (
-      <p role="status">
-        {t(
-          'Запрос отправлен команде. Дождитесь подтверждения условий.',
-          'Request sent. Wait for the team to confirm terms.',
-        )}
-      </p>
+      <div className="space-y-2">
+        <RequestReceipt id={receipt?.id} title={receipt?.title||item.name} detail={[t('Запрос отправлен команде. Дождитесь подтверждения условий.', 'Request sent. Wait for the team to confirm terms.'),receipt?.detail].filter(Boolean).join(' ')}/>
+        {receipt && <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
+          href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+receipt.id,receipt.title,receipt.detail].filter(Boolean).join("\n"))}>
+          {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
+        </a>}
+      </div>
     );
+  const draftKey=JSON.stringify(['guide',item.id,unitName,intent])
   const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
   return (
-    <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-sm">
-      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39}
-          onArrival={v=>{arrive(v);if(departure<=v)depart('')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
+    <div className="space-y-3 rounded-xl bg-teal-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
+      {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
+        data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day,...(dining?{start:timeWindow,adults:String(party)}:{})}}
+        apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'');if(dining)setWindow(d.start||'')}
+        if(d.adults)count(Number(d.adults))}}/>}
+      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
+          onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
+      {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
+      {dining&&<fieldset className="grid gap-3" disabled={status==='busy'}>
+       <legend className="font-semibold">{t('Запросить столик','Request a table')}</legend>
+       <label>{t('Дата визита','Visit date')}<BookingDate value={day} min={today} onChange={e=>setDay(e.target.value)}/></label>
+       <div className="grid grid-cols-2 gap-3">
+        <label>{t('Время','Time')}<input type="time" className="w-full min-h-11 rounded-xl border p-2" value={timeWindow} onChange={e=>setWindow(e.target.value)}/></label>
+        <label>{t('Гости','Guests')}<input type="number" min={1} className="w-full min-h-11 rounded-xl border p-2" value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
+       </div>
+       <p>{t('Столик закрепят после подтверждения ресторана.','Your table requires restaurant confirmation.')}</p>
+      </fieldset>}
       {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
         <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>
         <label>{t('Дата доставки на Пхукете','Delivery date in Phuket')}
-          <input type="date" required min={today} className="block w-full min-w-0 rounded-xl border bg-white p-3" value={day} onChange={e=>setDay(e.target.value)}/>
+          <BookingDate type="date" required min={today} className="block w-full min-w-0 rounded-xl border bg-white p-3" value={day} onChange={e=>setDay(e.target.value)}/>
         </label>
         <label>{t('Район или отель','District or hotel')}
           <input required maxLength={120} className="block w-full rounded-xl border bg-white p-3" value={area} onChange={e=>setArea(e.target.value)}/>
@@ -583,7 +631,9 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
         <label>{t('Желаемое время, необязательно','Preferred time, optional')}
           <input maxLength={50} className="block w-full rounded-xl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
         </label>
-        <p>{t('Флорист подтвердит время и стоимость. Оплата пока не требуется.','The florist will confirm timing and price. No payment is due now.')}</p>
+        <p>{t('Флорист проверит наличие и доставку. После согласования итоговой цены консьерж пришлёт инструкции по оплате.','The florist will confirm timing and price. No payment is due now.')}</p>
+      <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={photoApproval} onChange={e=>askPhoto(e.target.checked)}/>{t('Запросить фото перед отправкой','Request a photo before dispatch')}</label>
+        <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={approveChanges} onChange={e=>askChanges(e.target.checked)}/>{t('Согласовать со мной замену цветов','Ask me before replacing flowers')}</label>
       </fieldset>}
       <label className="block">
         {flower?t('Пожелания и текст открытки','Preferences and card message'):item.cuisine
@@ -596,14 +646,15 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
           maxLength={1200}
           onChange={(e) => edit(e.target.value)}
           placeholder={flower?t('Например, согласовать замену цветов','For example, ask before substituting flowers'):item.cuisine
-            ? t('Укажите дату, время и число гостей', 'Date, time and party size')
+            ? t('Другое удобное время, пожелания к столику', 'Alternative time or seating preferences')
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
+      {!invalid&&reviewSummary&&<RequestReview title={subjectTitle} body={[reviewSummary,selection,note.trim()].filter(Boolean).join('\n')}/>}
       <button
         type="button"
         disabled={invalid||status === 'busy'}
-        className="w-full min-h-11 rounded-xl bg-teal-900 text-white"
+        className="w-full min-h-12 rounded-xl bg-teal-900 text-white"
         onClick={async () => {
           if (lock.current) return;
           lock.current = true;
@@ -614,7 +665,15 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
               set('idle');
               return;
             }
+            if(stockId){
+              const fresh=await refreshStock()
+              const total=stayTotal(fresh,stockId,arrival,departure)
+              if(total===-1||total!==quote||party>(fresh[stockId]?.profile?.capacity??capacity??39)){set('idle');return}
+            }
             await contact.send({
+              onCreated:id=>thread({id,title:subjectTitle,detail:[summary,selection].filter(Boolean).join(" · ")}),
+              ...(dining||flower?{checkInDate:day}:{}),
+              ...(dining?{guests:party}:{}),
               subjectTitle,
               ...(item.project
                 ? {
@@ -644,7 +703,7 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
                 .filter(Boolean)
                 .join('\n'),
             });
-            set('sent');
+            forgetSchedule(draftKey);set('sent');
           } catch {
             set('error');
           } finally {
@@ -653,10 +712,10 @@ export function GuideRequest({ item,intent,selection,unitName,capacity,initialNo
         }}
       >
         {contact.authenticated
-          ? flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
+          ? dining?t('Запросить столик','Request table'):flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
           : t('Войти для отправки запроса', 'Sign in to enquire')}
       </button>
-      {item.project&&!invalid&&<a className="block text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
+      {(item.project||dining||flower)&&!invalid&&<a className="flex min-h-12 items-center justify-center rounded-xl border border-brand/30 bg-white text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
       {status === 'error' && (
         <p role="alert">
           {t(

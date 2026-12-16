@@ -21,13 +21,15 @@ function extract(file, names, scope) {
   return Function(...Object.keys(scope), js+'\nreturn '+names.at(-1))( ...Object.values(scope) );
 }
 
-test('OSS-02 empty, spaces and one letter trigger hint and focus',()=>{
+test('OSS-02 empty search opens categories and one letter triggers hint and focus',()=>{
   for (const query of ['', '  ', 'a', ' я ']) {
-    let hint, focused;
+    let hint, focused, menu;
     extract('FirstScreenConcierge',['handleSubmitSearch'],{
-      marketMode:'all',multi:false,query,setHint:v=>hint=v,
+      marketMode:'all',multi:false,query,showMenu:v=>menu=v,setHint:v=>hint=v,
       document:{getElementById:id=>({focus:()=>focused=id})},
     })({preventDefault(){}});
+    assert.equal(menu,query.trim()?undefined:true);
+    if(!query.trim()){assert.equal(hint,undefined);continue}
     assert.equal(hint,true);
     assert.equal(focused,'hero-search-query');
   }
@@ -123,7 +125,7 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     assert.deepEqual(draft.rental,marketMode==='rent'?rental:undefined);
     const values={};
     const history={state:{search:structuredClone(draft)}};
-    extract('App',['onPop'],{history,
+    extract('App',['onPop'],{history,readShop:()=>undefined,setShop:()=>{},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
       getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),

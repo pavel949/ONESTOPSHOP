@@ -2441,7 +2441,7 @@ export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
       highlights: ['Delivered to Your Villa', 'Helmets Included', 'Insurance Option', 'English / Russian Support'],
       customAttributes: {},
       managedByInHouseTeam: true,
-      image: 'local://off_sea_yacht_phuket',
+      image: 'local://ch_car_1',
       description: 'Late-model scooters and SUVs, delivered and collected at your door.',
       ownerId,
       approvalStatus: 'approved',

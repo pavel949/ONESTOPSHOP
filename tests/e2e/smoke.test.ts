@@ -76,9 +76,9 @@ describe('public pages', () => {
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
         const form=page.locator('form:has(#hero-search-query)');
-        const mode=form.getByRole('combobox',{name:'Область поиска'});
-        await mode.selectOption({label:name});
-        assert.equal(await mode.inputValue(),tab==='stays'?'rent':tab==='investments'?'buy':tab);
+        const mode=form.locator('[data-search-mode]');
+        await mode.click();await page.locator('dialog[open] [data-mode]').filter({hasText:name}).click();
+        assert.equal(await mode.getAttribute('data-search-mode'),tab==='stays'?'rent':tab==='investments'?'buy':tab);
         const box=await mode.boundingBox();
         assert.ok(box && box.x>=0 && box.x+box.width<=width+1 && box.height>=43.5);
         await form.locator('button[type=submit]').click();
@@ -156,7 +156,7 @@ describe('search history and constraints', () => {
       await open(page, 'tab=home&lang=ru');
       const submit = page.locator('form button[type=submit]').first();
       await submit.click();
-      assert.ok(await page.getByText(/Введите хотя бы два символа/).isVisible());
+      await page.locator('.search-categories[open]').waitFor();await page.keyboard.press('Escape');
       await page.locator('#hero-search-query').fill('zzzz999xyz');
       await submit.click();
       assert.ok(await page.getByText(/ничего не нашли/).isVisible());
@@ -189,7 +189,7 @@ describe('search history and constraints', () => {
     try {
       await open(page, 'tab=home&lang=ru');
       const form = page.locator('form').filter({has:page.locator('#hero-search-query')});
-      await form.getByRole('combobox',{name:'Область поиска'}).selectOption('experiences');
+      await form.locator('[data-search-mode]').click();await page.locator('[data-mode=experiences]').click();
       await form.locator('#hero-guests').selectOption('4');
       const date = await form.locator('input[type=date]').first().inputValue();
       await page.locator('#hero-search-query').fill('Catamaran');
@@ -265,26 +265,30 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await page.getByLabel('Минуты',{exact:true}).selectOption('30')
   await page.getByRole('button',{name:'Выбрать время'}).click()
   assert.equal(await form.getByLabel('Время подачи').inputValue(),'14:30')
-  await form.getByLabel('Пассажиры').selectOption('4')
-  await form.getByLabel('Мест багажа').selectOption('16+')
-  await form.getByText(/Нужно подобрать автомобиль/).waitFor()
-  await form.getByText(/Цена по запросу/).waitFor()
-  await form.getByLabel('Мест багажа').selectOption('3')
-  await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
   await form.getByRole('checkbox').check()
   await form.getByLabel('Дата обратной поездки').fill('2030-10-22')
   await form.getByLabel('Время обратной поездки').click()
   await page.getByLabel('Часы',{exact:true}).selectOption('23')
   await page.getByLabel('Минуты',{exact:true}).selectOption('30')
   await page.getByRole('button',{name:'Выбрать время'}).click()
-  await form.getByRole('status').filter({hasText:/7[\s,]?800/}).waitFor({timeout:8000})
+  await form.locator('button[type=submit]').click()
+  await form.getByLabel('Пассажиры').selectOption('4')
+  await form.getByLabel('Мест багажа').selectOption('16+')
+  await form.getByText(/Нужно подобрать автомобиль/).waitFor()
+  await form.getByText(/Итого за обе поездки.*Цена по запросу/).waitFor()
+  await form.getByLabel('Мест багажа').selectOption('3')
+  await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
+  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
+  await form.locator('button[type=submit]').click()
   await form.getByLabel('Отель').fill('Test hotel')
 
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
-  await form.getByRole('button').click()
+  await form.locator('button[type=submit]').click()
   assert.match(await page.locator('#service-enquiry-Topic').inputValue(),/HKT/)
+  for(const field of ['Topic','Date','Message'])assert.equal(await page.locator('#service-enquiry-'+field).isEditable(),false)
+  await page.getByLabel('Пожелания водителю').fill('Позвонить при встрече')
   const message=await page.locator('textarea:visible').last().inputValue()
-  for(const detail of ['Мест багажа · 3','1050','2030-10-22','23:30','6750','7800'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
+  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 
@@ -339,7 +343,7 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     const input=page.locator('#hero-search-query');
     await input.fill('Лоянтара');
     await page.locator('#all-results [data-result-group=rentals]').getByText('Layantara Villa Resort',{exact:true}).first().waitFor();
-    await page.getByRole('combobox',{name:'Область поиска'}).selectOption('rent');
+    await page.locator('[data-search-mode]').click();await page.locator('[data-mode=rent]').click();
     await input.fill('Layantara');
     await page.locator('#hero-guests').selectOption('4');
     await page.locator('form:has(#hero-search-query) button[type=submit]').click();
@@ -383,7 +387,12 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         const nav=page.getByRole('navigation',{name:tab==='investments'?'Категории недвижимости':'Подборки каталога'});
         await nav.getByRole('button',{name:new RegExp(label)}).first().click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
-        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        if(tab==='investments')await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        else {
+          await page.locator('main h1').filter({hasText:tab==='services'?'Аренда транспорта':label}).waitFor();
+          await page.locator('main header').getByRole('button',{name:tab==='services'?/Все услуги/:/Все впечатления/}).waitFor();
+          assert.equal(await nav.count(),0);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
     }finally{await page.close()}
@@ -398,15 +407,22 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
   await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000})))
   await page.goto(BASE+'/phuket/services/transfers?lang=en')
   const form=page.locator('[data-transfer]')
-  await form.getByLabel('Passengers').waitFor()
-  await page.waitForFunction(()=>document.querySelector<HTMLSelectElement>('[data-transfer] select option[value="5"]:checked')!==null)
+  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('[data-transfer] input[type=date]')?.value==='2030-02-01')
+  const advance=async()=>{
+    await form.locator('select').nth(2).selectOption('0')
+    await form.locator('input[type=time]').first().fill('14:30')
+    await form.locator('button[type=submit]').click()
+  }
+  await advance()
   assert.equal(await form.getByLabel('Passengers').inputValue(),'5')
   assert.equal(await form.getByLabel('Vehicle').inputValue(),'1')
+  await form.locator('button[type=submit]').click()
   assert.equal(await form.getByLabel('Hotel, villa').inputValue(),'Layantara Villa Resort')
-  assert.equal(await form.getByLabel('Pickup date').inputValue(),'2030-02-01')
   assert.equal(await page.locator('#service-enquiry-Topic').count(),0)
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('oss_arrival_transfer_v1')),null)
   await page.reload()
+  await form.locator('input[type=date]').first().fill('2030-02-01')
+  await advance()
   assert.equal(await form.getByLabel('Passengers').inputValue(),'1')
  }finally{await page.close()}
 })
@@ -437,8 +453,17 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
   try{
    await open(page,'tab=home&lang=en')
    const dialog=page.locator('dialog.guide-library')
-   await page.locator('aside button.home-tool').filter({hasText:'Safety'}).click()
+   const safety = width < 640
+     ? page.locator('nav.phone-links').getByRole('button', { name: /^Safety\b/ })
+     : page.locator('aside button.home-tool').filter({hasText:'Safety'})
+   if(await safety.count())await safety.click()
+   else{
+    const emergencyScope=width<640?page.locator('nav.phone-links'):page.locator('aside').filter({has:page.locator('button.home-tool')})
+    await emergencyScope.getByRole('button',{name:'SOS',exact:true}).click()
+    await page.getByRole('button',{name:/Guides for accidents, illness and other emergencies/}).click()
+   }
    await dialog.waitFor()
+   await dialog.getByText('1669',{exact:true}).first().waitFor()
    await page.keyboard.press('Escape')
    await dialog.waitFor({state:'detached'})
    await page.getByRole('button',{name:'Browse all guides'}).click()
@@ -452,8 +477,8 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    assert.ok(await first.isChecked())
    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth))
    await dialog.getByText('Close',{exact:true}).click()
-   await page.locator('button[aria-haspopup=dialog]').filter({hasText:'Rawai'}).last().click()
-   await dialog.getByText(/Find stays · Rawai/).click()
+   await page.locator('[data-magazine] a[href*="read=rawai"]').click()
+   await page.locator('#lifestyle-library').getByText(/Find stays · Rawai/).click()
    await page.waitForURL(/tab=stays/)
    assert.ok(!page.url().includes('read='))
    await open(page,'tab=home&lang=en&read=kamala')
@@ -473,14 +498,20 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
    for(const width of [360,390,430,768,1024,1280,1440,1920]){
     await page.setViewportSize({width,height:900})
     await page.waitForTimeout(200)
-    const tools=page.locator('aside button.home-tool')
-    assert.equal(await tools.count(),2)
-    for(const button of await tools.all()){
+    const utilityScope = width < 640
+      ? page.locator('nav.phone-links')
+      : page.locator('aside').filter({has:page.locator('button.home-tool')})
+    const guide=utilityScope.getByRole('button',{name:/^(Explore|Гид|Всё о Пхукете)(?:\s|$)/})
+    const legacySafety=utilityScope.getByRole('button',{name:/^(Safety|Безопасность)(?:\s|$)/})
+    const assistance=await legacySafety.count()?legacySafety:utilityScope.getByRole('button',{name:'SOS',exact:true})
+    assert.equal(await guide.count(),1,lang+' guide '+width)
+    assert.equal(await assistance.count(),1,lang+' emergency access '+width)
+    for(const button of [guide,assistance]){
      const box=await button.boundingBox()
      assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1,lang+' utility '+width)
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
-    const trigger=tools.first()
+    const trigger=guide
     await trigger.focus()
     await page.keyboard.press('Enter')
     const dialog=page.locator('dialog.guide-library[open]')
@@ -488,7 +519,9 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' library '+width)
     await page.keyboard.press('Escape')
     await dialog.waitFor({state:'detached'})
-    await page.waitForFunction(()=>document.activeElement?.matches('aside button.home-tool'))
+    await page.waitForFunction((selector) => document.activeElement?.matches(selector),
+      width < 640 ? 'nav.phone-links button' : 'aside button.home-tool')
+    assert.ok(await trigger.evaluate(el => document.activeElement === el), lang+' guide focus '+width)
    }
   }
  }finally{await page.close()}
