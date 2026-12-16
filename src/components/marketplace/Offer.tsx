@@ -1,7 +1,6 @@
 import type {ReactNode} from 'react'
 import {ArrowRight, CalendarCheck, Clock3, Heart, Info} from 'lucide-react'
 import {useLanguage} from '../../i18n'
-import './shell.css'
 
 /**
  * The three commercial states a guest must be able to tell apart on every card.

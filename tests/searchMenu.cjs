@@ -82,7 +82,7 @@ assert.deepEqual(JSON.parse(url.searchParams.get('stayAreas')),['Kamala','Rawai'
 assert.equal(url.searchParams.get('beds'),'2')
 const fresh=await b.newPage({viewport:{width,height:844}})
 await fresh.goto(url.href)
-if(width<640)await fresh.locator('[aria-controls=stay-more-filters]').click()
+if(width<640)await fresh.locator('[data-market-rail] .mk-filter').click()
 await fresh.getByRole('button',{name:'Remove Kamala'}).first().waitFor({state:'attached',timeout:12000})
 await fresh.close()
 await p.goBack()

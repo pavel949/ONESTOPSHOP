@@ -1,7 +1,6 @@
 import {useRef, type ReactNode} from 'react'
 import {CircleHelp, Search, X} from 'lucide-react'
 import {useLanguage} from '../i18n'
-import './marketplace/shell.css'
 
 export function StorefrontQuery({value, setValue, label, placeholder}:{
   value:string; setValue:(value:string)=>void; label:string; placeholder:string

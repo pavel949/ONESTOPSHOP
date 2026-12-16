@@ -2,7 +2,6 @@ import React from 'react';
 import { Heart, MapPin } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { AskPhuketTeam } from './AskPhuketTeam';
-import './marketplace/shell.css';
 
 /**
  * One header anatomy for every public marketplace page.

@@ -59,7 +59,7 @@ try{
     await visit.locator('[data-step=monthly]').click()
     await p.waitForURL(/reMode=rent_long/)
     assert.doesNotMatch(p.url(),/1350|banking|schools/)
-    await p.locator('button[aria-controls="stay-more-filters"]').first().click()
+    await p.locator('[data-market-rail] .mk-filter').first().click()
     const price=p.getByPlaceholder('Any budget').first()
     await price.waitFor()
     assert.equal(await price.inputValue(),'1350')

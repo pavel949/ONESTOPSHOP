@@ -4,7 +4,7 @@ import { useLanguage } from '../i18n';
 import { ADMIN_WHATSAPP_NUMBER } from '../utils/contactRouting';
 import { track } from '../utils/analytics';
 
-const TELEGRAM_HANDLE = ((import.meta.env.VITE_TELEGRAM_HANDLE as string | undefined) || '').replace(/^@/, '').trim();
+const TELEGRAM_HANDLE = (((import.meta as {env?:Record<string,string|undefined>}).env?.VITE_TELEGRAM_HANDLE) || '').replace(/^@/, '').trim();
 
 /** The existing contact channels, prefilled with where the guest started. No sign-in. */
 export function teamLinks(message: string) {

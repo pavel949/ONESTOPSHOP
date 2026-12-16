@@ -42,6 +42,8 @@ import { getPropertyDisplayCode } from '../utils/contactRouting';
 
 interface ProjectsDirectoryViewProps {
   classes?:string[];clearClasses?:()=>void;
+  /** Storefront mode: the page owns the search text; the directory hides its own search box and folds its extra filters. */
+  query?:string;setQuery?:(query:string)=>void;
   complexes: PropertyComplex[];
   destinationId: string;
   destinationName: string;
@@ -67,7 +69,7 @@ function getProjectClassLabel(cls: PropertyClass, lang: AppLang): string {
 }
 
 export default function ProjectsDirectoryView({
-  classes=[],clearClasses,complexes,
+  classes=[],clearClasses,complexes,query:outerQuery,setQuery:setOuterQuery,
   destinationId,
   destinationName,
   savedIds = [],
@@ -80,7 +82,11 @@ export default function ProjectsDirectoryView({
   const { lang, t } = useLanguage();
   const { currency, formatPrice } = useCurrency();
 
-  const [query, setQuery] = useState('');
+  const [innerQuery, setInnerQuery] = useState('');
+  const storefront = outerQuery !== undefined;
+  const query = storefront ? outerQuery : innerQuery;
+  const setQuery = storefront ? (next:string)=>setOuterQuery?.(next) : setInnerQuery;
+  const [moreFilters, setMoreFilters] = useState(false);
   const [districtFilter, setDistrictFilter] = useState('all');
   const classFilter=classes.join(',')||'all';
   const [dealFilter, setDealFilter] = useState<'all' | DealMode>('all');
@@ -398,11 +404,16 @@ export default function ProjectsDirectoryView({
 
   return (
     <div className="space-y-6">
+      {storefront && <button type="button" aria-expanded={moreFilters} aria-controls="residence-filters"
+        className="min-h-11 px-4 rounded-xl border border-line text-sm font-semibold text-brand"
+        onClick={() => setMoreFilters(v => !v)}>
+        {moreFilters ? t('Скрыть фильтры комплексов', 'Hide residence filters') : t('Фильтры комплексов', 'Residence filters')}
+      </button>}
       {/* Directory Filter Bar */}
-      <div className="bg-white border border-line rounded-2xl p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
+      <div id="residence-filters" hidden={storefront && !moreFilters} className="bg-white border border-line rounded-2xl p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           {/* Search with Google Places */}
-          <div className="md:col-span-4">
+          <div className="md:col-span-4" hidden={storefront}>
             <GooglePlacesSearchInput
               destinationId={destinationId}
               value={query}

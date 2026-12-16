@@ -1,6 +1,5 @@
 import {Phone} from 'lucide-react'
 import {useLanguage} from '../../i18n'
-import './shell.css'
 
 /**
  * Deliberate exception to the unified shell: on Help & Safety the emergency

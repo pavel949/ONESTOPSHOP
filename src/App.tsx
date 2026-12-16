@@ -969,12 +969,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       window.scrollTo({ top: 0 });
       const homeScroll = next.tab === 'home' && history.state?.homeScroll;
       if(y || homeScroll) {
-        const url=location.href;
-        setTimeout(()=>{
-          if(location.href !== url) return;
-          if(homeScroll) restoreHomeScroll(homeScroll);
-          window.scrollTo({top:y, behavior:'instant'});
-        },400);
+        const page=()=>location.pathname+'|'+new URLSearchParams(location.search).get('tab');
+        const url=page();
+        // Storefront cards and photos arrive in stages and lists re-filter from saved state, so the layout keeps moving
+        // for a moment. Re-apply the position until it holds, and stop the moment the guest scrolls, touches or types.
+        let userMoved=false;
+        const stop=()=>{userMoved=true};
+        const events=['wheel','touchstart','keydown','mousedown'] as const;
+        events.forEach(e=>window.addEventListener(e,stop,{once:true,passive:true}));
+        const settle=(delay:number,left:number)=>setTimeout(()=>{
+          if(page() !== url || userMoved){events.forEach(e=>window.removeEventListener(e,stop));return}
+          if(homeScroll && left===6) restoreHomeScroll(homeScroll);
+          if(Math.abs(window.scrollY-y)>2) window.scrollTo({top:y, behavior:'instant'});
+          if(left>1) settle(400,left-1); else events.forEach(e=>window.removeEventListener(e,stop));
+        },delay);
+        settle(400,6);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -2132,7 +2141,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
       // Leaving any storefront: remember where the guest was, so Back lands on the same card.
-      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) history.replaceState({...previous, returnY:window.scrollY},'');
+      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) {
+        // openMarket already captured the position before its scroll-to-top; keep that fresher value.
+        const captured = typeof previous?.returnAt === 'number' && Date.now() - previous.returnAt < 1500;
+        history.replaceState({...previous, returnY: captured ? previous.returnY : window.scrollY, returnAt: undefined},'');
+      }
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
@@ -2353,7 +2366,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }
   function openMarket(entry:Hub|Niche){
     setShopId(undefined);
-    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
+    if(['stays','services','experiences','investments','situations'].includes(activeTab))history.replaceState({...history.state,returnY:window.scrollY,returnAt:Date.now()},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];

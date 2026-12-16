@@ -134,7 +134,9 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only,
+    // Additive (unified storefront shell): lets a page drive the area field and the Saved view directly.
+    areas,districts,setDistricts,setOnly:filter};
 }
 
 // Keep only public listing identifiers in memory for the life of this tab.

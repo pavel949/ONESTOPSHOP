@@ -105,7 +105,9 @@
   .mk-title { gap:12px }
   .mk-title h1 { font-size:26px }
   .mk-place { font-size:13px; gap:2px }
-  .mk-place::before, .mk-saved, .mk-ask span, .mk-cap, .mk-filter span { display:none }
+  .mk-place::before, .mk-actions > .mk-saved, .mk-ask span, .mk-cap, .mk-filter span { display:none }
+  .mk-title h1 { white-space:nowrap }
+  .mk-title { flex-wrap:nowrap }
   .mk-ask { width:44px; padding:0; justify-content:center }
   .mk-search { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:55px 47px; padding:0 8px 1px; border-radius:16px; min-height:0 }
   .mk-search[data-fields='0'] { grid-template-rows:55px }
@@ -124,8 +126,8 @@
   .mk-chips { gap:7px; flex:1; overflow:hidden; padding:2px 0 }
   .mk-chip { font-size:13px; padding:0 10px; flex:1 0 auto; justify-content:center }
   .mk-chip svg { display:none }
-  .mk-chip:nth-child(n+4) { display:none }
-  .mk-chip[aria-pressed=true] { order:-1 }
+  .mk-rail .mk-chip:nth-child(n+4) { display:none }
+  .mk-rail .mk-chip[aria-pressed=true] { order:-1 }
   .mk-filter { width:44px; padding:0; justify-content:center }
   .mk-filter[data-active=true]::after { content:''; position:absolute; right:5px; top:4px; width:8px; height:8px; border-radius:50%; background:var(--color-brand) }
   .mk-bar { margin:12px 0; gap:5px }
@@ -142,7 +144,7 @@
   .mk-sos a { font-size:13px; padding:0 5px; gap:6px; justify-content:center }
   .mk-dialog { width:100%; max-width:100%; border-radius:22px 22px 0 0; margin:auto 0 0; padding:20px }
 }
-@media (min-width:500px) and (max-width:760px) { .mk-chip:nth-child(4) { display:inline-flex } }
+@media (min-width:500px) and (max-width:760px) { .mk-rail .mk-chip:nth-child(4) { display:inline-flex } }
 @media (max-width:615px) { .mk-grid { grid-template-columns:1fr } }
 @media (max-width:374px) {
   .mk-title { gap:7px }
@@ -159,3 +161,6 @@
   .mk-chips { gap:4px }
 }
 @media (prefers-reduced-motion:reduce) { .mk-frame img { transition:none } .mk-cover:hover .mk-frame img { transform:none } }
+/* Photo-first cards keep the saved/recent tracking attribute without the legacy bordered-card chrome. */
+.mk-card[data-offer-card], .mk-card[data-offer-card]:hover, .mk-card[data-offer-card]:focus-within, .mk-card[data-offer-card][data-selected=true] { border:0; box-shadow:none; border-radius:0; background:transparent }
+.mk-card[data-offer-card] :is(.mk-cover,.mk-fav):focus-visible { outline:3px solid var(--color-brand); outline-offset:2px; border-radius:12px }

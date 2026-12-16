@@ -2,7 +2,15 @@ import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {needsVehicleQuote,providerTariff,serviceTerms,selectedServiceDate} from '../domain/serviceCheckout';
 import {FlowerCheckout} from './FlowerCheckout';
 import {CatalogState} from '../domain/catalogState';
-import {StorefrontQuery} from './StorefrontQuery';
+import {MarketplaceSearch,type SearchField} from './StorefrontQuery';
+import MarketplacePageHeader from './MarketplacePageHeader';
+import {LocalAssist} from './AskPhuketTeam';
+import {AvailabilityLabel,ResultsBar,type OfferState} from './marketplace/Offer';
+import {useMarketSession,clearMarketSession} from '../hooks/useMarketSession';
+import {ShopRoute} from './ShopRoute';
+import {photos} from '../data/photos';
+import type {LocalService} from '../domain/phuketReferences';
+import type {QuickChip} from './MobileFilters';
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
@@ -19,7 +27,6 @@ import {useVehicleRange,vehiclePeriodOpen} from '../services/useVehicleRange'
 import {useMarketResults} from './MarketResults';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay';
-import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
 import {findCards} from '../data/bangGuide';
 import {BangGuide,AddressPresets} from './BangGuide';
@@ -61,7 +68,16 @@ import {
   AlertCircle,
   Car,
   Users,
-  SlidersHorizontal,
+  Plane,
+  Flower2,
+  Bike,
+  Luggage,
+  Scale,
+  MapPin,
+  CalendarDays,
+  ArrowUpDown,
+  ArrowRight,
+  Heart,
 } from 'lucide-react';
 import {
   BookingRecord,
@@ -220,6 +236,63 @@ const PRICING_UNIT_RU: Record<string, string> = {
   monthly: 'в мес.',
 };
 
+// ── Unified storefront presentation (Services only) ─────────────────────────
+// Unit wording for the editorial Phuket references, taken from each reference's own terms.
+const REFERENCE_UNIT: Record<string, [string, string]> = {
+  airport: ['за машину', 'per car'], transfer: ['за машину', 'per car'], driver: ['за машину', 'per car'],
+  clean: ['в час', 'per hour'], nanny: ['в час', 'per hour'],
+  scooter: ['в сутки', 'per day'], motorbike: ['в сутки', 'per day'], rental: ['в сутки', 'per day'],
+  bouquet: ['за букет', 'per bouquet'], basket: ['за корзину', 'per basket'],
+  tutor: ['за урок', 'per lesson'], fast: ['за человека', 'per person'], border: ['за человека', 'per person'],
+  ac_clean: ['за блок', 'per unit'], accounts: ['в месяц', 'per month'], legal: ['за консультацию', 'per consultation'],
+};
+const safeImage = (src?: string) => {
+  const s = src?.trim();
+  return s && (/^https:\/\//i.test(s) || /^\/(?![\/\\])/.test(s)) ? s : undefined;
+};
+/** Illustrative category photograph for rows without a supplier photo. */
+const categoryPhoto = (path: readonly { id: string }[]) => {
+  for (const id of [path[2]?.id, path[1]?.id, path[0]?.id]) {
+    if (id && Object.hasOwn(photos, id)) return '/demo/' + photos[id] + '.webp';
+  }
+  return undefined;
+};
+
+// data-offer-card keeps saved/recent tracking; the storefront card itself is borderless like the prototype.
+const PLAIN_CARD: React.CSSProperties = { border: 0, boxShadow: 'none', borderRadius: 0, background: 'transparent', overflow: 'visible' };
+/** Photo-first service card. The cover opens the matching service form; live actions stay below. */
+function ServiceCard({ id, image, minor, name, body, price, states, onOpen, saved, onSave, details, actions, reference }: {
+  id?: string; image?: string; minor?: React.ReactNode; name: string; body?: React.ReactNode; price: React.ReactNode;
+  states: OfferState[]; onOpen: () => void; saved: boolean; onSave: () => void;
+  details?: React.ReactNode; actions?: React.ReactNode; reference?: string;
+}) {
+  const { t } = useLanguage();
+  const [broken, setBroken] = useState('');
+  const src = image && image !== broken ? image : undefined;
+  return (
+    <article className="mk-card min-w-0 [overflow-wrap:anywhere]" data-offer data-offer-card="" id={id} tabIndex={-1}
+      data-service-reference={reference} style={PLAIN_CARD}>
+      <button type="button" className="mk-cover" onClick={onOpen}>
+        <span className="mk-frame">{src && <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(src)} />}</span>
+        {minor && <span className="mk-minor">{minor}</span>}
+        <span className="mk-name">{name}</span>
+        {body && <span className="mk-body"><span className="line-clamp-2">{body}</span></span>}
+        <span className="flex flex-wrap gap-1.5 mb-2">{states.map(s => <span key={s}><AvailabilityLabel state={s} /></span>)}</span>
+        <span className="mk-price"><span className="min-w-0">{price}</span><ArrowRight aria-hidden size={18} className="shrink-0" /></span>
+      </button>
+      <button type="button" className="mk-fav" aria-pressed={saved} onClick={onSave}
+        aria-label={(saved ? t('Убрать из избранного: ', 'Remove from saved: ') : t('Сохранить: ', 'Save: ')) + name}>
+        <Heart aria-hidden size={20} />
+      </button>
+      {details && <details className="mt-2 text-sm text-muted">
+        <summary className="cursor-pointer min-h-11 flex items-center font-medium text-brand">{t('Подробнее и условия', 'Details and terms')}</summary>
+        <div className="space-y-2 pb-2">{details}</div>
+      </details>}
+      {actions && <div className="mt-2 flex flex-col gap-2">{actions}</div>}
+    </article>
+  );
+}
+
 export default function ServicesMarketplace({
   providers,
   catalogOfferings = [],
@@ -252,7 +325,7 @@ export default function ServicesMarketplace({
   const { lang, t } = useLanguage();
   const catalogState=React.useContext(CatalogState);
   const ready=catalogState==="ready";
-  const { formatPrice, currency } = useCurrency();
+  const { formatPrice, currency, ratesPerUsd } = useCurrency();
   const rails = usePaymentRails();
   const providerPolicy = usePaymentPolicy('serviceProviders');
   const mobilityPolicy=usePaymentPolicy('mobility');
@@ -324,7 +397,7 @@ export default function ServicesMarketplace({
   };
 
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useMarketSession('services:q','');
 
   useEffect(() => {
     if (!externalSearchQuery) return;
@@ -556,7 +629,8 @@ export default function ServicesMarketplace({
   const nicheOffers=scopedOfferings.filter(matchesOfferingFilter);
   const nicheCars=['All','auto_rental','group:auto_rental'].includes(selectedCategory)?localCars:[];
   const serviceBrowse=useBrowse(JSON.stringify(['services',destinationId,profile?.userId]),[...nicheProviders,...nicheOffers,...nicheCars],quickDate,setQuickDate,today,true);
-  const fleetSearch=selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'
+  // The Cars quick choice opens the same rental search as the Vehicle rental category.
+  const fleetSearch=selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'||serviceBrowse.trail[0]==='cars'
   const monthlyPeriod=vehiclePeriod(quickDate,today,1,'months')
   const rentalWindows=fleetPeriod?[
     ...nicheCars.map(row=>({id:row.id,period:fleetPeriod})),
@@ -662,7 +736,8 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
-  const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
+  // The Flowers quick choice shows the same florist guides as the Flowers category.
+  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' && !browse.count || selectedCategory==='All' && browse.count===1 && browse.trail.length===1 && browse.trail[0]==='flowers') &&
     teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
   const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
@@ -1084,21 +1159,219 @@ export default function ServicesMarketplace({
       ? bookingForOffering.title
       : bookingForProvider?.name || 'Service';
 
-  return (
-    <div className="space-y-4">
-      {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services'))}
-      {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
+  // ── Unified storefront shell: presentation only. Filtering, pricing and ordering logic above is unchanged. ──
+  const shopRoute=React.useContext(ShopRoute);
+  const pageTitle=shopRoute?.root?t(shopRoute.root.ru,shopRoute.root.en):selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services');
+  const trailIs=(ids:string[])=>browse.trail.length===ids.length&&ids.every((id,i)=>browse.trail[i]===id);
+  const pathRoots=new Set(paths.map(p=>p[0].id));
+  const chipDefs:[string,string,string,string[],React.ReactNode][]=[
+    ['transfers','Трансферы','Transfers',['travel','transfer'],<Plane aria-hidden size={17}/>],
+    ['cars','Авто','Cars',['cars'],<Car aria-hidden size={17}/>],
+    ['flowers','Цветы','Flowers',['flowers'],<Flower2 aria-hidden size={17}/>],
+    ['bikes','Байки','Bikes',['bikes'],<Bike aria-hidden size={17}/>],
+    ['fast','Fast Track','Fast Track',['travel','airport'],<Luggage aria-hidden size={17}/>],
+    ['legal','Юристы','Legal help',['law'],<Scale aria-hidden size={17}/>],
+  ];
+  const chooseTrail=(trail:string[])=>{browse.choose(trail);setCarCapacityFilter('all');setGear('all')};
+  const chips:QuickChip[]=chipDefs
+    .filter(([,,,trail])=>pathRoots.has(trail[0])||trailIs(trail))
+    .map(([key,ru,en,trail,icon])=>({key,label:t(ru,en),icon,pressed:trailIs(trail),onToggle:()=>chooseTrail(trailIs(trail)?[]:trail)}));
+  const transferOpen=destinationId==='phuket'&&(selectedCategory==='transfer'||trailIs(['travel','transfer'])||trailIs(['travel']));
+  const openTransfer=()=>{
+    if(!transferOpen)chooseTrail(['travel','transfer']);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      const form=document.getElementById('airport-transfer');
+      form?.scrollIntoView({behavior:'smooth',block:'start'});
+      form?.focus({preventScroll:true});
+    }));
+  };
+  const savedKey=(row:ServiceProvider|CatalogOffering|CharterListing)=>('name' in row?'provider':'verticalId' in row?'offer':'fleet')+'-'+row.id;
+  const calendarConfirms=(id:string)=>checkedVehicles.has(id)&&!rentalAvailability.pending&&!rentalAvailability.failed&&rentalAvailability.allows(id);
+  const shortDate=(day:string)=>day?new Intl.DateTimeFormat(lang,{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z')):'';
+  const searchFields:SearchField[]=[
+    {key:'area',icon:<MapPin aria-hidden/>,label:t('Где','Where'),value:browse.near,placeholder:t('Любой район','Any area'),
+      control:<select aria-label={t('Район','Area')} value={browse.districts.length===1?browse.districts[0]:''}
+        onChange={e=>browse.setDistricts(e.target.value?[e.target.value]:[])}>
+        <option value="">{t('Любой район','Any area')}</option>
+        {browse.areas.map(a=><option key={a} value={a}>{a}</option>)}
+      </select>},
+    {key:'date',icon:<CalendarDays aria-hidden/>,label:t('Когда','When'),value:shortDate(quickDate),placeholder:t('Выбрать дату','Add a date'),
+      control:<input type="date" aria-label={t('Дата услуги','Service date')} min={today} value={quickDate} onChange={e=>setQuickDate(e.target.value)}/>},
+  ];
+  const sortControl=<label className="relative inline-flex shrink-0 items-center gap-1.5 min-h-11 rounded-xl border border-line bg-white px-2.5 text-sm font-medium text-ink">
+    <ArrowUpDown aria-hidden size={16} className="text-brand"/>
+    <span className="sr-only">{t('Сортировка','Sort by')}</span>
+    <select aria-label={t('Сортировка','Sort by')} value={sortBy} onChange={e=>setSortBy(e.target.value as ServiceSort)}
+      className="bg-transparent max-w-[7.5rem] sm:max-w-none text-sm focus:outline-none">
+      <option value="featured">{t('Рекомендуем','Recommended')}</option>
+      <option value="price_asc">{t('Сначала дешевле','Lowest price')}</option>
+      <option value="price_desc">{t('Сначала дороже','Highest price')}</option>
+    </select>
+  </label>;
 
-      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
-      {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
-      <div className="space-y-8">
-        <div className="space-y-4">
-          <>
-          <StorefrontQuery value={searchQuery} setValue={setSearchQuery} label={t('Поиск услуг', 'Search services')} placeholder={selectedCategory==='flowers'?t('Букет, цветы, район…','Bouquet, flowers, district…'):selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'?t('Марка, модель или район…','Make, model or district…'):t(
-                'Найти услугу или предложение',
-                'Find a service or offer'
-              )}/>
-          {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+  const offerCard=(off:CatalogOffering)=>{
+    const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
+    const subLabel = lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
+    const unitSuffix = lang === 'ru' ? `/ ${PRICING_UNIT_RU[off.pricingUnit] || off.pricingUnit}` : `/ ${off.pricingUnit.replace('per_', '')}`;
+    const title=pickText(lang, off.title, off.titleRu);
+    const description=pickText(lang, off.description, off.descriptionRu);
+    const key=savedKey(off);
+    const enquire=() => handleOpenEnquiry(title, off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId);
+    return <ServiceCard id={'offer-'+off.id} image={safeImage(off.image)??categoryPhoto(offeringPath(off))}
+      minor={[off.area,subLabel,off.durationLabel].filter(Boolean).join(' · ')} name={title} body={description}
+      price={publishedPrice(off.priceAmount) ? <InstantPriceConverter usdAmount={off.priceAmount} suffix={unitSuffix} compact tone="light"
+        priceClassName="font-mono font-bold tabular-nums text-brand text-sm"/> : t('Цена по запросу','Price on request')}
+      states={[calendarConfirms(off.id)?'confirmed':'on_request']}
+      saved={browse.ids.includes(key)} onSave={()=>browse.toggle(key)} onOpen={enquire}
+      details={<>
+        <p className="leading-relaxed">{description}<LocalTranslation text={description}/></p>
+        {matchedVert && <p className="text-brand font-semibold">{t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}</p>}
+        {off.managedByInHouseTeam && <p className="inline-flex items-center gap-1 font-medium text-confirmed"><ShieldCheck className="w-3.5 h-3.5" />{t('Наша команда', 'In-house team')}</p>}
+        {vehicleCard(offerKey(off),off.capacity)}
+        {off.highlights && off.highlights.length > 0 && <ul className="space-y-1 text-body">
+          {off.highlights.slice(0, 3).map((hl) => <li key={hl} className="flex items-center gap-1.5"><CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />{hl}</li>)}
+        </ul>}
+      </>}
+      actions={<>
+        {!isVehicle(off)&&kindFor(off)!=='vehicle'&&<CustomerSlots
+          ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind={kindFor(off)==='flowers'?'flowers':'service'}
+          title={title} destinationId={destinationId}
+          initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
+        {paymentActions(off, title, unitSuffix)}
+        <button type="button" onClick={enquire}
+          className="min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-sm rounded-xl transition-colors text-center cursor-pointer">
+          {kindFor(off)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
+        </button>
+      </>}/>;
+  };
+
+  const carCard=(car:CharterListing)=>{
+    const priced=publishedPrice(car.pricePerDay);
+    const open=() => priced?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId,undefined,'cars');
+    const estimate=fleetSearch?vehiclePeriod(quickDate||today,today,fleetDays,'days',car):null;
+    const key=savedKey(car);
+    const name=lang==='ru'&&car.titleRu||car.title;
+    return <ServiceCard id={'fleet-'+car.id} image={safeImage(car.image)??categoryPhoto(carPath)}
+      minor={<>{car.area} · <Users className="inline w-3.5 h-3.5" aria-hidden /> {car.capacity} {t('мест', 'seats')}</>}
+      name={name} body={lang==='ru'&&car.specsRu||car.specs||car.description}
+      price={priced ? <InstantPriceConverter usdAmount={car.pricePerDay} suffix={t('/ сут', '/ day')} compact tone="light"
+        priceClassName="font-mono font-bold text-brand text-sm"/> : t('Цена по запросу','Price on request')}
+      states={[calendarConfirms(car.id)?'confirmed':'on_request',...(estimate&&!uncertainFare&&estimate.gross?['indicative' as const]:[])]}
+      saved={browse.ids.includes(key)} onSave={()=>browse.toggle(key)} onOpen={open}
+      details={(car.description&&car.specs)||publishedPrice(car.pricePerWeek)||bindings[carKey(car.id)]?<>
+        {car.description&&car.specs&&<p>{lang==='ru'&&car.descriptionRu||car.description}</p>}
+        {publishedPrice(car.pricePerWeek)&&<p>{t('От 7 дней','7+ days')} · {formatPrice(car.pricePerWeek)} {t('за неделю','per week')}</p>}
+        {vehicleCard(carKey(car.id),car.capacity)}
+      </>:undefined}
+      actions={<>
+        {fleetSearch&&<p className="font-semibold text-brand text-sm">
+          {t('За выбранный срок','Rental estimate')} · {!uncertainFare&&estimate?.gross?formatPrice(estimate.gross):t('по запросу','on request')}
+          {quickDate&&estimate&&<span className="block text-xs font-normal">{t('Возврат','Return')} · {estimate.end}</span>}
+        </p>}
+        <button type="button" onClick={open}
+          className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl cursor-pointer transition-colors">
+          {priced?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
+        </button>
+      </>}/>;
+  };
+
+  const providerCard=(provider:ServiceProvider)=>{
+    const unitSuffix = provider.priceRate?.match(/\/\s*[^/$]+$/)?.[0] || t('/ услуга', '/ service');
+    const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
+    const avgReview =
+      provReviews.length > 0
+        ? (provReviews.reduce((acc, r) => acc + r.rating, 0) / provReviews.length).toFixed(1)
+        : null;
+    const name=pickText(lang, provider.name, provider.nameRu);
+    const description=pickText(lang, provider.description, provider.descriptionRu);
+    const key=savedKey(provider);
+    const enquire=() => handleOpenEnquiry(name, provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category);
+    return <ServiceCard id={'provider-'+provider.id} image={safeImage(provider.image)??categoryPhoto(servicePath(provider))}
+      minor={<>{[provider.area,label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}
+        {' · '}{avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : <><span className="text-gold">★</span> {avgReview} ({provReviews.length})</>}
+        {isAdmin&&provider.approvalStatus !== 'approved' && <> · <span className="text-ochre font-medium capitalize">{provider.approvalStatus}</span></>}</>}
+      name={name} body={description}
+      price={publishedPrice(provider.priceAmount) ? <InstantPriceConverter usdAmount={provider.priceAmount} suffix={unitSuffix} compact tone="light"
+        priceClassName="font-mono font-bold tabular-nums text-brand text-sm"/> : t('Цена по запросу','Price on request')}
+      states={[calendarConfirms(provider.id)?'confirmed':'on_request']}
+      saved={browse.ids.includes(key)} onSave={()=>browse.toggle(key)} onOpen={enquire}
+      details={<>
+        <p className="leading-relaxed">{description}<LocalTranslation text={description}/></p>
+        {provider.verifiedBadge && <p className="inline-flex items-center gap-1 font-medium text-confirmed"><ShieldCheck className="w-3.5 h-3.5" />{t('Исполнитель проверен', 'Vetted by our team')}</p>}
+        {provider.partnerConfirmationSlaHours && <p className="text-brand font-medium">{t(`Срок ответа — до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}</p>}
+        {provReviews[0] && <p className="text-xs text-confirmed italic">«{provReviews[0].comment}» — {provReviews[0].authorName}</p>}
+        {vehicleCard(providerKey(provider))}
+      </>}
+      actions={<>
+        {provider.category!=='auto_rental'&&kindFor(provider)!=='vehicle'&&<CustomerSlots
+          ownerId={provider.ownerId} listingId={provider.id} source="serviceProviders" kind={kindFor(provider)==='flowers'?'flowers':'service'}
+          title={name} destinationId={destinationId}
+          initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
+        {paymentActions(provider, name, unitSuffix)}
+        <button type="button" onClick={enquire}
+          className="min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-sm rounded-xl transition-colors text-center cursor-pointer">
+          {kindFor(provider)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
+        </button>
+      </>}/>;
+  };
+
+  const referenceCard=(row:LocalService)=>{
+    const title=t(row.ru,row.en);
+    const caption=shelf.find('services',2,row.path[2])??row.path[2];
+    const unit=REFERENCE_UNIT[row.leaf];
+    const transfer=destinationId==='phuket'&&['airport','transfer'].includes(row.leaf);
+    const open=()=>transfer?openTransfer():handleOpenEnquiry(title,row.id,undefined,undefined,serviceKind(row.path[0].id)?row.path[0].id:row.category);
+    return <ServiceCard reference={row.id} image={categoryPhoto([{id:row.leaf},row.path[1],row.path[0]])}
+      minor={[t(row.path[0].ru,row.path[0].en),lang==='ru'?caption.ru:caption.en].join(' · ')}
+      name={title} body={t(row.detailRu,row.detailEn)}
+      price={row.price?<>{t('От ','From ')}฿{row.price.toLocaleString(lang==='ru'?'ru-RU':'en-US')}{unit&&' '+t(unit[0],unit[1])}
+        {currency!=='THB'&&ratesPerUsd.THB>0&&<small className="font-normal text-muted"> ≈ {formatPrice(row.price/ratesPerUsd.THB)}</small>}</>
+        :t('Цена по запросу','Quote on request')}
+      states={row.price?['on_request','indicative']:['on_request']}
+      saved={browse.ids.includes(row.id)} onSave={()=>browse.toggle(row.id)} onOpen={open}/>;
+  };
+
+  const liveRows=ready?[
+    ...filteredOfferings.map(o=>({key:'o:'+o.id,node:offerCard(o)})),
+    ...(showCarsSection?scopedCars:[]).map(c=>({key:'c:'+c.id,node:carCard(c)})),
+    ...filteredProviders.map(p=>({key:'p:'+p.id,node:providerCard(p)})),
+  ]:[];
+  const cardRows=[...liveRows,...localRows.map(r=>({key:'r:'+r.id,node:referenceCard(r)}))];
+  // Three first, then the local team, then the rest. "Show more" adds six at a time and survives Back.
+  const shownCards=cardRows.slice(0,results.visible('all',cardRows).length+6);
+  const resultsTitle=hasActiveFilters
+    ?(cardRows.length+flowerGuides===1?t('1 вариант','1 match'):t(`Найдено: ${cardRows.length+flowerGuides}`,`${cardRows.length+flowerGuides} matches`))
+    :t('Повседневные услуги','Everyday essentials');
+  const emptyResults=ready&&!rentalAvailability.pending&&cardRows.length===0&&!flowerGuides||!ready&&catalogState!=='loading'&&cardRows.length===0&&!flowerGuides;
+  return (
+    <div className="mk-shell">
+      {(shopRoute?.root||shopRoute?.slug)&&<button type="button" className="min-h-11 font-semibold text-brand" onClick={()=>shopRoute.enter()}>← {t('Все услуги','All services')}</button>}
+      <MarketplacePageHeader title={pageTitle} place={destinationName}
+        saved={{count:browse.ids.length,onOpen:()=>{browse.setOnly(!browse.only);requestAnimationFrame(()=>document.getElementById('services-results')?.scrollIntoView({block:'start'}))}}}
+        ask={t('Услуги','Services')}/>
+      {policyNotice && <p role="alert" className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
+
+      <MarketplaceSearch value={searchQuery} setValue={setSearchQuery}
+        label={t('Что нужно?','What do you need?')}
+        placeholder={selectedCategory==='flowers'||trailIs(['flowers'])?t('Букет, цветы, район…','Bouquet, flowers, district…'):fleetSearch?t('Марка, модель или район…','Make, model or district…'):t('Трансфер, цветы или аренда авто','Transfer, flowers or car hire')}
+        fields={searchFields}
+        onSubmit={()=>document.getElementById('services-results')?.scrollIntoView({behavior:'smooth',block:'start'})}/>
+
+      <MobileFilters chips={chips} inventoryLabel={flowerGuides > 0}
+        activeCount={browse.count+[timed,fleetDays!==3,Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
+          carCapacityFilter !== 'all',gear!=='all'].filter(Boolean).length}
+        resultCount={resultCount}
+        onClear={()=>{resetFilters();clearMarketSession('services')}}
+      >
+        <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base space-y-4 text-sm">
+          <fieldset className="space-y-2">
+            <legend className="font-semibold text-ink mb-2">{t('Услуга','Service')}</legend>
+            <div className="flex flex-wrap gap-2">
+              {chips.map(c=><button key={c.key} type="button" aria-pressed={c.pressed} onClick={c.onToggle} className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full border border-line bg-white text-sm font-medium text-ink aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white">{c.icon}{c.label}</button>)}
+            </div>
+          </fieldset>
+          {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<fieldset className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+            <legend className="col-span-2 font-semibold text-ink mb-2">{t('Аренда транспорта','Vehicle rental')}</legend>
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1124,430 +1397,142 @@ export default function ServicesMarketplace({
             {uncertainFare&&<p role="status" className="col-span-2 text-sm text-amber-900">
               {!fleetPeriod?t('Выберите дату получения.','Choose a pickup date.'):invalidPickup?t('Выберите будущее время получения.','Choose a future pickup time.'):fleetTiming?.status==='quote'?t('При более позднем возврате итог подтвердит прокатчик.','The supplier will quote the total for a late return.'):t('Укажите оба времени или сбросьте их.','Enter both times or clear them.')}
             </p>}
-          </div>}
-          <MobileFilters quick={browse.quick} inventoryLabel={flowerGuides > 0}
-            activeCount={browse.count+[timed,fleetDays!==3,Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
-              carCapacityFilter !== 'all',gear!=='all'].filter(Boolean).length}
-            resultCount={resultCount}
-            onClear={resetFilters}
-          >
-          {/* Search & Structured Service Filters Bar */}
-          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-
-              <select aria-label={t('Сортировка','Sort by')} value={sortBy}
-                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-mist">
-                <option value="featured">{t('По умолчанию','Default order')}</option>
-                <option value="price_asc">{t('Сначала дешевле в каждом разделе','Each section · lower prices first')}</option>
-                <option value="price_desc">{t('Сначала дороже в каждом разделе','Each section · higher prices first')}</option>
-              </select>
-              <label className="flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
-                {t('Дата услуги','Service date')}
-                <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
-                  onChange={e=>setQuickDate(e.target.value)}/>
-              </label>
+          </fieldset>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <select
+              aria-label={t('Исполнитель', 'Execution team')}
+              value={teamFilter}
+              onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
+              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+            >
+              <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
+              <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
+              <option value="partner">{t('Партнёры', 'Verified Partners')}</option>
+            </select>
+            <select
+              aria-label={t('Формат оплаты', 'Billing format')}
+              value={billingFilter}
+              onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
+              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+            >
+              <option value="all">{t('Любая периодичность', 'Any billing frequency')}</option>
+              <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
+              <option value="monthly">{t('Ежемесячное обслуживание', 'Monthly Retainer')}</option>
+            </select>
+            {showCarsSection && (!browse.trail.length||['cars','bikes'].includes(browse.trail[0])) && (<>
+              <select className="px-3 py-2 bg-mist border border-line rounded-xl" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
+                <option value="all">{t('Любая коробка','Any transmission')}</option><option value="auto">{t('Автомат','Automatic')}</option><option value="manual">{t('Механика','Manual')}</option></select>
               <select
-                aria-label={t('Исполнитель', 'Execution team')}
-                value={teamFilter}
-                onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
-                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+                aria-label={t('Вместимость авто', 'Vehicle seats')}
+                value={carCapacityFilter}
+                onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
+                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink cursor-pointer"
               >
-                <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
-                <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
-                <option value="partner">{t('Партнёры', 'Verified Partners')}</option>
-              </select>
-
-              <select
-                aria-label={t('Формат оплаты', 'Billing format')}
-                value={billingFilter}
-                onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
-                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
-              >
-                <option value="all">{t('Любая периодичность', 'Any billing frequency')}</option>
-                <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
-                <option value="monthly">{t('Ежемесячное обслуживание', 'Monthly Retainer')}</option>
-              </select>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1 border-t border-ink/[0.06]">
-              <div className="flex flex-wrap items-center gap-2">
-                {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
-                  <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
-                )}
-                {showCarsSection && (!browse.trail.length||['cars','bikes'].includes(browse.trail[0])) && (<>
-                  <select className="min-h-11 rounded-lg bg-mist border border-line px-2" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
-                  <option value="all">{t('Любая коробка','Any transmission')}</option><option value="auto">{t('Автомат','Automatic')}</option><option value="manual">{t('Механика','Manual')}</option></select>
-                  <select
-                    aria-label={t('Вместимость авто', 'Vehicle seats')}
-                    value={carCapacityFilter}
-                    onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
-                    className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
-                  >
-                    <option value="all">{t('Любое число мест', 'Any seat count')}</option>
-                    <option value="up_to_5">{t('До 5 мест', 'Up to 5 seats')}</option>
-                    <option value="mpv_6_plus">{t('6 мест и больше', '6+ seats')}</option>
-                  </select></>
-                )}
-              </div>
-
-              {hasActiveFilters && (
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="text-sm font-semibold text-brand hover:underline cursor-pointer"
-                >
-                  {t('Сбросить поиск и фильтры', 'Clear search and filters')}
-                </button>
-              )}
-            </div>
+                <option value="all">{t('Любое число мест', 'Any seat count')}</option>
+                <option value="up_to_5">{t('До 5 мест', 'Up to 5 seats')}</option>
+                <option value="mpv_6_plus">{t('6 мест и больше', '6+ seats')}</option>
+              </select></>
+            )}
           </div>
-
-            {browse.facets(paths)}
-        </MobileFilters>
+          {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
+            <p>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</p>
+          )}
+          {(effectiveAreaFilter !== 'All' || quickDate || teamFilter !== 'all') && directory.length > 0 && (
+            <p className="text-muted">{t('Справочные предложения без расписания скрыты: дату, район и исполнителя подтверждают только поставщики с календарём.','Reference offers without a live calendar are hidden: only suppliers with a calendar can confirm a date, area or team.')}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">{browse.quickWithoutDate}</div>
           {browse.options}
-          {!hasActiveFilters&&<MarketTree compact={selectedCategory!=='All'} scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={trail=>{
-            browse.choose(trail);setCarCapacityFilter('all');setGear('all');
-          }}/>}
-          {flowerGuides > 0 && <section className="space-y-2">
-            <p className="text-sm font-semibold" role="status">{t('Подборка по запросу','By request')} · {flowerGuides}
-              {ready&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
-            <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
-            <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
-          </section>}
-          </>
-          {!ready && <p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist p-3 text-sm">
+          {browse.facets(paths)}
+          <button type="button" aria-pressed={browse.only} onClick={()=>browse.setOnly(!browse.only)} className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full border border-line bg-white text-sm font-medium text-ink aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white">
+            <Heart aria-hidden size={16}/>{t('Только избранное','Saved only')}{browse.ids.length>0&&` (${browse.ids.length})`}
+          </button>
+          <details>
+            <summary className="cursor-pointer min-h-11 py-3 font-medium text-brand">{t('Все категории услуг','All service categories')}</summary>
+            <MarketTree compact scope="services" paths={paths} roots={primaryServices.filter(r=>paths.some(p=>p[0].id===r.id))} trail={browse.trail} choose={chooseTrail}/>
+          </details>
+          {(isAdmin||canPublish)&&!ready&&<p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist p-3 text-sm">
             {catalogState==='loading'?t('Загружаем услуги…','Loading services…'):t('Предложения поставщиков недоступны. Можно оставить запрос консьержу ниже.','Supplier listings are unavailable. You can still contact the concierge below.')}
           </p>}
-          {ready&&rentalAvailability.pending&&<div role="status" className="text-sm text-muted">
-            {rentalAvailability.failed?t('Не удалось проверить календарь транспорта.','Could not check the vehicle calendar.'):t('Проверяем транспорт на весь срок аренды…','Checking the entire rental period…')}
-            <button className="min-h-11 px-3 underline text-brand" type="button" onClick={rentalAvailability.retry}>{t('Повторить проверку','Retry')}</button>
-          </div>}
-          {ready&&<Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>}
-          <div className="flex flex-wrap gap-2">
-          {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
-          {canPublish && (
-          <button
-            type="button"
-            onClick={handleOpenCreateModal}
-            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
-          </button>
-          )}</div>
-          <div className="space-y-4">
-            {/* In-House 40+ Team & Vertical Property Care Offerings */}
-            {ready&&offers.length>0&&<h2 className="text-lg font-semibold">{t('Предложения поставщиков','Supplier listings')}</h2>}
-            {ready&&offers.map((off) => {
-              const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
-              const subLabel =
-                lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
-              const unitSuffix =
-                lang === 'ru'
-                  ? `/ ${PRICING_UNIT_RU[off.pricingUnit] || off.pricingUnit}`
-                  : `/ ${off.pricingUnit.replace('per_', '')}`;
-
-              return (
-              <div
-                key={off.id} data-offer-card="" id={'offer-'+off.id} tabIndex={-1}
-                className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
-              >
-                  {browse.heart(off)}
-                <MarketplaceMedia kind="service" listing={off} />
-                <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                  {off.area && <p className="text-xs font-semibold text-brand">{off.area}</p>}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <span className="text-ochre font-semibold">{subLabel}</span>
-                    <span aria-hidden="true">·</span>
-                    {publishedPrice(off.priceAmount) ? <InstantPriceConverter
-                      usdAmount={off.priceAmount}
-                      suffix={unitSuffix}
-                      compact
-                      tone="light"
-                      priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
-                    /> : t('Цена по запросу','Price on request')}
-                    <span aria-hidden="true">·</span>
-                    <span>{off.durationLabel}</span>
-                    {matchedVert && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-brand font-semibold">
-                          {t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
-                        </span>
-                      </>
-                    )}
-                    {off.managedByInHouseTeam && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1 font-medium text-confirmed">
-                          <ShieldCheck className="w-3.5 h-3.5" />
-                          <span>{t('Наша команда', 'In-house team')}</span>
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                    {pickText(lang, off.title, off.titleRu)}
-                  </h3>
-
-                  <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/></p>
-
-                  {vehicleCard(offerKey(off),off.capacity)}
-                  {off.highlights && off.highlights.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-body">
-                      {off.highlights.slice(0, 3).map((hl) => (
-                        <span key={hl} className="inline-flex items-center gap-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
-                          <span>{hl}</span>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
-                  {!isVehicle(off)&&kindFor(off)!=='vehicle'&&<CustomerSlots
-                    ownerId={off.ownerId} listingId={off.id} source="catalogOfferings" kind={kindFor(off)==='flowers'?'flowers':'service'}
-                    title={pickText(lang,off.title,off.titleRu)} destinationId={destinationId}
-                    initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
-                  {paymentActions(off, pickText(lang, off.title, off.titleRu), unitSuffix)}
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId)}
-                    className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
-                  >
-                    {kindFor(off)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
-                  </button>
-                </div>
-              </div>
-              );
-            })}
-
-            {ready&&results.more('offers',filteredOfferings.length)}
-            {ready&&showCarsSection && scopedCars.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-brand inline-flex items-center gap-1.5">
-                    <Car className="w-4 h-4" />
-                    <span>
-                      {t('Аренда автомобилей', 'Car rentals')}
-                    </span>
-                  </span>
-                  <span className="text-xs font-mono text-muted">
-                    {scopedCars.length} {t('авто', 'vehicles')}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-4">
-                  {cars.map((car) => (
-                    <div
-                      key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
-                      className="bg-white border border-line rounded-2xl overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
-                    >
-                  {browse.heart(car)}
-                      <MarketplaceMedia kind="car" listing={car} />
-                      <div className="p-4 space-y-2.5">
-                        <div className="flex items-center justify-between text-xs text-muted">
-                          <span className="text-ochre font-semibold">{car.area}</span>
-                          <span className="inline-flex items-center gap-1 font-mono">
-                            <Users className="w-3.5 h-3.5" /> {car.capacity} {t('мест', 'seats')}
-                          </span>
-                        </div>
-                        <h3 className="text-card text-ink">
-                          {lang==='ru'&&car.titleRu||car.title}
-                        </h3>
-                        <p className="text-xs text-muted line-clamp-2"> {lang==='ru'&&car.specsRu||car.specs||car.description}</p>
-                        {fleetSearch&&(()=>{
-                          const estimate=vehiclePeriod(quickDate||today,today,fleetDays,'days',car)
-                          return <p className="font-semibold text-brand text-sm">
-                            {t('За выбранный срок','Rental estimate')} · {!uncertainFare&&estimate?.gross?formatPrice(estimate.gross):t('по запросу','on request')}
-                            {quickDate&&estimate&&<span className="block text-xs font-normal">{t('Возврат','Return')} · {estimate.end}</span>}
-                          </p>
-                        })()}
-                        {vehicleCard(carKey(car.id),car.capacity)}
-                        {car.description&&car.specs&&<details className="text-xs text-muted"><summary className="cursor-pointer py-2">{t('Описание и условия','Details and terms')}</summary>{lang==='ru'&&car.descriptionRu||car.description}</details>}
-                        {publishedPrice(car.pricePerWeek)&&<p className="text-xs text-muted">{t('От 7 дней','7+ days')} · {formatPrice(car.pricePerWeek)} {t('за неделю','per week')}</p>}
-                        <div className="flex items-center justify-between pt-2 border-t border-ink/[0.06]">
-                          {publishedPrice(car.pricePerDay) ? <InstantPriceConverter
-                            usdAmount={car.pricePerDay}
-                            suffix={t('/ сут', '/ day')}
-                            compact
-                            tone="light"
-                            priceClassName="font-mono font-bold text-ink text-sm"
-                          /> : t('Цена по запросу','Price on request')}
-                          <button
-                            type="button"
-                            onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId,undefined,'cars')}
-                            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
-                          >
-                            {publishedPrice(car.pricePerDay)?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {results.more('cars',scopedCars.length)}
-              </div>
-            )}
-
-            {ready&&!rentalAvailability.pending&&resultCount===0&&!flowerGuides&&selectedCategory!=='transfer'&&(
-              <div role="status" className="rounded-2xl bg-mist p-4 text-center text-sm">
-                {hasActiveFilters?t('Нет совпадений. Измените условия поиска.','No matches. Try different filters.'):t('В этом разделе пока нет предложений.','No listings in this section yet.')}
-                {(hasActiveFilters||selectedCategory!=='All')&&<button type="button" className="block mx-auto min-h-11 underline text-brand" onClick={()=>{
-                  if(!hasActiveFilters){resetCategory?.();setSelectedCategory('All')}
-                  resetFilters()
-                }}>{hasActiveFilters?t('Сбросить поиск и фильтры','Clear search and filters'):t('Все услуги','All services')}</button>}
-              </div>
-            )}
-            {ready&&people.length>0&&<h2 className="text-lg font-semibold">{t('Исполнители','Service providers')}</h2>}
-            {ready&&(
-              people.map((provider) => {
-                const unitSuffix = provider.priceRate?.match(/\/\s*[^/$]+$/)?.[0] || t('/ услуга', '/ service');
-                const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
-                const avgReview =
-                  provReviews.length > 0
-                    ? (provReviews.reduce((acc, r) => acc + r.rating, 0) / provReviews.length).toFixed(1)
-                    : null;
-                return (
-                <div
-                  key={provider.id} data-offer-card="" id={'provider-'+provider.id} tabIndex={-1}
-                  className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
-                >
-                  {browse.heart(provider)}
-                  <MarketplaceMedia kind="service" listing={{
-                      title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
-                    }} />
-                <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                    {vehicleCard(providerKey(provider))}
-                    {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span className="text-ochre font-semibold">
-                        {label(servicePath(provider)[2],lang)}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      {publishedPrice(provider.priceAmount) ? <InstantPriceConverter
-                        usdAmount={provider.priceAmount}
-                        suffix={unitSuffix}
-                        compact
-                        tone="light"
-                        priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
-                      /> : t('Цена по запросу','Price on request')}
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums text-ink font-medium">
-                        {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
-                          <><span className="text-gold">★</span> {avgReview} ({provReviews.length})</>
-                        )}
-                      </span>
-                      {provider.verifiedBadge && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1 font-medium text-confirmed">
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>{t('Исполнитель проверен', 'Vetted by our team')}</span>
-                          </span>
-                        </>
-                      )}
-                      {provider.partnerConfirmationSlaHours && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-brand font-medium">
-                            {t(`Срок ответа — до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
-                          </span>
-                        </>
-                      )}
-                      {provider.approvalStatus !== 'approved' && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-ochre font-medium capitalize">{provider.approvalStatus}</span>
-                        </>
-                      )}
-                    </div>
-
-                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                      {pickText(lang, provider.name, provider.nameRu)}
-                    </h3>
-
-                    <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}<LocalTranslation text={pickText(lang, provider.description, provider.descriptionRu)}/></p>
-                    {provReviews[0] && (
-                      <p className="text-xs text-confirmed italic">
-                        «{provReviews[0].comment}» — {provReviews[0].authorName}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-2 self-stretch md:self-auto shrink-0">
-                    {provider.category!=='auto_rental'&&kindFor(provider)!=='vehicle'&&<CustomerSlots
-                      ownerId={provider.ownerId} listingId={provider.id} source="serviceProviders" kind={kindFor(provider)==='flowers'?'flowers':'service'}
-                      title={pickText(lang,provider.name,provider.nameRu)} destinationId={destinationId}
-                      initialDate={quickDate} buyer={isAuthenticated?profile:null} onSignIn={onRequireAuth}/>}
-                    {paymentActions(provider, pickText(lang, provider.name, provider.nameRu),
-                      unitSuffix)}
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category)}
-                      className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
-                    >
-                      {kindFor(provider)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
-                    </button>
-                  </div>
-                </div>
-                );
-              })
-            )}
-          </div>
-          {ready&&results.more('providers',filteredProviders.length)}
-          <PhuketServiceCards discovery={selectedCategory==='All'&&!hasActiveFilters} rows={results.visible('local',localRows)} total={localRows.length} ask={handleOpenEnquiry} ids={browse.ids} toggle={browse.toggle}/>
-          {results.more('local',localRows.length)}
-        </div>
-
-        {/* Assistance and existing orders */}
-        <div className="grid gap-4 items-start">
-          {/* Concierge Card */}
-          <div className="grid gap-4 md:grid-cols-[1fr_auto_auto] items-center bg-mist border border-line p-5 rounded-2xl">
-            <div>
-              <span className="text-xs font-semibold text-ochre uppercase tracking-wider">
-                {t('Консьерж', 'Concierge')}
-              </span>
-              <h3 className="text-card text-ink mt-0.5">
-                {t('Не нашли нужную услугу?', 'Can’t find the service you need?')}
-              </h3>
-              <p className="text-xs text-muted mt-1 leading-relaxed">
-                {t(
-                  'Опишите задачу. Менеджер проверит, кто может её выполнить. Статус заявки можно посмотреть в личном кабинете.',
-                  'Describe your task. Our team will check availability. Track your request in your account.'
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
-              className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{t('Оставить заявку', 'Send enquiry')}</span>
+          {hasActiveFilters && (
+            <button type="button" onClick={()=>{resetFilters();clearMarketSession('services')}} className="text-sm font-semibold text-brand hover:underline cursor-pointer">
+              {t('Сбросить поиск и фильтры', 'Clear search and filters')}
             </button>
-            <div className="grid grid-cols-1 gap-2 pt-1 text-xs">
-              <a
-                href={buildAdminWhatsAppUrl(`Hello! I have a service enquiry in ${destinationName}.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2 px-3 bg-[#ECF7F2] hover:bg-[#DCF0E7] border border-confirmed/30 text-confirmed rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-                <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
-              </a>
-              <a
-                href={buildAdminMailtoUrl(`Service Enquiry (${destinationName})`, `Hello,\n\nI would like to enquire about services in ${destinationName}.`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full py-2 px-3 bg-mist hover:bg-wash border border-line text-ink rounded-xl font-medium inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <Mail className="w-3.5 h-3.5 text-brand" />
-                <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
-              </a>
+          )}
+        </div>
+      </MobileFilters>
+
+      {transferOpen&&<div id="airport-transfer" tabIndex={-1} className="mt-4 scroll-mt-24">
+        <AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>
+      </div>}
+
+      <section id="services-results" className="scroll-mt-24" aria-label={resultsTitle} data-phuket-directory={localRows.length?'':undefined}>
+        <ResultsBar title={resultsTitle} aside={sortControl}/>
+        {!ready&&<p role="status" aria-busy={catalogState==='loading'} className="sr-only">
+          {catalogState==='loading'?t('Загружаем услуги…','Loading services…'):t('Показаны справочные предложения. Команда на Пхукете уточнит наличие.','Showing reference offers. Our Phuket team confirms availability.')}
+        </p>}
+        {localRows.length>0&&<p className="-mt-2 mb-3 text-xs text-muted">
+          {t('Справочные цены на 13 декабря 2026 года. Фото иллюстративные.','Reference prices as of 13 Dec 2026. Illustrative photos.')}
+        </p>}
+        {ready&&rentalAvailability.pending&&<div role="status" className="mb-3 text-sm text-muted">
+          {rentalAvailability.failed?t('Не удалось проверить календарь транспорта.','Could not check the vehicle calendar.'):t('Проверяем транспорт на весь срок аренды…','Checking the entire rental period…')}
+          <button className="min-h-11 px-3 underline text-brand" type="button" onClick={rentalAvailability.retry}>{t('Повторить проверку','Retry')}</button>
+        </div>}
+
+        {shownCards.length>0&&<div className="mk-grid">{shownCards.slice(0,3).map(c=><React.Fragment key={c.key}>{c.node}</React.Fragment>)}</div>}
+
+        <LocalAssist title={t('Нужно что-то особенное?','Need something specific?')}
+          body={t('Расскажите, где и когда. Команда проверит местных исполнителей и подтвердит детали.','Tell us where and when. Our team can check local providers and confirm the details.')}
+          subject={t('Услуги','Services')} place={destinationName}/>
+
+        {shownCards.length>3&&<div className="mk-grid">{shownCards.slice(3).map(c=><React.Fragment key={c.key}>{c.node}</React.Fragment>)}</div>}
+        {cardRows.length>6&&<div className="mt-6">{results.more('all',cardRows.length-6)}</div>}
+
+        {emptyResults&&selectedCategory!=='transfer'&&(
+          <div role="status" className="rounded-2xl bg-mist p-5 text-center text-sm space-y-2">
+            <h3 className="text-lg font-semibold text-ink">{hasActiveFilters?t('Нет совпадений','No matches'):t('В этом разделе пока нет предложений','No listings in this section yet')}</h3>
+            <p className="text-muted">{t('Попробуйте другую услугу или напишите команде на Пхукете.','Try another service or ask our Phuket team.')}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              {(hasActiveFilters||selectedCategory!=='All')&&<button type="button" className="min-h-11 px-4 rounded-xl border border-line bg-white text-brand font-semibold" onClick={()=>{
+                if(!hasActiveFilters){resetCategory?.();setSelectedCategory('All')}
+                resetFilters();clearMarketSession('services')
+              }}>{hasActiveFilters?t('Сбросить поиск и фильтры','Clear search and filters'):t('Все услуги','All services')}</button>}
+              <button type="button" className="min-h-11 px-4 rounded-xl bg-brand text-white font-semibold"
+                onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}>
+                {t('Оставить заявку', 'Send a request')}
+              </button>
             </div>
           </div>
+        )}
+
+        {flowerGuides > 0 && <section className="mt-8 space-y-2">
+          <h2 className="text-lg font-semibold">{t('Цветы по запросу','Flowers by request')}</h2>
+          <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
+          <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
+        </section>}
+
+        {ready&&<div className="mt-8"><Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/></div>}
+      </section>
+
+      <div className="mt-10 grid gap-4 items-start">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-line pt-6">
+          <div>
+            <h2 className="text-card text-ink">{t('Не нашли нужную услугу?', 'Can’t find the service you need?')}</h2>
+            <p className="text-sm text-muted mt-0.5">{t('Опишите задачу. Менеджер проверит, кто может её выполнить, а статус заявки будет в личном кабинете.','Describe your task. Our team will check who can do it, and you can track the request in your account.')}</p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <button type="button"
+              onClick={() => handleOpenEnquiry(t(`Подбор услуги · ${destinationName}`,`Service request · ${destinationName}`))}
+              className="min-h-11 px-4 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+              <Send className="w-4 h-4" aria-hidden /><span>{t('Оставить заявку', 'Send a request')}</span>
+            </button>
+            <a href={buildAdminMailtoUrl(`Service Enquiry (${destinationName})`, `Hello,\n\nI would like to enquire about services in ${destinationName}.`)}
+              target="_blank" rel="noopener noreferrer"
+              className="min-h-11 px-4 border border-line text-brand rounded-xl text-sm font-medium inline-flex items-center gap-2">
+              <Mail className="w-4 h-4" aria-hidden /><span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
+            </a>
+            {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
+          </div>
+        </div>
 
           {tickets.length>0 && <div className="bg-white border border-line p-6 rounded-2xl space-y-5">
             <div>
@@ -1639,7 +1624,19 @@ export default function ServicesMarketplace({
                 })}
             </div>
           </div>}
-        </div>
+
+        {(isAdmin||canPublish)&&<section aria-label={t('Управление услугами','Service management')} className="rounded-2xl border border-dashed border-line p-4 space-y-3">
+          <h2 className="text-sm font-semibold text-muted">{t('Для поставщиков и администраторов','For suppliers and admins')}</h2>
+          {ready&&<p className="text-sm text-muted">{t('Предложения поставщиков','Supplier listings')} · {supplierCount} · {t('Справочные','References')} · {localRows.length}</p>}
+          {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
+          {canPublish && (
+            <button type="button" onClick={handleOpenCreateModal}
+              className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer">
+              <Plus className="w-3.5 h-3.5" />
+              <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
+            </button>
+          )}
+        </section>}
       </div>
 
       {direct && profile && canSubmitDirect && (

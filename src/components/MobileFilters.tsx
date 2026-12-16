@@ -4,7 +4,6 @@ import {HousingFilterPanel} from './HousingFilterPanel';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
 import { useLanguage } from '../i18n';
-import './marketplace/shell.css';
 
 /** A quick choice in the single row under search. Vertical owns the meaning. */
 export type QuickChip = { key: string; label: string; icon?: ReactNode; pressed: boolean; onToggle: () => void };
@@ -14,16 +13,19 @@ type Props = {
   quick?:ReactNode;
   /** Unified rail: three to six quick choices, then one Filters trigger. */
   chips?: QuickChip[];
+  /** Stable id for the filter panel (tests and deep links); generated when omitted. */
+  panelId?: string;
   activeCount: number;
   resultCount: number;
   onClear: () => void;
   children: ReactNode;
 };
 
-export function MobileFilters({ activeCount, resultCount, onClear, quick, chips, inventoryLabel, children }: Props) {
+export function MobileFilters({ activeCount, resultCount, onClear, quick, chips, panelId, inventoryLabel, children }: Props) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const generated = useId();
+  const id = panelId || generated;
   const ready=useContext(CatalogState)==='ready';
   const trigger = useRef<HTMLButtonElement>(null);
   function close() {

@@ -383,7 +383,7 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await input.fill('Layantara');
     await page.locator('#hero-guests').selectOption('4');
     await page.locator('form:has(#hero-search-query) button[type=submit]').click();
-    const search=page.locator('#re-search-where');
+    const search=page.locator('form[data-market-search] input[type=search]');
     await search.waitFor();
     const card=page.locator('button[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
     await card.getByText(/Свободных вилл.*1/).waitFor();

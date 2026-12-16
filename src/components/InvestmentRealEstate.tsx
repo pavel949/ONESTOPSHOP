@@ -1,10 +1,15 @@
-import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
 import {areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
-import {HousingFilterPanel} from './HousingFilterPanel'
+import {MobileFilters,type QuickChip} from './MobileFilters'
+import {MarketplaceSearch} from './StorefrontQuery'
+import {LocalAssist} from './AskPhuketTeam'
+import {OfferCard,ResultsBar} from './marketplace/Offer'
+import {useMarketSession} from '../hooks/useMarketSession'
+import {AccountShelf} from './AccountShelf'
+import {resolveListingImage} from '../assets/media'
 import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
@@ -14,7 +19,6 @@ import { SearchAssistance } from './SearchAssistance';
 import { inventoryCount } from '../domain/projectInventory';
 import {findCards,homes} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
-import {PropertyMenu} from './Shelf';
 import { saleProject } from '../domain/market';
 import {
   adviseRank,
@@ -42,6 +46,10 @@ import {
   Award,
   ArrowUpRight,
   Layers,
+  KeyRound,
+  Headset,
+  Wallet,
+  BedDouble,
 } from 'lucide-react';
 import {
   PurchaseInquiryParams,
@@ -53,7 +61,6 @@ import {
   PropertyComplex,
   PropertyUnit,
 } from '../types';
-import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { matchesBilingualQuery, useLanguage } from '../i18n';
 import { publishedSalePrice as getEffectiveSalePrice, matchesSaleSearch } from '../utils/federatedSearch';
@@ -148,11 +155,18 @@ export default function InvestmentRealEstate({
     initialSection
   );
   const displaySection=activeSection==='assignments'?'new_builds':activeSection
-  const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
-  const [selectedArea, setSelectedArea] = useState<string>('All');
-  const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
-  const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
-  const [facetsOpen, setFacetsOpen] = useState(false);
+  // Search and filters survive opening a project and pressing Back (guest-friendly, this tab only).
+  const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useMarketSession<string>('homes:developer','All');
+  const [selectedArea, setSelectedArea] = useMarketSession<string>('homes:area','All');
+  const [searchIdOrTitle, setSearchIdOrTitle] = useMarketSession<string>('homes:q','');
+  const [criteria, setCriteria] = useMarketSession<BuyCriteria>('homes:criteria',EMPTY_BUY_CRITERIA);
+  const [bedrooms, setBedrooms] = useMarketSession<number>('homes:bedrooms',0);
+  const [savedOnly, setSavedOnly] = useMarketSession<boolean>('homes:saved',false);
+  const [heroApplied, setHeroApplied] = useMarketSession<number>('homes:hero',0);
+  const [privateOpen, setPrivateOpen] = useState(false);
+  const shelf = React.useContext(AccountShelf);
+  const savedHomes = shelf.items.homes;
+  const toggleSaved = (id:string) => shelf.toggle('homes', id);
   const facetCount = [criteria.areas, criteria.homeTypes, criteria.kinds, criteria.developers || [], criteria.priceBands].filter((v) => v.length > 0).length;
   const criteriaActive = !isBuyCriteriaEmpty(criteria);
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
@@ -170,10 +184,16 @@ export default function InvestmentRealEstate({
       setSelectedDeveloperFilter(saved.developer);
       setSelectedArea(saved.area);
       setCriteria(saved.criteria);
+      setBedrooms(Number(saved.bedrooms)||0);
+      setSavedOnly(!!saved.savedOnly);
       history.replaceState({...history.state,purchaseFilters:undefined},'');
       return;
     }
-    if (!externalSearchQuery) return;
+    // A hero search is applied once; returning to the page keeps the guest's own refinements.
+    if (!externalSearchQuery || externalSearchQuery.timestamp === heroApplied) return;
+    setHeroApplied(externalSearchQuery.timestamp);
+    setBedrooms(0);
+    setSavedOnly(false);
     setSearchIdOrTitle(externalSearchQuery.query || '');
     setSelectedArea('All');
     setSelectedDeveloperFilter('All');
@@ -191,7 +211,7 @@ export default function InvestmentRealEstate({
   }, [externalSearchQuery]);
 
   function viewProject(id:string){
-    history.replaceState({...history.state,purchaseFilters:{query:searchIdOrTitle,developer:selectedDeveloperFilter,area:selectedArea,criteria}},'');
+    history.replaceState({...history.state,purchaseFilters:{query:searchIdOrTitle,developer:selectedDeveloperFilter,area:selectedArea,criteria,bedrooms,savedOnly}},'');
     onOpenProjectProfile?.(id);
   }
   const [customPrice, setCustomPrice] = useState(0);
@@ -273,9 +293,12 @@ export default function InvestmentRealEstate({
     return matchesManagedResale(u,searchIdOrTitle,criteria)
   })
   const pricedOffers=ready?filteredProperties.filter(p=>getEffectiveSalePrice(p)>0):[]
-  const listingCount=pricedOffers.length+managedMatches.length
-  const displayedProperties=pricedOffers
-  const projectCount=new Set([...pricedOffers.map(p=>p.id),...managedMatches.map(u=>rows.find(r=>r.id===u.project)?.key??u.project)]).size
+  // Bedrooms and "saved only" refine what is shown; unknown bedroom counts never match a chosen size.
+  const bedMatch=(n?:number)=>!bedrooms||(n!=null&&(bedrooms>=4?n>=4:n===bedrooms))
+  const shownManaged=managedMatches.filter(u=>bedMatch(u.bedrooms)&&(!savedOnly||savedHomes.includes(u.id)))
+  const displayedProperties=pricedOffers.filter(p=>(!bedrooms||(p.unitSummaries??[]).some(u=>u.salePrice>0&&bedMatch(u.bedrooms)))&&(!savedOnly||savedHomes.includes(p.id)))
+  const listingCount=displayedProperties.length+shownManaged.length
+  const projectCount=new Set([...displayedProperties.map(p=>p.id),...shownManaged.map(u=>rows.find(r=>r.id===u.project)?.key??u.project)]).size
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -466,433 +489,316 @@ export default function InvestmentRealEstate({
     }
   };
 
-  const collection=niches.find(n=>n[0]==='investments'&&n[5]===displaySection);
   const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
     if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
     if (tier === 'hospitality_group') return t('Сеть пятизвёздочных отелей', '5★ Hospitality Group');
     return t('Проверенный застройщик', 'Verified Boutique Builder');
   };
 
+  const sectionLabels: Record<'new_builds'|'resale'|'directory'|'developers', [string,string]> = {
+    new_builds: ['Новостройки','New builds'],
+    resale: ['Вторичное жильё','Resale'],
+    directory: ['Комплексы','Projects'],
+    developers: ['Застройщики','Developers'],
+  };
+  const resultsTitle = displaySection==='all'
+    ? t('Дома и проекты','Homes and projects')
+    : displaySection==='resale' ? t('Вторичное жильё','Resale homes') : t(...sectionLabels[displaySection]);
+  // Quick choices replace the old category tiles above search. Pressing the active one returns to all homes.
+  const quickChips: QuickChip[] = (['new_builds','resale','directory','developers'] as const).map(key => ({
+    key,
+    label: t(...sectionLabels[key]),
+    icon: key==='new_builds'?<Building2 aria-hidden/>:key==='resale'?<KeyRound aria-hidden/>:key==='directory'?<Layers aria-hidden/>:<Landmark aria-hidden/>,
+    pressed: displaySection===key,
+    onToggle: () => {
+      setActiveSection(displaySection===key?'all':key);
+      setSelectedDeveloperFilter('All');
+      setCriteria({...criteria,kinds:[]});
+    },
+  }));
+  const directoryMode = displaySection==='developers'||displaySection==='new_builds'||displaySection==='directory';
+  // Budget and bedrooms refine priced homes; leave a project/developer directory so they take effect.
+  function refineHomes(){ if(directoryMode)setActiveSection('all') }
+  const bandLabel = (id:string) => {
+    const b = PRICE_BANDS.find(x=>x.id===id);
+    if(!b)return '';
+    return Number.isFinite(b.maxUsd) ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}` : `${formatPrice(b.minUsd)}+`;
+  };
+  const budgetValue = criteria.priceBands.length===1 ? bandLabel(criteria.priceBands[0])
+    : criteria.priceBands.length>1 ? t(`Диапазонов: ${criteria.priceBands.length}`,`${criteria.priceBands.length} ranges`) : '';
+  const bedroomOptions:[number,string][] = [[0,t('Любое','Any')],[1,t('1 спальня','1 bedroom')],[2,t('2 спальни','2 bedrooms')],[3,t('3 спальни','3 bedrooms')],[4,t('4+ спальни','4+ bedrooms')]];
+  const advancedCount = facetCount + (criteria.installment?1:0) + (selectedDeveloperFilter!=='All'?1:0) + (effectiveSelectedArea!=='All'?1:0) + (bedrooms?1:0) + (savedOnly?1:0);
+  const activeCount = advancedCount + (displaySection!=='all'?1:0);
+  function clearAll(){
+    setActiveSection('all');
+    setSelectedArea('All');
+    setSelectedDeveloperFilter('All');
+    setSearchIdOrTitle('');
+    setCriteria(EMPTY_BUY_CRITERIA);
+    setBedrooms(0);
+    setSavedOnly(false);
+  }
+  const knownIds = new Set([...saleComplexes.map(p=>p.id),...managed.map(u=>u.id),...rows.map(r=>r.id)]);
+  const savedCount = savedHomes.filter(id=>knownIds.has(id)).length;
+  const saleKindLabel = (p: PropertyComplex) => {
+    const modes = p.dealModes.filter(m=>m.startsWith('buy_'));
+    return modes.map(m=>m==='buy_new'?t('Новостройка','New development'):m==='buy_resale'?t('Вторичное жильё','Resale'):t('Переуступка','Off-plan assignment')).join(' / ');
+  };
+  const tenure = (type: PropertyComplex['ownershipType']) =>
+    type==='freehold'?'Freehold':type==='leasehold'?'Leasehold':type==='mixed_quota'?'Freehold / Leasehold':type==='hotel_managed'?t('Под управлением отеля','Hotel managed'):'';
+  const bedroomText = (n?: number) => n==null ? '' : n===0 ? t('Студия','Studio') : n===1 ? t('1 спальня','1 bedroom') : t(`${n} спальни`,`${n} bedrooms`);
+  const query = searchIdOrTitle.trim();
+  const referenceCards = referenceProjects.filter(r=>!savedOnly||savedHomes.includes(r.id))
+    .filter(r=>!query||matchesBilingualQuery([r.title,r.area,r.developer].join(' '),query.toLowerCase()));
+  const showReference = (!showResales||(!criteriaActive&&!query&&effectiveSelectedArea==='All'&&selectedDeveloperFilter==='All'&&!bedrooms)) && referenceCards.length>0 && !!onOpenProjectProfile;
+
+  const managedCards = shownManaged.map(u => {
+    const facts = u.label
+      ? [bedroomText(u.bedrooms), u.sqm&&u.sqm+t(' м²',' m²'), u.floor&&t('Этаж ','Floor ')+u.floor].filter(Boolean).join(' · ')
+      : [t('Кондоминиум','Condominium'), t('Фото комплекса','Photo of the complex')].join(' · ');
+    return <React.Fragment key={'m-'+u.id}><OfferCard image={u.images[0]} name={[u.home.name,u.label].filter(Boolean).join(' · ')}
+      minor={[u.home.area, t('Вторичное жильё','Resale'), 'Leasehold'].filter(Boolean).join(' · ')}
+      body={facts} price={'฿'+u.salePriceTHB.toLocaleString('en-US')} states={['on_request']}
+      onOpen={()=>viewProject(u.project)} saved={savedHomes.includes(u.id)} onSave={()=>toggleSaved(u.id)}/></React.Fragment>;
+  });
+  const projectCards = displayedProperties.map(p => {
+    const salePrice = getEffectiveSalePrice(p);
+    const priced = (p.unitSummaries??[]).filter(u=>u.salePrice>0);
+    const unit = priced.find(u=>u.salePrice===salePrice) ?? priced[0];
+    const original=saleComplexes.find(row=>row.id===p.id)??p;
+    const supportsRental=p.unitSummaries?.some(u=>alsoOfferedForRent(original,u));
+    const devSpecs = p.newDevelopmentSpecs;
+    const rendering = !!devSpecs && !p.handoverConfirmed && devSpecs.constructionStage!=='handover_ready';
+    const facts = [
+      unit ? bedroomText(unit.bedrooms) : '',
+      (unit?.areaSqm || p.areaSqm) ? (unit?.areaSqm || p.areaSqm)+t(' м²',' m²') : '',
+      unit?.floor ? t('Этаж ','Floor ')+unit.floor : '',
+      !p.handoverConfirmed && p.completionQuarter ? handoverLabel(p.completionQuarter, t) : '',
+      devSpecs?.paymentPlanSteps?.length ? t('Рассрочка','Payment plan') : '',
+      supportsRental ? t('Есть варианты с арендой','Rental options offered') : '',
+      rendering ? t('Визуализация проекта','Project rendering') : '',
+    ].filter(Boolean).join(' · ');
+    const card = <OfferCard
+      image={resolveListingImage(p.galleryImages?.[0] ?? p.id, p.area, destinationId)}
+      minor={[p.area, saleKindLabel(p), tenure(p.ownershipType)].filter(Boolean).join(' · ')}
+      name={p.title} body={facts}
+      price={salePrice ? (priced.length>1?t('от ','From '):'')+formatPrice(salePrice) : t('Смотреть проект','Explore project')}
+      states={['on_request']}
+      onOpen={()=>onOpenProjectProfile?viewProject(p.id):openPurchaseInquiry(p)}
+      saved={savedHomes.includes(p.id)} onSave={()=>toggleSaved(p.id)}/>;
+    return <div key={'p-'+p.id} className="min-w-0">
+      {card}
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button type="button" disabled={!salePrice} onClick={() => openPurchaseInquiry(p)}
+          className="min-h-11 px-3 rounded-xl border border-line text-sm font-semibold text-brand hover:border-brand inline-flex items-center gap-1.5">
+          <MessageCircle aria-hidden className="w-4 h-4" />{t('Условия и заявка', 'Details & enquiry')}
+        </button>
+        {isAdmin && onUpdateComplex && <button type="button" onClick={() => handleOpenStudio(complexes.find(o=>o.id===p.id)??p)}
+          className="min-h-11 px-3 rounded-xl border border-line text-sm text-ink hover:border-brand inline-flex items-center gap-1.5">
+          <Edit3 aria-hidden className="w-4 h-4" />{t('Изменить', 'Edit')}
+          {p.approvalStatus !== 'approved' && <span className="text-ochre">· {p.approvalStatus}</span>}
+        </button>}
+      </div>
+    </div>;
+  });
+  const referenceGrid = referenceCards.map(r => <React.Fragment key={'r-'+r.id}><OfferCard image={r.image||undefined}
+    minor={[r.area, activeSection==='developers'&&r.developer?r.title:r.developer].filter(Boolean).join(' · ')}
+    name={activeSection==='developers'&&r.developer?r.developer:r.title}
+    body={t('Цены ещё не подтверждены','Prices not yet verified')}
+    price={t('Смотреть проект','Explore project')} states={['on_request']}
+    onOpen={()=>viewProject(r.id)} saved={savedHomes.includes(r.id)} onSave={()=>toggleSaved(r.id)}/></React.Fragment>);
+  const cards = [...managedCards, ...projectCards, ...(showReference&&displaySection==='all'?referenceGrid:[])];
+
+  const privateSearch = onCreateEnquiry ? <>
+    <aside className="mk-local" aria-label={t('Индивидуальный подбор','Private property search')}>
+      <div>
+        <strong>{t('Предпочитаете индивидуальный подбор?','Prefer a private search?')}</strong>
+        <p>{t('Расскажите, какие районы и бюджет Вы рассматриваете. Наша команда поможет сравнить варианты.','Share the areas and budget you have in mind. Our property team can help you compare options.')}</p>
+      </div>
+      <button type="button" aria-expanded={privateOpen} aria-controls="homes-private-search" onClick={()=>setPrivateOpen(v=>!v)}>
+        <Headset aria-hidden size={18}/>{t('Индивидуальный подбор','Private property search')}
+      </button>
+    </aside>
+    {privateOpen && <div id="homes-private-search" className="-mt-4 mb-6">
+      <BuyerBrief open signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>
+    </div>}
+  </> : <LocalAssist title={t('Предпочитаете индивидуальный подбор?','Prefer a private search?')}
+    body={t('Расскажите, какие районы и бюджет Вы рассматриваете. Наша команда поможет сравнить варианты.','Share the areas and budget you have in mind. Our property team can help you compare options.')}
+    subject={t('Покупка недвижимости','Homes for sale')} place={destinationName}/>;
+
+  const emptyState = (() => {
+    const hasActiveBuyFilters = (managed.length>0||saleRows.some(p=>getEffectiveSalePrice(p)>0)) &&
+      (criteriaActive || Boolean(query) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All' || bedrooms>0 || savedOnly);
+    const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
+    const directoryCount = rows.filter((r) => r.visible).length;
+    return (
+      <div className="bg-white border border-line rounded-2xl p-4 sm:p-8 text-center space-y-3">
+        <p className="text-sm font-semibold text-ink max-w-2xl mx-auto leading-relaxed">
+          {savedOnly && !savedCount
+            ? t('В избранном пока нет объектов. Нажмите на сердце на карточке, чтобы сохранить её.','No saved homes yet. Tap the heart on a card to save it.')
+            : hasActiveBuyFilters
+            ? t('Ничего не найдено. Попробуйте снять часть фильтров.','No properties match your current filters.')
+            : t('В этом разделе пока нет предложений с опубликованной ценой. Оставьте параметры подбора.','No priced listings in this section yet. Tell us what you are looking for.')}
+        </p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {hasActiveBuyFilters && (
+            <button type="button" onClick={clearAll}
+              className="px-4 py-2.5 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11">
+              {t('Сбросить фильтры', 'Reset Filters')}
+            </button>
+          )}
+          {!hasActiveBuyFilters && offPlanCount > 0 && (
+            <button type="button" onClick={() => setActiveSection('new_builds')}
+              className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11">
+              {t('Смотреть новостройки', 'View off-plan projects')} ({offPlanCount})
+            </button>
+          )}
+          <button type="button" onClick={() => setActiveSection('directory')}
+            className="px-4 py-2.5 rounded-xl border border-line bg-mist hover:border-brand text-brand text-xs font-semibold min-h-11 cursor-pointer">
+            {t('Посмотреть все комплексы', 'Explore all projects')}{directoryCount > 0 ? ` (${directoryCount})` : ''}
+          </button>
+        </div>
+        <SearchAssistance
+          destinationId={destinationId}
+          key={JSON.stringify([destinationId, activeSection])}
+          type="purchase_inquiry"
+          topic={t('Подбор недвижимости для покупки', 'Home purchase') + ' · ' + destinationName}
+          criteria={[
+            activeSection === 'resale' ? t('Вторичное жильё', 'Secondary market') : activeSection === 'assignments' ? t('Переуступки', 'Assignments') : '',
+            effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
+            selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter,
+            query,
+            bedrooms ? bedroomOptions.find(([n])=>n===bedrooms)?.[1] ?? '' : '',
+            ...criteriaChips,
+          ]}
+          authenticated={isAuthenticated}
+          login={onRequireAuth}
+          send={onCreateEnquiry}
+        />
+      </div>
+    );
+  })();
+
   return (
-    <div className="space-y-3">
+    <div className="mk-shell">
       <MarketplacePageHeader
-        eyebrow={collection?destinationName+' · '+t('Покупка недвижимости','Homes for sale'):destinationName}
-        title={collection?t(collection[2],collection[3]):t('Покупка недвижимости','Homes for sale')}
+        title={t('Покупка недвижимости','Homes for sale')}
+        place={destinationName}
+        saved={{count: savedCount, onOpen: () => { setSavedOnly(v=>!v); if(directoryMode)setActiveSection('all'); }}}
+        ask={t('Покупка недвижимости','Homes for sale')}
       />
 
-      {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <PropertyMenu scope="investments" active={displaySection}
-          counts={ready?{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}:undefined}
-          select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
+      {/* Search first: where, budget, bedrooms. */}
+      <MarketplaceSearch
+        value={searchIdOrTitle}
+        setValue={setSearchIdOrTitle}
+        label={t('Где','Where')}
+        placeholder={t('Район, проект или ID объекта','Area, project or property ID')}
+        onSubmit={() => document.getElementById('homes-results')?.scrollIntoView({block:'nearest'})}
+        fields={[
+          {key:'budget', icon:<Wallet aria-hidden/>, label:t('Бюджет','Budget'), value:budgetValue, placeholder:t('Любая цена','Any price'),
+            control:<select aria-label={t('Бюджет','Budget')} value={criteria.priceBands.length===1?criteria.priceBands[0]:''}
+              onChange={e=>{const v=e.target.value;setCriteria({...criteria,priceBands:v?[v]:[],advise:false});refineHomes()}}>
+              <option value="">{t('Любая цена','Any price')}</option>
+              {PRICE_BANDS.map(b=><option key={b.id} value={b.id}>{bandLabel(b.id)}</option>)}
+            </select>},
+          {key:'bedrooms', icon:<BedDouble aria-hidden/>, label:t('Спальни','Bedrooms'), value:bedrooms?bedroomOptions.find(([n])=>n===bedrooms)?.[1]:'', placeholder:t('Любое','Any'),
+            control:<select aria-label={t('Спальни','Bedrooms')} value={bedrooms}
+              onChange={e=>{setBedrooms(Number(e.target.value));refineHomes()}}>
+              {bedroomOptions.map(([n,label])=><option key={n} value={n}>{label}</option>)}
+            </select>},
+        ]}
+      />
 
-        {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs text-[#9A6B17]">
-            <span>
-              {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedDeveloperFilter('All')}
-              className="underline hover:text-ink cursor-pointer"
-            >
+      <MobileFilters panelId="buy-facets" chips={quickChips} activeCount={activeCount} resultCount={directoryMode?rows.filter(r=>r.visible).length:listingCount} onClear={clearAll}>
+        <div className="flex flex-wrap gap-2 items-start">
+          <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
+            values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
+          <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+            values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
+          <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+            values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
+          <Facet title={t('Застройщик','Developer')} items={Array.from(new Set([...saleComplexes.map(p=>p.developerOrBrand),...managed.map(u=>u.home.project?.developerOrBrand)].map(v=>v?.trim()||'').filter(Boolean))).map(v=>[v,v])}
+            values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
+          <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,bandLabel(b.id)])}
+            values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
+        </div>
+        <label className="flex items-center gap-3 min-h-11 text-sm">
+          <input type="checkbox" className="size-5 accent-teal-800" checked={criteria.installment}
+            onChange={e=>setCriteria({...criteria,installment:e.target.checked,advise:false})}/>
+          {t('Только с рассрочкой от застройщика','Developer payment plan only')}
+        </label>
+        <label className="flex items-center gap-3 min-h-11 text-sm">
+          <input type="checkbox" className="size-5 accent-teal-800" checked={savedOnly} onChange={e=>setSavedOnly(e.target.checked)}/>
+          {t('Только избранное','Saved homes only')}{savedCount>0?` (${savedCount})`:''}
+        </label>
+        {selectedDeveloperFilter !== 'All' && (
+          <p className="text-sm">
+            {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>{' '}
+            <button type="button" onClick={() => setSelectedDeveloperFilter('All')} className="min-h-11 underline text-brand">
               {t('Все застройщики', 'All developers')}
             </button>
-          </div>
+          </p>
         )}
-      </div>
+      </MobileFilters>
 
-      {displaySection!=='new_builds'&&onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}
-      {!ready && <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
+      {!ready && <p role="status" aria-busy={catalogState==='loading'} className="mt-3 flex flex-wrap items-center gap-x-2 text-xs text-muted">
         {showResales?t('Показываем предложения под нашим управлением. Остальные цены и наличие пока не проверены.','Showing managed listings. Other prices and availability are not yet verified.'):catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
-        {catalogState==='error'&&retryCatalog&&<button className="ml-2 min-h-11 font-semibold underline text-brand" onClick={retryCatalog}>{t('Повторить','Retry')}</button>}
-      </p>
-      {(!showResales||(!criteriaActive&&!searchIdOrTitle.trim()&&effectiveSelectedArea==="All"&&selectedDeveloperFilter==="All")) && referenceProjects.length>0 && onOpenProjectProfile && <section className="space-y-2">
-        <h2 className="text-base font-semibold">{t('О проектах без актуальных цен','Project information without live prices')}</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {referenceProjects.map(r=><button key={r.id} type="button" onClick={()=>viewProject(r.id)}
-            className="group rounded-2xl border border-line overflow-hidden text-left min-h-12 hover:bg-mist">
-            {r.image && <img alt="" loading="lazy" src={r.image} className="w-full aspect-[16/9] object-cover"/>}
-            <span className="block px-4 py-3">
-              <strong className="block text-brand group-hover:underline">{activeSection==='developers'&&r.developer?r.developer:r.title} →</strong>
-              <span className="text-sm text-muted">{activeSection==='developers'?r.title:r.area}</span>
-            </span>
-          </button>)}
+        {catalogState==='error'&&retryCatalog&&<button type="button" className="min-h-11 font-semibold underline text-brand" onClick={retryCatalog}>{t('Повторить','Retry')}</button>}
+      </p>}
+
+      {ready && criteria.advise && advised.length > 0 && (
+        <div className="mt-4 grid gap-3 md:grid-cols-3" aria-label={t('Подборка для вас', 'Our recommendations')}>
+          {advised.slice(0, 3).map(({ item, reasons }) => (
+            <button key={item.id} type="button" onClick={() => openPurchaseInquiry(item)}
+              className="text-left rounded-2xl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer min-h-11">
+              <div className="text-sm font-semibold text-ink">{item.title}</div>
+              <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
+              <div className="flex flex-wrap gap-1">
+                {reasons.map((r) => (
+                  <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-xs font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
+                ))}
+              </div>
+            </button>
+          ))}
         </div>
-      </section>}
-      </>}
-      {(!ready&&!showResales&&displaySection!=='new_builds')?null:displaySection==='developers'||displaySection==='new_builds'||displaySection==='directory'?(
+      )}
+
+      <ResultsBar id="homes-results" title={savedOnly?t('Избранное','Saved homes'):resultsTitle}
+        aside={!directoryMode&&(ready||cards.length>0)?<span className="text-sm text-muted tabular-nums whitespace-nowrap" role="status">
+          <span aria-hidden>{listingCount} {t('с ценой','priced')}</span>
+          <span className="sr-only">{t('Объекты с ценой', 'Priced listings')} · {listingCount} · {t('Комплексы','Projects')} · {projectCount}</span>
+        </span>:undefined}/>
+
+      {directoryMode ? (
+        !ready && displaySection!=='new_builds' ? <>
+          {showReference && <div className="mk-grid">{referenceGrid}</div>}
+          {privateSearch}
+        </> :
         <ProjectDirectory key={displaySection} mode={displaySection}
+          query={searchIdOrTitle} saved={savedHomes} onSave={toggleSaved} savedOnly={savedOnly}
           assignmentsOnly={activeSection==='assignments'}
           onAssignmentsChange={only=>setActiveSection(only?'assignments':'new_builds')}
           rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}
-          brief={onCreateEnquiry&&<BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}/>
-      ):(
-        /* Filters & Portfolio List (New Builds / Resale) */
-        <div className="space-y-3">
-          {criteriaActive && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand/[0.06] border border-brand/20 px-4 py-3">
-              <span className="text-xs font-semibold text-brand">
-                {criteria.advise ? t('Подборка для вас', 'Our recommendations') : t('Ваш поиск', 'Your search')}
-              </span>
-              {criteriaChips.map((chip) => (
-                <span key={chip} className="px-2.5 py-1 rounded-full bg-white border border-ink/[0.1] text-xs text-ink">{chip}</span>
-              ))}
-              <button
-                type="button"
-                onClick={() => setCriteria(EMPTY_BUY_CRITERIA)}
-                className="ml-auto text-xs font-semibold text-ochre hover:text-brand cursor-pointer"
-              >
-                {t('Убрать условия подбора', 'Clear matching criteria')}
-              </button>
-            </div>
-          )}
-          {ready && criteria.advise && advised.length > 0 && (
-            <div className="grid gap-3 md:grid-cols-3">
-              {advised.slice(0, 3).map(({ item, reasons }) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => openPurchaseInquiry(item)}
-                  className="text-left rounded-2xl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer"
-                >
-                  <div className="text-sm font-semibold text-ink">{item.title}</div>
-                  <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
-                  <div className="flex flex-wrap gap-1">
-                    {reasons.map((r) => (
-                      <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-xs font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
-                    ))}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <input
-              type="search"
-              aria-label={t('Поиск недвижимости', 'Search properties')}
-              title={t('Поиск по номеру, названию, району или застройщику', 'Search by ID, name, area or developer')}
-              value={searchIdOrTitle}
-              onChange={(e) => setSearchIdOrTitle(e.target.value)}
-              placeholder={t('Название или ID', 'Name or ID')}
-              className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
-            />
-            <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
-            className="sm:hidden min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
-            {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
-          </button>
-          </div>
-          <HousingFilterPanel id="buy-facets" open={facetsOpen} close={()=>setFacetsOpen(false)}
-            total={listingCount} reset={()=>setCriteria(EMPTY_BUY_CRITERIA)}>
-          <div className="flex flex-wrap gap-2 items-start">
-            <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
-              values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
-            <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
-              values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
-            <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
-              values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
-            <Facet title={t('Застройщик','Developer')} items={Array.from(new Set([...saleComplexes.map(p=>p.developerOrBrand),...managed.map(u=>u.home.project?.developerOrBrand)].map(v=>v?.trim()||'').filter(Boolean))).map(v=>[v,v])}
-              values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
-            <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
-              values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
-          </div>
-          </HousingFilterPanel>
-          <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
-            <span className="font-semibold text-ink">
-              {t('Объекты с ценой', 'Priced listings')} · {listingCount}
-            </span>
-            <span className="text-muted">
-              {t('Комплексы', 'Projects')} · {projectCount}
-            </span>
-          </div>
-          {!ready&&listingCount===0&&!managed.length?null:listingCount === 0 ? (() => {
-            const hasActiveBuyFilters = (managed.length>0||saleRows.some(p=>getEffectiveSalePrice(p)>0)) &&
-              (criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All');
-            const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
-            const directoryCount = rows.filter((r) => r.visible).length;
-            return (
-              <div className="bg-white border border-line rounded-2xl p-4 sm:p-8 text-center space-y-3">
-                <p className="text-sm font-semibold text-ink max-w-2xl mx-auto leading-relaxed">
-                  {hasActiveBuyFilters
-                    ? t(
-                        'Ничего не найдено. Попробуйте снять часть фильтров.',
-                        'No properties match your current filters.'
-                      )
-                    : t('В этом разделе пока нет предложений с опубликованной ценой. Оставьте параметры подбора.',
-                          'No priced listings in this section yet. Tell us what you are looking for.')}
-                </p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {hasActiveBuyFilters && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedArea('All');
-                        setSelectedDeveloperFilter('All');
-                        setSearchIdOrTitle('');
-                        setCriteria(EMPTY_BUY_CRITERIA);
-                      }}
-                      className="px-4 py-2.5 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
-                    >
-                      {t('Сбросить фильтры', 'Reset Filters')}
-                    </button>
-                  )}
-                  {!hasActiveBuyFilters && offPlanCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setActiveSection('new_builds')}
-                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
-                    >
-                      {t('Смотреть новостройки', 'View off-plan projects')} ({offPlanCount})
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="px-4 py-2.5 rounded-xl border border-line bg-mist hover:border-brand text-brand text-xs font-semibold min-h-11 cursor-pointer"
-                    onClick={() => setActiveSection('directory')}
-                  >
-                    {t('Посмотреть все комплексы', 'Explore all projects')}
-                    {directoryCount > 0 ? ` (${directoryCount})` : ''}
-                  </button>
-                </div>
-
-                <SearchAssistance
-                  destinationId={destinationId}
-                  key={JSON.stringify([destinationId, activeSection])}
-                  type="purchase_inquiry"
-                  topic={t('Подбор недвижимости для покупки', 'Home purchase') + ' · ' + destinationName}
-                  criteria={[
-                    activeSection === 'resale'
-                      ? t('Вторичное жильё', 'Secondary market')
-                      : activeSection === 'assignments'
-                        ? t('Переуступки', 'Assignments')
-                        : '',
-                    effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
-                    selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter,
-                    searchIdOrTitle.trim(),
-                    ...criteriaChips,
-                  ]}
-                  authenticated={isAuthenticated}
-                  login={onRequireAuth}
-                  send={onCreateEnquiry}
-                />
-              </div>
-            );
-          })() : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {managedMatches.map(u=><ManagedResaleCard key={u.id} unit={u} open={viewProject}/>)}
-              {displayedProperties.map((p) => {
-                const propCode = getPropertyDisplayCode(p);
-                const salePrice = getEffectiveSalePrice(p);
-                const original=saleComplexes.find(row=>row.id===p.id)??p;
-                const supportsRental=p.unitSummaries?.some(u=>alsoOfferedForRent(original,u));
-                const displayAreaSqm = p.unitSummaries?.find(u=>u.salePrice===salePrice)?.areaSqm || p.areaSqm;
-                const devSpecs = p.newDevelopmentSpecs;
-
-                return (
-                  <article data-offer-card=""
-                    key={p.id}
-                    className="bg-white border border-line rounded-2xl overflow-visible flex flex-col sm:flex-row items-stretch hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.08)] transition-all duration-200 group"
-                  >
-                    <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
-                      <PropertyMedia
-                        id={p.id}
-                        imageSrc={p.galleryImages?.[0]}
-                        title={p.title}
-                        area={p.area}
-                        destinationId={destinationId}
-                        className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
-                      />
-                    </div>
-
-                    <div className="min-w-0 p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 break-words">
-                      <div className="space-y-1.5">
-                        <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                          {p.title}
-                        </h3>
-
-                        <div className="grid grid-cols-12 gap-3 bg-mist p-3 rounded-xl border border-line text-xs items-center">
-                          <div className="col-span-6">
-                            <span className="text-muted text-xs block mb-0.5">
-                              {salePrice ? t('Цена от', 'From') : t('Продажа', 'Sale')}
-                            </span>
-                            {salePrice ? <InstantPriceConverter
-                              usdAmount={salePrice}
-                              compact
-                              tone="light"
-                              priceClassName="font-mono font-bold text-ink tabular-nums"
-                            /> : t('Уточнить наличие', 'Check availability')}
-                          </div>
-                          <div className="col-span-6">
-                            <span className="text-muted text-xs block mb-0.5">
-                              {devSpecs?.offPlanUnitsLeft != null
-                                ? t('Осталось', 'Left')
-                                : t('Объектов', 'Units')}
-                            </span>
-                            <span className="font-mono font-bold text-ink tabular-nums">
-                              {devSpecs?.offPlanUnitsLeft ?? inventoryCount((p.unitSummaries??[]).filter(u => u.salePrice > 0))}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span className="font-mono text-xs font-semibold text-ochre inline-flex items-center gap-0.5">
-                            <Hash className="w-3 h-3" />
-                            {propCode}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-brand font-semibold">{p.area}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{ownershipLabel(p.ownershipType)}</span>
-                          {supportsRental && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-confirmed font-medium">
-                                {t('Есть варианты с арендой', 'Rental options offered')}
-                              </span>
-                            </>
-                          )}
-                          {p.approvalStatus !== 'approved' && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-ochre capitalize">{p.approvalStatus}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {(p.developerOrBrand || p.completionQuarter) && (
-                          <div className="text-xs text-muted font-medium flex flex-wrap items-center gap-1.5">
-                            {p.developerOrBrand && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveSection('developers')}
-                                className="text-brand hover:underline font-semibold cursor-pointer"
-                              >
-                                {p.developerOrBrand}
-                              </button>
-                            )}
-                            {!p.handoverConfirmed && p.completionQuarter && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{handoverLabel(p.completionQuarter, t)}</span>
-                              </>
-                            )}
-                            {displayAreaSqm ? <><span aria-hidden="true">·</span>
-                            <span>
-                              {displayAreaSqm} {t('м²', 'm²')}
-                            </span></> : null}
-                          </div>
-                        )}
-
-                        <p className="text-xs text-muted leading-relaxed line-clamp-2">
-                          {p.description}
-                        </p>
-
-                        {devSpecs && (
-                          <div className="mt-2 p-3 rounded-xl bg-mist border border-line space-y-2 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-brand inline-flex items-center gap-1">
-                                <Layers className="w-3 h-3" />
-                                {p.handoverConfirmed ? t('Сдан','Completed') : [stageLabel(devSpecs.constructionStage),devSpecs.handoverQuarter].join(' · ')}
-                              </span>
-                              <span
-                                className={`font-semibold ${
-                                  devSpecs.eiaStatus === 'approved'
-                                    ? 'text-confirmed'
-                                    : 'text-ochre'
-                                }`}
-                              >
-                                {eiaLabel(devSpecs.eiaStatus)}
-                              </span>
-                            </div>
-
-                            {typeof devSpecs.foreignFreeholdQuotaPct === 'number' && (
-                              <div className="space-y-1">
-                                <div className="flex justify-between text-muted">
-                                  <span>
-                                    {t('Квота на покупку в собственность иностранцами', 'Foreign Freehold Quota')}
-                                  </span>
-                                  <span className="font-mono font-semibold text-ink">
-                                    {devSpecs.foreignFreeholdQuotaPct}%
-                                  </span>
-                                </div>
-                                <div className="h-1.5 rounded-full bg-[#E6E1D8] overflow-hidden">
-                                  <div
-                                    className="h-full bg-brand rounded-full"
-                                    style={{
-                                      width: `${Math.min(100, Math.max(0, devSpecs.foreignFreeholdQuotaPct))}%`,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-muted">
-                              {devSpecs.paymentPlanSteps.length > 0 && (
-                                <span className="font-mono text-ink">
-                                  {t('Рассрочка:', 'Plan:')}{' '}
-                                  {devSpecs.paymentPlanSteps.map((s) => `${s.pct}%`).join(' / ')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-2">
-                        {isAdmin && onUpdateComplex && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenStudio(complexes.find(original=>original.id===p.id)??p)}
-                            className="px-3 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>{t('Изменить', 'Edit')}</span>
-                          </button>
-                        )}
-                        {onOpenProjectProfile && (
-                          <button
-                            type="button"
-                            data-offer-action="" onClick={() => viewProject(p.id)}
-                            className="px-3 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold cursor-pointer transition-colors"
-                          >
-                            {t('О проекте', 'Project Profile')}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={!salePrice}
-                          onClick={() => openPurchaseInquiry(p)}
-                          className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span>{t('Условия и заявка', 'Details & enquiry')}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
+          brief={privateSearch}/>
+      ) : (!ready && !showResales) ? <>
+          {showReference ? <div className="mk-grid">{referenceGrid}</div> : null}
+          {privateSearch}
+        </> : cards.length === 0 ? <>{emptyState}{privateSearch}</> : <>
+          <div className="mk-grid">{cards.slice(0,3)}</div>
+          {privateSearch}
+          {cards.length>3 && <div className="mk-grid">{cards.slice(3)}</div>}
+        </>}
 
       {canPublish && (
-        <div className="text-center">
-          <button
-            type="button"
-            onClick={() => handleOpenStudio(null)}
-            className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline cursor-pointer"
-          >
+        <div className="text-center mt-6">
+          <button type="button" onClick={() => handleOpenStudio(null)}
+            className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline cursor-pointer">
             <Plus className="w-3.5 h-3.5" />
-            <span>
-              {isAdmin
-                ? t('Добавить объект', 'Add Property')
-                : t('Разместить объект', 'Apply to List Property')}
-            </span>
+            <span>{isAdmin ? t('Добавить объект', 'Add Property') : t('Разместить объект', 'Apply to List Property')}</span>
           </button>
         </div>
       )}
-
       {/* Purchase enquiry */}
       <AnimatePresence>
         {selectedComplex && (
