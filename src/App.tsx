@@ -2052,7 +2052,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (infoPage) {
-      const pageKey = syncAboutHead(infoPage, lang, locale);
+      const pageKey = syncAboutHead(infoPage, aboutLanguage(locale), locale);
       if (lastPageKeyRef.current !== pageKey) track('tab_view', {tab:activeTab, destination:'phuket'});
       lastPageKeyRef.current = pageKey;
       restoringHistoryRef.current = false;
