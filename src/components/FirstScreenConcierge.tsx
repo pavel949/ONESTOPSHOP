@@ -125,13 +125,13 @@ export default function FirstScreenConcierge({
   onSeeAllInGroup,
   marketStats,
 }: FirstScreenConciergeProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const destId = activeDestination?.id || 'phuket';
-  const destName = localizeDestinationName(destId, activeDestination?.name || 'Phuket', lang);
+  const destName = localizeDestinationName(destId, activeDestination?.name || 'Phuket', locale);
   const [regions,setRegions]=useState<string[]>([destId]);
   useEffect(()=>setRegions([destId]),[destId]);
   const multi=regions.length>1;
-  const regionNames=destinations.map(d=>[d.id,localizeDestinationName(d.id,d.name,lang)] as [string,string]);
+  const regionNames=destinations.map(d=>[d.id,localizeDestinationName(d.id,d.name,locale)] as [string,string]);
   const heroPhoto = DESTINATION_HERO_MEDIA[destId] || DESTINATION_HERO_MEDIA.phuket;
 
   const [query, setQuery] = useState(initialSearch?.query ?? '');
