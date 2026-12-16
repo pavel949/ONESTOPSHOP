@@ -6,7 +6,7 @@ Repository [pavel949/ONESTOPSHOP](https://github.com/pavel949/ONESTOPSHOP) · [r
 
 ## 1. Instructions to the implementing agent
 
-Work in the existing application. Implement, test and document the outstanding work below. Start with the first executable P0. Make repository changes where needed. A restatement of this specification is insufficient.
+Use the [active AI Studio register](marketplace-acceptance.md#active-scope--ai-studio-concierge-assisted-operation) as the scope authority. Implement A0-1 through A0-6 and A1-1 through A1-5. The original P0/P1 sections below are reference specifications. Apply only their in-scope portions. Preserve existing features and safeguards. Manual supplier coordination must leave an auditable record.
 
 1. Read repository instructions, package scripts, Firebase configuration, current deployment workflows and outstanding local changes. Record the actual starting commit and diff against the snapshot above. Preserve later work. If the AI Studio import lacks Git metadata, report that fact and compare the named files. Do not overwrite the repository with an older export.
 2. For each ID, trace the actual UI → domain calculation → API or Firestore write → rules → admin/CRM → guest readback. If already correct, add missing regression coverage or reference existing proof. Fix defects at the owning layer. Preserve existing URLs, saved records, identifiers, customer history, visual style and design primitives.
@@ -404,13 +404,10 @@ The brace expansion above requires Bash. Check exact test inclusion in package.j
 
 ### Delivery sequence
 
-1. **Release 1** — P0 diagnostics, security, release integrity and observability. Resolve external configuration separately. Start independent local fixes in parallel.
-2. **Release 2** — P1-01 to P1-03 and resort CRM, notifications and cancellation dependencies. Run A01–A17 and P0-04 through P0-12 again on the candidate.
-3. **Release 3** — P1-04 through P1-10. Enable each specialist transaction mode only after supplier and fulfillment evidence. Keep unsupported offers on request.
-4. **Release 4** — P1-11 and P1-12. Verify developer sources and separate commercial inventory. Obtain editorial review.
-5. **Release 5** — finish P1-13 through P1-20 across all verticals. Apply privacy, accessibility, language and money safeguards in every release.
-
-Defer AI personalization, competitor pricing, split stays, unattended supplier write-back, loyalty, dynamic packaging, deep property-management operations and geographic expansion until the core flows have measurable acceptance. Record remaining gaps without calling them implemented.
+1. Verify catalogue identity, access boundaries, price and availability on isolated data.
+2. Exercise one complete stay and one service from discovery through CRM, supplier response, guest confirmation, fulfilment and financial reconciliation. Repeat for cancellation and stale quotes.
+3. Repeat across all active verticals using the register. Fix mobile and desktop journeys and operator reporting. Document gaps per scenario.
+4. Reserve production infrastructure, external transactions and live acceptance for Stage B. Keep advanced supplier automation in the backlog.
 
 ### Required AI Studio handoff
 

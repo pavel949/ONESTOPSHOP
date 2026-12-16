@@ -1,5 +1,48 @@
 # Marketplace acceptance register · 14 December 2026
 
+## Active scope — AI Studio, concierge-assisted operation
+
+This section governs development priority and acceptance. The historical 14 P0 and 20 P1 rows below retain evidence and broader requirements. Do not count them as 34 current launch defects. The rows here are acceptance criteria, all pending a consolidated end-to-end run. Record failures by route and revision. Deferral is not completion.
+
+### P0 — data integrity and fulfilment
+
+| Gate | Evidence required in AI Studio or isolated emulators | Original references |
+|---|---|---|
+| A0-1 Catalogue | Publish, edit and withdraw an offer as permitted staff. Search, cards, detail and deep links agree on IDs, publication, unit, parent project, category, currency and price unit. Dual rent/sale uses one property with separate terms. Distinguish loading, empty and error. | P0-10, P0-12, P1-11 |
+| A0-2 Requests and CRM | Submit twice including retry after lost response. One request, one linked client and commercial opportunity, with source, supplier, selected options, dates, party, currency, quote and conversation preserved after reload. Distinct requests remain distinct. Operator receives an in-app alert and can find unassigned requests. | P0-05, P0-06, P0-07, P1-16 |
+| A0-3 Booking | Recheck known inventory, terms and price before confirmation. A changed quote requires guest review. Unverified external availability stays on request. Test competing confirmations, cancellation and date release for platform-managed inventory. Never label a request as paid or booked. | P0-04, P0-08, P0-09, P1-01–03 |
+| A0-4 Operator and supplier | Assign/reassign a manager and supplier, record manual contact, supplier acceptance or refusal, alternative and expiry. Send offer, capture guest decision, confirm only after allocation and applicable terms, then fulfil or cancel. Verify timestamps, actor, outcome and consistent guest, CRM and admin history. Block invalid transitions and duplicate confirmations. | P0-06, P0-09, P1-04–10, P1-18 |
+| A0-5 Finance | Test with fixtures. Reconcile supplier net, markup, agreed gross, currency, adjustments, amount due, earned commission and reversal per order. Separate quoted, confirmed, collected and earned amounts. No income on inquiry or duplicate events. Check totals by customer, vertical, supplier, service and unit. | P0-08, P0-11, P0-12, P1-15 |
+| A0-6 Permissions | Guest, assigned operator, unrelated supplier and admin must see only authorized records and actions. Verify denied reads and writes, including direct URLs. Keep internal costs and private notes out of guest responses. | P0-03, P0-13 |
+
+### P1 — usable workflows
+
+| Gate | Evidence required | Original references |
+|---|---|---|
+| A1-1 Discovery | From home and direct URL, open each dedicated storefront. Verify search, category filters, clear, matching counts, back navigation, scroll and restored selection. | P1-02, P1-13 |
+| A1-2 Details and forms | Verify relevant photos, units, inclusions, conditions, dates, cancellation, price basis and a clear request action. Preserve safe draft fields through sign-in. Validate required data before handoff. | P1-01–12 |
+| A1-3 Operations | Filter inbox by owner, supplier, due date and status. Surface overdue, failed and unassigned requests. Verify manual follow-up, guest reply, dispute and cancellation history. | P1-16–18 |
+| A1-4 Presentation | Mobile and desktop. Check readable labels, keyboard, no clipped controls, language and currency continuity through the guest journey. Suppress duplicate or unrelated upsells. | P1-13–15, P1-19–20 |
+| A1-5 Reporting | Filter by period and vertical, drill from totals to the source order and CRM client. Show missing cost separately from zero. Compare like currencies or record the conversion rate and date. | P1-15, P1-16 |
+
+### Acceptance run
+
+Run `npm run check:studio` as a baseline. For each vertical exercise a successful manual response and a refusal or change with synthetic data. Record environment, revision, role, route, sanitized record IDs, expected vs observed totals and guest readback. Use pass, failed, blocked or untested per scenario. A local test alone does not prove AI Studio preview acceptance.
+
+- Stays and Layantara — project, unit/category, dates, guests, nightly breakdown and policy. Example net THB 10,000 + 20% = THB 12,000, platform THB 2,000.
+- Transfer — terminal, route, direction, flight if known, local time, passengers, baggage, seats and meeting point. Example net THB 500 + 40% = THB 700, platform THB 200. Both percentages are on net.
+- Yacht, tour, event — vessel or program, departure, party, ticket type where applicable and extras.
+- Restaurant, flowers — party and preferred time or bouquet, substitutions, delivery window and address.
+- Vehicles, other services — pickup and return, driver requirements or service scope, location and agreed estimate.
+- Real estate — project, unit, primary/secondary/assignment, consultation or viewing and lead outcome. Never create a stay or recognize a sale from an enquiry.
+- Special situations — verified emergency contacts and safe escalation, minimal personal data. Do not delay urgent assistance behind checkout.
+
+### Deferred work
+
+Manual supplier confirmation recorded by an authorized operator is acceptable. Defer restaurant table optimization and queue automation, inventory ERP, automatic dispatch, ticket scanning, supplier APIs, OCR pipelines and automated campaigns. Preserve current stock checks, existing integrations and protections. If direct booking is offered, its inventory and authorization checks remain mandatory.
+
+Stage B before public launch covers Cloud Run and public routing, deployed Firebase policies, live Reyaa sync, actual notifications and supplier reconciliation, real payment processing and refunds, monitoring, backup, restore and rollback (P0-01–14 live portions). Keep these separate from Studio development. No public release authorized by this checklist.
+
 ## Stage A — AI Studio development
 
 Run `npm ci` then `npm run check:studio` with Node 22+ before syncing main. This checks types, builds the app, runs search, domain, server, transfer and flower suites and probes the built client/server on loopback. No cloud login, production deployment or data writes are required. Browser and emulator journeys remain separate CI checks. Compare the synced commit and verify the preview with its own Firebase configuration.
@@ -22,7 +65,7 @@ Keep P0-01, live revision checks, deployed rules, real availability, dispatch, p
 
 ## Release decision after 9d099ba · storefront audit
 
-**Hold public release.** Existing gates below remain authoritative. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.
+**Hold public release.** Historical assessment against the broader roadmap. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.
 
 | Plan area | Evidence from this pass | Required before full acceptance |
 |---|---|---|
