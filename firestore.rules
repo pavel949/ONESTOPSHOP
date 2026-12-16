@@ -318,6 +318,34 @@ service cloud.firestore {
         get(/databases/$(database)/documents/$(incoming().source)/$(incoming().assetId)).data.destinationId == incoming().destinationId;
     }
 
+    // Private references only. Each review binds to the exact listing version and a permanent history entry.
+    match /supplyEvidence/{id} {
+      function validEvidence(d) {
+        let listing = getAfterD(d.source, d.listingId).data;
+        return d.keys().hasOnly(['source','listingId','mode','destinationId','ownerId','partnerId','listingUpdatedAt',
+            'sourceRef','verifiedOn','responsible','permission','permissionRef','validUntil','reviewBy','rev','editor','updated','event'])
+          && (d.source == 'properties' ? d.mode in ['rent','sale']
+              : (d.source in ['charters','catalogOfferings','serviceProviders'] && d.mode == 'offer'))
+          && isValidId(d.listingId) && isValidId(d.destinationId)
+          && id == d.source + '~' + d.mode + '~' + d.destinationId + '~' + d.listingId
+          && listing.id == d.listingId && listing.destinationId == d.destinationId
+          && listing.ownerId == d.ownerId && listing.get('partnerId','') == d.partnerId
+          && listing.approvalStatus in ['pending','approved'] && isTs(d.listingUpdatedAt) && listing.updatedAt == d.listingUpdatedAt
+          && strLen(d.sourceRef,3,300) && strLen(d.responsible,1,100)
+          && d.permission in ['confirmed','unknown','revoked'] && strLen(d.permissionRef,d.permission == 'unknown' ? 0 : 3,300)
+          && d.verifiedOn.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$') && d.reviewBy.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
+          && (d.validUntil == '' || d.validUntil.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$'))
+          && isValidId(d.event) && getAfter(/databases/$(database)/documents/supplyEvidence/$(id)/history/$(d.event)).data == d;
+      }
+      allow read: if isAdmin();
+      allow create, update: if isAdmin() && crmRevision(incoming()) && validEvidence(incoming());
+      match /history/{key} {
+        allow read: if isAdmin();
+        allow create: if isAdmin() && key == incoming().event && incoming().updated == request.time
+          && getAfterD('supplyEvidence', id).data == incoming();
+      }
+    }
+
     match /privateServiceSources/{referenceId} {
       allow get, list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(referenceId)
@@ -489,6 +517,13 @@ service cloud.firestore {
         && d.updatedAt is timestamp;
     }
 
+    // Approval and the first listing assignment may share a transaction.
+    function partnerOpen(d) {
+      return !('partnerId' in d) || getAfterD('partnerAccounts', d.partnerId).data.status == 'approved';
+    }
+    function publishable(d) {
+      return d.approvalStatus != 'approved' || partnerOpen(d);
+    }
     function isValidServiceProvider(d) {
       return d.keys().hasAll([
           'id', 'destinationId', 'name', 'category', 'rating',
@@ -517,7 +552,7 @@ service cloud.firestore {
         && strLen(d.description, 1, 1500)
         && isValidId(d.ownerId)
         && d.approvalStatus in ['pending', 'approved', 'rejected']
-        && optId(d, 'partnerId')
+        && optId(d, 'partnerId') && publishable(d)
         && optIn(d, 'calendarOwnership', ['platform_owned', 'partner_external'])
         && (!('partnerConfirmationSlaHours' in d) || (numIn(d.partnerConfirmationSlaHours, 1, 72)))
         && (!('commissionOverridePct' in d) || (numIn(d.commissionOverridePct, 0, 50)))
@@ -1141,7 +1176,7 @@ service cloud.firestore {
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
         && data.ownerId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.approvalStatus in ['pending', 'approved', 'rejected']
-        && (!('partnerId' in data) || isValidId(data.partnerId))
+        && optId(data, 'partnerId') && publishable(data)
         && (!('calendarOwnership' in data) || data.calendarOwnership in ['platform_owned', 'partner_external'])
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('commissionOverridePct' in data) || (data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
@@ -1389,7 +1424,7 @@ service cloud.firestore {
         && strLen(d.description, 1, 2000)
         && isValidId(d.ownerId)
         && d.approvalStatus in ['pending', 'approved', 'rejected']
-        && optId(d, 'partnerId')
+        && optId(d, 'partnerId') && publishable(d)
         && optIn(d, 'calendarOwnership', ['platform_owned', 'partner_external'])
         && (!('partnerConfirmationSlaHours' in d) || (numIn(d.partnerConfirmationSlaHours, 1, 72)))
         && (!('commissionOverridePct' in d) || (numIn(d.commissionOverridePct, 0, 50)))
@@ -1475,7 +1510,7 @@ service cloud.firestore {
         && (data.get('touch', '-:-:-:00000000000000000000000000000000').matches('^[a-z0-9_-]{1,32}:[a-z0-9_-]{1,48}:[a-z0-9_-]{1,40}:[a-f0-9]{32}$'))
         && data.keys().hasOnly(['touch',
           'id', 'userId', 'destinationId', 'enquiryType', 'subjectTitle',
-          'propertyId', 'propertyCode', 'unitName', 'serviceId', 'buyerBrief',
+          'propertyId', 'propertyCode', 'unitName', 'serviceId', 'buyerBrief', 'experienceParty',
           'situationCategory', 'urgency', 'relatedBookingId', 'targetOwnerId', 'partnerId',
           'clientName', 'clientEmail', 'clientPhone',
           'checkInDate', 'checkOutDate', 'guests', 'message', 'messages',
@@ -1486,6 +1521,15 @@ service cloud.firestore {
         && isValidId(data.userId)
         && isValidId(data.destinationId)
         && (!('buyerBrief' in data) || validBuyerBrief(data, data.buyerBrief))
+        && (!('experienceParty' in data) || (
+          data.enquiryType == 'experience_enquiry' && isValidId(data.serviceId)
+          && isValidId(data.targetOwnerId) && data.guests is int
+          && data.checkInDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && data.experienceParty is map && data.experienceParty.keys().hasOnly(['children','departure'])
+          && data.experienceParty.children is int && data.experienceParty.children >= 0
+          && data.experienceParty.children < data.guests
+          && data.experienceParty.departure.matches('^(([01][0-9]|2[0-3]):[0-5][0-9])?$')
+        ))
         && data.enquiryType in ['property_question', 'booking_inquiry', 'rental_booking', 'purchase_inquiry', 'service_enquiry', 'experience_enquiry', 'life_situation', 'partner_application']
         && data.subjectTitle is string && data.subjectTitle.size() >= 2 && data.subjectTitle.size() <= 200
         && (!('propertyId' in data) || (data.propertyId is string && data.propertyId.size() <= 128))
@@ -1579,7 +1623,8 @@ service cloud.firestore {
         && d.calendarPreference in ['platform_owned', 'partner_external']
         && strLen(d.portfolioSummary, 2, 1500)
         && numIn(d.unitOrServiceCount, 1, 5000)
-        && d.status in ['pending', 'approved', 'rejected', 'suspended']
+        // Only the authenticated server may enter or leave suspension.
+        && d.status in ['pending', 'approved', 'rejected']
         && d.verificationTier in ['pending_review', 'verified_partner', 'exclusive_managed']
         && (!('commissionOverridePct' in d) || (numIn(d.commissionOverridePct, 0, 50)))
         && (!('adminNotes' in d) || (strMax(d.adminNotes, 1000)))
@@ -2430,7 +2475,7 @@ service cloud.firestore {
     function catalogPlatformAllowed(id) {
       let listing = getD('catalogOfferings', id).data;
       let group = getD('catalogVerticals', listing.verticalId).data.group;
-      return group != 'services' && (group != 'mobility' || platformAllowed('mobility',id));
+      return group != 'services' && partnerOpen(listing) && (group != 'mobility' || platformAllowed('mobility',id));
     }
     match /bookings/{bookingId} {
       allow get: if isValidId(bookingId) && isVerifiedUser()
@@ -2556,7 +2601,7 @@ service cloud.firestore {
       let custom = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(id);
       let mode = exists(custom) && get(custom).data.ownerId == get(item).data.ownerId
         ? get(custom).data.recipient : 'inherit';
-      return exists(item) && (get(item).data.get('managedByInHouseTeam', false) == true || get(item).data.get('managedByTeam',false) == true
+      return exists(item) && partnerOpen(get(item).data) && (get(item).data.get('managedByInHouseTeam', false) == true || get(item).data.get('managedByTeam',false) == true
         || (mode == 'inherit' ? (!exists(policy) || get(policy).data.recipient in ['platform','both'])
           : mode in ['platform','both']));
     }
@@ -2709,6 +2754,17 @@ service cloud.firestore {
     }
 
     // 12. Customer Enquiries, Life Situations & 2-Way Client/Partner/Admin Dialogue
+    // Guide references may have no market listing. When there is a listing,
+    // use its agreement even if a request omitted its partnerId.
+    function openOrAbsent(c,id) {
+      return !existsD(c,id) || partnerOpen(getD(c,id).data);
+    }
+    function requestOpen(d) {
+      return (d.enquiryType == 'partner_application' || partnerOpen(d))
+        && (!('propertyId' in d) || openOrAbsent('properties', d.propertyId))
+        && (!('serviceId' in d) || (openOrAbsent('serviceProviders',d.serviceId)
+          && openOrAbsent('catalogOfferings',d.serviceId)));
+    }
     match /enquiries/{enquiryId} {
       // Timed reservations are created and cancelled together with their locks by the server.
       function manualTableAllowed() {
@@ -2732,14 +2788,14 @@ service cloud.firestore {
           && (!('adminReply' in d) || strMax(d.adminReply, 2000))
           && d.updatedAt == request.time;
       }
-      allow create: if resource == null && isVerifiedUser() && isValidId(enquiryId)
+      allow create: if (resource == null && isVerifiedUser() && isValidId(enquiryId)
         && !enquiryId.matches('^slot_.*')
         && incoming().id == enquiryId
         && incoming().userId == request.auth.uid
         && incoming().status == 'new'
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
-        && ownRelatedBooking(incoming()) && isValidEnquiry(incoming());
+        && requestOpen(incoming())) ? ownRelatedBooking(incoming()) && isValidEnquiry(incoming()) : false;
       allow update: if resource != null && isVerifiedUser() && isValidId(enquiryId)
         && validThreadChange(incoming())
         && manualTableAllowed()
@@ -2797,6 +2853,7 @@ service cloud.firestore {
         && stamped('createdAt')
         && stamped('updatedAt');
       allow update: if isVerifiedUser() && isValidId(partnerId) && isValidPartnerAccount(incoming())
+        && existing().status != 'suspended'
         && kept('id')
         && kept('userId')
         && kept('createdAt')
@@ -2810,7 +2867,7 @@ service cloud.firestore {
               && !('commissionOverridePct' in incoming())
               && changed().hasOnly(['companyName', 'contactName', 'phone', 'whatsapp', 'districtsServed', 'calendarPreference', 'portfolioSummary', 'unitOrServiceCount', 'updatedAt']))
         );
-      allow delete: if isAdmin() && isValidId(partnerId);
+      allow delete: if isAdmin() && isValidId(partnerId) && existing().status != 'suspended';
     }
 
     // 15. Admin Promotions & Merchandising Campaigns

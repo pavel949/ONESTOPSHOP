@@ -1,4 +1,5 @@
 import { askConfirm } from './ConfirmDialog';
+import { resortThread } from '../domain/guestThread';
 import {arrivalDraft,prepareArrival} from '../domain/arrivalTransfer'
 import { useState } from "react";
 import type { CustomerEnquiry } from "../types";
@@ -32,11 +33,7 @@ export function ResortRequest({
     [error, warn] = useState(false),
     [options, list] = useState<any[]>(),
     [fields, change] = useState<Record<string, string>>({});
-  if (
-    row.propertyId !== "layantara-villa-resort" ||
-    row.enquiryType !== "booking_inquiry"
-  )
-    return null;
+  if (!resortThread(row)) return null;
   async function run(step: string) {
     if (busy) return;
     if(step==="withdraw"&&!(await askConfirm(t("Запросить отмену? Если заявка уже в работе, дождитесь ответа курорта. Возврат средств рассматривается отдельно.","Request cancellation? If already in progress, wait for the resort to confirm. Refunds are handled separately."))))return;
@@ -184,6 +181,8 @@ export function ResortRequest({
           {s==="cancelling"&&<p>{t("Ждём подтверждения курорта. Возврат средств рассматривается отдельно.","Awaiting resort confirmation. Refunds are handled separately.")}</p>}
           {admin && (
             <div className="space-y-2">
+              {data.manager && <p>{t("Ответственный за бронирование","Reservation manager")} · {data.manager}</p>}
+              {data.managedByOther && <p>{t("Для смены ответственного откройте «Передача смены» в CRM.","Use Shift handover in CRM to change the reservation manager.")}</p>}
               <p>
                 Нетто {money(data.quote?.netSatang)} · Комиссия{" "}
                 {money(data.quote?.commissionSatang)}
@@ -201,6 +200,7 @@ export function ResortRequest({
                 {data.canRetry ? action("retryDelivery",t("Повторить отправку","Retry notifications"))
                   : action("view",t("Обновить статус","Refresh status"))}
               </>}
+              {!data.managedByOther && <>
               {s === "requested" && action("claim", "Принять в работу")}
               {["working", "review"].includes(s) && (
                 <>
@@ -286,6 +286,7 @@ export function ResortRequest({
                   {action("reject", "Подтвердить отказ")}
                 </details>
               )}
+              </>}
             </div>
           )}
         </>

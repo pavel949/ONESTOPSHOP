@@ -120,6 +120,7 @@ export interface ServiceTicket {
 }
 
 export interface BookingRecord {
+  createdAt?: { toMillis(): number };
   deliveryPoint?: DeliveryPoint;
   arrivedAt?: {toMillis():number};
   departedAt?: {toMillis():number};
@@ -251,6 +252,7 @@ export interface CrmLead {
 }
 
 export interface Invoice {
+  partialRefundAt?: { toMillis(): number };
   partialRefundUsd?: number;
   payoutBlocked?: boolean;
   payoutSentAt?: unknown;
@@ -1169,6 +1171,8 @@ export interface EnquiryMessage {
 }
 
 export interface CustomerEnquiry {
+  experienceParty?: { children: number; departure: string };
+  experienceProposal?: import('./domain/experienceProposal').ExperienceProposal;
   buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
   id: string;
   userId: string;

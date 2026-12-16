@@ -1,5 +1,7 @@
 import {commissionUsd} from '../src/domain/commissionMoney';
 import { rentalQuote } from './rentalQuote';
+import { canCommitPartner } from './partnerCommitment';
+import { charterTrack } from '../src/domain/partnerScope';
 import { incidentKinds } from '../src/domain/direct';
 import { linkCalendar, calendarMembers } from './physicalCalendar';
 import { paymentReference } from '../src/domain/paymentReference';
@@ -219,12 +221,21 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.messages = [...messages, { id: cmd.messageId, sender, text: reason, at: now }];
         break;
       }
-      case 'accept':
+      case 'accept': {
         if (r.status === 'accepted') {
           check((cmd.depositUsd ?? 0) === deposit);
           return duplicate;
         }
         check(r.status === 'requested');
+        // An agreement can be paused while a direct request awaits acceptance.
+        // Recheck inside the transaction without repricing the original order.
+        const source = r.source === 'mobility' ? 'catalogOfferings' : r.source;
+        check(['properties', 'stays', 'charters', 'serviceProviders', 'catalogOfferings'].includes(source));
+        const listing = (await tx.get(db.collection(source).doc(r.listingId))).data();
+        check(listing && listing.ownerId === r.supplierId);
+        const track = source === 'properties' || source === 'stays' ? 'property_owner'
+          : source === 'charters' ? charterTrack(listing.category) : 'service_provider';
+        check(await canCommitPartner(db, listing, tx, r.status, track));
         if (r.holdExpiresAt) {
           check(Date.parse(r.holdExpiresAt) > Date.parse(now));
           patch.holdExpiresAt = FieldValue.delete();
@@ -232,6 +243,7 @@ async function apply(db: Firestore, uid: string, admin: boolean, cmd: DirectComm
         patch.status = 'accepted';
         if (rental) patch.depositUsd = cmd.depositUsd ?? 0;
         break;
+      }
       case 'agreeDeposit':
         check(rental && deposit > 0 && cmd.depositUsd === deposit);
         if (r.depositAgreedAt) return duplicate;

@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import type { CustomerEnquiry } from '../types';
 import { useLanguage } from '../i18n';
 import { needsAnswer } from '../domain/dailyInbox';
+import type { Opportunity } from '../domain/crm';
 
 export default function CrmCases({
   initialNew = false,
@@ -13,6 +14,7 @@ export default function CrmCases({
   bookingIds,
   deal,
   saved,
+  team,
   showBooking,
 }: {
   initialNew?: boolean;
@@ -21,7 +23,8 @@ export default function CrmCases({
   ready: boolean;
   bookingIds: Set<string>;
   deal?: (r: CustomerEnquiry) => void;
-  saved: Record<string, unknown>;
+  saved: Record<string, Opportunity>;
+  team: Record<string, string>;
   showBooking: (id: string) => void;
 }) {
   const { t } = useLanguage();
@@ -78,6 +81,10 @@ export default function CrmCases({
       )}
       <h4 className="font-semibold">{r.subjectTitle}</h4>
       <p>{r.clientName}</p>
+      {deal && saved[r.id] && <p className="rounded-lg bg-mist p-2">
+        {t('Администратор сделки','Deal administrator')} · {team[saved[r.id].assigned] || t('Проверить назначение','Check assignment')}
+        <span className="block">{saved[r.id].action || '—'} · {saved[r.id].due || '—'}</span>
+      </p>}
       {deal && (
         <button
           type="button"
@@ -210,6 +217,7 @@ export default function CrmCases({
               filter(false);
               waiting(false);
               newOnly(false);
+              setKind('');
             }}
           >
             {t('Сбросить фильтры', 'Reset filters')}

@@ -1,4 +1,5 @@
 import { askConfirm } from './ConfirmDialog';
+import { useLanguage } from '../i18n';
 import BusinessCosts from './BusinessCosts';
 import React, { useEffect, useState, useRef } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -681,7 +682,7 @@ const subjects: Record<string, string> = {
   service_enquiry: 'Услуга',
   experience_enquiry: 'Впечатление',
 };
-function SalesBoard({
+export function SalesBoard({
   destination,
   supervisor = false,
   focus,
@@ -690,6 +691,7 @@ function SalesBoard({
   supervisor?: boolean;
   focus?: string;
 }) {
+  const {t} = useLanguage();
   const [people, team] = useState<Person[]>([]);
   const [rows, set] = useState<SalesRow[]>([]),
     [busy, wait] = useState(false),
@@ -784,7 +786,7 @@ function SalesBoard({
             ? 'Обновляем…'
             : msg ||
               (!visible.length
-                ? 'Нет обращений в загруженной части очереди.'
+                ? focus ? t('Это обращение уже закрыто или не входит в очередь отдела продаж.', 'This enquiry is closed or outside the sales queue.') : t('Нет обращений в загруженной части очереди.','No enquiries in this part of the queue.')
                 : '')}
         </p>
         {visible.map((r) => (

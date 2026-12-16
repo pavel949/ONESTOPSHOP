@@ -45,3 +45,20 @@ test('guest sees the same fallback dates, villa and party in review and WhatsApp
  const url=html.match(/href="(https:\/\/wa\.me\/[^"]+)"/)?.[1]
  assert.ok(url && new URL(url).searchParams.get('text')?.includes(params.detail))
 })
+
+import {resortThread,manualConversation,protectedThread} from '../src/domain/guestThread'
+import {eligibleIntake} from '../server/resortInbox'
+
+test('only quoted stays require the resort workflow, manual resort requests reach the regular CRM queue',()=>{
+ const row={id:'enq_'+'a'.repeat(40),userId:'guest',destinationId:'phuket',propertyId:'layantara-villa-resort',
+  enquiryType:'booking_inquiry' as const,subjectTitle:'Stay',message:'Details',status:'new' as const}
+ assert.equal(resortThread(row),true)
+ assert.equal(protectedThread(row),true)
+ assert.equal(manualConversation(row),false)
+ assert.equal(eligibleIntake(row),false)
+ const manual={...row,id:'enq_'+'b'.repeat(64)}
+ assert.equal(resortThread(manual),false)
+ assert.equal(protectedThread(manual),false)
+ assert.equal(manualConversation(manual),true)
+ assert.equal(eligibleIntake(manual),true)
+})

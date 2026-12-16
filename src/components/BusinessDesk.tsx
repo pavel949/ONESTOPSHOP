@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n';
 import { askConfirm } from './ConfirmDialog';
 import {CrmOverview,type CrmEntry} from './CrmOverview';
 import LaunchStatus from './LaunchStatus';
@@ -261,6 +262,7 @@ export function Operations({
   go,
   bookings,
   openStay,
+  reviewCount,
   invoices,
   enquiries,
   emergencyRequests,
@@ -276,6 +278,7 @@ export function Operations({
   enterCrm:(entry:CrmEntry)=>void;
   go: (s: Target) => void;
   bookings: BookingRecord[];
+  reviewCount?:number;
   openStay:(booking:BookingRecord)=>void;
   invoices: Invoice[];
   enquiries: CustomerEnquiry[];
@@ -286,6 +289,7 @@ export function Operations({
   owner: boolean;
   settings: () => void;
 }) {
+  const {t}=useLanguage();
   const today = destinationDay(destination);
   const [day, date] = useState(today),
     [month, period] = useState('');
@@ -311,7 +315,7 @@ export function Operations({
   const invalid = bills.filter((i) => !reportableInvoice(i)).length;
   const jobs: [string, number, Target][] = [
     [
-      'Экстренные обращения',
+      t('Экстренные обращения','Emergency requests'),
       emergencyRequests
         .filter(local)
         .filter((e) => ['new', 'dispatched', 'on_site'].includes(e.status))
@@ -319,24 +323,24 @@ export function Operations({
       'dispatch',
     ],
     [
-      'Новые обращения',
+      t('Новые обращения','New enquiries'),
       enquiries.filter(local).filter((e) => e.status === 'new').length,
       'crm',
     ],
     [
-      'Согласовать даты',
-      queue.filter(needsCalendarReview).length,
+      t('Согласовать даты','Review booking dates'),
+      reviewCount ?? queue.filter(needsCalendarReview).length,
       'commissions',
     ],
-    ['Проверить объявления', pending, 'admin'],
+    [t('Проверить объявления','Review listings'), pending, 'admin'],
     [
-      'Заявки партнёров',
+      t('Заявки партнёров','Partner applications'),
       partnerAccounts.filter(local).filter((p) => p.status === 'pending')
         .length,
       'partners',
     ],
     [
-      'Счета на проверке',
+      t('Счета на проверке','Invoices for review'),
       bills.filter((i) => i.reviewRequired && !i.serviceReviewResolvedAt)
         .length,
       'finance',
@@ -347,12 +351,12 @@ export function Operations({
       {owner && <LaunchStatus/>}
       {!ready && (
         <p role="status" className="bg-amber-50 p-3 rounded-xl">
-          Данные ещё не подтверждены сервером. Итоги временно скрыты.
+          {t('Данные ещё не подтверждены сервером. Итоги временно скрыты.','Waiting for server confirmation. Totals are temporarily hidden.')}
         </p>
       )}
       <div className="rounded-2xl bg-teal-950 text-white p-4">
         <h3 className="text-lg font-semibold flex gap-2 items-center">
-          <Inbox size={20} /> Требуют внимания
+          <Inbox size={20} /> {t('Требуют внимания','Needs attention')}
         </h3>
         <div className="grid sm:grid-cols-2 gap-x-5 mt-2">
           {jobs.map(([caption, count, target], i) => (

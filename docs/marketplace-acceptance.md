@@ -2,6 +2,20 @@
 
 [План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
 
+## Admin and four remaining development scenarios after `49be492` · 16 December 2026
+
+[Admin walkthrough, operating model and screenshots](admin-panel-audit.md) · [Updated development scorecard](studio-nine.md). The four revised scores reflect demonstrated recovery paths. Customer conversion, deployed permissions, real inventory and staff sign-off are separate gates.
+
+| Area | Evidence on synthetic data | Remaining live acceptance |
+|---|---|---|
+| Experience proposals | Two accounts in Chromium at 360 px. The supplier changed the route and child price. Guest returned to the same thread, dismissed confirmation, then accepted only the current USD 235.50 quote. Transaction validates the parties, expiry, capacity and current agreement. | Verify real supplier deadlines and stock before confirming a reservation. Existing free-text requests remain manual. |
+| Partner publication | Agreement-specific pause and resume with a reason, private audit log and revision check. Emulator policy rejects new linked requests and publication. Accepted work, prior fees and unrelated entries remain intact. A 68-character agreement ID fits the mobile dialog. | Reconcile existing links, permissions and unlinked offers with actual contracts. Published cards remain visible during a pause. |
+| CRM and shifts | Admin changed the responsible person, action and local deadline with a single history entry. A non-housing booking is accessible from the enquiry. Layantara manager and CRM move together, including an internal notification. Closing an ordinary case does not submit a draft. | Verify real staff grants, shift acceptance and external delivery. The existing 30-message limit and the separate sales assignment remain. |
+| Source quality | Private versioned evidence per listing, destination and use. Verified save, reload, duplicate protection, review history, revocation and changed listing state. The combined admin test completed with a clean emulator shutdown on rerun. | Operations must check the actual references and permission dates. The tool flags stale or missing evidence for review and does not change publication. |
+| Finance and queues | Booking reviews count all local verticals. Payout and refund periods remain distinct. Partial credits use their own UTC event month. Unverified totals are hidden. | Match the source ledger, real receipts and regional access before launch. |
+
+Local build `ab44895d4475` passed `npm run check:studio` with groups of 166, 362, 74 and 135 tests (737 executions, possible overlap) and 160 loopback requests. The Firestore suite passed 188 tests with the expression-budget check. Local compiler output was 233,917 bytes. Applying the repository's 1.015 factor gives an estimated 237,426 bytes, below the 245,000 budget but within its warning band. This estimate does not prove deployment. The admin Chromium test traversed 18 standard sections at two widths and verified an order link, Escape, confirmation focus and shift persistence. These targeted browser tests ran separately from the rest of the journey command. The seven regional CRM counters, offline recovery and idle access revocation passed on `demo-subscriptions125` with 267 records in each of five queues. Separate emulator checks passed all 50 direct-order, role, Layantara and recovery scenarios. The 22 Vite browser tests passed. The separate production-only Lifestyle metadata check passed with a locally built server. The full `test:e2e` runner passed the additional shop routes, marketplace choices, housing layouts, 12-route phone and desktop matrix, resort lookup timeout and manual retry.
+
 ## Studio validation after `0c77299` · 16 December 2026
 
 [Current scorecard, operator instructions and remaining acceptance](studio-nine.md) supersede the older snapshot for these scenarios. This is local development evidence. Preserve the broader release gates below.

@@ -1,10 +1,11 @@
+import { commissionLedger } from '../../src/domain/commissionLedger.ts';
 import { experienceCollection } from '../../src/domain/marketHubs.ts';
 // Execute the original expressions with explicit inputs. This is not a DOM test.
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needsCalendarReview, financialSummary, invoicePeriod, reportableInvoice, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
+import { needsCalendarReview, invoicePeriod, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
 
 function extract(file, names, scope) {
   const path = 'src/' + (file === 'App' ? '' : 'components/') + file + '.tsx';
@@ -50,10 +51,17 @@ test('OSS-03 route payload holds dates and capacity',()=>{
   route({...rent,marketMode:'experiences',query:'Lagoon 42',vertical:'hub:yachts'});
   assert.equal(captures.setHeroExpSearch.query,'Lagoon 42');
 });
+function invoiceReport(invoices,monthBasis,invoiceMonth) {
+  const ledger=extract('AdminPlatformGrowthPanels',['ledger'],{
+    useMemo:read=>read(),mode:'commissions',synced:true,invoices,monthBasis,invoiceMonth,commissionLedger
+  });
+  return ledger.totals ?? {refunded:ledger.refunded};
+}
+
 test('OSS-07 invoice creation period and status each affect totals',()=>{
   const invoices=Array.from({length:101},(_,i)=>({dateCreated:i===100?'2030-02-01':'2030-01-31',
     status:['paid','escrow','unpaid','refunded'][i%4],amount:10.25,providerPayout:9,platformCommission:1.25}));
-  const summary=invoiceMonth=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],{invoiceMonth,invoices,reportableInvoice,invoicePeriod,monthBasis:'dateCreated'}));
+  const summary=invoiceMonth=>invoiceReport(invoices,'dateCreated',invoiceMonth);
   assert.deepEqual(summary('2030-01'), {paid:256.25,escrow:256.25,unpaid:256.25,refunded:256.25,commission:31.25,payable:225});
   assert.equal(summary('2030-02').paid,10.25);
   assert.equal(summary('').commission,32.5);
@@ -148,8 +156,7 @@ test('OSS-07 invoice issue month, release and refund dates are distinct, foreign
   const example={status:'paid',amount:23.57,platformCommission:3.12,providerPayout:20.45,dateCreated:'2030-01-31',paidAtText:'2030-02-01'};
   const invoices=[example,{...example,status:'refunded',refundedAtText:'2030-03-01'},{...example,currencyCode:'EUR'},
     {...example,currency:'THB'},{...example,amount:NaN},{...example,amount:"23.57"},{...example,providerPayout:10},{...example,status:'unpaid',cancelledAt:true}];
-  const report=(monthBasis,invoiceMonth)=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],
-    {monthBasis,invoiceMonth,invoices,reportableInvoice,invoicePeriod}));
+  const report=(monthBasis,invoiceMonth)=>invoiceReport(invoices,monthBasis,invoiceMonth);
   assert.deepEqual(report('dateCreated','2030-01'), {paid:23.57,commission:3.12,payable:20.45,unpaid:0,refunded:23.57,escrow:0});
   assert.equal(report('paidAtText','2030-01').paid,0);
   assert.equal(report('paidAtText','2030-02').paid,23.57);

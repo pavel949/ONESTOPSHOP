@@ -910,9 +910,15 @@ it('linked supplier terms price a new service order and preserve the original sn
   assert.equal((await db.doc('directOrders/' + id).get()).get('commissionRatePct'),12.5);
   assert.equal(snapshot.commissionUsd,16.88);
   assert.equal(snapshot.collectedUsd,0);
-  await contract.update({commissionOverridePct:10});
+  await contract.update({commissionOverridePct:10,status:'suspended'});
+  await command('supplier',{id,action:'accept'},409);
+  assert.equal((await order(id,'admin')).status,'requested');
+  await contract.update({status:'approved'});
+  await command('supplier',{id,action:'accept'});
+  await contract.update({status:'suspended'});
+  await command('supplier',{id,action:'accept'});
   assert.equal((await order(id,'admin')).commissionUsd,16.88);
-  await command('buyer',{id,action:'cancel',reason:'End test'});
+  await command('supplier',{id,action:'cancel',reason:'End test'});
 });
 
 it('delivery point is private, validated and bound to direct order retries', async () => {

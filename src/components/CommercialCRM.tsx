@@ -1,4 +1,7 @@
-import { inFollowUp } from '../domain/crmQueue';
+import { useLanguage } from '../i18n';
+import { hasWork, inFollowUp } from '../domain/crmQueue';
+import { resortThread } from '../domain/guestThread';
+import { CrmShift } from './CrmShift';
 import {CrmPartnerQueue} from './CrmPartnerQueue'
 import {segment,segments,partnerIdentity,checkPartnerLink,partnerKey,partnerDealId,partnerCapability} from '../domain/partnerQueue'
 import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
@@ -36,7 +39,6 @@ import type {
 import { destinationDay } from '../domain/destinationClock';
 
 import {
-  active,
   initial,
   stages,
   title,
@@ -48,6 +50,17 @@ import {
 } from '../domain/crm';
 import { persist } from '../services/crm';
 import CrmCases from './CrmCases';
+
+const SalesBoard = React.lazy(() => import('./BusinessTasks').then(m=>({default:m.SalesBoard})));
+function SalesAssignment({region,id}:{region:string; id:string; key?:string}) {
+  const { t } = useLanguage();
+  const [visible, show] = useState(false);
+  return <details className={box} onToggle={e=>show(e.currentTarget.open)}>
+    <summary className="py-2 cursor-pointer font-medium">{t('Отдел продаж · назначение и срок ответа','Sales team · assignment and reply deadline')}</summary>
+    <p>{t('Сотрудник отвечает за переписку. Администратор сделки остаётся в CRM.','The salesperson handles replies. The CRM deal administrator stays the same.')}</p>
+    {visible && <React.Suspense fallback={<p>{t('Обновляем…','Updating…')}</p>}><SalesBoard destination={region} supervisor focus={id}/></React.Suspense>}
+  </details>;
+}
 
 type Contact = {
   rev: number;
@@ -258,7 +271,8 @@ function SupplierPreview({row}:{row:Case}){
     <p role="status" className="text-sm">{result?.text===text?(result.ok?'Скопировано. Отправьте вручную и запишите результат контакта.':'Скопируйте выделенный текст вручную.'):'Копирование не отправляет сообщение.'}</p>
   </details>
 }
-function History({ id, p }: { id: string; p: Pipeline }) {
+function History({ id, p, team }: { id: string; p: Pipeline; team: Record<string,string> }) {
+  const { t } = useLanguage();
   const [rows, set] = useState<
     (Opportunity & { editor: string; updated: { toDate(): Date } })[]
   >([]);
@@ -289,7 +303,8 @@ function History({ id, p }: { id: string; p: Pipeline }) {
         <p className="border-t py-2" key={d.rev}>
           {d.updated?.toDate().toLocaleString('ru-RU')} · {title(p, d.stage)} ·{' '}
           {money(d.amount, d.currency)} · {d.action} · {d.reason} · Автор{' '}
-          {d.editor}
+          {team[d.editor] || d.editor}
+          <span className="block">{t('Ответственный','Assigned to')} · {team[d.assigned] || d.assigned || t('Не назначен','Unassigned')} · {d.due || t('Без срока','No deadline')}</span>
           {d.handoff && <span className="block">{handoffLabel(d.handoff,'')} · {d.handoff.details}</span>}
         </p>
       ))}
@@ -297,6 +312,12 @@ function History({ id, p }: { id: string; p: Pipeline }) {
   );
 }
 export default function CommercialCRM(props: Props) {
+  const { t } = useLanguage();
+  const tabLabels: Record<string,string> = {
+    'Обращения': t('Обращения','Enquiries'), 'Сделки': t('Сделки','Deals'),
+    'Передача смены': t('Передача смены','Shift handover'), 'Контакты': t('Контакты','Contacts'),
+    'Партнёры': t('Партнёры','Partners'), 'Кампании': t('Кампании','Campaigns')
+  };
   const {
     actor,
     region,
@@ -426,6 +447,8 @@ export default function CommercialCRM(props: Props) {
   }
   const change = (t: string) => {
     select(t);
+    setSupplierFilter('');
+    setOwnerFilter('');
     choose('Все');
     search('');
     setDeal(null);
@@ -513,7 +536,7 @@ export default function CommercialCRM(props: Props) {
       (filter === 'Все' ||
         inFollowUp(d, filter, today) ||
         (filter === 'На неделю' &&
-          active(d.stage) &&
+          hasWork(d) &&
           d.due >= today &&
           d.due < addDaysToIso(today, 7)) ||
         (filter === 'Мои' && d.assigned === actor))
@@ -610,10 +633,11 @@ export default function CommercialCRM(props: Props) {
           rows={rows}
           ready={ready}
           open={open}
-          bookingIds={new Set(bookings.map((b) => b.id))}
+          bookingIds={new Set(props.ops ? bookings.map((b) => b.id) : [])}
           showBooking={showBooking}
           deal={loaded === 15 && !failed ? opportunity : undefined}
           saved={deals}
+          team={team}
         />
       );
     if (!ready || loaded !== 15 || failed)
@@ -624,6 +648,8 @@ export default function CommercialCRM(props: Props) {
             : 'Сверяем данные с сервером…'}
         </p>
       );
+    if (tab === 'Передача смены')
+      return <CrmShift rows={allCases} {...{ actor, today, deals, team, open }} edit={opportunity}/>;
     if (tab === 'Кампании')
       return (
         <CrmMarketing
@@ -973,6 +999,7 @@ export default function CommercialCRM(props: Props) {
         setDeal({ id, data: { ...d, ...x } });
 
       return (
+        <>
         <Editor
           close={close}
           save={async () => {
@@ -1047,19 +1074,22 @@ export default function CommercialCRM(props: Props) {
               </select>
             </label>
             <label>
-              Ответственный
+              {t('Администратор сделки','Deal administrator')}
               <select
                 className={field}
+                disabled={resortThread(r)}
                 value={d.assigned}
                 onChange={(e) => patch({ assigned: e.target.value })}
               >
                 <option value="">Не назначен</option>
+                {d.assigned && !team[d.assigned] && <option disabled value={d.assigned}>{t('Проверить доступ','Check access')} · {d.assigned}</option>}
                 {Object.entries(team).map(([uid, name]) => (
                   <option key={uid} value={uid}>
                     {name}
                   </option>
                 ))}
               </select>
+              {resortThread(r) && <span>{t('Для смены ответственного за бронь откройте «Передача смены».','Open Shift handover to change the reservation manager.')}</span>}
             </label>
             <Input label="Сумма предложения" value={sum} set={price} />
             <label>
@@ -1186,8 +1216,11 @@ export default function CommercialCRM(props: Props) {
               />
             )}
           </div>
-          {d.rev > 0 && <History id={id} p={p} />}
+          {d.rev > 0 && <History id={id} p={p} team={team} />}
         </Editor>
+        {!d.contactId && r.status!=='closed' && !['life_situation','partner_application'].includes(r.enquiryType) &&
+          <SalesAssignment key={id} id={id} region={region}/>}
+        </>
       );
     }
     if (tab === 'Контакты')
@@ -1328,7 +1361,7 @@ export default function CommercialCRM(props: Props) {
                         </p>
                         <p>{team[d.assigned] || 'Без менеджера'}</p>
                         {d.handoff&&<p className="break-words">{handoffLabel(d.handoff,today)}</p>}
-                        {active(k) && (
+                        {hasWork(d) && (
                           <p
                             className={
                               d.due && d.due < today ? 'text-red-800' : ''
@@ -1352,14 +1385,14 @@ export default function CommercialCRM(props: Props) {
   return (
     <section data-desk className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <nav aria-label="CRM" className="flex flex-wrap gap-2">
-        {['Обращения', 'Сделки', 'Контакты', 'Партнёры', 'Кампании'].map((v) => (
+        {['Обращения', 'Сделки', 'Передача смены', 'Контакты', 'Партнёры', 'Кампании'].map((v) => (
           <button
             key={v}
             className={btn}
             aria-pressed={tab === v}
             onClick={() => change(v)}
           >
-            {v}
+            {tabLabels[v]}
           </button>
         ))}
       </nav>

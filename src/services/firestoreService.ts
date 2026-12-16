@@ -15,6 +15,7 @@ import {resolveCalendarUnits} from '../domain/calendarUnits';
 import { validateDestination } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/demoIds';
 import { commitCrmReply } from './crmThread';
+import { conversationStatus } from '../domain/crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
 import {
@@ -3433,6 +3434,7 @@ export async function fetchCustomerEnquiries(
 }
 
 export async function createCustomerEnquiry(params: {
+  experienceParty?: CustomerEnquiry['experienceParty'];
   buyerBrief?: import('../domain/buyerBrief').PurchaseBrief;
   intentId?: string;
   userId: string;
@@ -3483,6 +3485,7 @@ export async function createCustomerEnquiry(params: {
       destinationId: sanitizeId(params.destinationId),
       enquiryType: params.enquiryType,
       ...(params.buyerBrief ? {buyerBrief:params.buyerBrief} : {}),
+      ...(params.experienceParty ? {experienceParty:params.experienceParty} : {}),
       subjectTitle: clampStr(params.subjectTitle, 200, 'Platform Enquiry'),
       ...(params.propertyId ? { propertyId: clampStr(params.propertyId, 128) } : {}),
       ...(params.propertyCode ? { propertyCode: clampStr(params.propertyCode, 40) } : {}),
@@ -3533,6 +3536,7 @@ export async function replyToCustomerEnquiry(params: {
   enquiryId: string;
   status: CustomerEnquiry['status'];
   adminReply?: string;
+  reviewed?: CustomerEnquiry;
 }): Promise<void> {
   const cleanId = sanitizeId(params.enquiryId);
   try {
@@ -3544,13 +3548,14 @@ export async function replyToCustomerEnquiry(params: {
         senderName: 'Concierge',
         text,
         sentAtText: new Date().toISOString().split('T')[0],
-      }, params.status);
+      }, params.status, params.reviewed);
       return;
     }
     await runTransaction(db, async (tx) => {
       const snapshot = await tx.get(ref);
-      if (!snapshot.exists() || snapshot.get('status') === 'closed') throw new Error('Enquiry closed');
-      tx.update(ref, { status: params.status, updatedAt: serverTimestamp() });
+      if (!snapshot.exists() || !params.reviewed) throw new Error('Review the enquiry first');
+      const patch = conversationStatus(snapshot.data() as CustomerEnquiry, params.reviewed, params.status);
+      tx.update(ref, { ...patch, updatedAt: serverTimestamp() });
     });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `enquiries/${cleanId}`);

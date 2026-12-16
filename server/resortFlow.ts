@@ -1,4 +1,6 @@
 import {offerDeposit,sameQuote,reviewPrice} from './layantaraGuard'
+import { shiftPlan } from '../src/domain/crmQueue';
+import { resortThread } from '../src/domain/guestThread';
 import {localRules} from './managedStock'
 import {retryWindow} from './resortDeliveryReceipt';
 import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
@@ -102,6 +104,7 @@ export async function resortStep(
       ...view,
       quote: q.quote,
       manager: q.manager,
+      managedByOther: Boolean(q.manager && q.manager !== uid),
       ref: q.reference,
       adults: q.adults,
       children: q.children,
@@ -115,6 +118,45 @@ export async function resortStep(
       email: delivery.length > 0 && delivery.every((r) => r.email),
       bell: delivery.length > 0 && delivery.every((r) => r.bell),
     };
+  }
+  if (step === 'handover') {
+    if (!admin || row.userId === uid || !resortThread({id, propertyId:row.propertyId, enquiryType:row.enquiryType}) ||
+        !['requested','working','review','offered','accepted','payment','confirmed','cancelling'].includes(q.state)) throw Error();
+    const plan = shiftPlan(input.manager, input.action, input.due, today());
+    if (plan.assigned === row.userId) throw Error();
+    const other = q.manager && q.manager !== uid;
+    const owner = other ? await ownerUid() : '';
+    await db.runTransaction(async tx => {
+      const deal = db.doc('crmOpportunities/' + id);
+      const [current, e, d, target, actor] = await tx.getAll(
+        ref, thread, deal, db.doc('admins/' + plan.assigned), db.doc('admins/' + uid),
+      );
+      // Every quote step also increments the CRM revision. Compare both
+      // records before moving the reservation and its follow-up together.
+      if (!snap.updateTime?.isEqual(current.updateTime!) || !caseSnap.updateTime?.isEqual(e.updateTime!) ||
+          !d.exists || !Number.isSafeInteger(input.dealRev) || d.get('rev') !== input.dealRev ||
+          e.get('status') === 'closed' || d.get('userId') !== row.userId ||
+          d.get('destinationId') !== row.destinationId || actor.get('active') === false ||
+          target.get('active') === false || (!target.exists && uid !== plan.assigned)) throw Error();
+      // Another administrator may recover a disabled manager's work. Otherwise
+      // only the active reservation manager or verified platform owner may move it.
+      if (other && owner !== uid && (await tx.get(db.doc('admins/' + q.manager))).get('active') !== false) throw Error();
+      const stamp = FieldValue.serverTimestamp();
+      const event = 'handover_' + (rev + 1);
+      const value = {...d.data(), ...plan, editor:uid, event, updated:stamp, rev:input.dealRev + 1};
+      tx.update(ref, {manager:plan.assigned, rev:rev+1, updatedAt:stamp});
+      tx.set(deal, value);
+      tx.create(deal.collection('history').doc(event), value);
+      if (plan.assigned !== uid) {
+        const key = 'stay_' + id + '_' + event;
+        tx.create(db.doc('users/' + plan.assigned + '/notifications/' + key), {
+          id:key, referenceId:id, createdAt:stamp, kind:'enquiry_new', read:false,
+          titleRu:'Вам передали бронирование', titleEn:'Reservation assigned to you',
+          bodyRu:'Откройте CRM', bodyEn:'Open CRM',
+        });
+      }
+    });
+    return {ok:true};
   }
   if (
     !Object.hasOwn(next, step) ||

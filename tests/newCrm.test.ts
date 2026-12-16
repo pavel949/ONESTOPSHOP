@@ -110,6 +110,13 @@ before(async () => {
   });
   await env.withSecurityRulesDisabled(async ctx => {
     const db = ctx.firestore();
+    // A targeted service request must have an active agreement.
+    await setDoc(doc(db,'partnerAccounts','partner1'), {
+      id:'partner1', userId:owner, destinationId:'phuket', status:'approved', track:'service_provider',
+    });
+    await setDoc(doc(db,'serviceProviders','svc1'), {
+      ownerId:owner, destinationId:'phuket', approvalStatus:'approved', partnerId:'partner1',
+    });
     for (const id of ['rental1','stay1','foreign81','away81'])
       await setDoc(doc(db,'bookings',id), {
         userId: id === 'foreign81' ? owner : user,

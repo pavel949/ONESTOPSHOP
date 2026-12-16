@@ -1,3 +1,4 @@
+import {SupplyEvidence} from './SupplyEvidence'
 import {useState,useContext} from 'react'
 import {supplyAudit,type SupplyInput} from '../domain/supplyAudit'
 import {CatalogState} from '../domain/catalogState'
@@ -10,7 +11,7 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
  const [risk,setRisk]=useState(true)
  const ready=useContext(CatalogState)==='ready'
  if(!ready)return <p role="status" className="lg:col-span-3">{t('Для оценки ассортимента дождитесь полной загрузки каталога.','Coverage requires a loaded catalogue.')}</p>
- const {review,quality,rows,areas}=supplyAudit(data,area)
+ const {listings,review,quality,rows,areas}=supplyAudit(data,area)
  const labels:Record<string,string>={'housing:rent':t('Аренда жилья','Rentals'),'housing:sale':t('Продажа жилья','Homes for sale'),'fleet:yacht':t('Яхты','Yachts'),'fleet:car':t('Автомобили','Cars')}
  for(const v of data.catalogVerticals)labels['catalog:'+v.id]=(lang==='ru'&&v.titleRu)||v.title
  const problemLabels={
@@ -31,6 +32,7 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
    <label className="flex gap-2 items-center min-h-11"><input type="checkbox" checked={risk} onChange={e=>setRisk(e.target.checked)}/>{t('Требуют внимания','Needs attention')}</label>
   </div>
   <p className="text-xs my-2">{t('Демо и карточки с неподтверждённой привязкой исключены из числа одобренных. Проверка не меняет публикацию.','Demo and unverified links are excluded from approved totals. This check does not change publication.')}</p>
+  <SupplyEvidence region={data.destinationId} {...{listings,labels,problemLabels}}/>
   {review.size>0&&<button type="button" onClick={openPartners} className="min-h-11 font-semibold text-brand underline">{t('Проверить договоры в CRM партнёров','Review agreements in partner CRM')} →</button>}
   {!list.length&&<p>{t('Нет строк по этим условиям','No matching rows')}</p>}
   <ul className="divide-y">{list.map(r=><li key={r.key} className="py-3 text-sm">
@@ -45,7 +47,7 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
    </details>}
    {review.has(r.key)?<details className="mt-2 text-amber-900">
      <summary className="cursor-pointer py-2">{t('Сверить привязку','Review links')} · {review.get(r.key)?.length}</summary>
-     {review.get(r.key)?.map(x=><p className="break-words" key={x.id}>{x.title} · {x.reason==='unknown'?t('Договор не загружен','Agreement not loaded'):x.reason==='inactive'?t('Нет действующего одобрения','No current approval'):t('Другой аккаунт или регион','Account or region mismatch')}</p>)}
+     {review.get(r.key)?.map(x=><p className="break-words" key={x.id}>{x.title} · {x.reason==='unknown'?t('Договор не загружен','Agreement not loaded'):x.reason==='inactive'?t('Нет действующего одобрения','No current approval'):t('Другой аккаунт, регион или направление','Account, region or track mismatch')}</p>)}
    </details>:<p className="text-amber-900">{!r.approved?r.pending?t('Завершить проверку','Finish review'):t('Найти партнёра','Recruit a partner'):r.unassigned?t('Проверить владельца','Check ownership'):r.owners<2?t('Проверить резервного исполнителя','Check backup coverage'):null}</p>}
   </li>)}</ul>
  </details>

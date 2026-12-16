@@ -1,10 +1,12 @@
 import {askConfirm} from './ConfirmDialog'
+import { PartnerStatusControl } from './PartnerStatusControl';
 import {firstListing,assignmentReview} from '../domain/partnerJourney'
 import {catalogTrack} from '../domain/partnerScope';
 import {partnerStaffNote} from '../services/firestoreService';
 import {reviewRevision,partnerCapability} from '../domain/partnerQueue';
 import { isPromoActiveNow } from '../utils/platformRegistries';
-import { needsCalendarReview, financialSummary, invoiceReportingStatus, invoiceUsd, reportableInvoice, invoicePeriod, type MonthBasis } from '../domain/financialSummary';
+import { needsCalendarReview, invoiceReportingStatus, invoiceUsd, type MonthBasis } from '../domain/financialSummary';
+import { calendarResponse, commissionLedger } from '../domain/commissionLedger';
 import React, { useMemo, useState } from 'react';
 import {
   Megaphone,
@@ -40,6 +42,7 @@ import { enumLabel } from '../utils/enumLabels';
 
 interface AdminPlatformGrowthPanelsProps {
   mode: 'partners' | 'promos' | 'commissions';
+  synced: boolean;
   destinations: DestinationConfig[];
   activeDestinationId: string;
   registries: PlatformRegistriesState;
@@ -71,6 +74,7 @@ interface AdminPlatformGrowthPanelsProps {
 
 export default function AdminPlatformGrowthPanels({
   mode,
+  synced,
   destinations,
   activeDestinationId,
   registries,
@@ -93,6 +97,18 @@ export default function AdminPlatformGrowthPanels({
   // Partner CRM inline edits
   const [monthBasis, setMonthBasis] = useState<MonthBasis>('dateCreated');
   const [invoiceMonth, setInvoiceMonth] = useState('');
+  const ledger = useMemo(
+    () => mode === 'commissions' && synced ? commissionLedger(invoices, monthBasis, invoiceMonth) : null,
+    [mode, synced, invoices, monthBasis, invoiceMonth],
+  );
+  const [now, setNow] = useState(Date.now);
+  React.useEffect(() => {
+    if (mode !== 'commissions' || !synced) return;
+    const tick = () => setNow(Date.now());
+    tick();
+    const timer = window.setInterval(tick, 30_000);
+    return () => window.clearInterval(timer);
+  }, [mode, synced]);
   const [partnerSearch, setPartnerSearch] = useState('');
   const [calendarError, setCalendarError] = useState(false);
   const [partnerFilter, setPartnerFilter] = useState<'all' | PartnerAccount['status']>('all');
@@ -520,6 +536,10 @@ export default function AdminPlatformGrowthPanels({
                       )}
                     </div>
                   </fieldset>
+                  {(acc.status === 'approved' || acc.status === 'suspended') && (
+                    <PartnerStatusControl key={reviewRevision(acc)} account={acc} disabled={isBusy}
+                      listings={options.filter(item => item.partnerId === acc.id || (item.ownerId === acc.userId && !item.partnerId))} />
+                  )}
                 </div>
               );
             })}
@@ -763,14 +783,19 @@ export default function AdminPlatformGrowthPanels({
   }
 
   // --- MODE 3: COMMISSION LEDGER & HYBRID CALENDAR QUEUE ---
-  const eligibleInvoices = invoices.filter(reportableInvoice);
-  const periodInvoices = eligibleInvoices.filter(inv =>
-    invoiceMonth ? invoicePeriod(inv, monthBasis) === invoiceMonth :
-      monthBasis === 'dateCreated' || Boolean(invoicePeriod(inv, monthBasis)));
-  const { paid: grossVolume, commission: totalCommission, payable: totalPartnerPayout, unpaid, escrow, refunded } = financialSummary(periodInvoices);
-  const effectiveTakeRate = grossVolume > 0 ? ((totalCommission / grossVolume) * 100).toFixed(1) : '0.0';
-
+  if (!ledger) return (
+    <div role="status" className="rounded-xl bg-amber-50 p-4">
+      {t('Ждём подтверждения данных. Комиссии и очередь бронирований пока скрыты.',
+        'Waiting for verified data. Commissions and booking reviews are temporarily hidden.')}
+      <button type="button" className="underline min-h-11 px-2" onClick={() => window.location.reload()}>
+        {t('Перезагрузить страницу', 'Reload page')}
+      </button>
+    </div>
+  );
+  const { rows, totals, refunded, invalid, undated, months } = ledger;
+  const effectiveTakeRate = totals?.paid > 0 ? ((totals.commission / totals.paid) * 100).toFixed(1) : '0.0';
   const pendingPartnerBookings = bookings.filter(needsCalendarReview);
+  const regionalBookings = pendingPartnerBookings.filter(b => b.destinationId === activeDestinationId);
   const reviewDates = async (bookingId: string, decision: 'available' | 'unavailable') => {
     setCalendarError(false);
     setBusyId(bookingId);
@@ -797,13 +822,13 @@ export default function AdminPlatformGrowthPanels({
         </h3>
         <p className="text-xs text-muted mt-0.5">
           {t(
-            'Сверьте комиссии по разделам и партнёрам. Проверьте, по каким заявкам гости ещё ждут ответа.',
-            'Real-time commission splits across rentals, sales, services & experiences plus partner-calendar SLA confirmation queue.'
-          )}
+            'Счета по всем регионам. Очередь подтверждения дат по выбранному региону',
+            'Invoices cover all regions. Booking reviews for the selected region'
+          )} · {activeDestinationId}
         </p>
       </div>
 
-      <label className="flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         {t('Период', 'Period')}
         <select aria-label={t('Событие', 'Event')} className="rounded border p-2" value={monthBasis}
           onChange={e => { setMonthBasis(e.target.value as MonthBasis); setInvoiceMonth(''); }}>
@@ -811,55 +836,66 @@ export default function AdminPlatformGrowthPanels({
           <option value="paidAtText">{t('Начисление партнёру', 'Payout accrued')}</option>
           <option value="refundedAtText">{t('Возврат', 'Refund')}</option>
         </select>
-        <select className="rounded border p-2" value={invoiceMonth} onChange={e => setInvoiceMonth(e.target.value)}>
+        <select aria-label={t('Месяц', 'Month')} className="rounded border p-2" value={invoiceMonth} onChange={e => setInvoiceMonth(e.target.value)}>
           <option value="">{t('Все месяцы', 'All months')}</option>
-          {Array.from(new Set(eligibleInvoices.map(inv => invoicePeriod(inv, monthBasis)).filter(Boolean))).sort().reverse()
-            .map(month => <option key={month} value={month}>{month}</option>)}
+          {invoiceMonth && !months.includes(invoiceMonth) && <option value={invoiceMonth}>{invoiceMonth}</option>}
+          {months.map(month => <option key={month} value={month}>{month}</option>)}
         </select>
-        <span>{t('Расчёт в долларах США. Учитываем только оплаченные счета.', 'USD basis. Earnings include paid invoices only.')}</span>
-      </label>
-      {eligibleInvoices.length < invoices.length && <p role="alert">
-        {t('Исключены счета с неверной валютой, статусом или разбивкой суммы', 'Excluded invoices with invalid currency, status or split')} · {invoices.length - eligibleInvoices.length}
-      </p>}
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-xs text-muted block">{t('Оплачено', 'Paid volume')}</span>
-          <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
-            {invoiceUsd(grossVolume)}
-          </span>
-        <p className="text-xs text-[#495256]">
-            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
-          </p>
-          </div>
-        <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-xs text-muted block">
-            {t('Комиссия платформы', 'Earned Platform Commission')}
-          </span>
-          <span className="font-mono font-bold text-xl text-brand tabular-nums mt-1 block">
-            {invoiceUsd(totalCommission)}
-          </span>
-        </div>
-        <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-xs text-muted block">
-            {t('Начислено партнёрам', 'Partner payables')}
-          </span>
-          <span className="font-mono font-bold text-xl text-confirmed tabular-nums mt-1 block">
-            {invoiceUsd(totalPartnerPayout)}
-          </span>
-        </div>
-        <div className="bg-mist border border-line rounded-xl p-4">
-          <span className="text-xs text-muted block">
-            {t('Эффективная ставка', 'Blended Take Rate')}
-          </span>
-          <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
-            {effectiveTakeRate}%
-          </span>
-        </div>
+        <span>{totals
+          ? t('Расчёт в долларах США. Учитываем только оплаченные счета.', 'USD basis. Earnings include paid invoices only.')
+          : t('Полный или частичный возврат', 'Full or partial refund')} · UTC</span>
       </div>
+      {invalid > 0 && <p role="alert">
+        {t('Исключены счета с неверной валютой, статусом или разбивкой суммы', 'Excluded invoices with invalid currency, status or split')} · {invalid}
+      </p>}
+      {undated > 0 && <p role="status">
+        {t('Без даты события. Учтены только за всё время', 'Undated events are included only in all months')} · {undated}
+      </p>}
+      {!totals ? (
+        <div className="bg-mist border border-line rounded-xl p-4">
+          <span className="text-xs text-muted block">{t('Возвращено', 'Refunded')}</span>
+          <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">{invoiceUsd(refunded)}</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-mist border border-line rounded-xl p-4">
+            <span className="text-xs text-muted block">{t('Оплачено', 'Paid volume')}</span>
+            <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
+              {invoiceUsd(totals.paid)}
+            </span>
+            <p className="text-xs text-[#495256]">
+              {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
+            </p>
+          </div>
+          <div className="bg-mist border border-line rounded-xl p-4">
+            <span className="text-xs text-muted block">
+              {t('Комиссия платформы', 'Earned Platform Commission')}
+            </span>
+            <span className="font-mono font-bold text-xl text-brand tabular-nums mt-1 block">
+              {invoiceUsd(totals.commission)}
+            </span>
+          </div>
+          <div className="bg-mist border border-line rounded-xl p-4">
+            <span className="text-xs text-muted block">
+              {t('Начислено партнёрам', 'Partner payables')}
+            </span>
+            <span className="font-mono font-bold text-xl text-confirmed tabular-nums mt-1 block">
+              {invoiceUsd(totals.payable)}
+            </span>
+          </div>
+          <div className="bg-mist border border-line rounded-xl p-4">
+            <span className="text-xs text-muted block">
+              {t('Эффективная ставка', 'Blended Take Rate')}
+            </span>
+            <span className="font-mono font-bold text-xl text-ink tabular-nums mt-1 block">
+              {effectiveTakeRate}%
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Hybrid Calendar SLA Confirmation Queue */}
-      {pendingPartnerBookings.length > 0 && (
+      {regionalBookings.length > 0 && (
         <div className="bg-mist border border-brand/25 rounded-xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-display font-semibold text-ink">
@@ -869,7 +905,7 @@ export default function AdminPlatformGrowthPanels({
               </span>
             </div>
             <span className="text-xs font-mono text-brand">
-              {pendingPartnerBookings.length} {t('бронирований', 'bookings')}
+              {regionalBookings.length} {t('бронирований', 'bookings')}
             </span>
           </div>
 
@@ -879,14 +915,9 @@ export default function AdminPlatformGrowthPanels({
           )}</p>
           {calendarError && <p role="alert">{t('Решение не сохранено. Обновите календарь.', 'Decision not saved. Refresh the calendar.')}</p>}
           <div className="space-y-2.5">
-            {pendingPartnerBookings.map((b) => {
-              const slaHours = b.partnerConfirmationSlaHours || registries.commissions.defaultPartnerSlaHours || 4;
-              const idTsMatch = b.id.match(/(\d{13})/);
-              const createdMs = idTsMatch ? Number(idTsMatch[1]) : NaN;
-              const ageHours = Number.isFinite(createdMs)
-                ? Math.max(0, Math.round((Date.now() - createdMs) / 3600000))
-                : 0;
-              const isSlaEscalated = b.status === 'pending' && b.calendarOwnership === 'partner_external' && ageHours >= slaHours;
+            {regionalBookings.map((b) => {
+              const { hours: slaHours, ageHours, overdue: isSlaEscalated } =
+                calendarResponse(b, registries.commissions.defaultPartnerSlaHours, now);
               return (
                 <div
                   key={b.id}
@@ -902,16 +933,19 @@ export default function AdminPlatformGrowthPanels({
                       <span className="font-mono text-brand">{formatPrice(b.totalAmount)}</span>
                       {isSlaEscalated && (
                         <span className="text-xs font-semibold text-danger">
-                          · {t(`Срок ответа истёк. Прошло ${ageHours} ч при сроке ${slaHours} ч`, `SLA Escalation (${ageHours}h > ${slaHours}h)`)}
+                          · {t('Срок ответа истёк', 'Overdue')} · {ageHours} {t('ч', 'h')}
+                        </span>
+                      )}
+                      {ageHours === null && !b.calendarDecision && (
+                        <span className="text-xs font-semibold text-amber-800">
+                          {t('Неизвестно время заявки. Проверьте срок ответа.', 'Request time unknown. Check the response deadline.')}
                         </span>
                       )}
                     </div>
                     <div className="text-muted">
                       {b.clientName} ({b.clientEmail}) · {t("Заезд","Check-in")} {b.checkInDate} ·{' '}
-                      {b.calendarOwnership === 'partner_external'
-                        ? `Partner Calendar (SLA ${slaHours}h)`
-                        : 'Owned Calendar'}{' '}
-                      · Status: <span className="uppercase font-mono text-ink">{enumLabel(b.status, t)}</span>
+                      {t('Срок ответа партнёра (ч)', 'Partner SLA (hours)')} · {slaHours} ·{' '}
+                      <span className="uppercase font-mono text-ink">{enumLabel(b.status, t)}</span>
                     </div>
                   </div>
 
@@ -952,10 +986,10 @@ export default function AdminPlatformGrowthPanels({
       <div className="bg-mist border border-line rounded-xl overflow-hidden">
         <div className="p-4 border-b border-ink/[0.06] flex items-center justify-between">
           <span className="text-xs font-medium text-ink">
-            {t('Детализация начисленных комиссий', 'Invoice & Commission Split Ledger')}
+            {totals ? t('Детализация начисленных комиссий', 'Invoice & Commission Split Ledger') : t('Возвраты', 'Refunds')}
           </span>
           <span className="text-xs font-mono text-muted">
-            {periodInvoices.length} {t('операций', 'records')}
+            {rows.length} {t('операций', 'records')}
           </span>
         </div>
 
@@ -965,22 +999,24 @@ export default function AdminPlatformGrowthPanels({
               <tr>
                 <th className="py-2.5 px-4 font-medium">{t('Клиент / Ссылка', 'Client / Ref')}</th>
                 <th className="py-2.5 px-4 font-medium">{t('Раздел', 'Vertical')}</th>
-                <th className="py-2.5 px-4 font-medium">{t('Источник ставки', 'Rate Source')}</th>
+                {totals && <th className="py-2.5 px-4 font-medium">{t('Источник ставки', 'Rate Source')}</th>}
                 <th className="py-2.5 px-4 font-medium text-right">{t('Сумма', 'Gross')}</th>
-                <th className="py-2.5 px-4 font-medium text-right">{t('Комиссия', 'Commission')}</th>
-                <th className="py-2.5 px-4 font-medium text-right">{t('Партнёру', 'Payout')}</th>
+                {totals && <>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('Комиссия', 'Commission')}</th>
+                  <th className="py-2.5 px-4 font-medium text-right">{t('Партнёру', 'Payout')}</th>
+                </>}
                 <th className="py-2.5 px-4 font-medium text-right">{t('Статус', 'Status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#14171A]/[0.05]">
-              {periodInvoices.length === 0 ? (
+              {rows.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-muted">
-                    {t('Счета появятся автоматически при бронировании жилья, услуг или чартеров.', 'Invoices appear automatically when guests book stays, services, or charters.')}
+                  <td colSpan={totals ? 7 : 4} className="py-8 text-center text-muted">
+                    {t('Нет подходящих счетов.', 'No matching invoices.')}
                   </td>
                 </tr>
               ) : (
-                periodInvoices.map((inv) => {
+                rows.map(({ invoice: inv, date, refund }) => {
                   const pct =
                     inv.appliedCommissionPct ??
                     (inv.amount > 0 ? Math.round((inv.platformCommission / inv.amount) * 1000) / 10 : 0);
@@ -988,23 +1024,28 @@ export default function AdminPlatformGrowthPanels({
                     <tr key={inv.id} className="hover:bg-ink/[0.02]">
                       <td className="py-2.5 px-4">
                         <div className="font-medium text-ink">{inv.clientName}</div>
-                        <div className="text-xs font-mono text-muted">{inv[monthBasis]} · {inv.referenceId}</div>
+                        <div className="text-xs font-mono text-muted">{date || '—'} · {inv.referenceId}</div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-body">
                         {(inv.verticalKey || inv.billingType).replace(/_/g, ' ')}
                       </td>
-                      <td className="py-2.5 px-4 text-muted">
+                      {totals && <td className="py-2.5 px-4 text-muted">
                         {(inv.commissionSource || 'vertical_default').replace(/_/g, ' ')} ({pct}%)
-                      </td>
+                      </td>}
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums text-ink">
                         {invoiceUsd(inv.amount)}
+                        {refund > 0 && <span className="block text-muted">
+                          {t('Возвращено', 'Refunded')} · {invoiceUsd(refund)}
+                        </span>}
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-brand">
-                        {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
-                      </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-confirmed">
-                        {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
-                      </td>
+                      {totals && <>
+                        <td className="py-2.5 px-4 text-right font-mono tabular-nums font-semibold text-brand">
+                          {inv.status === 'paid' ? invoiceUsd(inv.platformCommission) : '—'}
+                        </td>
+                        <td className="py-2.5 px-4 text-right font-mono tabular-nums text-confirmed">
+                          {inv.status === 'paid' ? invoiceUsd(inv.providerPayout) : '—'}
+                        </td>
+                      </>}
                       <td className="py-2.5 px-4 text-right font-mono uppercase text-xs">
                         <span
                           className={

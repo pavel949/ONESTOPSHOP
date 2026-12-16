@@ -137,7 +137,8 @@ export async function intake(
 }
 export function eligibleIntake(row: DocumentData) {
   return commercial(row) && row.status === "new" &&
-    !(row.enquiryType === "booking_inquiry" && row.propertyId === "layantara-villa-resort") &&
+    (!(row.enquiryType === "booking_inquiry" && row.propertyId === "layantara-villa-resort") ||
+      /^enq_[a-f0-9]{64}$/.test(row.id)) &&
     [row.userId,row.destinationId].every(value => typeof value === "string" && /^[\w-]{1,128}$/.test(value))
 }
 

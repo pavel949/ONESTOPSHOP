@@ -16,8 +16,8 @@ export function validDeparturePreference(day:string,time:string,destination:stri
   return day>destinationDay(destination,now)||time>clock
 }
 
-// The existing enquiry schema stores total guests; keep the breakdown in the
-// operator message. No ages or other guest details go into shareable URLs.
+// Only the party counts are used to calculate a later proposal. Child ages
+// stay in the private request message and never enter shareable URLs.
 export function scheduledParty(listing:{capacity:number;pricingUnit:string;priceAmount:number},
   people:number,children:number,rawAges:string,plan?:TourInfo){
   if(!Number.isInteger(people)||people<1||people>Math.min(100,listing.capacity)||

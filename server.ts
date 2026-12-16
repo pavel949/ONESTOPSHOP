@@ -3,6 +3,7 @@ import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
 import {estimateTransfer} from './server/airportTransfer'
+import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -23,6 +24,7 @@ import {registerBusinessCosts} from './server/businessCosts';
 import {registerBusinessContracts} from './server/businessContracts';
 import {registerBusinessTasks} from './server/businessTasks';
 import {registerBusinessStaff} from './server/businessStaff';
+import {registerPartnerStatus} from './server/partnerStatus';
 import {startGuideDelivery} from './server/guideDelivery';
 import {deliverGuestMessages,startGuestMessages} from './server/guestMessages';
 import {registerOwnerCrm} from './server/ownerCrm';
@@ -139,6 +141,19 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
   return res.json(estimate)
 })
 registerLayantara(app)
+app.post('/api/experiences/proposal', async (req,res,next) => {
+  res.set('Cache-Control','no-store')
+  const db = ledgerDb()
+  if (!db) return res.sendStatus(503)
+  const actor = await requireUser(req)
+  if (!actor) return res.sendStatus(401)
+  try {
+    const status = await changeExperienceProposal(db,actor.uid,req.body)
+    res.status(status).json({ok:status === 200})
+  } catch (err) {
+    next(err)
+  }
+})
 registerMarketSignals(app);
 registerJourney(app);
 registerBusinessOverview(app);
@@ -146,6 +161,7 @@ registerBusinessCosts(app);
 registerBusinessContracts(app);
 registerBusinessTasks(app);
 registerBusinessStaff(app);
+registerPartnerStatus(app);
 registerReviewWorkflow(app);
 registerResolution(app);
 registerOffline(app);

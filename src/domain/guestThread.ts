@@ -1,8 +1,13 @@
 import type {CustomerEnquiry} from '../types'
 type Translate=(ru:string,en:string)=>string
-type Row=Pick<CustomerEnquiry,'subjectTitle'|'message'|'status'|'id'>
+type Row=Pick<CustomerEnquiry,'subjectTitle'|'message'|'status'|'id'> & Partial<Pick<CustomerEnquiry,'propertyId'|'enquiryType'>>
+// Only the server-issued 40-hex IDs have a quote. The manual availability
+// fallback uses a full SHA-256 ID and follows the ordinary enquiry workflow.
+export const resortThread=(r:Pick<Row,'id'|'propertyId'|'enquiryType'>)=>
+  r.propertyId==='layantara-villa-resort' && r.enquiryType==='booking_inquiry' && /^enq_[a-f0-9]{40}$/.test(r.id)
 export const isTableThread=(r:Row)=>r.subjectTitle.startsWith('Table request · ')&&r.message.startsWith('Table request · ')
-export const protectedThread=(r:Row)=>r.status==='scheduled'&&(isTableThread(r)||r.id.startsWith('slot_'))
+export const protectedThread=(r:Row)=>(r.status!=='closed'&&resortThread(r))||(r.status==='scheduled'&&(isTableThread(r)||r.id.startsWith('slot_')))
+export const manualConversation=(r:Row)=>!resortThread(r)&&!r.id.startsWith('slot_')&&!isTableThread(r)
 export function guestSubject(value:string,t:Translate){
  return value.replace(/^Table request · /,t('Запрос столика','Table request')+' · ')
    .replace(/^Ticket request · /,t('Запрос билетов','Ticket request')+' · ')

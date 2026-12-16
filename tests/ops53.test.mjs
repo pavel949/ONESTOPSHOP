@@ -160,6 +160,8 @@ const panel = (mode, props) =>
       null,
       createElement(desk.Panel, {
         mode,
+        synced: true,
+        activeDestinationId: destinationId,
         destinations: [],
         propertyComplexes: [],
         catalogOfferings: [],

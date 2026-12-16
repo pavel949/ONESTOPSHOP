@@ -156,3 +156,46 @@ test('Guest withdrawals are scoped, auditable and require staff reconciliation a
   }
  }finally{await deleteApp(app)}
 })
+
+test('A resort handover moves CRM and reservation ownership once and keeps staff notes private', async t => {
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^127\.0\.0\.1:/);
+  const app=initializeApp({projectId:'demo-resort-shift'},'shift');
+  t.after(()=>deleteApp(app));
+  const db=getFirestore(app);
+  const id='enq_'+randomBytes(20).toString('hex');
+  const row={id,userId:'guest',destinationId:'phuket',clientName:'Guest',message:'Request',
+    propertyId:'layantara-villa-resort',enquiryType:'booking_inquiry',status:'new'};
+  const thread=db.doc('enquiries/'+id), quote=db.doc('layantaraQuotes/'+id), deal=db.doc('crmOpportunities/'+id);
+  await thread.create(row);
+  await quote.create({units:'V1',state:'review',manager:'first',rev:3,from:'2035-01-01',until:'2035-01-03'});
+  await db.doc('admins/first').set({active:true});
+  await db.doc('admins/second').set({active:true});
+  await db.doc('admins/disabled').set({active:false});
+  await db.runTransaction(tx=>intake(db,tx,id,row,'first'));
+  const input={id,step:'handover',manager:'second',dealRev:1,action:'Verify pricing',due:'2099-01-01'};
+  const transfer=(overrides={})=>resortStep(db,'first',true,{...input,...overrides});
+  await assert.rejects(resortStep(db,'guest',false,input));
+  await assert.rejects(resortStep(db,'other',true,input));
+  for (const manager of ['unknown','disabled','guest']) await assert.rejects(transfer({manager}));
+  await assert.rejects(transfer({dealRev:0}));
+  const results=await Promise.allSettled([transfer(),transfer()]);
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  assert.equal((await quote.get()).get('manager'),'second');
+  assert.equal((await quote.get()).get('rev'),4);
+  assert.equal((await quote.get()).get('state'),'review');
+  const current=await deal.get();
+  assert.equal(current.get('assigned'),'second');
+  assert.equal(current.get('due'),input.due);
+  assert.equal(current.get('action'),input.action);
+  assert.equal(current.get('rev'),2);
+  assert.deepEqual((await deal.collection('history').doc('handover_4').get()).data(),current.data());
+  assert.deepEqual((await thread.get()).data(),row);
+  const notices=await db.collection('users/second/notifications').where('referenceId','==',id).get();
+  assert.equal(notices.size,1);
+  assert(!JSON.stringify(notices.docs[0].data()).includes(input.action));
+  const reject={id,step:'reject',revision:4,note:'Unavailable'};
+  await assert.rejects(resortStep(db,'first',true,reject));
+  await resortStep(db,'second',true,reject);
+  assert.equal((await quote.get()).get('state'),'declined');
+  await assert.rejects(transfer({dealRev:3}));
+});

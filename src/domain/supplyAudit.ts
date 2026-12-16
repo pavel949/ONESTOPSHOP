@@ -1,3 +1,5 @@
+import type {EvidenceScope} from './supplyEvidence'
+import {catalogTrack,charterTrack} from './partnerScope'
 import {isDemoDocument} from '../data/demoIds'
 import type {PartnerAccount,CatalogOffering,CatalogVertical,PropertyComplex,CharterListing,ServiceProvider} from '../types'
 export type SupplyInput={
@@ -11,7 +13,7 @@ export type SupplyInput={
 }
 export type CoverageIssue='owner'|'title'|'image'|'amount'|'onRequest'|'capacity'|'assignment'
 type SupplyRecord=Pick<CatalogOffering,'id'|'approvalStatus'|'ownerId'|'destinationId'> & {
- area?:string;partnerId?:string;title?:string;name?:string;image?:string;galleryImages?:string[]
+ updatedAt?: EvidenceScope['listingUpdatedAt'];area?:string;partnerId?:string;title?:string;name?:string;image?:string;galleryImages?:string[]
  pricePerDay?:number;priceAmount?:number;capacity?:number;dealModes?:PropertyComplex['dealModes']
  handoverConfirmed?:boolean;newDevelopmentSpecs?:PropertyComplex['newDevelopmentSpecs']
  unitSummaries?:PropertyComplex['unitSummaries'];minSalePrice?:number;minPricePerNight?:number;minPricePerMonth?:number
@@ -34,7 +36,18 @@ function issues(key:string,row:SupplyRecord){
  else if(!prices.some(n=>n!=null&&n>0))problems.push('onRequest')
  return problems
 }
+export type AuditedListing = {
+ scope:EvidenceScope
+ key:string
+ title:string
+ approvalStatus:'approved'|'pending'
+ problems:CoverageIssue[]
+ link?:'unknown'|'inactive'|'mismatch'
+}
 export function supplyAudit(data:SupplyInput,area=''){
+ const listings:AuditedListing[]=[]
+ const tracks=new Map(data.catalogVerticals.map(v=>[v.id,catalogTrack(v.group)]))
+
  const quality=new Map<string,{id:string;title:string;source:string;problems:CoverageIssue[]}[]>()
  const partners=new Map((data.partnerAccounts??[]).map(a=>[a.id,a]))
  const review=new Map<string,{id:string,title:string,reason:'unknown'|'inactive'|'mismatch'}[]>()
@@ -59,23 +72,34 @@ export function supplyAudit(data:SupplyInput,area=''){
   if(seen.has(id))return
   seen.add(id)
   const g=group(key)
-  if(row.approvalStatus==='pending'){g.pending++;return}
+  const title=row.title||row.name||row.id
+  const mode=key==='housing:rent'?'rent':key==='housing:sale'?'sale':'offer'
+  const scope:EvidenceScope={source,mode,listingId:row.id,destinationId:row.destinationId,
+   ownerId:row.ownerId||'',partnerId:row.partnerId||'',listingUpdatedAt:row.updatedAt}
+  const problems=issues(key,row)
+  const listing:AuditedListing={scope,key,title,problems,approvalStatus:row.approvalStatus==='pending'?'pending':'approved'}
+  listings.push(listing)
   if(row.partnerId){
    const a=partners.get(row.partnerId)
-   const reason=!a?'unknown':a.status!=='approved'?'inactive':a.destinationId!==row.destinationId||a.userId!==row.ownerId?'mismatch':null
+   const track=source==='catalogOfferings'?tracks.get(key.slice(8)):source==='charters'?charterTrack(key.slice(6)):
+    source==='properties'?'property_owner':'service_provider'
+   const reason=!a?'unknown':a.status!=='approved'?'inactive':
+    !track||a.track!==track||a.destinationId!==row.destinationId||a.userId!==row.ownerId?'mismatch':null
    if(reason){
+    listing.link=reason
     const list=review.get(key)??[]
-    list.push({id:row.id,title:row.title||row.name||row.id,reason})
+    list.push({id:row.id,title,reason})
     review.set(key,list)
-    return
    }
   }
-  const problems=issues(key,row)
+  if(row.approvalStatus==='pending'){g.pending++;return}
+
   if(problems.length){
     const list=quality.get(key)??[]
     list.push({id:row.id,title:row.title||row.name||row.id,source,problems})
     quality.set(key,list)
   }
+  if(listing.link)return
   g.approved++
   if(row.ownerId?.trim())g.owners.add(row.ownerId)
   else g.unassigned++
@@ -88,5 +112,5 @@ export function supplyAudit(data:SupplyInput,area=''){
   if(o.dealModes?.some(mode=>mode.startsWith('buy_')))add('housing:sale',o)
  }
  const rows=Array.from(groups,([key,g])=>({...g,key,owners:g.owners.size}))
- return {review,quality,areas:Array.from(areas).sort(),rows:rows.sort((a,b)=>a.owners-b.owners||a.approved-b.approved)}
+ return {listings,review,quality,areas:Array.from(areas).sort(),rows:rows.sort((a,b)=>a.owners-b.owners||a.approved-b.approved)}
 }

@@ -1,3 +1,5 @@
+import { adminOrderScope } from '../domain/adminOrderScope';
+import { manualConversation, resortThread } from '../domain/guestThread';
 import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
 import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
@@ -18,6 +20,7 @@ import {listingSteps} from '../domain/listingSteps';
 import {SlotIncidents} from './SlotIncidents';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
+import {ExperienceTerms} from './ExperienceTerms';
 import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
@@ -188,6 +191,7 @@ interface ConsolesProps {
   ) => Promise<void>;
   onReplyEnquiry?: (params: {
     enquiryId: string;
+    reviewed?: CustomerEnquiry;
     status: CustomerEnquiry['status'];
     adminReply?: string;
   }) => Promise<void>;
@@ -336,6 +340,7 @@ export default function Consoles({
   const { formatPrice, currency } = useCurrency();
   const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
+  const [focusedOrder, focusOrder] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
@@ -386,6 +391,28 @@ export default function Consoles({
   const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
   const [replyErrorId, setReplyErrorId] = useState<string | null>(null);
   const [replyingEnqId, setReplyingEnqId] = useState<string | null>(null);
+
+  const [replyNotice, setReplyNotice] = useState<{id:string; text:string}>();
+  async function changeConversation(row: CustomerEnquiry) {
+    if (!onReplyEnquiry || replyingEnqId || !manualConversation(row)) return;
+    const reopen = row.status === 'closed';
+    if (!reopen && replyDraftByEnq[row.id]?.trim()) return;
+    const question = reopen
+      ? t('Вернуть обращение в очередь ответов?', 'Return this enquiry to the reply queue?')
+      : t('Закрыть переписку без нового сообщения? Сделка и заказы сохранятся.', 'Close the conversation without sending another message? The deal and orders will remain unchanged.');
+    if (!await askConfirm(question + '\n' + row.clientName + ' · ' + row.subjectTitle)) return;
+    setReplyingEnqId(row.id);
+    setReplyErrorId(null);
+    setReplyNotice(undefined);
+    try {
+      await onReplyEnquiry({ enquiryId:row.id, status:reopen ? 'new' : 'closed', reviewed:row });
+      setReplyNotice({id:row.id, text:reopen ? t('Обращение снова в очереди.', 'Enquiry returned to the queue.') : t('Переписка закрыта.', 'Conversation closed.')});
+    } catch {
+      setReplyErrorId(row.id);
+    } finally {
+      setReplyingEnqId(null);
+    }
+  }
 
   // Dispatch notes & staff selection per SOS ID
   const [dispatchStaffBySos, setDispatchStaffBySos] = useState<Record<string, string>>({});
@@ -465,6 +492,7 @@ export default function Consoles({
   const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
   const hostProperties=[...new Map<string,HostProperty>([...ownerStays,...rentals].map(p=>[p.id,p])).values()];
   React.useEffect(()=>{if(consoleView!=='crm')enterCrm(undefined)},[consoleView]);
+  React.useEffect(() => { focusOrder(''); }, [consoleView, activeDestinationId, synced, currentUid]);
   const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
   const ownerBookings=journal.filter(b=>!b.directOrderId);
   const [event,setEvent]=useState<HostEvent>('arrival');
@@ -615,7 +643,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
   const activePromosCount = promotions.filter(p => isPromoActiveNow(p)).length;
-  const pendingBookingsCount = bookings.filter(needsCalendarReview).length;
+  const {regionalBookings,pendingBookingsCount} = adminOrderScope(bookings,activeDestinationId,synced);
+  const order = isAdmin && synced && consoleView==='crm' && focusedOrder
+    ? regionalBookings.find(b=>b.id===focusedOrder) : undefined;
 
   type ConsoleNavItem = {
     id: typeof consoleView;
@@ -862,9 +892,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
           {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
-          {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
+          {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}
+            reply={onReplyEnquiry ? ({enquiryId, reviewed, text, nextStatus}) =>
+              onReplyEnquiry({enquiryId, reviewed, adminReply:text, status:nextStatus}) : onAppendEnquiryMessage}
+            ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
             pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
-            bookings={journal} openStay={b=>{
+            bookings={journal} reviewCount={pendingBookingsCount} openStay={b=>{
               setConsoleView('owner');
               showBookings('','arrival');
               setBookingFilter(b.id);
@@ -1780,6 +1813,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </div>
                             ))}
                           </div>
+                          <ExperienceTerms row={enq} role="supplier"/>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex flex-wrap gap-2 pt-1">
@@ -2485,6 +2519,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               ))}
                             </div>
 
+                            {replyNotice?.id === enq.id && <p role="status" className="text-teal-900">{replyNotice.text}</p>}
+                            {enq.status === 'closed' && manualConversation(enq) && onReplyEnquiry && (
+                              <button type="button" disabled={replyingEnqId !== null} onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 rounded-xl border border-line">
+                                {t('Открыть снова','Reopen conversation')}
+                              </button>
+                            )}
+                            {resortThread(enq) && <p>{t('Для изменения брони откройте управление заявкой в CRM.', 'Use Booking request in CRM to manage this reservation.')}</p>}
+                            <ExperienceTerms row={enq} role="admin"/>
                             <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                             {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
                               <div className="space-y-2 pt-2 border-t border-ink/[0.06]">
@@ -2516,23 +2558,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     disabled={replyingEnqId !== null || !(replyDraftByEnq[enq.id] || '').trim()}
                                     onClick={async () => {
                                       const text = (replyDraftByEnq[enq.id] || '').trim();
-                                      if (!text) return;
+                                      if (!text || !await askConfirm(t('Отправить ответ гостю?', 'Send this reply to the guest?') + '\n' + enq.clientName + ' · ' + enq.subjectTitle)) return;
                                       setReplyingEnqId(enq.id);
                                       setReplyErrorId(null);
+                                      setReplyNotice(undefined);
                                       try {
-                                        if (onAppendEnquiryMessage) {
-                                          await onAppendEnquiryMessage({
-                                            enquiryId: enq.id,
-                                            text,
-                                            nextStatus: 'replied',
-                                          });
-                                        } else if (onReplyEnquiry) {
-                                          await onReplyEnquiry({
-                                            enquiryId: enq.id,
-                                            status: 'replied',
-                                            adminReply: text,
-                                          });
+                                        if (onReplyEnquiry) {
+                                          await onReplyEnquiry({ enquiryId:enq.id, status:'replied', adminReply:text, reviewed:enq });
+                                        } else if (onAppendEnquiryMessage) {
+                                          await onAppendEnquiryMessage({ enquiryId:enq.id, text, nextStatus:'replied' });
                                         }
+                                        setReplyNotice({id:enq.id, text:t('Ответ сохранён в переписке.', 'Reply saved in the conversation.')});
                                         setReplyDraftByEnq(prev => ({ ...prev, [enq.id]: '' }));
                                       } catch {
                                         setReplyErrorId(enq.id);
@@ -2545,36 +2581,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     <Send className="w-3 h-3" />
                                     <span>{t('Отправить ответ', 'Send Reply')}</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    disabled={replyingEnqId !== null}
-                                    onClick={async () => {
-                                      setReplyingEnqId(enq.id);
-                                      setReplyErrorId(null);
-                                      try {
-                                        if (onAppendEnquiryMessage && (replyDraftByEnq[enq.id] || '').trim()) {
-                                          await onAppendEnquiryMessage({
-                                            enquiryId: enq.id,
-                                            text: (replyDraftByEnq[enq.id] || '').trim(),
-                                            nextStatus: 'closed',
-                                          });
-                                        } else if (onReplyEnquiry) {
-                                          await onReplyEnquiry({
-                                            enquiryId: enq.id,
-                                            status: 'closed',
-                                            adminReply: replyDraftByEnq[enq.id] ?? enq.adminReply,
-                                          });
-                                        }
-                                      } catch {
-                                        setReplyErrorId(enq.id);
-                                      } finally {
-                                        setReplyingEnqId(null);
-                                      }
-                                    }}
-                                    className="px-2.5 py-1.5 border border-line text-muted hover:text-ink rounded cursor-pointer"
-                                  >
-                                    Close
-                                  </button>
+                                  {manualConversation(enq) && onReplyEnquiry && (
+                                    <>
+                                      <button type="button" disabled={replyingEnqId !== null || !!replyDraftByEnq[enq.id]?.trim()}
+                                        onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 border border-line rounded disabled:opacity-50">
+                                        {t('Закрыть переписку','Close conversation')}
+                                      </button>
+                                      {replyDraftByEnq[enq.id]?.trim() && <p>{t('Перед закрытием отправьте или очистите черновик.', 'Send or clear the draft before closing.')}</p>}
+                                    </>
+                                  )}
                                   {enq.clientEmail && (
                                     <a
                                       href={`mailto:${enq.clientEmail}?subject=${encodeURIComponent(`Re: ${enq.subjectTitle}`)}`}
@@ -2684,10 +2699,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid+':'+(crmEntry ?? 'default')} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
-              rows={enquiries} bookings={journal} invoices={invoices} leads={leads} tickets={tickets}
+              rows={enquiries} bookings={regionalBookings} invoices={invoices} leads={leads} tickets={tickets}
               profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}
               open={id=>{focusCase(id);setConsoleView('admin')}}
-              showBooking={id=>{setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)}}/>}
+              showBooking={id=>{
+                if (!journal.some(visit=>visit.id===id)) { focusOrder(id); return; }
+                setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)
+              }}/>}
+            {order&&<OrderDialog order={order} close={()=>focusOrder('')} review={()=>setConsoleView('commissions')}/>}
           </motion.div>
         )}
 
@@ -3228,7 +3247,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-lg:[&_button]:min-h-11 max-lg:[&_summary]:min-h-11 max-lg:[&_select]:min-h-11 max-lg:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11"
           >
             <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
@@ -3493,6 +3512,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               transition={{ duration: 0.16 }}
             >
               <AdminPlatformGrowthPanels
+                synced={synced}
                 catalogVerticals={catalogVerticals}
                 mode={consoleView}
                 destinations={destinations}
@@ -3952,4 +3972,30 @@ Internal statement only. Not a tax receipt or proof of transfer.
       </div>
     </div>
   );
+}
+
+function OrderDialog({order, close, review}: {order: BookingRecord; close:()=>void; review:()=>void}) {
+  const ref=React.useRef<HTMLDialogElement>(null);
+  const {t}=useLanguage();
+  React.useEffect(()=>{
+    const dialog=ref.current;
+    dialog?.showModal();
+    return ()=>dialog?.close();
+  },[]);
+  const states = {
+    pending:t('На рассмотрении','Pending'), active:t('Активно','Active'), escrow:t('В эскроу','In escrow'),
+    completed:t('Завершено','Completed'), cancelled:t('Отменено','Cancelled')
+  };
+  return <dialog ref={ref} aria-labelledby="order-title" onCancel={close}
+    className="fixed m-auto w-[min(92vw,30rem)] rounded-2xl p-5 text-ink backdrop:bg-black/40 space-y-3 [overflow-wrap:anywhere]">
+    <h2 className="text-lg font-semibold" id="order-title">{order.stayTitle}</h2>
+    <p>{order.id} · {states[order.status]}</p>
+    <p>{order.clientName} · {order.checkInDate}</p>
+    {!!order.guestsCount && <p>{t('Гостей','Guests')} · {order.guestsCount}</p>}
+    {Number.isFinite(order.totalAmount) && <p>{t('Сумма заказа','Order total')} · {order.totalAmount.toFixed(2)} USD</p>}
+    <div className="flex flex-wrap gap-2">
+      {needsCalendarReview(order)&&<button type="button" onClick={review} className="min-h-11 rounded-xl bg-brand text-white px-4">{t('Открыть очередь проверки дат','Open date review queue')}</button>}
+      <button type="button" onClick={close} className="border rounded-xl min-h-11 px-4">{t('Закрыть','Close')}</button>
+    </div>
+  </dialog>;
 }

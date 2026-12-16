@@ -1628,6 +1628,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleCreateEnquiry = async (params: {
+    experienceParty?: {children:number; departure:string};
     buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
     onCreated?: (id:string)=>void;
     enquiryType: EnquiryType;
@@ -2875,7 +2876,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </nav>}
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeTab==="consoles"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {

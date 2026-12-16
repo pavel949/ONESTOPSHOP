@@ -1,3 +1,4 @@
+import {ExperienceTerms} from './ExperienceTerms'
 import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
 import {hasStayTransfer} from '../domain/arrivalTransfer'
 import {OrderIndex} from './OrderIndex'
@@ -1554,6 +1555,7 @@ export default function CrmProfileHub({
                         : enq.status==='closed'?<p>{t('Переписка завершена. Статус брони проверяйте отдельно.','Conversation closed. Check booking status separately.')}</p>
                         : ['rental_booking','booking_inquiry','experience_enquiry','service_enquiry'].includes(enq.enquiryType)&&<p>{t('Статус обращения не подтверждает бронь. Проверьте ответ и условия заказа.','Enquiry status does not confirm a booking. Check the reply and order terms.')}</p>}
                       </div>
+                      <ExperienceTerms row={enq} role="guest"/>
                       <ResortRequest row={enq} t={t} hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`)}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-xs text-muted">
@@ -1584,7 +1586,7 @@ export default function CrmProfileHub({
                                   msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
                                 }
                               >
-                                {msg.senderRole==='client'?t('Вы','You'):t('Консьерж','Concierge')}
+                                {msg.senderRole==='client'?t('Вы','You'):msg.senderRole==='partner'?t('Партнёр','Partner'):t('Консьерж','Concierge')}
                               </span>
                               {msg.sentAtText && (
                                 <span className="whitespace-nowrap tabular-nums text-subtle">{msg.sentAtText}</span>

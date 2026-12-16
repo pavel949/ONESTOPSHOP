@@ -42,3 +42,46 @@ test('cash is separate from accrual, credits use the actual reversal period and 
   assert.deepEqual(results(saleData([{...sale,movements:[]}]),'','').missingEvidence,['deals:A']);
   assert.deepEqual(results(saleData([sale,sale]),'','').journal,[]);
 });
+
+import { shiftPlan, shiftGaps } from '../src/domain/crmQueue';
+
+test('a shift includes pending post-sale work and flags unavailable administrators',()=>{
+  const team={alice:'Alice'};
+  const deal={stage:'won',action:'Prepare check-in',due:jan,assigned:'former'} as Opportunity;
+  assert.deepEqual(shiftGaps(deal, team, feb), ['Просрочены','Проверить доступ менеджера']);
+  assert.deepEqual(shiftGaps({...deal,action:''},team,feb),[]);
+  assert.deepEqual(shiftGaps({...deal,stage:'lost'},team,feb),[]);
+  assert.deepEqual(shiftGaps({...deal,assigned:'alice',due:''},team,feb),['Шаг без срока']);
+  assert.deepEqual(shiftGaps({...deal,stage:'a',assigned:'',due:'',action:''},team,feb),['Без следующего шага','Без менеджера']);
+});
+
+test('handover requires an owner, actionable step and valid local day',()=>{
+  assert.deepEqual(shiftPlan('alice',' Call ',feb,feb),{assigned:'alice',action:'Call',due:feb});
+  for(const day of [jan,'2030-02-31','2030-13-01','',undefined])assert.throws(()=>shiftPlan('alice','Call',day,feb));
+  for(const name of ['','a/b',null])assert.throws(()=>shiftPlan(name,'Call',feb,feb));
+  for(const action of ['  ','!'.repeat(241)])assert.throws(()=>shiftPlan('alice',action,feb,feb));
+});
+
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { CrmShift } from '../src/components/CrmShift';
+import type { CustomerEnquiry } from '../src/types';
+
+test('shift view sorts urgent guest follow-up first and shows post-sale work, without expired cases or mismatched deals',()=>{
+  const row={id:'regular',userId:'guest',destinationId:'phuket',status:'replied',subjectTitle:'Regular'} as CustomerEnquiry;
+  const rows:CustomerEnquiry[]=[
+    row,{...row,id:'urgent',subjectTitle:'Urgent',status:'new',urgency:'urgent'},
+    {...row,id:'lost',subjectTitle:'Lost'}, {...row,id:'wrong',subjectTitle:'Wrong region'},
+    {...row,id:'wrong_client',subjectTitle:'Wrong client'},
+  ];
+  const deal={userId:'guest',destinationId:'phuket',stage:'won',action:'Check in',due:jan,assigned:'former',rev:1} as Opportunity;
+  const html=renderToStaticMarkup(React.createElement(CrmShift,{
+    actor:'alice',today:feb,team:{alice:'Alice'},rows,open:()=>{},edit:()=>{},
+    deals:{regular:deal,urgent:{...deal,stage:'a',assigned:'alice'},lost:{...deal,stage:'lost'},
+      wrong:{...deal,destinationId:'bali'},wrong_client:{...deal,userId:'other'}},
+  }));
+  assert.ok(html.indexOf('Urgent')>=0 && html.indexOf('Urgent')<html.indexOf('Regular'));
+  assert.match(html,/Проверить доступ менеджера/);
+  assert.match(html,/Ждёт ответа/);
+  assert.doesNotMatch(html,/Wrong region|Wrong client|Lost/);
+});

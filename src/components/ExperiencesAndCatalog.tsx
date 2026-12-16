@@ -141,6 +141,7 @@ interface ExperiencesAndCatalogProps {
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
     onCreated?:(id:string)=>void;
+    experienceParty?: { children: number; departure: string };
     enquiryType: EnquiryType;
     subjectTitle: string;
     serviceId?: string;
@@ -806,6 +807,8 @@ export default function ExperiencesAndCatalog({
         relatedBookingId: activeLink,
         checkInDate: scheduledDate,
         message,
+        ...(familyRequest && bookingOffering.pricingUnit === 'per_person' && bookingOffering.ownerId
+          ? {experienceParty:{children:familyRequest.children, departure:scheduled ? tripTime : ''}} : {}),
         ...(tourRequest?{guests:requestGuests}:table?{guests:table.guests}:minGuests?{guests:minGuests}:{}),
       });
       if (activeScope.current !== requestScope) return;
