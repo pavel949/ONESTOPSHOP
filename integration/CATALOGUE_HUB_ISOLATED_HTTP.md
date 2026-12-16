@@ -1,0 +1,5 @@
+# Isolated application catalogue HTTP runtime
+
+The actual OSS admin component is wired to a registered Express GET/ingest/reconcile/review route set in a loopback test environment, using Firebase Auth emulator ID tokens and the native Firestore private collection. The list checks the native supplier/channel ACL after source I/O. The separate scoped intake identity handles service actions; request bodies are bounded. The added test exercises duplicate intake, conflict journal, receipt, THB readback, role withdrawal, owner review, persistence and preservation of a pre-existing synthetic approved public listing.
+
+Registration requires both loopback emulators, the demo project and CATALOGUE_HUB_TEST_ONLY=1. It is not registered by server.ts. The existing deployed read-only handler still defaults nativeReviewAvailable to false. This is not real Google authorization, Maps verification or a production writer. USD-only serviceProviders/catalogOfferings and payment flows are unchanged; THB stays in the private staged catalogue. Native public-domain currency migration and actual credentials require separate reviewed acceptance. No real data or secrets.
