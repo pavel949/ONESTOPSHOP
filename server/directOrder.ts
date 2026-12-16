@@ -1,4 +1,4 @@
-import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
+import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {rentalSnapshot} from '../src/domain/residenceTerms';
 import {touchPattern} from '../src/domain/attribution';
 import { isDeliveryPoint } from '../src/domain/deliveryPoint';
@@ -123,6 +123,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     if(flower && listing.destinationId){
       const stock=await tx.get(db.collection('slotFlowerStock').doc(flowerStockKey(listing.ownerId,listing.destinationId,source,listingId)));
       check(!afterFlowerCutoff(listing.destinationId,date,stock.get('cutoff')), 'Same-day delivery cutoff passed');
+      check(enoughFlowerStock(stock.data(),quantity), 'Insufficient flower stock');
     }
     check(!flower || deliveryAddress || deliveryPoint, 'Delivery destination required');
     check(!(deliveryPoint || deliveryAddress) || !rental || source === 'mobility' ||

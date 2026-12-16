@@ -9,6 +9,13 @@ Run `npm ci` then `npm run check:studio` with Node 22+ before syncing main. This
 - P1-09 — recheck Phuket pickup and return time at each step and return to scheduling if expired. Net × 1.40 applies to both legs, night rates and child seats. Missing Chalong van fare remains request-only. Live operator confirmation remains open.
 - Other partial items below retain their functional scope. Complete the relevant admin, customer, order and CRM journeys before claiming acceptance.
 
+### Stage A follow-up · 16 December
+
+- P0-09 / P0-12 / P1-08 — direct orders and availability checks now compare bouquet quantities and ingredient limits against managed stock. Missing records remain unmanaged. Non-slot checks do not reserve inventory. Supplier fulfilment remains open.
+- P1-09 — before moving to the enquiry, recheck each available transfer estimate, including baggage and overnight status. Changed or failed quotes require review. Offline requests carry no price commitment. This does not settle the fare or dispatch a driver.
+- P1-20 — suppress duplicate offers for the guest’s linked non-cancelled transfer tickets. Unlinked requests, attribution and other pairs remain open.
+- Local evidence — 602 tests across search, domain, server, flower and transfer suites. Chromium request journeys passed at 320, 390 and 430 CSS pixels, including the changed-fare case at 320. Synthetic loopback check completed 160 requests. No external bookings or settlements. Parent statuses unchanged.
+
 ## Stage B — public launch
 
 Keep P0-01, live revision checks, deployed rules, real availability, dispatch, payment settlement and recovery evidence as launch requirements. A private Cloud Run 403 does not prevent Stage A. Git sync does not publish rules, secrets or scheduled jobs. Existing release controls and Layantara import remain separate.
@@ -64,7 +71,7 @@ TypeScript and production build passed. Local runs passed 340 domain, 157 search
 | ID | State | Evidence and next action |
 |---|---|---|
 | P0-01 | Blocked | GET /, /api/release, /healthz/ and /phuket/experiences/yachts returned 403. Operator to compare authorized candidate, intended public domain, ingress, proxy and IAM. Keep admin authorization intact. |
-| P0-02 | Partial | Release probe now checks 14 HTML paths, source identity, JavaScript and admin denial. Reject different JS entries across routes, HTML masquerading as JS, stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
+| P0-02 | Partial | Release probe now checks 25 HTML paths, source identity, JavaScript and admin denial. Reject different JS entries across routes, HTML masquerading as JS, stale HTML and inconsistent readiness. Operator to compare deployed SHA, source fingerprint and traffic. |
 | P0-03 | Partial | Property update and booking create checks reordered with all original predicates retained. Local Firestore and Storage suites passed. The baseline hit the 1,000-expression limit. Conditional checks now gate expensive validators. Denied writes still include evaluation diagnostics. Optimize and verify failure reasons, compiled size, named DB, bucket and deployed versions before release. |
 | P0-04 | Blocked | Local calendar and tariff tests cover holidays, checkout and holds. Resort manager to verify source permissions, scheduler and current samples against Reyaa. |
 | P0-05 | Local pass / live blocked | Emulator creates a linked request, rejects stale submissions and supports withdrawal. Run controlled guest request against designated live test inventory and clean up. |

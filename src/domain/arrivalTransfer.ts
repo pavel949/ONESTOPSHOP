@@ -20,3 +20,10 @@ export function consumeArrival(){
       return arrivalDraft('confirmed',draft.arrival,draft.people)
   }catch{/* Ignore corrupt or disabled storage. */}
 }
+
+type TransferLink = Pick<import('../types').ServiceTicket,'relatedBookingId'|'category'|'status'>
+// Call with the signed-in guest's tickets only. Pending requests also prevent duplicate offers.
+export function hasStayTransfer(tickets: readonly TransferLink[], bookingId?:string){
+  return Boolean(bookingId && tickets.some(ticket=>ticket.relatedBookingId===bookingId &&
+    ticket.status!=='cancelled' && /^(?:airport[ _-]?)?transfers?(?:[ _-]airport)?$|^трансфер$/i.test(ticket.category?.trim())))
+}

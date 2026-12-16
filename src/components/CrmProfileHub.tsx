@@ -1,3 +1,4 @@
+import {hasStayTransfer} from '../domain/arrivalTransfer'
 import {OrderIndex} from './OrderIndex'
 import {GuestVoucher} from './GuestVoucher'
 import {ResortRequest} from './ResortRequest'
@@ -695,9 +696,7 @@ export default function CrmProfileHub({
                       (!offlineOrder || cancelCheckout || isAdmin) &&
                       (bk.status === 'pending' || bk.status === 'escrow');
                     const linkedTickets = myTickets.filter((tk) => tk.relatedBookingId === bk.id);
-                    const hasTransferBooked = linkedTickets.some((tk) =>
-                      tk.category.toLowerCase().includes('transfer')
-                    );
+                    const hasTransferBooked = hasStayTransfer(linkedTickets, bk.id);
                     const hasCleaningBooked = linkedTickets.some((tk) =>
                       tk.category.toLowerCase().includes('clean')
                     );
@@ -1536,7 +1535,7 @@ export default function CrmProfileHub({
                         </span>
                       </div>
 
-                      <ResortRequest row={enq} t={t}/>
+                      <ResortRequest row={enq} t={t} hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`)}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-xs text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}

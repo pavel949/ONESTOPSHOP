@@ -1,4 +1,4 @@
-import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
+import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
 import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
@@ -34,6 +34,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    const destination=listing.get('destinationId')
    const stock=await read(db.collection('slotFlowerStock').doc(flowerStockKey(listing.get('ownerId'),destination,listing.ref.parent.id,id)))
    if(afterFlowerCutoff(destination,start,stock.get('cutoff')))return 'Same-day delivery cutoff passed'
+   if(!enoughFlowerStock(stock.data(),qty))return 'Insufficient flower stock'
  }
  const route=order.get('yachtRoute')
  if(route){

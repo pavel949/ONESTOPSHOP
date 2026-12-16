@@ -5,6 +5,25 @@ import {useEffect,useState} from 'react'
 import {useLanguage} from '../i18n'
 import {validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
 
+function loadEstimate(key:string,signal:AbortSignal):Promise<TransferEstimate>{
+ return fetch('/api/transfers/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:signal})
+    .then(async r=>{
+      if(!r.ok)throw Error()
+      const quote=await r.json()
+      if(typeof quote?.night!=='boolean'||(quote.price!==null&&(!Number.isSafeInteger(quote.price?.min)||!Number.isSafeInteger(quote.price?.max)||quote.price.min<=0||quote.price.max<quote.price.min)))throw Error()
+      return quote
+    })
+}
+
+async function sameEstimate(key:string,shown?:TransferEstimate|null){
+ if(!key||!shown)return true // Offline requests contain no fare commitment.
+ try{
+   const fresh=await loadEstimate(key,AbortSignal.timeout(10000))
+   return fresh.night===shown.night && fresh.baggage===shown.baggage &&
+     fresh.price?.min===shown.price?.min && fresh.price?.max===shown.price?.max
+ }catch{return false}
+}
+
 function useLegEstimate(key:string,retry:number){
  const [result,save]=useState<{key:string;quote:TransferEstimate|null}>()
  const q=result?.key===key?result.quote:undefined
@@ -14,11 +33,7 @@ function useLegEstimate(key:string,retry:number){
    const timer=setTimeout(()=>c.abort(),10000)
    let active=true
    save(undefined)
-   fetch('/api/transfers/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:c.signal})
-    .then(async r=>{
-      if(!r.ok)throw Error()
-      const quote=await r.json()
-      if(typeof quote?.night!=='boolean'||(quote.price!==null&&(!Number.isSafeInteger(quote.price?.min)||!Number.isSafeInteger(quote.price?.max)||quote.price.min<=0||quote.price.max<quote.price.min)))throw Error()
+   loadEstimate(key,c.signal).then(quote=>{
       if(active)save({key,quote})
     }).catch(()=>{if(active)save({key,quote:null})})
    return ()=>{active=false;c.abort();clearTimeout(timer)}
@@ -61,21 +76,39 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',format(second?.price),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
  const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
  const opts=(n:number,start:number)=>Array.from({length:n},(_,i)=><option key={i} value={i+start}>{i+start}</option>)
+ const [checking,check]=useState(false)
+ const [changed,notify]=useState(false)
  const [step,go]=useState(1)
  const move=(form:HTMLFormElement,next:number)=>{
    go(next);warn(false)
    requestAnimationFrame(()=>form.querySelector<HTMLElement>('[data-step]')?.focus())
  }
- return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={e=>{
+ return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={async e=>{
    e.preventDefault()
+   if(checking)return
+   const form=e.currentTarget
    if(zone<0||zone>=routes.length||!Number.isInteger(zone)||!validTransferSchedule(date,time,round?{date:returnDate,time:returnTime}:undefined)){
      move(e.currentTarget,1);warn(true);return
    }
    if(step<3){move(e.currentTarget,step+1);return}
    if(!key||pending||!address.trim()){warn(true);return}
    warn(false)
+   check(true)
+   const verified=await Promise.all([sameEstimate(key,q),sameEstimate(secondKey,second)])
+   if(!form.isConnected)return
+   check(false)
+   if(!verified.every(Boolean)){
+     notify(true)
+     again(i=>i+1)
+     return
+   }
+   if(!validTransferSchedule(date,time,round?{date:returnDate,time:returnTime}:undefined)){
+     move(form,1);warn(true);return
+   }
+   notify(false)
    request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'))
  }}>
+ <fieldset disabled={checking} className="min-w-0 space-y-4">
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>
  <p>{t('Топливо включено. Время местное.','Fuel included. All times are local.')}</p>
  {!submitted&&<ScheduleDraft id="airport-hkt" today={today} data={{date,start:time,zone:String(zone),van:String(+van),adults:String(people),seats:String(seats),bags,round:String(+round),back:String(+back),domestic:String(+domestic),...(round?{returnDate,end:returnTime}:{})}} apply={d=>{
@@ -130,5 +163,8 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  {step>1&&<button type="button" className="min-h-12 px-3 underline" onClick={e=>move(e.currentTarget.form!,step-1)}>{t('Назад','Back')}</button>}
  <button disabled={pending&&step===3} type="submit"   className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{step===1?t('Выбрать автомобиль','Choose vehicle'):step===2?t('Указать место встречи','Add meeting details'):t('Перейти к заявке','Continue to request')} →</button>
  {step===3&&<p>{t('На следующем шаге проверьте контакты и отправьте заявку. Поездку подтвердит менеджер.','Review contact details and send your request next. A manager will confirm the trip.')}</p>}
+ </fieldset>
+ {checking&&<p role="status">{t('Проверяем тариф…','Checking fare…')}</p>}
+ {changed&&!checking&&<p role="alert">{t('Не удалось подтвердить прежнюю цену. Проверьте обновлённый расчёт перед продолжением.','The previous fare could not be confirmed. Review the updated estimate before continuing.')}</p>}
  </form>
 }
