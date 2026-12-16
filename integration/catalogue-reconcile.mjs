@@ -26,7 +26,14 @@ export function createCatalogueReconciliation({channel,authenticate,store,loadSn
    const plan=planCrmReceipt(tables,{...ref,channel,key,digest,verified:true});
    if(plan.action!=='record_private_receipt')return fail(409,plan.action==='stale'?'stale':'conflict');
    // Confirm current, authenticated native readback after checking the CRM version.
-   const code=await store.transact(scope,tx=>tx.authorized!==true?'forbidden':matchCatalogueRecord(tx.current,prepared.draft,key,channel,prepared.missing)?'verified':'readback_mismatch');
+   const code=await store.transact(scope,async tx=>{
+    if(tx.authorized!==true)return 'forbidden';
+    if(!matchCatalogueRecord(tx.current,prepared.draft,key,channel,prepared.missing))return 'readback_mismatch';
+    // myUNO has a separate provider/service materialization. A staged queue
+    // match alone must never produce a native synchronization receipt.
+    if(channel==='myuno'&&(typeof tx.verifyNativeRevision!=='function'||await tx.verifyNativeRevision(tx.current)!==true))return 'readback_mismatch';
+    return 'verified';
+   });
    if(code==='forbidden')return reply(403,'forbidden');
    if(code!=='verified')return fail(409,'readback_mismatch');
    // No Google Sheets writes here. A future single-writer must recheck the source

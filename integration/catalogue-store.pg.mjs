@@ -28,7 +28,7 @@ export function createPostgresTestCatalogueStore(sql,{channel}){
     if(current&&(current.key!==scope.key||current.supplierId!==scope.supplierId||current.channel!==channel))throw Error('scope mismatch');
     let wrote=false,audited=false;
     return fn({authorized:true,current,
-     async verifyNativeRevision(record){if(role!=='review'||record!==current)return false;return readNativeMyunoRevision(tx,record)},
+     async verifyNativeRevision(record){if(record!==current)return false;return readNativeMyunoRevision(tx,record)},
      async save(record){
       if(role!=='intake'||wrote||record.key!==scope.key||record.supplierId!==scope.supplierId||record.channel!==channel||!ver(record.version)||!sha(record.digest)||record.visibility!=='private'||record.active!==false||record.verified!==false||record.publicationAllowed!==false||(current&&record.version<=current.version))throw Error('invalid revision');
       wrote=true;

@@ -77,7 +77,17 @@ test('native PostgreSQL private queue, ACL, denied client roles, review and hist
   const [newText]=await admin`select description_en,price,currency,is_active,approval_status from public.services where id=${native.result.serviceId}`;
   assert.equal(newText.description_en,'Synthetic description');assert.equal(newText.price,null);assert.equal(newText.currency,'THB');assert.equal(newText.is_active,false);assert.equal(newText.approval_status,'pending');
   const reconcile=createCatalogueReconciliation({channel,authenticate,store,reportError:store.reportError,loadSnapshot:r=>verifiedLoader(r),readTables:readVersionTables});
-  const receipt=await reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
+  const reconcileCurrent=()=>reconcile({authorization:'robot',body:{...v2,digest:second.body.digest}});
+  // Source and private queue are valid; altered native rows or receipt must
+  // independently block the synchronization plan, not just owner approval.
+  await admin`update public.services set availability_mode='instant' where id=${native.result.serviceId}`;
+  const changedReceipt=await reconcileCurrent();
+  assert.equal(changedReceipt.status,409);assert.equal(changedReceipt.body.code,'readback_mismatch');assert.equal(Object.hasOwn(changedReceipt.body,'plan'),false);
+  await admin`update public.services set availability_mode='request' where id=${native.result.serviceId}`;
+  await admin`update catalogue_hub_private.native_receipts set version=1 where key=${crmKey}`;
+  assert.equal((await reconcileCurrent()).body.code,'readback_mismatch');
+  await admin`update catalogue_hub_private.native_receipts set version=2 where key=${crmKey}`;
+  const receipt=await reconcileCurrent();
   assert.equal(receipt.body.code,'verified');assert.equal(receipt.body.plan.version,2);
   const ownerReview=createCatalogueReview({channel,authenticate,store,verifyReady:createSourceReviewVerifier(r=>verifiedLoader(r)),secret:Buffer.alloc(32,9),clock:()=>proof.now,requireNativeReadback:true});
   // A valid private draft and source proof are insufficient if the actual

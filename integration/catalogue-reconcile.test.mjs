@@ -7,14 +7,14 @@ import {createCatalogueReconciliation} from './catalogue-reconcile.mjs';
 import {createVerifiedSnapshotLoader,createSourceReviewVerifier,policyDigest} from './catalogue-verification.mjs';
 import {syntheticCrmTables,syntheticRef,syntheticPolicy} from './catalogue-crm-fixture.mjs';
 const ref=syntheticRef,channel='oss';
-function env(){
+function env(ch=channel){
  let tables=syntheticCrmTables(),current=null,allowed=true,reads=0;
  const loadSnapshot=createCrmSnapshotLoader({readTables:async()=>{reads++;return structuredClone(tables)},resolveCategory:syntheticPolicy});
  const store={transact:async(s,fn)=>fn({authorized:allowed&&s.actorId==='robot'&&s.supplierId==='TEST',current,save:async r=>{current=structuredClone(r)},audit:async()=>{}})};
  const authenticate=async authorization=>authorization==='robot'?{id:'robot'}:null;
  const errors=[],reportError=async e=>errors.push(e);
- const ingest=createCatalogueIngress({channel,authenticate,store,loadSnapshot,reportError});
- const reconcile=createCatalogueReconciliation({channel,authenticate,store,loadSnapshot,readTables:async()=>structuredClone(tables),reportError});
+ const ingest=createCatalogueIngress({channel:ch,authenticate,store,loadSnapshot,reportError});
+ const reconcile=createCatalogueReconciliation({channel:ch,authenticate,store,loadSnapshot,readTables:async()=>structuredClone(tables),reportError});
  return {loadSnapshot,store,errors,ingest:()=>ingest({authorization:'robot',body:ref}),reconcile:(digest,authorization='robot',extra={})=>reconcile({authorization,body:{...ref,digest,...extra}}),get record(){return current},get tables(){return tables},get reads(){return reads},revoke:()=>allowed=false,clear:()=>current=null};
 }
 test('receipt requires deterministic channel key and positive version',()=>{
@@ -37,6 +37,14 @@ test('receipt rechecks entire native record, source revision and channel conflic
  e.record.draft.tariffs[0].amount=1;assert.equal((await e.reconcile(d)).body.code,'readback_mismatch');e.record.draft.tariffs[0].amount=1100.5;
  e.tables[6][1][4]='legacy-id';assert.equal((await e.reconcile(d)).body.code,'conflict');e.tables[6][1][4]='';
  e.tables[2][1][4]=1200;assert.equal((await e.reconcile(d)).body.code,'conflict');
+});
+test('myUNO cannot issue a synchronization receipt from a private queue alone',async()=>{
+ const e=env('myuno'),first=await e.ingest();
+ assert.equal(first.body.code,'staged');
+ const result=await e.reconcile(first.body.digest);
+ assert.equal(result.status,409);assert.equal(result.body.code,'readback_mismatch');
+ assert.equal(Object.hasOwn(result.body,'plan'),false);
+ assert.equal(e.errors.at(-1).code,'readback_mismatch');
 });
 const now=Date.parse('2026-12-15T06:00:00Z');
 const canonical=v=>v===null||typeof v!=='object'?JSON.stringify(v):Array.isArray(v)?'['+v.map(canonical).join(',')+']':'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canonical(v[k])).join(',')+'}';
