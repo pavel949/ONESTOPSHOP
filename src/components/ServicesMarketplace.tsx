@@ -8,6 +8,8 @@ import {LocalAssist} from './AskPhuketTeam';
 import {AvailabilityLabel,ResultsBar,type OfferState} from './marketplace/Offer';
 import {useMarketSession,clearMarketSession} from '../hooks/useMarketSession';
 import {ShopRoute} from './ShopRoute';
+import {BrowseContext} from './Discover';
+import {niches} from '../domain/marketHubs';
 import {photos} from '../data/photos';
 import type {LocalService} from '../domain/phuketReferences';
 import type {QuickChip} from './MobileFilters';
@@ -1173,9 +1175,15 @@ export default function ServicesMarketplace({
     ['legal','Юристы','Legal help',['law'],<Scale aria-hidden size={17}/>],
   ];
   const chooseTrail=(trail:string[])=>{browse.choose(trail);setCarCapacityFilter('all');setGear('all')};
+  const openNiche=React.useContext(BrowseContext)?.open;
+  const carCollection=openNiche&&destinationId==='phuket'?niches.find(n=>n[0]==='services'&&n[1]==='car-rental'):undefined;
+  const onCarCollection=shopRoute?.slug==='car-rental';
   const chips:QuickChip[]=chipDefs
-    .filter(([,,,trail])=>pathRoots.has(trail[0])||trailIs(trail))
-    .map(([key,ru,en,trail,icon])=>({key,label:t(ru,en),icon,pressed:trailIs(trail),onToggle:()=>chooseTrail(trailIs(trail)?[]:trail)}));
+    .filter(([key,,,trail])=>pathRoots.has(trail[0])||trailIs(trail)||key==='cars'&&!!carCollection)
+    .map(([key,ru,en,trail,icon])=>key==='cars'&&carCollection
+      // Cars is a collection of its own (fleet, dates, gearbox): the chip opens it, as Yachts does in experiences.
+      ?{key,label:t(ru,en),icon,pressed:onCarCollection,onToggle:()=>onCarCollection?shopRoute?.enter():openNiche?.(carCollection)}
+      :{key,label:t(ru,en),icon,pressed:trailIs(trail),onToggle:()=>chooseTrail(trailIs(trail)?[]:trail)});
   const transferOpen=destinationId==='phuket'&&(selectedCategory==='transfer'||trailIs(['travel','transfer'])||trailIs(['travel']));
   const openTransfer=()=>{
     if(!transferOpen)chooseTrail(['travel','transfer']);

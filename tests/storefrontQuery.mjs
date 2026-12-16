@@ -5,7 +5,7 @@ await mobileRun(async(page,base)=>{
   page.setDefaultTimeout(15000)
   for(const route of ['services/flowers','experiences/yachts']){
     await page.goto(base+'/phuket/'+route+'?lang=ru',{waitUntil:'domcontentloaded'})
-    const search=page.locator('.market-search input')
+    const search=page.locator('form[data-market-search] input[type=search]')
     await search.fill('test123')
     const clear=page.getByRole('button',{name:'Очистить поисковый запрос'})
     assert.ok((await clear.boundingBox()).width>=44)

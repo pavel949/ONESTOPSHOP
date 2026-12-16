@@ -2,7 +2,7 @@ import {useContext} from 'react'
 import {CatalogState} from '../domain/catalogState'
 import {HousingFilterPanel} from './HousingFilterPanel';
 import { useId, useRef, useState, type ReactNode } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { useLanguage } from '../i18n';
 
 /** A quick choice in the single row under search. Vertical owns the meaning. */
@@ -13,6 +13,8 @@ type Props = {
   quick?:ReactNode;
   /** Unified rail: three to six quick choices, then one Filters trigger. */
   chips?: QuickChip[];
+  /** Filters in force, each removable from the results rail without opening the drawer. */
+  active?: { key: string; label: string; onRemove: () => void }[];
   /** Stable id for the filter panel (tests and deep links); generated when omitted. */
   panelId?: string;
   activeCount: number;
@@ -21,7 +23,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function MobileFilters({ activeCount, resultCount, onClear, quick, chips, panelId, inventoryLabel, children }: Props) {
+export function MobileFilters({ activeCount, resultCount, onClear, quick, chips, active, panelId, inventoryLabel, children }: Props) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const generated = useId();
@@ -51,7 +53,9 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, chips,
         </div>
         <span role="status" className="sr-only">{status}</span>
         {(activeCount > 0) && !open && <div className="mk-refine">
-          {pressed.length>0&&<span>{pressed.map(c=>c.label).join(' · ')}</span>}
+          {active?.length
+            ?active.map(a=><button type="button" key={a.key} className="mk-active" aria-label={t('Убрать ','Remove ')+a.label} onClick={a.onRemove}>{a.label}<X aria-hidden size={14}/></button>)
+            :pressed.length>0&&<span>{pressed.map(c=>c.label).join(' · ')}</span>}
           <button type="button" onClick={() => { onClear(); trigger.current?.focus(); }}>{t('Сбросить всё', 'Clear all')}</button>
         </div>}
         <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>

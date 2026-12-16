@@ -50,6 +50,7 @@
 .mk-filter[data-active=true] { background:var(--mk-tea) }
 .mk-refine { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin:10px 0 0; font-size:13px; color:var(--mk-muted) }
 .mk-refine button { min-height:44px; color:var(--color-brand); text-decoration:underline; text-underline-offset:3px }
+.mk-refine .mk-active { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border-radius:999px; background:var(--color-teal-50,#f0fdfa); text-decoration:none; font-weight:500; overflow-wrap:anywhere }
 
 /* Results heading + sort, then photo-first cards. */
 .mk-bar { display:flex; align-items:center; justify-content:space-between; gap:13px; min-height:44px; margin:24px 0 15px }

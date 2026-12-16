@@ -17,7 +17,7 @@ import { MobileFilters, type QuickChip } from './MobileFilters';
 import { LocalAssist } from './AskPhuketTeam';
 import { AvailabilityLabel, type OfferState } from './marketplace/Offer';
 import {resortId,resortMatch} from '../domain/resortSearch';
-import {RentalFilters} from './RentalFilters';
+import {RentalFilters, rentalActive} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
 import {ResortListing,StayDates} from './ResortListing'
@@ -1828,7 +1828,10 @@ export default function RealEstateHub({
         </div>
       </div>
 
-      <MobileFilters panelId="stay-more-filters" chips={chips} activeCount={activeFiltersCount+Number(marketMode!=='all')}
+      <MobileFilters panelId="stay-more-filters" chips={chips}
+        active={rentalActive({areas,classes,bedrooms:minBedrooms},v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)},t,
+          unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))] as [string,string]))}
+        activeCount={activeFiltersCount+Number(marketMode!=='all')}
         resultCount={listCards.length+shownHomes.length+Number(countResort)}
         onClear={()=>{resetAllFilters();setSavedOnly(false)}}>
         <div className="space-y-4 [&_select]:text-base">

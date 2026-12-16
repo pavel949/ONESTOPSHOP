@@ -98,7 +98,9 @@ describe('public pages', () => {
         await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
         assert.equal(await page.locator('h1').count(),1,tab+' heading count');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        await page.locator('main aside summary').filter({hasText:'Разделы'}).click();
+        // Categories live in the global menu; the storefront itself carries no secondary toolbar.
+        assert.equal(await page.locator('main aside summary').filter({hasText:'Разделы'}).count(),0);
+        await page.getByRole('button',{name:'Меню и вход'}).click();
         await page.getByRole('navigation',{name:'Разделы каталога'}).waitFor();
         const buttons=page.getByRole('navigation',{name:'Разделы каталога'}).getByRole('button');
         await buttons.first().waitFor({state:'visible'});
@@ -236,7 +238,8 @@ describe('search history and constraints', () => {
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
       assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
       assert.equal(new URL(page.url()).pathname,'/phuket/experiences/yachts');
-      assert.equal(await page.getByRole('spinbutton',{name:'Количество гостей'}).inputValue(), '4');
+      // Party size is the Group field in the storefront search.
+      assert.equal(await page.getByRole('combobox',{name:'Размер группы'}).inputValue(), '4');
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
@@ -280,7 +283,8 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     }
     await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
-    await page.getByRole('navigation',{name:'Property categories'}).getByText('Secondary market',{exact:true}).first().waitFor();
+    // Homes for sale leads with search: categories are quick choices under it, not navigation above it.
+    await page.getByRole('group',{name:'Quick choices'}).getByRole('button',{name:'Resale',exact:true}).waitFor();
   }finally{await page.close()}
 });
 
@@ -411,19 +415,28 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
     const page=await browser.newPage({viewport});
     page.setDefaultTimeout(16000);
     try{
+      // Each storefront opens its collections from the quick choices under search; the pressed choice
+      // and the collection URL agree on tap and on reload.
       for(const [tab,label,path] of [
-        ['experiences','Яхты и катамараны','experiences/yachts'],
-        ['services','Авто и байки','services/car-rental'],
+        ['experiences','Яхты','experiences/yachts'],
+        ['services','Авто','services/car-rental'],
         ['investments','Новостройки','real-estate/new-developments'],
         ['investments','Вторичное жильё','real-estate/resale'],
-        ['investments','Все комплексы','real-estate/projects'],
+        ['investments','Комплексы','real-estate/projects'],
       ]){
         await open(page,'lang=ru&tab='+tab);
-        const nav=page.getByRole('navigation',{name:tab==='investments'?'Категории недвижимости':'Подборки каталога'});
+        const nav=page.getByRole('group',{name:'Быстрый выбор'});
         await nav.getByRole('button',{name:new RegExp(label)}).first().click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
+        if(tab==='services'){
+          await page.locator('main h1').filter({hasText:'Аренда транспорта'}).waitFor();
+          await page.getByRole('button',{name:/Все услуги/}).first().waitFor();
+        }
+        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        await page.reload();
+        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
+        assert.equal(await page.locator('main h1').count(),1);
         if(tab==='investments'){
-          await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor()
           assert.equal(await nav.getByRole('button',{name:/Переуступки/}).count(),0)
           if(path.endsWith('new-developments')){
             const assignments=page.getByRole('group',{name:'Тип продажи'}).getByRole('button',{name:'Переуступки'})
@@ -435,11 +448,6 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
             await page.getByRole('button',{name:'Все новостройки',exact:true}).click()
             await page.waitForURL(url=>url.searchParams.get('inv')==='new_builds')
           }
-        }
-        else {
-          await page.locator('main h1').filter({hasText:tab==='services'?'Аренда транспорта':label}).waitFor();
-          await page.locator('main header').getByRole('button',{name:tab==='services'?/Все услуги/:/Все впечатления/}).waitFor();
-          assert.equal(await nav.count(),0);
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
@@ -581,7 +589,8 @@ describe('filters in the address bar', () => {
     await page.waitForSelector('header button', { timeout: 30000 });
     await page.waitForTimeout(2500);
     for (const part of ['beds=3', 'sort=price_asc', 'type=villa', 'instant=1']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
-    await page.getByRole('button', { name: 'Сбросить фильтры' }).first().click();
+    // The rail under search carries the visible reset; the drawer keeps its own.
+    await page.locator('[data-market-rail]').getByRole('button', { name: 'Сбросить всё' }).click();
     await page.waitForTimeout(600);
     assert.doesNotMatch(state(page), /beds=|sort=|type=|instant=/, 'Reset clears the address');
 
