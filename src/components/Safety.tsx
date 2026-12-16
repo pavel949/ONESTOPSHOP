@@ -47,6 +47,31 @@ export const emergencyDirectory = {
   url:'https://www.touristpolice.go.th/en/main',
   checkedAt:'2026-12-14T12:40:27Z',
 } as const
+// Match explicit emergency terms independently of the marketplace and topic filters.
+// Do not route a fire to the general police line or a medical emergency to the concierge.
+const signals={
+  ambulance:/ambulance|hospital|injur|accident|crash|doctor|heart attack|stroke|скорая|скорую|врач|больниц|травм|дтп|инсульт|инфаркт|кровотеч|urgences médicales|hôpital|krankenhaus|rettungsdienst|unfall|arzt|รถพยาบาล|โรงพยาบาล|อุบัติเหตุ|救护车|医院|急救|车祸/u,
+  police:/danger|unsafe|assault|threat|police|polizei|gefahr|attaque|полици|опасност|угроз|напад|угрож|ตำรวจ|อันตราย|报警|危险/u,
+  tourist:/tourist police|lost passport|passport lost|interpreter|переводчик|потер.*паспорт|паспорт.*потер|туристическ.*полиц|interprète|dolmetscher|touristenpolizei|police touristique|ตำรวจท่องเที่ยว|护照丢失|旅游警察/u,
+  fire:/\b(?:fire|smoke|brand|feuer|feuerwehr|incendie|pompiers)\b|пожар|горит|дым|ไฟไหม้|ดับเพลิง|火灾|着火|消防/u,
+  border:/immigration|border control|passport control|паспортн.*контрол|границ|иммиграц|einreise|frontière|ตรวจคนเข้าเมือง|入境/u,
+}
+export function emergencyMatches(query:string){
+ const text=query.trim().toLowerCase().normalize('NFKC').slice(0,200)
+ return emergencyPhones.filter(([number,key])=>text===number||signals[key].test(text))
+}
+export function UrgentCalls({query,locale}:{query:string;locale:Locale}){
+ const matches=emergencyMatches(query)
+ if(!matches.length)return null
+ return <aside data-urgent-calls="" className="border border-red-200 rounded-2xl p-3 text-red-900 bg-white space-y-2">
+   <p role="status" className="font-semibold text-sm">{safetyCopy(locale,'urgent')}</p>
+   <div className="flex flex-wrap gap-2">{matches.map(([number,key])=>
+     <a key={number} href={'tel:'+number} className="inline-flex gap-2 items-center min-h-12 rounded-xl text-white bg-red-800 px-3">
+       <strong>{number}</strong>{safetyCopy(locale,key)}
+     </a>)}</div>
+ </aside>
+}
+
 export function EmergencySource({locale}:{locale:Locale}){
   const {url,checkedAt}=emergencyDirectory
   return <p className="text-xs text-muted leading-relaxed">
@@ -74,7 +99,8 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
       <input type="search" autoComplete="off" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('hint')}
         className="block w-full mt-2 min-h-12 rounded-xl border border-line bg-mist px-3 text-base font-normal"/>
     </label>
-    {words.length>0&&!matches.length&&<p role="status">{t('empty')}</p>}
+    <UrgentCalls query={query} locale={locale}/>
+    {words.length>0&&!matches.length&&!emergencyMatches(query).length&&<p role="status">{t('empty')}</p>}
     {(matches.length?matches:topics).map(topic=><article id={topic.id} key={topic.id} className="space-y-1">
       <h2 className="font-semibold text-base">{topic.name[i]} · <a className="underline text-red-800" href={'tel:'+topic.phone}>{topic.phone}</a></h2>
       <p>{topic.body[i]}</p>

@@ -1,3 +1,4 @@
+import {needsVehicleQuote,providerTariff,serviceTerms,selectedServiceDate} from '../domain/serviceCheckout';
 import {FlowerCheckout} from './FlowerCheckout';
 import {CatalogState} from '../domain/catalogState';
 import {StorefrontQuery} from './StorefrontQuery';
@@ -260,8 +261,8 @@ export default function ServicesMarketplace({
   const options = (item: ServiceProvider | CatalogOffering) => 'verticalId' in item
     ? servicePaymentOptions(isVehicle(item)?mobilityPolicy(item):catalogPolicy(item), item.managedByInHouseTeam)
     : servicePaymentOptions(providerPolicy(item));
-  const policyChanged = t('Способ оплаты изменился или недоступен. Проверьте заказы в профиле, затем выберите доступный вариант.',
-    'Payment options changed or are unavailable. Check your orders in your profile before choosing an available option.');
+  const policyChanged = t('Условия услуги, цена или способ оплаты изменились. Проверьте заказы в профиле, затем выберите доступный вариант.',
+    'Service terms, pricing or payment options changed. Check your orders in your profile before choosing an available option.');
   const [direct, setDirect] = useState<(DirectServiceSelection & { buyerId: string; ownerId: string }) | null>(null);
 
   const directLimit = (item: ServiceProvider | CatalogOffering) =>
@@ -273,6 +274,11 @@ export default function ServicesMarketplace({
       Number.isFinite(item.priceAmount) && item.priceAmount > 0;
   };
   const paymentActions = (item: ServiceProvider | CatalogOffering, title: string, unit: string) => {
+    if(needsVehicleQuote(kindFor(item),'verticalId' in item && isVehicle(item)))return (
+      <span className="max-w-52 text-sm text-muted">
+        {t('Поставщик подтвердит наличие и цену за весь срок.','The supplier will confirm availability and the full rental price.')}
+      </span>
+    );
     if(!publishedPrice(item.priceAmount))return null;
     const catalog = 'verticalId' in item;
     if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-teal-900 text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
@@ -300,6 +306,7 @@ export default function ServicesMarketplace({
             if (!isAuthenticated || !profile) return onRequireAuth();
             setPolicyNotice(false);
             setDirect({
+              terms:serviceTerms(item), initialDate:selectedServiceDate(quickDate,today),
               buyerId: profile.userId, ownerId: item.ownerId, listingId: item.id, title, unit, unitPrice: item.priceAmount, limit: directLimit(item),
               source: catalog ? 'catalogOfferings' : 'serviceProviders',
             });
@@ -446,8 +453,8 @@ export default function ServicesMarketplace({
   const [newProv, setNewProv] = useState({offerType:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
-    priceAmount: 95,
-    priceRate: '$95 / Arrival',
+    priceAmount: '',
+    priceRate: '',
     description: '',
   });
 
@@ -550,7 +557,7 @@ export default function ServicesMarketplace({
   const rentalWindows=fleetPeriod?[
     ...nicheCars.map(row=>({id:row.id,period:fleetPeriod})),
     ...nicheOffers.flatMap(row=>{
-      if(!isVehicle(row))return []
+      if(!isVehicle(row))return offerKey(row)?[{id:row.id,period:fleetPeriod}]:[]
       const period=row.pricingUnit==='monthly'?monthlyPeriod:row.pricingUnit==='per_day'&&fleetSearch?fleetPeriod:null
       return period?[{id:row.id,period}]:[]
     }),
@@ -590,13 +597,13 @@ export default function ServicesMarketplace({
   const currentDirect = direct && (direct.source === 'catalogOfferings' ? scopedOfferings : scopedProviders)
     .find(item => item.id === direct.listingId);
   const canSubmitDirect = !!(direct && currentDirect && isAuthenticated && direct.buyerId === profile?.userId &&
-    directAllowed(currentDirect) && currentDirect.ownerId === direct.ownerId && currentDirect.priceAmount === direct.unitPrice && directLimit(currentDirect) === direct.limit);
+    directAllowed(currentDirect) && serviceTerms(currentDirect)===direct.terms && currentDirect.ownerId === direct.ownerId && currentDirect.priceAmount === direct.unitPrice && directLimit(currentDirect) === direct.limit);
   const platformItem = bookingForOffering ?? bookingForProvider;
   const currentPlatform = platformItem && (bookingForOffering ? scopedOfferings : scopedProviders)
     .find(item => item.id === platformItem.id);
   const canSubmitPlatform = !platformItem || !!(currentPlatform && (vehicle||options(currentPlatform).platform) &&
     (!bookingForOffering||('verticalId' in currentPlatform&&currentPlatform.verticalId===bookingForOffering.verticalId&&currentPlatform.pricingUnit===bookingForOffering.pricingUnit&&currentPlatform.capacity===bookingForOffering.capacity)) &&
-    currentPlatform.priceAmount === platformItem.priceAmount && currentPlatform.ownerId === platformItem.ownerId);
+    serviceTerms(currentPlatform)===serviceTerms(platformItem) && currentPlatform.priceAmount === platformItem.priceAmount && currentPlatform.ownerId === platformItem.ownerId);
   const platformAllowed = React.useRef(canSubmitPlatform);
   React.useLayoutEffect(() => {
     platformAllowed.current = canSubmitPlatform;
@@ -793,7 +800,7 @@ export default function ServicesMarketplace({
       setBookingError(t('Укажите от 1 до 60 полных дней.', 'Enter 1 to 60 whole days.'));
       return;
     }
-    if (!targetDate || targetDate < today) {
+    if (!selectedServiceDate(targetDate,destinationDay(destinationId))) {
       setBookingError(t('Выберите дату оказания услуги.', 'Please select a preferred date.'));
       return;
     }
@@ -1017,14 +1024,18 @@ export default function ServicesMarketplace({
       setCreateError(t('Заполните название и описание услуги.', 'Please fill in service name and scope.'));
       return;
     }
+    const tariff=providerTariff(newProv.priceAmount,newProv.priceRate);
+    if(!tariff){
+      setCreateError(t('Укажите цену от 1 до 100 000 USD целыми долларами и единицу расчёта без цены и валюты.', 'Enter a whole-dollar price from 1 to 100,000 USD and a billing unit without a price or currency.'));
+      return;
+    }
     setCreatingProvider(true);
     try {
       await onCreateProvider({
         destinationId,
         name: newProv.name.trim(),
         category: newProv.category,offerType:newProv.offerType,
-        priceAmount: Number(newProv.priceAmount) || 100,
-        priceRate: newProv.priceRate.trim() || `$${newProv.priceAmount} / Session`,
+        ...tariff,
         description: newProv.description.trim(),
       });
       setCreateMsg(
@@ -1035,8 +1046,8 @@ export default function ServicesMarketplace({
       setNewProv({offerType:'',
         name: '',
         category: 'visa',
-        priceAmount: 250,
-        priceRate: '$250 / Package',
+        priceAmount: '',
+        priceRate: '',
         description: '',
       });
       setTimeout(() => {
@@ -1068,7 +1079,7 @@ export default function ServicesMarketplace({
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services'))}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
 
-      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
+      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="space-y-8">
         <div className="space-y-4">
@@ -1077,7 +1088,7 @@ export default function ServicesMarketplace({
                 'Найти услугу или предложение',
                 'Find a service or offer'
               )}/>
-          {fleetSearch&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+          {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1296,7 +1307,7 @@ export default function ServicesMarketplace({
                     onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId)}
                     className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {t('Уточнить условия', 'Check terms')}
+                    {kindFor(off)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
                   </button>
                 </div>
               </div>
@@ -1382,7 +1393,7 @@ export default function ServicesMarketplace({
             {ready&&people.length>0&&<h2 className="text-lg font-semibold">{t('Исполнители','Service providers')}</h2>}
             {ready&&(
               people.map((provider) => {
-                const unitSuffix = provider.priceRate?.match(/\/[^0-9$]+$/)?.[0] || t('/ услуга', '/ service');
+                const unitSuffix = provider.priceRate?.match(/\/\s*[^/$]+$/)?.[0] || t('/ услуга', '/ service');
                 const provReviews = reviews.filter((r) => r.targetType === 'service' && r.targetId === provider.id);
                 const avgReview =
                   provReviews.length > 0
@@ -1467,7 +1478,7 @@ export default function ServicesMarketplace({
                       onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category)}
                       className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {t('Уточнить условия', 'Check terms')}
+                      {kindFor(provider)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
                     </button>
                   </div>
                 </div>
@@ -1713,7 +1724,7 @@ export default function ServicesMarketplace({
                         ? `${bookingForCar.area} · ${bookingForCar.specs}`
                         : bookingForOffering
                           ? `${bookingForOffering.subcategory} · ${bookingForOffering.durationLabel}`
-                          : `${bookingForProvider?.category} · ${bookingForProvider?.priceRate}`}
+                          : `${bookingForProvider?label(servicePath(bookingForProvider)[2],lang):''} · ${bookingForProvider?.priceRate}`}
                     </p>
                     {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
                       <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-body">
@@ -2274,16 +2285,9 @@ export default function ServicesMarketplace({
                       <input
                         type="number"
                         required
-                        min={10}
+                        min={1} max={100000} step={1}
                         value={newProv.priceAmount}
-                        onChange={(e) => {
-                          const amt = Number(e.target.value);
-                          setNewProv({
-                            ...newProv,
-                            priceAmount: amt,
-                            priceRate: `$${amt} / Package`,
-                          });
-                        }}
+                        onChange={e=>setNewProv({...newProv,priceAmount:e.target.value})}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl font-mono text-ink outline-none"
                       />
                     </div>
@@ -2291,11 +2295,12 @@ export default function ServicesMarketplace({
 
                   <div>
                     <label className="text-muted block mb-1">
-                      {t('За что указана цена', 'Display rate label')}
+                      {t('Единица расчёта *', 'Billing unit *')}
                     </label>
                     <input
                       type="text"
-                      maxLength={64}
+                      required maxLength={54}
+                      placeholder={t('Например, час, букет или поездка', 'e.g. hour, bouquet or ride')}
                       value={newProv.priceRate}
                       onChange={(e) => setNewProv({ ...newProv, priceRate: e.target.value })}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none"

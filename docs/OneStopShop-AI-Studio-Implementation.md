@@ -275,7 +275,7 @@ Keep one canonical project and link buildings, phases, layouts, physical units a
 |---|---|---|
 | Off-plan projects | Verified qualifying off-plan projects only | new-developments |
 | Secondary market | Completed properties offered for resale | resale |
-| Assignments | Pre-completion contract assignments with explicit rights and terms | assignments |
+| Off-plan projects → Assignments | Approved pre-handover offers from previous buyers, shown alongside the developer's offer on one project. Do not assert savings, remaining debt or consent without supporting terms. The legacy /assignments route is an alias. | new-developments?inv=assignments |
 | All projects | Published project profiles, including those without available listings | projects |
 | Developers | Verified developer portfolios with linked projects | developers |
 

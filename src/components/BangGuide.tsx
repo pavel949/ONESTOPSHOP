@@ -1,3 +1,4 @@
+import type {ResortEnquiry} from '../domain/resortLookup'
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
@@ -464,7 +465,7 @@ export function BangGuide({
   );
 }
 
-export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNode; onChoice?:(s:string)=>void; item: BangCard }) {
+export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onResortEnquiry?:(value:ResortEnquiry|undefined)=>void; offers?: React.ReactNode; onChoice?:(s:string)=>void; item: BangCard }) {
   const { lang, t } = useLanguage();
   const p = item.project;
   return (
@@ -490,7 +491,7 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
               </div>
             ))}
           </dl>
-          {item.id==='layantara-villa-resort'&&<Layantara/>}
+          {item.id==='layantara-villa-resort'&&<Layantara onEnquiry={onResortEnquiry}/>}
           {item.development&&<Development item={item} onChoice={onChoice} offers={offers}/>}
           {p.details?.map(d=>{
             const body=t(d.ru,d.en)
@@ -551,7 +552,7 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
   );
 }
 
-export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { diningPrefs?:DiningPrefs;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { resortEnquiry?:ResortEnquiry;diningPrefs?:DiningPrefs;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
@@ -577,7 +578,8 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
     if(rent&&!unitName&&stay){arrive(stay.from);depart(stay.until);count(stay.guests)}
   },[rent,unitName,stay?.from,stay?.until,stay?.guests])
   const rentBase=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
-  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
+  const resort = intent==='rent' && item.id==='layantara-villa-resort' ? resortEnquiry : undefined
+  const summary=resort ? resort.detail : dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
     photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
     approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
     item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
@@ -687,7 +689,9 @@ export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitNam
               subjectTitle,
               ...(item.project
                 ? {
-                    enquiryType: rent?'booking_inquiry':'property_question',
+                    enquiryType: rent||resort?'booking_inquiry':'property_question',
+                    ...(resort?{checkInDate:resort.checkInDate,checkOutDate:resort.checkOutDate,
+                      ...(resort.guests?{guests:resort.guests}:{}),...(resort.unitName?{unitName:resort.unitName}:{})}:{}),
                     ...(rent&&unitName?{unitName}:{}),
                     ...(rent&&stockId?{propertyCode:stockId}:{}),
                     ...(rent?{checkInDate:arrival,checkOutDate:departure,guests:party}:{}),

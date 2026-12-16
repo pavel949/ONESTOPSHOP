@@ -2,7 +2,7 @@ import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
 import {TeamContact} from './TeamContact';
 import {usePage} from './Storefront'
-import {emergencyPhones} from './Safety';
+import {emergencyPhones,UrgentCalls,safetyCopy,emergencyMatches} from './Safety';
 import {PhuketHelp} from './PhuketHelp';
 
 import {destinationDay} from '../domain/destinationClock';
@@ -105,7 +105,7 @@ export default function LifeSituationsHub({
 }: LifeSituationsHubProps) {
   const { lang, t, locale } = useLanguage();
   const quickIds=usePage('situations').enabled;
-  const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
+  const userBookings = bookings.filter(b => isAuthenticated && !!profile?.userId && b.userId === profile.userId && b.status !== 'cancelled'
     && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
     && (!destinationId || b.destinationId === destinationId));
   const [selectedCategory, selectCategory] = useState<LifeSituationCategoryId | 'all'>(
@@ -147,6 +147,17 @@ export default function LifeSituationsHub({
     }
   }, [profile]);
 
+  const previousOwner = React.useRef(profile?.userId)
+  useEffect(()=>{
+    // A guest can sign in without losing their draft. Never carry a member’s case into another account.
+    if(previousOwner.current && (!isAuthenticated||profile?.userId!==previousOwner.current)){
+      setActiveSituation(null);setReqDetails('');setSelectedBookingId('');setReceiptId('')
+      setReqName(isAuthenticated?profile?.name||'':'')
+      setReqPhone(isAuthenticated?profile?.phone||'':'')
+      setReqEmail(isAuthenticated?profile?.email||'':'')
+    }
+    previousOwner.current=isAuthenticated?profile?.userId:undefined
+  },[profile,isAuthenticated])
   const matchingSituations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return LIFE_SITUATIONS_CATALOG.filter((item) => {
@@ -154,6 +165,8 @@ export default function LifeSituationsHub({
       if (urgencyFilter !== 'all' && item.urgency !== urgencyFilter) return false;
       if (!q) return true;
       const haystack = [
+        t(item.titleRu,item.titleEn),
+        t(LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelRu,LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelEn),
         item.titleRu,
         item.titleEn,
         item.problemRu,
@@ -167,7 +180,7 @@ export default function LifeSituationsHub({
         .toLowerCase();
       return matchesSituation(haystack, q);
     });
-  }, [urgencyFilter, searchQuery]);
+  }, [urgencyFilter, searchQuery,t]);
   const filteredSituations=matchingSituations.filter(item=>topics.length?topics.includes(item.category):selectedCategory==='all'||item.category===selectedCategory);
 
   const filtered = topics.length > 0 || selectedCategory !== 'all' || urgencyFilter !== 'all' || !!searchQuery.trim();
@@ -233,6 +246,9 @@ export default function LifeSituationsHub({
 
   const emergencyContext = topics.includes('emergency_24_7') || selectedCategory==='emergency_24_7' ||
     urgencyFilter==='urgent' || !!searchQuery.trim() && filteredSituations.some(item=>item.actionType==='sos');
+  const urgentMatch=destinationId==='phuket'&&emergencyMatches(searchQuery).length>0
+  const customCategory=topics.length===1?topics[0]:selectedCategory==='all'?'arrival_everyday':selectedCategory
+  const customUrgency=emergencyContext||urgentMatch?'urgent':urgencyFilter==='all'?'planned':urgencyFilter
   const activeCategoryMeta = LIFE_SITUATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
   // Never include enquiry details or client contact information in third-party URLs.
@@ -249,7 +265,7 @@ export default function LifeSituationsHub({
         <aside className="flex flex-wrap items-center gap-2 text-sm text-red-900" aria-label={t('Экстренные службы','Emergency services')}>
           {emergencyPhones.map(([number,key])=>key==='ambulance'||key==='police'?(
             <a key={number} href={`tel:${number}`} className="inline-flex min-h-11 items-center rounded-xl bg-red-50 px-3 font-semibold">
-              {key==='ambulance'?t('Скорая','Ambulance'):t('Полиция','Police')} · {number}
+              {safetyCopy(locale,key)} · {number}
             </a>
           ):null)}
           <button type="button" onClick={onOpenSos} className="min-h-11 px-2 underline">{t('Все номера SOS','All SOS numbers')}</button>
@@ -295,7 +311,7 @@ export default function LifeSituationsHub({
           <Search className="w-4 h-4 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="search"
-            aria-label={t('Поиск по ситуациям', 'Find a situation')}
+            autoComplete="off" maxLength={200} aria-label={t('Поиск по ситуациям', 'Find a situation')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={t(
@@ -354,6 +370,7 @@ export default function LifeSituationsHub({
             <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
           </button>
       )}
+      {urgentMatch&&<UrgentCalls query={searchQuery} locale={locale}/>}
       {/* Situations Cards Grid */}
       {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
         <div className="max-w-xl space-y-1">
@@ -405,8 +422,8 @@ export default function LifeSituationsHub({
               onClick={() =>
                 openRequestModal({
                   id: 'sit_custom',
-                  category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
-                  urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
+                  category: customCategory,
+                  urgency: customUrgency,
                   titleRu: 'Другой вопрос',
                   titleEn: 'Other question',
                   problemRu: 'Расскажите, что нужно организовать и где.',
@@ -569,8 +586,8 @@ export default function LifeSituationsHub({
             onClick={() =>
               openRequestModal({
                 id: 'sit_custom_desk',
-                category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
-                urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
+                category: customCategory,
+                urgency: customUrgency,
                 titleRu: 'Другой вопрос',
                 titleEn: 'Other question',
                 problemRu: 'Расскажите, с чем нужна помощь.',
@@ -615,9 +632,9 @@ export default function LifeSituationsHub({
                 </span>
                 <button
                   type="button"
-                  aria-label={t('Закрыть','Close')} disabled={submitting}
+                  autoFocus aria-label={t('Закрыть','Close')} disabled={submitting}
                   onClick={() => setActiveSituation(null)}
-                  className="text-muted hover:text-ink cursor-pointer shrink-0"
+                  className="text-muted hover:text-ink cursor-pointer shrink-0 min-h-11 min-w-11 grid place-items-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -763,8 +780,8 @@ export default function LifeSituationsHub({
                       id="situationDetails" value={reqDetails}
                       onChange={(e) => setReqDetails(e.target.value)}
                       placeholder={t(
-                        'Укажите район, опишите задачу и напишите, насколько срочно нужна помощь.',
-                        'Specify area, ages/guests, or details of what you need resolved...'
+                        'Укажите район, задачу и срочность. Не указывайте паспортные данные и сведения из медицинских документов.',
+                        'Give the area, what you need and how urgent it is. Omit passport numbers and medical records.'
                       )}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />

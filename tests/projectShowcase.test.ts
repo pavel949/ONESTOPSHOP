@@ -48,3 +48,19 @@ test('sale search ignores stale minima, sold and rental-only units and disabled 
  assert.equal(saleProject({...p,dealModes:['rent_short']}),false)
  assert.equal(saleProject({...p,unitSummaries:p.unitSummaries.slice(0,2)}),false)
 })
+
+test('assignments belong only to published projects still under construction',()=>{
+ const tower:any={id:'a',dealModes:['buy_assignment'],approvalStatus:'approved',destinationId:'phuket',
+   newDevelopmentSpecs:{constructionStage:'structure'},unitSummaries:[{unitId:'B',availableCount:1,salePrice:120000}]}
+ function row(patch={},setting={}){return showcase('phuket',[{...tower,...patch}],()=>undefined,{a:setting}).find(r=>r.key==='a')}
+ assert.equal(row()?.assignment,true)
+ assert.equal(row()?.offPlan,true)
+ for(const patch of [{newDevelopmentSpecs:undefined},{handoverConfirmed:true},{newDevelopmentSpecs:{constructionStage:'handover_ready'}}]){
+   assert.equal(row(patch)?.offPlan,false)
+   assert.equal(row(patch)?.assignment,false)
+ }
+ assert.equal(row({},{offPlan:false})?.assignment,false)
+ assert.equal(row({},{operating:true})?.assignment,false)
+ assert.equal(row({approvalStatus:'pending'}),undefined)
+ assert.equal(row({unitSummaries:[]})?.assignment,false)
+})

@@ -9,7 +9,7 @@ import type {CatalogVertical} from '../types';
 
 const propertyMenus={
   stays:[branch('all','Все','All'),branch('rent_short','Посуточно','Nightly'),branch('rent_long','Помесячно','Monthly'),branch('buy','Купить','Buy')],
-  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('assignments','Переуступки','Assignments'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
+  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
 };
 type Scope='services'|'experiences'|keyof typeof propertyMenus;
 

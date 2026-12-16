@@ -1,3 +1,4 @@
+import type {ResortEnquiry} from '../domain/resortLookup'
 import {CatalogState} from '../domain/catalogState'
 import {useStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
@@ -45,6 +46,7 @@ export default function ResidenceLanding({
     return () => cancelAnimationFrame(frame);
   }, [item.id]);
   const catalog = !returning && !purchaseContext && item.development && openDevelopments;
+  const [resortEnquiry,setResortEnquiry]=useState<ResortEnquiry>()
   const [selection,setSelection]=useState("")
   const [slide, show] = useState(0);
   const [intent, choose] = useState<'rent' | 'buy'>(purchaseContext||item.development?'buy':'rent');
@@ -55,8 +57,8 @@ export default function ResidenceLanding({
   const touch=React.useRef(0)
   const stock=useStock()
   const managed=configuredHomes(stock)
-  const {sales,live,canonical}=useResidenceInventory(item.id)
-  const inventory=residenceOffers(canonical,live)
+  const {sales,live,canonical,withdrawn}=useResidenceInventory(item.id)
+  const inventory=residenceOffers(canonical,live,withdrawn)
   const resales=managedResales.filter(u=>sales.some(s=>s.id===u.id&&s.project===u.project))
   const buyingResale=intent==='buy'&&resales.length>0
   const portfolio=managed.filter(u=>u.project===item.id)
@@ -228,7 +230,7 @@ export default function ResidenceLanding({
               <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
 
-          <ProfileFields item={item} onChoice={setSelection} />
+          <ProfileFields item={item} onChoice={setSelection} onResortEnquiry={setResortEnquiry} />
           {intent==='rent'&&!item.development&&!resort&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
           </h2>
@@ -277,7 +279,7 @@ export default function ResidenceLanding({
                 )}
           </p>
           </>}
-          {!(resort&&purchaseContext)&&<GuideRequest selection={selection} item={item} intent={intent} />}
+          {!(resort&&purchaseContext)&&<GuideRequest resortEnquiry={resortEnquiry} selection={selection} item={item} intent={intent} />}
         </aside>}
       </div>
       <section className="space-y-3">

@@ -9,7 +9,33 @@ export type SupplyInput={
  providers:ServiceProvider[]
  charters:CharterListing[]
 }
+export type CoverageIssue='owner'|'title'|'image'|'amount'|'onRequest'|'capacity'|'assignment'
+type SupplyRecord=Pick<CatalogOffering,'id'|'approvalStatus'|'ownerId'|'destinationId'> & {
+ area?:string;partnerId?:string;title?:string;name?:string;image?:string;galleryImages?:string[]
+ pricePerDay?:number;priceAmount?:number;capacity?:number;dealModes?:PropertyComplex['dealModes']
+ handoverConfirmed?:boolean;newDevelopmentSpecs?:PropertyComplex['newDevelopmentSpecs']
+ unitSummaries?:PropertyComplex['unitSummaries'];minSalePrice?:number;minPricePerNight?:number;minPricePerMonth?:number
+}
+function issues(key:string,row:SupplyRecord){
+ const problems:CoverageIssue[]=[]
+ if(!row.ownerId?.trim())problems.push('owner')
+ if(!(row.title||row.name)?.trim())problems.push('title')
+ if(!row.image?.trim()&&!row.galleryImages?.some(s=>s?.trim()))problems.push('image')
+ if(key.startsWith('fleet:')&&!(Number.isSafeInteger(row.capacity)&&Number(row.capacity)>0))problems.push('capacity')
+ if(key==='housing:sale'&&row.dealModes?.includes('buy_assignment')&&
+   (row.handoverConfirmed||!['presale','foundation','structure','finishing'].includes(row.newDevelopmentSpecs?.constructionStage||'')))problems.push('assignment')
+ // A missing price is a request for a manual quote. A negative or malformed amount requires correction.
+ const sale=key==='housing:sale'
+ const prices=key.startsWith('housing:')?
+  row.unitSummaries?.length?row.unitSummaries.filter(u=>u.availableCount>0).flatMap(u=>sale?[u.salePrice]:[u.pricePerNight,u.pricePerMonth]):
+  sale?[row.minSalePrice]:[row.minPricePerNight,row.minPricePerMonth]
+  :[key.startsWith('fleet:')?row.pricePerDay:row.priceAmount]
+ if(prices.some(n=>n!=null&&(!Number.isFinite(n)||n<0)))problems.push('amount')
+ else if(!prices.some(n=>n!=null&&n>0))problems.push('onRequest')
+ return problems
+}
 export function supplyAudit(data:SupplyInput,area=''){
+ const quality=new Map<string,{id:string;title:string;source:string;problems:CoverageIssue[]}[]>()
  const partners=new Map((data.partnerAccounts??[]).map(a=>[a.id,a]))
  const review=new Map<string,{id:string,title:string,reason:'unknown'|'inactive'|'mismatch'}[]>()
  const groups=new Map<string,{approved:number,pending:number,unassigned:number,owners:Set<string>}>()
@@ -23,7 +49,7 @@ export function supplyAudit(data:SupplyInput,area=''){
  const areas=new Set<string>()
  for(const v of data.catalogVerticals)if(v.isActive)group('catalog:'+v.id)
  for(const key of ['housing:rent','housing:sale','fleet:car','fleet:yacht'])group(key)
- function add(key:string,row:Pick<CatalogOffering,'id'|'approvalStatus'|'ownerId'|'destinationId'> & {area?:string,partnerId?:string,title?:string,name?:string}){
+ function add(key:string,row:SupplyRecord){
   if(!row.id||row.destinationId!==data.destinationId||!['pending','approved'].includes(row.approvalStatus))return
   const source=key.startsWith('catalog:')?'catalogOfferings':key.startsWith('service:')?'serviceProviders':key.startsWith('fleet:')?'charters':'properties'
   if(isDemoDocument(source,row.id))return
@@ -44,6 +70,12 @@ export function supplyAudit(data:SupplyInput,area=''){
     return
    }
   }
+  const problems=issues(key,row)
+  if(problems.length){
+    const list=quality.get(key)??[]
+    list.push({id:row.id,title:row.title||row.name||row.id,source,problems})
+    quality.set(key,list)
+  }
   g.approved++
   if(row.ownerId?.trim())g.owners.add(row.ownerId)
   else g.unassigned++
@@ -56,5 +88,5 @@ export function supplyAudit(data:SupplyInput,area=''){
   if(o.dealModes?.some(mode=>mode.startsWith('buy_')))add('housing:sale',o)
  }
  const rows=Array.from(groups,([key,g])=>({...g,key,owners:g.owners.size}))
- return {review,areas:Array.from(areas).sort(),rows:rows.sort((a,b)=>a.owners-b.owners||a.approved-b.approved)}
+ return {review,quality,areas:Array.from(areas).sort(),rows:rows.sort((a,b)=>a.owners-b.owners||a.approved-b.approved)}
 }

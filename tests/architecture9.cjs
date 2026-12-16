@@ -1,13 +1,17 @@
 // Isolated production build, offline providers. A project is shared, the buyer task is independent.
 const assert=require('node:assert/strict')
-const {chromium}=require('playwright')
+const {chromium,webkit,firefox}=require('playwright')
+const engine=process.env.ARCH_BROWSER||'chromium'
+const engines={chromium,webkit,firefox}
+assert.ok(Object.hasOwn(engines,engine))
+const port=3458+Object.keys(engines).indexOf(engine)
 const app=require('express')()
 app.use(require('express').static('dist'))
 app.use((req,res)=>req.url.startsWith('/api/')?res.sendStatus(503):res.sendFile(process.cwd()+'/dist/index.html'))
-const server=app.listen(3458,'127.0.0.1')
-const base='http://127.0.0.1:3458'
+const server=app.listen(port,'127.0.0.1')
+const base='http://127.0.0.1:'+port
 ;(async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
+ const browser=await engines[engine].launch(engine==='chromium'?{executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']}:{})
  try{
  for(const width of [390,1440,320,768]){
   const p=await browser.newPage({viewport:{width,height:844},hasTouch:width<768,serviceWorkers:'block'})
@@ -32,11 +36,18 @@ const base='http://127.0.0.1:3458'
   assert(!p.url().includes('Kamala'))
   await capture('brief')
   await p.locator('[data-buyer-brief] summary').click()
+  const directorySearch=p.getByPlaceholder('Project, area or developer')
+  await directorySearch.fill('Sudara')
   await card.click()
   await p.waitForURL(u=>u.searchParams.get('tab')==='investments'&&u.searchParams.get('project')?.includes('sudara'))
   const heading=p.getByRole('heading',{name:/Sudara Residences Phuket/}).first()
   await heading.waitFor()
   await capture('buyer')
+  const options=p.locator('[data-development-offers]').first()
+  await options.scrollIntoViewIfNeeded()
+  await options.getByRole('heading',{name:'Contract assignment'}).waitFor()
+  await options.getByRole('heading',{name:'From the developer'}).waitFor()
+  await capture('compare')
   assert.doesNotMatch(await p.locator('main').innerText(),/Before booking a stay|Choose a villa and dates/)
   await p.reload()
   await heading.waitFor()
@@ -45,6 +56,7 @@ const base='http://127.0.0.1:3458'
   await p.getByRole('button',{name:/Back to results/}).first().click()
   await p.waitForURL(u=>u.pathname.endsWith('/new-developments'))
   await card.waitFor()
+  assert.equal(await directorySearch.inputValue(),'Sudara')
   await p.goto(base+'/phuket/real-estate/resale?lang=en')
   const sale=p.locator('[data-managed-resale]')
   await sale.first().waitFor()
@@ -73,6 +85,14 @@ const base='http://127.0.0.1:3458'
   await p.goto(base+'/phuket/real-estate/assignments?lang=en')
   await p.locator('[data-buyer-brief]').waitFor()
   assert.equal(await sale.count(),0)
+  const assignmentFilter=p.getByRole('group',{name:'Sale channel'}).getByRole('button',{name:'Assignments'})
+  await assignmentFilter.waitFor()
+  assert.equal(await assignmentFilter.getAttribute('aria-pressed'),'true')
+  await p.waitForURL(url=>url.pathname==='/phuket/real-estate/new-developments'&&url.searchParams.get('inv')==='assignments')
+  assert.doesNotMatch(await p.locator('main').innerText(),/No matches|No published assignments/)
+  await capture('assignments')
+  await p.getByRole('button',{name:'All new builds',exact:true}).click()
+  await p.getByRole('button',{name:/Sudara Residences Phuket/}).first().waitFor()
   await p.goto(base+'/?lang=en&tab=home')
   const mainSearch=p.locator('#hero-search-query')
   await mainSearch.fill('H608')

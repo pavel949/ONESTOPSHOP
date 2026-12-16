@@ -193,6 +193,20 @@ try {
       assert.equal(new URL(p.url()).searchParams.get('thread'),cases[0].id)
       console.log('PASS resale unit → enquiry → correct thread',code)
     }
+    // Withdrawal from the editorial portfolio is independent of a rental listing.
+    await open('investments&inv=resale')
+    const resale=p.locator('[data-managed-resale="H608"]')
+    await resale.waitFor()
+    const placements=db.doc('platformRegistries/projects_phuket')
+    const withdraw=ids=>placements.set({id:placements.id,registryType:'taxonomies',updatedAt:new Date(),
+      payload:{projects:{'the-title-heritage-bang-tao':{withdrawnResales:ids}}}},{merge:true})
+    await withdraw(['H608'])
+    await resale.waitFor({state:'detached'})
+    await p.locator('[data-managed-resale="capri-managed"]').waitFor()
+    assert.equal((await db.collection('enquiries').where('propertyCode','==','H608').get()).size,1)
+    await withdraw([])
+    await resale.waitFor()
+    console.log('PASS withdraw and restore one resale without losing its enquiry')
     assert.equal((await db.collection('invoices').get()).size,0)
   })
 } finally {await deleteApp(app)}

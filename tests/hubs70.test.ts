@@ -73,3 +73,14 @@ test('purchase navigation is independent and legacy purchase filters migrate saf
   assert.equal(legacy.has('reMode'),false);
   assert.equal(marketParams('/','?tab=stays&project=qa&reMode=buy').get('tab'),'stays');
 });
+
+test('old assignment bookmarks select the off-plan channel without adding another top-level category',()=>{
+ const old=marketParams('/phuket/real-estate/assignments','?lang=ru')
+ const path='/phuket/real-estate/new-developments'
+ assert.equal(old.get('inv'),'assignments')
+ assert.equal(marketPath(old),path)
+ assert.equal(marketParams(path,old.toString()).get('inv'),'assignments')
+ assert.equal(marketParams(path,'?inv=resale').get('inv'),'new_builds')
+ assert.equal(marketParams('/phuket/real-estate/resale','?inv=assignments').get('inv'),'resale')
+ assert.equal(niches.some(n=>String(n[1])==='assignments'),false)
+})

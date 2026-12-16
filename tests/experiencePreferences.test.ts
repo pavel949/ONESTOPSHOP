@@ -33,3 +33,27 @@ test('charter departure uses the destination day, including midnight and expired
   assert.ok(!allowed('2030-04-02',''))
   assert.ok(!validExperienceDate('2031-02-29','phuket',now))
 })
+
+import {experienceEstimate,sameProgramTerms,charterEstimate} from '../src/domain/experiencePreferences'
+test('concierge estimates preserve charge units and do not infer adult fares for children',()=>{
+ assert.deepEqual(experienceEstimate(listing,4,0),{unit:'person',usd:400})
+ assert.deepEqual(experienceEstimate({...listing,pricingUnit:'per_trip'},4,1),{unit:'group',usd:100})
+ assert.deepEqual(experienceEstimate(listing,4,1,300),{unit:'family',usd:300})
+ assert.equal(experienceEstimate(listing,4,1),undefined)
+ assert.equal(experienceEstimate(listing,0,0),undefined)
+ assert.equal(experienceEstimate({...listing,pricingUnit:'per_hour'},4,0),undefined)
+})
+test('requests must review changed guide, fare, cancellation and schedule rules',()=>{
+ const shown={...plan,departures:['2031-01-01 12:00'],cancelHours:24}
+ assert.ok(sameProgramTerms(shown,shown,'EN',1))
+ for(const changed of [{program:'Different'},{languages:['RU']},{cancelHours:48},{childUsd:50},{maxAge:10},{tickets:[]},{departures:undefined}]){
+  assert.equal(sameProgramTerms(shown,{...shown,...changed},'EN',1),false)
+ }
+ assert.ok(sameProgramTerms(undefined,{program:'',languages:[]},'',0))
+})
+test('charter requests preserve THB prices, quote extras separately and never substitute a base price for an unpriced route',()=>{
+ assert.deepEqual(charterEstimate('Bay',3531,100,[]),{amount:3531,currency:'THB',extrasPending:false})
+ assert.deepEqual(charterEstimate('',0,90,['Lunch']),{amount:90,currency:'USD',extrasPending:true})
+ assert.equal(charterEstimate('Bay',0,100,[]),undefined)
+ assert.equal(charterEstimate('',0,0,[]),undefined)
+})

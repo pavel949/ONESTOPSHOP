@@ -17,10 +17,10 @@ const normalize=(code:string)=>code.trim().toUpperCase().replace(/[\s-]+/g,'')
 export function unitMatches(unit:{unitId:string;unitCode?:string;name:string},code:string){
   return [unit.unitCode,unit.unitId,unit.name].some(v=>v&&normalize(v)===normalize(code))
 }
-export function managedSalesFor(id:string,p?:Pick<PropertyComplex,'unitSummaries'>){
-  return portfolioSales.filter(s=>s.project===id&&!p?.unitSummaries?.some(u=>u.salePrice>0&&unitMatches(u,s.id)))
+export function managedSalesFor(id:string,p?:Pick<PropertyComplex,'unitSummaries'>,withdrawn:string[]=[]){
+  return portfolioSales.filter(s=>s.project===id&&!withdrawn.includes(s.id)&&!p?.unitSummaries?.some(u=>u.salePrice>0&&unitMatches(u,s.id)))
 }
-export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>){
+export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>,withdrawn:string[]=[]){
   const codes=new Set((id===resortKey?villas.flatMap(v=>v.units):
     apartments.filter(a=>a.project===id).map(a=>a.id)).map(normalize))
   const units=p?.unitSummaries||[]
@@ -35,5 +35,5 @@ export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'u
   }
   const sale=p?.dealModes.some(m=>m.startsWith('buy_'))?
     matchingInventory(units,'buy_resale').reduce((sum,u)=>sum+u.availableCount,0):0
-  return {rent:codes.size+[...rentals.values()].reduce((sum,n)=>sum+n,0),sale:sale+managedSalesFor(id,p).length}
+  return {rent:codes.size+[...rentals.values()].reduce((sum,n)=>sum+n,0),sale:sale+managedSalesFor(id,p,withdrawn).length}
 }

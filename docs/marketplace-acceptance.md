@@ -1,6 +1,22 @@
-# Marketplace acceptance register · 14 December 2026
+# Marketplace acceptance register
 
 [План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
+
+## Studio validation after `0c77299` · 16 December 2026
+
+[Current scorecard, operator instructions and remaining acceptance](studio-nine.md) supersede the older snapshot for these scenarios. This is local development evidence. Preserve the broader release gates below.
+
+Run `49713913339` on the previous main stopped when the emulator Listen transport returned an oversized message during the inventory scan before moderation. The same failure reproduced locally. `tests/unitConcurrency.test.ts` uses distinct clients for importer and reviewer. Only after that specific SDK event and an offline preflight error can the test reconnect once. It verifies the submission remains pending, uses the original reviewed version and adds a fresh concurrency case so five full races still have to pass. Duplicate units, permissions, version conflicts, missing links and repeat import counts retain their assertions. The isolated rerun exercised this recovery and passed all 14 checks. The full rules group then passed 185 of 185 checks in 21 suites, including the original race without recovery. Production authorization and transaction semantics are unchanged by this test adjustment.
+
+The local production build `da31a397bdc2` passed `check:studio` with 714 test executions and 160 loopback requests. The full Vite browser run passed 22 checks plus the route, marketplace, housing and resort follow-ups. The separate local production-server check passed the remaining Lifestyle metadata scenario. After correcting registry-backed shop routing, four focused browser scenarios passed again. The separate `tests/market60.mjs` emulator run passed empty and published catalogues, all four partner entry points, eight widths, saved items, recommendations, custom experience reloading, service and experience drill-down, and return position. A registry ID is preserved during initial loading. Only active groups belonging to the current marketplace supply custom shop labels.
+
+| Scope | Evidence | Remaining boundary |
+|---|---|---|
+| U01–U05, U11–U12, O04–O06 | `resortHandoff`, `serviceCheckout` and `legacyServiceSettlement` check stale terms, group quote invalidation, manual handoff and multi-day rental protection. The mobile and desktop run covered navigation to all primary sections, filters, shared links, transfer drafts and manual resort retry. | Reconcile live villa stock and quote changes with the resort. Check real fees and supplier response times. |
+| U06–U08, O06 | `guestConversation.mjs` verifies restaurant replies, private buyer criteria, two resale threads, withdrawal and restoration. `assignmentChannels.mjs` tests both seller channels under one project. The owner offer produces one enquiry, one deal, one investment lead and no booking or invoice. | No live assignment was supplied. Verify owner authority, outstanding payments, consent, transfer restrictions and fees per listing. |
+| U15, U20, O09 | Public emergency links, property search recovery and mobile layouts exercised in Chromium, WebKit and Firefox at 320, 390, 768 and 1440 CSS pixels. No live calls. | Confirm routes, number ownership and handoff on real devices. |
+| S01–S14 | 40 isolated supplier tests, including lifecycle, import and publication. Rejection feedback, ownership transfer and scope of withdrawal are distinct operations. | Full account suspension and historic authorization evidence remain open. |
+| O01–O03, O10–O11 | 32 CRM and concurrent-edit tests, 57 direct order and settlement tests, 79 reservation, payment simulation, ledger and recovery tests, 89 Firestore rule checks. | Validate staff shifts, external delivery and bank reconciliation separately. |
 
 ## Destination architecture and assisted sales
 

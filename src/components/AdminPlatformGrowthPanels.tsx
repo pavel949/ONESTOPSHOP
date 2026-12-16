@@ -1,3 +1,5 @@
+import {askConfirm} from './ConfirmDialog'
+import {firstListing,assignmentReview} from '../domain/partnerJourney'
 import {catalogTrack} from '../domain/partnerScope';
 import {partnerStaffNote} from '../services/firestoreService';
 import {reviewRevision,partnerCapability} from '../domain/partnerQueue';
@@ -113,14 +115,14 @@ export default function AdminPlatformGrowthPanels({
   /** Listings a partner of this track can take over; key = `${collection}:${id}`. */
   const listingsForTrack = (acc: PartnerAccount) => {
     if (acc.track === 'property_owner') {
-      return propertyComplexes.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, ownerId: p.ownerId, partnerId: p.partnerId }));
+      return propertyComplexes.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((p) => ({ key: `properties:${p.id}`, title: `${p.title} · ${p.area}`, source:p,approvalStatus:p.approvalStatus,ownerId: p.ownerId, partnerId: p.partnerId }));
     }
     const offerings = catalogOfferings.filter(row => row.destinationId === acc.destinationId &&
       (!row.partnerId || row.partnerId === acc.id) &&
       catalogTrack(catalogVerticals.find(v=>v.id===row.verticalId&&v.isActive)?.group)===acc.track)
-      .map(o=>({key:'catalogOfferings:'+o.id,title:o.title+' · '+o.area,ownerId:o.ownerId,partnerId:o.partnerId}));
+      .map(o=>({key:'catalogOfferings:'+o.id,title:o.title+' · '+o.area,source:o,approvalStatus:o.approvalStatus,ownerId:o.ownerId,partnerId:o.partnerId}));
     if(acc.track==='experience_operator')return offerings;
-    return [...offerings, ...serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, ownerId: sp.ownerId, partnerId: sp.partnerId }))];
+    return [...offerings, ...serviceProviders.filter(row => row.destinationId === acc.destinationId && (!row.partnerId || row.partnerId === acc.id)).map((sp) => ({ key: `serviceProviders:${sp.id}`, title: sp.name, source:sp,approvalStatus:sp.approvalStatus,ownerId: sp.ownerId, partnerId: sp.partnerId }))];
   };
 
   // Promo Creator state
@@ -169,9 +171,20 @@ export default function AdminPlatformGrowthPanels({
       return;
     }
     const selectedTier = draft?.verificationTier ?? acc.verificationTier;
+    if(nextStatus==='rejected'&&!(draft?.adminNotes??acc.adminNotes)?.trim()){
+      setPartnerError(t('Укажите в ответе заявителю, что нужно исправить.','Explain what needs to change in the applicant feedback.'))
+      return
+    }
     const tier = nextStatus === 'approved' && selectedTier === 'pending_review' ? 'verified_partner' : selectedTier;
     setBusyId(acc.id);
     try {
+      const options=listingsForTrack(acc)
+      const links=assignmentReview(acc,options,nextStatus==='approved'?assignByPartner[acc.id]||[]:[])
+      const transfers=links.filter(l=>l.transfer)
+      if(transfers.length&&!await askConfirm(
+        t('Изменить владельца этих предложений? Условия нового партнёра будут применяться к будущим заказам.','Change ownership of these listings? New partner terms apply to future orders.')+
+        '\n'+acc.companyName+' · '+acc.destinationId+'\n'+transfers.map(l=>options.find(o=>o.key===l.key)?.title+' · '+l.key+' · '+l.ownerId+' → '+acc.userId).join('\n')
+      ))return
       await onUpdatePartner({
         partnerId: acc.id,
         expectedRevision: draft?.expectedRevision ?? reviewRevision(acc),
@@ -182,11 +195,9 @@ export default function AdminPlatformGrowthPanels({
         adminNotes: draft?.adminNotes ?? acc.adminNotes,
         assignListings:
           nextStatus === 'approved'
-            ? (assignByPartner[acc.id] || []).map((key) => {
-                const [collection, id] = key.split(':');
-                const listing = listingsForTrack(acc).find(item => item.key === key);
-                if (!listing) throw new Error('stale listing');
-                return { collection: collection as ListingAssignment['collection'], id, expectedOwnerId: listing.ownerId };
+            ? links.map(({key,ownerId}) => {
+                const separator=key.indexOf(':');
+                return { collection: key.slice(0,separator) as ListingAssignment['collection'], id:key.slice(separator+1), expectedOwnerId:ownerId };
               })
             : undefined,
       });
@@ -310,6 +321,8 @@ export default function AdminPlatformGrowthPanels({
                 expectedRevision:reviewRevision(acc),
                 staffNote:undefined,
               };
+              const options=listingsForTrack(acc)
+              const milestone=firstListing(acc,options.map(o=>({...o,createdAt:'createdAt' in o.source?o.source.createdAt:undefined})))
               const stale=draft.expectedRevision!==reviewRevision(acc);
               const isBusy = !!busyId || stale;
               const editable=acc.status==='approved'||acc.status==='pending';
@@ -366,6 +379,12 @@ export default function AdminPlatformGrowthPanels({
                     {acc.portfolioSummary.replace(/^\[management_company\]\s*/, '')}
                   </p>
 
+                  {acc.status==='approved'&&<div className="rounded-lg bg-white p-3 text-sm space-y-1">
+                    <p>{t('По договору','Linked listings')} · {milestone.linked} · {t('Опубликовано','Published')} · {milestone.live} · {t('На проверке','Pending review')} · {milestone.pending}</p>
+                    {milestone.minutes!==undefined&&<p>{t('От заявки до создания первого связанного предложения, мин','Application to first linked listing creation, minutes')} · {milestone.minutes}</p>}
+                    {milestone.unlinked>0?<p>{t('Предложения заявителя без привязки к договору. Проверьте компанию перед назначением.','Applicant listings without an agreement. Check the company before linking.')} · {milestone.unlinked}</p>
+                      :!milestone.linked&&<p>{t('Пригласите партнёра создать первое предложение в кабинете.','Invite the partner to create a first listing in their workspace.')}</p>}
+                  </div>}
                   {stale&&<p role="alert">{t('Анкета изменилась. Проверьте актуальные данные перед решением.','Application changed. Review the latest details first.')}
                     <button type="button" className="ml-2 min-h-11 underline" onClick={()=>{
                       setPartnerEdits(prev=>{const next={...prev};delete next[acc.id];return next});
@@ -447,14 +466,14 @@ export default function AdminPlatformGrowthPanels({
                         {t('После сохранения выбранные предложения перейдут партнёру. Его условия начнут действовать только для новых заказов.', 'Link to agreement. Saving transfers selected listings to this partner and applies their terms to future orders.')}
                       </span>
                       <div className="max-h-36 overflow-y-auto rounded-md border border-ink/[0.1] divide-y divide-[#14171A]/[0.06]">
-                        {listingsForTrack(acc).map((item) => {
+                        {options.sort((a,b)=>Number(b.ownerId===acc.userId)-Number(a.ownerId===acc.userId)).map((item) => {
                           const owned = item.ownerId === acc.userId && item.partnerId === acc.id;
                           const picked = (assignByPartner[acc.id] || []).includes(item.key);
                           return (
                             <label key={item.key} className="flex items-center gap-2 px-2.5 py-1.5 cursor-pointer">
                               <input
                                 type="checkbox"
-                                disabled={owned}
+                                disabled={owned||!!item.partnerId||!item.ownerId||(!picked&&(assignByPartner[acc.id]?.length??0)>=100)}
                                 checked={owned || picked}
                                 onChange={(e) => {
                                   setPartnerEdits(prev=>({...prev,[acc.id]:prev[acc.id]??draft}));
@@ -467,7 +486,9 @@ export default function AdminPlatformGrowthPanels({
                                   })
                                 }}
                               />
-                              <span className="truncate">{item.title}</span>
+                              <span className="break-words min-w-0">{item.title} · {item.key}
+                                {item.ownerId&&item.ownerId!==acc.userId&&<span className="block text-amber-800">{t('Смена владельца','Owner transfer')} · {item.ownerId}</span>}
+                              </span>
                               {!owned && item.ownerId === acc.userId && <span>{t('Без договора','Unlinked')}</span>}
                               {owned && <span className="ml-auto text-xs text-emerald-500">{t('Уже у партнёра', 'Assigned')}</span>}
                             </label>

@@ -16,6 +16,7 @@ import { JourneyDesk } from './Journey';
 import React, { useState, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import {
+  reconcile,
   results,
   models,
   type Model,
@@ -132,6 +133,8 @@ function Summary({ data, go }: { data: Results; go: Go }) {
   const payout = checkOwnerReport(data.report, data.report.destination);
   const { offline, direct, sales } = data.report;
   const view = results(data, month, model);
+  const [orderId, setOrderId] = useState('');
+  const journal = reconcile(view.journal, orderId);
   const { lines, costs } = ownerBreakdown(view, data.report.asOf, find, flag);
   const cash = [
     ['Подтверждено от клиентов', offline.receivedUsd],
@@ -222,6 +225,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
             filter('');
             search('');
             selectFlag('');
+          setOrderId('');
           }}
         >
           Сбросить
@@ -231,20 +235,28 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         <h4 className="text-lg font-semibold">Движение по заказам · {month||'всё время'} · UTC</h4>
         <p>По дате операции. Включены подтверждённые ручные платежи, сборы комиссий и расчёты по сделкам. Платежи картой и расходы бизнеса сюда не входят.</p>
         {view.excluded>0&&<p role="status">Есть записи для сверки. Итог может быть неполным.</p>}
-        <p>Поступления {invoiceUsd(view.cashByDate.inflow/100)} · Списания {invoiceUsd(view.cashByDate.outflow/100)} · Разница {invoiceUsd(view.cashByDate.net/100)}</p>
-        <details>
-          <summary className="cursor-pointer min-h-11">Операции за период · {view.cashByDate.events.length}</summary>
-          {view.cashByDate.events.slice(0,cashLimit).map((e,i)=><p key={i} className="break-words py-2">
-            {e.day} · {{receipt:'Оплата гостя',refund:'Возврат гостю',payout:'Выплата поставщику',recovery:'Возмещение от поставщика',collection:'Комиссия поставщика',sale:'Комиссия сделки',reversal:'Сторно комиссии'}[e.category]} · {invoiceUsd(e.amount/100)} · {e.order}
+        <label className="block">Сверка по заказу
+          <input className={field+' w-full'} type="search" value={orderId}
+            onChange={e=>{setOrderId(e.target.value);showCash(30)}}
+            placeholder="Точный ID или источник:ID · только для сверки"/>
+        </label>
+        {view.missingEvidence.length>0&&<p role="alert" className="break-words">Отчёт неполный. Проверьте даты и суммы сторно по заказам за всё время · {view.missingEvidence.join(', ')}</p>}
+        <p>Начислено {invoiceUsd(journal.accrued/100)} · Сторно {invoiceUsd(journal.credits/100)} · Комиссия за период {invoiceUsd(journal.earned/100)}</p>
+        <p>Поступления {invoiceUsd(journal.inflow/100)} · Списания {invoiceUsd(journal.outflow/100)} · Разница {invoiceUsd(journal.net/100)}</p>
+        {!journal.events.length&&<p role="status">За этот период операций не найдено.</p>}
+        <details open={orderId.trim()!==''}>
+          <summary className="cursor-pointer min-h-11">Операции за период · {journal.events.length}</summary>
+          {journal.events.slice(0,cashLimit).map((e,i)=><p key={i} className="break-words py-2">
+            {e.day} · {{accrual:'Начисление комиссии',feeCredit:'Уменьшение комиссии',receipt:'Оплата гостя',refund:'Возврат гостю',payout:'Выплата поставщику',recovery:'Возмещение от поставщика',collection:'Комиссия поставщика',sale:'Комиссия сделки',reversal:'Возврат комиссии по сделке'}[e.category]} · {invoiceUsd(e.amount/100)} · {e.order}
           </p>)}
-          {cashLimit<view.cashByDate.events.length&&<button className="min-h-11 underline" type="button" onClick={()=>showCash(n=>n+30)}>Показать ещё</button>}
+          {cashLimit<journal.events.length&&<button className="min-h-11 underline" type="button" onClick={()=>showCash(n=>n+30)}>Показать ещё</button>}
         </details>
       </section>
       <UnitEconomics key={month+model+data.report.asOf} data={data} month={month} model={model} go={go}/>
       <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-2xl p-5">
         {(
           [
-            ['Начислено комиссий', view.income],
+            ['Комиссии по заказам периода с учётом всех сторно', view.income],
             ['Принято расходов', view.out],
             ['Разница до вознаграждений посредникам', view.margin],
             ['Начислено агентам и туроператорам', view.partnerExpense],

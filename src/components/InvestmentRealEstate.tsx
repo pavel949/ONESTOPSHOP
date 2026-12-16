@@ -147,6 +147,7 @@ export default function InvestmentRealEstate({
   const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers'>(
     initialSection
   );
+  const displaySection=activeSection==='assignments'?'new_builds':activeSection
   const [selectedDeveloperFilter, setSelectedDeveloperFilter] = useState<string>('All');
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
@@ -206,19 +207,30 @@ export default function InvestmentRealEstate({
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
 
-  const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
-
   const rows=useProjects(destinationId,complexes)
+  const saleComplexes=useMemo(()=>{
+    const directory=new Map<string,import('../domain/projectShowcase').ProjectRow>(rows.map(r=>[r.key,r] as const))
+    return complexes.filter(saleProject).flatMap(p=>{
+      const row=directory.get(p.id)
+      if(row&&!row.visible)return []
+      if(!p.dealModes.includes('buy_assignment')||row?.offPlan)return [p]
+      // When a building has been handed over keep only explicitly classified
+      // non-assignment stock. Never relabel the remaining contracts as resales.
+      return saleSlice(p,'buy_resale',row?.setting)??[]
+    })
+  },[complexes,rows])
   const showResales=destinationId==='phuket'&&(activeSection==='all'||activeSection==='resale')
   const managed=useMemo(()=>showResales?availableResales(rows):[],[showResales,rows])
-  const referenceProjects=catalogState==='error' && ['all','directory','new_builds','developers'].includes(activeSection)
-    ? rows.filter(r=>r.visible && !managed.some(u=>u.project===r.id) && (activeSection==='new_builds'?r.offPlan:activeSection==='developers'?r.developerId:true)) : []
+  const referenceProjects=catalogState==='error' && ['all','directory','developers'].includes(activeSection)
+    ? rows.filter(r=>r.visible && !managed.some(u=>u.project===r.id) && (activeSection==='developers'?r.developerId:true)) : []
   const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
   const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
   const saleRows=useMemo<PropertyComplex[]>(()=>{
     const mode=activeSection==='new_builds'?'buy_new':activeSection==='resale'?'buy_resale':activeSection==='assignments'?'buy_assignment':null
-    return mode?saleComplexes.flatMap(p=>saleSlice(p,mode,settings.get(p.id))??[]):eligibleProjects
-  },[saleComplexes,activeSection,settings,eligibleProjects])
+    const selected=criteria.kinds.length===1?criteria.kinds[0]:null
+    const channel=mode??(selected==='assignment'?'buy_assignment':selected==='new_build'?'buy_new':selected==='resale'?'buy_resale':null)
+    return channel?saleComplexes.flatMap(p=>saleSlice(p,channel,settings.get(p.id))??[]):eligibleProjects
+  },[saleComplexes,activeSection,settings,eligibleProjects,criteria.kinds])
 
   const areaOptions = useMemo(() => {
     const uniqueAreas = Array.from(new Set([...saleComplexes.map((p) => p.area),...managed.map(u=>u.home.area??"")]));
@@ -270,7 +282,7 @@ export default function InvestmentRealEstate({
   );
   const KIND_LABEL: Record<string, [string, string]> = {
     new_build: ['Новостройка', 'New build'],
-    assignment: ['Переуступка', 'Assignment'],
+    assignment: ['Переуступка в новостройке', 'Off-plan assignment'],
     resale: ['Вторичное жильё', 'Secondary market'],
     villa: ['Вилла', 'Villa'],
     condo: ['Кондоминиум', 'Condo'],
@@ -454,7 +466,7 @@ export default function InvestmentRealEstate({
     }
   };
 
-  const collection=niches.find(n=>n[0]==='investments'&&n[5]===activeSection);
+  const collection=niches.find(n=>n[0]==='investments'&&n[5]===displaySection);
   const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
     if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
     if (tier === 'hospitality_group') return t('Сеть пятизвёздочных отелей', '5★ Hospitality Group');
@@ -470,7 +482,7 @@ export default function InvestmentRealEstate({
 
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <PropertyMenu scope="investments" active={activeSection}
+        <PropertyMenu scope="investments" active={displaySection}
           counts={ready?{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}:undefined}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
@@ -490,7 +502,7 @@ export default function InvestmentRealEstate({
         )}
       </div>
 
-      {onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}
+      {displaySection!=='new_builds'&&onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}
       {!ready && <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
         {showResales?t('Показываем предложения под нашим управлением. Остальные цены и наличие пока не проверены.','Showing managed listings. Other prices and availability are not yet verified.'):catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
         {catalogState==='error'&&retryCatalog&&<button className="ml-2 min-h-11 font-semibold underline text-brand" onClick={retryCatalog}>{t('Повторить','Retry')}</button>}
@@ -509,8 +521,12 @@ export default function InvestmentRealEstate({
         </div>
       </section>}
       </>}
-      {(!ready&&!showResales)?null:activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
-        <ProjectDirectory key={activeSection} mode={activeSection} rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}/>
+      {(!ready&&!showResales&&displaySection!=='new_builds')?null:displaySection==='developers'||displaySection==='new_builds'||displaySection==='directory'?(
+        <ProjectDirectory key={displaySection} mode={displaySection}
+          assignmentsOnly={activeSection==='assignments'}
+          onAssignmentsChange={only=>setActiveSection(only?'assignments':'new_builds')}
+          rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}
+          brief={onCreateEnquiry&&<BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}/>
       ):(
         /* Filters & Portfolio List (New Builds / Resale) */
         <div className="space-y-3">
@@ -602,17 +618,10 @@ export default function InvestmentRealEstate({
                         'Ничего не найдено. Попробуйте снять часть фильтров.',
                         'No properties match your current filters.'
                       )
-                    : activeSection==='assignments'
-                      ? t('Сейчас нет предложений по переуступке. Можно запросить подбор или посмотреть готовые квартиры.',
-                          'There are no assignments listed right now. Ask us to look for one or explore resale homes.')
-                      : t('В этом разделе пока нет предложений с опубликованной ценой. Оставьте параметры подбора.',
+                    : t('В этом разделе пока нет предложений с опубликованной ценой. Оставьте параметры подбора.',
                           'No priced listings in this section yet. Tell us what you are looking for.')}
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2">
-                  {!hasActiveBuyFilters&&activeSection==='assignments'&&destinationId==='phuket'&&availableResales(rows).length>0&&
-                    <button type="button" className="min-h-11 px-4 rounded-xl bg-brand font-semibold text-white" onClick={()=>setActiveSection('resale')}>
-                      {t('Смотреть вторичное жильё','Explore resale homes')} →
-                    </button>}
                   {hasActiveBuyFilters && (
                     <button
                       type="button"

@@ -1,4 +1,4 @@
-import {validLookup,freshLookup,lookupLifetime} from '../domain/resortLookup'
+import {validLookup,freshLookup,lookupLifetime,selectionStillQuoted,resortEnquiry,type ResortEnquiry} from '../domain/resortLookup'
 import {RequestReceipt} from './RequestFields'
 import { useCurrency } from "../currency";
 import {loadDraft,saveDraft,clearDraft,type VillaOption} from '../domain/resortDraft'
@@ -36,7 +36,7 @@ async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
   if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
-export function Layantara() {
+export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined)=>void}={}) {
   const { t, locale } = useLanguage();
   const contact = useContext(GuideContact);
   const [mount, setMount] = useState<HTMLElement | null>(null);
@@ -138,17 +138,11 @@ export function Layantara() {
           if(live&&!freshLookup(checkedAt.current)){show(undefined);say(unavailable);failLookup(true)}
         },lookupLifetime)
         show(next);
-        if (
-          current.current.some(
-            (s) =>
-              !next.options.some(
-                (o) => s.code === o.code && s.total === o.total && s.fit===o.fit,
-              ),
-          )
-        ) {
+        if (current.current.length && !selectionStillQuoted(current.current,next,duration)) {
           choose([]);
           warn(changed);
-        } else if (next.minimum > duration)
+        }
+        if (next.minimum > duration)
           say(t("Минимум ночей", "Minimum nights") + " · " + next.minimum);
         else if (!next.options.length)
           say(
@@ -178,9 +172,13 @@ export function Layantara() {
       clearTimeout(timer);clearTimeout(expiry);
     };
   }, [from, until, sent, busy, locale, adults, children, beds,recheck,contact?.authenticated]);
-  const selected = selection.filter((s) =>
-    result?.options.some((o) => s.code === o.code && s.total === o.total && s.fit===o.fit),
-  );
+  const selected = dates && result && selectionStillQuoted(selection,result,duration) ? selection : [];
+  useEffect(()=>{
+    const codes=selection.length ? selection.map(v=>v.code) : [preferred]
+    onEnquiry?.(dates && !sent
+      ? resortEnquiry(from,until,Number(adults),Number(children),beds,codes,t)
+      : undefined)
+  },[onEnquiry,dates,from,until,adults,children,beds,selection,preferred,sent,locale])
   const available = result?.options.filter(
     (o) =>
       !beds ||

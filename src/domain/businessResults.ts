@@ -121,6 +121,48 @@ export function results(data: Results, month: string, model: Model | '') {
     else cashByDate.outflow=add(cashByDate.outflow,-event.amount)
     cashByDate.net=add(cashByDate.net,event.amount)
   }
+  // The order cohort below shows current net fees. This journal instead keeps
+  // the original accrual and books subsequent credits in their own UTC month.
+  type Posting = { order: string; day: string; amount: number; category: 'accrual' | 'feeCredit' };
+  const postings: Posting[] = [];
+  const missingEvidence: string[] = [];
+  for (const r of rows) {
+    if (r.review || (model && r.mode !== model)) continue;
+    const order = key(r.orderSource, r.orderId);
+    const post = (day: string, amount: number, category: Posting['category']) => {
+      if (amount && inPeriod(day)) postings.push({ order, day, amount, category });
+    };
+    if (r.source === 'sale' && r.state === 'reversed') {
+      const received = r.movements?.filter(e => e.category === 'sale') ?? [];
+      const voided = r.movements?.filter(e => e.category === 'reversal') ?? [];
+      if (received.length !== 1 || voided.length !== 1 ||
+          received[0].amount <= 0 || received[0].amount !== -voided[0].amount ||
+          received[0].day > voided[0].day) {
+        missingEvidence.push(order);
+        continue;
+      }
+      post(received[0].day, received[0].amount, 'accrual');
+      post(voided[0].day, voided[0].amount, 'feeCredit');
+    } else if (r.earned && r.date) {
+      if (r.source === 'offline' && r.originalFeeCents !== undefined && r.originalFeeCents !== r.fee) {
+        const refunds = r.movements?.filter(e => e.category === 'refund') ?? [];
+        const reduction = r.originalFeeCents - r.fee;
+        if (refunds.length !== 1 || !Number.isSafeInteger(reduction) ||
+            reduction < 0 || reduction > -refunds[0].amount) {
+          missingEvidence.push(order);
+          continue;
+        }
+        // A credit before release reduces the first accrual directly.
+        if (refunds[0].day > r.date) {
+          post(r.date, r.originalFeeCents, 'accrual');
+          post(refunds[0].day, -reduction, 'feeCredit');
+          continue;
+        }
+      }
+      post(r.date, r.fee, 'accrual');
+    }
+  }
+  const journal = [...cashEvents, ...postings].sort((a,b) => b.day.localeCompare(a.day));
   const lines = rows.filter(
     (r) => inPeriod(r.date) && (!model || r.mode === model),
   );
@@ -181,6 +223,8 @@ export function results(data: Results, month: string, model: Model | '') {
     lines,
     costs,
     cashByDate,
+    journal,
+    missingEvidence,
     income,
     out,
     margin: add(income, -out),
@@ -193,4 +237,20 @@ export function results(data: Results, month: string, model: Model | '') {
     failures,
     due,
   };
+}
+
+
+export function reconcile(journal: ReturnType<typeof results>['journal'], order: string) {
+  const id = order.trim();
+  const events = journal.filter(e => !id || e.order === id ||
+    e.order.slice(e.order.indexOf(':') + 1) === id);
+  let accrued = 0, credits = 0, inflow = 0, outflow = 0;
+  for (const e of events) {
+    if (e.category === 'accrual') accrued = add(accrued, e.amount);
+    else if (e.category === 'feeCredit') credits = add(credits, -e.amount);
+    else if (e.amount > 0) inflow = add(inflow, e.amount);
+    else outflow = add(outflow, -e.amount);
+  }
+  return { events, accrued, credits, earned: add(accrued, -credits),
+    inflow, outflow, net: add(inflow, -outflow) };
 }

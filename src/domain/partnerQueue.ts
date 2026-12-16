@@ -41,7 +41,7 @@ export function partnerIdentity(rows:PartnerAccount[],region:string){
 
 // Use the contractual capability, not the broader CRM display segment.
 type Profile = Pick<PartnerAccount,'track'|'portfolioSummary'>
-export const partnerCapability=(a:Profile)=>a.track==='property_owner'&&a.portfolioSummary?.startsWith('[management_company]')?'management_company':a.track
+export const partnerCapability=(a:Profile):PartnerAccount['track']|'management_company'=>a.track==='property_owner'&&a.portfolioSummary?.startsWith('[management_company]')?'management_company':a.track
 export const normalizedCompany=(name:string)=>name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase()
 export function partnerKey(a:Pick<PartnerAccount,'track'|'portfolioSummary'|'companyName'|'destinationId'|'userId'>){
  const capability=partnerCapability(a)

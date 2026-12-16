@@ -4,7 +4,7 @@ import {GuideContact} from './GuideContact'
 import {useLanguage} from '../i18n'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 
-export function BrokerRequest({title,propertyId,selection}:{title:string;propertyId:string;selection:string}){
+export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{title:string;propertyId:string;selection:string;unitName?:string;assignment?:boolean}){
   const {t}=useLanguage()
   const contact=useContext(GuideContact)
   const [state,set]=useState<'ready'|'busy'|'sent'|'error'>('ready')
@@ -19,7 +19,7 @@ export function BrokerRequest({title,propertyId,selection}:{title:string;propert
     set('busy')
     try{
       if(!contact.authenticated){await contact.signIn();set('ready');return}
-      await contact.send({onCreated:thread,subjectTitle,propertyId,message,enquiryType:'property_question'})
+      await contact.send({onCreated:thread,subjectTitle,propertyId,message,...(unitName?{unitName}:{}),enquiryType:assignment===undefined?'property_question':'purchase_inquiry'})
       set('sent')
     }catch{set('error')}finally{lock.current=false}
   }
@@ -27,7 +27,7 @@ export function BrokerRequest({title,propertyId,selection}:{title:string;propert
     <label className="w-full">{t('Что вас интересует?','How can we help?')}
      <select className="w-full min-h-11 p-2 rounded-xl border text-base" disabled={state==='busy'||state==='sent'} value={goal} onChange={e=>choose(e.target.value)}>
       <option value="">{t('Цена и наличие','Price and availability')}</option>
-      {[t('Бесплатная консультация','Free consultation'),t('Запись на просмотр','Schedule a viewing'),t('Сравнить с ресейлом','Compare resale options')].map(v=><option key={v}>{v}</option>)}
+      {[t('Бесплатная консультация','Free consultation'),t('Запись на просмотр','Schedule a viewing'),assignment?t('Проверить остаток платежей и сборы','Check outstanding payments and fees'):t('Сравнить с ресейлом','Compare resale options')].map(v=><option key={v}>{v}</option>)}
      </select>
     </label>
     <RequestReceipt id={threadId}/>

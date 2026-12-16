@@ -25,7 +25,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
   rent:t('Квартиры, виллы, отели и комплексы','Condos, villas, hotels and resorts'),
   experiences:t('Яхты, экскурсии, рестораны и шоу','Yachts, tours, dining and shows'),
   services:t('Трансферы, авто, цветы и бытовые услуги','Transfers, vehicles, flowers and home care'),
-  buy:t('Новостройки, вторичное жильё и переуступки','New developments, resale and assignments'),
+  buy:t('Новостройки и вторичное жильё','New developments and resale homes'),
   situations:t('Срочная помощь и поддержка на месте','Urgent help and local support')
  }
  return <dialog ref={dialog} className="search-categories" aria-labelledby="category-title" onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>

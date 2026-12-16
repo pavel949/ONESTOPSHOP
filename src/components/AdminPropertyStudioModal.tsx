@@ -1149,6 +1149,15 @@ export default function AdminPropertyStudioModal({
       return;
     }
 
+    if (dealModes.includes('buy_assignment') &&
+        (initialComplex?.handoverConfirmed || constructionStage === 'handover_ready') &&
+        (!initialComplex?.dealModes.includes('buy_assignment') ||
+          (initialComplex.newDevelopmentSpecs?.constructionStage !== 'handover_ready' && constructionStage === 'handover_ready'))) {
+      setStep('scope_location');
+      setFormError(t('Для сданного объекта выберите вторичную продажу вместо переуступки.',
+        'For a completed property, choose resale instead of assignment.'));
+      return;
+    }
     if (dealModes.includes('rent_short') && !nightlyAllowed) {
       setStep('scope_location');
       setFormError(t('Подтвердите лицензию или снимите выбор посуточной аренды.', 'Verify the licence or deselect nightly rentals.'));
@@ -1857,6 +1866,10 @@ export default function AdminPropertyStudioModal({
                       );
                     })}
                   </div>
+                  {dealModes.includes('buy_assignment') && <p className="text-sm text-muted">
+                    {t('Переуступка — передача прав по договору до сдачи объекта. Для готового жилья выберите вторичную продажу. Если в проекте несколько типов продажи, укажите тип для каждой квартиры в настройках витрины.',
+                      'Assignment transfers contract rights before handover. For a completed home, choose resale. If the project has several sale channels, assign each unit a channel in the directory settings.')}
+                  </p>}
                   {!nightlyAllowed && dealModes.includes('rent_short') && (
                     <p role="status">{t('До проверки лицензии доступна только долгосрочная аренда. Укажите цену за месяц на шаге 4.', 'Until the licence is verified, only monthly rentals are allowed. Enter a monthly price in step 4.')}</p>
                   )}

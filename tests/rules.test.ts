@@ -637,6 +637,33 @@ describe('developers, progress feed and deals', () => {
       await seedUnit('available',260000);
       await assert.rejects(createPropertyPurchaseInquiry(selected,store));
       await seedUnit('available',250000);
+      if (dealMode === 'buy_assignment') {
+        // No explicit assignment offer on the legacy project yet.
+        await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+        const publish = (channel:string,completed=false,stage='structure') =>
+          env.withSecurityRulesDisabled(async ctx => {
+            const admin = ctx.firestore();
+            await updateDoc(doc(admin,'properties','prop_d'),{
+              dealModes:['buy_new','buy_assignment'],newDevelopmentSpecs:{constructionStage:stage}
+            });
+            await setDoc(doc(admin,'projectLinks','alias71'),{
+              propertyId:'prop_d',guideId:'alias71',completed
+            });
+            await setDoc(doc(admin,'platformRegistries','projects_phuket'),{
+              payload:{projects:{alias71:{saleKinds:{unit71:channel}}}}
+            });
+          });
+        await publish('buy_new');
+        await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+        await publish('buy_assignment',true);
+        await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+        await publish('buy_assignment',false,'handover_ready');
+        await assert.rejects(createPropertyPurchaseInquiry(selected,store));
+        await publish('buy_assignment');
+        await assert.rejects(createPropertyPurchaseInquiry(params,store));
+        await assert.rejects(createPropertyPurchaseInquiry({...selected,buildingId:'wrong'},store));
+        assert.equal((await getDoc(doc(client,'crmLeads','lead_guestA'))).get('dealSize'),0);
+      }
       await createPropertyPurchaseInquiry(selected,store);
       // Retrying the same intent after a lost response recovers the committed
       // inquiry/deal pair and must not increment the CRM opportunity twice.

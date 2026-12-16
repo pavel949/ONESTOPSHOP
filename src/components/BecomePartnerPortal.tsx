@@ -1,3 +1,5 @@
+import {revisionFields} from '../domain/partnerJourney';
+import {askConfirm} from './ConfirmDialog';
 import {partnerCapability,normalizedCompany} from '../domain/partnerQueue';
 import React, { useMemo, useState, useRef } from 'react';
 import {
@@ -237,6 +239,23 @@ export default function BecomePartnerPortal({
     );
   };
 
+  async function revise(fields:NonNullable<ReturnType<typeof revisionFields>>){
+    if(sending.current)return
+    if((companyName.trim()||portfolioSummary.trim()||selectedDistricts.length)&&
+      !await askConfirm(t('Заменить текущий черновик данными из заявки?','Replace the current draft with this application?')))return
+    setSelectedTrack(fields.path)
+    setCompanyName(fields.companyName)
+    setContactName(fields.contactName)
+    setEmail(fields.email)
+    setPhone(fields.phone)
+    setDestinationId(fields.destinationId)
+    setCalendarPreference(fields.calendarPreference)
+    setSelectedDistricts(fields.districts)
+    setUnitOrServiceCount(fields.count)
+    setPortfolioSummary(fields.summary)
+    document.getElementById('partner-form')?.scrollIntoView({block:'start'})
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -255,6 +274,10 @@ export default function BecomePartnerPortal({
         : t('Проверьте телефон. Укажите от 7 до 15 цифр, включая код страны.', 'Use 7 to 15 digits including the country code.'));
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       return;
+    }
+    if(!Number.isSafeInteger(unitOrServiceCount)||unitOrServiceCount<1||unitOrServiceCount>5000){
+      setErrorMsg(t('Укажите целое количество от 1 до 5000.','Enter a whole number from 1 to 5000.'))
+      return
     }
     if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || details.portfolioSummary.replace(/^\[management_company\] /,'').length < 2 || details.portfolioSummary.length>1500) {
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
@@ -281,7 +304,7 @@ export default function BecomePartnerPortal({
         track: details.track,
         calendarPreference,
         portfolioSummary: details.portfolioSummary,
-        unitOrServiceCount: Math.max(1, Number(unitOrServiceCount) || 1),
+        unitOrServiceCount,
       });
       setSubmittedNotice(
         t(
@@ -395,7 +418,10 @@ export default function BecomePartnerPortal({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {myPartnerAccounts.map((acc) => (
+            {myPartnerAccounts.map((acc) => {
+              const destination=destinations.find(d=>d.id===acc.destinationId)
+              const fields=destination&&revisionFields(acc,myPartnerAccounts,destination.neighborhoods.map(n=>n.name))
+              return (
               <div
                 key={acc.id}
                 className="bg-mist border border-line rounded-xl p-4 space-y-2 text-xs"
@@ -434,7 +460,10 @@ export default function BecomePartnerPortal({
                   </span>
                 </div>
             {acc.status==='pending'&&<p>{t('Заявка на проверке. Повторно отправлять её не нужно.','Under review. No need to resubmit.')}</p>}
-            {acc.status==='rejected'&&<p>{t('Исправьте данные и отправьте новую заявку по этому направлению.','Review the feedback and submit a revised application.')}</p>}
+            {fields&&<><p>{t('Исправьте данные и отправьте заявку на повторную проверку.','Review your details and submit a revised application.')}</p>
+              <button type="button" disabled={submitting} className="min-h-11 rounded-xl border border-brand px-4 text-brand font-semibold" onClick={()=>void revise(fields)}>
+                {t('Исправить заявку','Revise application')}
+              </button></>}
             {acc.status==='suspended'&&<p>{t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.')}</p>}
             {acc.status === 'approved' && (
               <button
@@ -452,7 +481,7 @@ export default function BecomePartnerPortal({
                   </p>
                 )}
               </div>
-            ))}
+            )})}
           </div>
         </div>
       )}
@@ -653,8 +682,8 @@ export default function BecomePartnerPortal({
                 type="number"
                 min={1}
                 max={5000}
-                value={unitOrServiceCount}
-                onChange={(e) => setUnitOrServiceCount(Math.max(1, Number(e.target.value) || 1))}
+                required step={1} value={Number.isNaN(unitOrServiceCount)?'':unitOrServiceCount}
+                onChange={(e) => setUnitOrServiceCount(e.target.valueAsNumber)}
                 className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink font-mono tabular-nums focus:border-brand outline-none"
               />
             </label>

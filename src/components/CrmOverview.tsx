@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { active, type Opportunity } from '../domain/crm';
+import { followUpFilters, inFollowUp, type FollowUp } from '../domain/crmQueue';
+import { type Opportunity } from '../domain/crm';
 import type { CustomerEnquiry } from '../types';
-export type CrmEntry =
-  'Новые' | 'Все' | 'Просрочены' | 'На сегодня' | 'Без следующего шага';
+export type CrmEntry = 'Новые' | 'Все' | FollowUp;
 export function CrmOverview({
   destination,
   rows,
@@ -55,20 +55,11 @@ export function CrmOverview({
     rows.filter((r) => r.destinationId === destination).map((r) => r.id),
   );
   const items = deals.items.filter((d) => d.contactId || ids.has(d.id));
-  const working = items.filter((d) => active(d.stage));
   const cards: Array<[CrmEntry, string, number]> = [
     ['Все', 'Все сделки', items.length],
-    ['На сегодня', 'На сегодня', working.filter((d) => d.due === today).length],
-    [
-      'Просрочены',
-      'Просрочены',
-      working.filter((d) => d.due && d.due < today).length,
-    ],
-    [
-      'Без следующего шага',
-      'Без следующего шага',
-      working.filter((d) => !d.action.trim()).length,
-    ],
+    ...followUpFilters.map((filter): [FollowUp, string, number] => [
+      filter, filter, items.filter(d => inFollowUp(d, filter, today)).length,
+    ]),
   ];
   return (
     <section aria-label="Сводка CRM">

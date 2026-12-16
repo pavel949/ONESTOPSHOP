@@ -1167,3 +1167,18 @@ for (const choice of ['acceptDeduction','declineDeduction'] as const) it('87 veh
     assert.equal(directTotals([await raw()]).volume,10000);
   }
 });
+
+it('legacy vehicle providers and service-category bikes cannot be charged as a generic visit',async()=>{
+  for(const source of ['serviceProviders','catalogOfferings'] as const){
+    const doc=db.collection(source).doc();
+    const active=db.collection('catalogVerticals').doc();
+    if(source==='catalogOfferings')await active.create({id:active.id,group:'services',isActive:true,commissionRate:0.15});
+    await doc.create({id:doc.id,ownerId:users.supplier.uid,approvalStatus:'approved',priceAmount:100,destinationId:'phuket',
+      ...(source==='serviceProviders'?{name:'Rental',category:'auto_rental'}:
+        {title:'Bike',verticalId:active.id,subcategory:'Scooter rental',pricingUnit:'per_day',capacity:5,managedByInHouseTeam:false})});
+    try{
+      await call('buyer','/create',{...input(),source,listingId:doc.id},409);
+      assert.equal((await db.collection('directOrders').where('listingId','==',doc.id).get()).size,0);
+    }finally{await doc.delete();if(source==='catalogOfferings')await active.delete()}
+  }
+})

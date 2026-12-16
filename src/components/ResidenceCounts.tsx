@@ -1,4 +1,5 @@
 import React from 'react'
+import {Publications} from './ProjectPublications'
 import {GuideContact} from './GuideContact'
 import {CatalogState} from '../domain/catalogState'
 import {managedSalesFor,residenceOffers} from '../domain/residenceOffers'
@@ -12,13 +13,16 @@ export function useResidenceInventory(id:string){
   const source=projects?.find(p=>p.id===(linked??id))
   const canonical=projects&&source?contact?.referenceId?.(source.id)??id:id
   const live=ready?source:undefined
-  return {canonical,ready,live,sales:managedSalesFor(canonical,live)}
+  const {items}=React.useContext(Publications)
+  const placement=items[canonical]??items[linked??id]
+  const withdrawn=placement?.directory===false?managedSalesFor(canonical).map(s=>s.id):placement?.withdrawnResales
+  return {canonical,ready,live,withdrawn,sales:managedSalesFor(canonical,live,withdrawn)}
 }
 
 export function ResidenceCounts({id}:{id:string}){
   const {t}=useLanguage()
-  const {canonical,ready,live}=useResidenceInventory(id)
-  const {rent,sale}=residenceOffers(canonical,live)
+  const {canonical,ready,live,withdrawn}=useResidenceInventory(id)
+  const {rent,sale}=residenceOffers(canonical,live,withdrawn)
   return <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium tabular-nums text-brand" data-inventory={canonical}>
     {ready||sale>0 ? <><span>{t('В аренду','For rent')} · {rent}</span>
     <span>{t('На продажу','For sale')} · {sale}</span></> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}

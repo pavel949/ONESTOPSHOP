@@ -1,3 +1,4 @@
+import {quoteOnlyService} from '../src/domain/serviceCheckout';
 import {matchesAgreement} from './partnerCommitment';
 import {commissionUsd,CENT_PRECISION} from '../src/domain/commissionMoney';
 import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
@@ -139,6 +140,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
     } : await serviceQuote();
 
     async function serviceQuote() {
+      check(!quoteOnlyService(listing!), 'Vehicle rental requires a quote');
       const lock = await tx.get(db.collection('inventoryLocks').doc(listingId + '__' + date));
       check(lock.data()?.supplierBlock !== true, 'Service unavailable on this date');
       const supplierId = listing!.ownerId;

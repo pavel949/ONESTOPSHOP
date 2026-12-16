@@ -1,3 +1,4 @@
+import {quoteOnlyService} from '../src/domain/serviceCheckout';
 import {catalogTrack,charterTrack} from '../src/domain/partnerScope';
 import {canCommitPartner} from './partnerCommitment';
 import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
@@ -34,6 +35,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  }
  const listing=direct.exists?direct:catalog
  if((direct.exists&&catalog.exists)||listing.get('approvalStatus')!=='approved'||order.get('calendarDecision')==='unavailable') return 'Listing unavailable'
+ if(service && order.get('status')==='pending' && quoteOnlyService(listing.data()!))return 'Vehicle rental requires a quote'
  if(direct.exists && order.get('status')==='pending' &&
    !await canCommitPartner(db,listing.data()!,tx,'pending',service?'service_provider':charterTrack(listing.get('category'))))return 'Partner unavailable'
  const start=order.get(service?'dateScheduled':'checkInDate')

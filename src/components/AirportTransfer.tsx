@@ -37,10 +37,10 @@ function useLegEstimate(key:string,retry:number){
  return q
 }
 
-export function AirportTransfer({today,request,submitted}:{submitted?:boolean;today:string;request:(title:string,date:string,message:string,review:ReviewedTransfer)=>void}){
+export function AirportTransfer({today,request,submitted,searchDate=''}:{searchDate?:string;submitted?:boolean;today:string;request:(title:string,date:string,message:string,review:ReviewedTransfer)=>void}){
  const {t}=useLanguage()
  const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
- const [date,day]=useState(''),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
+ const [date,day]=useState(searchDate),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
  const [bags,setBags]=useState(''),[round,setRound]=useState(false)
  const [returnDate,setReturnDate]=useState(''),[returnTime,setReturnTime]=useState('')
  const [address,place]=useState(''),[flight,code]=useState(''),[error,warn]=useState(false)
@@ -48,6 +48,8 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
    const draft=consumeArrival()
    if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort')}
  },[])
+ // A restored trip or an edited pickup date takes precedence over later search changes.
+ useEffect(()=>{if(searchDate)day(current=>current||searchDate)},[searchDate])
  const first={zone,van,people,seats,time,returning:back}
  const luggage=bags===''?undefined:bags==='16+'?bags:Number(bags)
  const outbound:TransferLeg={...first,date,bags:luggage}
@@ -132,6 +134,9 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  <label>{t('Терминал HKT','HKT terminal')}<select className={field} value={Number(domestic)} onChange={e=>terminal(e.target.value==='1')}><option value="0">{t('Международный','International')}</option><option value="1">{t('Внутренний','Domestic')}</option></select></label>
  <label>{back?t('Откуда','Pickup area'):t('Куда','Destination')}<select required className={field} value={zone<0?'':zone} onChange={e=>setZone(Number(e.target.value))}><option disabled value="">{t('Выберите район','Choose area')}</option>{routes.map(([ru,en],i)=><option key={en} value={i}>{t(ru,en)}</option>)}</select></label>
  <label>{t('Дата поездки','Pickup date')}<BookingDate required type="date" min={today} className={field} value={date} onChange={e=>day(e.target.value)}/></label>
+ {searchDate&&date!==searchDate&&<button type="button" className="min-h-11 underline text-brand" onClick={()=>day(searchDate)}>
+  {t('Взять дату из поиска','Use search date')} · {searchDate}
+ </button>}
  <label>{t('Время подачи','Pickup time')}<input required type="time" className={field} value={time} onChange={e=>hour(e.target.value)}/></label>
  <label className="flex gap-2 items-center min-h-11"><input type="checkbox" checked={round} onChange={e=>setRound(e.target.checked)}/>{t('Запросить и обратную поездку','Also request a return trip')}</label>
  {round&&<>

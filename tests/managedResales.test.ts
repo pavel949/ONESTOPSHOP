@@ -36,3 +36,10 @@ test('identical resale filters on home and marketplace isolate each sale from as
     assert(!managedResales.some(u=>matchesManagedResale(u,'',{...EMPTY_BUY_CRITERIA,kinds:[kind]})))
   }
 })
+
+test('staff can withdraw one managed sale without hiding its rental or another project',()=>{
+ const row={id:heritage,key:heritage,visible:true,setting:{withdrawnResales:['H608']}} as ProjectRow
+ assert.deepEqual(availableResales([row]).map(s=>s.project),[capri])
+ assert.deepEqual(residenceOffers(heritage,undefined,row.setting.withdrawnResales),{rent:4,sale:0})
+ assert.equal(availableResales([{...row,setting:{withdrawnResales:[]}}]).length,2)
+})

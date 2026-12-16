@@ -125,11 +125,12 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     assert.deepEqual(draft.rental,marketMode==='rent'?rental:undefined);
     const values={};
     const history={state:{search:structuredClone(draft)}};
-    extract('App',['onPop'],{history,readShop:()=>undefined,setShop:()=>{},
+    extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
       getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
+    assert.equal(values.shopId,'local58');
     assert.equal(values.dest,'bangkok');
     assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
     assert.equal(values.setSituationQuery,marketMode==='situations'?'Test':'');

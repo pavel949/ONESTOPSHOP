@@ -1,3 +1,4 @@
+import {samePublicationScope} from '../domain/partnerJourney'
 import { doc, runTransaction, serverTimestamp, type Firestore, type Timestamp } from 'firebase/firestore';
 import type { CatalogOffering, ServiceProvider } from '../types';
 
@@ -16,7 +17,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
   await runTransaction(db, async tx => {
     const snap = await tx.get(ref);
     const current = snap.data() as SupplierListing | undefined;
-    if (!current || current.id !== row.id || current.ownerId !== row.ownerId ||
+    if (!current || current.id !== row.id || !samePublicationScope(row,current) ||
         current.approvalStatus !== row.approvalStatus || !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt)) {
       throw new Error('stale');
     }
@@ -75,8 +76,7 @@ export async function archivePublications(db: Firestore, rows: SupplierListing[]
     const snapshots = await Promise.all(refs.map(ref=>tx.get(ref)));
     for (const [i,snap] of snapshots.entries()) {
       const row=rows[i], current=snap.data() as SupplierListing | undefined;
-      if (!current || !row.ownerId || !row.destinationId || row.ownerId!==rows[0].ownerId ||
-        row.destinationId!==rows[0].destinationId || row.approvalStatus!=='approved' ||
+      if (!current || !samePublicationScope(rows[0],row) || !samePublicationScope(row,current) || row.approvalStatus!=='approved' ||
         current.approvalStatus!=='approved' || current.id!==row.id || current.ownerId!==row.ownerId ||
         current.destinationId!==row.destinationId || supplierCollection(current)!==supplierCollection(row) ||
         !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt)) throw Error('stale');

@@ -1,3 +1,4 @@
+import { inFollowUp } from '../domain/crmQueue';
 import {CrmPartnerQueue} from './CrmPartnerQueue'
 import {segment,segments,partnerIdentity,checkPartnerLink,partnerKey,partnerDealId,partnerCapability} from '../domain/partnerQueue'
 import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
@@ -475,10 +476,11 @@ export default function CommercialCRM(props: Props) {
       recipientWhatsApp: '',
     };
   }
+  const enquiryIds = new Set(rows.map(r => r.id));
   const allCases = [
     ...rows,
     ...Object.entries(deals as Record<string, Opportunity>)
-      .filter(([, d]) => d.contactId)
+      .filter(([id, d]) => d.contactId && !enquiryIds.has(id))
       .map(([id, d]) => manualCase(id, d)),
   ];
   const enquiries = new Map(rows.map((r) => ['u_' + r.userId, r.id]));
@@ -509,17 +511,12 @@ export default function CommercialCRM(props: Props) {
         team[d.assigned],
       ) &&
       (filter === 'Все' ||
-        (filter === 'Без следующего шага' &&
-          active(d.stage) &&
-          !d.action.trim()) ||
+        inFollowUp(d, filter, today) ||
         (filter === 'На неделю' &&
           active(d.stage) &&
           d.due >= today &&
           d.due < addDaysToIso(today, 7)) ||
-        (filter === 'Мои' && d.assigned === actor) ||
-        (filter === 'Без менеджера' && !d.assigned) ||
-        (filter === 'На сегодня' && active(d.stage) && d.due === today) ||
-        (filter === 'Просрочены' && active(d.stage) && d.due && d.due < today))
+        (filter === 'Мои' && d.assigned === actor))
     );
   });
   // Keep the full directory for deal linking, marketing and duplicate checks.
@@ -1254,7 +1251,7 @@ export default function CommercialCRM(props: Props) {
             Без следующего шага ·{' '}
             {
               found.filter(
-                (r) => active(deals[r.id].stage) && !deals[r.id].action,
+                (r) => inFollowUp(deals[r.id], 'Без следующего шага', today),
               ).length
             }
           </span>
@@ -1266,6 +1263,8 @@ export default function CommercialCRM(props: Props) {
           'На неделю',
           'Просрочены',
           'Без следующего шага',
+          'Шаг без срока',
+          'Истёк срок поставщика',
         ])}
         <div className={grid}>
           <label>Менеджер<select className={field} value={ownerFilter} onChange={e=>setOwnerFilter(e.target.value)}>

@@ -23,3 +23,15 @@ test('Exclude seed documents and flag broken partner agreements without double c
  assert.deepEqual(audit.review.get('service:transfer')?.map(r=>r.reason),['inactive','unknown','mismatch'])
  assert.equal(audit.rows.find(r=>r.key==='service:tax')?.approved,0)
 })
+
+test('quality issues are scoped to approved inventory and distinguish price on request from invalid amounts',()=>{
+ const row={id:'q',ownerId:'host',approvalStatus:'approved',title:'Example',image:'/x.jpg',destinationId:'phuket'}
+ const data={destinationId:'phuket',catalogVerticals:[],catalogOfferings:[],providers:[],
+   charters:[{...row,category:'yacht',capacity:0,pricePerDay:-1}],
+   propertyComplexes:[{...row,dealModes:['rent_short','buy_assignment'],minPricePerNight:10,minSalePrice:0,handoverConfirmed:true},
+    {...row,id:'pending',approvalStatus:'pending',dealModes:['rent_short']}]} as unknown as SupplyInput
+ const {quality}=supplyAudit(data)
+ assert.deepEqual(quality.get('fleet:yacht')?.[0].problems,['capacity','amount'])
+ assert.deepEqual(quality.get('housing:sale')?.[0],{id:'q',source:'properties',title:'Example',problems:['assignment','onRequest']})
+ assert.equal(quality.has('housing:rent'),false)
+})

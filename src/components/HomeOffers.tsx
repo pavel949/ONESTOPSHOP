@@ -47,7 +47,6 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   <div className="flex items-center flex-wrap gap-x-4 mb-2">
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
    <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
-   <button type="button" className={link} onClick={()=>more('assignments')}>{t('Переуступки','Assignments')}</button>
    {cards.length+editorial.length+managed.length>3&&<div className="hidden md:flex ml-auto gap-2">
     {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
    </div>}

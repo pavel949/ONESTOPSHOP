@@ -568,7 +568,7 @@ export default function FirstScreenConcierge({
                     label: t('Вариант покупки', 'Type of deal'),
                     items: ([
                       ['new_build', t('Новостройка', 'New build')],
-                      ['assignment', t('Покупка по переуступке', 'Assignment')],
+                      ['assignment', t('Переуступка в новостройке', 'Off-plan assignment')],
                       ['resale', t('Вторичное жильё', 'Secondary market')],
                     ] as Array<[BuyKind, string]>).map(([id, label]) => ({ id, label, on: buy.kinds.includes(id), flip: () => setBuyField({ kinds: toggle(buy.kinds, id) }) })),
                   },

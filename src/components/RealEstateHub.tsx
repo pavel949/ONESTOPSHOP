@@ -673,7 +673,7 @@ export default function RealEstateHub({
         if (!item.dealModes.includes('rent_long') || item.minPricePerMonth <= 0) return false;
       } else if (marketMode === 'buy') {
         // Ready homes only. Off-plan projects are sold from "Покупка недвижимости" (audit U2).
-        const readyHome = item.dealModes.some((m) => m === 'buy_resale' || m === 'buy_assignment');
+        const readyHome = item.dealModes.includes('buy_resale');
         if (!isForSale(item.dealModes) || !readyHome) return false;
       }
 

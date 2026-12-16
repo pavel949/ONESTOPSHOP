@@ -262,6 +262,7 @@ export default function ProjectProfilePage({
   const [buildings, setBuildings] = useState<ProjectBuilding[]>([]);
   const [structureRevision, refreshStructure] = useState(0);
   const [ownerSaleIds,setOwnerSaleIds] = useState<string[]>([]);
+  const [structureId,setStructureId]=useState('');
   const [physicalUnits, setPhysicalUnits] = useState<PhysicalUnit[]>([]);
   const [updates, setUpdates] = useState<ProjectUpdate[]>([]);
   const [documents, setDocuments] = useState<DocumentRecord[]>([]);
@@ -322,10 +323,12 @@ export default function ProjectProfilePage({
       setBuildings(st.buildings);
       setPhysicalUnits(st.units);
     };
+    setStructureId('');
     fetchPropertyStructure(project.id)
       .then((st) => {
         const empty = st.phases.length + st.buildings.length + st.units.length === 0;
         apply(empty ? previewStructure() ?? st : st);
+        if(alive)setStructureId(project.id);
       })
       .catch(() => {
         const fallback = previewStructure();
@@ -378,6 +381,7 @@ export default function ProjectProfilePage({
         phases={phases}
         buildings={buildings}
         physicalUnits={physicalUnits}
+        structureReady={structureId===project.id}
         onApproved={() => refreshStructure(n => n+1)}
         onSaleIds={setOwnerSaleIds}
         phaseFilter={phaseFilter}

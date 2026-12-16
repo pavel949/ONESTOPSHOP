@@ -106,7 +106,8 @@ cases('rentals', rentals, [
   ['mixed quota + freehold',{ownershipFilter:'freehold'},['a']],
   ['obsolete yield sort cannot promote a property',{sortBy:'yield_desc'},['a','b']],
   ['Russian aliases + guests + instant + budget',{searchArea:'вилла бассейн',guestsCount:4,instantBookOnly:true,maxMonthlyBudget:1500},['a']],
-  ['ready-only purchase excludes off-plan',{marketMode:'buy'},['e']],
+  ['ready-only purchase excludes developer sales and assignments',{marketMode:'buy'},[]],
+  ['ready-only purchase accepts a resale',{marketMode:'buy',unifiedItems:[{...home,id:'ready',dealModes:['buy_resale'],kind:'complex',complex:{...home,destinationId:'phuket'}}]},['ready']],
 ]);
 
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
@@ -222,12 +223,13 @@ cases('buy',sales,[
 
 const situation={titleEn:'Help',titleRu:'Помощь',problemRu:'',problemEn:'',deliverablesRu:['План'],deliverablesEn:['Plan']};
 const situations = catalog('LifeSituationsHub',['matchingSituations','filteredSituations'],{
-  matchesSituation, LIFE_SITUATIONS_CATEGORY_LOOKUP:Object.fromEntries(LIFE_SITUATION_CATEGORIES.map(c=>[c.id,c])),
+  t:(_ru:string,en:string)=>en, matchesSituation, LIFE_SITUATIONS_CATEGORY_LOOKUP:Object.fromEntries(LIFE_SITUATION_CATEGORIES.map(c=>[c.id,c])),
   LIFE_SITUATIONS_CATALOG:[{...situation,id:'family',category:'family_kids',urgency:'planned'},
     {...situation,id:'sos',category:'health_safety',urgency:'urgent'}],
   selectedCategory:'all',urgencyFilter:'all',searchQuery:'',
 });
 cases('situations',situations,[
+  ['translated topic search',{searchQuery:'aide',t:()=> 'Aide'},['family','sos']],
   ['urgency + localized deliverable',{urgencyFilter:'planned',searchQuery:' ПЛАН '},['family']],
   ['category + urgency mismatch',{selectedCategory:'family_kids',urgencyFilter:'urgent'},[]],
   ['English title + category',{searchQuery:'help',selectedCategory:'health_safety'},['sos']],
@@ -391,3 +393,16 @@ cases('marine path',tours,[
   ['private yachts include fleet',{selectedVerticalId:'sea_programs',selectedSubcategory:'Private Yachts'},['boat'],'scopedCharters'],
   ['translated yachts include fleet',{selectedVerticalId:'sea_programs',selectedSubcategory:'Частные яхты'},['boat'],'scopedCharters'],
 ]);
+
+import {resolveShop} from '../src/components/ShopRoute'
+test('custom shop links resolve only against the active registry for this marketplace',()=>{
+ const active={id:'local58',title:'Local',titleRu:'Местное',isActive:true,group:'custom'} as import('../src/types').CatalogVertical
+ assert.equal(resolveShop('experiences',active.id,[]),undefined)
+ assert.deepEqual(resolveShop('experiences',active.id,[active]),{id:active.id,ru:'Местное',en:'Local'})
+ assert.equal(resolveShop('services',active.id,[active]),undefined)
+ assert.equal(resolveShop('experiences',active.id,[{...active,isActive:false}]),undefined)
+ assert.equal(resolveShop('services','catalog:local58',[{...active,group:'services'}])?.en,'Local')
+ assert.equal(resolveShop('services','catalog:local58',[{...active,group:'mobility'}]),undefined)
+ assert.equal(resolveShop('services',active.id,[{...active,group:'mobility'}])?.ru,'Местное')
+ assert.equal(resolveShop('experiences','nature',[])?.en,'Nature')
+})

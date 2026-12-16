@@ -212,7 +212,13 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   const shelf=useShelf();
   const route=useContext(ShopRoute)
   if(route?.slug&&!route.root&&route.slug!=='car-rental')compact=true
-  const [expanded,expand]=useState(false);
+  // The category row changes the height above the results. Restore it with
+  // this history entry so returning to the same card does not shift the page.
+  const [expanded,setExpanded]=useState(()=>typeof history!=='undefined'&&history.state?.marketTreeScope===scope);
+  function expand(next:boolean){
+    setExpanded(next)
+    history.replaceState({...history.state,marketTreeScope:next?scope:null},'')
+  }
   const browse=useContext(BrowseContext)
   const landing=browse&&route&&!route.root&&!route.slug&&!trail.length
   if(landing&&!expanded)return <section className="min-w-0 space-y-2">

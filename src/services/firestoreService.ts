@@ -2850,12 +2850,40 @@ export async function createPropertyPurchaseInquiry(params: {
           (project.dealModes?.length && !project.dealModes.includes(dealMode))) {
         throw new Error('Project changed');
       }
+      const isAssignment = dealMode === 'buy_assignment';
+      if (isAssignment && !project.dealModes?.includes(dealMode)) throw Error('Assignment is not listed');
+      const mixed = (project.dealModes ?? []).filter((m:string)=>m.startsWith('buy_')).length > 1;
+      if (isAssignment || mixed) {
+        if (!params.unitId || params.unitId.includes('/')) throw Error('Select a sale unit');
+        // Reverse link keys are admin-only. Discover the public alias, then
+        // re-read the link itself and its sale placement in this transaction.
+        const aliases = project.destinationId === 'phuket'
+          ? await getDocsFromServer(query(collection(store,'projectLinks'),where('propertyId','==',complex.id),limit(2)))
+          : undefined;
+        if (aliases && aliases.size > 1) throw Error('Ambiguous project link');
+        const alias = aliases?.docs[0];
+        const link = alias ? (await batch.get(alias.ref)).data() : undefined;
+        if (alias && (link?.propertyId !== complex.id || link?.guideId !== alias.id)) throw Error('Project link changed');
+        const registry = await batch.get(doc(store,'platformRegistries','projects_'+project.destinationId));
+        const placements = registry.data()?.payload?.projects;
+        const placement = placements?.[alias?.id ?? complex.id] ?? placements?.[complex.id];
+        if (isAssignment && (project.handoverConfirmed || complex.handoverConfirmed || link?.completed ||
+            project.newDevelopmentSpecs?.constructionStage === 'handover_ready' || placement?.operating)) {
+          throw Error('Assignment unavailable after handover');
+        }
+        // Generated UnitOffer.kind uses a project-wide default on mixed
+        // projects. Only an explicit per-unit placement identifies the channel.
+        if (mixed && placement?.saleKinds?.[params.unitId] !== dealMode) throw Error('Sale channel changed');
+      }
       // A simulator budget can vary. A specific unit quote must still match at commit.
       if (params.unitId) {
         const current = (await batch.get(doc(ref, 'unitTypes', params.unitId))).data();
         const unit = current ?? (params.source === 'project_summary' ? project.unitSummaries?.find((u: import('../types').PropertyUnitSummary) => u.unitId === params.unitId) : undefined);
         if (!(safeBudget>0) || !unit || (current && (current.propertyId !== complex.id || current.id !== params.unitId ||
-            current.availabilityStatus !== 'available')) ||
+            current.availabilityStatus !== 'available' ||
+            (current.ownerId && current.ownerId !== project.ownerId) ||
+            (params.phaseId && params.phaseId !== current.phaseId) ||
+            (params.buildingId && params.buildingId !== current.buildingId))) ||
             unit.salePrice !== safeBudget || !(unit.availableCount > 0)) {
           throw new Error('Unit or price changed');
         }

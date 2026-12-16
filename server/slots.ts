@@ -1,3 +1,4 @@
+import {quoteOnlyService} from '../src/domain/serviceCheckout';
 import {canCommitPartner} from './partnerCommitment';
 import {afterFlowerCutoff,validCutoff} from './flowerCutoff';
 import {acceptsShift,validShifts,type DiningShifts} from '../src/domain/diningShifts';
@@ -474,6 +475,7 @@ export async function slotCommand(
     const catalog = source === 'catalogOfferings';
     const title = catalog ? listing.title : listing.name;
     check(text(title, 200, 1), 409);
+    if (action === 'reserve' && listing.verticalId !== 'restaurants') check(!quoteOnlyService(listing), 409);
     const table = catalog && listing.verticalId === 'restaurants';
     const flower = catalog
       ? listing.verticalId === 'flowers'

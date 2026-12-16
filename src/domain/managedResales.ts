@@ -24,7 +24,7 @@ export const managedResales:ManagedResale[]=portfolioSales.flatMap(sale=>{
 // A matching published online unit wins over its built-in version, including when sold.
 export function availableResales(rows:ProjectRow[]){
   return managedResales.filter(sale=>!rows.some(r=>(r.id===sale.project||r.key===sale.project)&&
-    (!r.visible||r.p?.unitSummaries?.some(u=>unitMatches(u,sale.id)&&u.salePrice>0))))
+    (!r.visible||r.setting?.withdrawnResales?.includes(sale.id)||r.p?.unitSummaries?.some(u=>unitMatches(u,sale.id)&&u.salePrice>0))))
 }
 
 export function matchesManagedResale(s:ManagedResale,query:string,criteria?:BuyCriteria){

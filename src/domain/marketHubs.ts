@@ -53,7 +53,6 @@ export const niches = [
     'resale',
     'c15',
   ],
-  ['investments','assignments','Переуступки','Assignments','inv','assignments','c17'],
   ['investments','projects','Все комплексы','All projects','inv','directory','c16'],
   [
     'investments',
@@ -123,7 +122,7 @@ export function marketRoute(path: string) {
   const [, dest, slug, leaf, extra] = path.replace(/\/$/, '').split('/');
   const hub = hubs.find((h) => h.slug === slug);
   if (!hub || !regions.includes(dest) || extra !== undefined) return;
-  const niche = niches.find((n) => n[1] === leaf && parentHub(n[0])?.slug === hub.slug);
+  const niche = niches.find((n) => n[1] === (leaf==='assignments'?'new-developments':leaf) && parentHub(n[0])?.slug === hub.slug);
   if (leaf && !niche) return;
   return { dest, tab: niche?.[0] ?? hub.id, hub: niche ? parentHub(niche[0])! : hub, niche };
 }
@@ -132,7 +131,7 @@ export function marketPath(p: URLSearchParams) {
   const dest = p.get('dest') || 'phuket';
   const hub = parentHub(tab);
   if (!hub || !regions.includes(dest) || p.has('project')) return '/';
-  const niche = niches.find((n) => n[0] === tab && p.get(n[4]) === n[5]);
+  const niche = niches.find((n) => n[0] === tab && (n[4]==='inv'&&p.get('inv')==='assignments'?'new_builds':p.get(n[4])) === n[5]);
   if (tab === 'investments' && !niche) return '/';
   const rental = tab === 'stays' && p.get('reMode') === 'rent_long';
   if (tab === 'stays' && (p.get('reMode') === 'buy' || p.has('view')))
@@ -165,7 +164,10 @@ export function marketParams(path: string, search: string) {
     }
     if (route.niche) {
       const [, , , , key, value] = route.niche;
-      if (
+      // Existing bookmarks select the nested off-plan channel, as do canonical filtered URLs.
+      if (key==='inv' && value==='new_builds' && (p.get(key)==='assignments'||/\/assignments\/?$/.test(path)))
+        p.set(key,'assignments');
+      else if (
         key !== 'reMode' ||
         !['rent_short', 'rent_long'].includes(p.get(key) || '')
       )
@@ -187,7 +189,7 @@ export function marketPageKey(params: URLSearchParams) {
   const tab = params.get('tab') || 'home';
   const destination = params.get('dest') || 'phuket';
   const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
-  const niche = marketRoute(marketPath(params))?.niche?.[1];
+  const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];
   return tab + '|' + JSON.stringify([destination, project, niche,...(params.has('shop')?[params.get('shop')]:[])]);
 }
 

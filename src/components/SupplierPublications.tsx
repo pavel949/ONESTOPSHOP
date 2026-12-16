@@ -1,3 +1,4 @@
+import {samePublicationScope} from '../domain/partnerJourney'
 import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import { db } from '../firebase';
@@ -36,13 +37,13 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   const own: SupplierListing[] = [...providers, ...offerings].filter(row => admin || row.ownerId === uid);
   const query = search.trim().toLowerCase();
   const results = own.filter(row => (!status || row.approvalStatus === status) &&
-    [title(row), row.id, row.destinationId, row.ownerId].some(value => value?.toLowerCase().includes(query)));
+    [title(row), row.id, row.destinationId, row.ownerId, row.partnerId].some(value => value?.toLowerCase().includes(query)));
 
   async function withdrawSelected() {
     if (!admin || busy || !archive.length) return;
     const list=archive.map(r=>title(r)+' · '+r.id).join('\n');
     if (!(await askConfirm(t('Снять выбранные предложения с публикации? Заказы сохранятся. Для возврата понадобится повторная проверка.',
-      'Withdraw selected listings? Existing orders remain. Republishing requires review.')+'\n'+archive[0].destinationId+' · '+archive[0].ownerId+'\n'+list))) return;
+      'Withdraw selected listings? Existing orders remain. Republishing requires review.')+'\n'+archive[0].destinationId+' · '+archive[0].ownerId+' · '+(archive[0].partnerId||t('Без договора','Unlinked'))+'\n'+list))) return;
     setBusy(true);
     setMessage('');
     try {
@@ -106,8 +107,8 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
       </div>
       {admin && (archive.length>0 || results.some(r=>r.approvalStatus==='approved')) && (
         <div className="space-y-2">
-          <p>{t('Для массового снятия отметьте до 15 опубликованных предложений одного поставщика в одном регионе.',
-            'Select up to 15 published listings for one supplier and region to withdraw together.')}</p>
+          <p>{t('Для массового снятия отметьте до 15 опубликованных предложений одного поставщика в одном регионе по одному договору.',
+            'Select up to 15 published listings for one supplier, agreement and region to withdraw together.')}</p>
           <button type="button" disabled={busy || !archive.length} className={button} onClick={withdrawSelected}>
             {t('Снять выбранные с публикации','Withdraw selected listings')} ({archive.length})
           </button>
@@ -124,7 +125,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
       {results.slice(0, limit).map(row => {
         const provider = 'name' in row;
         const selected=archive.some(r=>sameRow(r,row));
-        const eligible=!archive.length || (archive[0].ownerId===row.ownerId && archive[0].destinationId===row.destinationId);
+        const eligible=!archive.length || samePublicationScope(archive[0],row);
         const pending = row.approvalStatus === 'pending';
         const live = row.approvalStatus === 'approved';
         const editing = draft && draft.id === row.id && supplierCollection(draft) === supplierCollection(row);
@@ -141,7 +142,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
               <strong>{title(row)}</strong>
               <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
                 {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
-              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId}</p>
+              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId + ' · ' + (row.partnerId||t('Без договора','Unlinked'))}</p>
               <p>{row.description}</p>
             </div>
             {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (
@@ -150,7 +151,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
             {admin ? (
               <div className="flex flex-wrap gap-2">
                 {pending && <button type="button" disabled={busy || !!archive.length} className={button} onClick={() => run(row, { type: 'approve' })}>
-                  {provider ? 'Verify & Publish' : t('Одобрить и опубликовать', 'Approve and publish')}
+                  {provider ? t('Проверить и опубликовать','Verify & Publish') : t('Одобрить и опубликовать', 'Approve and publish')}
                 </button>}
                 <button type="button" disabled={busy || !!archive.length} className={button}
                   onClick={() => run(row, { type: pending ? 'reject' : live ? 'withdraw' : 'resubmit' })}>

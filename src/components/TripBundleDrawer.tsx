@@ -1,3 +1,4 @@
+import {quoteOnlyService,serviceTerms} from '../domain/serviceCheckout';
 import {CartConflict,syncCart} from '../cartSync';
 import {charterGrossUsd} from '../domain/checkoutPrice';
 import {destinationDay} from '../domain/destinationClock';
@@ -75,13 +76,13 @@ export default function TripBundleDrawer({
   const forMobility = usePaymentPolicy('mobility');
   const blocked = items.filter(({payload}) => {
     switch(payload.kind) {
-      case 'service': return !servicePaymentOptions(providerPolicy(payload.provider)).platform;
+      case 'service': return quoteOnlyService(payload.provider) || !servicePaymentOptions(providerPolicy(payload.provider)).platform;
       case 'charter': return !servicePaymentOptions(forCharters(payload.charter)).platform;
       case 'stay': return !servicePaymentOptions(forStays(payload.stay)).platform;
       case 'complex_unit': return !servicePaymentOptions(forProperties(payload.complex),payload.complex.managedByTeam).platform;
       case 'offering': {
         const group = verticals.find(v => v.id === payload.offering.verticalId && v.isActive)?.group;
-        if (!group) return true;
+        if (!group || (group==='services' && quoteOnlyService(payload.offering))) return true;
         if (group !== 'services' && group !== 'mobility') return false;
         const policy = group === 'services' ? catalogPolicy : forMobility;
         return !servicePaymentOptions(policy(payload.offering),payload.offering.managedByInHouseTeam).platform;
@@ -167,11 +168,21 @@ export default function TripBundleDrawer({
             item.pillar===(c.category==='car'?'services':'experiences') &&
             p.bookingDate>=destinationDay(destinationId) && charterGrossUsd(c,p.durationDays)===item.grossUsd;
         }
+        if(p.kind==='service'){
+          const live=(await getDocFromServer(doc(db,'serviceProviders',p.provider.id))).data();
+          if(!live||quoteOnlyService(live)||live.approvalStatus!=='approved'||live.destinationId!==destinationId||
+            item.pillar!=='services'||p.serviceDate<destinationDay(destinationId))return false;
+          const provider={...live,id:p.provider.id} as typeof p.provider;
+          if(serviceTerms(provider)!==serviceTerms(p.provider))return false;
+          verified[index].payload={...p,provider};
+          return true;
+        }
         if(p.kind!=='offering') return true;
         const offer=p.offering;
         const live=(await getDocFromServer(doc(db,'catalogOfferings',offer.id))).data();
         const group=verticals.find(v=>v.id===offer.verticalId&&v.isActive)?.group;
         if(!live||!group||item.pillar!==(['services','mobility'].includes(group)?'services':'experiences'))return false;
+        if(group==='services'&&(quoteOnlyService(live)||serviceTerms(live as typeof offer)!==serviceTerms(offer)))return false;
         verified[index].payload={...p,offering:{...live,id:offer.id} as typeof offer};
         return live.approvalStatus==='approved' && live.destinationId===destinationId &&
           live.ownerId===offer.ownerId && live.verticalId===offer.verticalId &&
