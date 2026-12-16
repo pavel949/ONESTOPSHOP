@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./fonts/index.css";
+@import "./components/marketplace/shell.css";
 
 @theme {
   --color-ink: #172321;

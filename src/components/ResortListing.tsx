@@ -1,7 +1,7 @@
-import { StayHost } from './StayHost'
 import {validLookup,lookupLifetime} from '../domain/resortLookup'
-import {ResidenceCounts} from './ResidenceCounts'
 import { createContext, useEffect, useState } from "react";
+import { ArrowRight, Heart } from "lucide-react";
+import { AvailabilityLabel } from "./marketplace/Offer";
 import {useLanguage} from "../i18n";
 import categories from "../data/layantara.json";
 type Selection = {
@@ -15,13 +15,17 @@ export const StayDates = createContext<Selection | null>(null);
 export function ResortListing({
   open,
   t,
-  dates, verify, selectionKey,
+  dates, verify, selectionKey, verified, saved, onSave,
 }: {
   open: () => void;
   t: (a: string, b: string) => string;
   dates?: Selection;
   verify?: (key:string)=>void;
   selectionKey?:string;
+  /** Key the live calendar last confirmed (from `verify`). */
+  verified?:string;
+  saved?:boolean;
+  onSave?:()=>void;
 }) {
   const {locale}=useLanguage();
   const [refresh,reload]=useState(0)
@@ -108,38 +112,32 @@ export function ResortListing({
       clearTimeout(timer);clearTimeout(expire);
     };
   }, [from, until, guests, bedrooms, t, verify, selectionKey, key, refresh]);
+  // The live resort calendar is the only thing that turns this card into confirmed availability.
+  const confirmed = !!selectionKey && verified === selectionKey;
   return (
-    <button
-      type="button"
-      data-offer-card=""
-      onClick={open}
-      className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-2xl overflow-hidden hover:shadow-md"
-    >
-      <img
-        className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"
-        src="/bang/layantara/hero.jpg"
-        alt=""
-      />
-      <span className="block p-5 space-y-2">
-        <strong className="block text-xl">Layantara Villa Resort</strong>
-        <span className="block">
-          {t(
-            "39 вилл с бассейном · 2 или 3 спальни",
-            "39 pool villas · 2 or 3 bedrooms",
+    <article className="mk-card" data-offer>
+      <button type="button" data-offer-card="" className="mk-cover !border-0 !shadow-none !rounded-none !bg-transparent" onClick={open}>
+        <span className="mk-frame">
+          <img src="/bang/layantara/2gd-1.jpg" alt={t("Вилла с бассейном в Layantara","Pool villa at Layantara")} decoding="async" fetchPriority="high"/>
+        </span>
+        <span className="mk-minor">{t("Пхукет · Курорт вилл · Принимает myUNO","Phuket · Villa resort · Hosted by myUNO")}</span>
+        <span className="mk-name">Layantara Villa Resort</span>
+        <span className="mk-body">
+          {t("Курорт: 39 вилл с бассейном · 2 или 3 спальни","Resort of 39 pool villas · 2 or 3 bedrooms")}
+          {from && until && until > from && (
+            <span role="status" className="block tabular-nums">
+              {from.split("-").reverse().join(".")} – {until.split("-").reverse().join(".")} · {summary}
+            </span>
           )}
         </span>
-        <ResidenceCounts id="layantara-villa-resort"/>
-        <StayHost compact/>
-        {from && until && until > from && (
-          <span role="status" className="block text-sm tabular-nums">
-            <span className="block text-muted">{from.split("-").reverse().join(".")} – {until.split("-").reverse().join(".")}</span>
-            {summary}
-          </span>
-        )}
-        <span className="block font-semibold text-brand">
-          {t("Выбрать виллу и даты", "Choose a villa and dates")} →
+        <span className="flex flex-wrap gap-1.5 mb-2"><AvailabilityLabel state={confirmed ? "confirmed" : "on_request"}/></span>
+        <span className="mk-price">
+          {confirmed ? t("Выбрать виллу и даты", "Choose a villa and dates") : t("Запросить наличие", "Request availability")}
+          <ArrowRight aria-hidden size={18}/>
         </span>
-      </span>
-    </button>
+      </button>
+      {onSave && <button type="button" className="mk-fav" aria-pressed={!!saved} onClick={onSave}
+        aria-label={(saved ? t("Убрать из избранного: ","Remove from saved: ") : t("Сохранить: ","Save: ")) + "Layantara Villa Resort"}><Heart aria-hidden size={20}/></button>}
+    </article>
   );
 }

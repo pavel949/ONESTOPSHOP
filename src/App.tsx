@@ -969,12 +969,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       window.scrollTo({ top: 0 });
       const homeScroll = next.tab === 'home' && history.state?.homeScroll;
       if(y || homeScroll) {
-        const url=location.href;
-        setTimeout(()=>{
-          if(location.href !== url) return;
-          if(homeScroll) restoreHomeScroll(homeScroll);
-          window.scrollTo({top:y, behavior:'instant'});
-        },400);
+        const page=()=>location.pathname+'|'+new URLSearchParams(location.search).get('tab');
+        const url=page();
+        // Storefront cards and photos arrive in stages and lists re-filter from saved state, so the layout keeps moving
+        // for a moment. Re-apply the position until it holds, and stop the moment the guest scrolls, touches or types.
+        let userMoved=false;
+        const stop=()=>{userMoved=true};
+        const events=['wheel','touchstart','keydown','mousedown'] as const;
+        events.forEach(e=>window.addEventListener(e,stop,{once:true,passive:true}));
+        const settle=(delay:number,left:number)=>setTimeout(()=>{
+          if(page() !== url || userMoved){events.forEach(e=>window.removeEventListener(e,stop));return}
+          if(homeScroll && left===6) restoreHomeScroll(homeScroll);
+          if(Math.abs(window.scrollY-y)>2) window.scrollTo({top:y, behavior:'instant'});
+          if(left>1) settle(400,left-1); else events.forEach(e=>window.removeEventListener(e,stop));
+        },delay);
+        settle(400,6);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -2131,7 +2140,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         nextSearch.current
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
-      if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      // Leaving any storefront: remember where the guest was, so Back lands on the same card.
+      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) {
+        // openMarket already captured the position before its scroll-to-top; keep that fresher value.
+        const captured = typeof previous?.returnAt === 'number' && Date.now() - previous.returnAt < 1500;
+        history.replaceState({...previous, returnY: captured ? previous.returnY : window.scrollY, returnAt: undefined},'');
+      }
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
@@ -2352,7 +2366,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }
   function openMarket(entry:Hub|Niche){
     setShopId(undefined);
-    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
+    if(['stays','services','experiences','investments','situations'].includes(activeTab))history.replaceState({...history.state,returnY:window.scrollY,returnAt:Date.now()},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
@@ -2671,6 +2685,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       })}
                     </div>
 
+                    {(activeHub||activeTab==='situations')&&!demo&&<div className="pb-2 border-b border-line" data-menu-categories>
+                      <div className="px-3 pt-1 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{t('Разделы','Categories')}</div>
+                      <div onClick={event=>{if((event.target as HTMLElement).closest('button'))setAccountMenuOpen(false)}}>{marketMenu(activeHub?.id ?? 'situations')}</div>
+                    </div>}
                     <div className="grid gap-1 pb-2 border-b border-line">
                       {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist">
                         {t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket')}</a>}
@@ -3085,7 +3103,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }}/>
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-teal-900 underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
-           {['stays','services','experiences','investments','situations','transport','mobility'].includes(activeTab)&&(
+           {/* The unified marketplaces (stays, experiences, services, homes for sale, help) carry no secondary toolbar:
+               categories live in the global menu, Lifestyle and SOS in the masthead, the team behind "Ask our Phuket team". */}
+           {['transport','mobility'].includes(activeTab)&&(
             <aside aria-label={t('Связь с командой','Contact the team')} className="flex flex-wrap items-center justify-between sm:justify-end gap-x-1 sm:gap-x-4 text-xs sm:text-sm text-brand mb-1">
               {(activeHub||activeTab==='situations')&&!demo&&<details key={activeTab} className="group/cat relative mr-auto">
                 <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer min-h-11 inline-flex items-center gap-1.5 px-3.5 rounded-xl bg-mist hover:bg-teal-50 border border-line group-open/cat:border-brand group-open/cat:bg-teal-50 group-open/cat:text-brand text-ink font-semibold transition-colors select-none">

@@ -10,8 +10,14 @@ import {ResidenceCounts} from './ResidenceCounts'
 import {ApartmentPage,configuredHomes,ManagedHomes,managedMatches} from './ManagedHomes'
 import {areaKey,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
+import { useMarketSession } from '../hooks/useMarketSession';
+import MarketplacePageHeader from './MarketplacePageHeader';
+import { MarketplaceSearch } from './StorefrontQuery';
+import { MobileFilters, type QuickChip } from './MobileFilters';
+import { LocalAssist } from './AskPhuketTeam';
+import { AvailabilityLabel, type OfferState } from './marketplace/Offer';
 import {resortId,resortMatch} from '../domain/resortSearch';
-import {RentalFilters} from './RentalFilters';
+import {RentalFilters, rentalActive} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
 import {ResortListing,StayDates} from './ResortListing'
@@ -71,6 +77,9 @@ import {
   MessageSquare,
   Mail,
   ExternalLink,
+  Hotel,
+  CalendarDays,
+  UsersRound,
 } from 'lucide-react';
 import {
   PurchaseInquiryParams,
@@ -456,15 +465,23 @@ export default function RealEstateHub({
   );
 
   // Airbnb top search & filters
-  const [marketMode, setMarketMode] = useState<'all' | 'rent_short' | 'rent_long' | 'buy'>('all');
+  // Search and filters live in sessionStorage so opening a stay and pressing Back keeps them (guests included).
+  const [marketMode, setMarketMode] = useMarketSession<'all' | 'rent_short' | 'rent_long' | 'buy'>('stays:mode','all');
   const [verifiedResort,setVerifiedResort]=useState('');
-  const [areas,setAreas]=useState<string[]>([]);
-  const [classes,setClasses]=useState<string[]>([]);
-  useEffect(()=>{setAreas([]);setClasses([])},[destinationId]);
-  const [searchArea, setSearchArea] = useState('');
-  const [checkInDate, setCheckInDate] = useState(defaultCheckIn);
-  const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
-  const [guestsCount, setGuestsCount] = useState(2);
+  const [areas,setAreas]=useMarketSession<string[]>('stays:areas',[]);
+  const [classes,setClasses]=useMarketSession<string[]>('stays:classes',[]);
+  const lastDestination=React.useRef(destinationId);
+  useEffect(()=>{if(lastDestination.current===destinationId)return;lastDestination.current=destinationId;setAreas([]);setClasses([])},[destinationId]);
+  const [searchArea, setSearchArea] = useMarketSession('stays:q','');
+  const [checkInDate, setCheckInDate] = useMarketSession('stays:from',defaultCheckIn);
+  const [checkOutDate, setCheckOutDate] = useMarketSession('stays:until',defaultCheckOut);
+  const [guestsCount, setGuestsCount] = useMarketSession('stays:guests',2);
+  const [savedOnly, setSavedOnly] = useMarketSession('stays:saved',false);
+  useEffect(()=>{
+    // A stored stay that has already started is not a valid search any more.
+    if(checkInDate<destinationDay(destinationId)||checkOutDate<=checkInDate){setCheckInDate(defaultCheckIn);setCheckOutDate(defaultCheckOut)}
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[]);
   const [apt,setApt]=useState<string|null>(null)
   // Mount the enquiry form only after URL filters have hydrated the stay.
   useEffect(()=>setApt(new URLSearchParams(location.search).get('apt')),[])
@@ -490,7 +507,7 @@ export default function RealEstateHub({
     return ()=>{window.removeEventListener('popstate',restore);window.removeEventListener('apartmentchange',restore)}
   },[])
   const [editingStay, setEditingStay] = useState(false);
-  const [categoryTab, setCategoryTab] = useState<CategoryTab>('all');
+  const [categoryTab, setCategoryTab] = useMarketSession<CategoryTab>('stays:type','all');
   const [mapVisible,setMapVisible] = useState<boolean|null>(null);
   const [wide,setWide] = useState(false);
   useEffect(()=>{
@@ -501,15 +518,16 @@ export default function RealEstateHub({
     return ()=>screen.removeEventListener('change',resize);
   },[]);
   const [pin,setPin] = useState<string|null>(null);
-  const [poolOnly,setPoolOnly] = useState(false);
-  const [showFiltersPanel, setShowFiltersPanel] = useState(false);
-  const [minBedrooms, setMinBedrooms] = useState(0);
-  const [budgetInput, setBudgetInput] = useState('');
+  const [poolOnly,setPoolOnly] = useMarketSession('stays:pool',false);
+  const [minBedrooms, setMinBedrooms] = useMarketSession('stays:beds',0);
+  const [budget, setBudget] = useMarketSession<[string,string]>('stays:budget',['',currency]);
+  // A typed budget belongs to the currency it was typed in.
+  const budgetInput = budget[1]===currency ? budget[0] : '';
+  const setBudgetInput = (value:string) => setBudget([value,currency]);
   const maxMonthlyBudget = Number(budgetInput) / (ratesPerUsd[currency] || 1);
-  useEffect(() => setBudgetInput(''), [currency]);
-  const [ownershipFilter, setOwnershipFilter] = useState<'all' | 'freehold' | 'leasehold'>('all');
-  const [instantBookOnly, setInstantBookOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<SortOption>('recommended');
+  const [ownershipFilter, setOwnershipFilter] = useMarketSession<'all' | 'freehold' | 'leasehold'>('stays:own','all');
+  const [instantBookOnly, setInstantBookOnly] = useMarketSession('stays:instant',false);
+  const [sortBy, setSortBy] = useMarketSession<SortOption>('stays:sort','recommended');
   useUrlFilters(
     {
       arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
@@ -517,19 +535,24 @@ export default function RealEstateHub({
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
     (get, initial) => {
+      // Back from an offer can land on an address without filters: the session copy then wins.
+      if(initial&&['arrival','departure','q','type','beds','own','stayAreas','stayTypes','pool','instant','sort','guests','stayGuests'].every(k=>get(k)===null))return;
       const start=get('arrival'),end=get('departure')
       if(start&&end&&/^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&start>=destinationDay(destinationId)&&diffDays(start,end)>0&&diffDays(start,end)<=180){
         setCheckInDate(start);setCheckOutDate(end);setDurationCount(diffDays(start,end))
       }
-      if (get('q') !== null || !initial) setSearchArea((get('q') || '').slice(0, 80));
-      setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
-      setMinBedrooms(intIn(get('beds'), 0, 10, 0));
-      setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
-      setAreas(decodeDistricts(get('stayAreas')))
-      setClasses([...new Set((get('stayTypes')||'').split(',').filter(c=>/^[a-z0-9_-]{1,48}$/.test(c)))])
-      setPoolOnly(get('pool')==='1');
-      setInstantBookOnly(get('instant') === '1');
-      setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc'] as const, 'recommended'));
+      // On the first read (mount, including Back) a key missing from the address keeps its session value:
+      // the app shell rewrites the address without the hub's own keys, and that must not wipe the guest's filters.
+      const has=(k:string)=>!initial||get(k)!==null;
+      if (has('q')) setSearchArea((get('q') || '').slice(0, 80));
+      if (has('type')) setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
+      if (has('beds')) setMinBedrooms(intIn(get('beds'), 0, 10, 0));
+      if (has('own')) setOwnershipFilter(oneOf(get('own'), ['all', 'freehold', 'leasehold'] as const, 'all'));
+      if (has('stayAreas')) setAreas(decodeDistricts(get('stayAreas')))
+      if (has('stayTypes')) setClasses([...new Set((get('stayTypes')||'').split(',').filter(c=>/^[a-z0-9_-]{1,48}$/.test(c)))])
+      if (has('pool')) setPoolOnly(get('pool')==='1');
+      if (has('instant')) setInstantBookOnly(get('instant') === '1');
+      if (has('sort')) setSortBy(oneOf(get('sort'), ['recommended', 'price_asc', 'price_desc'] as const, 'recommended'));
       const party=(get('apt')?get('stayGuests'):null)??get('guests');
       if (party !== null || !initial) setGuestsCount(intIn(party, 1, 30, 2));
     }
@@ -575,8 +598,13 @@ export default function RealEstateHub({
     setBudgetInput('');setOwnershipFilter('all');
   }, [externalDealIntent]);
 
+  const [appliedSearch,setAppliedSearch]=useMarketSession('stays:applied','');
   useEffect(() => {
     if (!externalSearch) return;
+    // The home search is applied once; remounting on Back must not overwrite the guest's later changes.
+    const signature=JSON.stringify(externalSearch);
+    if(signature===appliedSearch)return;
+    setAppliedSearch(signature);
     setAreas(externalSearch.rental?.areas??[]);setClasses(externalSearch.rental?.classes??[]);setMinBedrooms(externalSearch.rental?.bedrooms??0);setCategoryTab('all');setSearchArea(externalSearch.query);
     const cap=externalSearch.rentalMode==='rent_long' ? externalSearch.monthlyUsd : undefined;
     setBudgetInput(cap && cap>0 && Number.isFinite(cap) ? String(Math.ceil(cap * (ratesPerUsd[currency] || 1))) : '');
@@ -587,7 +615,7 @@ export default function RealEstateHub({
     setDurationCount(diffDays(externalSearch.checkInDate, externalSearch.checkOutDate));
     }
     setGuestsCount(externalSearch.guests);
-    setMarketMode(externalSearch.marketMode === 'rent' ? (externalSearch.rentalMode ?? 'rent_short') : externalSearch.marketMode);
+    setMarketMode((externalSearch.marketMode === 'rent' ? (externalSearch.rentalMode ?? 'rent_short') : externalSearch.marketMode) as typeof marketMode);
     if (typeof window !== 'undefined') {
       window.setTimeout(() => {
         document
@@ -1337,7 +1365,8 @@ export default function RealEstateHub({
     ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
         !poolOnly || hasPool([...(item.project.amenities||[]),...(item.project.amenitiesEn||[])])) : []
   const countResort=showResort && (verifiedResort===resortKey)
-  const resortCard=showResort?<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
+  const resortCard=<ResortListing t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} verified={verifiedResort} open={()=>openProjectProfile(resortId)}
+    saved={savedIds.includes(resortId)} onSave={onToggleSave?()=>onToggleSave(resortId):undefined}/>
   if(activeApt){
     const closeApartment=()=>{
       if(history.state?.fromApartmentList){history.back();return}
@@ -1424,352 +1453,7 @@ export default function RealEstateHub({
     );
   }
 
-  return (
-    <section
-      className="pt-0 space-y-1.5 sm:space-y-3 text-ink"
-      aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-row-reverse justify-between items-center w-full sm:w-auto sm:block">
-          <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
-        </div>
-        <nav className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5 sm:p-1" aria-label={t('Вид каталога','Browse stays')}>
-          {(['listings','projects'] as const).map(v=><button key={v} type="button"
-            aria-pressed={v==='listings'?currentHubView==='listings':currentHubView!=='listings'}
-            className="min-h-11 px-3.5 rounded-lg text-sm font-semibold text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-brand aria-pressed:text-white aria-pressed:shadow-xs"
-            onClick={()=>{setCurrentProjectId(null);setCurrentHubView(v)}}>
-            {v==='projects'?t('Комплексы','Projects'):t('Всё жильё','All stays')}
-          </button>)}
-        </nav>
-        {canPublish && (
-          <button
-            type="button"
-            onClick={() => {
-              if (!isAuthenticated) {
-                onRequireAuth();
-              } else {
-                setEditingComplex(null);
-                setStudioOpen(true);
-              }
-            }}
-            className="px-4 py-2 bg-white border border-line hover:border-brand/50 text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shadow-xs"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>{t('Разместить объект', 'List Property')}</span>
-          </button>
-          )}
-      </div>
-      {currentHubView!=='listings'&&propertyTypeChoices}
-      {currentHubView==='featured'&&destinationId==='phuket'?(
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold">{t('Лучшие комплексы для аренды','Best rental projects')}</h2>
-          {!featuredRentals.length&&<div role="status" className="p-4 rounded-xl bg-mist">
-            {t('Нет комплексов выбранного типа.','No residences of this type.')}
-            {!!classes.length&&<button type="button" className="block min-h-11 text-brand underline" onClick={()=>setClasses([])}>{t('Все типы жилья','All property types')}</button>}
-          </div>}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {featuredRentals.map(c=>
-              <button type="button" data-offer-card="" key={c.id} onClick={()=>openProjectProfile(c.id)} className="overflow-hidden text-left flex flex-col">
-                <img alt="" className="w-full aspect-[16/10] object-cover" src={c.image}/>
-                <span className="block p-4"><span className="block text-sm text-muted">{canonicalArea(c.area)}</span><strong>{c.title}</strong><ResidenceCounts id={c.id}/></span>
-                <span className="mt-auto p-4 pt-0 text-brand font-semibold">{t('Посмотреть комплекс','View property')} →</span>
-              </button>)}
-          </div>
-        </section>
-      ):currentHubView === 'projects' ? (
-        <div className="bg-transparent">
-          {destinationId==='phuket'&&<button className="min-h-11 text-brand font-semibold" onClick={()=>setCurrentHubView('featured')}>{t('Лучшие комплексы для аренды','Best rental projects')} →</button>}
-          <ProjectsDirectoryView classes={classes} clearClasses={()=>setClasses([])}
-            complexes={complexes}
-            destinationId={destinationId}
-            destinationName={destinationName}
-            savedIds={savedIds}
-            onToggleSave={onToggleSave}
-            onOpenProject={openProjectProfile}
-            isAdmin={isAdmin}
-            profile={profile}
-            onEditProject={(proj) => {
-              setEditingComplex(proj);
-              setStudioOpen(true);
-            }}
-          />
-        </div>
-      ) : (
-        <>
-
-      {/* Compact District & Filter Toolbar (Hero owns the primary search capsule) */}
-      <div className="space-y-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-3 lg:space-y-0 lg:[&>*]:col-span-full">
-        <div className="flex items-center gap-2 lg:!col-span-1">
-          {/* Inline District / Keyword Filter */}
-          <div className="flex-1 min-w-0 min-h-12 flex items-center gap-2 px-3 py-2 rounded-xl bg-mist border border-line focus-within:border-brand transition-colors">
-            <Search className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.75} />
-            <input
-              list="stay-project-search"
-              id="re-search-where"
-              type="text"
-              data-stay-search="" aria-label={t('Поиск по району, названию или номеру объекта', 'Filter by district, name or property ID')}
-              placeholder={t(
-                'Район, комплекс, код',
-                'Area, residence, ID'
-              )}
-              value={searchArea}
-              onChange={(e) => setSearchArea(e.target.value)}
-              className="min-w-0 w-full bg-transparent text-base text-ink placeholder-muted outline-none"
-            />
-            <datalist id="stay-project-search">
-              {[...new Set(requestHomes.map(u=>u.item.name))].map(name=><option key={name} value={name}>{t('Комплекс','Residence')}</option>)}
-              {requestHomes.filter(u=>u.label).map(u=><option key={u.id} value={u.id}>{u.item.name} · {u.label}</option>)}
-            </datalist>
-            {searchArea && (
-              <button
-                type="button"
-                onClick={() => setSearchArea('')}
-                aria-label={t('Очистить поиск', 'Clear search')}
-                className="text-subtle hover:text-ink cursor-pointer"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* Expandable Filters Drawer Toggle */}
-          <button
-            type="button"
-            onClick={() => setShowFiltersPanel((v) => !v)}
-            aria-expanded={showFiltersPanel}
-            aria-controls="stay-more-filters"
-            className={`min-h-12 px-3.5 py-2 rounded-xl border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-              showFiltersPanel || activeFiltersCount > 0
-                ? 'border-brand bg-brand/10 text-brand'
-                : 'border-line bg-mist text-ink hover:border-brand/40'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} />
-            <span>
-              {t('Фильтры', 'Filters')}
-              {activeFiltersCount > 0 ? ` (${activeFiltersCount})` : ''}
-            </span>
-          </button>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold lg:!col-span-1">
-          {/* Keep the active criteria visible even when the home search is unmounted. */}
-          <button
-            type="button"
-            hidden={marketMode==='buy'} onClick={() => setEditingStay(open => !open)}
-            aria-expanded={editingStay}
-            aria-controls="stay-criteria"
-            className="flex-auto min-w-0 justify-center sm:flex-none min-h-11 inline-flex items-center gap-1.5 px-2 py-2 rounded-xl bg-mist border border-line hover:border-brand/40 text-xs text-ink cursor-pointer transition-colors"
-            title={t('Изменить даты и число гостей', 'Edit dates and guests')}
-          >
-            <Calendar className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
-            <span className="tabular-nums">
-              {marketMode==='rent_short'?<>{checkInDate.slice(5).split('-').reverse().join('.')} → {checkOutDate.slice(5).split('-').reverse().join('.')}</>:t('Даты проживания','Stay dates')}
-            </span>
-            <span className="text-muted">·</span>
-            <span className="tabular-nums">
-              {guestsCount} {t('гост.', guestsCount === 1 ? 'guest' : 'guests')}
-            </span>
-          </button>
-
-          {(quickIds.includes('pool')||poolOnly)&&<button type="button" aria-pressed={poolOnly} onClick={()=>setPoolOnly(!poolOnly)}
-            className="min-h-11 rounded-full px-3 border border-line aria-pressed:bg-brand aria-pressed:text-white">{t('Бассейн','Pool')}</button>}
-
-        </div>
-        <div id="stay-criteria" className="[&_select]:text-base [&_input]:text-base" hidden={!editingStay||marketMode==='buy'}>
-          {marketMode!=='rent_short'&&<p className="px-2 pt-2 text-xs text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
-          <StayFields t={t} min={destinationDay(destinationId)} from={checkInDate} until={checkOutDate} guests={guestsCount} maxNights={180}
-            onArrival={v=>{useNightlyDates();handleCheckInChange(v)}}
-            onDeparture={v=>{useNightlyDates();setCheckOutDate(v);if(modalActionMode==='rent_short')setDurationCount(diffDays(checkInDate,v))}}
-            onGuests={v=>setGuestsCount(Number(v))}/>
-          <button type="button" className="mt-2 w-full min-h-11 bg-brand text-white rounded-xl font-semibold" onClick={()=>{
-            setEditingStay(false)
-            requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-controls="stay-criteria"]')?.focus())
-          }}>{t('Готово','Done')}</button>
-        </div>
-
-      {currentHubView==='listings' && <div role="group" aria-label={t('Срок аренды','Rental period')}
-        className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5 sm:p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
-        {(['all','rent_short','rent_long'] as const).map((id,i)=>(
-          <button type="button" key={id} aria-pressed={marketMode===id}
-            onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
-            className="flex-1 min-h-11 rounded-lg text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-white aria-pressed:shadow-xs aria-pressed:text-brand">
-            {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
-          </button>))}
-      </div>}
-      {propertyTypeChoices}
-        <HousingFilterPanel open={showFiltersPanel} close={()=>setShowFiltersPanel(false)} id="stay-more-filters"
-         total={catalogState==='ready'?filteredItems.length+requestHomes.length+Number(countResort):undefined}>
-        <div className="space-y-3 [&_select]:text-base">
-        <div className={showFiltersPanel?'':'hidden sm:block'}>
-        <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
-          extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
-          value={{areas,classes,bedrooms:minBedrooms}}
-          change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>
-        </div>
-        {/* Expandable Filters Drawer */}
-        <AnimatePresence>
-          {showFiltersPanel && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden border-t border-line"
-            >
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs bg-mist/70 rounded-b-xl">
-                {marketMode!=='buy' && <label className="block text-muted font-medium">
-                  {marketMode==='rent_short'?t('Средняя цена за ночь до','Max average nightly cost'):t('Цена за месяц до','Max monthly price')} ({currency})
-                  <input type="number" min="0" step="any" inputMode="decimal"
-                    value={budgetInput} placeholder={t('Любой бюджет','Any budget')}
-                    onChange={e=>setBudgetInput(e.target.valueAsNumber<0?'':e.target.value)}
-                    className="block w-full min-h-11 mt-2 px-3 py-2 bg-white border border-line rounded-lg text-base text-ink" />
-                </label>}
-
-                {marketMode==='buy'&&<div>
-                  <span className="text-muted font-medium block mb-2">
-                    {t('Форма владения', 'Ownership Structure')}
-                  </span>
-                  <select
-                    value={ownershipFilter}
-                    onChange={(e) =>
-                      setOwnershipFilter(e.target.value as 'all' | 'freehold' | 'leasehold')
-                    }
-                    className="w-full px-3 py-2 bg-white border border-line rounded-lg text-ink"
-                  >
-                    <option value="all">{t('Любая форма владения', 'Any ownership')}</option>
-                    <option value="freehold">{t('Право собственности (Freehold)', 'Freehold')}</option>
-                    <option value="leasehold">{t('Долгосрочная аренда (Leasehold)', 'Leasehold')}</option>
-                  </select>
-                </div>}
-
-                <div className="flex items-end justify-between gap-3 sm:col-span-2">
-                  {marketMode!=='buy'&&((hasInstantBookListings||instantBookOnly)?<label className="flex items-center gap-2 cursor-pointer text-ink font-medium">
-                    <input
-                      type="checkbox"
-                      checked={instantBookOnly}
-                      onChange={(e) => setInstantBookOnly(e.target.checked)}
-                      className="w-4 h-4 accent-brand"
-                    />
-                    <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
-                  </label>:<p className="text-muted leading-snug">{t('Сейчас все квартиры и виллы в каталоге бронируются по запросу — после подтверждения свободных дат командой на Пхукете.', 'Homes in the catalog are currently booked on request after our Phuket team confirms availability.')}</p>)}
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="text-brand font-semibold hover:underline cursor-pointer whitespace-nowrap"
-                  >
-                    {t('Сбросить фильтры', 'Clear filters')}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </div>
-        </HousingFilterPanel>
-      </div>
-
-      {catalogState!=='ready'&&resortCard}
-      {catalogState!=='ready'&&requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes} open={openProjectProfile} flat={sortBy!=='recommended'}/></StayDates.Provider>}
-      {/* Results Toolbar: Count, Season Tag & Sort */}
-      {catalogState!=='ready'?<div className="rounded-xl border p-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить даты. Можно уточнить наличие в WhatsApp.','Dates could not be checked. Ask about availability via WhatsApp.')}</div>:<>
-      <div
-        id="real-estate-results"
-        className="flex flex-wrap items-center justify-between gap-1 text-xs text-muted scroll-mt-24"
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <span role="status" aria-live="polite" className="text-ink font-semibold tabular-nums">
-            {(filteredItems.length+Number(countResort)>0||(!requestHomes.length&&!showResort))&&<>{t('Найдено','Results')} · {filteredItems.length+Number(countResort)}</>}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
-          </span>
-
-          {hasActiveFilters && (
-            <>
-              <span>·</span>
-              <button
-                type="button"
-                onClick={resetAllFilters}
-                className="text-brand font-semibold hover:underline cursor-pointer"
-              >
-                {t('Сбросить фильтры', 'Clear filters')}
-              </button>
-            </>
-          )}
-        </div>
-
-          {mapped.length>0 && <button type="button" aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")} aria-pressed={split} onClick={()=>setMapVisible(!split)}
-            className="order-last ml-auto inline-flex gap-1 items-center min-h-11 text-brand"><MapPin size={16}/>{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</button>}
-
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-h-11 min-w-11 flex items-center justify-center gap-2">
-            <ArrowUpDown className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
-            <label htmlFor="re-sort-select" className="sr-only">
-              {t('Сортировка', 'Sort by')}
-            </label>
-            <select
-              id="re-sort-select"
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="max-sm:max-w-32 max-sm:min-h-11 bg-white border border-line rounded-lg px-2.5 py-1.5 text-xs text-ink font-medium cursor-pointer"
-            >
-              <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
-              <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
-              <option value="price_desc">{t('Сначала дороже', 'Price: High to Low')}</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* Unified Warm Resort Listing Grid */}
-      {resortCard}
-      {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes} open={openProjectProfile} flat={sortBy!=='recommended'}/></StayDates.Provider>}
-
-      {filteredItems.length === 0 && (showResort||requestHomes.length>0)?null:filteredItems.length === 0 ? (
-        <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
-          <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />
-          <p className="text-sm font-semibold text-ink">
-            {!unifiedItems.length&&!hasActiveFilters?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
-              `${destinationName} — подходящих объектов нет. Попробуйте изменить даты или снять часть фильтров.`,
-              `No homes match your current search in ${destinationName}.`
-            )}
-          </p>
-          {hasActiveFilters&&<button
-            type="button"
-            onClick={resetAllFilters}
-            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
-          >
-            {t('Показать все объекты', 'Show All Listings')}
-          </button>}
-
-          {marketMode!=='buy'&&<button type="button" className="min-h-11 px-4 font-semibold text-brand underline" onClick={()=>{
-            setEditingStay(true)
-            requestAnimationFrame(()=>{const area=document.getElementById('stay-criteria');area?.scrollIntoView({block:'center'});area?.querySelector('input')?.focus({preventScroll:true})})
-          }}>{t('Изменить даты и число гостей','Change dates and guests')}</button>}
-          <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
-            criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'']}
-            {...(marketMode==='buy'?{}:{initialDate:checkInDate,departureDate:checkOutDate,initialGuests:guestsCount})}
-            authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
-          <Discover initial="homes"/>
-        </div>
-      ) : (
-        <div className={split?'grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5':''}>
-          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 min-w-0">
-            <RentalResultsMap mode="directory" destinationId={destinationId} projects={mapped}
-              markerLabel={p=>{
-                const quote=stayMatches.get(p.id);
-                if(quote)return (stayDisplayPrice(quote,currency,usd=>formatPrice(usd,undefined,{exact:true})))+t(' за период',' total');
-                if(marketMode==='buy' || categoryTab==='buy_new' || categoryTab==='buy_resale' || (!p.minPricePerMonth && !p.minPricePerNight))
-                  return publishedPrice(p.minSalePrice)?formatPrice(p.minSalePrice):p.title;
-                if(marketMode!=='rent_long' && publishedPrice(p.minPricePerNight))return formatPrice(p.minPricePerNight)+t('/ночь','/night');
-                if((marketMode==='rent_long'||!p.minPricePerNight) && publishedPrice(p.minPricePerMonth))return formatPrice(p.minPricePerMonth)+t('/мес','/mo');
-                return p.title;
-              }}
-              selectedProjectId={pin} onSelectProject={setPin}
-              heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
-              onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
-            <p className="text-xs text-muted py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
-          </aside>}
-          <div className={'grid items-start grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
-          {filteredItems.map((original) => {
+  const renderCard = (original: UnifiedCardItem) => {
             const selection=stayMatches.get(original.id);
             const item=selection?{...original,bedrooms:selection.bedrooms,areaSqm:selection.areaSqm,maxGuests:selection.maxGuests}:original;
             const slideIdx = slideByCard[item.id] ?? 0;
@@ -1810,6 +1494,12 @@ export default function RealEstateHub({
               : selling ? t('Цена по запросу','Price on request')
               : marketMode!=='rent_long' && (match || item.minPricePerNight>0) ? t('Посуточно','Nightly')
               : item.minPricePerMonth>0 ? t('Помесячно','Monthly') : t('О комплексе','Project details');
+            // Confirmed only when the platform calendar books instantly; otherwise the team checks first.
+            // Catalogue rates are a reference until a quote for the dates exists.
+            const cardStates:OfferState[]=[
+              item.instantBook && cardCalOwnership==='platform_owned' && !!match ? 'confirmed' : 'on_request',
+              ...(!match && (item.minPricePerNight>0 || item.minPricePerMonth>0) ? ['indicative' as const] : []),
+            ];
             const cornerTag = cardPromo
               ? promoBadge(cardPromo, t)
               : offerLabel;
@@ -1826,11 +1516,11 @@ export default function RealEstateHub({
                     openStayPdp(item.stay);
                   }
                 }}
-                className="group min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-brand cursor-pointer flex flex-col justify-between rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-ink/[0.15] overflow-visible transition-all duration-200"
+                className="group min-w-0 !border-0 !shadow-none !bg-transparent data-[selected=true]:ring-2 data-[selected=true]:ring-brand data-[selected=true]:ring-offset-4 rounded-[19px] cursor-pointer flex flex-col justify-between"
               >
                 <div>
                   {/* Carousel Media Container */}
-                  <div className="w-full bg-wash relative overflow-hidden rounded-t-2xl [&:has(>img)]:aspect-video sm:[&:has(>img)]:aspect-[4/3] [&>div:first-child]:h-24 [&>div:first-child]:pt-10 [&>div:first-child]:flex-row [&:not(:has(>img))>.pointer-events-none]:hidden">
+                  <div className="w-full bg-mist relative overflow-hidden rounded-[16px] sm:rounded-[19px] [&:has(>img)]:aspect-[1.48] [&>div:first-child]:h-24 [&>div:first-child]:pt-10 [&>div:first-child]:flex-row [&:not(:has(>img))>.pointer-events-none]:hidden">
                     <PropertyMedia
                       id={item.id}
                       photos={currentPhoto ? [currentPhoto, ...item.gallery.filter(url => url !== currentPhoto)] : []}
@@ -1886,12 +1576,13 @@ export default function RealEstateHub({
                             e.stopPropagation();
                             onToggleSave(item.id);
                           }}
-                          className="w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
+                          aria-pressed={isSaved}
+                          className="w-11 h-11 rounded-full bg-white hover:bg-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-[0_1px_5px_#0002]"
                         >
                           <Heart
                             className={`w-4 h-4 ${
                               isSaved
-                                ? 'fill-rose-500 text-rose-500'
+                                ? 'fill-brand text-brand'
                                 : 'text-ink hover:text-rose-500'
                             }`}
                             strokeWidth={1.75}
@@ -1952,7 +1643,7 @@ export default function RealEstateHub({
                   </div>
 
                   {/* Crisp Editorial Card Copy */}
-                  <div className="p-4 space-y-1.5">
+                  <div className="pt-3 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted font-medium truncate">
                         {canonicalArea(item.area)} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
@@ -2017,22 +1708,18 @@ export default function RealEstateHub({
                         : getOwnershipLabel(item.ownershipType, t)}
                     </p>
 
-                    {!selling && !showSalePrice && (item.minPricePerNight>0 || item.minPricePerMonth>0) && (
-                      <div className="pt-1">
-                        <HybridCalendarTrustBadge
-                          calendarOwnership={cardCalOwnership}
-                          slaHours={cardSlaHours}
-                          compact
-                        />
+                    {!selling && (
+                      <div className="pt-1 flex flex-wrap gap-1.5">
+                        {cardStates.map(state=><span key={state}><AvailabilityLabel state={state}/></span>)}
                       </div>
                     )}
                   </div>
                 </div>
 
-                <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
-                      <span className="text-xs font-mono text-subtle break-all">
+                <div className="pt-1 flex flex-wrap items-end justify-between gap-2">
+                      {canEdit ? <span className="text-xs font-mono text-subtle break-all">
                         {item.propertyCode}
-                      </span>
+                      </span> : <span/>}
                   <div className="flex items-center gap-2 shrink-0">
                     {item.kind === 'complex' && (
                       <button
@@ -2053,12 +1740,291 @@ export default function RealEstateHub({
                 </div>
               </article>
             );
-          })}
+  };
+
+  const shownItems = savedOnly ? unifiedItems.filter(item=>savedIds.includes(item.id)) : filteredItems;
+  const shownResort = savedOnly ? destinationId==='phuket'&&savedIds.includes(resortId) : showResort;
+  const shownHomes = savedOnly ? [] : requestHomes;
+  const savedCount = savedIds.filter(id=>id===resortId||unifiedItems.some(item=>item.id===id)).length;
+  const typeActive=(id:'condo'|'villa'|'hotel')=>id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id);
+  const toggleType=(id:'condo'|'villa'|'hotel')=>{
+    const active=typeActive(id);
+    setCategoryTab('all');
+    setClasses(active?classes.filter(c=>id==='condo'?(c!=='condo'&&c!=='serviced_apartment'):c!==id):[...classes,id]);
+  };
+  const chooseMode=(id:'all'|'rent_short'|'rent_long')=>{
+    setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false);
+  };
+  const chips:QuickChip[]=[
+    {key:'condo',label:t('Кондо','Condos'),icon:<Building2 aria-hidden/>,pressed:typeActive('condo'),onToggle:()=>toggleType('condo')},
+    {key:'villa',label:t('Виллы','Villas'),icon:<Home aria-hidden/>,pressed:typeActive('villa'),onToggle:()=>toggleType('villa')},
+    {key:'hotel',label:t('Отели','Hotels'),icon:<Hotel aria-hidden/>,pressed:typeActive('hotel'),onToggle:()=>toggleType('hotel')},
+    // hasPool matches any pool on the property, so the chip does not promise a private one.
+    {key:'pool',label:t('С бассейном','With pool'),icon:<Waves aria-hidden/>,pressed:poolOnly,onToggle:()=>setPoolOnly(!poolOnly)},
+    {key:'monthly',label:t('Помесячно','Monthly'),icon:<CalendarDays aria-hidden/>,pressed:marketMode==='rent_long',onToggle:()=>chooseMode(marketMode==='rent_long'?'all':'rent_long')},
+  ];
+  const shortDate=(iso:string)=>new Date(iso+'T00:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short'});
+  const datesLabel=marketMode==='rent_short'?shortDate(checkInDate)+' – '+shortDate(checkOutDate):'';
+  const guestsLabel=guestsCount+' '+t(guestGenitive(guestsCount),guestsCount===1?'guest':'guests');
+  const openStayCriteria=()=>{
+    setEditingStay(true);
+    requestAnimationFrame(()=>{const area=document.getElementById('stay-criteria');area?.scrollIntoView({block:'nearest'});area?.querySelector('input')?.focus({preventScroll:true})});
+  };
+  const leadCount=Math.max(0,3-Number(shownResort));
+  const ready=catalogState==='ready';
+  const listCards=ready?shownItems:[];
+  const countLine=[
+    shownResort&&t('Курорт Layantara · 39 вилл','Layantara resort · 39 villas'),
+    shownHomes.length>0&&t('Квартир по запросу','Homes on request')+' · '+shownHomes.length,
+    ready&&(listCards.length>0||(!shownResort&&!shownHomes.length))&&t('В каталоге','Listed')+' · '+listCards.length,
+  ].filter(Boolean).join(' · ');
+  const nothingToShow=ready&&listCards.length===0&&!shownResort&&!shownHomes.length;
+  const stayGrid=(items:UnifiedCardItem[],withResort:boolean)=>
+    <div className={'grid items-start grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-8 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
+      {withResort&&resortCard}
+      {items.map(renderCard)}
+    </div>;
+  const localAssist=<LocalAssist place={destinationName} subject={t('Жильё','Stays')}
+    title={t('Нужна помощь с выбором жилья?','Want help choosing a home?')}
+    body={t('Сообщите даты и что для Вас важно. Наша команда на Пхукете уточнит наличие у владельца.','Tell us your dates and what matters to you. Our Phuket team can check with the property.')}/>;
+
+  return (
+    <section
+      className="mk-shell pt-0 text-ink"
+      aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
+    >
+      <MarketplacePageHeader title={t('Аренда жилья','Stays')} place={destinationName} ask="Stays"
+        saved={{count:savedCount,onOpen:()=>{setCurrentProjectId(null);setCurrentHubView('listings');setSavedOnly(!savedOnly);requestAnimationFrame(()=>document.getElementById('real-estate-results')?.scrollIntoView({block:'start'}))}}}/>
+
+      <MarketplaceSearch value={searchArea} setValue={setSearchArea}
+        label={t('Где','Where')} placeholder={t('Район, пляж или комплекс','Area, beach or residence')}
+        onSubmit={()=>{setSavedOnly(false);document.getElementById('real-estate-results')?.scrollIntoView({behavior:'smooth',block:'start'})}}
+        fields={[
+          {key:'dates',icon:<CalendarDays aria-hidden/>,label:t('Даты','Dates'),value:datesLabel,placeholder:t('Добавить даты','Add dates'),
+            control:<button type="button" className="absolute inset-0 w-full rounded-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-brand"
+              aria-controls="stay-criteria" aria-expanded={editingStay}
+              aria-label={t('Даты','Dates')+': '+(datesLabel||t('Добавить даты','Add dates'))}
+              onClick={e=>{e.preventDefault();if(editingStay)setEditingStay(false);else openStayCriteria()}}/>},
+          {key:'guests',icon:<UsersRound aria-hidden/>,label:t('Гости','Guests'),value:guestsLabel,placeholder:guestsLabel,
+            control:<select aria-label={t('Гости','Guests')} value={guestsCount} onChange={e=>setGuestsCount(Number(e.target.value))}>
+              {Array.from({length:Math.max(16,guestsCount)},(_,i)=>i+1).map(n=><option key={n} value={n}>{n} {t(guestGenitive(n),n===1?'guest':'guests')}</option>)}
+            </select>},
+        ]}/>
+
+      <div id="stay-criteria" className="mt-3 rounded-2xl border border-line bg-white p-3 [&_select]:text-base [&_input]:text-base" hidden={!editingStay||marketMode==='buy'}>
+        {marketMode!=='rent_short'&&<p className="px-2 pt-1 text-sm text-muted">{t('При выборе дат покажем посуточные варианты на весь срок.','Choosing dates shows nightly stays for the entire period.')}</p>}
+        <StayFields t={t} min={destinationDay(destinationId)} from={checkInDate} until={checkOutDate} guests={guestsCount} maxNights={180}
+          onArrival={v=>{useNightlyDates();handleCheckInChange(v)}}
+          onDeparture={v=>{useNightlyDates();setCheckOutDate(v);if(modalActionMode==='rent_short')setDurationCount(diffDays(checkInDate,v))}}
+          onGuests={v=>setGuestsCount(Number(v))}/>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button type="button" className="flex-1 min-h-11 bg-brand text-white rounded-xl font-semibold" onClick={()=>{
+            setEditingStay(false)
+            requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[aria-controls="stay-criteria"]')?.focus())
+          }}>{t('Готово','Done')}</button>
+          {marketMode==='rent_short'&&<button type="button" className="min-h-11 px-4 rounded-xl border border-line text-brand font-semibold" onClick={()=>{
+            chooseMode('all');setEditingStay(false)
+          }}>{t('Без дат','Clear dates')}</button>}
+        </div>
+      </div>
+
+      <MobileFilters panelId="stay-more-filters" chips={chips}
+        active={rentalActive({areas,classes,bedrooms:minBedrooms},v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)},t,
+          unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))] as [string,string]))}
+        activeCount={activeFiltersCount+Number(marketMode!=='all')}
+        resultCount={listCards.length+shownHomes.length+Number(countResort)}
+        onClear={()=>{resetAllFilters();setSavedOnly(false)}}>
+        <div className="space-y-4 [&_select]:text-base">
+          {currentHubView==='listings'&&marketMode!=='buy'&&<div>
+            <p className="text-sm font-semibold mb-2">{t('Срок аренды','Rental period')}</p>
+            <div role="group" aria-label={t('Срок аренды','Rental period')}
+              className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5 text-sm font-semibold">
+              {(['all','rent_short','rent_long'] as const).map((id,i)=>(
+                <button type="button" key={id} aria-pressed={marketMode===id} onClick={()=>chooseMode(id)}
+                  className="flex-1 min-h-11 rounded-lg text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-white aria-pressed:shadow-xs aria-pressed:text-brand">
+                  {t(['Все','Посуточно','Помесячно'][i],['All','Nightly','Monthly'][i])}
+                </button>))}
+            </div>
+          </div>}
+          <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
+            extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
+            value={{areas,classes,bedrooms:minBedrooms}}
+            change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            {marketMode!=='buy' && <label className="block text-muted font-medium">
+              {marketMode==='rent_short'?t('Средняя цена за ночь до','Max average nightly cost'):t('Цена за месяц до','Max monthly price')} ({currency})
+              <input type="number" min="0" step="any" inputMode="decimal"
+                value={budgetInput} placeholder={t('Любой бюджет','Any budget')}
+                onChange={e=>setBudgetInput(e.target.valueAsNumber<0?'':e.target.value)}
+                className="block w-full min-h-11 mt-2 px-3 py-2 bg-white border border-line rounded-lg text-base text-ink" />
+            </label>}
+            {marketMode==='buy'&&<label className="block text-muted font-medium">
+              {t('Форма владения', 'Ownership Structure')}
+              <select value={ownershipFilter}
+                onChange={(e) => setOwnershipFilter(e.target.value as 'all' | 'freehold' | 'leasehold')}
+                className="block w-full min-h-11 mt-2 px-3 py-2 bg-white border border-line rounded-lg text-ink">
+                <option value="all">{t('Любая форма владения', 'Any ownership')}</option>
+                <option value="freehold">{t('Право собственности (Freehold)', 'Freehold')}</option>
+                <option value="leasehold">{t('Долгосрочная аренда (Leasehold)', 'Leasehold')}</option>
+              </select>
+            </label>}
+            {marketMode!=='buy'&&((hasInstantBookListings||instantBookOnly)?<label className="flex items-center gap-2 min-h-11 cursor-pointer text-ink font-medium">
+              <input type="checkbox" checked={instantBookOnly} onChange={(e) => setInstantBookOnly(e.target.checked)} className="w-4 h-4 accent-brand"/>
+              <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
+            </label>:<p className="text-muted leading-snug">{t('Сейчас все квартиры и виллы в каталоге бронируются по запросу — после подтверждения свободных дат командой на Пхукете.', 'Homes in the catalog are currently booked on request after our Phuket team confirms availability.')}</p>)}
+          </div>
+        </div>
+      </MobileFilters>
+
+      <div id="real-estate-results" className="mk-bar flex-wrap scroll-mt-24" data-results-bar>
+        <h2 className="sr-only">{savedOnly?t('Избранное жильё','Saved stays'):t('Жильё','Places to stay')}</h2>
+        <div role="group" aria-label={t('Вид каталога','Browse stays')} className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5">
+          {(['listings','projects'] as const).map(v=><button key={v} type="button"
+            aria-pressed={v==='listings'?currentHubView==='listings':currentHubView!=='listings'}
+            className="min-h-11 px-3 sm:px-4 rounded-lg text-sm font-semibold text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-white aria-pressed:text-brand aria-pressed:shadow-xs"
+            onClick={()=>{setCurrentProjectId(null);setCurrentHubView(v)}}>
+            {v==='projects'?t('Комплексы','Complexes'):t('Всё жильё','All stays')}
+          </button>)}
+        </div>
+        {currentHubView==='listings'&&<div className="flex items-center gap-1 ml-auto">
+          {mapped.length>0 && <button type="button" aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")} aria-pressed={split} onClick={()=>setMapVisible(!split)}
+            className="inline-flex gap-1 items-center justify-center min-h-11 min-w-11 px-1 text-sm text-brand font-semibold"><MapPin size={16} aria-hidden/><span className="hidden sm:inline">{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</span></button>}
+          <label className="relative flex items-center gap-1.5 min-h-11">
+            <ArrowUpDown className="hidden sm:block w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden/>
+            <span className="sr-only">{t('Сортировка', 'Sort by')}</span>
+            <select id="re-sort-select" value={sortBy} onChange={(e) => setSortBy(e.target.value as SortOption)}
+              className="max-w-[8.5rem] sm:max-w-none min-h-11 bg-white border border-line rounded-xl px-2 text-sm text-ink font-medium cursor-pointer">
+              <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
+              <option value="price_asc">{t('Сначала дешевле', 'Price: low to high')}</option>
+              <option value="price_desc">{t('Сначала дороже', 'Price: high to low')}</option>
+            </select>
+          </label>
+        </div>}
+      </div>
+
+      {currentHubView!=='listings'?(
+        <div className="space-y-4">
+        {currentHubView==='featured'&&destinationId==='phuket'?(
+        <section className="space-y-4">
+          <h2 className="text-xl font-semibold">{t('Лучшие комплексы для аренды','Best rental projects')}</h2>
+          {!featuredRentals.length&&<div role="status" className="p-4 rounded-xl bg-mist">
+            {t('Нет комплексов выбранного типа.','No residences of this type.')}
+            {!!classes.length&&<button type="button" className="block min-h-11 text-brand underline" onClick={()=>setClasses([])}>{t('Все типы жилья','All property types')}</button>}
+          </div>}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {featuredRentals.map(c=>
+              <button type="button" data-offer-card="" key={c.id} onClick={()=>openProjectProfile(c.id)} className="overflow-hidden text-left flex flex-col">
+                <img alt="" className="w-full aspect-[16/10] object-cover" src={c.image}/>
+                <span className="block p-4"><span className="block text-sm text-muted">{canonicalArea(c.area)}</span><strong>{c.title}</strong><ResidenceCounts id={c.id}/></span>
+                <span className="mt-auto p-4 pt-0 text-brand font-semibold">{t('Посмотреть комплекс','View property')} →</span>
+              </button>)}
+          </div>
+        </section>
+      ):(
+        <div className="bg-transparent">
+          {destinationId==='phuket'&&<button className="min-h-11 text-brand font-semibold" onClick={()=>setCurrentHubView('featured')}>{t('Лучшие комплексы для аренды','Best rental projects')} →</button>}
+          <ProjectsDirectoryView classes={classes} clearClasses={()=>setClasses([])} query={searchArea} setQuery={setSearchArea}
+            complexes={complexes}
+            destinationId={destinationId}
+            destinationName={destinationName}
+            savedIds={savedIds}
+            onToggleSave={onToggleSave}
+            onOpenProject={openProjectProfile}
+            isAdmin={isAdmin}
+            profile={profile}
+            onEditProject={(proj) => {
+              setEditingComplex(proj);
+              setStudioOpen(true);
+            }}
+          />
+        </div>
+      )}
+        </div>
+      ):(
+        <>
+      <p role="status" aria-live="polite" className={(savedOnly?'':'sr-only sm:not-sr-only ')+'block -mt-2 mb-3 text-sm text-muted tabular-nums'}>
+        {savedOnly?<>{t('Ваше избранное','Your saved stays')} · {listCards.length+Number(shownResort)} <button type="button" className="min-h-11 px-2 text-brand font-semibold underline" onClick={()=>setSavedOnly(false)}>{t('Показать всё жильё','Show all stays')}</button></>
+          :<>{countLine}{countLine?' · ':''}{t('Наличие по запросу, если календарь не подтверждает даты','Availability on request unless a live calendar confirms it')}</>}
+      </p>
+      {savedOnly&&!listCards.length&&!shownResort&&<p className="rounded-2xl bg-mist p-4 text-sm">{t('Нажмите на сердечко на карточке, чтобы сохранить жильё на этом устройстве. Вход не нужен.','Tap the heart on a card to keep it here on this device. No sign-in needed.')}</p>}
+
+      {nothingToShow&&!savedOnly ? (
+        <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
+          <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />
+          <p className="text-sm font-semibold text-ink">
+            {!unifiedItems.length&&!hasActiveFilters?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
+              `${destinationName} — подходящих объектов нет. Попробуйте изменить даты или снять часть фильтров.`,
+              `No homes match your current search in ${destinationName}.`
+            )}
+          </p>
+          {hasActiveFilters&&<button
+            type="button"
+            onClick={resetAllFilters}
+            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
+          >
+            {t('Показать все объекты', 'Show All Listings')}
+          </button>}
+
+          {marketMode!=='buy'&&<button type="button" className="min-h-11 px-4 font-semibold text-brand underline" onClick={()=>{
+            setEditingStay(true)
+            requestAnimationFrame(()=>{const area=document.getElementById('stay-criteria');area?.scrollIntoView({block:'center'});area?.querySelector('input')?.focus({preventScroll:true})})
+          }}>{t('Изменить даты и число гостей','Change dates and guests')}</button>}
+          <SearchAssistance destinationId={destinationId} key={JSON.stringify([destinationId, marketMode])} type={marketMode==='buy'?'purchase_inquiry':'booking_inquiry'} topic={t('Подбор жилья','Home search')+' · '+destinationName}
+            criteria={[marketMode==='buy'?t('Покупка','Buy'):marketMode==='rent_short'?t('Краткосрочная аренда','Short stay'):marketMode==='rent_long'?t('Долгосрочная аренда','Long stay'):'',searchArea.trim(),minBedrooms?t('Спален от','Min bedrooms')+' '+minBedrooms:'']}
+            {...(marketMode==='buy'?{}:{initialDate:checkInDate,departureDate:checkOutDate,initialGuests:guestsCount})}
+            authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
+          <Discover initial="homes"/>
+        </div>
+      
+      ) : (
+        <div className={split?'grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5':''}>
+          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 min-w-0">
+            <RentalResultsMap mode="directory" destinationId={destinationId} projects={mapped}
+              markerLabel={p=>{
+                const quote=stayMatches.get(p.id);
+                if(quote)return (stayDisplayPrice(quote,currency,usd=>formatPrice(usd,undefined,{exact:true})))+t(' за период',' total');
+                if(marketMode==='buy' || categoryTab==='buy_new' || categoryTab==='buy_resale' || (!p.minPricePerMonth && !p.minPricePerNight))
+                  return publishedPrice(p.minSalePrice)?formatPrice(p.minSalePrice):p.title;
+                if(marketMode!=='rent_long' && publishedPrice(p.minPricePerNight))return formatPrice(p.minPricePerNight)+t('/ночь','/night');
+                if((marketMode==='rent_long'||!p.minPricePerNight) && publishedPrice(p.minPricePerMonth))return formatPrice(p.minPricePerMonth)+t('/мес','/mo');
+                return p.title;
+              }}
+              selectedProjectId={pin} onSelectProject={setPin}
+              heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
+              onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
+            {isAdmin&&<p className="text-xs text-muted py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>}
+          </aside>}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            {(shownResort||listCards.length>0)&&stayGrid(listCards.slice(0,leadCount),shownResort)}
+            {!savedOnly&&localAssist}
+            {shownHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={shownHomes} open={openProjectProfile} flat={sortBy!=='recommended'}/></StayDates.Provider>}
+            {listCards.length>leadCount&&stayGrid(listCards.slice(leadCount),false)}
+            {!ready&&<p className="rounded-xl border border-line p-4 text-sm my-4" role="status">{catalogState==='loading'?t('Загружаем жильё…','Loading homes…'):t('Не удалось проверить даты. Можно уточнить наличие в WhatsApp.','Dates could not be checked. Ask about availability via WhatsApp.')}</p>}
           </div>
         </div>
       )}
-      </>}
         </>
+      )}
+
+      {canPublish && (
+        <div className="mt-10 pt-4 border-t border-line flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+          <span>{t('Для владельцев и управляющих компаний','For owners and management companies')}</span>
+          <button
+            type="button"
+            onClick={() => {
+              if (!isAuthenticated) {
+                onRequireAuth();
+              } else {
+                setEditingComplex(null);
+                setStudioOpen(true);
+              }
+            }}
+            className="min-h-11 px-4 bg-white border border-line hover:border-brand/50 text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" strokeWidth={1.75} />
+            <span>{t('Разместить объект', 'List Property')}</span>
+          </button>
+        </div>
       )}
 
       {/* WARM RESORT LIGHT PRODUCT DETAIL MODAL (Complex or Single Stay) */}
