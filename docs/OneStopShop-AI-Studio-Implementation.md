@@ -1,5 +1,7 @@
 # OneStopShop | Marketplace implementation and launch acceptance
 
+[План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
+
 **Working instructions for Google AI Studio • 14 December 2026 • internal engineering document**
 
 Repository [pavel949/ONESTOPSHOP](https://github.com/pavel949/ONESTOPSHOP) · [reviewed snapshot](https://github.com/pavel949/ONESTOPSHOP/tree/fdee0437fd71418b5378c18f9a94c8b2d3d673d7) · branch `main`

@@ -1,5 +1,7 @@
 # Marketplace acceptance register · 14 December 2026
 
+[План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
+
 ## Active scope — AI Studio, concierge-assisted operation
 
 This section governs development priority and acceptance. The historical 14 P0 and 20 P1 rows below retain evidence and broader requirements. Do not count them as 34 current launch defects. The rows here are acceptance criteria, all pending a consolidated end-to-end run. Record failures by route and revision. Deferral is not completion.
