@@ -190,7 +190,10 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
     await assert.rejects(save({ ...deal, userId: 'other' }));
     await assert.rejects(save({ ...deal, stage: 'lost' }));
     await assert.rejects(save({ ...deal, assigned: 'guest' }));
-    await save({ ...deal, assigned: 'op' });
+    const handoff = { supplier:'demo', outcome:'requested' as const, details:'Phone', expires:'2031-04-11' };
+    await assert.rejects(save({...deal,handoff:{...handoff,supplier:''}}));
+    await save({ ...deal, assigned: 'op',handoff });
+    await assertFails(getDoc(doc(guest,'crmOpportunities','case')));
     const plan = {
       ...initial,
       rev: 1,
@@ -236,6 +239,7 @@ test('admin pipeline, client privacy, atomic audit and concurrent edits', async 
       collection(db, 'crmOpportunities', 'case', 'history'),
     );
     assert.equal(history.size, 2);
+    assert.deepEqual(history.docs.find(d=>d.data().rev===1)?.data().handoff,handoff);
     await assertFails(deleteDoc(history.docs[0].ref));
     await assertFails(deleteDoc(doc(db, 'crmOpportunities', 'case')));
   } finally {

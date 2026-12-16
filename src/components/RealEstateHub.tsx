@@ -1,3 +1,4 @@
+import {RequestReceipt} from './RequestFields'
 import {HousingFilterPanel} from './HousingFilterPanel'
 import {useStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
@@ -184,6 +185,7 @@ interface RealEstateHubProps {
     receiptNumber?: string;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     propertyId?: string;
@@ -546,6 +548,7 @@ export default function RealEstateHub({
   const [checkoutPromoCode, setCheckoutPromoCode] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [receiptId,setReceiptId]=useState('')
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [widgetIntent, setWidgetIntent] = useState<'book' | 'question'>('book');
   const [questionName, setQuestionName] = useState('');
@@ -796,7 +799,7 @@ export default function RealEstateHub({
     setActiveComplex(complex);
     setActiveHeroIdx(0);
     setSelectedUnitIdx(0);
-    setActionSuccess(null);
+    setReceiptId('');setActionSuccess(null);
     setActionError(null);
     setActionNotes('');
     setWidgetIntent('book');
@@ -861,7 +864,7 @@ export default function RealEstateHub({
     setActiveComplex(null);
     setActiveStay(stay);
     setActiveHeroIdx(0);
-    setActionSuccess(null);
+    setReceiptId('');setActionSuccess(null);
     setActionError(null);
     setActionNotes('');
     setStayDurationMonths(3);
@@ -1148,6 +1151,7 @@ export default function RealEstateHub({
     try {
       const code = getPropertyDisplayCode(activeComplex);
       await onCreateEnquiry({
+        onCreated:setReceiptId,
         enquiryType: 'property_question',
         subjectTitle: `[${code}] ${activeComplex.title}`,
         propertyId: activeComplex.id,
@@ -1382,7 +1386,7 @@ export default function RealEstateHub({
 
   return (
     <section
-      className="pt-3 sm:pt-0 space-y-3 text-ink"
+      className="pt-0 space-y-1.5 sm:space-y-3 text-ink"
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1390,7 +1394,7 @@ export default function RealEstateHub({
           <p className="text-sm font-semibold text-teal-900">{destinationName}</p>
           <h1 className="text-2xl font-semibold tracking-tight">{t('Аренда жилья','Stays')}</h1>
         </div>
-        <nav className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-1" aria-label={t('Вид каталога','Browse stays')}>
+        <nav className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5 sm:p-1" aria-label={t('Вид каталога','Browse stays')}>
           {(['listings','projects'] as const).map(v=><button key={v} type="button"
             aria-pressed={v==='listings'?currentHubView==='listings':currentHubView!=='listings'}
             className="min-h-11 px-3.5 rounded-lg text-sm font-semibold text-muted hover:text-ink transition-colors cursor-pointer aria-pressed:bg-brand aria-pressed:text-white aria-pressed:shadow-xs"
@@ -1417,7 +1421,7 @@ export default function RealEstateHub({
           )}
       </div>
       {currentHubView==='listings' && <div role="group" aria-label={t('Срок аренды','Rental period')}
-        className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
+        className="flex gap-0.5 rounded-xl bg-mist border border-line/80 p-0.5 sm:p-1 text-xs sm:text-sm font-semibold lg:max-w-2xl">
         {(['all','rent_short','rent_long'] as const).map((id,i)=>(
           <button type="button" key={id} aria-pressed={marketMode===id}
             onClick={()=>{setEditingStay(false);setMarketMode(id);onModeChange?.(id);setCategoryTab('all');setBudgetInput('');setOwnershipFilter('all');setInstantBookOnly(false)}}
@@ -1635,7 +1639,7 @@ export default function RealEstateHub({
       >
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-ink font-semibold tabular-nums">
-            {(filteredItems.length+Number(countResort)>0||!requestHomes.length)&&<>{t('Найдено','Results')} · {filteredItems.length+Number(countResort)}</>}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
+            {(filteredItems.length+Number(countResort)>0||(!requestHomes.length&&!showResort))&&<>{t('Найдено','Results')} · {filteredItems.length+Number(countResort)}</>}{requestHomes.length>0&&<span className="block text-sm text-muted">{t("По запросу","On request")} · {requestHomes.length}</span>}{showResort&&!countResort&&<span className="block text-xs font-normal">{t('Layantara отдельно · наличие уточняется','Layantara listed separately · availability pending')}</span>}
           </span>
 
           {hasActiveFilters && (
@@ -1683,12 +1687,12 @@ export default function RealEstateHub({
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">
-            {!unifiedItems.length?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
+            {!unifiedItems.length&&!hasActiveFilters?t(`${destinationName} — здесь пока нет опубликованных объектов. Вы можете оставить заявку на подбор жилья.`,`No homes published in ${destinationName} yet. You can request a home search.`):t(
               `${destinationName} — подходящих объектов нет. Попробуйте изменить даты или снять часть фильтров.`,
               `No homes match your current search in ${destinationName}.`
             )}
           </p>
-          {!!unifiedItems.length&&<button
+          {hasActiveFilters&&<button
             type="button"
             onClick={resetAllFilters}
             className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-lg cursor-pointer transition-colors"
@@ -2113,6 +2117,7 @@ export default function RealEstateHub({
                   <p className="text-sm text-muted max-w-md mx-auto leading-relaxed">
                     {actionSuccess}
                   </p>
+                <RequestReceipt id={receiptId}/>
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                     {onGoToMyHub && (
                       <button
@@ -2120,7 +2125,7 @@ export default function RealEstateHub({
                         onClick={() => {
                           setActiveComplex(null);
                           setActiveStay(null);
-                          setActionSuccess(null);
+                          setReceiptId('');setActionSuccess(null);
                           onGoToMyHub();
                         }}
                         className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer"
@@ -2130,7 +2135,7 @@ export default function RealEstateHub({
                     )}
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Hello! Enquiry regarding ${activeComplex ? `[${getPropertyDisplayCode(activeComplex)}] ` : ''}${pdpTitle} (${checkInDate} · ${guestsCount} guests).`
+                        [t('По заявке','Regarding request'),receiptId,activeComplex&&getPropertyDisplayCode(activeComplex),pdpTitle,selectedUnit?.name,checkInDate,checkOutDate,t('Гостей','Guests')+' '+guestsCount].filter(Boolean).join(' · ')
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
@@ -2156,7 +2161,7 @@ export default function RealEstateHub({
                       onClick={() => {
                         setActiveComplex(null);
                         setActiveStay(null);
-                        setActionSuccess(null);
+                        setReceiptId('');setActionSuccess(null);
                       }}
                       className="px-5 py-2.5 bg-white border border-ink/[0.14] hover:border-ink/30 text-ink font-medium text-xs rounded-xl cursor-pointer"
                     >

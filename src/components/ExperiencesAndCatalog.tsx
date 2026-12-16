@@ -1,3 +1,5 @@
+import {RequestReceipt} from './RequestFields'
+import {StorefrontQuery} from './StorefrontQuery';
 import {freshOffer,freshYacht} from './experienceRecheck'
 import {BookingDate} from './RequestFields'
 import {useTourPool} from '../services/useTourPool'
@@ -49,7 +51,6 @@ import {
   MessageCircle,
   Mail,
   AlertCircle,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -133,6 +134,7 @@ interface ExperiencesAndCatalogProps {
     discountAmount?: number;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     serviceId?: string;
@@ -355,6 +357,7 @@ export default function ExperiencesAndCatalog({
   const personalStays=customerStays(userBookings,isAuthenticated?profile?.userId:undefined,destinationId);
   const activeLink=personalStays.find(b=>b.id===selectedBookingId)?.id;
   const [submittingBook, setSubmittingBook] = useState(false);
+  const [receiptId,setReceiptId]=useState('')
   const [bookSuccess, setBookSuccess] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
   const [offeringActionMode, setOfferingActionMode] = useState<'book' | 'ask'>('book');
@@ -718,6 +721,7 @@ export default function ExperiencesAndCatalog({
         }
       }
       await onCreateEnquiry({
+        onCreated:setReceiptId,
         enquiryType: 'experience_enquiry',
         subjectTitle: ticket?'Ticket request · '+bookingOffering.title:scheduled?'Departure request · '+bookingOffering.title:dining ? 'Table request · '+bookingOffering.title : `Experience Question: ${bookingOffering.title}`,
         serviceId: bookingOffering.id,
@@ -770,6 +774,7 @@ export default function ExperiencesAndCatalog({
       if(requestOnly){
         if(!onCreateEnquiry)throw Error(t('Заявки недоступны','Requests unavailable'))
         await onCreateEnquiry({
+        onCreated:setReceiptId,
           enquiryType:'experience_enquiry',serviceId:bookingCharter.id,targetOwnerId:bookingCharter.ownerId,
           subjectTitle:t('Аренда яхты','Charter')+' · '+bookingCharter.title,
           checkInDate:scheduledDate, guests:party, relatedBookingId:activeLink,
@@ -861,7 +866,7 @@ export default function ExperiencesAndCatalog({
                       setCharterError(null);
                       setPromoCode('');
                       setCharterDays(1);
-                      setCharterSuccess(false);
+                      setReceiptId('');setCharterSuccess(false);
   }
   function chooseExperience(off:CatalogOffering,session?:string){
                       if (!isAuthenticated) {
@@ -880,7 +885,7 @@ export default function ExperiencesAndCatalog({
                       setNotes('');
                       setQuestionText('');
                       setBookError(null);
-                      setBookSuccess(false);
+                      setReceiptId('');setBookSuccess(false);
   }
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
@@ -888,17 +893,8 @@ export default function ExperiencesAndCatalog({
 
 
       <>
-      <div className="market-search relative text-xs">
-        <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text" aria-label={t('Поиск впечатлений', 'Search experiences')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={searchHint}
-          className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
-        />
-      </div>
-      {focused&&<div className="flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
+      <StorefrontQuery value={searchQuery} setValue={setSearchQuery} label={t('Поиск впечатлений', 'Search experiences')} placeholder={searchHint}/>
+      {focused&&<div className="market-facets flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
         <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
         {dateFilter&&<button type="button" className="min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
         {days.slice(1).map((day,i)=><button type="button" key={day} aria-pressed={day===dateFilter}
@@ -1329,7 +1325,7 @@ export default function ExperiencesAndCatalog({
                 <div>
                   <MarketplaceMedia kind="yacht" listing={ch} />
                   <div className="p-5 space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs text-muted">
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
                       <span className="text-ochre font-semibold inline-flex items-center gap-1">
                         <Anchor className="w-3.5 h-3.5" />
                         {t('Частная яхта', 'Private yacht')}
@@ -1444,20 +1440,15 @@ export default function ExperiencesAndCatalog({
                       ? scheduled?t('Заявка отправлена. Дождитесь подтверждения организатора.','Request sent. Await operator confirmation.'):dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
                       : t('Заявка на бронирование отправлена', 'Booking request sent')}
                   </p>
-                  <p className="text-muted">
-                    {t(
-                      'Заявка сохранена в личном кабинете. Обсудить детали можно с консьержем.',
-                      'Saved to your dashboard. You can also connect with our concierge directly:'
-                    )}
-                  </p>
+                  <RequestReceipt trips={!receiptId} id={receiptId} title={bookingOffering.title} detail={scheduled||dining?[scheduledDate,dining?tableTime:tripTime,t('Гостей','Guests')+' '+quantity].filter(Boolean).join(' · '):undefined}/>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Experience: ${bookingOffering.title} (${scheduledDate}, qty: ${quantity}). ${fullNotes}`
+                        [receiptId,bookingOffering.title,scheduledDate,dining?tableTime:scheduled?tripTime:'',t('Количество','Quantity')+' '+quantity,fullNotes].filter(Boolean).join(' · ')
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1478,7 +1469,7 @@ export default function ExperiencesAndCatalog({
                       type="button"
                       onClick={() => {
                         setBookingOffering(null);
-                        setBookSuccess(false);
+                        setReceiptId('');setBookSuccess(false);
                       }}
                       className="w-full py-1.5 text-muted hover:text-ink cursor-pointer font-medium"
                     >
@@ -1803,14 +1794,15 @@ export default function ExperiencesAndCatalog({
                   <p className="text-sm font-semibold text-ink">
                     {t('Заявка на аренду яхты отправлена', 'Charter request sent')}
                   </p>
+                  <RequestReceipt trips={!receiptId} id={receiptId} title={bookingCharter.title} detail={scheduledDate}/>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
-                        `Charter request: ${bookingCharter.title} (${scheduledDate}, ${charterDays} day(s), ${party} guests)`
+                        [receiptId,bookingCharter.title,scheduledDate,t('Дней','Days')+' '+charterDays,t('Гостей','Guests')+' '+party].filter(Boolean).join(' · ')
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116847] text-white font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1819,7 +1811,7 @@ export default function ExperiencesAndCatalog({
                       type="button"
                       onClick={() => {
                         setBookingCharter(null);
-                        setCharterSuccess(false);
+                        setReceiptId('');setCharterSuccess(false);
                       }}
                       className="w-full py-1.5 text-muted hover:text-ink cursor-pointer font-medium"
                     >

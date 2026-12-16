@@ -44,3 +44,21 @@ test('repeat customers require distinct recognized positive orders with known id
  assert.equal(snapshot.average,400)
  assert.equal(customerContribution([]).average,null)
 })
+
+import {financialCoverage} from '../src/domain/unitEconomics'
+test('supplier drilldown distinguishes received cash from accrued fee and missing expenses',()=>{
+ const rows=economics({...data,report:{...data.report,rows:data.report.rows.map(r=>({...r,partnerId:'supplier1',receivedUsd:r.source==='direct'?10:0}))}},'','').rows
+ const group=breakdown(rows,'supplier').find(g=>g.id==='supplier1')!
+ assert.equal(group.orders,4)
+ assert.equal(group.earned,4000)
+ assert.deepEqual(financialCoverage(rows),{received:1000,unknownReceipts:2,missing:4})
+ assert.equal(financialCoverage(rows.filter(r=>r.id==='bookings:a')).received,0)
+ assert.equal(financialCoverage(rows.filter(r=>r.review)).received,null)
+})
+test('a duplicate in another month cannot be hidden by filtering before recognition',()=>{
+ const rows=economics({...data,report:{...data.report,rows:[...data.report.rows,{...data.report.rows[0],date:'2030-02-01'}]}},'2030-01','').rows
+ const first=rows.find(r=>r.id==='bookings:a')!
+ assert.equal(first.review,true)
+ assert.equal(first.received,null)
+ assert.equal(first.earned,0)
+})

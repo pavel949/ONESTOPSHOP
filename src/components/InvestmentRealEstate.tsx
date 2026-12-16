@@ -1,3 +1,5 @@
+import {RequestReceipt} from './RequestFields'
+import {CatalogState} from '../domain/catalogState';
 import {HousingFilterPanel} from './HousingFilterPanel'
 import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
@@ -95,6 +97,7 @@ interface InvestmentRealEstateProps {
     structure?: import('../services/propertyStructure').PropertyStructureInput;
   }) => Promise<void>;
   onCreateEnquiry?: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     propertyId?: string;
@@ -132,6 +135,8 @@ export default function InvestmentRealEstate({
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
+  const catalogState=React.useContext(CatalogState);
+  const ready=catalogState==='ready';
   const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers'>(
     initialSection
   );
@@ -186,6 +191,7 @@ export default function InvestmentRealEstate({
   const [inquiryNotes, setInquiryNotes] = useState('');
   const [questionText, setQuestionText] = useState('');
   const [inquirySaving, setInquirySaving] = useState(false);
+  const [receiptId,setReceiptId]=useState('')
   const [inquirySuccess, setInquirySuccess] = useState<'reserve' | 'question' | null>(null);
   const [inquiryError, setInquiryError] = useState<string | null>(null);
 
@@ -196,6 +202,8 @@ export default function InvestmentRealEstate({
   const saleComplexes = useMemo(() => complexes.filter(saleProject), [complexes]);
 
   const rows=useProjects(destinationId,complexes)
+  const referenceProjects=catalogState==='error' && ['all','directory','new_builds','developers'].includes(activeSection)
+    ? rows.filter(r=>r.visible && (activeSection==='new_builds'?r.offPlan:activeSection==='developers'?r.developerId:true)) : []
   const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
   const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
   const saleRows=useMemo<PropertyComplex[]>(()=>{
@@ -353,6 +361,7 @@ export default function InvestmentRealEstate({
     try {
       const code = getPropertyDisplayCode(selectedComplex);
       await onCreateEnquiry({
+        onCreated:setReceiptId,
         enquiryType: 'property_question',
         subjectTitle: `Property Question: ${selectedComplex.title}`,
         propertyId: selectedComplex.id,
@@ -444,7 +453,7 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={activeSection}
-          counts={{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}}
+          counts={ready?{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}:undefined}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
@@ -463,7 +472,20 @@ export default function InvestmentRealEstate({
         )}
       </div>
 
-      {activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
+      {!ready ? <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
+        {catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
+      </p>
+      {referenceProjects.length>0 && onOpenProjectProfile && <section className="space-y-2">
+        <h2 className="text-base font-semibold">{t('О проектах без актуальных цен','Project information without live prices')}</h2>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {referenceProjects.map(r=><button key={r.id} type="button" onClick={()=>viewProject(r.id)}
+            className="rounded-xl border border-line p-3 text-left min-h-12 hover:bg-mist">
+            <strong className="block text-brand">{r.title} →</strong>
+            <span className="text-sm text-muted">{activeSection==='developers'?r.developer:r.area}</span>
+          </button>)}
+        </div>
+      </section>}
+      </> : activeSection==='developers'||activeSection==='new_builds'||activeSection==='directory'?(
         <ProjectDirectory key={activeSection} mode={activeSection} rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}/>
       ):(
         /* Filters & Portfolio List (New Builds / Resale) */
@@ -544,7 +566,8 @@ export default function InvestmentRealEstate({
             </span>
           </div>
           {displayedProperties.length === 0 ? (() => {
-            const hasActiveBuyFilters = criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All';
+            const hasActiveBuyFilters = saleRows.some(p=>getEffectiveSalePrice(p)>0) &&
+              (criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All');
             const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
             const directoryCount = rows.filter((r) => r.visible).length;
             return (
@@ -565,7 +588,6 @@ export default function InvestmentRealEstate({
                     <button
                       type="button"
                       onClick={() => {
-                        setActiveSection('all');
                         setSelectedArea('All');
                         setSelectedDeveloperFilter('All');
                         setSearchIdOrTitle('');
@@ -1028,6 +1050,7 @@ export default function InvestmentRealEstate({
                               )}
                         </span>
                       </div>
+                      {inquirySuccess==='question'&&<RequestReceipt id={receiptId} title={selectedCode}/>}
                       <div className="flex flex-wrap gap-2">
                         <a
                           href={directWhatsappUrl}

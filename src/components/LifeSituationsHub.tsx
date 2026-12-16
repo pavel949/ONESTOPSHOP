@@ -1,6 +1,8 @@
+import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
 import {TeamContact} from './TeamContact';
 import {usePage} from './Storefront'
+import {emergencyPhones} from './Safety';
 import {PhuketHelp} from './PhuketHelp';
 import {CategoryArt} from './CategoryArt';
 import {destinationDay} from '../domain/destinationClock';
@@ -73,6 +75,7 @@ interface LifeSituationsHubProps {
     staysDealIntent?: 'rent_short' | 'rent_long';
   }) => void;
   onCreateEnquiry: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     situationCategory?: LifeSituationCategoryId;
@@ -131,6 +134,7 @@ export default function LifeSituationsHub({
   const [reqDetails, setReqDetails] = useState('');
   const [selectedBookingId, setSelectedBookingId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [receiptId,setReceiptId]=useState('')
   const [sentSuccess, setSentSuccess] = useState(false);
   const [reqError, setReqError] = useState<string | null>(null);
 
@@ -195,6 +199,7 @@ export default function LifeSituationsHub({
     try {
       const catMeta = LIFE_SITUATIONS_CATALOG.find((s) => s.id === activeSituation.id);
       await onCreateEnquiry({
+        onCreated:setReceiptId,
         enquiryType: 'life_situation',
         subjectTitle: `[Жизненная ситуация] ${catMeta?.titleRu || activeSituation.titleRu}`,
         situationCategory: activeSituation.category,
@@ -234,6 +239,16 @@ export default function LifeSituationsHub({
 
   return (
     <section className="space-y-4 text-ink" aria-label={t('Особенные ситуации', 'Life situations')}>
+      {destinationId==='phuket'&&!emergencyContext&&(
+        <aside className="flex flex-wrap items-center gap-2 text-sm text-red-900" aria-label={t('Экстренные службы','Emergency services')}>
+          {emergencyPhones.map(([number,key])=>key==='ambulance'||key==='police'?(
+            <a key={number} href={`tel:${number}`} className="inline-flex min-h-11 items-center rounded-xl bg-red-50 px-3 font-semibold">
+              {key==='ambulance'?t('Скорая','Ambulance'):t('Полиция','Police')} · {number}
+            </a>
+          ):null)}
+          <button type="button" onClick={onOpenSos} className="min-h-11 px-2 underline">{t('Все номера SOS','All SOS numbers')}</button>
+        </aside>
+      )}
       {destinationId==='phuket'&&emergencyContext&&<PhuketHelp/>}
       {destinationId!=='phuket' && emergencyContext && <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
         {t('При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger contact local emergency services now. Do not wait for our team.')}
@@ -613,6 +628,7 @@ export default function LifeSituationsHub({
                       )}
                     </p>
                   </div>
+                  <RequestReceipt id={receiptId}/>
                   <div className="flex flex-col gap-2">
                     <a
                       href={whatsappUrl}

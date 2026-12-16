@@ -1,3 +1,4 @@
+import {RequestReceipt} from './RequestFields'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ManagedHomes} from './ManagedHomes'
 import {getEffectiveCalendarOwnership} from '../utils/platformRegistries'
@@ -139,6 +140,7 @@ interface ProjectProfilePageProps {
   }) => Promise<void>;
   onSubmitComplexPurchase: (params: PurchaseInquiryParams) => Promise<void>;
   onCreateEnquiry?: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     propertyId?: string;
@@ -359,6 +361,7 @@ export default function ProjectProfilePage({
   const [promoCode, setPromoCode] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [receiptId,setReceiptId]=useState('')
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [panelMode, setPanelMode] = useState<'book' | 'question'>('book');
   const [questionPhone, setQuestionPhone] = useState(profile?.phone || '');
@@ -402,7 +405,7 @@ export default function ProjectProfilePage({
       project.dealModes?.includes('rent_long') ? 'rent_long' :
       project.dealModes?.includes('rent_short') ? 'rent_short' : 'buy');
     setSelectedUnitId(initialStay?.unitId??null);
-    setSubmitSuccess(null);
+    setReceiptId('');setSubmitSuccess(null);
     setSubmitError(null);
     setActiveLandmarkLabel(null);
     setMediaTab('photos');
@@ -806,12 +809,14 @@ export default function ProjectProfilePage({
         ? `${selectedUnit.unitCode ? `[${selectedUnit.unitCode}] ` : ''}${selectedUnit.name}`
         : undefined;
       await onCreateEnquiry({
+        onCreated:setReceiptId,
         enquiryType: 'property_question',
         subjectTitle: `[${projectCode}] ${project.title}`,
         propertyId: project.id,
         propertyCode: projectCode,
         unitName: unitLabel,
         clientPhone: questionPhone.trim() || profile?.phone || '',
+        ...(rentalRange?.end?{checkOutDate:rentalRange.end}:{}),
         checkInDate,
         guests: guestsCount,
         message: questionMessage.trim(),
@@ -1565,7 +1570,7 @@ export default function ProjectProfilePage({
           <UnitBoard units={matchingUnits} buildings={buildings} selected={selectedUnit?.id}
             choose={id=>{
               setSelectedUnitId(id);
-              setSubmitSuccess(null);
+              setReceiptId('');setSubmitSuccess(null);
               setSubmitError(null);
               document.getElementById('choice-'+id)?.scrollIntoView({block:'center'});
             }}/>}
@@ -1625,7 +1630,7 @@ export default function ProjectProfilePage({
                     id={'choice-'+unit.id}
                     onClick={() => {
                       setSelectedUnitId(unit.id);
-                      setSubmitSuccess(null);
+                      setReceiptId('');setSubmitSuccess(null);
                       setSubmitError(null);
                     }}
                     className={`rounded-2xl border p-4 transition-all cursor-pointer flex flex-col sm:flex-row gap-4 ${
@@ -1757,7 +1762,7 @@ export default function ProjectProfilePage({
                             onClick={(e) => {
                               e.stopPropagation();
                               setSelectedUnitId(unit.id);
-                              setSubmitSuccess(null);
+                              setReceiptId('');setSubmitSuccess(null);
                               setSubmitError(null);
                             }}
                             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
@@ -1790,6 +1795,7 @@ export default function ProjectProfilePage({
                     : t('Заявка на бронирование принята', 'Unit Reservation Confirmed')}
                 </h3>
                 <p className="text-xs text-muted leading-relaxed">{submitSuccess}</p>
+                <RequestReceipt id={receiptId}/>
                 <div className="flex flex-wrap justify-center gap-2.5 pt-2">
                   {onGoToMyHub && (
                     <button
@@ -1811,7 +1817,7 @@ export default function ProjectProfilePage({
                 <div className="flex flex-wrap justify-center gap-2 pt-2 border-t border-line">
                   <a
                     href={buildAdminWhatsAppUrl(
-                      `Hello! Enquiry for [${projectCode}] ${project.title} — ${selectedUnit?.name || 'Unit'} (Check-in: ${checkInDate})`
+                      [t('По заявке','Regarding request'),receiptId,projectCode,project.title,selectedUnit?.name,...(rentalRange?[checkInDate,rentalRange.end,t('Гостей','Guests')+' '+guestsCount]:[])].filter(Boolean).join(' · ')
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -2521,7 +2527,7 @@ export default function ProjectProfilePage({
                     onClick={() => {
                       setSelectedUnitId(inspectingUnit.id);
                       setInspectingUnit(null);
-                      setSubmitSuccess(null);
+                      setReceiptId('');setSubmitSuccess(null);
                     }}
                     className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
                   >

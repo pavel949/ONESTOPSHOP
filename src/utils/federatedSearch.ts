@@ -99,7 +99,7 @@ export function federatedSearch(
     subtitle:opts.isRu?'Лаян · Проверить свободные виллы':'Layan · Check villa availability',
     image:'/bang/layantara/hero.jpg',score:resortScore,priceUnit:'night'});
   for (const c of src.complexes) {
-    if (!inDest(c.destinationId)) continue;
+    if (!inDest(c.destinationId) || (c.approvalStatus !== undefined && c.approvalStatus !== 'approved')) continue;
     if (src.saleIds?.has(c.id) && saleProject(c)) {
       const price = publishedSalePrice(c);
       // A project without a published price cannot be promised to fit a budget.
@@ -111,19 +111,41 @@ export function federatedSearch(
       }
     }
     if(resortScore && c.id===resortId)continue;
-    const nightly = publishedPrice(c.minPricePerNight) && (!c.dealModes || c.dealModes.includes('rent_short'));
-    const monthly = publishedPrice(c.minPricePerMonth) && (!c.dealModes || c.dealModes.includes('rent_long'));
-    if (!nightly && !monthly) continue;
-    const maxGuests = c.maxGuests ?? Math.max(2, (c.bedrooms ?? c.unitSummaries?.[0]?.bedrooms ?? 2) * 2);
-    if (opts.guests && maxGuests < opts.guests) continue;
+    // Match price, capacity and stock on the same unit. A sale-only penthouse
+    // cannot make a smaller rental appear suitable for a larger party.
+    let enquire=false;
+    const rentalPrice = (mode:'rent_short'|'rent_long') => {
+      if(c.dealModes && !c.dealModes.includes(mode))return;
+      const nightly=mode==='rent_short';
+      if(!c.unitSummaries?.length){
+        const capacity=c.maxGuests ?? Math.max(2,(c.bedrooms ?? 2)*2);
+        if(opts.guests && capacity<opts.guests)return;
+        const amount=nightly?c.minPricePerNight:c.minPricePerMonth;
+        if(nightly && c.managedByTeam && c.dealModes?.includes(mode) && amount===0 && !publishedPrice(c.minSalePrice))enquire=true;
+        return publishedPrice(amount)?amount:undefined;
+      }
+      let best:number|undefined;
+      for(const unit of c.unitSummaries){
+        if(unit.availableCount!==undefined && (!Number.isInteger(unit.availableCount)||unit.availableCount<1))continue;
+        const capacity=unit.maxGuests??c.maxGuests??Math.max(2,(unit.bedrooms||1)*2);
+        if(opts.guests && capacity<opts.guests)continue;
+        const amount=nightly?unit.pricePerNight:unit.pricePerMonth;
+        if(nightly && c.managedByTeam && c.dealModes?.includes(mode) && amount===0 && !publishedPrice(unit.salePrice))enquire=true;
+        if(publishedPrice(amount)&&(best===undefined||amount<best))best=amount;
+      }
+      return best;
+    };
+    const nightly=rentalPrice('rent_short');
+    const monthly=nightly===undefined?rentalPrice('rent_long'):undefined;
+    if(!nightly&&!monthly&&!enquire)continue;
     push(
       { group: 'rentals', id: c.id, title: c.title, subtitle: String(c.area), image: c.galleryImages?.[0],
-        priceUsd: nightly ? c.minPricePerNight : c.minPricePerMonth, priceUnit: nightly ? 'night' : 'month' },
+        priceUsd: nightly ?? monthly, priceUnit: monthly ? 'month' : 'night' },
       [c.area, c.developerOrBrand, c.propertyClass, c.propertyCode, c.address, c.ownershipType, c.description, c.amenities?.join(' ')].join(' ')
     );
   }
   for (const s of src.stays) {
-    if (!inDest(s.destinationId)) continue;
+    if (!inDest(s.destinationId) || (s.approvalStatus !== undefined && s.approvalStatus !== 'approved')) continue;
     push(
       { group: 'rentals', id: s.id, title: s.title, subtitle: `${s.area} · ${s.type}`, image: s.image, priceUsd: s.pricePerMonth || undefined, priceUnit: 'month' },
       `${s.area} ${s.type} ${s.description}`
@@ -171,7 +193,8 @@ export function federatedSearch(
     );
   }
   for (const i of src.investments) {
-    if (!inDest(i.destinationId)) continue;
+    if (i.status !== undefined && i.status !== 'available') continue;
+    if (!inDest(i.destinationId) || (i.approvalStatus !== undefined && i.approvalStatus !== 'approved')) continue;
     push(
       { group: 'buy', id: i.id, title: i.title, subtitle: String(i.area), image: i.image, priceUsd: i.purchasePrice || undefined, priceUnit: 'total' },
       `${i.area} ${i.description}`

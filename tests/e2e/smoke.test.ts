@@ -278,7 +278,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await form.getByText(/Итого за обе поездки.*Цена по запросу/).waitFor()
   await form.getByLabel('Мест багажа').selectOption('3')
   await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
-  await form.getByRole('status').filter({hasText:/7[\s,]?800/}).waitFor({timeout:8000})
+  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
   await form.locator('button[type=submit]').click()
   await form.getByLabel('Отель').fill('Test hotel')
 
@@ -288,7 +288,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   for(const field of ['Topic','Date','Message'])assert.equal(await page.locator('#service-enquiry-'+field).isEditable(),false)
   await page.getByLabel('Пожелания водителю').fill('Позвонить при встрече')
   const message=await page.locator('textarea:visible').last().inputValue()
-  for(const detail of ['Мест багажа · 3','1050','2030-10-22','23:30','6750','7800'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
+  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 

@@ -28,7 +28,17 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium and dependencies (bounded retry for mirror failures)
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          exit 1
       - run: npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-catalogue-hub "node --test --test-concurrency=1 integration/catalogue-store.firestore.test.mjs integration/catalogue-platform-auth.firestore.test.mjs integration/catalogue-isolated-admin.firestore.test.mjs"
         env:
           CATALOGUE_HUB_TEST_ONLY: '1'
@@ -57,7 +67,17 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --no-audit --no-fund
-      - run: npx playwright install --with-deps chromium
+      - name: Install Chromium and dependencies (bounded retry for mirror failures)
+        run: |
+          for attempt in 1 2 3; do
+            if npx playwright install --with-deps chromium; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 15))
+            fi
+          done
+          exit 1
       - name: Install the pinned PostgreSQL synthetic test dependency
         run: |
           npm install --prefix "$RUNNER_TEMP/catalogue-pg" --no-audit --no-fund --ignore-scripts --no-package-lock --save-exact postgres@3.4.9

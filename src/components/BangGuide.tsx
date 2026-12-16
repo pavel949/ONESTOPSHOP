@@ -579,19 +579,20 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
     approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
     item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
   const reviewSummary=rent&&stockId?rentBase:summary
-  const [threadId,thread]=useState('')
+  const [receipt,thread]=useState<{id:string;title:string;detail:string}>()
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
   if (!contact) return null;
   if (status === 'sent')
     return (
-      <p role="status">
-        {t(
-          'Запрос отправлен команде. Дождитесь подтверждения условий.',
-          'Request sent. Wait for the team to confirm terms.',
-        )}
-      <RequestReceipt id={threadId}/></p>
+      <div className="space-y-2">
+        <RequestReceipt id={receipt?.id} title={receipt?.title||item.name} detail={[t('Запрос отправлен команде. Дождитесь подтверждения условий.', 'Request sent. Wait for the team to confirm terms.'),receipt?.detail].filter(Boolean).join(' ')}/>
+        {receipt && <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
+          href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+receipt.id,receipt.title,receipt.detail].filter(Boolean).join("\n"))}>
+          {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
+        </a>}
+      </div>
     );
   const draftKey=JSON.stringify(['guide',item.id,unitName,intent])
   const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
@@ -667,7 +668,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
               if(total===-1||total!==quote||party>(fresh[stockId]?.profile?.capacity??capacity??39)){set('idle');return}
             }
             await contact.send({
-              onCreated:thread,
+              onCreated:id=>thread({id,title:subjectTitle,detail:[summary,selection].filter(Boolean).join(" · ")}),
               ...(dining||flower?{checkInDate:day}:{}),
               ...(dining?{guests:party}:{}),
               subjectTitle,

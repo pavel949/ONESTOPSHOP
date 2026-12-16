@@ -16,6 +16,8 @@ try{
  const service=key==='services'
  const trigger=service?'Уточнить условия':['Проверить яхту на мои даты','Уточнить даты и цену','Catch Beach Club'][i]
  if(service&&i===0){
+ let fare=980
+ if(width===320)await p.route('**/api/transfers/estimate',r=>r.fulfill({json:{night:false,price:{base:fare,min:fare,max:fare}}}))
  await p.locator('[data-transfer] input[type=date]').first().tap()
  await p.locator('.date-panel[open]').waitFor()
  await p.keyboard.press('Escape')
@@ -43,8 +45,17 @@ try{
  assert.equal(await form.locator('input').last().inputValue(),'')
  await form.locator('input').last().fill('Test hotel')
  }
+ if(width===320){
+ await form.getByText(/980 ฿/).first().waitFor()
+ fare=1120
+ await next.tap()
+ await form.getByRole('alert').filter({hasText:'прежнюю цену'}).waitFor()
+ assert.equal(await p.locator('#service-enquiry-Message').count(),0)
+ await form.getByText(/1120 ฿/).first().waitFor()
+ }
  await next.tap()
  await p.locator('#service-enquiry-Message').waitFor()
+ if(width===320)assert.match(await p.locator('#service-enquiry-Message').inputValue(),/1120 ฿/)
  assert((await p.locator('#service-enquiry-Message').inputValue()).includes('Test hotel'))
  }else{
  await p.getByText(trigger,{exact:true}).first().tap()

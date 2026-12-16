@@ -2277,9 +2277,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   ) : retryingCatalog ? (
     <p role="status" className="p-3 text-center">{t('Восстанавливаем соединение…', 'Reconnecting…')}</p>
   ) : catalogError ? (
-    <div role="alert" className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-900">
-      <strong>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</strong>
-      <p>{t('Проверьте подключение или повторите запрос через несколько секунд.', 'Check your connection or retry in a few seconds.')}</p>
+    <div role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-xl bg-mist px-3 text-sm text-ink">
+      <span>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</span>
       <button className="min-h-11 font-semibold underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
         {t('Повторить', 'Retry')}
       </button>
@@ -2831,7 +2830,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </nav>}
           {/* Mobile compact nav row */}
           <nav
-            className={(activeTab==="home"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
+            className={(activeTab==="home"||activeTab==="crm-profile"||activeTab==="situations"||activeHub)?"hidden":"grid xl:hidden grid-cols-2 gap-1 px-2 pb-1 border-t border-ink/[0.06]"}
             aria-label={t('Мобильная навигация', 'Mobile navigation')}
           >
             {primaryNavItems.map((item) => {
@@ -3072,7 +3071,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </div>
           )}
-          {!['home','services','experiences'].includes(activeTab) && catalogNotice}
+          {!['home','services','experiences','situations','crm-profile'].includes(activeTab) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense

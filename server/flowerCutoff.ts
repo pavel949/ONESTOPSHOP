@@ -17,3 +17,14 @@ export function flowerStockKey(owner:string,destination:string,source:string,id:
  const hash=(...items:string[])=>createHash('sha256').update(JSON.stringify(items)).digest('hex')
  return hash(hash(owner,destination,'flowers'),source+'_'+id)
 }
+
+// Non-slot orders must recheck both finished bouquets and the supplier's
+// ingredient limits. A missing stock record means unmanaged inventory.
+export function enoughFlowerStock(stock: FirebaseFirestore.DocumentData | undefined, quantity:number){
+ if(!Number.isSafeInteger(quantity)||quantity<1)return false
+ if(stock===undefined)return true
+ const {available,parts=[]}=stock
+ return Number.isSafeInteger(available)&&available>=quantity&&Array.isArray(parts)&&
+  parts.every(part=>Number.isSafeInteger(part?.free)&&Number.isSafeInteger(part?.per)&&
+    part.per>0&&Math.floor(part.free/part.per)>=quantity)
+}

@@ -24,6 +24,7 @@ export const title = (p: Pipeline, s: Stage) =>
   s === 'won' ? 'Выиграно' : s === 'lost' ? 'Отказ' : p[s].title;
 export const active = (s: Stage): s is Phase => s !== 'won' && s !== 'lost';
 export type Opportunity = {
+  handoff?: import('./supplierHandoff').Handoff;
   fields?: Extra;
   subject?: string;
   contactId?: string;
