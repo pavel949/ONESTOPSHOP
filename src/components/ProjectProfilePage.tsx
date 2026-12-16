@@ -1173,7 +1173,7 @@ export default function ProjectProfilePage({
                 {project.highlights.map((h) => (
                   <li key={h} className="flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
-                    <span>{translateAmenity(h, lang)}</span>
+                    <span>{t(translateAmenity(h, 'ru'), h)}</span>
                   </li>
                 ))}
               </ul>
@@ -1333,7 +1333,7 @@ export default function ProjectProfilePage({
                       key={am}
                       className="px-2 py-1 rounded-md bg-mist border border-line text-xs text-body"
                     >
-                      {translateAmenity(am, lang)}
+                      {t(translateAmenity(am, 'ru'), am)}
                     </span>
                   ))}
                 </div>
@@ -1349,7 +1349,7 @@ export default function ProjectProfilePage({
                       key={va}
                       className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-xs text-[#1D5FA8]"
                     >
-                      {translateAmenity(va, lang)}
+                      {t(translateAmenity(va, 'ru'), va)}
                     </span>
                   ))}
                 </div>
@@ -1371,7 +1371,7 @@ export default function ProjectProfilePage({
                     {group.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
-                        <span>{translateAmenity(item, lang)}</span>
+                        <span>{t(translateAmenity(item, 'ru'), item)}</span>
                       </li>
                     ))}
                   </ul>
@@ -1716,7 +1716,7 @@ export default function ProjectProfilePage({
                                 key={ua}
                                 className="px-2 py-0.5 rounded bg-brand/10 border border-brand/20 text-ink"
                               >
-                                {translateAmenity(ua, lang)}
+                                {t(translateAmenity(ua, 'ru'), ua)}
                               </span>
                             ))}
                           </div>
