@@ -1,3 +1,4 @@
+import {validLookup,lookupLifetime} from '../domain/resortLookup'
 import {ResidenceCounts} from './ResidenceCounts'
 import { createContext, useEffect, useState } from "react";
 import {useLanguage} from "../i18n";
@@ -22,6 +23,7 @@ export function ResortListing({
   selectionKey?:string;
 }) {
   const {locale}=useLanguage();
+  const [refresh,reload]=useState(0)
   const [result, updateResult] = useState({key:"",text:""});
   const { from, until, bedrooms, guests } = dates || {};
   const key = JSON.stringify([from,until,bedrooms,guests,locale,selectionKey]);
@@ -35,6 +37,7 @@ export function ResortListing({
       return;
     }
     const c = new AbortController();
+    let expire:ReturnType<typeof setTimeout>|undefined
     const timer = setTimeout(async () => {
       const timeout = setTimeout(() => {
         c.abort();
@@ -43,7 +46,7 @@ export function ResortListing({
       c.signal.addEventListener("abort", () => clearTimeout(timeout), {once:true});
       try {
         const r = await fetch("/api/layantara/search", {
-          method: "POST",
+          method: "POST", cache:"no-store",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ from, until, adults:guests, children:0 }),
           signal: c.signal,
@@ -53,9 +56,12 @@ export function ResortListing({
           return;
         }
         if (!r.ok) throw Error();
-        const { options, minimum } = await r.json();
+        const body=await r.json()
+        if(!validLookup(body))throw Error("calendar")
+        const {options,minimum}=body
         const nights = (Date.parse(until) - Date.parse(from)) / 86400000;
         if (c.signal.aborted) return;
+        expire=setTimeout(()=>{verify?.("");reload(n=>n+1)},lookupLifetime)
         if (nights < minimum) {
           set(t("Минимум ночей", "Minimum nights") + " · " + minimum);
           return;
@@ -72,7 +78,7 @@ export function ResortListing({
         }
         if (!c.signal.aborted && matches.length) verify?.(selectionKey || "");
         const min = Math.min(
-          ...matches.map((o: { total: number }) => Number.isSafeInteger(o.total) && o.total>0 ? o.total : Infinity),
+          ...matches.map(o => o.total ?? Infinity),
         );
         if (!c.signal.aborted)
           set(
@@ -87,7 +93,7 @@ export function ResortListing({
                       " THB " +
                       t("за весь срок", "per stay")
                     : " · "+t("Цена по запросу","Price on request"))
-              : t("Выберите другие даты", "Try different dates"),
+              : t("Нет вариантов на весь срок · Измените даты", "No matches for the whole stay · Change dates"),
           );
       } catch {
         if (!c.signal.aborted)
@@ -98,9 +104,9 @@ export function ResortListing({
     }, 350);
     return () => {
       c.abort();
-      clearTimeout(timer);
+      clearTimeout(timer);clearTimeout(expire);
     };
-  }, [from, until, guests, bedrooms, t, verify, selectionKey, key]);
+  }, [from, until, guests, bedrooms, t, verify, selectionKey, key, refresh]);
   return (
     <button
       type="button"

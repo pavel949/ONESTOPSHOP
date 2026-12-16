@@ -4,7 +4,7 @@ import { fingerprint } from '../domain/intent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import {
-  IMPORT_FIELDS,
+  IMPORT_FIELDS,editImportCell,
   IMPORT_FIELD_LABEL,
   applicableChanges,
   autoMapColumns,
@@ -76,6 +76,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [table, setTable] = useState<string[][] | null>(null);
   const [batchIndex, setBatchIndex] = useState(0);
   const [sourceLabel, setSourceLabel] = useState('');
+  const [editLine,setEditLine]=useState(1);
   const [headerRow, setHeaderRow] = useState(0);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [allowNew, setAllowNew] = useState(false);
@@ -145,7 +146,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
     if (!rows.length) throw new Error(t('В файле нет данных.', 'The file is empty'));
     const h = detectHeaderRow(rows);
     setBatchIndex(0);
-    setTable(rows);
+    setEditLine(1);setTable(rows);
     setSourceLabel(label);
     setHeaderRow(h);
     setMapping(autoMapColumns(rows[h]));
@@ -341,7 +342,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                 value={headerRow + 1}
                 onChange={(e) => {
                   const h = Math.max(0, Math.min(9, table.length - 1, Math.floor(Number(e.target.value)) - 1));
-                  setHeaderRow(h);
+                  setEditLine(1);setHeaderRow(h);
                   setMapping(autoMapColumns(table[h]));
                 }}
               />
@@ -374,10 +375,27 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, число спален и вид из окон', 'Update floor, area, bedrooms, view')}</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Пропускать изменения цены более чем на 25 %', 'Skip price jumps over 25%')}</label>
             </div>
+            <details className="rounded-xl border p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">{t('Исправить строку перед импортом','Edit a row before importing')}</summary>
+              <p className="my-2">{t('Счёт с первой строки данных после заголовка. Изменения только в предпросмотре.', 'Row 1 follows the header. Changes affect this preview only.')}</p>
+              <label>{t('Строка данных','Data row')}
+                <input type="number" min={1} max={table.length-headerRow-1} className={field} value={editLine||''} onChange={e=>setEditLine(Number(e.target.value))}/>
+              </label>
+              {Number.isInteger(editLine)&&editLine>0&&table[headerRow+editLine]&&<div className="grid gap-2 sm:grid-cols-3">
+                {IMPORT_FIELDS.map(f=>{
+                  const col=mapping[f]
+                  if(col===undefined||col<0||col>=headers.length)return null
+                  return <label key={f}>{headers[col]||f}
+                    <input className={field} value={table[headerRow+editLine][col]??''}
+                      onChange={e=>setTable(editImportCell(table,headerRow,editLine,col,e.target.value))}/>
+                  </label>
+                })}
+              </div>}
+            </details>
             {parsed.errors.length > 0 && (
               <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
                 <summary className="cursor-pointer font-semibold">{t(`Ошибок в файле — ${parsed.errors.length}. Перед сохранением исправьте их.`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
-                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
+                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'duplicate_mapping' ? t('Для каждого поля выберите отдельный столбец.', 'Choose a different column for each field.') : er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
             )}
           </fieldset>
@@ -403,7 +421,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                   <tbody>
                     {changes.map((c) => (
                       <tr key={`${c.code}-${c.line}`} className="border-t border-slate-100">
-                        <td className="px-2 py-1 font-medium">{c.code}</td>
+                        <td className="px-2 py-1 font-medium">#{c.line} · {c.code}</td>
                         <td className="px-2 py-1">{KIND_LABEL[c.kind][L]}</td>
                         <td className="px-2 py-1">
                           {c.statusTo && <span>{c.statusFrom ?? '—'} → {c.statusTo} </span>}

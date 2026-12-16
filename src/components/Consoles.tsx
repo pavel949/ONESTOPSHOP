@@ -1,3 +1,4 @@
+import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
 import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
@@ -1877,6 +1878,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {isAdmin&&currentUid&&<div className="contents" key={activeDestinationId}><SupplyAudit partnerAccounts={partnerAccounts} openPartners={()=>setConsoleView('partners')} destinationId={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,propertyComplexes,charters}}/></div>}
                 {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
                 <button type="button" className="lg:col-span-3 rounded-xl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
                   {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →

@@ -82,7 +82,8 @@ export function AddressPresets({
     </label>
   );
 }
-function Details({ item, close }: { item: BangCard; close: () => void }) {
+type DiningPrefs={ids:Set<string>;day:string;party:number}
+function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: BangCard; close: () => void }) {
   const { t, lang } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -277,7 +278,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
           )}
-          <GuideRequest item={item} />
+          <GuideRequest item={item} diningPrefs={diningPrefs}/>
           {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
@@ -303,6 +304,7 @@ function Details({ item, close }: { item: BangCard; close: () => void }) {
 }
 
 export function BangGuide({
+  diningPrefs,
   pager,
   compact=false,
   section,
@@ -312,6 +314,7 @@ export function BangGuide({
   district = 'all',
   kind = 'all',
 }: {
+  diningPrefs?:DiningPrefs;
   section: Section;
   destinationId: string;
   query?: string;
@@ -326,7 +329,7 @@ export function BangGuide({
   const [item, select] = useState<BangCard>();
   const [flowers,filterFlowers]=useState(defaultFlowers)
   if (destinationId !== 'phuket') return null;
-  const candidates = findCards(section, query, district, kind).map((r): BangCard => {
+  const candidates = findCards(section, query, district, kind).filter(c=>!diningPrefs||diningPrefs.ids.has(c.id)).map((r): BangCard => {
     if (!r.project || !contact?.linkedProject?.(r.id)?.completed) return r;
     return {
       ...r,
@@ -352,7 +355,7 @@ export function BangGuide({
       </button>)}
     </div>
     <p className="mt-2 text-xs text-muted">{t('Справочные карточки каталога. Уточним цены и наличие по вашему запросу.','Catalog reference cards. Prices and availability are confirmed on request.')}</p>
-    {item&&<Details item={item} close={()=>select(undefined)}/>}
+    {item&&<Details diningPrefs={diningPrefs} item={item} close={()=>select(undefined)}/>}
   </>;
   const title =
     section === 'homes'
@@ -456,7 +459,7 @@ export function BangGuide({
         ))}
       </div>
       {pager?.more('guide',rows.length)}
-      {item && <Details item={item} close={() => select(undefined)} />}
+      {item && <Details diningPrefs={diningPrefs} item={item} close={() => select(undefined)} />}
     </section>
   );
 }
@@ -548,19 +551,19 @@ export function ProfileFields({ item,onChoice,offers }: { offers?: React.ReactNo
   );
 }
 
-export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,initialNote="" }: { stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ diningPrefs,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { diningPrefs?:DiningPrefs;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
   const rent=intent==='rent' && item.id!=='layantara-villa-resort' && !!item.project
   const [arrival,arrive]=useState(stay?.from||'')
   const [departure,depart]=useState(stay?.until||'')
-  const [party,count]=useState(stay?.guests||2)
+  const [party,count]=useState(diningPrefs?.party||stay?.guests||2)
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
   const flower=!!item.productType
   const [photoApproval,askPhoto]=useState(false)
   const [approveChanges,askChanges]=useState(false)
-  const [day,setDay]=useState('')
+  const [day,setDay]=useState(diningPrefs?.day||'')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
   const stock=useStock()
@@ -628,7 +631,7 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
         <label>{t('Желаемое время, необязательно','Preferred time, optional')}
           <input maxLength={50} className="block w-full rounded-xl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
         </label>
-        <p>{t('Флорист подтвердит время и стоимость. Оплата пока не требуется.','The florist will confirm timing and price. No payment is due now.')}</p>
+        <p>{t('Флорист проверит наличие и доставку. После согласования итоговой цены консьерж пришлёт инструкции по оплате.','The florist will confirm timing and price. No payment is due now.')}</p>
       <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={photoApproval} onChange={e=>askPhoto(e.target.checked)}/>{t('Запросить фото перед отправкой','Request a photo before dispatch')}</label>
         <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={approveChanges} onChange={e=>askChanges(e.target.checked)}/>{t('Согласовать со мной замену цветов','Ask me before replacing flowers')}</label>
       </fieldset>}

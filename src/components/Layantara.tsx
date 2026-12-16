@@ -1,3 +1,4 @@
+import {validLookup,freshLookup,lookupLifetime} from '../domain/resortLookup'
 import {RequestReceipt} from './RequestFields'
 import { useCurrency } from "../currency";
 import {loadDraft,saveDraft,clearDraft,type VillaOption} from '../domain/resortDraft'
@@ -72,6 +73,11 @@ export function Layantara() {
   }).format(new Date());
   const [resume,setResume]=useState(()=>loadDraft(min))
   const [recheck,setRecheck]=useState(0)
+  const checkedAt=React.useRef(0)
+  const [lookupFailed,failLookup]=useState(false)
+  const retryLookup=()=>{
+    failLookup(false);show(undefined);say("");warn("");setRecheck(n=>n+1)
+  }
   const { currency, ratesPerUsd, formatPrice } = useCurrency();
   const baht = (v: number) =>
     new Intl.NumberFormat(locale, {
@@ -95,7 +101,7 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
-    setResume(null);clearDraft();setSplit({});setShare("");
+    failLookup(false);setResume(null);clearDraft();setSplit({});setShare("");
     warn("");
     show(undefined);
     choose([]);
@@ -114,6 +120,7 @@ export function Layantara() {
     if (!dates || sent || busy) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
+    let expiry: ReturnType<typeof setTimeout>;
     let request: AbortController;
     async function load() {
       request = new AbortController();
@@ -121,6 +128,13 @@ export function Layantara() {
       try {
         const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) },request.signal);
         if (!live) return;
+        if(!validLookup(next)||request.signal.aborted)throw Error('calendar')
+        checkedAt.current=Date.now()
+        failLookup(false)
+        clearTimeout(expiry)
+        expiry=setTimeout(()=>{
+          if(live&&!freshLookup(checkedAt.current)){show(undefined);say(unavailable);failLookup(true)}
+        },lookupLifetime)
         show(next);
         if (
           current.current.some(
@@ -145,7 +159,7 @@ export function Layantara() {
       } catch (error) {
         if (live) {
           show(undefined);
-          choose([]);
+          failLookup(true)
           say(error instanceof Error && error.message === "422"
             ? t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability")
             : unavailable);
@@ -159,7 +173,7 @@ export function Layantara() {
     return () => {
       live = false;
       request.abort();
-      clearTimeout(timer);
+      clearTimeout(timer);clearTimeout(expiry);
     };
   }, [from, until, sent, busy, locale, adults, children, beds,recheck,contact?.authenticated]);
   const selected = selection.filter((s) =>
@@ -175,7 +189,7 @@ export function Layantara() {
     return acc;
   }, { fits: 0, review: 0, exceeds: 0 });
   const capacitySummary = [
-    t("Свободно на эти даты", "Available for your dates") + " · " + (available?.length ?? 0),
+    t("По календарю · до подтверждения курортом", "Calendar openings · subject to resort confirmation") + " · " + (available?.length ?? 0),
     counts.fits && t("Подходят по вместимости", "Fit your party") + " · " + counts.fits,
     counts.review && t("Вместимость уточнит курорт", "Capacity to be confirmed") + " · " + counts.review,
     counts.exceeds && t("Для части группы", "Part of group only") + " · " + counts.exceeds,
@@ -250,6 +264,7 @@ export function Layantara() {
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!contact || !selected.length || busy || invalidSplit || (selected.length===1&&selected[0].fit==="exceeds")) return;
+    if(!freshLookup(checkedAt.current)){retryLookup();return}
     lock(true);
     try {
       if (!contact.authenticated) {
@@ -351,9 +366,7 @@ export function Layantara() {
           );
           if (!inputs.every((i) => i.reportValidity())) return;
           if (dates && !sent) {
-            show(undefined);
-            say("");
-            setRecheck(n=>n+1);
+            retryLookup();
           }
           document
             .getElementById("villa-results")
@@ -537,6 +550,9 @@ export function Layantara() {
           </div>
         )}
         {problem && <p role="alert">{problem}</p>}
+        {lookupFailed && !sent && <button type="button" className={button} disabled={busy} onClick={retryLookup}>
+          {t("Повторить проверку","Retry availability check")}
+        </button>}
         {note && !sent && (
           <button
             type="button"

@@ -30,3 +30,22 @@ test('quick restaurant hours remove duplicates and never combine tables',()=>{
  assert.deepEqual(tableHours(slots,6),[])
  assert.deepEqual(tableHours(slots,1.5),[])
 })
+
+import {firstTableHour,tableStillOpen} from '../src/domain/diningSearch'
+test('Phuket restaurant hour expires exactly at local start and rolls over at midnight',()=>{
+ const date='2031-02-12'
+ assert.equal(firstTableHour('phuket',date,new Date('2031-02-12T10:59:59Z')),18)
+ assert.equal(firstTableHour('phuket',date,new Date('2031-02-12T11:00:00Z')),19)
+ assert.equal(firstTableHour('phuket',date,new Date('2031-02-12T17:00:00Z')),24)
+ assert.equal(firstTableHour('phuket','2031-02-13',new Date('2031-02-12T16:59:00Z')),0)
+})
+test('fresh seating must still match the selected table, hour, guests and schedule',()=>{
+ const selected={hour:18,remaining:5,resourceId:'terrace'}
+ const check=(slots:typeof selected[],version=2,time='10:59:59')=>tableStillOpen({slots,version},2,selected,4,'phuket','2031-02-12',new Date('2031-02-12T'+time+'Z'))
+ assert.ok(check([{...selected,remaining:4}]))
+ assert.ok(!check([selected],3))
+ assert.ok(!check([selected],2,'11:00:00'))
+ assert.ok(!check([]))
+ assert.ok(!check([{...selected,remaining:3},{...selected,resourceId:'inside'},{...selected,hour:19}]))
+ assert.ok(!tableFits(120,101,18,''))
+})

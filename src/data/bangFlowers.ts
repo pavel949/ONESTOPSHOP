@@ -114,3 +114,28 @@ export const flowers: BangCard[] = [
     images: ['/bang/flowers/duet.webp', '/bang/flowers/duet-2.webp'],
   },
 ];
+
+// Concierge design briefs. Sizes describe the requested style, never verified stock.
+const inspirations = [
+  ['crimson','Crimson Velvet','M','Красные розы','Red roses','Свидание','Date night'],
+  ['ivory','Ivory Veil','L','Белые пионы','White peonies','Свадьба','Wedding'],
+  ['lemon','Lemon Light','S','Жёлтые тюльпаны','Yellow tulips','Благодарность','Thank you'],
+  ['spring','Spring Blush','M','Розовые тюльпаны','Pink tulips','День рождения','Birthday'],
+  ['lilac','Lilac Mist','L','Сиреневая гортензия','Lilac hydrangea','Годовщина','Anniversary'],
+  ['daisy','Meadow','S','Белые ромашки','White daisies','Без повода','Just because'],
+  ['sunset','Sunset','M','Подсолнухи','Sunflowers','День рождения','Birthday'],
+  ['lace','Peach Lace','S','Персиковые гвоздики','Peach carnations','Благодарность','Thank you'],
+  ['orchid','Orchid Silk','L','Розовые орхидеи','Pink orchids','Свадьба','Wedding'],
+  ['garden','Garden Rose','M','Кремовые розы','Cream roses','Годовщина','Anniversary'],
+] as const
+
+for(const [slug,name,size,ru,en,occasion,occasionEn] of inspirations){
+  flowers.push({
+    id:'flowers-style-'+slug, name, source:'', address:'Phuket', currency:'THB',
+    bouquetSize:size, productType:'bouquet', composition:[en],
+    tags:[ru,'Размер '+size,occasion,'Букет'],tagsEn:[en,'Size '+size,occasionEn,'Bouquet'],
+    images:['/bang/flowers/style-'+slug+'.svg'],
+    description:ru+'. Эскиз букета, размер '+size+'. Уточним сезонную доступность, состав, цену и доставку у флориста.',
+    en:en+'. Bouquet illustration, size '+size+'. We will check seasonal availability, stems, price and delivery with a florist.',
+  })
+}

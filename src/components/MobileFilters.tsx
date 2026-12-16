@@ -1,3 +1,5 @@
+import {useContext} from 'react'
+import {CatalogState} from '../domain/catalogState'
 import {HousingFilterPanel} from './HousingFilterPanel';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
@@ -16,6 +18,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const id = useId();
+  const ready=useContext(CatalogState)==='ready';
   const trigger = useRef<HTMLButtonElement>(null);
   function close() {
     setOpen(false);
@@ -38,7 +41,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
             trigger.current?.focus();
           }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
         )}
-        <span role="status" className="ml-auto">{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</span>
+        <span role="status" className="ml-auto">{!ready&&resultCount===0?t('Наличие уточняется','Availability pending'): <>{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</>}</span>
       </div>
       <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>
       <div className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}

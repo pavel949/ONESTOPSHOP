@@ -1,3 +1,6 @@
+import {CrmPartnerQueue} from './CrmPartnerQueue'
+import {segment,segments,partnerIdentity,checkPartnerLink} from '../domain/partnerQueue'
+import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
 import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
 import { staySummary } from '../domain/crmRequests';
 import { askConfirm } from './ConfirmDialog';
@@ -11,7 +14,7 @@ import { addDaysToIso } from '../utils/pricingCalendar';
 import { CrmOrders } from './CrmOrders';
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
+  collection,getDocFromServer,
   doc,
   onSnapshot,
   query,
@@ -21,6 +24,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import type {
+  PartnerAccount,
   CustomerEnquiry as Case,
   BookingRecord,
   ServiceTicket,
@@ -220,6 +224,38 @@ function Editor({
     </form>
   );
 }
+function SupplierPreview({row}:{row:Case}){
+  const [lang,setLang]=useState<'th'|'en'>('th')
+  const [product,setProduct]=useState<Product>(()=>initialProduct(row))
+  const [result,setResult]=useState<{text:string;ok:boolean}>()
+  const preview=React.useRef<HTMLTextAreaElement>(null)
+  const text=supplierBrief(row,product,lang)
+  async function copy(){
+    try{
+      await navigator.clipboard.writeText(text)
+      setResult({text,ok:true})
+    }catch{
+      preview.current?.focus()
+      preview.current?.select()
+      setResult({text,ok:false})
+    }
+  }
+  return <details className="min-w-0 rounded-xl bg-mist p-3 space-y-2">
+    <summary className="cursor-pointer py-2 font-semibold">Запросить наличие и нетто-цену · ไทย / EN</summary>
+    <p className="text-sm">Проверьте услугу, даты и количество гостей. При отправке уточните объект и время отдельно. Контакты гостя и заметки в текст не входят.</p>
+    <div className={grid}>
+      <label>Язык запроса<select className={field} value={lang} onChange={e=>{setLang(e.target.value==='th'?'th':'en');setResult(undefined)}}>
+        <option value="th">ไทย · Тайский</option><option value="en">English · Английский</option>
+      </select></label>
+      <label>Что запрашиваем<select className={field} value={product} onChange={e=>{setProduct(e.target.value as Product);setResult(undefined)}}>
+        {Object.entries(supplierProducts).map(([k,names])=><option key={k} value={k}>{names[0]}</option>)}
+      </select></label>
+    </div>
+    <textarea ref={preview} readOnly lang={lang} aria-label="Текст для поставщика" className={field+' block w-full text-base leading-relaxed'} rows={9} value={text}/>
+    <button type="button" className={btn} onClick={copy}>Скопировать запрос</button>
+    <p role="status" className="text-sm">{result?.text===text?(result.ok?'Скопировано. Отправьте вручную и запишите результат контакта.':'Скопируйте выделенный текст вручную.'):'Копирование не отправляет сообщение.'}</p>
+  </details>
+}
 function History({ id, p }: { id: string; p: Pipeline }) {
   const [rows, set] = useState<
     (Opportunity & { editor: string; updated: { toDate(): Date } })[]
@@ -353,6 +389,10 @@ export default function CommercialCRM(props: Props) {
     ];
     return () => stops.forEach((f) => f());
   }, [actor, region]);
+  const [partners,setPartners]=useState<PartnerAccount[]>([])
+  useEffect(()=>onSnapshot(query(collection(db,'partnerAccounts'),where('destinationId','==',region)),s=>{
+    setPartners(s.docs.map(d=>({...d.data(),id:d.id} as PartnerAccount)))
+  },()=>setPartners([])),[region,actor])
   const clients = new Map<string, Contact>();
   for (const l of leads)
     if (l.userId)
@@ -371,6 +411,10 @@ export default function CommercialCRM(props: Props) {
         ),
       );
     }
+  for(const [uid,a] of partnerIdentity(partners,region)){
+    const key='u_'+uid
+    if(people[key]&&!clients.has(key))clients.set(key,blank(uid,a.contactName,a.email,a.phone))
+  }
   for (const [k, c] of Object.entries(people as Record<string, Contact>)) {
     const u = clients.get(k);
     clients.set(
@@ -515,6 +559,34 @@ export default function CommercialCRM(props: Props) {
     </div>
   );
   const body = () => {
+    if(tab==='Партнёры')return loaded!==15||failed?<p>Ожидаем данные CRM</p>:<div className="contents" key={region}><CrmPartnerQueue region={region} today={today} team={team} deals={deals} start={async(id,a)=>{
+      const contactId='u_'+a.userId
+      const application=await getDocFromServer(doc(db,'partnerAccounts',a.id))
+      if(!application.exists()||application.get('userId')!==a.userId||application.get('destinationId')!==region||application.get('status')!=='pending')throw Error('Application changed')
+      const ref=doc(db,'crmOpportunities',id)
+      const existing=await getDocFromServer(ref)
+      if(!existing.exists()){
+        if(!people[contactId]){
+          try{
+            await persist(db,actor,'crmClients',contactId,{...blank(a.userId),roles:[segment(a)==='owner'?'Собственник':'Поставщик']})
+          }catch(err){
+            if((await getDocFromServer(doc(db,'crmClients',contactId))).get('uid')!==a.userId)throw err
+          }
+        }
+        const proposed:Opportunity={
+          ...draft({userId:a.userId,destinationId:region} as Case,p),
+          contactId,assigned:actor,subject:(segments[segment(a)]+' · '+a.companyName).slice(0,140),
+          source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
+        }
+        try{await persist(db,actor,'crmOpportunities',id,proposed)}
+        catch(err){if(!(err instanceof Error&&err.message==='conflict'))throw err}
+      }
+      const data=(existing.exists()?existing:await getDocFromServer(ref)).data() as Opportunity
+      checkPartnerLink(a,data)
+      change('Сделки')
+      price(data.amount?(data.amount/100).toFixed(2):'')
+      setDeal({id,data})
+    }}/></div>
     if (tab === 'Обращения')
       return (
         <CrmCases
@@ -1039,6 +1111,7 @@ export default function CommercialCRM(props: Props) {
           </div>
           <fieldset className="rounded-xl border p-3 space-y-2">
             <legend>Контакт с поставщиком</legend>
+            {!d.contactId && r.enquiryType!=='life_situation' && r.enquiryType!=='partner_application' && <div key={id}><SupplierPreview row={r}/></div>}
             <p className="text-xs">Внутренняя запись. Бронирование и ответ гостю оформляются отдельно.</p>
             {!d.handoff ? <button type="button" className={btn} onClick={()=>patch({handoff:{...blankHandoff,supplier:r.partnerId||''}})}>Записать контакт</button> : <>
               <Input label="Поставщик или его ID" required max={120} value={d.handoff.supplier} set={supplier=>patch({handoff:{...d.handoff!,supplier}})}/>
@@ -1253,7 +1326,7 @@ export default function CommercialCRM(props: Props) {
   return (
     <section data-desk className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <nav aria-label="CRM" className="flex flex-wrap gap-2">
-        {['Обращения', 'Сделки', 'Контакты', 'Кампании'].map((v) => (
+        {['Обращения', 'Сделки', 'Контакты', 'Партнёры', 'Кампании'].map((v) => (
           <button
             key={v}
             className={btn}

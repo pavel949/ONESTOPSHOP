@@ -29,6 +29,14 @@ import {
 } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
 
+type ApplicationPath = PartnerTrack | 'management_company';
+const managerPrefix = '[management_company] ';
+export function partnerDetails(path:ApplicationPath, summary:string){
+  const text=summary.trim().replace(/^(?:\[management_company\]\s*)+/i,'');
+  return {track:path==='management_company'?'property_owner' as const:path,
+    portfolioSummary:(path==='management_company'?managerPrefix:'')+text};
+}
+
 interface BecomePartnerPortalProps {
   destinations: DestinationConfig[];
   activeDestinationId: string;
@@ -64,11 +72,20 @@ export default function BecomePartnerPortal({
   onOpenPartnerConsole,
   onSubmitApplication,
 }: BecomePartnerPortalProps) {
-  const { lang, t } = useLanguage();
-  const [selectedTrack, setSelectedTrack] = useState<PartnerTrack>(() => {
+  const { lang, locale, t } = useLanguage();
+  const [selectedTrack, selectTrack] = useState<ApplicationPath>(() => {
     const track = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('track');
-    return track === 'experience_operator' || track === 'service_provider' ? track : 'property_owner';
+    return track === 'management_company' || track === 'experience_operator' || track === 'service_provider' ? track : 'property_owner';
   });
+  function setSelectedTrack(path:ApplicationPath){
+    const url=new URL(window.location.href);
+    url.searchParams.set('track',path);
+    window.history.replaceState(window.history.state,'',url);
+    if(emptyOutline)setPortfolioSummary('');
+    setErrorMsg(null);
+    setSubmittedNotice(null);
+    selectTrack(path);
+  }
   const [destinationId, setDestinationId] = useState<string>(activeDestinationId);
   const [selectedDistricts, setSelectedDistricts] = useState<string[]>([]);
   const [calendarPreference, setCalendarPreference] =
@@ -91,7 +108,7 @@ export default function BecomePartnerPortal({
   const vDefaults = registries.commissions.verticalDefaults;
 
   const tracks: {
-    id: PartnerTrack;
+    id: ApplicationPath;
     icon: React.ReactNode;
     title: string;
     subtitle: string;
@@ -101,14 +118,14 @@ export default function BecomePartnerPortal({
     {
       id: 'property_owner',
       icon: <Building2 className="w-5 h-5 text-brand" />,
-      title: t('Собственники, управляющие и застройщики', 'Property Owners, Managers & Developers'),
+      title: t('Собственник недвижимости', 'Property owner'),
       subtitle: t(
         'Квартиры, виллы, отели, жилые и курортные комплексы для аренды и продажи',
         'Villas, condominiums, hotels, projects & resorts for short-term rent, long-term rent & sales'
       ),
       rateSummary: t(
         `Краткосрочная аренда ${vDefaults.short_term_rental}% · Долгосрочная аренда ${vDefaults.long_term_rental}% · Продажа ${vDefaults.property_sale}%`,
-        `Short-Term ${vDefaults.short_term_rental}% · Long-Term ${vDefaults.long_term_rental}% · Sales ${vDefaults.property_sale}%`
+        locale==='th'? `เช่าระยะสั้น ${vDefaults.short_term_rental}% · ระยะยาว ${vDefaults.long_term_rental}% · ขาย ${vDefaults.property_sale}%` : `Short-Term ${vDefaults.short_term_rental}% · Long-Term ${vDefaults.long_term_rental}% · Sales ${vDefaults.property_sale}%`
       ),
       benefits: [
         t(
@@ -126,16 +143,27 @@ export default function BecomePartnerPortal({
       ],
     },
     {
+      id:'management_company',
+      icon:<Briefcase className="w-5 h-5 text-brand"/>,
+      title:t('Управляющая компания','Property management company'),
+      subtitle:t('Для команд, которые ведут квартиры, виллы или отели от имени собственников.','For teams managing homes, villas or hotels on behalf of owners.'),
+      rateSummary:t('Согласуем условия для вашего портфеля до публикации.','We will agree portfolio terms before publication.'),
+      benefits:[
+        t('Укажите комплексы и число объектов под управлением.','List the projects and units you manage.'),
+        t('Уточните, кто обновляет цены и подтверждает даты.','Tell us who updates rates and confirms availability.'),
+      ],
+    },
+    {
       id: 'service_provider',
       icon: <Briefcase className="w-5 h-5 text-brand" />,
-      title: t('Услуги', 'Local Service Providers'),
+      title: t('Поставщик услуг', 'Service provider'),
       subtitle: t(
         'Помощь с визами, юридические консультации, уборка, ремонт и трансферы',
         'Visas, legal conveyancing, transfers, villa care, drivers, tutors & repairs'
       ),
       rateSummary: t(
         `Комиссия ${vDefaults.local_service}% · Выплата после выполнения работы`,
-        `Standard ${vDefaults.local_service}% commission · Payout after completion`
+        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.local_service}% · รับเงินหลังให้บริการ` : `Standard ${vDefaults.local_service}% commission · Payout after completion`
       ),
       benefits: [
         t(
@@ -155,14 +183,14 @@ export default function BecomePartnerPortal({
     {
       id: 'experience_operator',
       icon: <Compass className="w-5 h-5 text-brand" />,
-      title: t('Впечатления', 'Experiences & Charter Operators'),
+      title: t('Организатор впечатлений', 'Experience operator'),
       subtitle: t(
         'Аренда яхт, морские прогулки, спа, гастрономические туры и индивидуальные экскурсии',
         'Private yacht charters, island expeditions, wellness retreats & curated tours'
       ),
       rateSummary: t(
         `Комиссия ${vDefaults.experience_charter}% · Бронирование сразу или по запросу`,
-        `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
+        locale==='th'? `ค่าคอมมิชชัน ${vDefaults.experience_charter}% · จองทันทีหรือรอยืนยัน` : `Standard ${vDefaults.experience_charter}% commission · Instant or SLA-confirmed booking`
       ),
       benefits: [
         t(
@@ -183,19 +211,22 @@ export default function BecomePartnerPortal({
 
   const sending = useRef(false);
   const guide = {
+    management_company:t('Опишите портфель и ваши полномочия. Не прикладывайте документы или персональные данные владельцев.','Describe your portfolio and authority. Do not include documents or owner personal data.'),
     property_owner: t('Укажите комплекс, корпус и номер объекта, сроки аренды или продажи, цену и залог. Если объект уже есть в реестре, выберите его при размещении.', 'List the project, building, unit, rental or sale terms, price and deposit. Reuse the existing unit when listing.'),
     service_provider: t('Укажите услугу, районы выезда, длительность и цену. Что входит в стоимость и за что нужно доплатить?', 'Include coverage, duration, price, inclusions and extra charges.'),
     experience_operator: t('Опишите маршрут, место встречи, расписание и размер группы. Уточните, за что указана цена — за человека или за всю группу.', 'Include the route, meeting point, times and group size. Specify whether the price is per guest or per group.')
   }[selectedTrack];
   const templates = {
+    management_company:t('Комплексы и количество объектов — \nПолномочия — \nКалендарь и тарифы — \nПодтверждение заявок — ','Projects and unit count — \nManagement authority — \nCalendar and rates — \nRequest confirmation — '),
     property_owner: t('Комплекс и объект — \nАренда или продажа — \nЦена и валюта — \nЗалог и условия — ', 'Project and unit — \nRent or sale — \nPrice and currency — \nDeposit and terms — '),
     service_provider: t('Услуга — \nРайоны и часы работы — \nЦена и валюта — \nЧто входит в стоимость — ', 'Service — \nArea and hours — \nPrice and currency — \nInclusions — '),
     experience_operator: t('Программа и место встречи — \nРасписание и длительность — \nРазмер группы — \nЦена и валюта — ', 'Activity and meeting point — \nSchedule and duration — \nGroup size — \nPrice and currency — ')
   };
   const template = templates[selectedTrack];
   const emptyOutline = Object.values(templates).some(text => text.trim() === portfolioSummary.trim());
+  const details=partnerDetails(selectedTrack,portfolioSummary);
   const same = myPartnerAccounts.find(a =>
-    a.track === selectedTrack && a.destinationId === destinationId &&
+    a.track === details.track && a.destinationId === destinationId &&
     a.companyName.trim().toLowerCase() === companyName.trim().toLowerCase() &&
     (a.status === 'pending' || a.status === 'approved')
   );
@@ -224,7 +255,7 @@ export default function BecomePartnerPortal({
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       return;
     }
-    if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || portfolioSummary.trim().length < 2) {
+    if (companyName.trim().length < 2 || !contactName.trim() || !email.trim() || phone.trim().length < 3 || details.portfolioSummary.replace(/^\[management_company\] /,'').length < 2 || details.portfolioSummary.length>1500) {
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
       setErrorMsg(
         t(
@@ -246,15 +277,15 @@ export default function BecomePartnerPortal({
         whatsapp: phone.trim(),
         destinationId,
         districtsServed: selectedDistricts,
-        track: selectedTrack,
+        track: details.track,
         calendarPreference,
-        portfolioSummary: portfolioSummary.trim(),
+        portfolioSummary: details.portfolioSummary,
         unitOrServiceCount: Math.max(1, Number(unitOrServiceCount) || 1),
       });
       setSubmittedNotice(
         t(
           'Заявка отправлена. Мы проверим данные. Если заявку одобрят, вы сможете открыть кабинет партнёра.',
-          'Partner application submitted for Admin review. We will confirm your commission terms and activate your Partner Console.'
+          'Application sent for review. If approved, you can open your partner workspace.'
         )
       );
       document.getElementById('partner-form')?.scrollIntoView({block:'start'});
@@ -277,7 +308,7 @@ export default function BecomePartnerPortal({
   const subject = tracks.find(track => track.id === selectedTrack)?.title;
   const enquiry = t(
     `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
-    `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
+    locale==='th'? `สนใจสมัครเป็นพาร์ทเนอร์ ประเภท ${subject} พื้นที่ ${market}` : `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
   );
   const waDirectUrl = buildWhatsAppUrl(enquiry);
 
@@ -290,13 +321,13 @@ export default function BecomePartnerPortal({
             {t('Партнёрам OneStopShop', 'Partner with OneStopShop')}
           </p>
           <h1 className="text-page text-ink">
-            {t(
+            {selectedTrack==='management_company'?t('Подключите объекты под управлением','List your managed properties'):t(
               'Разместите своё предложение',
               'List your property, service or experience'
             )}
           </h1>
           <p className="text-sm text-muted max-w-2xl leading-relaxed">
-            {t(
+            {selectedTrack==='management_company'?t('Укажите комплексы, количество квартир или вилл и способ ведения календаря. После проверки заявки команда согласует с вами условия размещения.','Tell us which properties you manage, how many units you have and how you track availability. Our team will review your application and discuss listing terms.'):t(
               'Выберите направление и заполните анкету. Когда заявку одобрят, добавьте предложение в кабинете партнёра и отправьте его на проверку. После публикации клиенты смогут найти его в поиске.',
               'Choose a category and apply. Once approved, open your workspace, add a listing and submit it for review. Published listings appear in search.'
             )}
@@ -320,7 +351,7 @@ export default function BecomePartnerPortal({
           <p className="text-xs text-muted leading-relaxed">
             {t(
               `Если вы ведёте календарь на платформе, гости могут сразу забронировать свободные даты. Если используете свой календарь, ответьте на запрос в течение ${registries.commissions.defaultPartnerSlaHours} ч.`,
-              `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
+              locale==='th'? `ใช้ปฏิทินแพลตฟอร์มสำหรับจองทันที หรือยืนยันเองภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Supports both Platform-Owned Calendars (Instant Book) and Partner-Managed Calendars (${registries.commissions.defaultPartnerSlaHours}h confirmation SLA).`
             )}
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
@@ -396,7 +427,7 @@ export default function BecomePartnerPortal({
                     {typeof acc.commissionOverridePct === 'number'
                       ? t(
                           `Ваша комиссия ${acc.commissionOverridePct}%`,
-                          `Custom Rate: ${acc.commissionOverridePct}%`
+                          locale==='th'? `อัตราพิเศษ ${acc.commissionOverridePct}%` : `Custom Rate: ${acc.commissionOverridePct}%`
                         )
                       : t('Стандартная комиссия', 'Standard vertical rate')}
                   </span>
@@ -423,7 +454,7 @@ export default function BecomePartnerPortal({
       )}
 
       {/* 3 Partner Tracks Selector */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {tracks.map((track) => {
           const isSelected = selectedTrack === track.id;
           return (
@@ -444,7 +475,7 @@ export default function BecomePartnerPortal({
               }`}
             >
               <img alt="" loading="lazy" className="w-full h-28 sm:h-40 object-cover"
-                src={{property_owner:'/demo/c16.webp',service_provider:'/demo/c03.webp',experience_operator:'/demo/p08.webp'}[track.id]} />
+                src={{management_company:'/demo/c16.webp',property_owner:'/demo/c16.webp',service_provider:'/demo/c03.webp',experience_operator:'/demo/p08.webp'}[track.id]} />
               <div className="space-y-3 p-4 w-full">
                 <div className="flex items-center justify-between">
                   {track.icon}
@@ -502,7 +533,7 @@ export default function BecomePartnerPortal({
             <label className="text-xs font-semibold text-teal-900 w-full">
               {t('Направление партнёрства','Partner category')}
               <select className="block mt-1 w-full rounded-xl border p-3" value={selectedTrack}
-                onChange={e=>setSelectedTrack(e.target.value as PartnerTrack)}>
+                onChange={e=>setSelectedTrack(e.target.value as ApplicationPath)}>
                 {tracks.map(track=><option key={track.id} value={track.id}>{track.title}</option>)}
               </select>
               <span className="block mt-2">{tracks.find(track=>track.id===selectedTrack)?.rateSummary}</span>
@@ -560,7 +591,7 @@ export default function BecomePartnerPortal({
             </label>
 
             <label className="space-y-1.5">
-              <span className="text-muted font-medium block">Email *</span>
+              <span className="text-muted font-medium block">{t('Электронная почта *','Email *')}</span>
               <input
                 type="email"
                 required
@@ -610,7 +641,7 @@ export default function BecomePartnerPortal({
 
             <label className="space-y-1.5">
               <span className="text-muted font-medium block">
-                {selectedTrack === 'property_owner'
+                {details.track === 'property_owner'
                   ? t('Количество объектов недвижимости', 'Number of Properties / Units')
                   : t('Количество услуг или программ', 'Number of Services / Experiences')}
               </span>
@@ -698,7 +729,7 @@ export default function BecomePartnerPortal({
                   <span>
                     {t(
                       `Свой календарь · срок ответа до ${registries.commissions.defaultPartnerSlaHours} ч`,
-                      `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
+                      locale==='th'? `ปฏิทินพาร์ทเนอร์ · ตอบภายใน ${registries.commissions.defaultPartnerSlaHours} ชั่วโมง` : `Partner Calendar · ${registries.commissions.defaultPartnerSlaHours}h Verified SLA`
                     )}
                   </span>
                 </div>
@@ -723,7 +754,7 @@ export default function BecomePartnerPortal({
             <textarea
               required
               rows={4}
-              id="partner-description" minLength={2} maxLength={1500} value={portfolioSummary}
+              id="partner-description" minLength={2} maxLength={selectedTrack==='management_company'?1500-managerPrefix.length:1500} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
               placeholder={guide}
               className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"

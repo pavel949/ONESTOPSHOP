@@ -26,12 +26,8 @@ export async function linkContact(db:Firestore,actor:string,input:Link,auth=getA
         (dst && (dst.uid!==uid||dst.kind!=='person'))||email(src.email)!==email(user.email!))throw Error('conflict');
     const deals=await tx.get(db.collection('crmOpportunities').where('contactId','==',source).limit(201));
     if(deals.size>200 || deals.docs.some(d=>d.get('userId')!==''))throw Error('manual-review');
-    const keys=[email(src.email),src.phone.replace(/\D/g,'')].flatMap((v,i)=>v?
-      [db.collection('crmContactKeys').doc(createHash('sha256').update(i+':'+v).digest('hex'))]:[]);
-    const locks=await tx.getAll(...keys);
-    if(locks.some(k=>k.exists&&k.get('contact')!==source&&k.get('contact')!==target))throw Error('conflict');
     const updated=FieldValue.serverTimestamp();
-    const merged={...src,...dst,editor:actor,uid,updated,rev:targetRev+1,
+    const merged={...src,...dst,email:dst?.email||src.email||'',phone:dst?.phone||src.phone||'',editor:actor,uid,updated,rev:targetRev+1,
       roles:[...new Set([...src.roles,...(dst?.roles??[])])],
       tags:[...new Set([src.tags,dst?.tags].filter(Boolean).join(',').split(',').filter(Boolean))].join(',')};
     if(merged.tags.length>120||merged.roles.length>8)throw Error('conflict');
@@ -39,6 +35,11 @@ export async function linkContact(db:Firestore,actor:string,input:Link,auth=getA
       if(dst?.[key]&&src[key]&&dst[key]!==src[key])throw Error('conflict');
       merged[key]=dst?.[key]||src[key];
     }
+    // Lock the resulting record, including identifiers held only on the account.
+    const keys=[email(merged.email),(merged.phone||'').replace(/\D/g,'')].flatMap((v,i)=>v?
+      [db.collection('crmContactKeys').doc(createHash('sha256').update(i+':'+v).digest('hex'))]:[]);
+    const locks=keys.length?await tx.getAll(...keys):[];
+    if(locks.some(k=>k.exists&&k.get('contact')!==source&&k.get('contact')!==target))throw Error('conflict');
     for(const deal of deals.docs){
       const history=deal.ref.collection('history').doc();
       const next={...deal.data(),contactId:target,userId:uid,updated,editor:actor,rev:deal.get('rev')+1,event:history.id};

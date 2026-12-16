@@ -9,6 +9,8 @@ export const dining: BangCard[] = [
     openingHours:
       'Daily 07:30–00:00 (club). Breakfast 07:30–10:30. Kitchen from 12:00, last orders 22:30. Special menus Fri and Sun.',
     name: 'Catch Beach Club',
+    diningPlaces: ['Bangtao', 'Choeng Thale'],
+    diningOccasions: ['Beachfront', 'Brunch', 'Breakfast', 'Special occasion'],
     address: '202/88 Bang Tao Beach, Choeng Thale, Thalang, Phuket 83110',
     description:
       'В пляжном ресторане подают блюда средиземноморской и тайской кухни. Завтрак — каждый день с 07:30 до 10:30. По пятницам с 19:00 до 22:00 готовят барбекю, по воскресеньям с 12:00 до 15:00 устраивают бранч.',
@@ -39,6 +41,8 @@ export const dining: BangCard[] = [
     cuisine: ['Thai'],
     openingHours: 'Daily 12:00–15:00 and 18:00–22:30 (last orders 22:00)',
     name: 'Baan Talay',
+    diningPlaces: ['Laguna', 'Choeng Thale'],
+    diningOccasions: ['Dinner', 'Lunch'],
     address:
       'Angsana Laguna Phuket, 10 Moo 4, Srisoonthorn Road, Cherngtalay, Thalang, Phuket 83110',
     description:
@@ -58,6 +62,8 @@ export const dining: BangCard[] = [
     cuisine: ['Italian'],
     openingHours: 'Daily 11:00–23:30',
     name: 'Little Roma',
+    diningPlaces: ['Porto de Phuket', 'Choeng Thale'],
+    diningOccasions: ['Lunch', 'Dinner', 'Pizza night'],
     address:
       'Porto de Phuket, 19/2 Bandon-Cherngtalay Road, Choeng Thale, Phuket 83110',
     description:
@@ -79,6 +85,8 @@ export const dining: BangCard[] = [
     cuisine: ['Thai', 'International'],
     openingHours: 'Daily 06:30–10:30 and 11:00–22:00',
     name: 'The Palm Cuisine',
+    diningPlaces: ['Bangtao', 'Choeng Thale'],
+    diningOccasions: ['Breakfast'],
     address:
       'Mövenpick Phuket Bangtao, 35 Moo 4, Cherngtalay, Thalang, Phuket 83110',
     description:
@@ -97,6 +105,8 @@ export const dining: BangCard[] = [
     cuisine: ['Italian'],
     openingHours: 'Tue–Sun 16:00–22:30 (closed Mon)',
     name: 'Bella Ciao',
+    diningPlaces: ['Laguna', 'Choeng Thale'],
+    diningOccasions: ['Sunset', 'Date night', 'Special occasion', 'Dinner'],
     address: 'Laguna, 37 Lagoon Road, Choeng Thale, Thalang, Phuket 83110',
     description:
       'Итальянское бистро у лагуны. Пасту здесь делают вручную. Если хотите поужинать у воды на закате, заранее уточните, есть ли свободные столики. По понедельникам бистро закрыто.',

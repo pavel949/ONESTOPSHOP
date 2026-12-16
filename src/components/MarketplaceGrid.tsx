@@ -99,7 +99,7 @@ export function NicheLinks({
             className={
               'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ' +
               (hub
-                ? 'flex items-center gap-2.5 pl-1.5 pr-3.5 py-1 border shrink-0 snap-center whitespace-nowrap '
+                ? 'flex flex-col items-center gap-1.5 p-1 pb-2 border shrink-0 snap-start w-28 sm:w-32 text-center '
                 : 'py-2 px-2 border flex flex-wrap gap-1 justify-center items-center text-center ') +
               (isSelected
                 ? 'bg-brand text-white border-brand shadow-xs'
@@ -111,7 +111,7 @@ export function NicheLinks({
                 src={'/demo/' + n[6] + '.webp'}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="size-8 rounded-lg object-cover shrink-0"
+                className="w-full aspect-[3/2] rounded-lg object-cover shrink-0"
               />
             )}
             <span>{label}</span>

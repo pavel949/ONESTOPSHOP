@@ -1,5 +1,7 @@
 # Marketplace acceptance register · 14 December 2026
 
+[План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
+
 ## Active scope — AI Studio, concierge-assisted operation
 
 This section governs development priority and acceptance. The historical 14 P0 and 20 P1 rows below retain evidence and broader requirements. Do not count them as 34 current launch defects. The rows here are acceptance criteria, all pending a consolidated end-to-end run. Record failures by route and revision. Deferral is not completion.
@@ -385,3 +387,31 @@ Priority counts unchanged. The following checks cover parts of open items.
 - P1-07 vehicles — preserve pickup/return details and provisional late fees through handoff. Five vehicle tests passed.
 - P1 experiences — server reads before handoff reject stale terms, unpublished yachts and overlapping multi-day locks. Auth/Firestore emulator journeys covered yacht changes, show handoff and restaurant CRM confirmation/cancellation. Final transaction still required to reserve. External supplier acceptance outstanding.
 - Regression suites passed locally (160 search, 354 domain, 72 server). No production orders placed.
+
+## Phuket storefronts · local verification after ef6a95f
+
+[Four mobile screens at 390 px](marketplace-mobile-local.jpg) use an intentionally offline catalogue API. Availability and product counts in this fixture are not production evidence.
+
+- P0 01–03, 06–07 — partial. The local Firebase journeys covered flowers and dining enquiries, CRM table request without invoice, reply and guest follow-up. Separate emulator coverage includes Layantara retry and pricing safeguards. Verify every supplier quote, fee and availability source before relying on live totals.
+- P0 04–05, 08 — partial. Run `node tests/localMarketScreens.cjs` after building with Chromium installed. Checked four tabs at 320/390/768/1440, services and experiences empty search, navigation to flowers/tours and browser back. Deep scroll and every combination of filter, restored date and destination remain outside this matrix.
+- P1 09–15 — one collections row, expandable category browser, search-first stays, situation recovery and local thematic groups. Groups use visible catalogue rows only. No invented popularity, weather suitability or same-day availability.
+- P1 16–21 — partial. Shared discovery rails, concierge copy, filter analytics without raw preferences. Full card consolidation, vertical-specific CTAs, personalised alternatives, attribution and conversion reporting still need acceptance. The older visual99 script expects three unrelated recommendations even on empty searches and is not an acceptance test for this change.
+- P2 remains a separate stage. Production, supplier APIs, live payments and notification delivery are excluded.
+
+## Stage A · partner intake and commercial reliability
+
+- [Mobile view before and after](partner-entry-mobile.jpg). 390 px offline build. The first screen now explains requirements for a managed portfolio. The warning in the screenshot is the intentional disconnected catalogue state.
+- S01–S04. Admin coverage groups loaded records by destination, area and category. Approval and number of owner accounts are not availability or independent supplier counts. The CRM queues group pending applications only. Verify reassignment, owner permissions, edited deals and external prospect consent separately.
+- S05. A new application and enquiry share an atomic batch. Test duplicate submission and moderation in tests/admin51.test.mjs. Management companies use the property_owner contract and a portfolio marker. No extra publishing rights. No legacy backfill or guarantee against a client bypassing normal submission. Review previously unlinked applications before launch.
+- U01/U08. The 75-second Layantara response expiry is a browser safeguard only. Check source revision and live villa allocation separately.
+- U02/U03. AirportTransfer checks the fare separately from child seats. Confirm passenger count, per-trip quote and request content in each vertical before sign-off.
+- Local runs: 635 checks in check:studio, portfolioEntry.cjs at 320/390/1440, localMarketScreens.cjs at 320/390/768/1440 and visitorFilters.cjs at 360/1440. These fixtures do not cover external OAuth, live prices or real supplier commitments.
+- partner61.mjs passed on Auth and Firestore emulators. Pending listing hidden, agreement linked, approved listing visible, team and billing filters and reset verified.
+
+## Portfolio and supplier follow-up · local pilot
+
+- S01. Admin coverage ignores seed IDs and separates linked records whose agreements are missing, inactive or inconsistent. Counts reflect loaded data. No automatic withdrawal or verification of independent fallback suppliers.
+- S04/S07. Mobile partner entry in Russian and Thai checked at 320, 390 and 1440 px. [Thai local screenshot](partner-thai.jpg). Translation needs native review. Supplier CSV uses whole USD, including Thai numeric input. This is separate from accommodation rates in THB.
+- S07. Auth and Firestore emulator run with unitImportEmulator.test.mjs and supplierImport.test.ts passed all four tests. Physical inventory batches of 100, 1,000 and 10,000 persisted, with interrupted 1,000-row import retried. Multi-company isolation, delegated roles and real external calendar reconciliation remain open.
+- S05/O01. partner61.mjs on the mobile emulator harness checked assignment from the queue, persisted contact, one opportunity with owner, action and deadline, review, service creation, agreement, publication and filters. No evidence yet for simultaneous claims by two managers or real notifications.
+- U01/O02. Dining availability and financial reconciliation have domain coverage. A real restaurant reservation and payout reconciliation require separate acceptance. Full check:studio suite passed 640 checks including local HTTP smoke as an additional step.

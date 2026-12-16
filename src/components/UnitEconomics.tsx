@@ -1,5 +1,5 @@
 import {useMemo,useState} from 'react'
-import {financialCoverage,customerContribution,breakdown,economics,measures,summarize,verticalLabel,type Breakdown,type OrderRow} from '../domain/unitEconomics'
+import {settlement,financialCoverage,customerContribution,breakdown,economics,measures,summarize,verticalLabel,type Breakdown,type OrderRow} from '../domain/unitEconomics'
 import type {Results,Model} from '../domain/businessResults'
 import {displayStatus} from '../domain/ownerCustomers'
 
@@ -39,6 +39,7 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
  const selected=focus===null?matching:matching.filter(r=>r[by]===focus)
  const total=summarize(selected)
  const coverage=financialCoverage(selected)
+ const cash=settlement(selected)
  const priced=summarize(selected.filter(row=>row.value!==null&&row.value>0))
  const incomplete=coverage.missing>0||!data.report.agents||data.report.agents.errors.length>0||total.review>0
  const show=(k:keyof typeof metrics,v:number)=>(k==='margin'&&incomplete||k==='cost'&&coverage.missing===selected.length)?'—':['orders','clients','review'].includes(k)?v:amount(v)
@@ -66,6 +67,14 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
   <dl className="grid gap-2 grid-cols-2 xl:grid-cols-5">{measures.map(k=><div key={k} className="rounded-xl bg-mist p-3 break-words"><dt>{metrics[k]}</dt><dd className="font-semibold text-base">{show(k,total[k])}</dd></div>)}</dl>
   {selected.length>0&&<div className="rounded-xl bg-mist p-3 space-y-1">
    <p>Поступило платформе до возвратов · {coverage.received===null?'—':amount(coverage.received)}. Без данных о поступлениях · {coverage.unknownReceipts}.</p>
+   {cash&&<details>
+     <summary className="cursor-pointer min-h-11 font-semibold">Сверка поступлений и выплат</summary>
+     <p>После возвратов и сторно · {amount(cash.netReceipts)}</p>
+     <p>Выплачено партнёрам с учётом возвратов · {amount(cash.paidOut)}</p>
+     <p>К выплате партнёрам · {amount(cash.payable)} · Удерживается · {amount(cash.held)}</p>
+     <p>Остаток за вычетом выплат, обязательств и удержаний · {amount(cash.retained)}</p>
+     <p>Остаток до расходов. Долги поставщиков в поступления не входят. Исключено заказов с неполными данными · {cash.excluded}.</p>
+   </details>}
    <p>При оплате поставщику и продаже недвижимости учитывается только поступившая комиссия. Период определяется по заказу, а не по дате платежа.</p>
    {coverage.missing>0&&<p>Без записи прямых расходов · {coverage.missing}. В сумме учтены только зарегистрированные расходы.</p>}
   </div>}
@@ -85,7 +94,7 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
     <p>{verticalLabel(r.vertical)} · {title(r,'customer')} · {channels[r.channel]} · {displayStatus(r.state)}</p>
     <p>{r.id} · Стоимость {r.value===null?'—':amount(r.value)} · Комиссия {r.review?'—':amount(r.earned)} · Расходы {r.costRecorded?amount(r.cost):'нет записи'}</p>
     <p>Партнёр · {r.supplier||'—'} · Поступило {r.received===null?'—':amount(r.received)}
-     {r.posted&&<> · Возвраты {amount(r.refunds)} · Долг поставщика {amount(r.due)} · Выплачено {amount(r.paidOut)}</>}
+     {r.posted&&<> · Возвраты {amount(r.refunds)} · Долг поставщика {amount(r.due)} · Выплачено {amount(r.paidOut)} · К выплате {r.payable===null?'—':amount(r.payable)} · Удерживается {r.held===null?'—':amount(r.held)}</>}
     </p>
     {r.customer&&<button type="button" className="min-h-11 underline" onClick={()=>{reset();group('customer');select(r.customer)}}>Заказы клиента в выборке →</button>}
    </div>)}

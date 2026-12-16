@@ -50,20 +50,29 @@ export const trips = [
     'Share dates and experience. Ask for the day plan, briefing language and equipment list. Confirm medical requirements and time before flying with the dive centre.'),
 ];
 
+// Only documented fare or family program. Age eligibility still needs confirmation.
+export function tripFamily(id:string){
+  return id==='hkt_trip_islands' || id==='hkt_trip_family-kitchen'
+}
+export function tripDuration(r:typeof trips[number]){
+  if(r.hours) return r.hours<=3?'short':r.hours<6?'half_day':'full_day'
+  return ['hkt_trip_islands','hkt_trip_diving'].includes(r.id)?'full_day':'unknown'
+}
 export function findTrips(f: {
   destination:string; niche:string; query:string; sub:string; trail:string[]; duration:string;
-  pricing:string; limit?:number; order:string; blocked:boolean; transfer:boolean;
+  pricing:string; limit?:number; order:string; blocked:boolean; transfer:boolean; withKids?:boolean;
 }) {
   if (f.destination!=='phuket'||f.blocked||f.order==='capacity_desc') return [];
   const words=f.query.toLowerCase().split(/\s+/).filter(Boolean);
   const rows=trips.filter(r=>{
     if (f.niche==='hub:yachts' ? r.sub!=='Sailing Catamarans' : f.niche==='hub:tours' ?
-      !['islands','nature','diving'].includes(r.root) : !['all',r.vertical,r.root].includes(f.niche)) return false;
+      !['islands','nature','diving','food_culture'].includes(r.root) : !['all',r.vertical,r.root].includes(f.niche)) return false;
     if(f.sub!=='All' && f.sub!==r.sub) return false;
     if(f.trail.length>2 || (f.trail[0] && f.trail[0]!==r.root) || (f.trail[1] && f.trail[1]!==r.sub)) return false;
     if(f.transfer && r.root!=='islands') return false;
     if(f.pricing!=='all' && (f.pricing==='private_group')!==(r.sub==='Sailing Catamarans')) return false;
-    if(f.duration!=='all' && (r.hours ? (r.hours<=3?'short':'half_day') : ['islands','diving'].includes(r.root)?'full_day':'unknown')!==f.duration) return false;
+    if(f.withKids&&!tripFamily(r.id)) return false;
+    if(f.duration!=='all' && tripDuration(r)!==f.duration) return false;
     if(f.limit!==undefined && (!r.price || r.price>f.limit)) return false;
     const text=[r.ru,r.en,r.detailRu,r.detailEn,r.sub,r.id].join(' ').toLowerCase();
     return words.every(word=>text.includes(word));

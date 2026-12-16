@@ -62,3 +62,16 @@ test('a duplicate in another month cannot be hidden by filtering before recognit
  assert.equal(first.received,null)
  assert.equal(first.earned,0)
 })
+
+import {settlement} from '../src/domain/unitEconomics'
+test('O02 settlement excludes missing receipts, separates supplier debt and deducts refunds exactly once',()=>{
+ const rows=economics({...data,report:{...data.report,rows:data.report.rows.map(r=>({...r,
+   receivedUsd:r.source==='sale'?20:r.source==='direct'?10:100,
+   payableUsd:0,heldUsd:0,
+ }))}},'','').rows
+ assert.deepEqual(settlement(rows),{netReceipts:10500,paidOut:7500,payable:0,held:0,retained:3000,excluded:2})
+ const offline=rows.find(r=>r.channel==='offline'&&r.posted)!
+ assert.equal(settlement([{...offline,paidOut:0,payable:7500}])?.retained,2000)
+ assert.equal(settlement([{...offline,paidOut:0,held:9500}])?.retained,0)
+ assert.equal(settlement([{...offline,received:null}]),null)
+})

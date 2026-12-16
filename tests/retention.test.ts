@@ -53,6 +53,7 @@ test('queued offers survive tab closure, recheck consent and role, and suppress 
   }finally{await deleteApp(app)}
 });
 
+import {createHash} from 'node:crypto';
 import {linkContact} from '../server/crmContactLink';
 import {getAuth} from 'firebase-admin/auth';
 test('explicit verified contact decision moves links exactly once and keeps audit history',async()=>{
@@ -68,13 +69,21 @@ test('explicit verified contact decision moves links exactly once and keeps audi
     const account=db.doc('crmClients/u_'+uid);
     const deal=db.doc('crmOpportunities/manual_'+'x'.repeat(20));
     await deal.set({rev:1,contactId:source,userId:'',amount:44000});
-    const request={source,uid,sourceRev:1,targetRev:0};
+    await account.set({...(await old.get()).data(),uid,rev:1,phone:'+66 80 000 0001'});
+    const lock=db.doc('crmContactKeys/'+createHash('sha256').update('1:66800000001').digest('hex'));
+    const request={source,uid,sourceRev:1,targetRev:1};
     await assert.rejects(linkContact(db,'guest',request,auth),/forbidden/);
     await assert.rejects(linkContact(db,'linker',request,auth),/unverified/);
     await auth.updateUser(uid,{emailVerified:true});
     await assert.rejects(linkContact(db,'linker',{...request,sourceRev:2},auth),/conflict/);
     assert.equal((await deal.get()).get('contactId'),source);
+    await lock.set({contact:'unrelated'});
+    await assert.rejects(linkContact(db,'linker',request,auth),/conflict/);
+    assert.equal((await lock.get()).get('contact'),'unrelated');
+    assert.equal((await old.get()).exists,true);
+    await lock.delete();
     assert.deepEqual(await Promise.all([linkContact(db,'linker',request,auth),linkContact(db,'linker',request,auth)]),[1,1]);
+    assert.equal((await lock.get()).get('contact'),'u_'+uid);
     assert.equal((await old.get()).exists,false);
     assert.equal((await account.get()).get('tags'),'new');
     assert.equal((await deal.get()).get('contactId'),'u_'+uid);

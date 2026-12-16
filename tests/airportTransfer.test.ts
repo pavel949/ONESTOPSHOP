@@ -77,3 +77,16 @@ test('Phuket pickup expires during checkout and impossible restored return dates
  assert.equal(validTransferSchedule('2028-02-29','00:01',undefined,now+60000),false)
  assert.equal(validTransferSchedule('invalid','00:01',undefined,now),false)
 })
+
+import {transferFeeRange,sameTransferTerms} from '../src/domain/airportTransfer'
+test('U02 reconciles supplements per leg and requires review if unchanged totals conceal a new base',()=>{
+ const first=estimateTransfer({...input,seats:2},JSON.stringify([tariff]))!
+ const late=estimateTransfer({...input,seats:2,returning:true,time:'22:00'},JSON.stringify([tariff]))!
+ assert.deepEqual(transferFeeRange(first.price!),{min:560,max:840})
+ assert.deepEqual(transferFeeRange(late.price!),{min:560,max:840})
+ assert.deepEqual(roundTripPrice(first,late),{min:3297,max:3857})
+ assert.equal(sameTransferTerms(first,{...first,price:{...first.price!,base:778}}),false)
+ assert.equal(sameTransferTerms(first,first),true)
+ assert.throws(()=>transferFeeRange({base:800,min:799,max:900}))
+ assert.throws(()=>transferFeeRange({base:NaN,min:799,max:900}))
+})

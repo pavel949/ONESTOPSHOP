@@ -3,14 +3,15 @@ import {BookingDate} from './RequestFields'
 import {consumeArrival} from '../domain/arrivalTransfer'
 import {useEffect,useState} from 'react'
 import {useLanguage} from '../i18n'
-import {validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
+import {transferFeeRange,sameTransferTerms,validTransferSchedule,routes,secondLeg,roundTripPrice,type TransferEstimate} from '../domain/airportTransfer'
 
 function loadEstimate(key:string,signal:AbortSignal):Promise<TransferEstimate>{
  return fetch('/api/transfers/estimate',{method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:signal})
     .then(async r=>{
       if(!r.ok)throw Error()
       const quote=await r.json()
-      if(typeof quote?.night!=='boolean'||(quote.price!==null&&(!Number.isSafeInteger(quote.price?.min)||!Number.isSafeInteger(quote.price?.max)||quote.price.min<=0||quote.price.max<quote.price.min)))throw Error()
+      if(typeof quote?.night!=='boolean')throw Error()
+      if(quote.price!==null)transferFeeRange(quote.price)
       return quote
     })
 }
@@ -19,8 +20,7 @@ async function sameEstimate(key:string,shown?:TransferEstimate|null){
  if(!key||!shown)return true // Offline requests contain no fare commitment.
  try{
    const fresh=await loadEstimate(key,AbortSignal.timeout(10000))
-   return fresh.night===shown.night && fresh.baggage===shown.baggage &&
-     fresh.price?.min===shown.price?.min && fresh.price?.max===shown.price?.max
+   return sameTransferTerms(fresh,shown)
  }catch{return false}
 }
 
@@ -66,14 +66,21 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
  const title=back?area+' → '+airport:airport+' → '+area
  const car=van?t('Минивэн','Van'):t('Седан','Sedan')
  const format=(amount?:{min:number;max:number}|null)=>amount?(amount.min===amount.max?amount.min:amount.min+'–'+amount.max)+' ฿':t('Цена по запросу','Price on request')
- const price=format(q?.price)
+ const legPrice=(leg?:TransferEstimate|null)=>{
+   const price=leg?.price
+   if(!price)return format(null)
+   const fees=transferFeeRange(price)
+   if(!fees.max)return format(price)
+   return format(price)+' ('+t('проезд','fare')+' '+price.base+' ฿ + '+t('кресла','child seats')+' '+format(fees)+')'
+ }
+ const price=legPrice(q)
  const total=format(roundTripPrice(q,second))
  const bagNote=[q,secondKey?second:null].some(x=>x?.baggage==='review')
    ?t('Нужно подобрать автомобиль под объём багажа. Уточним стоимость по запросу.','We need to check which vehicle fits your bags. Request a quote.')
    :[q,secondKey?second:null].some(x=>x?.baggage==='unverified')
      ?t('Вместимость багажника подтвердит перевозчик.','The operator will confirm luggage space.'):''
  const bagInfo=t('Мест багажа','Bags')+' · '+(bags||t('Уточнить','To be confirmed'))
- const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',format(second?.price),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
+ const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',legPrice(second),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
  const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
  const opts=(n:number,start:number)=>Array.from({length:n},(_,i)=><option key={i} value={i+start}>{i+start}</option>)
  const [checking,check]=useState(false)
@@ -152,7 +159,7 @@ export function AirportTransfer({today,request,submitted}:{submitted?:boolean;to
    {!key?t('Выберите район и время для расчёта','Choose an area and time for a quote'):
     pending?t('Рассчитываем стоимость…','Calculating fare…'):
     round?<><p>{t('Первая поездка','First leg')} · {price}</p>
-      {secondKey?<><p>{t('Обратная поездка','Return leg')} · {format(second?.price)}</p>
+      {secondKey?<><p>{t('Обратная поездка','Return leg')} · {legPrice(second)}</p>
         <p>{t('Итого за обе поездки','Round-trip estimate')} · {total}</p></>:
         <p>{t('Укажите время обратной поездки','Enter the return time')}</p>}</>:
     t('Ориентир за одну поездку','One-way estimate')+' · '+price}
