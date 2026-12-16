@@ -17,3 +17,9 @@ test('delivery quote needs real local date and nonblank district',()=>{
   assert.ok(!validFlowerRequest('2027-02-29','Kata',today));
   assert.ok(!validFlowerRequest(today,'   ',today));
 });
+test('flower tags and composition match real examples with inclusive price and multiple alternatives',()=>{
+  assert.equal(selectFlowers(flowers,'','','',['roses']).length,4)
+  assert.equal(selectFlowers(flowers,'','','',['date','birthday']).length,2)
+  assert.equal(selectFlowers(flowers,'bouquet','2000','',['roses']).length,1)
+  assert.equal(selectFlowers(flowers,'basket','','',['hydrangea']).length,0)
+})

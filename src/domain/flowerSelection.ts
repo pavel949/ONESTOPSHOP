@@ -1,7 +1,18 @@
 import type { BangCard } from '../data/bangTypes';
 
-export function selectFlowers(rows: BangCard[], type: string, ceiling: string, order: string) {
+export const flowerFacets=[
+ ['roses','Розы','Roses',/\broses?\b/i],
+ ['carnations','Гвоздики','Carnations',/\bcarnations?\b/i],
+ ['hydrangea','Гортензия','Hydrangea',/\bhydrangea\b/i],
+ ['birthday','День рождения','Birthday',/\bbirthday\b/i],
+ ['wedding','Свадьба','Wedding',/\bwedding\b/i],
+ ['anniversary','Годовщина','Anniversary',/\banniversary\b/i],
+ ['date','Свидание','Date night',/\bdate night\b/i],
+] as const
+
+export function selectFlowers(rows: BangCard[], type: string, ceiling: string, order: string, facets:string[]=[]) {
   const selected = rows.filter(row =>
+    (!facets.length || flowerFacets.some(([key,,,regex])=>facets.includes(key)&&regex.test([...row.tagsEn,...(row.composition||[])].join(' ')))) &&
     (!type || row.productType === type) &&
     (!ceiling || (row.priceTHB != null && row.priceTHB <= Number(ceiling))));
   if (order) selected.sort((a,b) => {

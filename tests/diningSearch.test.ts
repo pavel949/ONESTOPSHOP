@@ -22,3 +22,11 @@ test('waitlist requests cover occupied feasible shifts only and disappear on ref
  assert.deepEqual(waitlistHours([],[],2,''),[])
  assert.deepEqual(waitlistHours(shifts,[],0,''),[])
 })
+
+import {tableHours} from '../src/domain/diningSearch'
+test('quick restaurant hours remove duplicates and never combine tables',()=>{
+ const slots=[20,16,16,18,18,24].map(hour=>({hour,remaining:hour===18?2:5}))
+ assert.deepEqual(tableHours(slots,4),[16,20])
+ assert.deepEqual(tableHours(slots,6),[])
+ assert.deepEqual(tableHours(slots,1.5),[])
+})

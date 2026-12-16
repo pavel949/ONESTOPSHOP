@@ -172,3 +172,15 @@ test('partner accrual hits its own month once, booking model follows the contrac
   data.report.agents!.errors.push('x');
   assert.equal(results(data, '', '').afterPartners, null);
 });
+
+import {shopTotals,shopFor} from '../src/domain/storefrontSignals'
+import {sanitizeEvent} from '../server/analytics'
+test('shop sessions require a local visit, deduplicate submissions and isolate destinations',()=>{
+ const row=(name:string,storefront='flowers',destination='phuket')=>({name,sessionId:'session123',props:{destination,storefront}})
+ assert.deepEqual(shopTotals([row('order_submit'),row('tab_view'),row('order_submit'),row('enquiry_submit'),row('tab_view','cars','bali'),row('order_submit','cars')],'phuket'),
+   [{id:'flowers',visits:1,filters:0,requests:1,orders:1,converted:1}])
+ assert.equal(shopFor(new URLSearchParams('tab=services&svc=auto_rental&shop=bikes')),'bikes')
+ assert.equal(shopFor(new URLSearchParams('tab=experiences&exp=hub:yachts')),'yachts')
+ assert.equal(sanitizeEvent(row('tab_view','arbitrary'))?.props.storefront,undefined)
+ assert.equal(sanitizeEvent(row('tab_view'))?.props.storefront,'flowers')
+})

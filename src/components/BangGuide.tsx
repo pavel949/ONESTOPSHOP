@@ -340,7 +340,7 @@ export function BangGuide({
       en: 'Handover confirmed. Specifications below come from project materials.',
     };
   });
-  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order):candidates
+  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order,flowers.facets):candidates
   if (!candidates.length && !standalone) return null;
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
@@ -387,7 +387,7 @@ export function BangGuide({
             : 'Local guide · confirm availability and prices',
         )}
       </p>
-      {section==='flowers'&&<FlowerSelection value={flowers} change={filterFlowers} count={rows.length}/>}
+      {section==='flowers'&&<FlowerSelection candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
       <div
         className={
           section === 'flowers' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'
@@ -422,6 +422,7 @@ export function BangGuide({
             </div>
             {section==='flowers'?<div className="flex flex-col flex-1 gap-1 w-full p-3 break-words">
               <h3 className="text-sm font-semibold">{row.name}</h3>
+              <span className="text-xs text-muted">{(lang==='ru'?row.tags:row.tagsEn).slice(0,2).join(' · ')}</span>
               {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
               <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
               <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
@@ -557,6 +558,8 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
   const [party,count]=useState(stay?.guests||2)
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
   const flower=!!item.productType
+  const [photoApproval,askPhoto]=useState(false)
+  const [approveChanges,askChanges]=useState(false)
   const [day,setDay]=useState('')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
@@ -571,7 +574,10 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
     if(rent&&!unitName&&stay){arrive(stay.from);depart(stay.until);count(stay.guests)}
   },[rent,unitName,stay?.from,stay?.until,stay?.guests])
   const rentBase=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
-  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
+  const summary=dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
+    photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
+    approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
+    item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
   const reviewSummary=rent&&stockId?rentBase:summary
   const [threadId,thread]=useState('')
   const [note, edit] = useState(initialNote);
@@ -622,6 +628,8 @@ export function GuideRequest({ stockId,item,intent,selection,unitName,capacity,i
           <input maxLength={50} className="block w-full rounded-xl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
         </label>
         <p>{t('Флорист подтвердит время и стоимость. Оплата пока не требуется.','The florist will confirm timing and price. No payment is due now.')}</p>
+      <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={photoApproval} onChange={e=>askPhoto(e.target.checked)}/>{t('Запросить фото перед отправкой','Request a photo before dispatch')}</label>
+        <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={approveChanges} onChange={e=>askChanges(e.target.checked)}/>{t('Согласовать со мной замену цветов','Ask me before replacing flowers')}</label>
       </fieldset>}
       <label className="block">
         {flower?t('Пожелания и текст открытки','Preferences and card message'):item.cuisine

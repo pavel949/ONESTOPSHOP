@@ -3,7 +3,7 @@ import {useTourPool} from '../services/useTourPool'
 import {routeUsd,routeSelection} from '../domain/yachtOptions'
 import {BoatFilters,BoatDetail,useBoatTerms} from './YachtTerms'
 import {anyBoat,yachtMatches} from '../domain/yachtOptions'
-import {parseTickets,ticketQuote,departureTimes,childTotal,tourTotal,variants} from '../domain/tourPrograms'
+import {requestSessions,parseTickets,ticketQuote,departureTimes,childTotal,tourTotal,variants} from '../domain/tourPrograms'
 import {latestProgram,TourProgramEditor,useTourPrograms} from './TourPrograms'
 import {diningCounts} from '../domain/diningSearch';
 import {LocalTranslation} from './LocalTranslation';
@@ -850,7 +850,7 @@ export default function ExperiencesAndCatalog({
                       setCharterDays(1);
                       setCharterSuccess(false);
   }
-  function chooseExperience(off:CatalogOffering){
+  function chooseExperience(off:CatalogOffering,session?:string){
                       if (!isAuthenticated) {
                         onRequireAuth();
                         return;
@@ -858,12 +858,12 @@ export default function ExperiencesAndCatalog({
                       setKids(0); setBookingOffering(off);
                       setDeliveryPoint(undefined); setPickupAddress('');
                       setPromoCode('');
-                      pickTicket('');setTripTime('');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
+                      pickTicket('');setTripTime(session?.slice(11)||'');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
                       setTableTime(''); setSeating('');
-                      setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||Math.min(2,off.capacity):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
+                      setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||(session?1:Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
                       const plan=programs[off.id]
                       const firstDeparture=plan?.departures?.find(value=>departureTimes(plan,destinationId,value.slice(0,10)).includes(value.slice(11)))
-                      setScheduledDate(dateFilter||firstDeparture?.slice(0,10)||defaultDate);
+                      setScheduledDate(session?.slice(0,10)||dateFilter||firstDeparture?.slice(0,10)||defaultDate);
                       setNotes('');
                       setQuestionText('');
                       setBookError(null);
@@ -1135,6 +1135,8 @@ export default function ExperiencesAndCatalog({
           {offers.map((off) => {
             const vert = verticals.find((v) => v.id === off.verticalId);
             const info=programs[off.id]
+            const sessions=off.verticalId==='shows_events'&&publishedPrice(off.priceAmount)
+              ?requestSessions(info,destinationId,dateFilter,guests||1).slice(0,6):[]
             const otherTours=toursOnly?variants(off,filteredOfferings,programs):[]
             const total=tourTotal(off,guests)
             const isPerGuest = off.pricingUnit === 'per_person';
@@ -1226,6 +1228,13 @@ export default function ExperiencesAndCatalog({
                   </div>
                 </div>
 
+                {sessions.length>0&&<div className="flex flex-wrap gap-2 px-5 py-3">
+                  <p className="w-full text-sm">{t('Сеансы по запросу · местное время','Request a showtime · local time')}</p>
+                  {sessions.map(session=><button key={session} type="button" className="min-h-11 rounded-xl px-3 text-sm border text-brand hover:bg-mist"
+                    onClick={()=>chooseExperience(off,session)}>
+                    {new Date(session.slice(0,10)+'T12:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short'})} · {session.slice(11)}
+                  </button>)}
+                </div>}
                 {off.verticalId==='restaurants'&&<div className="px-5 py-3 space-y-2">
                   {guests>0&&publishedPrice(off.priceAmount)&&<div className="flex items-center gap-2 text-sm">
                    {t('Ориентир на группу','Estimated group spend')} · {guests}
@@ -1259,7 +1268,7 @@ export default function ExperiencesAndCatalog({
                     onClick={()=>chooseExperience(off)}
                     className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
                   >
-                    {off.verticalId==='restaurants'?t('Запросить столик','Request table'):t('Забронировать', 'Book')}
+                    {off.verticalId==='restaurants'?t('Запросить столик','Request table'):info?.departures?t('Выбрать время','Choose time'):t('Забронировать', 'Book')}
                   </button> : <SearchAssistance specific destinationId={destinationId} initialDate={dateFilter}
                     type="experience_enquiry" serviceId={off.id} owner={off.ownerId} partner={off.partnerId} topic={pickText(lang,off.title,off.titleRu)}
                     kind={off.verticalId==='restaurants'?'dining':'tour'} criteria={[destinationName]} authenticated={isAuthenticated}

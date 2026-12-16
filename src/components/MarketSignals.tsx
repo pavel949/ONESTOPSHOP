@@ -1,3 +1,4 @@
+import {shopLabel} from '../domain/storefrontSignals'
 import React, { useEffect, useState } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import type { marketSnapshot } from '../../server/marketSignals';
@@ -121,6 +122,17 @@ export default function MarketSignals({
                 {rate(a.zero, a.search)}. Заполнили анкету партнёра —{' '}
                 {rate(a.applied, a.partner)}.
               </p>
+              {!!snapshot.storefronts?.length&&<section className="space-y-2 min-w-0">
+                <h3 className="font-semibold">Конверсия витрин</h3>
+                <p className="text-sm">Сеансы с обращением или заказом на той же витрине. Один сеанс может посетить несколько витрин. Оплата и подтверждение учитываются отдельно.</p>
+                <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+                  {snapshot.storefronts.map(row=><article className="border rounded-xl p-3 space-y-1" key={row.id}>
+                    <h4 className="font-semibold">{shopLabel(row.id)}</h4>
+                    <strong className="text-xl">{rate(row.converted,row.visits)}</strong>
+                    <p className="text-sm">Сеансов {row.visits} · С обращением {row.requests} · С заказом {row.orders}</p>
+                  </article>)}
+                </div>
+              </section>}
               <h3 className="font-semibold">Переходы и заявки по источникам</h3>
               {a.channels.map((c) => (
                 <div key={c.origin} className="border-b py-2">

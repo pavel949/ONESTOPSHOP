@@ -488,7 +488,17 @@ export default function ServicesMarketplace({
   const rawProviders = uniqueProviders(providers, rawOffers, destinationId);
   const [quickDate,setQuickDate]=useState('');
   const [fleetDays,setFleetDays]=useState(3);
-  useUrlFilters({rentalDays:String(fleetDays),gear},{rentalDays:'3',gear:'all'},get=>{
+  const [pickupClock,setPickupClock]=useState('');
+  const [returnClock,setReturnClock]=useState('');
+  const fleetPeriod=vehiclePeriod(quickDate,today,fleetDays,'days')
+  const fleetTiming=vehicleTiming(fleetPeriod,pickupClock,returnClock)
+  const invalidPickup=invalidServiceTime(quickDate,pickupClock,destinationId)
+  const timed=Boolean(pickupClock||returnClock)
+  const uncertainFare=timed&&(invalidPickup||fleetTiming?.status!=='within')
+  useUrlFilters({rentalDays:String(fleetDays),gear,pickupClock,returnClock},{rentalDays:'3',gear:'all',pickupClock:'',returnClock:''},get=>{
+    const clock=(v:string|null|undefined)=>v&&/^([01]\d|2[0-3]):[0-5]\d$/.test(v)?v:''
+    setPickupClock(clock(get('pickupClock')))
+    setReturnClock(clock(get('returnClock')))
     const days=Number(get('rentalDays'))
     setFleetDays(Number.isInteger(days)&&days>=1&&days<=60?days:3)
     setGear(oneOf(get('gear'),['manual','auto','all'] as const,'all'))
@@ -619,11 +629,11 @@ export default function ServicesMarketplace({
     teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
   const resultCount = localRows.length + supplierCount;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
-    browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,fleetDays,
+    browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,fleetDays,pickupClock,returnClock,
   },v=>{
     browse.restore(v.browse);setSearchQuery(v.searchQuery);setTeamFilter(v.teamFilter);
     setBillingFilter(v.billingFilter);setCarCapacityFilter(v.carCapacityFilter);setGear(v.gear||'all');setSortBy(v.sortBy);
-    setQuickDate(v.quickDate>=today?v.quickDate:'');setFleetDays(Number.isInteger(v.fleetDays)&&v.fleetDays>0&&v.fleetDays<=60?v.fleetDays:3);
+    setPickupClock(v.pickupClock||'');setReturnClock(v.returnClock||'');setQuickDate(v.quickDate>=today?v.quickDate:'');setFleetDays(Number.isInteger(v.fleetDays)&&v.fleetDays>0&&v.fleetDays<=60?v.fleetDays:3);
   });
   const offers=results.visible('offers',filteredOfferings);
   const people=results.visible('providers',filteredProviders);
@@ -636,7 +646,7 @@ export default function ServicesMarketplace({
     carCapacityFilter !== 'all'||gear!=='all';
 
   const resetFilters = () => {
-    browse.reset();setSortBy('featured');setFleetDays(3);
+    browse.reset();setSortBy('featured');setFleetDays(3);setPickupClock('');setReturnClock('');
     setSearchQuery('');
     setTeamFilter('all');
     setBillingFilter('all');
@@ -668,9 +678,14 @@ export default function ServicesMarketplace({
     setBookingForProvider(null);
     setBookingForCar(null);
     setTargetDate(quickDate || new Date(Date.parse(today)+3*86400000).toISOString().slice(0,10));
-    setUnits(1);
+    const daily=isVehicle(offering)&&offering.pricingUnit==='per_day'&&selectedCategory==='auto_rental'
+    setUnits(daily?fleetDays:1);
     setBookingForOffering(offering);
     resetInstructions();
+    if(daily&&timed){
+      setTargetDate(quickDate)
+      setPreferences({...emptyPreferences,time:pickupClock,returnTime:returnClock})
+    }
     setPromoCode('');
     setCheckoutReady(false);
     setBookingError(null);
@@ -688,6 +703,10 @@ export default function ServicesMarketplace({
     setBookingForCar(car);
     setCarRentalDays(fleetDays);
     resetInstructions();
+    if(timed){
+      setTargetDate(quickDate)
+      setPreferences({...emptyPreferences,time:pickupClock,returnTime:returnClock})
+    }
     setPromoCode('');
     setCheckoutReady(false);
     setBookingError(null);
@@ -701,7 +720,10 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    transferMode(false);thread('');setKind(serviceKind(category));answer({});
+    transferMode(false);thread('');setKind(serviceKind(category));
+    answer(serviceKind(category)==='vehicle'&&selectedCategory==='auto_rental'
+      ? {start:pickupClock,end:returnClock,returnDate:fleetPeriod?.end||''}
+      : {});
     setBrief({language:'',area:'',time:'',urgent:false});
     setEnquiryDate(quickDate && quickDate >= today ? quickDate : '');
     setEnquiryTopic((topic || destinationName).slice(0,160));
@@ -894,6 +916,10 @@ export default function ServicesMarketplace({
       setEnquiryError(enquiryBody.length>1800?t('Сократите запрос до 1 800 символов.','Shorten the request to 1,800 characters.'):t('Выберите дату и будущее время.','Choose a date and future local time.'));
       return;
     }
+    if(requestKind==='vehicle'&&((answers.start&&invalidServiceTime(enquiryDate,answers.start,destinationId))||
+       (answers.end&&invalidServiceTime(answers.returnDate||'',answers.end,destinationId)))){
+      setEnquiryError(t('Для указанного времени выберите дату в будущем или более позднее время сегодня.','Choose a future local date and time for each specified time.'));return
+    }
     if(requestKind==='vehicle'&&answers.returnDate&&(!enquiryDate||answers.returnDate<enquiryDate||(answers.returnDate===enquiryDate&&answers.start&&answers.end&&answers.end<=answers.start))){
       setEnquiryError(t('Выберите получение до возврата.','Choose pickup before return.'));return
     }
@@ -1018,18 +1044,35 @@ export default function ServicesMarketplace({
               className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
             />
           </div>
-          {selectedCategory==='auto_rental'&&nicheCars.length>0&&browse.trail[0]!=='bikes'&&<div className="grid grid-cols-2 gap-2 text-sm">
+          {selectedCategory==='auto_rental'&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
-            <label>{t('Срок аренды авто','Car rental period')}
+            <label>{t('Срок аренды','Rental period')}
               <select className="w-full min-h-11 rounded-xl border px-2 bg-white" value={fleetDays} onChange={e=>setFleetDays(Number(e.target.value))}>
-                {Array.from({length:60},(_,i)=><option key={i} value={i+1}>{i+1} {t('сут.','day(s)')}</option>)}
+                {Array.from({length:60},(_,i)=><option key={i} value={i+1}>{i+1} {t('сут.',i===0?'day':'days')}</option>)}
               </select>
             </label>
+            <details className="col-span-2" open={timed||undefined}>
+              <summary className="cursor-pointer min-h-11 py-3 font-medium text-brand">
+                {t('Время получения и возврата','Pickup and return times')} · {destinationZone(destinationId)}
+              </summary>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="min-w-0">{t('Получение','Pickup')}
+                  <input className="block min-h-11 w-full rounded-xl border px-2 text-base" type="time" value={pickupClock} onChange={e=>setPickupClock(e.target.value)}/>
+                </label>
+                <label className="min-w-0">{t('Возврат','Return')} {fleetPeriod?.end}
+                  <input className="block min-h-11 w-full rounded-xl border px-2 text-base" type="time" value={returnClock} onChange={e=>setReturnClock(e.target.value)}/>
+                </label>
+              </div>
+              {timed&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>{setPickupClock('');setReturnClock('')}}>{t('Сбросить время','Clear times')}</button>}
+            </details>
+            {uncertainFare&&<p role="status" className="col-span-2 text-sm text-amber-900">
+              {!fleetPeriod?t('Выберите дату получения.','Choose a pickup date.'):invalidPickup?t('Выберите будущее время получения.','Choose a future pickup time.'):fleetTiming?.status==='quote'?t('При более позднем возврате итог подтвердит прокатчик.','The supplier will quote the total for a late return.'):t('Укажите оба времени или сбросьте их.','Enter both times or clear them.')}
+            </p>}
           </div>}
           <MobileFilters quick={browse.quick} inventoryLabel={flowerGuides > 0}
-            activeCount={browse.count+[Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
+            activeCount={browse.count+[timed,fleetDays!==3,Boolean(searchQuery.trim()), sortBy!=='featured', teamFilter !== 'all', billingFilter !== 'all',
               carCapacityFilter !== 'all',gear!=='all'].filter(Boolean).length}
             resultCount={resultCount}
             onClear={resetFilters}
@@ -1263,7 +1306,7 @@ export default function ServicesMarketplace({
                         {selectedCategory==='auto_rental'&&(()=>{
                           const estimate=vehiclePeriod(quickDate||today,today,fleetDays,'days',car)
                           return <p className="font-semibold text-brand text-sm">
-                            {t('За выбранный срок','Rental estimate')} · {estimate?.gross?formatPrice(estimate.gross):t('по запросу','on request')}
+                            {t('За выбранный срок','Rental estimate')} · {!uncertainFare&&estimate?.gross?formatPrice(estimate.gross):t('по запросу','on request')}
                             {quickDate&&estimate&&<span className="block text-xs font-normal">{t('Возврат','Return')} · {estimate.end}</span>}
                           </p>
                         })()}
@@ -1808,7 +1851,8 @@ export default function ServicesMarketplace({
                       onClick={()=>{
                         const item=bookingForCar??vehicle;
                         if(!item)return;
-                        handleOpenEnquiry(item.title,item.id,item.ownerId,vehicle?.partnerId);
+                        handleOpenEnquiry(item.title,item.id,item.ownerId,vehicle?.partnerId,'auto_rental');
+                        answer({start:preferences.time,end:preferences.returnTime||'',returnDate:timing.returnLocal.slice(0,10),pickup:serviceAddress});
                         setEnquiryDate(targetDate);
                         setEnquiryMessage([quoteRequest,timing.pickupLocal.replace('T',' ')+' → '+timing.returnLocal.replace('T',' ')+' ('+destinationZone(destinationId)+')',lateFeeText,fullOrderNotes].filter(Boolean).join('\n'));
                         setBookingForCar(null);

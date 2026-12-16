@@ -1,3 +1,4 @@
+import {shopLabel} from '../src/domain/storefrontSignals';
 import type { Express, RequestHandler } from 'express';
 
 /** The funnel events the product measures (docs/PRODUCT_AUDIT.md, section 8). Anything else is dropped. */
@@ -13,7 +14,7 @@ export interface AnalyticsEvent {
   props: Record<string, string | number | boolean>;
 }
 
-const ALLOWED_PROPS = new Set(['tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination','origin','click']);
+const ALLOWED_PROPS = new Set(['storefront','tab', 'query', 'results', 'filter', 'value', 'project', 'channel', 'kind', 'destination','origin','click']);
 const SESSION = /^[A-Za-z0-9_-]{8,64}$/;
 
 function cleanString(value: string): string {
@@ -42,6 +43,7 @@ export function sanitizeEvent(body: unknown): AnalyticsEvent | null {
   if (raw.props && typeof raw.props === 'object') {
     for (const [key, value] of Object.entries(raw.props as Record<string, unknown>)) {
       if (!ALLOWED_PROPS.has(key)) continue;
+      if(key==='storefront'&&(typeof value!=='string'||!shopLabel(value)))continue;
       if(key==="click"&&typeof value==="string"&&/^[a-f0-9]{32}$/.test(value)){props.click=value;continue}
       if(key==='click')continue;
       if(key==='origin'&&!['google','instagram','facebook','line','telegram','partner','organic','other'].includes(String(value))) continue;
