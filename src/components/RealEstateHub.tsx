@@ -2013,7 +2013,7 @@ export default function RealEstateHub({
                         <StayHost compact/>
                         {item.managedByTeam && t('Местная команда','Local team')}
                       </> : item.highlights[0]
-                        ? translateAmenity(item.highlights[0], lang)
+                        ? t(translateAmenity(item.highlights[0], 'ru'), item.highlights[0])
                         : getOwnershipLabel(item.ownershipType, t)}
                     </p>
 
@@ -2437,7 +2437,7 @@ export default function RealEstateHub({
                                     key={va}
                                     className="px-2 py-0.5 rounded bg-white border border-ink/[0.1] text-xs text-ink"
                                   >
-                                    {translateAmenity(va, lang)}
+                                    {t(translateAmenity(va, 'ru'), va)}
                                   </span>
                                 ))}
                               </div>
@@ -2485,7 +2485,7 @@ export default function RealEstateHub({
                                     key={ua}
                                     className="px-2 py-1 rounded-md bg-gold/12 border border-ochre/30 text-xs text-ink"
                                   >
-                                    {translateAmenity(ua, lang)}
+                                    {t(translateAmenity(ua, 'ru'), ua)}
                                   </span>
                                 ))}
                               </div>
@@ -2517,7 +2517,7 @@ export default function RealEstateHub({
                             return (
                               <div key={am} className="flex items-center gap-2.5 text-ink">
                                 <Icon className="w-4 h-4 text-brand shrink-0" />
-                                <span>{translateAmenity(am, lang)}</span>
+                                <span>{t(translateAmenity(am, 'ru'), am)}</span>
                               </div>
                             );
                           })}
