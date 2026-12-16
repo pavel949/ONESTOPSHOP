@@ -3804,6 +3804,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {title:t('Партнёрам','For partners'),links:[
                 {name:t('Стать партнёром','Become a partner'),go:()=>{setActiveTab('become-partner');window.scrollTo(0,0)}},
                 {name:t('Разместить жильё или отель','List a property or hotel'),go:()=>location.assign('/?tab=become-partner&track=property_owner&dest='+activeDestinationId+'&lang='+locale)},
+                {name:t('Подключить объекты УК','List a managed portfolio'),go:()=>location.assign('/?tab=become-partner&track=management_company&dest='+activeDestinationId+'&lang='+locale)},
+                {name:t('Предлагать услуги','Offer services'),go:()=>location.assign('/?tab=become-partner&track=service_provider&dest='+activeDestinationId+'&lang='+locale)},
+                {name:t('Организовать впечатления','Host experiences'),go:()=>location.assign('/?tab=become-partner&track=experience_operator&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
             ].map((group,i)=><details key={group.title} aria-label={group.title} className={i===0?'lg:col-span-3':'lg:col-span-2'}>
               <summary>{group.title}</summary>

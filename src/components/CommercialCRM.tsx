@@ -1,3 +1,5 @@
+import {CrmPartnerQueue} from './CrmPartnerQueue'
+import {segment,segments} from '../domain/partnerQueue'
 import {initialProduct,supplierProducts,supplierBrief,type Product} from '../domain/supplierBrief'
 import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
 import { staySummary } from '../domain/crmRequests';
@@ -548,6 +550,18 @@ export default function CommercialCRM(props: Props) {
     </div>
   );
   const body = () => {
+    if(tab==='Партнёры')return loaded!==15||failed?<p>Ожидаем данные CRM</p>:<div className="contents" key={region}><CrmPartnerQueue region={region} today={today} team={team} deals={deals} start={async(id,a)=>{
+      const contactId='u_'+a.userId
+      if(!people[contactId])await persist(db,actor,'crmClients',contactId,{...blank(a.userId),roles:[segment(a)==='owner'?'Собственник':'Поставщик']})
+      const data:Opportunity=deals[id]??{
+        ...draft({userId:a.userId,destinationId:region} as Case,p),
+        contactId,assigned:actor,subject:(segments[segment(a)]+' · '+a.companyName).slice(0,140),
+        source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
+      }
+      change('Сделки')
+      price(data.amount?(data.amount/100).toFixed(2):'')
+      setDeal({id,data})
+    }}/></div>
     if (tab === 'Обращения')
       return (
         <CrmCases
@@ -1287,7 +1301,7 @@ export default function CommercialCRM(props: Props) {
   return (
     <section data-desk className="space-y-4 text-sm [overflow-wrap:anywhere]">
       <nav aria-label="CRM" className="flex flex-wrap gap-2">
-        {['Обращения', 'Сделки', 'Контакты', 'Кампании'].map((v) => (
+        {['Обращения', 'Сделки', 'Контакты', 'Партнёры', 'Кампании'].map((v) => (
           <button
             key={v}
             className={btn}

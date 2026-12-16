@@ -213,3 +213,15 @@ test("30+ nights require a dedicated tariff covering every night", () => {
   assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-11-30")?.netSatang, 29000);
   assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-12-01"), null);
 });
+
+import {validLookup,freshLookup,lookupLifetime} from '../src/domain/resortLookup'
+test('calendar errors and stale data are not confirmed vacancies',()=>{
+ const row={code:'V1',total:null,fit:'review'}
+ const ok={minimum:1,options:[row]}
+ assert.ok(validLookup(ok))
+ assert.ok(validLookup({...ok,options:[]}))
+ for(const v of [null,{},[],{...ok,minimum:0},...[[row,row],[{...row,total:0}],[{...row,code:'unknown'}],[{...row,fit:'yes'}]].map(options=>({...ok,options}))])assert.equal(validLookup(v),false)
+ assert.ok(freshLookup(100,100+lookupLifetime-1))
+ assert.equal(freshLookup(100,100+lookupLifetime),false)
+ assert.equal(freshLookup(100,99),false)
+})

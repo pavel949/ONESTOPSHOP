@@ -3697,12 +3697,30 @@ export async function submitPartnerApplication(params: {
       portfolioSummary: clampStr(params.portfolioSummary, 1500, 'Partner portfolio'),
       unitOrServiceCount: Math.min(5000, Math.max(1, Math.round(params.unitOrServiceCount || 1))),
   };
-  // Derive a stable ID across tabs. The rules forbid changing createdAt, so a
-  // retry cannot overwrite an already moderated application or reset its status.
-  const partnerId = 'prt_' + await fingerprint(application);
+  // Company identity survives edits and retries across tabs. Include legacy IDs
+  // in the check and allow a new attempt only after a rejection.
+  const normalize = (name: string) => name.normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase();
+  const company = normalize(application.companyName);
+  const matching = (await getDocsFromServer(query(collection(db,'partnerAccounts'),where('userId','==',uid)))).docs
+    .filter(row => row.get('track')===application.track && row.get('destinationId')===application.destinationId &&
+      normalize(row.get('companyName'))===company);
+  const active = matching.find(row=>row.get('status')!=='rejected');
+  const partnerId = active?.id ?? 'prt_' + await fingerprint([uid,application.destinationId,application.track,company,matching.length]);
   const ref = doc(db, 'partnerAccounts', partnerId);
+  const enquiryId = 'enq_' + partnerId;
+  const enquiry = doc(db,'enquiries',enquiryId);
   try {
-    await setDoc(ref, {
+    if(active) throw new Error('partner-already-reviewed');
+    const batch=writeBatch(db);
+    batch.set(enquiry,{
+      id:enquiryId,userId:uid,partnerId,destinationId:application.destinationId,
+      enquiryType:'partner_application',subjectTitle:application.companyName,
+      clientName:application.contactName,clientEmail:application.email,clientPhone:application.phone,
+      message:application.portfolioSummary,status:'new',
+      recipientEmail:ADMIN_CONTACT_EMAIL,recipientWhatsApp:ADMIN_WHATSAPP_DISPLAY,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp(),
+    });
+    batch.set(ref, {
       ...application,
       id: partnerId,
       status: 'pending',
@@ -3711,6 +3729,7 @@ export async function submitPartnerApplication(params: {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    await batch.commit();
     return partnerId;
   } catch (err) {
     // Reading a missing partner account is intentionally denied. Only an
@@ -3719,7 +3738,7 @@ export async function submitPartnerApplication(params: {
     if (prior && prior.userId === uid) {
       if (prior.status === 'pending' && Object.entries(application).every(
         ([key, value]) => JSON.stringify(prior[key]) === JSON.stringify(value)
-      )) return partnerId;
+      ) && (await getDocFromServer(enquiry).catch(()=>null))?.get('partnerId')===partnerId) return partnerId;
       throw new Error('partner-already-reviewed');
     }
     handleFirestoreError(err, OperationType.CREATE, `partnerAccounts/${partnerId}`);

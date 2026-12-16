@@ -98,7 +98,8 @@ try {
     const logout=()=>p.evaluate(async()=>{const sdk=await import('/src/firebase.ts');await sdk.auth.signOut()});
     await logout();
     await open('services');
-    await p.getByText(/пока нет опубликованных/).waitFor();
+    await p.getByPlaceholder(/Найти услугу/).fill(name);
+    await p.getByText(/Нет совпадений/).first().waitFor();
     assert.equal(await p.getByText(name,{exact:true}).count(),0);
     await login(email);
     await consoleTab('partners');
@@ -130,7 +131,7 @@ try {
     await hit.waitFor();
     await p.getByLabel('Формат оплаты',{exact:true}).selectOption('monthly');
     await hit.waitFor({state:'hidden'});
-    await btn('Сбросить фильтры').tap();
+    await btn('Сбросить').tap();await btn('Готово').tap();
     await hit.waitFor();
     assert.equal(await query.inputValue(),'');
     console.log('PASS search, team, billing and reset');

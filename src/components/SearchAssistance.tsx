@@ -14,8 +14,14 @@ type Request = {
   subjectTitle: string;
   message: string;
 };
+// Search supplies a total only. An explicit breakdown replaces it without assuming ages.
+export function requestedParty(initial:number|undefined,answers:Answers){
+ if(!answers.adults&&!answers.children)return !initial?undefined:Number.isInteger(initial)&&initial>0&&initial<=100?initial:null
+ const adults=Number(answers.adults),children=Number(answers.children||0)
+ return Number.isInteger(adults)&&adults>0&&Number.isInteger(children)&&children>=0&&adults+children<=100?adults+children:null
+}
 export function SearchAssistance({
-  specific,kind,initialDate,serviceId,owner,partner,
+  specific,kind,initialGuests,initialDate,serviceId,owner,partner,
   destinationId,
   topic,
   criteria,
@@ -26,7 +32,7 @@ export function SearchAssistance({
 }: {
   key?: string;
   serviceId?:string; owner?:string; partner?:string;
-  specific?:boolean; kind?:Kind; initialDate?:string;
+  specific?:boolean; initialGuests?:number; kind?:Kind; initialDate?:string;
   destinationId: string;
   topic: string;
   criteria: string[];
@@ -46,10 +52,12 @@ export function SearchAssistance({
   const date=chosen||initialDate||''
   const today=destinationDay(destinationId)
   const [expanded,expand]=useState(false)
-  const invalid=!!(date&&date<today)||[answers.adults,answers.children].some((v,i)=>v&&(!Number.isInteger(+v)||+v<1-i))||contextLength()>1800
-  function contextLength(){return describe(kind,answers,t).length+criteria.join(' · ').slice(0,450).length+message.trim().length+16}
+  const guests=requestedParty(initialGuests,answers)
+  const partyLabel=guests&&initialGuests?t('Гостей','Guests')+' · '+guests:''
+  const invalid=guests===null||!!(date&&date<today)||contextLength()>1800
+  function contextLength(){return partyLabel.length+describe(kind,answers,t).length+criteria.join(' · ').slice(0,450).length+message.trim().length+16}
   if (!send) return null;
-  const context = [criteria.filter(Boolean).join(' · ').slice(0,450),date,describe(kind,answers,t)].filter(Boolean).join('\n');
+  const context = [criteria.filter(Boolean).join(' · ').slice(0,450),date,partyLabel,describe(kind,answers,t)].filter(Boolean).join('\n');
   const hub = '/?' + new URLSearchParams({tab:'crm-profile', dest:destinationId, lang, section:'enquiries', ...(thread?{thread}:{})});
   const suggestion = specific ? t('Уточните доступные даты и итоговую стоимость.', 'Please check dates and the total price.') : t('Подберите несколько вариантов и уточните итоговую стоимость.', 'Please suggest a few options and confirm the total price.');
   if (state === 'sent')
@@ -79,6 +87,7 @@ export function SearchAssistance({
       {kind&&expanded&&<>
         {serviceId&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date}} apply={({date,...rest})=>{pick(date||'');change({...answers,...rest})}}/>}
         <label className="block mt-3">{t('Желаемая дата','Preferred date')}<BookingDate min={today} value={date} onChange={e=>pick(e.target.value)}/></label>
+        {!!initialGuests&&<p>{t('Гостей в поиске','Guests in search')} · {initialGuests}. {t('Чтобы изменить число гостей, укажите взрослых и детей ниже.','To change the party size, enter adults and children below.')}</p>}
         <RequestFields kind={kind} data={answers} change={change} min={today}/>
       </>}
       {kind?<RequestReview title={topic} body={[context,message.trim()].filter(Boolean).join('\n')}/>:context && <p className="break-words whitespace-pre-line text-sm my-2">{context}</p>}
@@ -110,7 +119,7 @@ export function SearchAssistance({
               await send({
                 onCreated:setThread,
                 ...(date?{checkInDate:date}:{}),
-                ...(answers.adults?{guests:Number(answers.adults)+Number(answers.children||0)}:{}),
+                ...(guests?{guests}:{}),
                 ...(serviceId?{serviceId}:{}),...(owner?{targetOwnerId:owner}:{}),...(partner?{partnerId:partner}:{}),
                 enquiryType: type,
                 subjectTitle: topic.slice(0, 180),

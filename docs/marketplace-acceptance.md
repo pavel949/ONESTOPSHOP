@@ -397,3 +397,13 @@ Priority counts unchanged. The following checks cover parts of open items.
 - P1 09–15 — one collections row, expandable category browser, search-first stays, situation recovery and local thematic groups. Groups use visible catalogue rows only. No invented popularity, weather suitability or same-day availability.
 - P1 16–21 — partial. Shared discovery rails, concierge copy, filter analytics without raw preferences. Full card consolidation, vertical-specific CTAs, personalised alternatives, attribution and conversion reporting still need acceptance. The older visual99 script expects three unrelated recommendations even on empty searches and is not an acceptance test for this change.
 - P2 remains a separate stage. Production, supplier APIs, live payments and notification delivery are excluded.
+
+## Stage A · partner intake and commercial reliability
+
+- [Mobile view before and after](partner-entry-mobile.jpg). 390 px offline build. The first screen now explains requirements for a managed portfolio. The warning in the screenshot is the intentional disconnected catalogue state.
+- S01–S04. Admin coverage groups loaded records by destination, area and category. Approval and number of owner accounts are not availability or independent supplier counts. The CRM queues group pending applications only. Verify reassignment, owner permissions, edited deals and external prospect consent separately.
+- S05. A new application and enquiry share an atomic batch. Test duplicate submission and moderation in tests/admin51.test.mjs. Management companies use the property_owner contract and a portfolio marker. No extra publishing rights. No legacy backfill or guarantee against a client bypassing normal submission. Review previously unlinked applications before launch.
+- U01/U08. The 75-second Layantara response expiry is a browser safeguard only. Check source revision and live villa allocation separately.
+- U02/U03. AirportTransfer checks the fare separately from child seats. Confirm passenger count, per-trip quote and request content in each vertical before sign-off.
+- Local runs: 635 checks in check:studio, portfolioEntry.cjs at 320/390/1440, localMarketScreens.cjs at 320/390/768/1440 and visitorFilters.cjs at 360/1440. These fixtures do not cover external OAuth, live prices or real supplier commitments.
+- partner61.mjs passed on Auth and Firestore emulators. Pending listing hidden, agreement linked, approved listing visible, team and billing filters and reset verified.

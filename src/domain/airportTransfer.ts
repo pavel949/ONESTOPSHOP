@@ -35,3 +35,15 @@ export function validTransferSchedule(date:string,time:string,back?:{date:string
  const start=local(date,time)
  return start>now&&(!back||local(back.date,back.time)>start)
 }
+
+// Integer THB. Use the actual leg totals rather than duplicating server seat tariffs.
+export function transferFeeRange(price:NonNullable<TransferEstimate['price']>){
+ const {base,min,max}=price
+ if(![base,min,max].every(Number.isSafeInteger)||base<=0||min<base||max<min)throw Error('Invalid transfer estimate')
+ return {min:min-base,max:max-base}
+}
+
+export function sameTransferTerms(a:TransferEstimate,b:TransferEstimate){
+ return a.night===b.night && a.baggage===b.baggage &&
+  a.price?.base===b.price?.base && a.price?.min===b.price?.min && a.price?.max===b.price?.max
+}

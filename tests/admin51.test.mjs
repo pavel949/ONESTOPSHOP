@@ -468,11 +468,19 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
 });
 
 test('partner link is atomic, scoped to the destination, track and reviewed owner', async () => {
-  const partnerId = await user.submitPartnerApplication({
+  const application = {
     userId, companyName:'Fixture', contactName:'QA', email:profile.email, phone:'+12025550123',
     destinationId, districtsServed:[], track:'service_provider', calendarPreference:'platform_owned',
     portfolioSummary:'Test service', unitOrServiceCount:1,
-  });
+  };
+  const [partnerId,replayed]=await Promise.all([user.submitPartnerApplication(application),user.submitPartnerApplication(application)]);
+  assert.equal(replayed,partnerId);
+  assert.equal(await user.submitPartnerApplication(application),partnerId);
+  await assert.rejects(user.submitPartnerApplication({...application,companyName:'FIXTURE',phone:'+12025550125'}));
+  const enquiry=await read('enquiries','enq_'+partnerId);
+  assert.equal(enquiry.partnerId,partnerId);
+  assert.equal(enquiry.enquiryType,'partner_application');
+  assert.equal(enquiry.clientPhone,application.phone);
   const create = destinationId => user.createServiceProviderListing({
     destinationId, name:'Test desk', category:'legal', priceRate:'$90 / visit', priceAmount:90, description:'Test service',
   },userId,false);
