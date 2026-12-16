@@ -223,24 +223,32 @@ const DEST_RU_MAP: Record<string, { name: string; country: string }> = {
   phuket: { name: 'Пхукет', country: 'Таиланд' },
   bali: { name: 'Бали', country: 'Индонезия' },
   chiang_mai: { name: 'Чиангмай', country: 'Таиланд' },
+  bangkok: { name: 'Бангкок', country: 'Таиланд' },
+};
+
+const DEST_LOCAL_MAP: Record<string, Partial<Record<Locale, {name:string;country:string}>>> = {
+  phuket: {fr:{name:'Phuket',country:'Thaïlande'},de:{name:'Phuket',country:'Thailand'},th:{name:'ภูเก็ต',country:'ประเทศไทย'},zh:{name:'普吉岛',country:'泰国'}},
+  bali: {fr:{name:'Bali',country:'Indonésie'},de:{name:'Bali',country:'Indonesien'},th:{name:'บาหลี',country:'อินโดนีเซีย'},zh:{name:'巴厘岛',country:'印度尼西亚'}},
+  chiang_mai: {fr:{name:'Chiang Mai',country:'Thaïlande'},de:{name:'Chiang Mai',country:'Thailand'},th:{name:'เชียงใหม่',country:'ประเทศไทย'},zh:{name:'清迈',country:'泰国'}},
+  bangkok: {fr:{name:'Bangkok',country:'Thaïlande'},de:{name:'Bangkok',country:'Thailand'},th:{name:'กรุงเทพมหานคร',country:'ประเทศไทย'},zh:{name:'曼谷',country:'泰国'}},
 };
 
 export function localizeDestinationName(
   destId: string,
   fallbackName: string,
-  lang: AppLang
+  lang: Locale
 ): string {
   if (lang === 'en') return fallbackName;
-  return DEST_RU_MAP[destId]?.name || fallbackName;
+  return (lang === 'ru' ? DEST_RU_MAP[destId]?.name : DEST_LOCAL_MAP[destId]?.[lang]?.name) || fallbackName;
 }
 
 export function localizeDestinationCountry(
   destId: string,
   fallbackCountry: string,
-  lang: AppLang
+  lang: Locale
 ): string {
   if (lang === 'en') return fallbackCountry;
-  return DEST_RU_MAP[destId]?.country || fallbackCountry;
+  return (lang === 'ru' ? DEST_RU_MAP[destId]?.country : DEST_LOCAL_MAP[destId]?.[lang]?.country) || fallbackCountry;
 }
 
 export function StaticLocalizedCopy({ru,en}:{ru:string;en:string}){
