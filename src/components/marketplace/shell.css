@@ -124,10 +124,9 @@
   .mk-field:nth-of-type(2) { padding-left:16px }
   .mk-field .mk-val { font-size:14px; font-weight:500; color:var(--color-ink) }
   .mk-rail { margin-top:10px; gap:8px }
-  .mk-chips { gap:7px; flex:1; overflow:hidden; padding:2px 0 }
+  .mk-chips { gap:7px; flex:1; overflow-x:auto; padding:2px 0 }
   .mk-chip { font-size:13px; padding:0 10px; flex:1 0 auto; justify-content:center }
   .mk-chip svg { display:none }
-  .mk-rail .mk-chip:nth-child(n+4) { display:none }
   .mk-rail .mk-chip[aria-pressed=true] { order:-1 }
   .mk-filter { width:44px; padding:0; justify-content:center }
   .mk-filter[data-active=true]::after { content:''; position:absolute; right:5px; top:4px; width:8px; height:8px; border-radius:50%; background:var(--color-brand) }
@@ -145,7 +144,6 @@
   .mk-sos a { font-size:13px; padding:0 5px; gap:6px; justify-content:center }
   .mk-dialog { width:100%; max-width:100%; border-radius:22px 22px 0 0; margin:auto 0 0; padding:20px }
 }
-@media (min-width:500px) and (max-width:760px) { .mk-rail .mk-chip:nth-child(4) { display:inline-flex } }
 @media (max-width:615px) { .mk-grid { grid-template-columns:1fr } }
 @media (max-width:374px) {
   .mk-title { gap:7px }
