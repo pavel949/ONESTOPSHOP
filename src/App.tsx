@@ -2034,12 +2034,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const activeDestinationName = localizeDestinationName(
     activeDestinationId,
     rawDestinationName,
-    lang
+    locale
   );
   const activeDestinationCountry = localizeDestinationCountry(
     activeDestinationId,
     rawDestinationCountry,
-    lang
+    locale
   );
 
   useEffect(() => {
@@ -2899,8 +2899,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         >
                           {destinations.map((dest) => (
                             <option key={dest.id} value={dest.id}>
-                              {localizeDestinationName(dest.id, dest.name, lang)},{' '}
-                              {localizeDestinationCountry(dest.id, dest.country, lang)}
+                              {localizeDestinationName(dest.id, dest.name, locale)},{' '}
+                              {localizeDestinationCountry(dest.id, dest.country, locale)}
                             </option>
                           ))}
                         </select>
