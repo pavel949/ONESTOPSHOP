@@ -4,8 +4,9 @@ const assert=require('node:assert/strict')
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
-  let calls=0
+  let calls=0, outside=true
   await page.route('**/api/layantara/search',route=>{
+   if(route.request().postDataJSON().nearby && outside)return route.fulfill({status:422,json:{}})
    calls++
    if(calls===1)return
    return route.fulfill({json:{minimum:1,options:[{code:'V1',fit:'fits',total:500000}]}})
@@ -19,6 +20,11 @@ const assert=require('node:assert/strict')
   await card.waitFor({state:'detached'})
   await search.fill('Layantara')
   await card.getByText(/Свободных вилл.*1/).waitFor()
-  console.log('timeout and fresh resort lookup passed')
+  await card.click()
+  await page.getByText(/Даты вне календаря курорта/).first().waitFor()
+  outside=false
+  await page.locator('#villa-dates').getByRole('button',{name:'Проверить наличие',exact:true}).click()
+  await page.getByRole('button',{name:/^V1 ·/}).first().waitFor({timeout:8000})
+  console.log('timeout, calendar coverage and manual resort retry passed')
  }finally{await browser.close()}
 })()

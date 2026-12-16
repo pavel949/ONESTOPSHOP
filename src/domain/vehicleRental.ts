@@ -22,3 +22,14 @@ export function vehicleTiming(period: ReturnType<typeof vehiclePeriod>, pickup:s
     returnLocal:period.end+'T'+dropoff,
   } as const;
 }
+
+// Editable requests own their schedule. Do not copy dates, times or provisional fees
+// into free text where they would survive later edits to the structured fields.
+export function vehicleRequestDraft(
+  schedule: {pickupLocal:string;returnLocal:string},
+  pickup:string, drop:string, notes:string,
+){
+  const [date,start]=schedule.pickupLocal.split('T')
+  const [returnDate,end]=schedule.returnLocal.split('T')
+  return {date,answers:{start,end,returnDate,pickup:pickup.trim(),drop:drop.trim()},notes:notes.trim()}
+}

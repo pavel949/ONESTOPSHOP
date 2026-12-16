@@ -107,7 +107,7 @@ try {
     await p.getByLabel('Число гостей', { exact: true }).fill('4');
     await btn('Отправить запрос столика').tap();
     await p.getByText(/Дождитесь подтверждения ресторана/).waitFor();
-    const requests = await db.collection('enquiries').get();
+    const requests = await db.collection('enquiries').where('serviceId','==','Bistro').get();
     assert.equal(requests.size, 1);
     const data = requests.docs[0].data();
     assert.equal(data.targetOwnerId, 'owner69');

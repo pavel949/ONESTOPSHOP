@@ -23,7 +23,7 @@ import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
 import SupplierPreferences from './SupplierPreferences';
 import {invalidServiceTime,emptyPreferences, supplierNotes, fulfilmentKind} from '../domain/serviceFulfilment';
-import {vehiclePeriod,vehicleTiming} from '../domain/vehicleRental';
+import {vehiclePeriod,vehicleTiming,vehicleRequestDraft} from '../domain/vehicleRental';
 import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
@@ -1854,9 +1854,10 @@ export default function ServicesMarketplace({
                         const item=bookingForCar??vehicle;
                         if(!item)return;
                         handleOpenEnquiry(item.title,item.id,item.ownerId,vehicle?.partnerId,'auto_rental');
-                        answer({start:preferences.time,end:preferences.returnTime||'',returnDate:timing.returnLocal.slice(0,10),pickup:serviceAddress});
-                        setEnquiryDate(targetDate);
-                        setEnquiryMessage([quoteRequest,timing.pickupLocal.replace('T',' ')+' → '+timing.returnLocal.replace('T',' ')+' ('+destinationZone(destinationId)+')',lateFeeText,fullOrderNotes].filter(Boolean).join('\n'));
+                        const draft=vehicleRequestDraft(timing,serviceAddress,preferences.detail,orderNotes);
+                        answer(draft.answers);
+                        setEnquiryDate(draft.date);
+                        setEnquiryMessage([quoteRequest,draft.notes].filter(Boolean).join('\n'));
                         setBookingForCar(null);
                         setBookingForOffering(null);
                       }}>{t('Уточнить цену с поздним возвратом','Request a late-return quote')}</button>

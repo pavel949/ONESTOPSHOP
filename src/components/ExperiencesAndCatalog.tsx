@@ -1,3 +1,4 @@
+import {freshOffer,freshYacht} from './experienceRecheck'
 import {BookingDate} from './RequestFields'
 import {useTourPool} from '../services/useTourPool'
 import {routeUsd,routeSelection} from '../domain/yachtOptions'
@@ -646,6 +647,9 @@ export default function ExperiencesAndCatalog({
     setSubmittingBook(true);
     try {
       const vert = verticals.find((v) => v.id === bookingOffering.verticalId);
+      if(!await freshOffer(bookingOffering,scheduledDate,mobility&&bookingOffering.pricingUnit==='per_day'?quantity:1).catch(()=>false)){
+        setBookError(bookingHint);return
+      }
       const gross = bookingGross;
       const promoPct = resolvePromoDiscountPct(promoCode, promotions);
       const payment = await verifyAndConfirmPayment({
@@ -698,6 +702,9 @@ export default function ExperiencesAndCatalog({
     }
     setSubmittingBook(true);
     try {
+      if((scheduled||dining)&&!await freshOffer(bookingOffering,scheduledDate).catch(()=>false)){
+        setBookError(bookingHint);return
+      }
       if(scheduled){
         const latest=await latestProgram(destinationId,bookingOffering.id)
         if((needsClass||latest.tickets)&&(!ticket||!ticketQuote(latest,performance,ticketKey,quantity))){
@@ -756,6 +763,10 @@ export default function ExperiencesAndCatalog({
     }
     setSubmittingCharter(true);
     try {
+      const verified=await freshYacht(bookingCharter,scheduledDate,charterDays,boatTerms[bookingCharter.id],chosenRoute,extras).catch(()=>false)
+      if(!verified){
+        setCharterError(t('Не удалось подтвердить даты и условия. Обновите предложение перед отправкой.','Dates or terms could not be verified. Refresh the offer before continuing.'));return
+      }
       if(requestOnly){
         if(!onCreateEnquiry)throw Error(t('Заявки недоступны','Requests unavailable'))
         await onCreateEnquiry({

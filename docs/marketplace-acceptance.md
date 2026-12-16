@@ -278,3 +278,14 @@ Run VITE_CATALOG_PREVIEW=true npx vite --port 5283 then set E2E_BASE_URL=http://
 - Dining and events: authorised table times come from slots that fit the party. Show sessions come from published departures and ticket limits and prefill a request. Live availability, seat allocation and venue confirmations require provider acceptance.
 - Owner signals: storefront sessions count a visit once and count same-storefront enquiries or order submissions once per session. These are client events, not payment evidence. Historical events without the new field are excluded. Only known storefront identifiers are accepted. Production data capture and authenticated dashboard review remain pending.
 - Local evidence: npm run lint and build, 159 search, 354 domain, 72 server tests, 17 focused test cases across flowerSelection, diningSearch, tourPrograms and vehicleRental. Counts can overlap. Seven shopRoutes cases and two targeted browser smoke tests passed. Run tests/marketChoices.cjs with the same local preview and Chromium variables as shopRoutes.cjs for flower preferences and vehicle times. No outbound order was submitted.
+
+### 16 December 2026 · Follow-up verification
+
+Priority counts unchanged. The following checks cover parts of open items.
+
+- P0 release — check 25 storefront paths against the tagged revision before rule changes and against live traffic after promotion. Check release identity, assets and configured payment capabilities. Local build, lint, publish check and 16 release-related tests passed. Live rollback remains untested.
+- P0 access — both Cloud Run origins returned HTTP 403 on /, /api/release, /healthz/, /readyz and /phuket/experiences/yachts. Run scripts/cloud-access-check.sh in authenticated Cloud Shell to compare anonymous and authenticated requests and inspect import status. IAM, live rules, current inventory and public release remain unverified.
+- P1 stays — Chromium simulated timeout, manual retry and 422 calendar coverage. Live Reyaa calendar still needs verification.
+- P1-07 vehicles — preserve pickup/return details and provisional late fees through handoff. Five vehicle tests passed.
+- P1 experiences — server reads before handoff reject stale terms, unpublished yachts and overlapping multi-day locks. Auth/Firestore emulator journeys covered yacht changes, show handoff and restaurant CRM confirmation/cancellation. Final transaction still required to reserve. External supplier acceptance outstanding.
+- Regression suites passed locally (160 search, 354 domain, 72 server). No production orders placed.
