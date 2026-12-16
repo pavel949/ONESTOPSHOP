@@ -1,3 +1,4 @@
+import {StorefrontQuery} from './StorefrontQuery';
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
@@ -55,7 +56,6 @@ import {
   AlertCircle,
   Car,
   Users,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -1033,19 +1033,10 @@ export default function ServicesMarketplace({
       <div className="space-y-8">
         <div className="space-y-4">
           <>
-          <div className="market-search relative text-xs">
-            <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text" aria-label={t('Поиск услуг', 'Search services')}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={selectedCategory==='flowers'?t('Букет, цветы, район…','Bouquet, flowers, district…'):selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'?t('Марка, модель или район…','Make, model or district…'):t(
+          <StorefrontQuery value={searchQuery} setValue={setSearchQuery} label={t('Поиск услуг', 'Search services')} placeholder={selectedCategory==='flowers'?t('Букет, цветы, район…','Bouquet, flowers, district…'):selectedCategory==='auto_rental'||selectedCategory==='group:auto_rental'?t('Марка, модель или район…','Make, model or district…'):t(
                 'Найти услугу или предложение',
                 'Find a service or offer'
-              )}
-              className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
-            />
-          </div>
+              )}/>
           {selectedCategory==='auto_rental'&&(nicheCars.length>0||nicheOffers.some(o=>isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>

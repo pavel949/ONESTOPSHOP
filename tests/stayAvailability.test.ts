@@ -16,8 +16,11 @@ test('guest limits, calendar conflicts and exact holds for single-unit propertie
  const day='2030-02-01'
  const row={stayId:id,checkInDate:day,durationUnit:'days',durationMonths:1,userId:'guest',status:'pending',guestsCount:3}
  const verify=()=>db.runTransaction(async tx=>marketAvailability(db,await tx.get(order),tx))
- await property.set({maxGuests:2,approvalStatus:'approved',legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-12-11'}})
  await order.set(row)
+ await db.doc('catalogOfferings/'+id).set({approvalStatus:'approved'})
+ await db.doc('charters/'+id).set({approvalStatus:'approved'})
+ assert.equal(await verify(),'Property withdrawn')
+ await property.set({maxGuests:2,approvalStatus:'approved',legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-12-11'}})
  assert.match(String(await verify()),/guests/)
  await order.update({guestsCount:2})
  assert.match(String(await verify()),/hold/)

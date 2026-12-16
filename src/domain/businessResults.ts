@@ -84,11 +84,21 @@ export function results(data: Results, month: string, model: Model | '') {
           : r.state === 'approved')
     );
   }
+  // Detect ambiguous postings before period or model filters can split them.
+  const linked = new Set<string>(), duplicates = new Set<string>();
+  for (const r of data.report.rows) {
+    if (!r.orderId) continue;
+    const id = key(r.orderSource, r.orderId);
+    if (linked.has(id)) duplicates.add(id);
+    linked.add(id);
+  }
   const rows = data.report.rows.map((r) => {
     const contract = resolve(r.assetSource, r.assetId, r.date, r.partnerId);
-    const earned = recognized(r);
+    const review = r.review || duplicates.has(key(r.orderSource,r.orderId));
+    const earned = !review && recognized(r);
     return {
       ...r,
+      review,
       contract,
       mode: contract?.mode ?? 'unmatched',
       earned,

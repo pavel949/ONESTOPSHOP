@@ -16,12 +16,17 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const id=order.get(service?'providerId':'stayId')
  if(!id)return service?'Missing provider':null
  const read=(ref:FirebaseFirestore.DocumentReference)=>tx?tx.get(ref):ref.get()
+ // Property reservations are unambiguous. A same-ID catalogue or charter
+ // document must never bypass property withdrawal, capacity or hold checks.
+ if(!service&&order.id.startsWith('prbk_')){
+   const property=await read(db.collection('properties').doc(id))
+   return property.exists?stayAvailability(db,order,property,tx):'Property withdrawn'
+ }
  const [direct,catalog]=await Promise.all([service?'serviceProviders':'charters','catalogOfferings'].map(c=>read(db.collection(c).doc(id))))
  if(!direct.exists&&!catalog.exists){
    if(!service){
      const property=await read(db.collection('properties').doc(id))
      if(property.exists)return stayAvailability(db,order,property,tx)
-     if(order.id.startsWith('prbk_'))return 'Property withdrawn'
    }
    return service||order.get('verticalKey')==='experience_charter'?'Listing withdrawn':null
  }

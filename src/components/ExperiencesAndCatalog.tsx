@@ -1,3 +1,4 @@
+import {StorefrontQuery} from './StorefrontQuery';
 import {freshOffer,freshYacht} from './experienceRecheck'
 import {BookingDate} from './RequestFields'
 import {useTourPool} from '../services/useTourPool'
@@ -49,7 +50,6 @@ import {
   MessageCircle,
   Mail,
   AlertCircle,
-  Search,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
@@ -888,16 +888,7 @@ export default function ExperiencesAndCatalog({
 
 
       <>
-      <div className="market-search relative text-xs">
-        <Search className="w-3.5 h-3.5 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-        <input
-          type="text" aria-label={t('Поиск впечатлений', 'Search experiences')}
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={searchHint}
-          className="w-full min-h-11 pl-8 pr-3 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus:outline-none focus:border-brand"
-        />
-      </div>
+      <StorefrontQuery value={searchQuery} setValue={setSearchQuery} label={t('Поиск впечатлений', 'Search experiences')} placeholder={searchHint}/>
       {focused&&<div className="flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
         <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
         {dateFilter&&<button type="button" className="min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}

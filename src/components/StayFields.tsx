@@ -44,7 +44,16 @@ export function StayFields({
   const add = (n: number) =>
     new Date(Date.parse(from) + day * n).toISOString().slice(0, 10);
   const nights = (Date.parse(until) - Date.parse(from)) / day;
-  const validStart = !!from && from >= min && Number.isFinite(Date.parse(from));
+  const isDay = (v:string) => /^\d{4}-\d{2}-\d{2}$/.test(v) &&
+    Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v;
+  const validStart = isDay(from) && from >= min;
+  const adults = Number(guests), kids = Number(childrenCount ?? 0);
+  const invalidParty = !!onChildren && (!Number.isSafeInteger(adults) || adults<1 ||
+    !Number.isSafeInteger(kids) || kids<0 || adults+kids>maxGuests);
+  const issue = from && !validStart ? t("Выберите дату заезда не раньше", "Choose a check-in date on or after")+" "+display(min)
+    : validStart && until && (!isDay(until) || nights <= 0) ? t("Выезд должен быть позже заезда","Check-out must follow check-in")
+    : validStart && maxNights && nights>maxNights ? t("Максимум ночей","Maximum nights")+" · "+maxNights
+    : "";
   const valid = validStart && nights > 0 && (!maxNights || nights <= maxNights);
   const input =
     "w-full min-w-0 max-w-full bg-white border border-line rounded-xl min-h-11 px-2 text-sm text-ink focus:ring-2 focus:ring-brand";
@@ -63,6 +72,7 @@ export function StayFields({
           {title}
           <select
             className={input}
+            {...attrs}
             id={hero ? "hero-guests" : undefined}
             value={value}
             onChange={(e) => set(e.target.value)}
@@ -84,6 +94,7 @@ export function StayFields({
           type="number"
           inputMode="numeric"
           min={low}
+          aria-invalid={invalidParty}
           max={high}
           value={value}
           onChange={(e) => {
@@ -142,7 +153,7 @@ export function StayFields({
         guests,
         onGuests,
         1,
-        maxGuests,
+        Math.max(1,maxGuests-(kids||0)),
       )}
       {onChildren &&
         count(
@@ -150,25 +161,26 @@ export function StayFields({
           childrenCount ?? "0",
           onChildren,
           0,
-          maxGuests - 1,
+          Math.max(0,maxGuests-(adults||1)),
         )}
       <div
         aria-live="polite"
         className={
           (hero
-            ? "self-end rounded-xl bg-mist text-sm px-2 py-3 xl:hidden "
+            ? "self-end rounded-xl bg-mist text-sm px-2 py-3 " + (issue || invalidParty ? "xl:col-span-full" : "xl:hidden ")
             : "self-end rounded-xl bg-mist text-sm px-2 py-3 ") +
           (onChildren ? "col-span-full" : "")
         }
       >
-        {valid
+        {issue || (valid
           ? t("Ночей", "Nights") + " · " + nights
-          : t("Выберите даты", "Choose dates")}
+          : t("Выберите даты", "Choose dates"))}
         {onChildren &&
           " · " +
             t("Гостей", "Guests") +
             " " +
-            (Number(guests) + Number(childrenCount))}
+            (Number.isFinite(adults + kids) ? adults + kids : "—")}
+        {invalidParty && <span className="block text-red-800">{t("Минимум один взрослый. Всего гостей до","At least one adult. Total guest limit")+" "+maxGuests}</span>}
       </div>
     </div>
   );

@@ -25,6 +25,28 @@ This section governs development priority and acceptance. The historical 14 P0 a
 | A1-4 Presentation | Mobile and desktop. Check readable labels, keyboard, no clipped controls, language and currency continuity through the guest journey. Suppress duplicate or unrelated upsells. | P1-13–15, P1-19–20 |
 | A1-5 Reporting | Filter by period and vertical, drill from totals to the source order and CRM client. Show missing cost separately from zero. Compare like currencies or record the conversion rate and date. | P1-15, P1-16 |
 
+### Integrated candidate after 97497ec — local evidence
+
+The evidence below covers specific acceptance paths. Full AI Studio preview and supplier acceptance remain unverified. Keep each parent gate partial until the remaining scenarios pass.
+
+| Gate | Implemented and checked locally | Outstanding evidence |
+|---|---|---|
+| A0-1 | Federated search uses a single eligible unit for capacity and nightly price. Sold investments, rejected properties and exhausted units are excluded. Managed request-only stays omit a numeric price. | Publish, edit, withdraw and inspect stale detail links as staff in preview. |
+| A0-2 | Intake now handles a first snapshot containing follow-ups. Replay cannot mark a read notification unread. Emulator recovery tests cover six commercial types, one contact, distinct opportunities, concurrent retry and history. | Verify actual preview listener, manager delivery and replies after reconnect. |
+| A0-3 | Property orders keep property identity when catalogue IDs collide. Firestore tests cover withdrawal, holds, capacity, cancellation and stale resort actions. | Competing external updates and operator amendment through guest readback. |
+| A0-4 | Commercial CRM stores manual supplier, reply outcome, conditions and expiry with revision history. No automatic guest confirmation. | Operator-to-guest offer acceptance, refusal, expiry and fulfilment for each vertical. |
+| A0-5 | Duplicate accounting links flagged across reporting periods. Receipts remain separate from commissions and missing costs. | Reconcile actual preview transactions, reversals and currency conversions per channel. |
+| A0-6 | Disabled and deleted accounts denied by authenticated API. Guest denied internal opportunity read. Message notification previews omit private text. | Verify all delegated supplier roles and server identity permissions in preview. |
+| A1-1 | Search and reset tested on phone and desktop, including deep links, Back, Layantara, rentals and sales. | Full destination and scroll restoration matrix. |
+| A1-2 | Shared stay controls validate dates and party. Mobile quote test verifies both transfer legs at 40% markup (980 + 6300 = 7280 THB). | Safe sign-in restoration for all request types. |
+| A1-3 | Operator filters by manager and supplier outcome with expiry and history. | Follow-up queue through escalation, dispute and closure. |
+| A1-4 | Shared storefront search clear button, Escape and focus. Flower and yacht mobile checks, home and guides at eight widths. | Other languages, currency handoff and physical-device review. |
+| A1-5 | Supplier breakdown, customer order filtering, receipts and missing-cost filter in Unit Economics. | Cross-check source orders and CRM customer links in preview. |
+
+Preview dependencies — sync the matching Firestore rules for the CRM handoff field before testing writes. Server intake requires the Firebase Admin runtime and access to the intended database. Revocation checks require firebaseauth.users.get. Git sync alone changes none of these settings. Production remains separate.
+
+Local run — npm run check:studio (163 search, 354 domain, 72 server, 28 focused tests and 160 loopback requests). Ten additional emulator tests across CRM, session, property inventory, intake, Layantara and delivery. Browser suite passed 21 with one production-only metadata test skipped. Follow-up storefront scripts passed. Browser run preceded the last request-only rental search change, which has unit coverage.
+
 ### Acceptance run
 
 Run `npm run check:studio` as a baseline. For each vertical exercise a successful manual response and a refusal or change with synthetic data. Record environment, revision, role, route, sanitized record IDs, expected vs observed totals and guest readback. Use pass, failed, blocked or untested per scenario. A local test alone does not prove AI Studio preview acceptance.

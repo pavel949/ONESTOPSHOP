@@ -1,3 +1,4 @@
+import {outcomes,blankHandoff,checkHandoff,expired,handoffLabel,type Handoff} from '../domain/supplierHandoff'
 import { staySummary } from '../domain/crmRequests';
 import { askConfirm } from './ConfirmDialog';
 import {ResortRequest} from './ResortRequest'
@@ -251,6 +252,7 @@ function History({ id, p }: { id: string; p: Pipeline }) {
           {d.updated?.toDate().toLocaleString('ru-RU')} · {title(p, d.stage)} ·{' '}
           {money(d.amount, d.currency)} · {d.action} · {d.reason} · Автор{' '}
           {d.editor}
+          {d.handoff && <span className="block">{handoffLabel(d.handoff,'')} · {d.handoff.details}</span>}
         </p>
       ))}
     </details>
@@ -285,6 +287,8 @@ export default function CommercialCRM(props: Props) {
       null,
     ),
     [person, setPerson] = useState<{ id: string; data: Contact } | null>(null);
+  const [supplierFilter,setSupplierFilter]=useState('')
+  const [ownerFilter,setOwnerFilter]=useState('')
   const [sum, price] = useState('');
   useEffect(() => {
     const error = () => fail(true);
@@ -438,12 +442,14 @@ export default function CommercialCRM(props: Props) {
     const d = deals[r.id];
     return (
       d &&
+      (!ownerFilter || d.assigned===ownerFilter) &&
+      (!supplierFilter || (d.handoff && (supplierFilter==='expired'?expired(d.handoff,today):d.handoff.outcome===supplierFilter))) &&
       match(
         r.id,
         r.clientName,
         r.subjectTitle,
         r.propertyCode, r.propertyId, r.unitName, r.checkInDate, r.checkOutDate, staySummary(r),
-        d.source,
+        d.handoff?.supplier ?? "", r.partnerId ?? "", d.source,
         d.action,
         d.reason,
         ...Object.values<string>(d.fields ?? {}),
@@ -486,7 +492,7 @@ export default function CommercialCRM(props: Props) {
   );
   const toolbar = (items: string[]) => (
     <div className={grid}>
-      <Input label={tab === 'Контакты' ? 'Имя, телефон, почта или компания' : 'Клиент, сделка или менеджер'} type='search' value={q} set={search} />
+      <Input label={tab === 'Контакты' ? 'Имя, телефон, почта или компания' : 'Клиент, сделка, менеджер или поставщик'} type='search' value={q} set={search} />
       <label>
         {tab === 'Контакты' ? 'Тип, роль или статус контакта' : 'Ответственный или срок следующего шага'}
         <select
@@ -501,8 +507,8 @@ export default function CommercialCRM(props: Props) {
           ))}
         </select>
       </label>
-      {(q || filter !== 'Все') && (
-        <button type="button" className="min-h-11 text-teal-900 underline" onClick={() => { search(''); choose('Все'); }}>
+      {(q || filter !== 'Все' || supplierFilter || ownerFilter) && (
+        <button type="button" className="min-h-11 text-teal-900 underline" onClick={() => { search(''); choose('Все');setSupplierFilter('');setOwnerFilter(''); }}>
           Сбросить поиск и фильтр
         </button>
       )}
@@ -882,6 +888,7 @@ export default function CommercialCRM(props: Props) {
         <Editor
           close={close}
           save={async () => {
+            if(d.handoff)checkHandoff(d.handoff)
             const value = sum.trim().replace(',', '.');
             if (value && !/^\d{1,10}(\.\d{1,2})?$/.test(value))
               throw Error(
@@ -1030,6 +1037,19 @@ export default function CommercialCRM(props: Props) {
               </>
             )}
           </div>
+          <fieldset className="rounded-xl border p-3 space-y-2">
+            <legend>Контакт с поставщиком</legend>
+            <p className="text-xs">Внутренняя запись. Бронирование и ответ гостю оформляются отдельно.</p>
+            {!d.handoff ? <button type="button" className={btn} onClick={()=>patch({handoff:{...blankHandoff,supplier:r.partnerId||''}})}>Записать контакт</button> : <>
+              <Input label="Поставщик или его ID" required max={120} value={d.handoff.supplier} set={supplier=>patch({handoff:{...d.handoff!,supplier}})}/>
+              <label>Результат<select className={field} value={d.handoff.outcome} onChange={e=>patch({handoff:{...d.handoff!,outcome:e.target.value as Handoff['outcome']}})}>
+                {Object.entries(outcomes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+              </select></label>
+              <Input label="Канал связи, условия или причина отказа" required max={500} value={d.handoff.details} set={details=>patch({handoff:{...d.handoff!,details}})}/>
+              <Input label="Действует по (включительно)" type="date" value={d.handoff.expires} set={expires=>patch({handoff:{...d.handoff!,expires}})}/>
+              {expired(d.handoff,today)&&<p role="alert">Срок истёк. Повторно уточните условия.</p>}
+            </>}
+          </fieldset>
           <label className="block">
             Заметки команды
             <textarea
@@ -1151,6 +1171,17 @@ export default function CommercialCRM(props: Props) {
           'Просрочены',
           'Без следующего шага',
         ])}
+        <div className={grid}>
+          <label>Менеджер<select className={field} value={ownerFilter} onChange={e=>setOwnerFilter(e.target.value)}>
+            <option value="">Все менеджеры</option>
+            {Object.entries(team).map(([uid,name])=><option key={uid} value={uid}>{name}</option>)}
+          </select></label>
+          <label>Ответ поставщика<select className={field} value={supplierFilter} onChange={e=>setSupplierFilter(e.target.value)}>
+            <option value="">Все сделки</option>
+            {Object.entries(outcomes).map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            <option value="expired">Срок истёк</option>
+          </select></label>
+        </div>
         <CrmReport p={p} team={team} items={found.map((r) => deals[r.id])} />
         <div className={grid}>
           {['THB', 'USD'].map((c) => {
@@ -1197,6 +1228,7 @@ export default function CommercialCRM(props: Props) {
                           {r.clientName} · {money(d.amount, d.currency)}
                         </p>
                         <p>{team[d.assigned] || 'Без менеджера'}</p>
+                        {d.handoff&&<p className="break-words">{handoffLabel(d.handoff,today)}</p>}
                         {active(k) && (
                           <p
                             className={
