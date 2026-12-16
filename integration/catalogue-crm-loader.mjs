@@ -60,6 +60,28 @@ export function listCrmSupplierReferences(tables,supplierId){
   .map(o=>({supplierId,offerId:o[0],version:Number(o[23])}))
   .sort((a,b)=>a.offerId<b.offerId?-1:a.offerId>b.offerId?1:0);
 }
+// Bind the traversal to source contents, not only offer IDs and declared versions.
+// Conservative: any edit to this supplier's input rows requires a restart.
+// Synchronization rows are derived output and must not invalidate the source cursor.
+// Only a digest and scoped references leave this function, never raw source fields.
+export function readCrmSupplierManifest(tables,supplierId){
+ if(!id(supplierId))throw Error('crm_identity');
+ const x=indexTables(tables);
+ if(!x.suppliers.has(supplierId))throw Error('crm_supplier');
+ const byId=(a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0;
+ const offers=[...x.offers.values()].filter(o=>o[1]===supplierId).sort(byId);
+ const offerIds=new Set(offers.map(o=>o[0]));
+ const refs=offers.map(o=>({supplierId,offerId:o[0],version:Number(o[23])}));
+ const input=[
+  x.suppliers.get(supplierId),
+  offers,
+  [...x.tariffs.values()].filter(t=>offerIds.has(t[1])).sort(byId),
+  [...x.terms.values()].filter(c=>c[1]===supplierId).sort(byId),
+  [...x.locations.values()].filter(l=>l[1]===supplierId).sort(byId),
+  x.materials.filter(m=>m[0]===supplierId).map(m=>JSON.stringify(m)).sort()
+ ];
+ return {refs,sourceDigest:hash(JSON.stringify(input))};
+}
 const opaque=v=>'src_'+hash(String(v));
 function observation(field,source,checked){
  // The date records the CRM observation, not independent verification.

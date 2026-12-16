@@ -182,6 +182,15 @@ test('source-driven supplier sync stages private drafts, reports partial receipt
   tables[1][1][23]=2;
   assert.equal((await post(cursor)).status,409);
   tables[1][1][23]=1;
+  // Source terms may change without a declared version increment. An earlier
+  // page must never be silently accepted as the same traversal in this case.
+  for(const [tab,row,col,value] of [[2,1,4,1200.75],[3,1,3,15],[4,1,3,'Changed synthetic venue'],[0,1,14,'revoked'],[1,1,5,'Changed programme']]){
+   const previous=tables[tab][row][col];tables[tab][row][col]=value;
+   const changed=await post(cursor);assert.equal(changed.status,409);assert.equal((await changed.json()).code,'stale_cursor');
+   tables[tab][row][col]=previous;
+  }
+  // Restoring the exact source permits an idempotent continuation.
+  const restored=await (await post(cursor)).json();assert.equal(restored.results.length,1);assert.equal(restored.nextAfterOfferId,null);
   assert.ok((await db.collection('catalogueHubFailures').where('key','==',keys[1]).get()).docs.some(d=>d.get('code')==='stale'));
   await grant.update({active:false});const n=reads;
   assert.equal((await post({supplierId:supplier})).status,403);assert.equal(reads,n);

@@ -21,3 +21,6 @@ Scope: one master catalogue record per supplier service, multiple tariffs and se
 
 ## One Stop Shop adapter
 Reuse src/domain/supplierImport.ts and src/services/supplierPublication.ts; do not force partial intake into public catalogue collections. Current importer requires USD and positive integer values; adapt currency/units explicitly without inventing FX or changing existing checkout semantics. Stage privately until valid mapping and owner/destination/category exist. Respect catalogOfferings and serviceProviders lifecycle and Firestore rules. If a service has multiple tariffs, use existing tariff model or a reviewed extension, not duplicate suppliers. Reuse server transaction and existing moderation; use Firestore/Auth emulator regression, test no public reads or writes for staged drafts. No Firebase deployment in this PR.
+
+### Isolated supplier traversal
+The test-only OSS sync cursor is bound to a digest of the supplier-scoped input rows (supplier, offers, tariffs, terms, locations and materials), not only declared offer versions. Source edits without a version increment invalidate the cursor; the caller must restart idempotently. Derived synchronization rows are excluded. Raw source values never appear in the cursor or response. This does not make Sheets transactional, verify evidence, enable production credentials or authorize publication.

@@ -12,7 +12,7 @@ import {createSourceReviewVerifier} from '../integration/catalogue-verification.
 import {createCatalogueOwnerAuthenticator,readCatalogueIdentity} from './catalogueHubIdentity.mjs';
 import {makeCatalogueHubHandler} from './catalogueHubHandler.mjs';
 import {projectCatalogueQueue} from './catalogueHubQueue.mjs';
-import {listCrmSupplierReferences} from '../integration/catalogue-crm-loader.mjs';
+import {readCrmSupplierManifest} from '../integration/catalogue-crm-loader.mjs';
 
 const loopback=v=>/^(127\.0\.0\.1|localhost):\d+$/.test(v??'');
 export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,serviceTokenHash,servicePrincipalId,loadSnapshot,readTables,reviewSecret,clock}){
@@ -68,19 +68,20 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
     Object.hasOwn(body,'afterOfferId')!==Object.hasOwn(body,'manifestDigest')||
     Object.hasOwn(body,'afterOfferId')&&(!id(body.afterOfferId)||typeof body.manifestDigest!=='string'||!/^[a-f0-9]{64}$/.test(body.manifestDigest)))return respond(400,'invalid_reference');
   const {supplierId,afterOfferId,manifestDigest}=body;
-  const digestOf=refs=>createHash('sha256').update(JSON.stringify({channel,supplierId,refs})).digest('hex');
+  const digestOf=manifest=>createHash('sha256').update(JSON.stringify({channel,supplierId,manifest})).digest('hex');
   if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
-  let refs;
+  let manifest;
   try{
-   const a=listCrmSupplierReferences(await readTables(),supplierId);
-   refs=listCrmSupplierReferences(await readTables(),supplierId);
-   if(JSON.stringify(a)!==JSON.stringify(refs))throw Error('source_changed');
+   const a=readCrmSupplierManifest(await readTables(),supplierId);
+   manifest=readCrmSupplierManifest(await readTables(),supplierId);
+   if(digestOf(a)!==digestOf(manifest))throw Error('source_changed');
   }catch{
    try{await store.reportError({channel,key:null,code:'source_unavailable'})}catch{return respond(503,'journal_unavailable')}
    return respond(503,'source_unavailable');
   }
   if(!await intakeAllowed(actor,supplierId))return respond(403,'forbidden');
-  const currentManifest=digestOf(refs);
+  const {refs}=manifest;
+  const currentManifest=digestOf(manifest);
   if(afterOfferId!==undefined&&manifestDigest!==currentManifest)return respond(409,'stale_cursor');
   const start=afterOfferId===undefined?0:refs.findIndex(r=>r.offerId===afterOfferId)+1;
   if(afterOfferId!==undefined&&start===0)return respond(409,'stale_cursor');
@@ -97,7 +98,7 @@ export function registerIsolatedCatalogueHubRuntime(app,{firebaseApp,ownerUids,s
   // A page can commit private drafts before the source changes. Never claim a
   // complete traversal on a different manifest; restarting is idempotent.
   let finalManifest;
-  try{finalManifest=digestOf(listCrmSupplierReferences(await readTables(),supplierId))}
+  try{finalManifest=digestOf(readCrmSupplierManifest(await readTables(),supplierId))}
   catch{
    try{await store.reportError({channel,key:null,code:'source_unavailable'})}catch{return respond(503,'journal_unavailable')}
    return respond(503,'source_unavailable');
