@@ -30,6 +30,8 @@ jobs:
           fi
       - name: Verify localization dictionary coverage
         run: node scripts/audit-localization.mjs --strict
+      - name: Verify content publication locale safeguards
+        run: node --import tsx --test tests/contentLocales.test.ts
       - name: Typecheck
         run: npm run lint
       - name: Build
