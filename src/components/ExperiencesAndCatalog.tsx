@@ -624,7 +624,9 @@ export default function ExperiencesAndCatalog({
   const ticketOptions=parseTickets(trip?.tickets,trip?.departures)?.filter(x=>x.performance===performance)||[]
   const ticket=ticketQuote(trip,performance,ticketKey,quantity)
   const needsClass=!!trip?.tickets
-  const times=departureTimes(trip,destinationId,scheduledDate)
+  const times=!scheduledDate?[]:needsClass
+    ?requestSessions(trip,destinationId,scheduledDate,Math.max(1,quantity)).map(session=>session.slice(11))
+    :departureTimes(trip,destinationId,scheduledDate)
   const invalidOffer=scheduled||insufficient||(kids>0&&kidsQuote===undefined)||closed || !quoteValid || !Number.isInteger(quantity) || quantity<1 || quantity>limit || !scheduledDate || scheduledDate<today;
   const routeMode=routeSelection(boatTerms[bookingCharter?.id||''],chosenRoute,charterDays,extras)
   const routeDaily=boatTerms[bookingCharter?.id||'']?.rates?.[chosenRoute]
@@ -860,9 +862,9 @@ export default function ExperiencesAndCatalog({
                       setPromoCode('');
                       pickTicket('');setTripTime(session?.slice(11)||'');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
                       setTableTime(''); setSeating('');
-                      setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||(session?1:Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
+                      setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||(session||programs[off.id]?.tickets?1:Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
                       const plan=programs[off.id]
-                      const firstDeparture=plan?.departures?.find(value=>departureTimes(plan,destinationId,value.slice(0,10)).includes(value.slice(11)))
+                      const firstDeparture=requestSessions(plan,destinationId,'',guests||1)[0]
                       setScheduledDate(session?.slice(0,10)||dateFilter||firstDeparture?.slice(0,10)||defaultDate);
                       setNotes('');
                       setQuestionText('');
@@ -1557,7 +1559,7 @@ export default function ExperiencesAndCatalog({
                         <BookingDate
                           type="date" min={today}
                           value={scheduledDate}
-                          onChange={(e) => {pickTicket('');setTripTime('');setScheduledDate(e.target.value)}}
+                          onChange={(e) => {pickTicket('');setTripTime('');setTableTime('');setScheduledDate(e.target.value)}}
                           className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
                         />
                       </div>

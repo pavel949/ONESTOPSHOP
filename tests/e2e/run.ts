@@ -25,6 +25,13 @@ try {
     env: { ...process.env, E2E_BASE_URL: `http://localhost:${PORT}` },
   });
   code = await new Promise<number>((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
+  for(const file of ['shopRoutes','marketChoices','housingPanels','shopMatrix','resortLookupTimeout']){
+    if(code!==0)break
+    const acceptance=spawn(process.execPath,['tests/'+file+'.cjs'],{
+      stdio:'inherit',env:{...process.env,E2E_BASE_URL:'http://localhost:'+PORT,CHROMIUM_PATH:process.env.E2E_CHROMIUM||process.env.CHROMIUM_PATH}
+    })
+    code=await new Promise<number>(resolve=>acceptance.on('exit',c=>resolve(c??1)))
+  }
 } finally {
   server.kill('SIGTERM');
 }

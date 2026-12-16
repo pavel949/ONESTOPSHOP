@@ -1,14 +1,14 @@
 const assert=require('node:assert/strict')
 const app=require('express')(),{chromium}=require('playwright')
 app.use(require('express').static('dist'));app.use((req,res)=>req.url.startsWith('/api/')?res.sendStatus(503):res.sendFile(process.cwd()+'/dist/index.html'))
-const server=app.listen(3184,'127.0.0.1')
+const server=app.listen(0,'127.0.0.1')
 ;(async()=>{const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']})
 try{await Promise.all([320,390,1440].map(async width=>{
 let p=await b.newPage({viewport:{width,height:width===390?844:910},isMobile:width<640,hasTouch:width<640})
 p.setDefaultTimeout(13000)
 const article={title:'Heritage guide',destination:'phuket',locale:'en',slug:'heritage',status:'published',summary:'Guide',body:'Test'}
 await p.route('**/api/lifestyle/phuket/articles',r=>r.fulfill({json:{articles:[article,{...article,slug:'private',status:'draft'},{...article,destination:'bali',slug:'bali'}]}}))
-await p.goto('http://127.0.0.1:3184/?tab=home&lang=en');await p.locator('[data-support]').waitFor()
+await p.goto('http://127.0.0.1:'+server.address().port+'/?tab=home&lang=en');await p.locator('[data-support]').waitFor()
 const magazine=p.locator('[data-magazine]')
 await magazine.getByRole('heading',{name:/Lifestyle magazine/}).waitFor()
 await magazine.locator('a[href*="/articles/heritage"]').waitFor()

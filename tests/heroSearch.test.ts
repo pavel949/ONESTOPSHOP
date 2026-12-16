@@ -106,3 +106,13 @@ test('hero shortcuts keep category, destination and language across public route
  }
  assert.deepEqual(heroDestinations('а'),[])
 })
+
+test('active translated labels including custom terminology match the same public route',()=>{
+ for(const [lang,label] of [['de','Blumen'],['fr','Fleurs'],['th','ดอกไม้'],['zh','鲜花'],['en','Custom florist']]){
+  const [match]=heroDestinations(label,(_,en)=>en==='Flowers'?label:en)
+  assert.equal(match?.[1],'flowers')
+  const url=new URL(heroDestinationUrl(match,'phuket',lang),'https://preview.local')
+  assert.equal(url.searchParams.get('lang'),lang)
+  assert.equal(url.pathname,'/phuket/services/flowers')
+ }
+})

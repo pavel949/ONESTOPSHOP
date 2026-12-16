@@ -391,11 +391,13 @@ export default function ServicesMarketplace({
   const [enquirySending, setEnquirySending] = useState(false);
   const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
   const [transferReview,transferMode]=useState(false)
+  const [transferNote,setTransferNote]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
   const draftKey=JSON.stringify([destinationId,requestKind,enquiryServiceId])
   const details=describe(requestKind,answers,t)
   const enquiryBody=[enquiryMessage.trim()||(requestKind?t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.') : ''),details,
+    transferReview&&transferNote.trim()&&t('Пожелания','Preferences')+' · '+transferNote.trim(),
     brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
     brief.area.trim()&&t('Район','Area')+' · '+brief.area.trim(),
     brief.time&&t('Местное время','Local time')+' · '+brief.time,
@@ -412,7 +414,7 @@ export default function ServicesMarketplace({
       setEnquiryEmail(profile?.email || '');
       setEnquiryPhone(profile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
-      setEnquiryMessage('');
+      setEnquiryMessage('');setTransferNote('');transferMode(false);
       thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
       setEnquiryDate('');
     }
@@ -720,7 +722,7 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    transferMode(false);thread('');setKind(serviceKind(category));
+    transferMode(false);setTransferNote('');thread('');setKind(serviceKind(category));
     answer(serviceKind(category)==='vehicle'&&selectedCategory==='auto_rental'
       ? {start:pickupClock,end:returnClock,returnDate:fleetPeriod?.end||''}
       : {});
@@ -2010,7 +2012,7 @@ export default function ServicesMarketplace({
                       type="text"
                       required
                       maxLength={160}
-                      id="service-enquiry-Topic" value={enquiryTopic}
+                      id="service-enquiry-Topic" value={enquiryTopic} readOnly={transferReview}
                       onChange={(e) => setEnquiryTopic(e.target.value)}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
@@ -2032,14 +2034,14 @@ export default function ServicesMarketplace({
                     </div>
                     <div>
                       <label htmlFor="service-enquiry-Date" className="text-muted block mb-1">
-                        {t('Желаемая дата, если известна', 'Preferred date (optional)')}
+                        {transferReview?t('Дата поездки','Pickup date'):t('Желаемая дата, если известна', 'Preferred date (optional)')}
                       </label>
-                      <BookingDate
+                      {transferReview?<input readOnly id="service-enquiry-Date" value={enquiryDate} className="w-full min-h-11 rounded-xl bg-mist px-3"/>:<BookingDate
                         type="date"
                         min={today} id="service-enquiry-Date" value={enquiryDate}
                         onChange={(e) => setEnquiryDate(e.target.value)}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light]"
-                      />
+                      />}
                     </div>
                   </div>
 
@@ -2075,7 +2077,7 @@ export default function ServicesMarketplace({
                     <details className="mb-3">
                       <summary className="min-h-11 cursor-pointer font-semibold">{t('Уточнить условия услуги','Add service preferences')}</summary>
                       <div className="grid gap-2 sm:grid-cols-2">
-                        {(['area','language','time'] as const).filter(k=>!requestKind||k==='language').map(key=><label key={key}>
+                        {(['area','language','time'] as const).filter(k=>(!requestKind&&!transferReview)||k==='language').map(key=><label key={key}>
                           {key==='area'?t('Район','Area'):key==='language'?t('Предпочитаемый язык','Preferred language'):t('Местное время','Local time')}
                           <input type={key==='time'?'time':'text'} maxLength={80} value={brief[key]} onChange={e=>setBrief({...brief,[key]:e.target.value})}
                             className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"/>
@@ -2088,7 +2090,7 @@ export default function ServicesMarketplace({
                       <p>{t('Поставщик подтвердит время и стоимость. Не вводите паспортные или платёжные данные.','Time and price require supplier confirmation. Omit passport and payment details.')}</p>
                     </details>
                     <label htmlFor="service-enquiry-Message"  className="text-muted block mb-1">
-                      {requestKind?t('Пожелания','Preferences'):t('Детали запроса *', 'Details & requirements *')}
+                      {transferReview?t('Маршрут и предварительный расчёт','Route and estimated fare'):requestKind?t('Пожелания','Preferences'):t('Детали запроса *', 'Details & requirements *')}
                     </label>
                     <textarea
                       required={!requestKind}
@@ -2098,10 +2100,16 @@ export default function ServicesMarketplace({
                         'Что ещё важно учесть?',
                         'Anything else we should know?'
                       )}
-                      id="service-enquiry-Message" value={enquiryMessage}
+                      id="service-enquiry-Message" readOnly={transferReview} value={enquiryMessage}
                       onChange={(e) => setEnquiryMessage(e.target.value)}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
+                    {transferReview&&<>
+                      <button type="button" className="min-h-11 font-semibold underline text-brand" onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
+                      <label className="block">{t('Пожелания водителю','Driver instructions')}
+                        <input className="block min-h-11 w-full rounded-xl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
+                      </label>
+                    </>}
                     {!requestKind&&!enquiryMessage.trim() && <button type="button"
                       className="min-h-11 text-left text-sm font-semibold text-teal-900 underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>

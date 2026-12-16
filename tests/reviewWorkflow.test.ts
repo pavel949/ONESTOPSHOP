@@ -1,3 +1,4 @@
+import {createServer} from 'node:net';
 import { randomUUID } from 'node:crypto';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { after, before, test } from 'node:test';
@@ -14,9 +15,7 @@ for (const host of [authHost, process.env.FIRESTORE_EMULATOR_HOST]) {
 const projectId = 'demo-onestop';
 const app = initializeApp({ projectId }, 'workflow-test');
 const db = getFirestore(app);
-const port = 3184;
-const base = 'http://127.0.0.1:' + port;
-const url = base + '/api/ledger/stripe-reviews';
+let url:string;
 const key = () => randomUUID().replaceAll('-', '');
 const actors: { uid: string; token: string }[] = [];
 let server: ChildProcess;
@@ -34,6 +33,15 @@ before(async () => {
     actors.push({ uid, token: (await signIn.json()).idToken });
     if (role !== 'customer') await db.doc('admins/' + uid).create({ active: role === 'admin' });
   }
+  // Never probe the preview server used by a concurrent browser suite.
+  const probe=createServer()
+  await new Promise<void>((resolve,reject)=>probe.once('error',reject).listen(0,'127.0.0.1',resolve))
+  const address=probe.address()
+  assert(address&&typeof address!=='string')
+  const port=address.port
+  await new Promise<void>(resolve=>probe.close(()=>resolve()))
+  const base='http://127.0.0.1:'+port
+  url=base+'/api/ledger/stripe-reviews'
   server = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
     env: {
       ...process.env, PORT: String(port), NODE_ENV: 'production', LEDGER_PROJECT_ID: projectId,

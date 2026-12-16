@@ -1,5 +1,21 @@
 # Marketplace acceptance register · 14 December 2026
 
+## Release decision after 9d099ba · storefront audit
+
+**Hold public release.** Existing gates below remain authoritative. Of 14 P0 items, 4 are blocked (01, 04, 11, 14), 3 passed locally and await live evidence (05–07), and 7 are partial (02, 03, 08–10, 12, 13). All 20 P1 items remain partial. This includes external operations and commercial acceptance beyond the storefront UI. No item was closed on a screenshot or a demo result alone.
+
+| Plan area | Evidence from this pass | Required before full acceptance |
+|---|---|---|
+| Navigation and search | 12 direct pages at 360px RU and 1440px EN. Seven mobile photo routes, reload and Back. Search menu at 320/390/1440. Admin-edited and translated search labels matched in tests. | Deep scroll and return after login, browser history on devices, all six language journeys. |
+| Filters and housing | Housing panels at seven widths. Layantara now times out to request-only after 12s and recovers on retry. Emulator checks exact holds and party limits. | Live Reyaa reconciliation, policy overrides, category inventory and price parity. |
+| Yachts, tours and dining | Mobile emulator checks included yacht party limits, restaurant request for four at 19:30, confirmation and cancellation. Show VIP session for two reached CRM with no premature invoice. Ticket class limits now affect eligible sessions. | Real supplier seats, table assignment, charter contract, live holds and settlement. |
+| Vehicles, flowers, transfers, specialists | Verified vehicle time URL restore, bouquet preferences and immutable calculated transfer details with separate driver notes. Legal and transfers opened at both widths. | Vehicle inspection and settlement, florist stock and delivery proof, signed fare register, professional assignment and delivery. |
+| Admin, CRM and finance | 79 Firebase emulator cases passed including request idempotency, privacy, claims, commissions, receipts, refunds and review authorization. Fixed local test server port collision. CLI could not persist local config on exit. A focused eight-case repeat with writable XDG_CONFIG_HOME exited cleanly. | Production roles, readback, notifications, live business totals, payment webhooks, backup and recovery drill. |
+| Launch | Public Cloud Run probes from this environment returned 403 on /, /api/release, /healthz/ and /phuket/experiences/yachts, 404 on /healthz. No IAM changes. Prior main CI failed at home/mobile tests. Corrected the stale nine-chip assertion to verify ten exact destinations. Local mobileTop and homeRails rerun. | Verify current GitHub CI, approval and release, anonymous/public versus private routes, source hash and deployed rules. |
+
+Local checks include build, typecheck, 160 search, 354 domain and 72 server tests. Counts across suites may overlap. npm run test:e2e now also runs shopRoutes, marketChoices, housingPanels, shopMatrix and resortLookupTimeout. These five ran separately against the preview. tests/showHandoff.mjs requires the isolated firebase.direct-test.json Auth and Firestore emulators. P1-11/12 project sales and source ingestion, P1-17 emergency operations, and P1-18 dispute handling were not re-certified in this pass.
+
+
 [Implementation specification](OneStopShop-AI-Studio-Implementation.md) · Continuation from main `81d1ca118b9fa2152ff23dc75fce068184107a7d`. This register travels with the candidate. No production data, credentials, traffic or active rules were changed.
 
 ## Owner repeat customers and volume

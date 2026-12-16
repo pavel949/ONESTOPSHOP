@@ -264,7 +264,7 @@ export default function FirstScreenConcierge({
   const term=areaKey(query)
   const districts=marketMode==='all'&&!multi&&term.length>=2?curatedDistricts.filter(d=>areaKey(d).includes(term)).slice(0,4):[]
 
-  const categories=marketMode==='all'&&!multi&&term.length>=2?heroDestinations(query):[]
+  const categories=marketMode==='all'&&!multi&&term.length>=2?heroDestinations(query,t):[]
   const correction=marketMode==='all'&&!multi&&!profiles.length&&!districts.length&&!categories.length&&term.length>=4?
     [...curatedDistricts,...(destId==='phuket'?projects.flatMap(p=>p.title.split(/\s+/)):[]),...niches.map(n=>t(n[2],n[3]))].find(v=>nearName(term,areaKey(v))):undefined
 
@@ -546,7 +546,7 @@ export default function FirstScreenConcierge({
             </div>}
             {!multi&&marketMode==='all'&&!query.trim()&&<div className="phone-chips flex overflow-x-auto gap-2 px-2 py-1">
               {niches.filter(n=>['transfers','yachts','restaurants','tours','shows','car-rental','flowers','cleaning','fast-track','visas'].includes(n[1])).map(n=>
-                <button key={n[1]} type="button" className={quickChip+" shrink-0"}
+                <button key={n[1]} data-shortcut={n[1]} type="button" className={quickChip+" shrink-0"}
                   onClick={()=>onHeroSearch?.({...criteria(),query:'',marketMode:n[0]==='services'?'services':'experiences',vertical:n[5],checkInDate:'',checkOutDate:'',guests:1})}>{t(n[2],n[3])}</button>)}
             </div>}
             {marketMode === 'buy' && (

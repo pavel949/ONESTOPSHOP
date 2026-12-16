@@ -13,10 +13,10 @@ const aliases:Record<string,string[]>={
  rentals:['жилье','виллы','кондо','stays'],
  transfers:['такси','трансфер из аэропорта','airport transfer']
 }
-export function heroDestinations(query:string){
+export function heroDestinations(query:string,translate?:(ru:string,en:string)=>string){
  const term=areaKey(query).replaceAll('ё','е')
  if(term.length<2)return []
- return niches.filter(n=>[n[1],n[2],n[3],...(aliases[n[1]]||[])].some(label=>areaKey(label).replaceAll('ё','е').includes(term))).slice(0,4)
+ return niches.filter(n=>[n[1],n[2],n[3],translate?.(n[2],n[3])||'',...(aliases[n[1]]||[])].some(label=>areaKey(label).replaceAll('ё','е').includes(term))).slice(0,4)
 }
 export function heroDestinationUrl(n:Niche,dest:string,lang:string){
  const params=new URLSearchParams({tab:n[0],dest,lang,[n[4]]:n[5]})

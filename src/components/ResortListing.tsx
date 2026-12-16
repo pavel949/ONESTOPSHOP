@@ -29,9 +29,18 @@ export function ResortListing({
   useEffect(() => {
     const set = (text:string) => updateResult({key,text});
     verify?.("");
-    if (!from || !until || until <= from) return;
+    set(t("Проверяем даты…","Checking dates…"));
+    if (!from || !until || until <= from) {
+      set(t("Выберите даты заезда и выезда","Choose check-in and check-out dates"));
+      return;
+    }
     const c = new AbortController();
     const timer = setTimeout(async () => {
+      const timeout = setTimeout(() => {
+        c.abort();
+        set(t("Не удалось проверить даты · Наличие по запросу","Date check timed out · Availability on request"));
+      }, 12000);
+      c.signal.addEventListener("abort", () => clearTimeout(timeout), {once:true});
       try {
         const r = await fetch("/api/layantara/search", {
           method: "POST",
@@ -83,6 +92,8 @@ export function ResortListing({
       } catch {
         if (!c.signal.aborted)
           set(t("Наличие по запросу", "Availability on request"));
+      } finally {
+        clearTimeout(timeout);
       }
     }, 350);
     return () => {
