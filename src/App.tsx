@@ -2672,8 +2672,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     </div>
 
                     <div className="grid gap-1 pb-2 border-b border-line">
-                      {activeDestinationId==='phuket'&&<button type="button" data-open-guides className="min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist" aria-haspopup="dialog"
-                        onClick={()=>{setAccountMenuOpen(false);accountMenuRef.current?.querySelector('button')?.focus();openGuide('all')}}>{t('Всё о Пхукете','Explore Phuket')}</button>}
+                      {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist">
+                        {t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket')}</a>}
                       <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
                       </a>
@@ -3097,7 +3097,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {marketMenu(activeHub?.id ?? 'situations')}
                 </div>
               </details>}
-              {activeDestinationId==='phuket'&&<button type="button" className="home-tool" aria-haspopup="dialog" onClick={()=>openGuide('all')}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">{activeDestinationName}</span><span aria-hidden="true">›</span></button>}
+              {activeDestinationId==='phuket'&&<a className="home-tool" href={magazineHref}><span className="max-[374px]:hidden">{t('Всё о Пхукете','Explore Phuket')}</span><span className="min-[375px]:hidden">Lifestyle</span><span aria-hidden="true">›</span></a>}
               <a className="inline-flex sm:hidden items-center justify-center min-w-11 min-h-11 font-medium" href={helpHref} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/><span className="sr-only">{t('Написать в WhatsApp','Message us on WhatsApp')}</span></a>
               {activeTab!=='situations'&&
                 <button type="button" className="hidden sm:block min-h-11 underline underline-offset-4" onClick={()=>{openSituation('emergency_24_7')}}>{t('Экстренные контакты','Emergency contacts')} →</button>}
@@ -3272,7 +3272,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             routeHeroSearch({marketMode:'buy',query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()});
                             if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                           }}/>
-                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} openGuide={openGuide}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/>}
                         {activeDestinationId==='phuket' && <HomeTrust locale={locale}/>}
                         {!canPublish && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-2xl p-4 border border-line hover:border-brand">
                           <span className="font-semibold text-ink">{t('Сдаёте жильё, проводите экскурсии или оказываете услуги?','Have a property, activity or service to offer?')}</span>
@@ -3916,7 +3916,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
                   {name:t('Бесплатная консультация и тур','Free consultation & tour'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
-                ...(activeDestinationId==='phuket'?[{name:t('Всё о Пхукете','Explore Phuket'),go:()=>openGuide('all')}]:[]),
+                ...(activeDestinationId==='phuket'?[{name:t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket'),href:magazineHref}]:[]),
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
                 {name:t('Услуги по переезду','Relocation services'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
                 {name:t('Семья и образование','Family & education'),go:()=>openSituation('family_kids')},
@@ -3930,7 +3930,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
             ].map(group=><details key={group.title} aria-label={group.title} className="lg:col-span-2">
               <summary>{group.title}</summary>
-              {group.links.map(l=><button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
+              {group.links.map(l=>'href' in l
+                ? <a key={l.name} href={l.href} className="block text-left py-2 hover:text-brand">{l.name}</a>
+                : <button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
             </details>)}
             <details className="lg:col-span-2">
               <summary>{aboutCopy[lang].links.about}</summary>

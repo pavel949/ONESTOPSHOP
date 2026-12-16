@@ -4,6 +4,14 @@
 
 The default marketplace homepage stays search-led. The **Lifestyle** link opens the Phuket edition directly. The editorial team can run an independent pilot and make a homepage decision after measuring repeat use and booking starts.
 
+## Check the edition in Google AI Studio
+
+1. In the existing project, open **Settings → GitHub** and verify `pavel949/ONESTOPSHOP` and `main`. Save a copy of any Studio-only edits before pulling. Review conflicts file by file. [Google's Build guide](https://aistudio.google.com/docs/aistudio-build-mode) explains two-way sync.
+2. Pull the GitHub changes. Check that the editor includes `src/components/LifestyleReader.tsx` and the file `tests/studioRefresh.mjs`. A repository merge alone does not prove the preview workspace is current.
+3. Restart the preview server once after the Vite configuration changes. When `DISABLE_HMR=true`, live updates stay off and native file events invalidate modules on the next manual refresh. `node --test tests/studioRefresh.mjs` checks that behaviour.
+4. From the preview homepage, use **Lifestyle**. The Phuket edition opens at `/lifestyle/phuket?lang=en` or `/lifestyle/phuket?lang=ru` on the app origin. The editor URL stays separate. The account menu and footer also open that edition. **Browse all guides** opens its guide library. Legacy `?read=` bookmarks still work.
+5. Confirm the edition heading, sections, saved items and a full reload. An empty CMS shows bundled guides. A fetch failure offers retry. The illustrated design gallery uses sample content and does not publish articles or change the default homepage.
+
 ## Review the reader experience
 
 | Screen | What to check |

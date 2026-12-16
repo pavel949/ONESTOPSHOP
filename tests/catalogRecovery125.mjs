@@ -7,7 +7,8 @@ const app=initializeApp({projectId:'demo-onestop'})
 try{
 await getFirestore(app).doc('appMeta/seedState').set({seeded:true})
 await mobileRun(async(p,base)=>{
- const visit=async()=>p.goto(base+'/?tab=home&lang=ru',{waitUntil:'domcontentloaded'})
+ // Phuket has built-in resale listings even when Firestore is empty.
+ const visit=async()=>p.goto(base+'/?tab=home&lang=ru&dest=chiang_mai',{waitUntil:'domcontentloaded'})
  await visit()
  await p.getByRole("status").filter({hasText:/Здесь пока нет опубликованных/}).first().waitFor()
  console.log('PASS empty region, real UI and empty emulator')

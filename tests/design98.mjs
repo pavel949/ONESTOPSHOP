@@ -68,15 +68,16 @@ try {
     await open('services');
     await shot('services', p.locator('[data-service-reference]'));
     await p
-      .getByRole('button', { name: 'Всё о Пхукете', exact: true })
+      .getByRole('link', { name: 'Всё о Пхукете', exact: true })
       .first()
       .click();
+    await p.locator('#guide-archive summary').click();
     const search = p.getByLabel('Поиск по гидам');
     await search.fill('Бангтао');
-    await shot('guides', p.locator('.guide-library button:has(img)'));
-    await p.locator('.guide-library button:has(img)').first().click();
-    await p.getByText('← Все гиды', { exact: true }).waitFor();
-    await p.locator('.guide-library header').getByText('Закрыть').click();
+    await shot('guides', p.locator('#lifestyle-library button:has(img)'));
+    await p.locator('#lifestyle-library button:has(img)').first().click();
+    await p.getByText('← Все материалы', { exact: true }).waitFor();
+    await open('services');
     await p
       .locator('[data-service-reference] button[aria-pressed]')
       .first()

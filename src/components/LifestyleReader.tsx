@@ -35,6 +35,14 @@ export default function LifestyleReader(props:EditionProps) {
   </>;
 }
 
+const shortTopics:Record<Section,[string,string]>={
+  today:['Выходные','Weekend'], food:['Еда','Food'], things:['Досуг','Activities'],
+  areas:['Районы','Areas'], living:['Жизнь','Living'],
+};
+function responsiveLabel(full:string,short:string){
+  return <><span className="ed-wide-label">{full}</span><span className="ed-small-label">{short}</span></>;
+}
+
 function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const {params,topic,archive}=routeState(location.pathname,location.search);
   const filters=editionFilters(params);
@@ -47,6 +55,13 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const [status,setStatus]=useState<'loading'|'failed'|'ready'>('loading');
   const [showFilters,setShowFilters]=useState(false);
   const restored=useRef(false);
+  const topicRail=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const rail=topicRail.current;
+    const active=rail?.querySelector<HTMLAnchorElement>('a[aria-current]');
+    if(rail && active && active.offsetLeft+active.offsetWidth>rail.clientWidth)
+      rail.scrollLeft=active.offsetLeft-(rail.clientWidth-active.offsetWidth)/2;
+  },[topic]);
   const ru=locale==='ru', idx=ru?0:1;
   const t=(a:string,b:string)=>ru?a:b;
   const trip=editionTrip(params,destination);
@@ -58,8 +73,6 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const query=filters.get('q');
   const label=(s:string)=>sectionIds.includes(s as Section)?sections[s as Section][idx]:s;
   useEffect(()=>{
-    const active=document.querySelector<HTMLElement>('.ed-topics [aria-current]');
-    if(active?.parentElement)active.parentElement.scrollLeft=active.offsetLeft-16;
     editionAction(destination,'edition');
   },[destination]);
   useEffect(()=>{
@@ -99,8 +112,9 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   if(bookmarks)visible.sort((a,b)=>saved.indexOf(a.key)-saved.indexOf(b.key));
   const lead=visible.find(i=>i.image&&i.article&&!i.article.eventPast) || visible.find(i=>i.image) || visible[0];
   const checkedToday=lead?.article?.checkedAt===day;
-  const title=query?'“'+query+'”':archive?archived:bookmarks?savedTitle:topic?label(topic):
+  const title=query?(ru?'«'+query+'»':'“'+query+'”'):archive?archived:bookmarks?savedTitle:topic?label(topic):
     checkedToday?name+t(' сегодня',' Today'):name;
+  const compactDate=new Intl.DateTimeFormat(ru?'ru-RU':'en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
   const card=(i:Item,variant='tile')=>{
     const a=i.article;
     const url=new URL(i.href,location.origin);
@@ -111,14 +125,23 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     }
     const lead=variant==='cover';
     const format=formats[a?.kind||'guide']?.[idx];
-    const date=a?.event?readableDate(a.event.startsAt,locale,destination):
-      a?.publishedAt?readableDate(editionDay(destination,new Date(a.publishedAt)),locale,destination):'';
+    const stamp=a?.event?.startsAt || (a?.publishedAt && Number.isFinite(new Date(a.publishedAt).getTime()) ? editionDay(destination,new Date(a.publishedAt)) : '');
+    const date=readableDate(stamp,locale,destination);
+    // Compare years at the destination, even when an event crosses midnight in UTC.
+    const localDay=date ? editionDay(destination,new Date(stamp)) : '';
+    const shortDate=!a?.event && localDay && localDay.slice(0,4)===day.slice(0,4)
+      ? compactDate.format(new Date(localDay)).replace(/\.$/,'') : date;
     return <article key={i.key} data-edition-item={i.key} data-story-id={a?.id} data-guide-id={i.guideId}
       className={'ed-story ed-'+variant+(i.image?'':' ed-text')}>
       <a href={withEditionTrip(url.pathname+url.search+url.hash,trip)} onClick={()=>rememberStory(i.key,Math.ceil(stories.length/50))}>
         {i.image&&<span className="ed-photo"><img alt={i.alt||''} src={i.image} loading={lead?'eager':'lazy'} fetchPriority={lead?'high':'auto'}/></span>}
         <div className="ed-info">
-          <div className="ed-kicker">{[label(i.section),a?.eventPast?t('Завершено','Ended'):date||format].filter(Boolean).join(' · ')}</div>
+          <div className="ed-kicker">
+            {responsiveLabel(label(i.section),shortTopics[i.section][idx])}
+            {a?.eventPast ? ' · '+t('Завершено','Ended') : date
+              ? <> · <time dateTime={stamp} aria-label={date}>{responsiveLabel(date,shortDate)}</time></>
+              : format && ' · '+format}
+          </div>
           <h2>{i.title}</h2>
           {variant!=='brief'&&<p>{i.summary}</p>}
           {a?.disclosure&&<small className="block mt-2">{a.disclosure}</small>}
@@ -176,10 +199,10 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       </div>
     </div>
     <nav aria-label={navTitle} className="ed-topics">
-      <div>
-        <a href={home} aria-current={!list?'page':undefined}>{all}</a>
-        {sectionIds.map(s=><a key={s} href={editionHref(destination,locale,s,trip)}
-          data-edition-topic={s} aria-current={s===topic?'page':undefined}>{label(s)}</a>)}
+      <div ref={topicRail}>
+        <a href={home} aria-label={all} aria-current={!list?'page':undefined}>{responsiveLabel(all,t('Все','All'))}</a>
+        {sectionIds.map(s=><a key={s} href={editionHref(destination,locale,s,trip)} aria-label={label(s)}
+          data-edition-topic={s} aria-current={s===topic?'page':undefined}>{responsiveLabel(label(s),shortTopics[s][idx])}</a>)}
       </div>
       <button className="ed-icon" aria-label={t('Фильтры','Filters')} aria-expanded={showFilters}
         onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={19}/></button>

@@ -10,11 +10,10 @@ const reading = [
  ['phuket-rental-handover','Что проверить при заселении','Rental handover checklist'],
 ] as const
 
-export default function DestinationDiscovery({dest,openGuide}:{dest:'phuket'|'bali';openGuide:(id:string)=>void}){
+export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bali';magazine:string}){
  const {t,lang}=useLanguage()
  const {articles,state}=usePublishedArticles(dest)
  const latest=articles.slice(0,3)
- const magazine='/lifestyle/'+dest+'?lang='+lang
  const cards=latest.map(article=>{
    const image=article.media?.find(item=>item.kind==='image'&&safeLifestyleUrl(item.url))
    return {href:lifestyleArticleUrl(article),title:article.title,summary:article.summary,
@@ -30,10 +29,10 @@ export default function DestinationDiscovery({dest,openGuide}:{dest:'phuket'|'ba
  return <section data-magazine className="space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-2">
     <h2 className="text-section">{t('Журнал Lifestyle','Lifestyle magazine')} · {dest==='phuket'?t('Пхукет','Phuket'):t('Бали','Bali')}</h2>
-    <a className="home-tool text-sm" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
+    <a data-open-edition className="home-tool text-sm min-h-11" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
-   {state==='error'&&<p role="status" className="text-sm text-muted">{t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}
-   {state==='ready'&&!latest.length&&<p role="status" className="text-sm text-muted">{t('Публикаций пока нет.','No published stories yet.')}</p>}
+   {state==='error'&&<p role="status" className="text-sm text-muted">{cards.length?t('Не удалось загрузить свежие статьи. Путеводители по Пхукету доступны.','Latest stories couldn’t load. Phuket guides are still available.'):t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}
+   {state==='ready'&&!cards.length&&<p role="status" className="text-sm text-muted">{t('Публикаций пока нет.','No published stories yet.')}</p>}
    {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3">
     {cards.map(({href,title,src,summary,alt,guide,label})=><a key={href} href={href} data-story-kind={guide?'guide':'article'}
       className="w-[83%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-2xl border border-line hover:border-brand bg-white break-words">
@@ -47,7 +46,7 @@ export default function DestinationDiscovery({dest,openGuide}:{dest:'phuket'|'ba
     <span className="text-ink">{t('Гиды по Пхукету','Phuket guides')}</span>
     {Object.entries({bang:'Bangtao',kamala:'Kamala',rawai:'Rawai'}).map(([id,name])=>
       <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}
-    <button type="button" className="min-h-11 hover:underline" aria-haspopup="dialog" onClick={()=>openGuide('all')}>{t('Всё о Пхукете','Browse all guides')}</button>
+    <a href={magazine+'#lifestyle-library'} className="inline-flex items-center min-h-11 hover:underline">{t('Все гиды','Browse all guides')}</a>
    </div>}
  </section>
 }
