@@ -1,0 +1,95 @@
+[
+  {
+    "entity": "Stay",
+    "name": "StayListing",
+    "missingFromBlueprint": [],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "InvestmentProperty",
+    "name": "InvestmentProperty",
+    "missingFromBlueprint": [],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [
+      "projectedYield"
+    ],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "PropertyComplex",
+    "name": "PropertyComplex",
+    "missingFromBlueprint": [
+      "developerId",
+      "legal"
+    ],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [
+      "projectedYield"
+    ],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "PropertyUnit",
+    "name": "PropertyUnit",
+    "missingFromBlueprint": [
+      "buildingId",
+      "kind",
+      "minRentStayDays",
+      "offers",
+      "phaseId"
+    ],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "ServiceProvider",
+    "name": "ServiceProvider",
+    "missingFromBlueprint": [
+      "area",
+      "descriptionRu",
+      "image",
+      "nameRu",
+      "offerType"
+    ],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "CharterListing",
+    "name": "CharterListing",
+    "missingFromBlueprint": [
+      "descriptionRu",
+      "partnerId",
+      "specsRu",
+      "titleRu"
+    ],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "CatalogVertical",
+    "name": "CatalogVertical",
+    "missingFromBlueprint": [],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  },
+  {
+    "entity": "CatalogOffering",
+    "name": "CatalogOffering",
+    "missingFromBlueprint": [
+      "descriptionRu",
+      "highlightsRu",
+      "offerType",
+      "titleRu"
+    ],
+    "missingFromType": [],
+    "requiredOnlyInBlueprint": [],
+    "requiredOnlyInType": []
+  }
+]
