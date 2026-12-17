@@ -1,3 +1,4 @@
+import {catalogIssues,providerIssues,requireValid} from '../domain/inventoryContract';
 import { collection, getDocsFromServer, limit, query, where, doc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import type { CatalogVertical } from '../types';
 import { supplierCollection, type SupplierListing } from './supplierPublication';
@@ -13,6 +14,15 @@ export async function commitSupplierImport(db: Firestore, plan: SupplierPlan, ui
       const ref = doc(db,supplierCollection(listing),listing.id);
       if (listing.ownerId !== uid || listing.destinationId !== destinationId || refs.has(ref.path)) throw Error('scope');
       refs.add(ref.path);
+      if('name' in listing)requireValid(providerIssues(listing));
+      else {
+        if(!categories.has(listing.verticalId)){
+          const category=await tx.get(doc(db,'catalogVerticals',listing.verticalId));
+          if(!category.exists())throw Error('inactive');
+          categories.set(listing.verticalId,category.data() as CatalogVertical);
+        }
+        requireValid(catalogIssues(listing,categories.get(listing.verticalId)));
+      }
       if (previous) {
         const current = (await tx.get(ref)).data() as SupplierListing | undefined;
         if (!current || current.ownerId !== uid || current.destinationId !== destinationId ||

@@ -1029,6 +1029,8 @@ export interface ProjectBuilding {
 
 export interface RentOffer {
   mode: 'rent';
+  /** New writes include an explicit currency; legacy readers infer it only from the collection. */
+  currency?: 'USD' | 'THB';
   minStayDays: number;
   maxStayDays?: number;
   pricePerNight?: number;
@@ -1038,6 +1040,7 @@ export interface RentOffer {
 
 export interface SaleOffer {
   mode: 'sale';
+  currency?: 'USD' | 'THB';
   kind: 'new' | 'resale' | 'assignment';
   price: number;
   tenures: Tenure[];

@@ -15,6 +15,7 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
  const labels:Record<string,string>={'housing:rent':t('Аренда жилья','Rentals'),'housing:sale':t('Продажа жилья','Homes for sale'),'fleet:yacht':t('Яхты','Yachts'),'fleet:car':t('Автомобили','Cars')}
  for(const v of data.catalogVerticals)labels['catalog:'+v.id]=(lang==='ru'&&v.titleRu)||v.title
  const problemLabels={
+  taxonomy:t('Проверить опубликованную категорию','Review category'),contract:t('Проверить обязательные данные предложения','Review offer contract'),
   owner:t('Указать ответственного','Assign an owner'),title:t('Добавить название','Add a title'),
   image:t('Добавить фотографию','Add a photo'),amount:t('Исправить цену','Correct the price'),
   capacity:t('Проверить вместимость','Check capacity'),onRequest:t('Запросить цену у поставщика','Request a supplier quote'),

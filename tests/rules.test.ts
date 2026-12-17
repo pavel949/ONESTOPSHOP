@@ -313,6 +313,19 @@ describe('property structure and the 30-day rule', () => {
     await assertSucceeds(setDoc(doc(owner(), 'properties', 'prop_1', 'unitTypes', 'ut_1'), unitType(1)));
   });
 
+  it('validates every nested offer and exact rental projection in direct SDK writes', async () => {
+    await seedProperty({rentalLicense:'residential_only'});
+    const ref=doc(owner(),'properties','prop_1','unitTypes','ut_1');
+    const valid=unitType(30);
+    const sale={mode:'sale',kind:'resale',price:100000,currency:'USD',tenures:['freehold']};
+    await assertFails(setDoc(ref,{...valid,offers:[...valid.offers,{...sale,price:-1}]}));
+    await assertFails(setDoc(ref,{...valid,offers:[...valid.offers,{...sale,currency:'THB'}]}));
+    await assertFails(setDoc(ref,{...valid,minRentStayDays:31}));
+    await assertFails(setDoc(ref,{...valid,offers:[...valid.offers,sale,{...sale,tenures:['fake']}]}));
+    await assertFails(setDoc(ref,{...valid,buildingId:'missing'}));
+    await assertSucceeds(setDoc(ref,{...valid,offers:[...valid.offers,sale]}));
+  });
+
   it('owner can add buildings, phases and physical units; a stranger cannot', async () => {
     await seedProperty({ rentalLicense: 'residential_only' });
     const mine = owner();
@@ -329,8 +342,9 @@ describe('property structure and the 30-day rule', () => {
       status: 'available', areaSqm: 45, offers: [{ mode: 'sale', kind: 'resale', price: 5000000, tenures: ['freehold'] }],
       createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     };
-    await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'buildings', 'b_1'), building));
+    await assertFails(setDoc(doc(mine, 'properties', 'prop_1', 'buildings', 'b_1'), building));
     await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'phases', 'ph_1'), phase));
+    await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'buildings', 'b_1'), building));
     await assertSucceeds(setDoc(doc(mine, 'properties', 'prop_1', 'units', 'u_1'), unit));
     await assertFails(setDoc(doc(guest(), 'properties', 'prop_1', 'units', 'u_2'), { ...unit, id: 'u_2', ownerId: 'guestA' }));
   });
@@ -457,7 +471,13 @@ describe('units listed by owners inside someone else\'s project', () => {
   });
   it('the project owner approves, and then the public can read it', async () => {
     await assertSucceeds(setDoc(ref(user('seller1')), listing()));
-    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await env.withSecurityRulesDisabled(async ctx=>{
+      await setDoc(doc(ctx.firestore(),'properties','prop_ext','units','canonical'),{
+        id:'canonical',propertyId:'prop_ext',ownerId:'developer1',unitCode:'A-1204',status:'available',offers:[]
+      });
+    });
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', physicalUnitId:'canonical', updatedAt: serverTimestamp() }));
     await assertSucceeds(getDocs(query(collection(user('visitor'), 'properties', 'prop_ext', 'listings'), where('approvalStatus', '==', 'approved'))));
   });
   it('a pending unit is hidden from other users but visible to its owner and the project owner', async () => {
@@ -468,7 +488,13 @@ describe('units listed by owners inside someone else\'s project', () => {
   });
   it('editing an approved unit sends it back to moderation', async () => {
     await assertSucceeds(setDoc(ref(user('seller1')), listing()));
-    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', updatedAt: serverTimestamp() }));
+    await env.withSecurityRulesDisabled(async ctx=>{
+      await setDoc(doc(ctx.firestore(),'properties','prop_ext','units','canonical'),{
+        id:'canonical',propertyId:'prop_ext',ownerId:'developer1',unitCode:'A-1204',status:'available',offers:[]
+      });
+    });
+    await assertSucceeds(updateDoc(ref(user('developer1')), { approvalStatus: 'approved', physicalUnitId:'canonical', updatedAt: serverTimestamp() }));
     await assertFails(updateDoc(ref(user('seller1')), { areaSqm: 41, updatedAt: serverTimestamp() }));
     await assertSucceeds(updateDoc(ref(user('seller1')), { areaSqm: 41, approvalStatus: 'pending', updatedAt: serverTimestamp() }));
   });

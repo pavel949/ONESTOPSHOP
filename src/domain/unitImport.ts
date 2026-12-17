@@ -317,11 +317,12 @@ export function withSalePrice(offers: UnitOffer[], priceUsd: number, fallbackTen
   const next = offers.map((o) => {
     if (o.mode === 'sale' && !found) {
       found = true;
-      return { ...o, price: priceUsd };
+      if(o.currency && o.currency !== 'USD')throw Error('Unexpected non-USD physical offer; review source before repricing');
+      return { ...o, price: priceUsd, currency: 'USD' as const };
     }
     return o;
   });
-  if (!found) next.push({ mode: 'sale', kind: 'new', price: priceUsd, tenures: fallbackTenures });
+  if (!found) next.push({ mode: 'sale', kind: 'new', price: priceUsd, tenures: fallbackTenures, currency: 'USD' });
   return next;
 }
 

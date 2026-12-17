@@ -1,5 +1,16 @@
 {
   "entities": {
+    "LegalProfile": {"type": "object", "description": "Verified legal facts", "properties": {"rentalLicense": {"enum": ["hotel_licensed", "residential_only", "unknown"]}, "landTitle": {"type": "string"}, "condoRegistrationNo": {"type": "string"}, "reviewedAt": {"type": "string", "format": "date"}, "notes": {"type": "string"}}, "required": ["rentalLicense"]},
+    "SaleOffer": {"type": "object", "description": "Sale offer in source currency", "properties": {"mode": {"const": "sale"}, "kind": {"enum": ["new", "resale", "assignment"]}, "price": {"type": "number", "exclusiveMinimum": 0}, "tenures": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["freehold", "leasehold_30", "thai_company"]}}, "currency": {"enum": ["USD", "THB"]}}, "required": ["mode", "kind", "price", "tenures"], "additionalProperties": false},
+    "RentOffer": {"type": "object", "description": "Rental offer in source currency", "properties": {"mode": {"const": "rent"}, "minStayDays": {"type": "integer", "minimum": 1, "maximum": 3650}, "maxStayDays": {"type": "integer", "minimum": 1, "maximum": 3650}, "pricePerNight": {"type": "number", "exclusiveMinimum": 0}, "pricePerMonth": {"type": "number", "exclusiveMinimum": 0}, "pricePerYear": {"type": "number", "exclusiveMinimum": 0}, "currency": {"enum": ["USD", "THB"]}}, "required": ["mode", "minStayDays"], "additionalProperties": false, "anyOf": [{"required": ["pricePerNight"]}, {"required": ["pricePerMonth"]}, {"required": ["pricePerYear"]}]},
+    "UnitOffer": {"oneOf": [{"$ref": "#/entities/SaleOffer"}, {"$ref": "#/entities/RentOffer"}]},
+    "PhysicalUnit": {"type": "object", "description": "One physical unit, not a layout or seller listing", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "typeId": {"type": "string", "maxLength": 128}, "buildingId": {"type": "string", "maxLength": 128}, "phaseId": {"type": "string", "maxLength": 128}, "unitCode": {"type": "string", "minLength": 1, "maxLength": 32}, "floor": {"type": "integer"}, "name": {"type": "string"}, "bedrooms": {"type": "number"}, "bathrooms": {"type": "number"}, "areaSqm": {"type": "number"}, "viewType": {"type": "string"}, "status": {"enum": ["available", "reserved", "sold", "rented"]}, "offers": {"type": "array", "maxItems": 3, "items": {"$ref": "#/entities/UnitOffer"}}, "minRentStayDays": {"type": "integer"}, "photos": {"type": "array", "items": {"type": "string"}}, "syncedAt": {"type": "string", "format": "date"}}, "required": ["id", "propertyId", "ownerId", "createdAt", "updatedAt", "unitCode", "status", "offers"]},
+    "UnitListing": {"type": "object", "description": "Seller advertisement linked to physical identity; legacy monetary basis THB", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "typeId": {"type": "string", "maxLength": 128}, "buildingId": {"type": "string", "maxLength": 128}, "phaseId": {"type": "string", "maxLength": 128}, "unitCode": {"type": "string", "minLength": 1, "maxLength": 32}, "floor": {"type": "integer"}, "name": {"type": "string"}, "bedrooms": {"type": "number"}, "bathrooms": {"type": "number"}, "areaSqm": {"type": "number"}, "viewType": {"type": "string"}, "status": {"enum": ["available", "reserved", "sold", "rented"]}, "offers": {"type": "array", "maxItems": 3, "items": {"$ref": "#/entities/UnitOffer"}}, "minRentStayDays": {"type": "integer"}, "photos": {"type": "array", "items": {"type": "string"}}, "syncedAt": {"type": "string", "format": "date"}, "approvalStatus": {"enum": ["pending", "approved", "rejected"]}, "physicalUnitId": {"type": "string", "maxLength": 128}}, "required": ["id", "propertyId", "ownerId", "createdAt", "updatedAt", "unitCode", "status", "offers", "approvalStatus"]},
+    "ProjectPhase": {"type": "object", "description": "Development phase", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "name": {"type": "string"}, "order": {"type": "integer"}, "constructionStage": {"enum": ["presale", "foundation", "structure", "finishing", "handover_ready"]}, "handoverQuarter": {"type": "string"}, "eiaStatus": {"enum": ["approved", "pending", "exempt"]}, "downPaymentPct": {"type": "number"}, "paymentPlanSteps": {"type": "array"}, "offPlanUnitsLeft": {"type": "integer"}}, "required": ["id", "propertyId", "ownerId", "createdAt", "updatedAt", "name", "order", "constructionStage"]},
+    "ProjectBuilding": {"type": "object", "description": "Building within a property", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}, "name": {"type": "string"}, "phaseId": {"type": "string", "maxLength": 128}, "floors": {"type": "integer"}, "foreignQuota": {"type": "object"}, "legal": {"$ref": "#/entities/LegalProfile"}}, "required": ["id", "propertyId", "ownerId", "createdAt", "updatedAt", "name"]},
+    "ImportSource": {"type": "object", "description": "Import source and mapping; USD conversion legacy contract", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "url": {"type": "string"}, "mapping": {"type": "object"}, "buildingId": {"type": "string", "maxLength": 128}, "priceToUsd": {"type": "number", "exclusiveMinimum": 0}, "lastRunAt": {"type": "string", "format": "date-time"}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}}, "required": ["id", "propertyId", "ownerId", "mapping", "priceToUsd"]},
+    "ImportJournalEntry": {"type": "object", "description": "Append-only import journal", "properties": {"id": {"type": "string", "maxLength": 128}, "propertyId": {"type": "string", "maxLength": 128}, "ownerId": {"type": "string", "maxLength": 128}, "appliedBy": {"type": "string", "maxLength": 128}, "sourceLabel": {"type": "string"}, "counts": {"type": "object"}, "lines": {"type": "array", "items": {"type": "string"}}, "appliedAt": {"type": "string", "format": "date-time"}}, "required": ["id", "propertyId", "ownerId", "appliedBy", "sourceLabel", "counts", "lines"]},
+    "DeveloperProfile": {"type": "object", "description": "Developer identity", "properties": {"id": {"type": "string", "maxLength": 128}, "name": {"type": "string"}, "createdAt": {"type": "string", "format": "date-time"}, "updatedAt": {"type": "string", "format": "date-time"}}, "required": ["id", "name"]},
     "Destination": {
       "title": "Destination",
       "description": "Configurable regional market preset (visas, property ownership rules, payment rails, neighborhoods, partners).",
@@ -54,6 +65,11 @@
       "description": "Verified local specialist (legal, visa, cleaning, driver, tutor).",
       "type": "object",
       "properties": {
+        "area": {"type": "string", "maxLength": 80},
+        "image": {"type": "string", "maxLength": 500},
+        "offerType": {"type": "string", "maxLength": 40},
+        "nameRu": {"type": "string", "maxLength": 160},
+        "descriptionRu": {"type": "string", "maxLength": 1500},
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "name": { "type": "string", "maxLength": 160 },
@@ -98,7 +114,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "destinationId", "title", "area", "purchasePrice", "projectedYield", "occupancyRate", "annualRevenue", "maintenanceCost", "image", "description", "status", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+      "required": ["id", "destinationId", "title", "area", "purchasePrice", "occupancyRate", "annualRevenue", "maintenanceCost", "image", "description", "status", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
     },
     "UserPublicMeta": {
       "title": "UserPublicMeta",
@@ -357,6 +373,10 @@
       "description": "High-ticket yacht charter or luxury vehicle rental listing.",
       "type": "object",
       "properties": {
+        "partnerId": {"type": "string"},
+        "titleRu": {"type": "string", "maxLength": 160},
+        "specsRu": {"type": "string", "maxLength": 200},
+        "descriptionRu": {"type": "string", "maxLength": 2000},
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "title": { "type": "string", "maxLength": 160 },
@@ -390,6 +410,8 @@
       "description": "Hierarchical real-estate complex or standalone asset (hotel, resort, condo, villa, townhouse, land) supporting rent, new-build off-plan sales, and resale.",
       "type": "object",
       "properties": {
+        "developerId": {"type": "string", "maxLength": 128},
+        "legal": {"$ref": "#/entities/LegalProfile"},
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "propertyCode": { "type": "string", "maxLength": 40 },
         "listingScope": { "type": "string", "enum": ["standalone", "single_unit_in_project", "portfolio_in_project", "full_resort"] },
@@ -442,13 +464,18 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["id", "destinationId", "title", "propertyClass", "dealModes", "area", "ownershipType", "minPricePerNight", "minPricePerMonth", "minSalePrice", "projectedYield", "occupancyRate", "adr", "rating", "amenities", "unitSummaries", "managedByTeam", "image", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
+      "required": ["id", "destinationId", "title", "propertyClass", "dealModes", "area", "ownershipType", "minPricePerNight", "minPricePerMonth", "minSalePrice", "occupancyRate", "adr", "rating", "amenities", "unitSummaries", "managedByTeam", "image", "description", "ownerId", "approvalStatus", "createdAt", "updatedAt"]
     },
     "PropertyUnit": {
       "title": "PropertyUnit",
       "description": "Specific unit type or inventory SKU inside a hotel, resort, condominium, or villa project.",
       "type": "object",
       "properties": {
+        "kind": {"enum": ["room_category", "layout"]},
+        "buildingId": {"type": "string"},
+        "phaseId": {"type": "string"},
+        "offers": {"type": "array", "maxItems": 3, "items": {"$ref": "#/entities/UnitOffer"}},
+        "minRentStayDays": {"type": "integer", "minimum": 1, "maximum": 3650},
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "propertyId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -515,6 +542,10 @@
       "description": "Unified offering entry for Airbnb-style experiences (sea/yachts/shows/wellness/food), property care services (cleaning/repairs/pest control), and custom verticals.",
       "type": "object",
       "properties": {
+        "offerType": {"type": "string", "maxLength": 40},
+        "titleRu": {"type": "string", "maxLength": 160},
+        "descriptionRu": {"type": "string", "maxLength": 2000},
+        "highlightsRu": {"type": "array", "maxItems": 10, "items": {"type": "string"}},
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "destinationId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "verticalId": { "type": "string", "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
@@ -714,6 +745,13 @@
     }
   },
   "firestore": {
+    "/properties/{propertyId}/units/{unitId}": {"schema": {"$ref": "#/entities/PhysicalUnit"}},
+    "/properties/{propertyId}/listings/{listingId}": {"schema": {"$ref": "#/entities/UnitListing"}},
+    "/properties/{propertyId}/phases/{phaseId}": {"schema": {"$ref": "#/entities/ProjectPhase"}},
+    "/properties/{propertyId}/buildings/{buildingId}": {"schema": {"$ref": "#/entities/ProjectBuilding"}},
+    "/properties/{propertyId}/importSources/{sourceId}": {"schema": {"$ref": "#/entities/ImportSource"}},
+    "/properties/{propertyId}/imports/{importId}": {"schema": {"$ref": "#/entities/ImportJournalEntry"}},
+    "/developers/{developerId}": {"schema": {"$ref": "#/entities/DeveloperProfile"}},
     "/destinations/{destinationId}": {
       "schema": { "$ref": "#/entities/Destination" },
       "description": "Destination regulatory, payment, neighborhood, and partner presets."

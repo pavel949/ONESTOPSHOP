@@ -1,3 +1,4 @@
+import { catalogIssues,providerIssues,charterIssues,partnerIssues,requireValid,validDealModes,finiteAmount } from '../domain/inventoryContract';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -1476,7 +1477,7 @@ export async function createServiceProviderListing(
   const providerId = sanitizeId(`prov_${Date.now()}`);
   const uid = sanitizeId(userId);
   const priceAmount = Number(input.priceAmount);
-  if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
+  requireValid(providerIssues(input));
   try {
     await setDoc(doc(db, 'serviceProviders', providerId), {
       ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
@@ -1507,6 +1508,7 @@ export async function createInvestmentPropertyListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  if(!finiteAmount(input.purchasePrice,100000000)||![input.occupancyRate,input.annualRevenue,input.maintenanceCost].every(n=>typeof n==='number'&&Number.isFinite(n)&&n>=0)||input.occupancyRate>100)throw Error('Explicit investment price, occupancy and costs required');
   const propertyId = sanitizeId(`inv_${Date.now()}`);
   const uid = sanitizeId(userId);
   try {
@@ -1515,12 +1517,12 @@ export async function createInvestmentPropertyListing(
       destinationId: sanitizeId(input.destinationId),
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
-      purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
+      purchasePrice: input.purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
-      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
-      adr: Math.max(0, Number(input.adr ?? 150)),
-      annualRevenue: Math.max(0, Number(input.annualRevenue ?? 20000)),
-      maintenanceCost: Math.max(0, Number(input.maintenanceCost ?? 2500)),
+      occupancyRate: input.occupancyRate,
+      ...(input.adr!==undefined?{adr:input.adr}:{}),
+      annualRevenue: input.annualRevenue,
+      maintenanceCost: input.maintenanceCost,
       image: `local://${propertyId}`,
       description: clampStr(input.description, 2000),
       status: 'available',
@@ -1540,6 +1542,7 @@ export async function createCharterListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  requireValid(charterIssues(input));
   const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
   const charterId = sanitizeId(`${prefix}_${Date.now()}`);
   const uid = sanitizeId(userId);
@@ -1586,7 +1589,32 @@ export async function moderateListing(
     if (collectionName === 'serviceProviders' && approvalStatus === 'approved') {
       patch.verifiedBadge = true;
     }
-    await updateDoc(doc(db, collectionName, docId), patch);
+    const ref=doc(db,collectionName,docId);
+    await runTransaction(db,async tx=>{
+      const current=(await tx.get(ref)).data();
+      if(!current)throw Error('Listing no longer exists');
+      if(approvalStatus==='approved'){
+        let track:PartnerAccount['track']|undefined;
+        if(collectionName==='catalogOfferings'){
+          const row=current as CatalogOffering;
+          const cat=(await tx.get(doc(db,'catalogVerticals',row.verticalId))).data() as CatalogVertical|undefined;
+          requireValid(catalogIssues(row,cat));
+          track=catalogTrack(cat?.group);
+        }else if(collectionName==='serviceProviders'){
+          requireValid(providerIssues(current as ServiceProvider));track='service_provider';
+        }else if(collectionName==='charters'){
+          requireValid(charterIssues(current as CharterListing));track=charterTrack(current.category);
+        }else if(collectionName==='properties'){
+          if(!validDealModes(current.dealModes))throw Error('Invalid deal modes');
+          track='property_owner';
+        }
+        if(current.partnerId){
+          const partner=(await tx.get(doc(db,'partnerAccounts',current.partnerId))).data() as PartnerAccount|undefined;
+          requireValid(partnerIssues(current as {ownerId:string;destinationId:string;partnerId?:string},partner,track));
+        }
+      }
+      tx.update(ref,patch);
+    });
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
   }
@@ -2047,7 +2075,7 @@ export async function createPropertyComplex(params: {
         : [];
 
   if(!complex.galleryImages?.length || !complex.galleryImages.every(isListingPhoto))throw Error('A verified HTTPS photo is required')
-  if(!complex.dealModes?.length)throw Error('Select a listing channel')
+  if(!validDealModes(complex.dealModes))throw Error('Select valid distinct listing channels')
   const createdUnits = rawUnits.map((u, idx) => {
     const unitId = sanitizeId(`unit_${stamp}_${idx}`);
     const availableCount = Math.max(0, Number(u.availableCount ?? 1));
@@ -2468,7 +2496,7 @@ export async function updatePropertyComplex(params: {
     if(!params.isAdmin && current.approvalStatus==='approved' &&
       (units || params.structure || Object.keys(patch).some(k=>k!=='rateCard')))updateBody.approvalStatus='pending';
     if(units && (units.length===0||units.length>20))throw Error('Supply 1 to 20 units or use import');
-    if(patch.dealModes && (!patch.dealModes.length || !units))throw Error('Supply units when changing listing channels');
+    if(patch.dealModes && (!validDealModes(patch.dealModes) || !units))throw Error('Supply units when changing listing channels');
     if (units && units.length > 0) {
       const previous=new Set(current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
       const ids=new Set<string>()
@@ -3038,6 +3066,8 @@ export async function createCatalogOffering(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  const category = await getDocFromServer(doc(db,'catalogVerticals',input.verticalId));
+  requireValid(catalogIssues(input,category.data() as CatalogVertical|undefined));
   const offeringId = sanitizeId(`off_${Date.now()}`);
   const uid = sanitizeId(userId);
   try {
@@ -3046,18 +3076,18 @@ export async function createCatalogOffering(
       id: offeringId,
       destinationId: sanitizeId(input.destinationId),
       verticalId: sanitizeId(input.verticalId),
-      subcategory: clampStr(input.subcategory, 80, 'Featured'),
+      subcategory: clampStr(input.subcategory, 80),
       title: clampStr(input.title, 160),
-      area: clampStr(input.area, 80, 'Phuket'),
-      pricingUnit: input.pricingUnit || 'per_trip',
-      priceAmount: Math.max(1, Number(input.priceAmount) || 100),
-      durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
-      capacity: Math.min(500, Math.max(1, Number(input.capacity) || 4)),
+      area: clampStr(input.area, 80),
+      pricingUnit: input.pricingUnit,
+      priceAmount: input.priceAmount,
+      durationLabel: clampStr(input.durationLabel, 60),
+      capacity: input.capacity,
       highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
       customAttributes: input.customAttributes || {},
       managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
       image: listingImage(input.image) || `local://${offeringId}`,
-      description: clampStr(input.description, 2000, 'Curated offering'),
+      description: clampStr(input.description, 2000),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
       createdAt: serverTimestamp(),

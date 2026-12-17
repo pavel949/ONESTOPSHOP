@@ -18,11 +18,11 @@ export function migratedProjectId(kind: LegacyKind, legacyId: string): string {
 /** Legacy records whose migrated project is already present are dropped from the storefront. */
 export function hideMigrated<T extends { id: string }>(
   legacy: T[],
-  projects: Array<{ id: string }>,
+  projects: Array<{ id: string; approvalStatus?: string }>,
   kind: LegacyKind
 ): T[] {
   if (legacy.length === 0 || projects.length === 0) return legacy;
-  const have = new Set(projects.map((p) => p.id));
+  const have = new Set(projects.filter(p=>p.approvalStatus===undefined||p.approvalStatus==='approved').map((p) => p.id));
   return legacy.filter((l) => !have.has(migratedProjectId(kind, l.id)));
 }
 

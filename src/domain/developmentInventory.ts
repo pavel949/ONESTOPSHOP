@@ -1,3 +1,4 @@
+import { unitOfferCurrency,offerAmountUsd } from './inventoryContract';
 import type {PhysicalUnit,ProjectBuilding,PropertyComplex} from '../types'
 import type {UnitListing} from '../services/unitListings'
 import {canonicalUnitCode,sameUnit} from './unitRegistry'
@@ -22,6 +23,7 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
  const summaries=project.unitSummaries||[]
  const mixed=project.dealModes.filter(m=>m.startsWith('buy_')).length>1
  const summaryIds=new Set(summaries.map(u=>u.unitId))
+ const physicalTypeIds=new Set(stock.units.filter(u=>u.propertyId===project.id&&u.typeId).map(u=>u.typeId))
  for(const u of stock.units){
    if(u.propertyId!==project.id||u.status==='available')continue
    seen.add(u.id)
@@ -45,7 +47,7 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
    if(key)seen.add(key)
    if(kind!=='new'&&kind!=='assignment')return
    result.push({id:u.id,kind,unit:[block,u.unitCode||u.name].filter(Boolean).join(' · '),count:1,
-     priceUsd:listing?sale.price/THB_PER_USD:sale.price,...(listing?{priceTHB:sale.price}:{})})
+     priceUsd:offerAmountUsd(sale.price,sale,listing?'sellerListing':'physicalUnit',THB_PER_USD),...(unitOfferCurrency(sale,listing?'sellerListing':'physicalUnit')==='THB'?{priceTHB:sale.price}:{})})
  }
  for(const ad of stock.listings){
    if(ad.approvalStatus!=='approved')continue
@@ -57,7 +59,7 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
  if(phase==='all'&&building==='all'){
    for(const mode of ['buy_new','buy_assignment'] as const){
      for(const u of saleSlice(project,mode,setting)?.unitSummaries||[]){
-       if(!u.unitId||!Number.isSafeInteger(u.availableCount)||seen.has(u.unitId)||u.unitCode&&seen.has(address(u.unitCode,u.building)))continue
+       if(!u.unitId||!Number.isSafeInteger(u.availableCount)||seen.has(u.unitId)||physicalTypeIds.has(u.unitId)||u.unitCode&&seen.has(address(u.unitCode,u.building)))continue
        seen.add(u.unitId)
        if(u.unitCode)seen.add(address(u.unitCode,u.building))
        result.push({id:u.unitId,kind:mode==='buy_new'?'new':'assignment',unit:[u.building,u.unitCode||u.name].filter(Boolean).join(' · '),priceUsd:u.salePrice,count:u.availableCount})

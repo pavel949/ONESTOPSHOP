@@ -1,3 +1,4 @@
+import {requireValid,unitOfferIssues} from './inventoryContract';
 import { verifiedReview, offersFromPrices, minRentStayDays, unitKindFor } from './realEstate';
 import type {
   DealMode,
@@ -91,12 +92,14 @@ export function unitExtrasFor(args: {
     unitSqm: unit.areaSqm,
     quota: building?.foreignQuota,
   });
-  const minStay = minRentStayDays(offers);
+  const pricedOffers = offers.map(o=>({...o,currency:'USD' as const}));
+  const minStay = minRentStayDays(pricedOffers);
+  requireValid(unitOfferIssues(pricedOffers,minStay,args.legal,'propertyUnit'));
   return {
     kind: unitKindFor(args.propertyClass),
     ...(building ? { buildingId: cleanId(building.id) } : {}),
     ...(building?.phaseId ? { phaseId: cleanId(building.phaseId) } : {}),
-    offers,
+    offers:pricedOffers,
     ...(minStay !== undefined ? { minRentStayDays: minStay } : {}),
   };
 }

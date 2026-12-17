@@ -39,7 +39,7 @@ before(async () => {
     for (const uid of ['first_' + run, 'second_' + run]) {
       await setDoc(doc(db, 'admins', uid), { uid, active: true });
     }
-    await setDoc(doc(db, 'catalogVerticals', verticalId), { id: verticalId, group: 'services', isActive: true });
+    await setDoc(doc(db, 'catalogVerticals', verticalId), { id: verticalId, group: 'services', isActive: true, subcategories:['Demo'], attributeSchema:[] });
   });
 });
 after(async () => env?.cleanup());

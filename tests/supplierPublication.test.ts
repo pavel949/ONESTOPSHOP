@@ -26,7 +26,7 @@ test('supplier edits, moderation, public search, withdrawal and resubmission', a
     const stranger = member('other' + stamp);
     const admin = member('operator' + stamp);
     const publicDb = env.unauthenticatedContext().firestore() as unknown as Firestore;
-    const category = { id: 'vertical' + stamp, group: 'services', isActive: true } as CatalogVertical;
+    const category = { id: 'vertical' + stamp, group: 'services', isActive: true, subcategories:['Test'],attributeSchema:[] } as CatalogVertical;
     await env.withSecurityRulesDisabled(async c => {
       const db = c.firestore();
       await setDoc(doc(db, 'admins', 'operator' + stamp), { uid: 'operator' + stamp });

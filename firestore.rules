@@ -521,8 +521,19 @@ service cloud.firestore {
     function partnerOpen(d) {
       return !('partnerId' in d) || getAfterD('partnerAccounts', d.partnerId).data.status == 'approved';
     }
-    function publishable(d) {
-      return d.approvalStatus != 'approved' || partnerOpen(d);
+    function scopedPartner(d, track) {
+      let p = getAfterD('partnerAccounts', d.partnerId).data;
+      return p.status == 'approved' && p.userId == d.ownerId
+        && p.destinationId == d.destinationId && p.track == track;
+    }
+    function publishable(d, track) {
+      return d.approvalStatus != 'approved' || !('partnerId' in d) || scopedPartner(d,track);
+    }
+    function catalogPublication(d) {
+      let v = getAfterD('catalogVerticals',d.verticalId).data;
+      return v.isActive == true
+        && (v.subcategories.size() == 0 ? d.subcategory == 'Featured' : d.subcategory in v.subcategories)
+        && publishable(d, v.group in ['experiences','custom'] ? 'experience_operator' : 'service_provider');
     }
     function isValidServiceProvider(d) {
       return d.keys().hasAll([
@@ -552,7 +563,7 @@ service cloud.firestore {
         && strLen(d.description, 1, 1500)
         && isValidId(d.ownerId)
         && d.approvalStatus in ['pending', 'approved', 'rejected']
-        && optId(d, 'partnerId') && publishable(d)
+        && optId(d, 'partnerId') && publishable(d,'service_provider')
         && optIn(d, 'calendarOwnership', ['platform_owned', 'partner_external'])
         && (!('partnerConfirmationSlaHours' in d) || (numIn(d.partnerConfirmationSlaHours, 1, 72)))
         && (!('commissionOverridePct' in d) || (numIn(d.commissionOverridePct, 0, 50)))
@@ -615,7 +626,7 @@ service cloud.firestore {
         && strLen(d.area, 1, 80)
         && d.pricePerDay is number && d.pricePerDay > 0 && d.pricePerDay <= 250000
         && d.pricePerWeek is number && d.pricePerWeek > 0 && d.pricePerWeek <= 2000000
-        && numIn(d.capacity, 1, 200)
+        && intIn(d.capacity, 1, 200)
         && strLen(d.specs, 1, 200)
         && strMax(d.image, 500)
         && strLen(d.description, 1, 2000)
@@ -1135,8 +1146,9 @@ service cloud.firestore {
         && data.destinationId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.title.matches('(?s)^.{2,160}$')
         && data.propertyClass.matches('(?s)^.{2,40}$')
-        && data.dealModes is list && data.dealModes.size() <= 4
-        && data.dealModes[0] is string
+        && data.dealModes is list && data.dealModes.size() >= 1 && data.dealModes.size() <= 5
+        && data.dealModes.hasOnly(['rent_short','rent_long','buy_new','buy_resale','buy_assignment'])
+        && data.dealModes.toSet().size() == data.dealModes.size()
         && data.area.matches('(?s)^.{1,80}$')
         && data.ownershipType in ['freehold', 'leasehold', 'mixed_quota', 'hotel_managed']
         && data.get('developerId', 'x').matches('^[a-zA-Z0-9_-]{1,128}$')
@@ -1165,7 +1177,7 @@ service cloud.firestore {
         && (data.unitSummaries.size() == 0 || data.unitSummaries[0] is map)
         && data.managedByTeam is bool
         && data.get('otaSync', {}) is map
-        && (!('coordinates' in data) || (data.coordinates is map && data.coordinates.keys().hasOnly(['lat', 'lng']) && data.coordinates.lat is number && data.coordinates.lng is number))
+        && (!('coordinates' in data) || (data.coordinates is map && data.coordinates.keys().hasOnly(['lat', 'lng']) && data.coordinates.lat is number && data.coordinates.lat >= -90 && data.coordinates.lat <= 90 && data.coordinates.lng is number && data.coordinates.lng >= -180 && data.coordinates.lng <= 180))
         && data.get('address', '').matches('(?s)^.{0,240}$')
         && data.get('googlePlaceId', '').matches('(?s)^.{0,200}$')
         && data.get('googleMapsUri', '').matches('(?s)^.{0,500}$')
@@ -1179,7 +1191,7 @@ service cloud.firestore {
         && data.description is string && data.description.size() >= 1 && data.description.size() <= 2000
         && data.ownerId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.approvalStatus in ['pending', 'approved', 'rejected']
-        && data.get('partnerId', 'x').matches('^[a-zA-Z0-9_-]{1,128}$') && publishable(data)
+        && data.get('partnerId', 'x').matches('^[a-zA-Z0-9_-]{1,128}$') && publishable(data,'property_owner')
         && data.get('calendarOwnership', 'platform_owned') in ['platform_owned', 'partner_external']
         && (!('partnerConfirmationSlaHours' in data) || (data.partnerConfirmationSlaHours >= 1 && data.partnerConfirmationSlaHours <= 72))
         && (!('commissionOverridePct' in data) || (data.commissionOverridePct >= 0 && data.commissionOverridePct <= 50))
@@ -1189,13 +1201,7 @@ service cloud.firestore {
     }
 
     function isValidPropertyUnit(data) {
-      return data.keys().hasAll([
-          'id', 'propertyId', 'ownerId', 'name', 'bedrooms', 'bathrooms',
-          'areaSqm', 'viewType', 'pricePerNight', 'pricePerMonth',
-          'salePrice', 'availableCount', 'availabilityStatus',
-          'createdAt', 'updatedAt'
-        ])
-        && data.keys().hasOnly([
+      return data.keys().hasOnly([
           'id', 'propertyId', 'ownerId', 'unitCode', 'building', 'floor',
           'orientation', 'furnishing', 'availableFrom', 'minLeaseMonths',
           'name', 'bedrooms', 'bathrooms', 'maxGuests', 'bedConfiguration',
@@ -1208,56 +1214,55 @@ service cloud.firestore {
           'kind', 'buildingId', 'phaseId', 'offers', 'minRentStayDays',
           'createdAt', 'updatedAt'
         ])
-        && isValidId(data.id)
-        && isValidId(data.propertyId)
+
         && (!('kind' in data) || data.kind in ['room_category', 'layout'])
         && (!('buildingId' in data) || isValidId(data.buildingId))
         && (!('phaseId' in data) || isValidId(data.phaseId))
-        && (!('offers' in data) || (data.offers is list && data.offers.size() <= 12 && (data.offers.size() == 0 || data.offers[0] is map)))
-        && rentStayAllowed(data)
-        && isValidId(data.ownerId)
+        && (!('offers' in data) ? !('minRentStayDays' in data) : validOffers(data,'USD'))
+        && rentStayAllowed(data) && unitRelations(data)
+
         && (!('unitCode' in data) || (data.unitCode is string && data.unitCode.size() <= 32))
         && (!('building' in data) || (data.building is string && data.building.size() <= 64))
-        && (!('floor' in data) || (data.floor is number && data.floor >= 0 && data.floor <= 200))
+        && (!('floor' in data) || (numIn(data.floor,0,200)))
         && (!('orientation' in data) || (data.orientation is string && data.orientation.size() <= 60))
         && (!('furnishing' in data) || data.furnishing in ['fully_furnished', 'designer_package', 'unfurnished'])
         && (!('availableFrom' in data) || (data.availableFrom is string && data.availableFrom.size() <= 32))
-        && (!('minLeaseMonths' in data) || (data.minLeaseMonths is number && data.minLeaseMonths >= 0 && data.minLeaseMonths <= 60))
-        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
-        && data.bedrooms is number && data.bedrooms >= 0 && data.bedrooms <= 50
-        && data.bathrooms is number && data.bathrooms >= 0 && data.bathrooms <= 50
-        && (!('maxGuests' in data) || (data.maxGuests is number && data.maxGuests >= 1 && data.maxGuests <= 100))
+        && (!('minLeaseMonths' in data) || (numIn(data.minLeaseMonths,0,60)))
+        && data.name.matches('(?s)^.{2,120}$')
+        && numIn(data.bedrooms,0,50)
+        && numIn(data.bathrooms,0,50)
+        && (!('maxGuests' in data) || (numIn(data.maxGuests,1,100)))
         && (!('bedConfiguration' in data) || (data.bedConfiguration is string && data.bedConfiguration.size() <= 160))
-        && data.areaSqm is number && data.areaSqm >= 1 && data.areaSqm <= 100000
-        && (!('indoorSqm' in data) || (data.indoorSqm is number && data.indoorSqm >= 0 && data.indoorSqm <= 100000))
-        && (!('outdoorSqm' in data) || (data.outdoorSqm is number && data.outdoorSqm >= 0 && data.outdoorSqm <= 100000))
-        && data.viewType is string && data.viewType.size() >= 1 && data.viewType.size() <= 60
+        && numIn(data.areaSqm,1,100000)
+        && (!('indoorSqm' in data) || (numIn(data.indoorSqm,0,100000)))
+        && (!('outdoorSqm' in data) || (numIn(data.outdoorSqm,0,100000)))
+        && data.viewType.matches('(?s)^.{1,60}$')
         && (!('checkInMethod' in data) || data.checkInMethod in ['smart_lock', 'keybox', 'reception', 'host_greet'])
-        && (!('wifiMbps' in data) || (data.wifiMbps is number && data.wifiMbps >= 0 && data.wifiMbps <= 10000))
+        && (!('wifiMbps' in data) || (numIn(data.wifiMbps,0,10000)))
         && (!('kitchenType' in data) || data.kitchenType in ['full_kitchen', 'kitchenette', 'chef_kitchen', 'none'])
         && (!('unitAmenities' in data) || (data.unitAmenities is list && data.unitAmenities.size() <= 24 && (data.unitAmenities.size() == 0 || data.unitAmenities[0] is string)))
         && (!('safetyFeatures' in data) || (data.safetyFeatures is list && data.safetyFeatures.size() <= 12 && (data.safetyFeatures.size() == 0 || data.safetyFeatures[0] is string)))
         && (!('unitHouseRules' in data) || (data.unitHouseRules is list && data.unitHouseRules.size() <= 12 && (data.unitHouseRules.size() == 0 || data.unitHouseRules[0] is string)))
-        && data.pricePerNight is number && data.pricePerNight >= 0 && data.pricePerNight <= 250000
-        && data.pricePerMonth is number && data.pricePerMonth >= 0 && data.pricePerMonth <= 2000000
-        && data.salePrice is number && data.salePrice >= 0 && data.salePrice <= 500000000
+        && numIn(data.pricePerNight,0,250000)
+        && numIn(data.pricePerMonth,0,2000000)
+        && numIn(data.salePrice,0,500000000)
         && data.availableCount is int && data.availableCount >= 0 && data.availableCount <= 5000
         && data.availabilityStatus in ['available', 'reserved', 'sold']
         && (!('photos' in data) || (data.photos is list && data.photos.size() <= 10 && (data.photos.size() == 0 || data.photos[0] is string)))
         && (!('floorplanImage' in data) || (data.floorplanImage is string && data.floorplanImage.size() <= 500))
         && (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500))
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+        ;
     }
 
     // Thai Hotel Act: a rental under 30 days needs a hotel licence, so only a project whose licence an
     // admin has verified (legal.reviewedAt, which owners cannot set) may publish a shorter minimum stay.
     function rentStayAllowed(d) {
       return !('minRentStayDays' in d)
-        || (numIn(d.minRentStayDays, 1, 3650)
-            && (d.minRentStayDays >= 30
-                || (getAfterP(d.propertyId).data.get('legal', {}).get('rentalLicense', 'unknown') == 'hotel_licensed'
-                    && getAfterP(d.propertyId).data.get('legal', {}).get('reviewedAt', '') != '')));
+        || (intIn(d.minRentStayDays,1,3650) && (d.minRentStayDays >= 30 || licensedRental(d.propertyId)));
+    }
+    function licensedRental(propertyId) {
+      let legal = getAfterP(propertyId).data.get('legal',{});
+      return legal.get('rentalLicense','unknown') == 'hotel_licensed' && legal.get('reviewedAt','').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
     function isValidLegal(l) {
@@ -1296,6 +1301,7 @@ service cloud.firestore {
         && isValidId(d.id) && isValidId(d.propertyId) && isValidId(d.ownerId)
         && strLen(d.name, 1, 80)
         && optId(d, 'phaseId')
+        && (!('phaseId' in d) || existsAfter(/databases/$(database)/documents/properties/$(d.propertyId)/phases/$(d.phaseId)))
         && (!('floors' in d) || (numIn(d.floors, 1, 200)))
         && (!('foreignQuota' in d) || (d.foreignQuota is map
             && d.foreignQuota.keys().hasAll(['totalSqm', 'foreignSqm'])
@@ -1307,48 +1313,88 @@ service cloud.firestore {
         && d.createdAt is timestamp && d.updatedAt is timestamp;
     }
 
-    function isValidPhysicalUnit(d) {
-      return d.keys().hasAll(['id', 'propertyId', 'ownerId', 'unitCode', 'status', 'offers', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly([
+    function unitRelations(d) {
+      let b = d.get('buildingId','');
+      let p = d.get('phaseId','');
+      let t = d.get('typeId','');
+      return (b == ''
+        ? (p == '' || existsAfter(/databases/$(database)/documents/properties/$(d.propertyId)/phases/$(p)))
+        : buildingScope(d.propertyId,b,p))
+        && (t == '' || existsAfter(/databases/$(database)/documents/properties/$(d.propertyId)/unitTypes/$(t)));
+    }
+    function buildingScope(prop,b,p) {
+      let row = getAfter(/databases/$(database)/documents/properties/$(prop)/buildings/$(b)).data;
+      return row.propertyId == prop && (p == '' || row.get('phaseId','') == p);
+    }
+    function isValidPhysicalUnit(d,currency) {
+      return d.keys().hasOnly([
           'id', 'propertyId', 'ownerId', 'typeId', 'buildingId', 'phaseId', 'unitCode', 'floor', 'name',
           'bedrooms', 'bathrooms', 'areaSqm', 'viewType', 'status', 'offers', 'minRentStayDays', 'photos',
           'approvalStatus', 'syncedAt', 'createdAt', 'updatedAt', 'physicalUnitId'
         ])
-        && (!('syncedAt' in d) || (d.syncedAt is string && d.syncedAt.size() == 10))
-        && optIn(d, 'approvalStatus', ['pending', 'approved', 'rejected'])
-        && isValidId(d.id) && isValidId(d.propertyId) && isValidId(d.ownerId)
-        && optId(d, 'typeId')
-        && optId(d, 'buildingId')
-        && optId(d, 'phaseId')
-        && strLen(d.unitCode, 1, 32)
-        && (!('floor' in d) || (numIn(d.floor, 0, 200)))
-        && (!('name' in d) || (strMax(d.name, 120)))
-        && (!('bedrooms' in d) || (numIn(d.bedrooms, 0, 50)))
-        && (!('bathrooms' in d) || (numIn(d.bathrooms, 0, 50)))
-        && (!('areaSqm' in d) || (numIn(d.areaSqm, 1, 100000)))
-        && (!('viewType' in d) || (strMax(d.viewType, 60)))
-        && d.status in ['available', 'reserved', 'sold', 'rented']
-        && listMax(d.offers, 12) && (d.offers.size() == 0 || d.offers[0] is map)
-        && rentStayAllowed(d)
-        && optList(d, 'photos', 10)
+        && d.get('syncedAt','2000-01-01').matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.get('approvalStatus','pending') in ['pending','approved','rejected']
+        && d.id.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.propertyId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.ownerId.matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.get('typeId','x').matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.get('buildingId','x').matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.get('phaseId','x').matches('^[a-zA-Z0-9_-]{1,128}$')
+        && d.unitCode.matches('(?s)^.{1,32}$')
+        && d.get('floor',0) >= 0 && d.get('floor',0) <= 200
+        && d.get('name','').matches('(?s)^.{0,120}$')
+        && d.get('bedrooms',0) >= 0 && d.get('bedrooms',0) <= 50
+        && d.get('bathrooms',0) >= 0 && d.get('bathrooms',0) <= 50
+        && d.get('areaSqm',1) >= 1 && d.get('areaSqm',1) <= 100000
+        && d.get('viewType','').matches('(?s)^.{0,60}$')
+        && d.status in ['available','reserved','sold','rented']
+        && validOffers(d,currency)
+        && rentStayAllowed(d) && unitRelations(d)
+        && listMax(d.get('photos',[]),10)
         && d.createdAt is timestamp && d.updatedAt is timestamp;
     }
 
-    // A unit put up by an owner who is not the project operator. Moderated by the project owner or an admin.
-    function listingOfferHonest(d, i) {
-      return d.offers.size() <= i
-        || d.offers[i].mode != 'rent'
-        || ('minRentStayDays' in d && d.offers[i].minStayDays >= d.minRentStayDays);
+    // Current write model supports up to 3 offers: short rent, long rent, sale.
+    // Old USD/THB documents without explicit currency remain readable and editable.
+    // Validate each complete object and require the stored rent minimum to be honest.
+    function validOffer(o,min,currency) {
+      return o is map && o.get('currency',currency) == currency
+        && (o.mode == 'sale'
+          ? (o.keys().hasOnly(['mode','kind','price','tenures','currency'])
+            && o.kind in ['new','resale','assignment']
+            && o.price is number && o.price > 0 && o.price <= 500000000
+            && o.tenures is list && o.tenures.size() >= 1 && o.tenures.size() <= 3
+            && o.tenures.hasOnly(['freehold','leasehold_30','thai_company'])
+            && o.tenures.toSet().size() == o.tenures.size())
+          : (o.mode == 'rent' && o.keys().hasOnly(['mode','minStayDays','maxStayDays','pricePerNight','pricePerMonth','pricePerYear','currency'])
+            && o.minStayDays is int && o.minStayDays >= 1 && o.minStayDays <= 3650
+            && min > 0 && o.minStayDays >= min
+            && (!('maxStayDays' in o) || (o.maxStayDays is int && o.maxStayDays >= o.minStayDays && o.maxStayDays <= 3650))
+            && (o.get('pricePerNight',0) > 0 || o.get('pricePerMonth',0) > 0 || o.get('pricePerYear',0) > 0)
+            && (!('pricePerNight' in o) || numIn(o.pricePerNight,0.01,500000000))
+            && (!('pricePerMonth' in o) || numIn(o.pricePerMonth,0.01,500000000))
+            && (!('pricePerYear' in o) || numIn(o.pricePerYear,0.01,500000000))));
     }
-
-    // Offers cannot be walked in rules, so a listing carries at most three and every rent offer
-    // must be covered by minRentStayDays, which rentStayAllowed checks against the project licence.
+    function matchesRentMin(o,min) {
+      return o.mode == 'rent' && o.minStayDays == min;
+    }
+    function validOffers(d,currency) {
+      let os = d.offers;
+      let min = d.get('minRentStayDays',0);
+      let n = os.size();
+      return os is list && n <= 3
+        && (n == 0 || validOffer(os[0],min,currency))
+        && (n <= 1 || validOffer(os[1],min,currency))
+        && (n <= 2 || validOffer(os[2],min,currency))
+        && (!('minRentStayDays' in d) || (n > 0 && matchesRentMin(os[0],min)) || (n > 1 && matchesRentMin(os[1],min)) || (n > 2 && matchesRentMin(os[2],min)));
+    }
+    function linkedPhysicalUnit(d) {
+      let u = getAfter(/databases/$(database)/documents/properties/$(d.propertyId)/units/$(d.physicalUnitId)).data;
+      return u.propertyId == d.propertyId && u.get('buildingId','') == d.get('buildingId','')
+        && u.unitCode.upper().replace(' ','') == d.unitCode.upper().replace(' ','') && u.status == 'available';
+    }
     function isValidUnitListing(d) {
-      return isValidPhysicalUnit(d) && ('approvalStatus' in d)
-        && d.offers.size() <= 3
-        && listingOfferHonest(d, 0)
-        && listingOfferHonest(d, 1)
-        && listingOfferHonest(d, 2);
+      return isValidPhysicalUnit(d,'THB') && ('approvalStatus' in d);
     }
 
     function isProjectOperator(propertyId) {
@@ -1417,7 +1463,9 @@ service cloud.firestore {
         && d.pricingUnit in ['per_trip', 'per_day', 'per_hour', 'per_person', 'per_visit', 'monthly']
         && d.priceAmount is number && d.priceAmount > 0 && d.priceAmount <= 1000000
         && strLen(d.durationLabel, 1, 60)
-        && numIn(d.capacity, 1, 500)
+        && intIn(d.capacity, 1, 500)
+        && (d.verticalId != 'restaurants' || d.pricingUnit == 'per_person')
+        && (d.verticalId != 'flowers' || d.pricingUnit == 'per_visit')
         && listMax(d.highlights, 10)
         && (d.highlights.size() == 0 || d.highlights[0] is string)
         && d.customAttributes is map && d.customAttributes.size() <= 12
@@ -1426,7 +1474,7 @@ service cloud.firestore {
         && strLen(d.description, 1, 2000)
         && isValidId(d.ownerId)
         && d.approvalStatus in ['pending', 'approved', 'rejected']
-        && optId(d, 'partnerId') && publishable(d)
+        && optId(d, 'partnerId') && (d.approvalStatus != 'approved' || catalogPublication(d))
         && optIn(d, 'calendarOwnership', ['platform_owned', 'partner_external'])
         && (!('partnerConfirmationSlaHours' in d) || (numIn(d.partnerConfirmationSlaHours, 1, 72)))
         && (!('commissionOverridePct' in d) || (numIn(d.commissionOverridePct, 0, 50)))
@@ -1809,7 +1857,7 @@ service cloud.firestore {
       }
       function validCharterLink(d) {
         return 'partnerId' in existing()
-          ? (!changed().hasAny(['ownerId','category','destinationId','partnerId']) && publishable(d))
+          ? (!changed().hasAny(['ownerId','category','destinationId','partnerId']) && publishable(d,d.category == 'yacht' ? 'experience_operator' : 'service_provider'))
           : (!('partnerId' in d) || (isAdmin() && isValidId(d.partnerId)
             && existing().approvalStatus == 'approved'
             && changed().hasOnly(['ownerId','partnerId','updatedAt']) && linkApprovedCharter(d)));
@@ -1894,8 +1942,13 @@ service cloud.firestore {
 
       match /unitTypes/{unitId} {
         function canEditUnit() {
-          let parent = getAfter(/databases/$(database)/documents/properties/$(propertyId)).data;
-          return isAdmin() || (parent.ownerId == request.auth.uid && parent.approvalStatus != 'approved');
+          let parent = getAfterP(propertyId).data;
+          return (parent.ownerId == request.auth.uid && parent.approvalStatus != 'approved') || isAdmin();
+        }
+        function canCreateUnit() {
+          let parent = getAfterP(propertyId).data;
+          return incoming().ownerId == parent.ownerId
+            && ((parent.ownerId == request.auth.uid && parent.approvalStatus != 'approved') || isAdmin());
         }
         allow get: if isValidId(propertyId) && isValidId(unitId)
           && (propertyApproved(propertyId)
@@ -1906,9 +1959,7 @@ service cloud.firestore {
         allow create: if (isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
           && incoming().id == unitId
           && incoming().propertyId == propertyId
-          && existsAfter(/databases/$(database)/documents/properties/$(propertyId))
-          && canEditUnit()
-          && (incoming().ownerId == request.auth.uid || isAdmin())
+          && canCreateUnit()
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time) ? isValidPropertyUnit(incoming()) : false;
         allow update: if (resource != null && isVerifiedUser() && isValidId(propertyId) && isValidId(unitId)
@@ -1935,6 +1986,7 @@ service cloud.firestore {
           && incoming().propertyId == propertyId
           && existsAfterP(propertyId)
           && ownerOrAdmin(getAfterP(propertyId).data)
+          && incoming().ownerId == getAfterP(propertyId).data.ownerId
           && ownerOrAdmin(incoming())
           && stamped('createdAt')
           && stamped('updatedAt');
@@ -1963,6 +2015,7 @@ service cloud.firestore {
           && incoming().propertyId == propertyId
           && existsAfterP(propertyId)
           && ownerOrAdmin(getAfterP(propertyId).data)
+          && incoming().ownerId == getAfterP(propertyId).data.ownerId
           && ownerOrAdmin(incoming())
           && stamped('createdAt')
           && stamped('updatedAt');
@@ -1981,7 +2034,7 @@ service cloud.firestore {
       // Each shard is append-only. Cross-client collisions fail the whole import batch.
       match /unitKeys/{shard} {
         allow get: if isProjectOperator(propertyId);
-        allow create: if isProjectOperator(propertyId) && shard.matches('[0-9a-f]')
+        allow create: if isVerifiedUser() && existsAfterP(propertyId) && ownerOrAdmin(getAfterP(propertyId).data) && shard.matches('[0-9a-f]')
           && incoming().keys().size() <= 400;
         allow update: if isProjectOperator(propertyId) && shard.matches('[0-9a-f]')
           && incoming().diff(existing()).changedKeys().size() == 0
@@ -2006,7 +2059,7 @@ service cloud.firestore {
           && incoming().propertyId == propertyId
           && incoming().ownerId == me()
           && propertyApproved(propertyId)
-          && (incoming().approvalStatus == 'pending' || isProjectOperator(propertyId))
+          && incoming().approvalStatus == 'pending'
           && stamped('createdAt')
           && stamped('updatedAt')) ? isValidUnitListing(incoming()) : false;
         allow update: if (resource != null && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
@@ -2019,6 +2072,7 @@ service cloud.firestore {
                   && getAfter(/databases/$(database)/documents/properties/$(propertyId)/units/$(incoming().physicalUnitId)).data.propertyId == propertyId))
           && kept('propertyId')
           && kept('ownerId')
+          && (incoming().approvalStatus != 'approved' || ('physicalUnitId' in incoming() && linkedPhysicalUnit(incoming())))
           && request.time > existing().createdAt
           && kept('createdAt')
           && stamped('updatedAt')
@@ -2036,16 +2090,17 @@ service cloud.firestore {
           && (propertyApproved(propertyId)
               || (isVerifiedUser() && ownerOrAdmin(getP(propertyId).data)));
         allow create: if isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidPhysicalUnit(incoming()) && !('physicalUnitId' in incoming())
+          && isValidPhysicalUnit(incoming(),'USD') && !('physicalUnitId' in incoming())
           && incoming().id == childId
           && incoming().propertyId == propertyId
           && existsAfterP(propertyId)
           && ownerOrAdmin(getAfterP(propertyId).data)
+          && incoming().ownerId == getAfterP(propertyId).data.ownerId
           && ownerOrAdmin(incoming())
           && stamped('createdAt')
           && stamped('updatedAt');
         allow update: if !('saleHeld' in existing()) && isVerifiedUser() && isValidId(propertyId) && isValidId(childId)
-          && isValidPhysicalUnit(incoming()) && !('physicalUnitId' in incoming())
+          && isValidPhysicalUnit(incoming(),'USD') && !('physicalUnitId' in incoming())
           && kept('id')
           && kept('propertyId')
           && kept('ownerId')
@@ -2067,6 +2122,7 @@ service cloud.firestore {
           && incoming().propertyId == propertyId
           && existsAfterP(propertyId)
           && ownerOrAdmin(getAfterP(propertyId).data)
+          && incoming().ownerId == getAfterP(propertyId).data.ownerId
           && ownerOrAdmin(incoming())
           && stamped('createdAt')
           && stamped('updatedAt');
@@ -2119,6 +2175,7 @@ service cloud.firestore {
           && incoming().propertyId == propertyId
           && existsAfterP(propertyId)
           && ownerOrAdmin(getAfterP(propertyId).data)
+          && incoming().ownerId == getAfterP(propertyId).data.ownerId
           && ownerOrAdmin(incoming())
           && stamped('createdAt')
           && stamped('updatedAt');

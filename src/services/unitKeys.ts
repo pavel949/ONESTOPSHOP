@@ -1,4 +1,4 @@
-import { doc, type WriteBatch } from 'firebase/firestore';
+import { doc, type DocumentReference, type SetOptions } from 'firebase/firestore';
 import { db } from '../firebase';
 import { unitAddressKey } from '../domain/unitRegistry';
 
@@ -9,7 +9,7 @@ export function unitKeyRef(propertyId: string, key: string) {
 }
 
 export function stageUnitKeys(
-  batch: WriteBatch,
+  batch: {set(ref:DocumentReference,data:Record<string,unknown>,options:SetOptions):void},
   propertyId: string,
   entries: {
     id: string;

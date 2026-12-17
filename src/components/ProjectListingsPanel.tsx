@@ -1,3 +1,4 @@
+import {unitOfferCurrency} from '../domain/inventoryContract';
 import {DevelopmentOffers,type BuildOffer} from './DevelopmentOffers'
 import {Publications,useProjects} from './ProjectDirectory'
 import {CatalogState} from '../domain/catalogState'
@@ -298,10 +299,10 @@ export default function ProjectListingsPanel({
   const priceLine = (u: PhysicalUnit, owner=true) =>
     u.offers
       .map((o) => {
-        if (o.mode === 'sale') return saleLabel(o)+' · '+salePrice(o.price,owner);
+        if (o.mode === 'sale') return saleLabel(o)+' · '+salePrice(o.price,unitOfferCurrency(o,owner?'sellerListing':'physicalUnit')==='THB');
         const r = o as RentOffer;
-        if (r.pricePerNight) return `${formatPrice(r.pricePerNight)} / ${t('ночь', 'night')}`;
-        return `${formatPrice(r.pricePerMonth ?? 0)} / ${t('мес', 'mo')}`;
+        if (r.pricePerNight) return `${salePrice(r.pricePerNight,unitOfferCurrency(r,owner?'sellerListing':'physicalUnit')==='THB')} / ${t('ночь', 'night')}`;
+        return `${salePrice(r.pricePerMonth ?? 0,unitOfferCurrency(r,owner?'sellerListing':'physicalUnit')==='THB')} / ${t('мес', 'mo')}`;
       })
       .join(' · ');
 
@@ -379,9 +380,9 @@ export default function ProjectListingsPanel({
             const subtitle=[saleLabel(offer),buildings.find(b=>b.id===unit.buildingId)?.name,unit.unitCode,unit.areaSqm&&unit.areaSqm+' '+t('м²','m²')].filter(Boolean).join(' · ')
             return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-xl border border-line p-4 bg-white space-y-2">
               <h3 className="font-semibold">{subtitle}</h3>
-              <p className="text-lg text-brand font-semibold">{salePrice(offer.price,!!badge)}</p>
-              {!!perSqm&&<p className="text-sm">{salePrice(perSqm,!!badge)} / {t('м²','m²')}</p>}
-              <BrokerRequest title={project.title} propertyId={project.id} unitName={unit.unitCode} assignment={false} selection={subtitle+' · '+salePrice(offer.price,!!badge)} />
+              <p className="text-lg text-brand font-semibold">{salePrice(offer.price,unitOfferCurrency(offer,badge?'sellerListing':'physicalUnit')==='THB')}</p>
+              {!!perSqm&&<p className="text-sm">{salePrice(perSqm,unitOfferCurrency(offer,badge?'sellerListing':'physicalUnit')==='THB')} / {t('м²','m²')}</p>}
+              <BrokerRequest title={project.title} propertyId={project.id} unitName={unit.unitCode} assignment={false} selection={subtitle+' · '+salePrice(offer.price,unitOfferCurrency(offer,badge?'sellerListing':'physicalUnit')==='THB')} />
             </article>
           }))}</div>
         </details>}

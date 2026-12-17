@@ -100,7 +100,7 @@ export function auditSnapshot(snapshot) {
           const fields=Array.isArray(v.attributeSchema)?v.attributeSchema:[];
           if(object(d.customAttributes))for(const [key,val] of Object.entries(d.customAttributes)){
             const field=fields.find(f=>f?.key===key);
-            if(field&&typeof val!==field.type)add('error','ATTRIBUTE_TYPE',path,'Wrong type for '+key);
+            if(field&&typeof val!==(field.type==='text'?'string':field.type))add('error','ATTRIBUTE_TYPE',path,'Wrong type for '+key);
             if(!field)add('warning','UNDECLARED_ATTRIBUTE',path,'Attribute not registered: '+key);
           }
         }

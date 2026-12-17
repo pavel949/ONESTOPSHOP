@@ -885,13 +885,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const r = await import('./services/legacyMigrationService').then(m => m.migrateLegacyListings());
       setMigrationNote(
         t(
-          `Перенесено: ${r.migrated}. Уже были перенесены: ${r.alreadyDone}. Старые записи не удалены, на витрине они скрыты.`,
-          `Migrated ${r.migrated}. Already done: ${r.alreadyDone}. Old records are kept but hidden on the storefront.`
+          `Проверено: ${r.alreadyDone+r.needsReview}. Уже опубликованы в общем каталоге: ${r.alreadyDone}. Требуют проверки: ${r.needsReview}. Данные не изменены.`,
+          `Reviewed ${r.alreadyDone+r.needsReview}. Approved canonical records: ${r.alreadyDone}. Need review: ${r.needsReview}. Records unchanged.`
         )
       );
       await loadWorkspaceData(firebaseUser, activeDestinationId);
     } catch {
-      setMigrationNote(t('Не удалось перенести. Проверьте права администратора.', 'Migration failed. Check admin rights.'));
+      setMigrationNote(t('Не удалось проверить. Проверьте права администратора.', 'Migration review failed. Check admin rights.'));
     } finally {
       setMigratingLegacy(false);
     }
@@ -3054,7 +3054,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   onClick={handleMigrateLegacy}
                   className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg shrink-0 cursor-pointer transition-colors disabled:opacity-50"
                 >
-                  {migratingLegacy ? t('Переношу…', 'Migrating…') : t('Перенести в общий каталог', 'Migrate to unified model')}
+                  {migratingLegacy ? t('Проверяю…', 'Reviewing…') : t('Проверить перенос в общий каталог', 'Review migration to unified model')}
                 </button>
               )}
             </div>

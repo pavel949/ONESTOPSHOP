@@ -1,3 +1,4 @@
+import { requireValid,unitOfferIssues } from '../domain/inventoryContract';
 import { stageUnitKeys } from './unitKeys';
 import { unitAddressKey } from '../domain/unitRegistry';
 import {
@@ -61,7 +62,7 @@ type StructureWriter = {
   delete(ref: DocumentReference): void;
 };
 
-/** Writes phases and buildings; ids that vanished from the draft are deleted. */
+/** Writes phases and buildings. Existing identities cannot be removed by a draft edit. */
 export async function stageStructure(
   batch: StructureWriter,
   propertyId: string,
@@ -86,17 +87,19 @@ export async function stageStructure(
   input.phases.forEach((p, i) => {
     const body = buildPhaseBody(propertyId, ownerId, p, i);
     const id = body.id;
+    if (keepPhases.has(id)) throw Error('Duplicate phase ID');
     keepPhases.add(id);
     const ref = doc(db, 'properties', propertyId, 'phases', id);
     if (existingPhases.has(id)) batch.set(ref, { ...body, updatedAt: serverTimestamp() }, { merge: true });
     else batch.set(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   });
-  for (const id of existingPhases) if (!keepPhases.has(id)) batch.delete(doc(db, 'properties', propertyId, 'phases', id));
+  for (const id of existingPhases) if (!keepPhases.has(id)) throw Error('Phase removal requires a verified rehoming migration: '+id);
 
   const keepBuildings = new Set<string>();
   input.buildings.forEach((b, i) => {
     const body = buildBuildingBody(propertyId, ownerId, b, i, keepPhases);
     const id = body.id;
+    if (keepBuildings.has(id)) throw Error('Duplicate building ID');
     keepBuildings.add(id);
     const ref = doc(db, 'properties', propertyId, 'buildings', id);
     if (existingBuildings.has(id)) {
@@ -111,7 +114,7 @@ export async function stageStructure(
     }
     else batch.set(ref, { ...body, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   });
-  for (const id of existingBuildings) if (!keepBuildings.has(id)) batch.delete(doc(db, 'properties', propertyId, 'buildings', id));
+  for (const id of existingBuildings) if (!keepBuildings.has(id)) throw Error('Building removal requires a verified rehoming migration: '+id);
 }
 
 /**
@@ -130,18 +133,26 @@ export async function stageResaleUnits(
   // (ids starting with "u_") must survive an edit of the project in the studio.
   const existing = new Set(snap.filter(d => d.data().typeId && d.id === cleanId(d.data().typeId + '_unit')).map(d => d.id));
   const keep = new Set<string>();
+  const occupied = new Map(snap.map(d=>[unitAddressKey(d.data() as PhysicalUnit),d.id]));
+  const keys: {id:string;unitCode:string;buildingId?:string}[]=[];
 
   for (const r of rows) {
     const sale = r.extras.offers.find((o) => o.mode === 'sale' && (o.kind === 'resale' || o.kind === 'assignment'));
     if (!sale || !r.unitCode) continue;
     const body = buildResaleUnitBody(propertyId, ownerId, r, sale);
     const id = body.id;
+    const key=unitAddressKey(body);
+    const old=snap.find(d=>d.id===id);
+    if (keep.has(id) || (occupied.has(key)&&occupied.get(key)!==id)) throw Error('Duplicate physical unit address');
+    if(old && unitAddressKey(old.data() as PhysicalUnit)!==key) throw Error('Physical identity cannot be changed by studio edit');
+    occupied.set(key,id); keys.push(body);
     keep.add(id);
     const ref = doc(db, 'properties', propertyId, 'units', id);
     if (existing.has(id)) batch.set(ref, { ...body, updatedAt: serverTimestamp() }, { merge: true });
     else batch.set(ref, { ...body, status: 'available', createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
   }
-  for (const id of existing) if (!keep.has(id)) batch.delete(doc(db, 'properties', propertyId, 'units', id));
+  for (const id of existing) if (!keep.has(id)) throw Error('Physical unit removal requires a verified inventory retirement: '+id);
+  stageUnitKeys(batch,propertyId,keys);
 }
 
 export async function fetchPropertyStructure(propertyId: string): Promise<PropertyStructure> {
@@ -198,6 +209,9 @@ export async function writeBulkUnits(
       const chunk = fresh.slice(i, i + BULK_CHUNK);
       stageUnitKeys(batch,pid,chunk.map(u=>({id:u.id,unitCode:u.unitCode,buildingId:u.buildingId && cleanId(u.buildingId)})));
       for (const u of chunk) {
+        const mins=u.offers.flatMap(o=>o.mode==='rent'?[o.minStayDays]:[]);
+        const minRentStayDays=mins.length?Math.min(...mins):undefined;
+        requireValid(unitOfferIssues(u.offers,minRentStayDays,undefined,'physicalUnit'));
         batch.set(doc(db, 'properties', pid, 'units', u.id), {
           id: u.id,
           propertyId: pid,
@@ -213,7 +227,8 @@ export async function writeBulkUnits(
           areaSqm: u.areaSqm,
           ...(u.viewType ? { viewType: u.viewType } : {}),
           status: 'available',
-          offers: u.offers,
+          offers: u.offers.map(o=>({...o,currency:'USD' as const})),
+          ...(minRentStayDays===undefined?{}:{minRentStayDays}),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });

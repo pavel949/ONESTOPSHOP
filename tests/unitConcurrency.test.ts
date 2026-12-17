@@ -244,6 +244,8 @@ it('a rejection invalidates a simultaneous approval and the public listing stays
 });
 
 it('the same apartment number can be listed in two buildings independently', async () => {
+  await env.withSecurityRulesDisabled(async ctx=>{for(const id of ['A','B'])await ctx.firestore().doc('properties/'+propertyId+'/buildings/'+id).set({id,propertyId,ownerId:operatorId,name:id});});
+  try {
   const a = listing('101', 200000, 'A');
   const b = listing('101', 250000, 'B');
   assert.notEqual(a.id, b.id);
@@ -251,6 +253,7 @@ it('the same apartment number can be listed in two buildings independently', asy
   await seller.saveUnitListing(b);
   assert.equal((await forReview(a.id)).buildingId, 'A');
   assert.equal((await forReview(b.id)).buildingId, 'B');
+  } finally {await env.withSecurityRulesDisabled(async ctx=>{for(const id of ['A','B'])await ctx.firestore().doc('properties/'+propertyId+'/buildings/'+id).delete();});}
 });
 
 it('two agents share one permanent unit across approvals and offer removal', async () => {

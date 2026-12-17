@@ -83,7 +83,7 @@ export function buildListingBody(params: {
   if (!Number.isFinite(input.areaSqm) || input.areaSqm < 1 || input.areaSqm > 100000) errors.push('area');
   if ([input.bedrooms, input.bathrooms].some(n => !Number.isFinite(n) || n < 0 || n > 50)) errors.push('rooms');
   const prices = [input.salePrice, input.pricePerMonth, input.pricePerNight];
-  if (prices.some(n => n !== 0 && (!Number.isSafeInteger(Math.round(n)) || Math.round(n) < 1))) errors.push('price');
+  if (prices.some(n => n !== 0 && (!Number.isSafeInteger(n) || n < 1 || n > 500000000))) errors.push('price');
   if ((input.pricePerNight > 0 || input.pricePerMonth > 0) &&
       (!Number.isSafeInteger(input.minStayDays) || input.minStayDays < 1)) errors.push('duration');
   if (input.floor !== undefined && (!Number.isInteger(input.floor) || input.floor < 0 || input.floor > 200)) errors.push('floor');
@@ -93,13 +93,14 @@ export function buildListingBody(params: {
   if (input.salePrice > 0) {
     const allowed = foreignTenureOptions(params.propertyClass, params.quota, input.areaSqm);
     if (!allowed.includes(input.tenure)) errors.push('tenure_not_allowed');
-    offers.push({ mode: 'sale', kind: input.saleKind === 'assignment' ? 'assignment' : 'resale', price: Math.round(input.salePrice), tenures: [input.tenure] });
+    offers.push({ mode: 'sale', currency: 'THB', kind: input.saleKind === 'assignment' ? 'assignment' : 'resale', price: Math.round(input.salePrice), tenures: [input.tenure] });
   }
 
   let nightlyRefused = false;
   if (input.pricePerNight > 0) {
     const nightly = {
       mode: 'rent' as const,
+      currency: 'THB' as const,
       minStayDays: Math.max(1, Math.round(input.minStayDays)),
       maxStayDays: 29,
       pricePerNight: Math.round(input.pricePerNight),
@@ -110,6 +111,7 @@ export function buildListingBody(params: {
   if (input.pricePerMonth > 0) {
     offers.push({
       mode: 'rent',
+      currency: 'THB',
       minStayDays: Math.max(30, input.pricePerNight > 0 ? 30 : Math.round(input.minStayDays)),
       pricePerMonth: Math.round(input.pricePerMonth),
     });

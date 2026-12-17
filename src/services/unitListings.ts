@@ -1,3 +1,4 @@
+import { requireValid,unitOfferIssues } from '../domain/inventoryContract';
 import { unitKeyRef } from './unitKeys';
 import {
   runTransaction,
@@ -79,6 +80,9 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
       (expected.id !== body.id && body.id !== listingId(body.ownerId, body.unitCode, body.propertyId, body.buildingId)))) {
     throw new ListingIdentityConflict();
   }
+  const parent=await getDocFromServer(doc(db,'properties',body.propertyId));
+  if(!parent.exists()||parent.get('approvalStatus')!=='approved')throw new ListingIdentityConflict();
+  requireValid(unitOfferIssues(body.offers,body.minRentStayDays,parent.get('legal'),'sellerListing'));
   const id = expected?.id ?? body.id;
   const ref = doc(db, 'properties', body.propertyId, 'listings', id);
   try {
@@ -148,6 +152,7 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
       const unit = current!;
       const [pointer, parent] = await Promise.all([tx.get(index), tx.get(project)]);
       if (parent.get('approvalStatus') !== 'approved') throw new ListingIdentityConflict();
+      requireValid(unitOfferIssues(unit.offers,unit.minRentStayDays,parent.get('legal'),'sellerListing'));
       if (unit.buildingId && !(await tx.get(doc(project,'buildings', unit.buildingId))).exists()) throw new ListingIdentityConflict();
       proposedKey = pointer.get(key) ? undefined : key;
       const physicalUnitId = pointer.get(key) ?? candidate ?? key;

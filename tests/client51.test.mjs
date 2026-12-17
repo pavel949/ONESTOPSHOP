@@ -182,18 +182,11 @@ test('143 migration of stay and investment with protected replay',async()=>{
   const pending=async(path,prefix)=>(await getDocsFromServer(collection(db,path))).docs.filter(row=>!projects.has(prefix+row.id)).length;
   const count=await pending('stays','mig_stay_')+await pending('investmentProperties','mig_inv_');
   assert.ok(count>=2);
-  await assert.rejects(api.migrateLegacyListings('http://example.test'),/HTTPS cover required/);
-  const first=await api.migrateLegacyListings('https://example.test');
-  assert.equal(first.migrated,count);
-  for(const [kind,price] of [['stay',1800],['inv',300000]]){
-    const pid='mig_'+kind+'_'+id;
-    const p=await read('properties/'+pid);
-    assert.equal(p.image,'https://example.test/fixture.jpg');
-    assert.equal(kind==='stay'?p.minPricePerMonth:p.minSalePrice,price);
-    assert.equal(p.minPricePerNight,0);
-    assert.equal((await getDocsFromServer(collection(db,'properties/'+pid+'/unitTypes'))).size,1);
-  }
-  assert.equal((await api.migrateLegacyListings()).migrated,0);
+  const first=await api.migrateLegacyListings();
+  assert.equal(first.migrated,0);
+  assert.ok(first.needsReview>=count);
+  assert.equal((await api.migrateLegacyListings()).needsReview,first.needsReview);
+  assert.ok(!(await getDocsFromServer(collection(db,'properties'))).docs.some(row=>row.id==='mig_stay_'+id||row.id==='mig_inv_'+id));
   assert.equal((await read('stays/'+id)).pricePerNight,100);
 });
 test('144 map key from build or server and recovery after failure',async t=>{

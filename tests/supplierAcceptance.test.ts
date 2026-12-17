@@ -78,5 +78,5 @@ test('listing: editing rent and removing sale resubmits the same ID for moderati
   assert.equal(original.offers.length,2);
   assert.equal(edited.id,original.id);
   assert.equal(edited.approvalStatus,'pending');
-  assert.deepEqual(edited.offers,[{mode:'rent',minStayDays:30,pricePerMonth:1000}]);
+  assert.deepEqual(edited.offers,[{mode:'rent',currency:'THB',minStayDays:30,pricePerMonth:1000}]);
 });

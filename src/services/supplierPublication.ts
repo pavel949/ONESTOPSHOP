@@ -1,3 +1,6 @@
+import {catalogIssues,providerIssues,partnerIssues,requireValid} from '../domain/inventoryContract';
+import {catalogTrack} from '../domain/partnerScope';
+import type {CatalogVertical,PartnerAccount} from '../types';
 import {samePublicationScope} from '../domain/partnerJourney'
 import { doc, runTransaction, serverTimestamp, type Firestore, type Timestamp } from 'firebase/firestore';
 import type { CatalogOffering, ServiceProvider } from '../types';
@@ -46,9 +49,20 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
     }
     const from = { approve: 'pending', reject: 'pending', withdraw: 'approved', resubmit: 'rejected' } as const;
     if (status !== from[action.type]) throw new Error('stale');
-    if (action.type === 'approve' && !provider) {
-      const category = await tx.get(doc(db, 'catalogVerticals', current.verticalId));
-      if (!category.exists() || category.get('isActive') !== true) throw new Error('inactive');
+    if(action.type==='approve'){
+      let track:PartnerAccount['track']|undefined='service_provider';
+      if(provider) requireValid(providerIssues(current));
+      else {
+        const category=await tx.get(doc(db,'catalogVerticals',current.verticalId));
+        if(!category.exists()||category.get('isActive')!==true)throw Error('inactive');
+        const vertical=category.data() as CatalogVertical;
+        requireValid(catalogIssues(current,vertical));
+        track=catalogTrack(vertical.group);
+      }
+      if(current.partnerId){
+        const partner=(await tx.get(doc(db,'partnerAccounts',current.partnerId))).data() as PartnerAccount|undefined;
+        requireValid(partnerIssues(current,partner,track));
+      }
     }
     // The existing schema supports a reversible unpublished state, not physical deletion.
     const approvalStatus = action.type === 'approve' ? 'approved' : action.type === 'resubmit' ? 'pending' : 'rejected';

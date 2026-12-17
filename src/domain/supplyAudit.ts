@@ -1,3 +1,4 @@
+import {catalogIssues,providerIssues,charterIssues,validDealModes} from './inventoryContract';
 import type {EvidenceScope} from './supplyEvidence'
 import {catalogTrack,charterTrack} from './partnerScope'
 import {isDemoDocument} from '../data/demoIds'
@@ -11,7 +12,7 @@ export type SupplyInput={
  providers:ServiceProvider[]
  charters:CharterListing[]
 }
-export type CoverageIssue='owner'|'title'|'image'|'amount'|'onRequest'|'capacity'|'assignment'
+export type CoverageIssue='owner'|'title'|'image'|'amount'|'onRequest'|'capacity'|'assignment'|'taxonomy'|'contract'
 type SupplyRecord=Pick<CatalogOffering,'id'|'approvalStatus'|'ownerId'|'destinationId'> & {
  updatedAt?: EvidenceScope['listingUpdatedAt'];area?:string;partnerId?:string;title?:string;name?:string;image?:string;galleryImages?:string[]
  pricePerDay?:number;priceAmount?:number;capacity?:number;dealModes?:PropertyComplex['dealModes']
@@ -77,6 +78,13 @@ export function supplyAudit(data:SupplyInput,area=''){
   const scope:EvidenceScope={source,mode,listingId:row.id,destinationId:row.destinationId,
    ownerId:row.ownerId||'',partnerId:row.partnerId||'',listingUpdatedAt:row.updatedAt}
   const problems=issues(key,row)
+  if(source==='catalogOfferings'){
+    const offer=row as CatalogOffering; const vertical=data.catalogVerticals.find(v=>v.id===offer.verticalId);
+    if(catalogIssues(offer,vertical).length)problems.push(!vertical||!vertical.isActive?'taxonomy':'contract');
+  }
+  if(source==='serviceProviders'&&providerIssues(row as ServiceProvider).length)problems.push('contract');
+  if(source==='charters'&&charterIssues(row as CharterListing).length)problems.push('contract');
+  if(source==='properties'&&!validDealModes(row.dealModes))problems.push('contract');
   const listing:AuditedListing={scope,key,title,problems,approvalStatus:row.approvalStatus==='pending'?'pending':'approved'}
   listings.push(listing)
   if(row.partnerId){
@@ -92,19 +100,18 @@ export function supplyAudit(data:SupplyInput,area=''){
     review.set(key,list)
    }
   }
-  if(row.approvalStatus==='pending'){g.pending++;return}
-
   if(problems.length){
     const list=quality.get(key)??[]
     list.push({id:row.id,title:row.title||row.name||row.id,source,problems})
     quality.set(key,list)
   }
+  if(row.approvalStatus==='pending'){g.pending++;return}
   if(listing.link)return
   g.approved++
   if(row.ownerId?.trim())g.owners.add(row.ownerId)
   else g.unassigned++
  }
- for(const o of data.catalogOfferings)if(groups.has('catalog:'+o.verticalId))add('catalog:'+o.verticalId,o)
+ for(const o of data.catalogOfferings)add('catalog:'+o.verticalId,o)
  for(const o of data.providers)add('service:'+o.category,o)
  for(const o of data.charters)add('fleet:'+o.category,o)
  for(const o of data.propertyComplexes){
