@@ -1,10 +1,26 @@
-import { marketNames } from '../domain/marketCopy';
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
-import { Check, ChevronRight } from 'lucide-react';
+import {
+  BookOpenCheck,
+  BrushCleaning,
+  Building2,
+  CalendarRange,
+  Car,
+  Check,
+  ChevronRight,
+  Compass,
+  Drama,
+  Flower2,
+  House,
+  KeyRound,
+  LifeBuoy,
+  PlaneLanding,
+  Ship,
+  Utensils,
+  type LucideIcon,
+} from 'lucide-react';
 import { useLanguage } from '../i18n';
 import {
-  hubs,
   niches,
   monthly,
   type Hub,
@@ -12,6 +28,23 @@ import {
 } from '../domain/marketHubs';
 
 type Props = { open: (id: Hub | Niche) => void };
+
+const NICHE_ICONS: Record<string, LucideIcon> = {
+  rentals: House,
+  monthly: CalendarRange,
+  'new-developments': Building2,
+  resale: KeyRound,
+  yachts: Ship,
+  tours: Compass,
+  restaurants: Utensils,
+  shows: Drama,
+  transfers: PlaneLanding,
+  'car-rental': Car,
+  flowers: Flower2,
+  cleaning: BrushCleaning,
+  'fast-track': PlaneLanding,
+  visas: BookOpenCheck,
+};
 
 export function NicheLinks({
   open,
@@ -122,57 +155,104 @@ export function NicheLinks({
   );
 }
 
+const POPULAR_RAIL_ORDER = [
+  'rentals',
+  'monthly',
+  'yachts',
+  'transfers',
+  'car-rental',
+  'tours',
+  'restaurants',
+  'new-developments',
+  'resale',
+  'shows',
+  'flowers',
+  'fast-track',
+  'visas',
+  'cleaning',
+] as const;
+
 export default function MarketplaceGrid({
   open,
   children,
   concierge,
-}: Props & { children?: ReactNode; concierge: () => void }) {
+  onOpenSos,
+}: Props & { children?: ReactNode; concierge: () => void; onOpenSos?: () => void }) {
   const { t } = useLanguage();
+
+  const popularNiches: Niche[] = POPULAR_RAIL_ORDER.flatMap((slug): Niche[] =>
+    slug === 'monthly'
+      ? [monthly]
+      : niches.filter((n) => n[1] === slug)
+  );
+
   return (
     <section className="home-sections flex flex-col gap-6 md:gap-8">
-      <nav
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4"
-        aria-label={t('Маркетплейсы', 'Marketplaces')}
-      >
-        {[...hubs, { id: 'situations', photo: 'c24', ...marketNames.situations } as const].map(
-          (h) => (
-            <button
-              key={h.id}
-              type="button"
-              onClick={() => (h.id === 'situations' ? concierge() : open(h.id))}
-              aria-label={t(h.ru, h.en)}
-              className="group flex flex-col text-left min-w-0 rounded-2xl bg-white border border-line overflow-hidden hover:border-brand/60 transition-colors cursor-pointer focus-visible:outline-brand"
-            >
-              <img
-                className="w-full aspect-[2/1] sm:aspect-[2.8/1] object-cover"
-                src={'/demo/' + h.photo + '.webp'}
-                referrerPolicy="no-referrer"
-                alt=""
-              />
-              <span className="flex items-center gap-1.5 flex-1 min-w-0 w-full justify-center text-center sm:text-left sm:justify-between py-2.5 px-2 sm:p-3.5">
-                <span className="min-w-0">
-                  <span className="block font-semibold text-ink group-hover:text-brand transition-colors text-xs sm:text-base">
-                    {t(h.ru, h.en)}
-                  </span>
-                  <span className="hidden sm:block mt-1 text-xs leading-4 text-muted lg:text-sm">
-                    {h.id === 'stays'
-                      ? t('Отели, квартиры и виллы', 'Hotels, apartments and villas')
-                      : h.id === 'situations'
-                        ? t('Переезд и срочная помощь', 'Moving and urgent help')
-                        : h.id === 'services'
-                          ? t('От трансфера до уборки', 'From transfers to cleaning')
-                          : t('Яхты, экскурсии и рестораны', 'Yachts, tours and dining')}
-                  </span>
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-subhead text-muted">
+            {t('Популярные категории на Пхукете', 'Popular categories in Phuket')}
+          </h2>
+          <button
+            type="button"
+            onClick={concierge}
+            className="min-h-11 text-xs sm:text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+          >
+            <span>{t('Все жизненные ситуации', 'All island guides & help')}</span>
+            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+          </button>
+        </div>
+
+        <nav
+          data-popular-categories
+          aria-label={t('Быстрый выбор', 'Popular categories')}
+          className="flex gap-2 overflow-x-auto snap-x pb-1.5"
+        >
+          {popularNiches.map((n) => {
+            const slug = n[1];
+            const Icon = NICHE_ICONS[slug] || Compass;
+            const label =
+              slug === 'rentals'
+                ? t('Посуточная аренда', 'Nightly stays')
+                : slug === 'monthly'
+                  ? t('На месяц+', 'Monthly stays')
+                  : t(n[2], n[3]);
+            return (
+              <button
+                key={slug}
+                type="button"
+                data-popular-niche={slug}
+                onClick={() => open(n)}
+                className="group min-h-12 px-3.5 py-2 rounded-2xl bg-white border border-line hover:border-brand/55 hover:bg-teal-50/45 text-ink hover:text-brand shrink-0 snap-start inline-flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span className="w-8 h-8 rounded-xl bg-mist group-hover:bg-teal-50 text-brand grid place-items-center shrink-0 transition-colors">
+                  <Icon className="w-4 h-4" strokeWidth={1.8} />
                 </span>
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-brand opacity-70 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all hidden lg:block"
-                />
+                <span className="text-xs sm:text-sm font-semibold">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+
+          {onOpenSos && (
+            <button
+              type="button"
+              data-popular-niche="sos"
+              onClick={onOpenSos}
+              className="group min-h-12 px-3.5 py-2 rounded-2xl bg-[#FDECEC]/65 border border-danger/25 hover:border-danger hover:bg-[#FDECEC] text-danger shrink-0 snap-start inline-flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <span className="w-8 h-8 rounded-xl bg-white text-danger grid place-items-center shrink-0">
+                <LifeBuoy className="w-4 h-4" strokeWidth={1.9} />
+              </span>
+              <span className="text-xs sm:text-sm font-semibold">
+                {t('Экстренная помощь SOS', 'Emergency SOS')}
               </span>
             </button>
-          )
-        )}
-      </nav>
+          )}
+        </nav>
+      </div>
+
       {children}
     </section>
   );

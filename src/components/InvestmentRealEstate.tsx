@@ -1,6 +1,6 @@
 import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
-import {areaKey} from '../domain/areaNames'
+import {areaChoices,areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
@@ -232,12 +232,16 @@ export default function InvestmentRealEstate({
     return channel?saleComplexes.flatMap(p=>saleSlice(p,channel,settings.get(p.id))??[]):eligibleProjects
   },[saleComplexes,activeSection,settings,eligibleProjects,criteria.kinds])
 
-  const areaOptions = useMemo(() => {
-    const uniqueAreas = Array.from(new Set([...saleComplexes.map((p) => p.area),...managed.map(u=>u.home.area??"")]));
-    return ['All', ...uniqueAreas];
-  }, [saleComplexes,managed]);
+  const areaFacetChoices = useMemo(
+    () => areaChoices([...saleComplexes.map((p) => p.area), ...managed.map((u) => u.home.area ?? '')]),
+    [saleComplexes, managed]
+  );
+  const areaOptions = useMemo(() => ['All', ...areaFacetChoices.map(([id]) => id)], [areaFacetChoices]);
 
-  const effectiveSelectedArea = areaOptions.includes(selectedArea) ? selectedArea : 'All';
+  const effectiveSelectedArea =
+    selectedArea !== 'All' && areaOptions.some((a) => a !== 'All' && areaKey(a) === areaKey(selectedArea))
+      ? selectedArea
+      : 'All';
 
   const contact=React.useContext(GuideContact);
   const filteredProperties = useMemo(() => {
@@ -251,7 +255,7 @@ export default function InvestmentRealEstate({
       ) {
         return false;
       }
-      if (effectiveSelectedArea !== 'All' && p.area !== effectiveSelectedArea) return false;
+      if (effectiveSelectedArea !== 'All' && areaKey(p.area) !== areaKey(effectiveSelectedArea)) return false;
       if (!q) return true;
       const code = getPropertyDisplayCode(p).toLowerCase();
       return matchesBilingualQuery([code, p.title, p.area, p.developerOrBrand].join(' '), q);
@@ -291,16 +295,48 @@ export default function InvestmentRealEstate({
     installment: ['есть рассрочка', 'payment plan'],
     handover: ['близится срок сдачи', 'handover soon'],
   };
-  const criteriaChips = [
-    ...criteria.areas, ...(criteria.developers||[]),
-    ...criteria.kinds.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
-    ...criteria.homeTypes.map((k) => t(KIND_LABEL[k][0], KIND_LABEL[k][1])),
+  const criteriaChips: { key: string; label: string; remove: () => void }[] = [
+    ...criteria.areas.map((a) => ({
+      key: `area:${a}`,
+      label: areaFacetChoices.find(([id]) => areaKey(id) === areaKey(a))?.[1] || a,
+      remove: () => setCriteria({ ...criteria, areas: criteria.areas.filter((x) => x !== a) }),
+    })),
+    ...(criteria.developers || []).map((d) => ({
+      key: `dev:${d}`,
+      label: d,
+      remove: () => setCriteria({ ...criteria, developers: (criteria.developers || []).filter((x) => x !== d) }),
+    })),
+    ...criteria.kinds.map((k) => ({
+      key: `kind:${k}`,
+      label: t(KIND_LABEL[k][0], KIND_LABEL[k][1]),
+      remove: () => setCriteria({ ...criteria, kinds: criteria.kinds.filter((x) => x !== k) }),
+    })),
+    ...criteria.homeTypes.map((k) => ({
+      key: `home:${k}`,
+      label: t(KIND_LABEL[k][0], KIND_LABEL[k][1]),
+      remove: () => setCriteria({ ...criteria, homeTypes: criteria.homeTypes.filter((x) => x !== k) }),
+    })),
     ...criteria.priceBands.map((id) => {
       const b = PRICE_BANDS.find((x) => x.id === id)!;
-      return Number.isFinite(b.maxUsd) ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}` : `${formatPrice(b.minUsd)}+`;
+      const label = Number.isFinite(b.maxUsd)
+        ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}`
+        : `${formatPrice(b.minUsd)}+`;
+      return {
+        key: `band:${id}`,
+        label,
+        remove: () => setCriteria({ ...criteria, priceBands: criteria.priceBands.filter((x) => x !== id) }),
+      };
     }),
-    ...(criteria.installment ? [t('Рассрочка', 'Payment plan')] : []),
+    ...(criteria.installment
+      ? [{ key: 'installment', label: t('Рассрочка', 'Payment plan'), remove: () => setCriteria({ ...criteria, installment: false }) }]
+      : []),
   ];
+  const resetAllBuyFilters = () => {
+    setSelectedArea('All');
+    setSelectedDeveloperFilter('All');
+    setSearchIdOrTitle('');
+    setCriteria(EMPTY_BUY_CRITERIA);
+  };
 
   const openPurchaseInquiry = (complex: PropertyComplex) => {
     const salePrice = getEffectiveSalePrice(complex);
@@ -483,7 +519,11 @@ export default function InvestmentRealEstate({
       {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <PropertyMenu scope="investments" active={displaySection}
-          counts={ready?{new_builds:rows.filter(r=>r.visible&&r.offPlan).length,directory:rows.filter(r=>r.visible).length}:undefined}
+          counts={ready?{
+            new_builds:rows.filter(r=>r.visible&&r.offPlan).length,
+            resale:managed.length+saleComplexes.filter(p=>Boolean(saleSlice(p,'buy_resale',settings.get(p.id)))).length,
+            directory:rows.filter(r=>r.visible).length,
+          }:(managed.length?{resale:managed.length}:undefined)}
           select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
 
         {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
@@ -536,12 +576,21 @@ export default function InvestmentRealEstate({
                 {criteria.advise ? t('Подборка для вас', 'Our recommendations') : t('Ваш поиск', 'Your search')}
               </span>
               {criteriaChips.map((chip) => (
-                <span key={chip} className="px-2.5 py-1 rounded-full bg-white border border-ink/[0.1] text-xs text-ink">{chip}</span>
+                <button
+                  key={chip.key}
+                  type="button"
+                  onClick={chip.remove}
+                  aria-label={`${t('Убрать', 'Remove')} ${chip.label}`}
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors cursor-pointer"
+                >
+                  <span>{chip.label}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
               ))}
               <button
                 type="button"
-                onClick={() => setCriteria(EMPTY_BUY_CRITERIA)}
-                className="ml-auto text-xs font-semibold text-ochre hover:text-brand cursor-pointer"
+                onClick={resetAllBuyFilters}
+                className="ml-auto min-h-8 text-xs font-semibold text-ochre hover:text-brand cursor-pointer"
               >
                 {t('Убрать условия подбора', 'Clear matching criteria')}
               </button>
@@ -577,15 +626,24 @@ export default function InvestmentRealEstate({
               placeholder={t('Название или ID', 'Name or ID')}
               className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
             />
+            {Boolean(searchIdOrTitle.trim()) && (
+              <button
+                type="button"
+                onClick={() => setSearchIdOrTitle('')}
+                className="min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-brand hover:border-brand whitespace-nowrap cursor-pointer"
+              >
+                {t('Сбросить', 'Clear')}
+              </button>
+            )}
             <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
             className="sm:hidden min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
             {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
           </button>
           </div>
           <HousingFilterPanel id="buy-facets" open={facetsOpen} close={()=>setFacetsOpen(false)}
-            total={listingCount} reset={()=>setCriteria(EMPTY_BUY_CRITERIA)}>
+            total={listingCount} reset={resetAllBuyFilters}>
           <div className="flex flex-wrap gap-2 items-start">
-            <Facet title={t('Район','Area')} items={areaOptions.slice(1).filter(Boolean).map(a=>[a,a])}
+            <Facet title={t('Район','Area')} items={areaFacetChoices}
               values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
             <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
               values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>

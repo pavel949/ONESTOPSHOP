@@ -37,7 +37,7 @@ export interface ProjectSummary {
 }
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
-const KNOWN_TABS = new Set<string>(['home', ...PUBLIC_TABS]);
+const KNOWN_TABS = new Set<string>(['home', 'sos', ...PUBLIC_TABS]);
 const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config', 'drive']);
 
 export function notFound(req: Request, res: Response): void {
@@ -84,6 +84,7 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     experiences: ['Впечатления', 'Experiences'],
     services: ['Услуги для жизни на острове', 'Services for island life'],
     situations: ['Особые ситуации', 'Expat life'],
+    sos: ['Экстренная помощь SOS · Пхукет', 'Emergency SOS · Phuket'],
     relocation: ['Переезд и визы', 'Visas & relocation'],
     investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
@@ -149,6 +150,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const forLang = (language: string) => {
     const params = new URLSearchParams(qs);
     params.set('lang', language);
+    if (tab === 'sos') return `${origin}/phuket/sos?lang=${language}`;
     if(route)return origin+req.market+'?lang='+language;
     return `${origin}/?${params}`;
   };
@@ -262,17 +264,19 @@ export function registerPrerender(
       res.type('html').send(safetyHtml(await readTemplate(),origin,req.query.lang));
     }catch(error){next(error)}
   });
-  app.get(['/','/index.html',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
+  app.get(['/','/index.html','/phuket/sos','/phuket/sos/',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
       if (!explicitLang) res.vary('Accept-Language');
       const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
       const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
+      const isSosRoute = /^\/phuket\/sos\/?$/.test(req.path);
       const route=marketRoute(req.path);
-      if(!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
+      if(!isSosRoute&&!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
       const q:PageRequest = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
-      if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
+      if(isSosRoute){q.tab='sos';q.dest='phuket';q.project=''}
+      else if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
       const { projectId } = normalizeRequest(q);
       const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
       if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {

@@ -35,7 +35,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           <SlidersHorizontal size={16} aria-hidden />
           {t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}
         </button>
-        {!open && activeCount > 0 && (
+        {activeCount > 0 && (
           <button type="button" className="min-h-11 px-2 underline" onClick={() => {
             onClear();
             trigger.current?.focus();

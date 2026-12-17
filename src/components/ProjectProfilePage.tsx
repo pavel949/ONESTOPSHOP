@@ -3,7 +3,9 @@ import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
 import {unitSaleMode} from '../domain/projectShowcase'
 import {useProjects} from './ProjectDirectory'
 import {RequestReceipt} from './RequestFields'
-import {ResidenceCounts} from './ResidenceCounts'
+import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
+import {managedResales} from '../domain/managedResales'
+import {ManagedResaleDetails} from './ManagedResaleCard'
 import {ManagedHomes} from './ManagedHomes'
 import {getEffectiveCalendarOwnership} from '../utils/platformRegistries'
 import {StayFields,BookingAction} from './StayFields'
@@ -395,6 +397,8 @@ export default function ProjectProfilePage({
       />
   )
   const reference=useResidence(project.id,project.destinationId)?.item;
+  const {sales:managedSales}=useResidenceInventory(reference?.id??project.id);
+  const resales=managedResales.filter(u=>managedSales.some(s=>s.id===u.id&&s.project===u.project));
   const gallery = useMemo(() => {
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
     const shared = reference?.images ?? [];
@@ -946,6 +950,16 @@ export default function ProjectProfilePage({
             </h1>
 
             <ResidenceCounts id={project.id}/>
+            {resales.map(u=><a key={u.id} href="#managed-sale" onClick={e=>{
+              if(effectiveBookingMode==='buy')return;
+              e.preventDefault();
+              setUnitTermView('buy');
+              requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
+            }} className={effectiveBookingMode==='buy'
+              ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
+              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
+              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
+            </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
@@ -987,6 +1001,9 @@ export default function ProjectProfilePage({
           }}>{label} · {count}</button>)}
         {[["residence-info",t('О комплексе','Overview')],['residence-rules',t('Правила','House rules')],['residence-location',t('Расположение','Location')]].map(([id,label])=><button type="button" key={id} className="rounded-full bg-teal-50 text-teal-900 px-4 py-2 min-h-11 text-sm" onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start'})}>{label}</button>)}
       </nav>
+      {resales.length>0&&(purchaseContext||effectiveBookingMode==='buy')&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
+        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
+      </section>}
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
         <div className="flex items-center justify-between gap-3">

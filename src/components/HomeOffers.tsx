@@ -66,9 +66,12 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
      {(s.images[0]||s.home.images[0])&&<img loading="lazy" src={s.images[0]||s.home.images[0]} alt="" className="w-full aspect-[16/10] object-cover"/>}
      <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels.resale} · {s.home.area||'Bangtao'}</span>
-       <strong className="text-sm md:text-base line-clamp-2">{[s.home.name,s.label].filter(Boolean).join(' · ')}</strong>
+       <strong className="text-sm md:text-base line-clamp-2">{[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}</strong>
        <span className="text-xs text-muted">{s.sqm&&s.sqm+' m² · '}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
-       <span className="mt-auto text-brand text-sm font-bold tabular-nums">{s.salePriceTHB.toLocaleString(locale)} THB</span>
+       <span className="mt-auto pt-1 flex items-center justify-between gap-2 text-brand text-sm font-bold tabular-nums">
+         <span>{s.salePriceTHB.toLocaleString(locale)} THB</span>
+         <span className="text-xs font-semibold">{t('К квартире','View')} →</span>
+       </span>
      </span>
    </button>)}
    {cards.map(({p,lane,unit})=>{

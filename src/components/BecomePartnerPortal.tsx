@@ -571,26 +571,37 @@ function PartnerForm({
               />
             </label>
 
-            <label className="space-y-1.5">
-              <span className="text-muted font-medium block">
-                {t('Регион работы', 'Destination Market')}
-              </span>
-              <select
-                value={destinationId}
-                onChange={(e) => {
-                  signal('intent', selectedTrack, e.target.value);
-                  setDestinationId(e.target.value);
-                  setSelectedDistricts([]);
-                }}
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink focus:border-brand outline-none"
-              >
-                {destinations.map((dest) => (
-                  <option key={dest.id} value={dest.id} className="bg-white text-ink">
-                    {localizeDestinationName(dest.id, dest.name, locale)} ({dest.country})
-                  </option>
-                ))}
-              </select>
-            </label>
+            {destinations.filter((d) => d.id === 'phuket').length === 1 && destinations.length <= 3 ? (
+              <div className="space-y-1.5">
+                <span className="text-muted font-medium block">
+                  {t('Регион работы', 'Destination Market')}
+                </span>
+                <div className="w-full min-h-11 bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink font-medium flex items-center">
+                  {localizeDestinationName('phuket', 'Phuket', locale)} ({t('Таиланд', 'Thailand')})
+                </div>
+              </div>
+            ) : (
+              <label className="space-y-1.5">
+                <span className="text-muted font-medium block">
+                  {t('Регион работы', 'Destination Market')}
+                </span>
+                <select
+                  value={destinationId}
+                  onChange={(e) => {
+                    signal('intent', selectedTrack, e.target.value);
+                    setDestinationId(e.target.value);
+                    setSelectedDistricts([]);
+                  }}
+                  className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink focus:border-brand outline-none"
+                >
+                  {destinations.map((dest) => (
+                    <option key={dest.id} value={dest.id} className="bg-white text-ink">
+                      {localizeDestinationName(dest.id, dest.name, locale)} ({dest.country})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
 
             <label className="space-y-1.5">
               <span className="text-muted font-medium block">

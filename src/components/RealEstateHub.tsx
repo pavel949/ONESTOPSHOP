@@ -1600,7 +1600,8 @@ export default function RealEstateHub({
       </div>}
       {propertyTypeChoices}
         <HousingFilterPanel open={showFiltersPanel} close={()=>setShowFiltersPanel(false)} id="stay-more-filters"
-         total={catalogState==='ready'?filteredItems.length+requestHomes.length+Number(countResort):undefined}>
+         reset={resetAllFilters}
+         total={catalogState==='ready'?filteredItems.length+requestHomes.length+Number(countResort):(requestHomes.length||undefined)}>
         <div className="space-y-3 [&_select]:text-base">
         <div className={showFiltersPanel?'':'hidden sm:block'}>
         <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
@@ -1643,20 +1644,31 @@ export default function RealEstateHub({
                   </select>
                 </div>}
 
-                <div className="flex items-end justify-between gap-3 sm:col-span-2">
-                  {marketMode!=='buy'&&((hasInstantBookListings||instantBookOnly)?<label className="flex items-center gap-2 cursor-pointer text-ink font-medium">
-                    <input
-                      type="checkbox"
-                      checked={instantBookOnly}
-                      onChange={(e) => setInstantBookOnly(e.target.checked)}
-                      className="w-4 h-4 accent-brand"
-                    />
-                    <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
-                  </label>:<p className="text-muted leading-snug">{t('Сейчас все квартиры и виллы в каталоге бронируются по запросу — после подтверждения свободных дат командой на Пхукете.', 'Homes in the catalog are currently booked on request after our Phuket team confirms availability.')}</p>)}
+                <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
+                  <div className="flex flex-wrap items-center gap-4">
+                    {marketMode!=='buy'&&<label className="min-h-11 inline-flex items-center gap-2 cursor-pointer text-ink font-medium">
+                      <input
+                        type="checkbox"
+                        checked={poolOnly}
+                        onChange={(e) => setPoolOnly(e.target.checked)}
+                        className="w-4 h-4 accent-brand"
+                      />
+                      <span>{t('Бассейн', 'Pool')}</span>
+                    </label>}
+                    {marketMode!=='buy'&&((hasInstantBookListings||instantBookOnly)?<label className="min-h-11 inline-flex items-center gap-2 cursor-pointer text-ink font-medium">
+                      <input
+                        type="checkbox"
+                        checked={instantBookOnly}
+                        onChange={(e) => setInstantBookOnly(e.target.checked)}
+                        className="w-4 h-4 accent-brand"
+                      />
+                      <span>{t('Мгновенное бронирование', 'Instant Book only')}</span>
+                    </label>:<p className="text-muted leading-snug">{t('Сейчас все квартиры и виллы в каталоге бронируются по запросу — после подтверждения свободных дат командой на Пхукете.', 'Homes in the catalog are currently booked on request after our Phuket team confirms availability.')}</p>)}
+                  </div>
                   <button
                     type="button"
                     onClick={resetAllFilters}
-                    className="text-brand font-semibold hover:underline cursor-pointer whitespace-nowrap"
+                    className="min-h-11 text-brand font-semibold hover:underline cursor-pointer whitespace-nowrap"
                   >
                     {t('Сбросить фильтры', 'Clear filters')}
                   </button>

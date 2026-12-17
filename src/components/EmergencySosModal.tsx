@@ -16,11 +16,13 @@ import { useLanguage, AppLang } from '../i18n';
 const GooglePlacesSearchInput=React.lazy(()=>import('./GooglePlacesSearchInput'));
 import { ADMIN_WHATSAPP_DISPLAY, buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
+import { SOS_TOPICS, type SosTopicId } from '../domain/sosTopics';
 
 interface EmergencySosModalProps {
   userId?: string;
   isOpen: boolean;
   onGuide?:()=>void;
+  onOpenSosRoute?: (topic?: SosTopicId) => void;
   onClose: () => void;
   destinationId: string;
   destinationName: string;
@@ -72,13 +74,13 @@ export default function EmergencySosModal(props:EmergencySosModalProps){
 function EmergencySession({
   isOpen,
   onGuide,
+  onOpenSosRoute,
   onClose,
   destinationId,
   destinationName,
   isAuthenticated,
   userName,
   userPhone,
-  staffRoster,
   myRequests,
   onRequireAuth,
   onSubmitEmergency,
@@ -104,7 +106,7 @@ function EmergencySession({
     if(isOpen&&(submittedOk||submitErr))feedback.current?.focus()
   },[submittedOk,submitErr,isOpen])
   async function cancelTicket(id:string){
-    if(cancelling||!window.confirm(t('Отменить обращение к координатору?', 'Cancel this team request?')))return
+    if(cancelling)return
     cancel(id);showCancelError('')
     try {await onCancelRequest(id)}
     catch {showCancelError(t('Не удалось подтвердить отмену. Свяжитесь с координатором.', 'Cancellation not confirmed. Contact the team.'))}
@@ -189,7 +191,30 @@ function EmergencySession({
             </div>
 
             <div className="p-6 space-y-5">
-              {destinationId==='phuket'&&<><PhuketHelp/>{onGuide&&<button type="button" className="text-brand font-semibold underline min-h-11" onClick={onGuide}>{t('Инструкции при ДТП, болезни и других происшествиях','Guides for accidents, illness and other emergencies')} →</button>}</>}
+              {destinationId==='phuket'&&<>
+                <PhuketHelp/>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {onGuide&&<button type="button" className="text-brand font-semibold underline min-h-11 text-left cursor-pointer" onClick={onGuide}>{t('Инструкции при ДТП, болезни и других происшествиях','Guides for accidents, illness and other emergencies')} →</button>}
+                  {onOpenSosRoute&&<button type="button" onClick={()=>onOpenSosRoute()} className="min-h-11 px-3.5 py-2 rounded-xl bg-[#FDECEC] text-danger font-semibold hover:bg-[#FDECEC]/80 transition-colors cursor-pointer">{t('Открыть экран SOS (/phuket/sos)','Open full SOS hub (/phuket/sos)')} →</button>}
+                </div>
+                {onOpenSosRoute&&(
+                  <div className="space-y-2 pt-1 border-t border-line">
+                    <span className="text-xs font-semibold text-muted block">{t('Быстрый выбор ситуации:', 'Choose your situation:')}</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SOS_TOPICS.map((topic) => (
+                        <button
+                          key={topic.id}
+                          type="button"
+                          onClick={() => onOpenSosRoute(topic.id)}
+                          className="min-h-11 px-3 py-1.5 rounded-xl border border-line bg-mist hover:border-danger/45 hover:bg-[#FDECEC]/50 text-ink font-semibold text-xs transition-colors cursor-pointer"
+                        >
+                          {t(topic.titleRu, topic.titleEn)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>}
               {destinationId!=='phuket'&&<p role="alert" className="text-danger font-semibold">{t('При угрозе жизни звоните в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger call local emergency services. Do not wait for our team.')}</p>}
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (

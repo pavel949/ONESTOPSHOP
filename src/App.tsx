@@ -256,6 +256,8 @@ import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
 import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import { getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
+import SosEmergencyHub from './components/SosEmergencyHub';
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
 import { hideMigrated } from './domain/legacyMigration';
@@ -268,6 +270,7 @@ type AppTab =
   | 'relocation'
   | 'services'
   | 'situations'
+  | 'sos'
   | 'investments'
   | 'become-partner'
   | 'consoles'
@@ -282,6 +285,7 @@ const VALID_TABS: AppTab[] = [
   'relocation',
   'services',
   'situations',
+  'sos',
   'investments',
   'become-partner',
   'consoles',
@@ -317,6 +321,7 @@ function getInitialUrlParams() {
       reMode: null as 'all' | 'rent_short' | 'rent_long' | 'buy' | null,
       exp: 'all',
       inv: 'all' as 'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers',
+      sosTopic: 'accident' as SosTopicId,
     };
   }
   const info = aboutRoute(window.location.pathname);
@@ -336,6 +341,7 @@ function getInitialUrlParams() {
   const rawReMode = params.get('reMode');
   const rawExp = params.get('exp');
   const rawInv = params.get('inv');
+  const rawTopic = params.get('topic');
   return {
     dest: rawDest,
     tab: info ? ('about' as AppTab) :
@@ -361,6 +367,7 @@ function getInitialUrlParams() {
       rawInv === 'new_builds' || rawInv === 'resale' || rawInv === 'directory' || rawInv === 'assignments' || rawInv === 'developers'
         ? rawInv
         : 'all',
+    sosTopic: isSosTopicId(rawTopic) ? rawTopic : ('accident' as SosTopicId),
   };
 }
 
@@ -431,6 +438,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
   const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
+  const [sosTopic, setSosTopic] = useState<SosTopicId>(initialParams.sosTopic);
+  const publicDestinations = useMemo(() => destinations.filter((d) => d.id === 'phuket'), [destinations]);
   const infoPage = activeTab === 'about' ? aboutRoute(location.pathname) : undefined;
   // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
   // page mounts, so it cannot read the previous page's filters.
@@ -955,6 +964,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setExperienceVerticalFilter(next.exp);
       setInvestmentSection(next.inv);
       setRealEstateDealIntent(next.reMode??"all");setSituationCategoryFilter(next.sit);
+      setSosTopic(next.sosTopic);
       setActiveTab(next.tab);
       setActiveProjectId(next.project);
       setRealEstateView(next.view);
@@ -2111,6 +2121,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else {
       params.delete('inv');
     }
+    if (activeTab === 'sos') {
+      params.set('topic', sosTopic);
+    } else {
+      params.delete('topic');
+    }
     if(new URLSearchParams(location.search).get('demo')==='1')params.set('demo','1');
     // Filters belong to the page they were set on: drop them when the user moves to another page.
     const pageKey = marketPageKey(params);
@@ -2187,6 +2202,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
     const publicUrl = (locale: string) => {
       publicParams.set('lang', locale);
+      if (activeTab === 'sos') return `${window.location.origin}/phuket/sos?lang=${locale}`;
     return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
     };
     canonical.setAttribute('href', publicUrl(locale));
@@ -2204,6 +2220,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     lang,locale,t,
     activeRole,
     activeTab,
+    sosTopic,
     serviceCategoryFilter,
     situationCategoryFilter,
     realEstateView,
@@ -2214,7 +2231,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   ]);
 
   if(!infoPage&&firebaseUser&&new URLSearchParams(location.search).get('inventory')==='1')return <div key={firebaseUser.uid}><StaffCalendar/></div>
-  if (dbLoading && !infoPage && activeTab !== 'home' && activeTab !== 'drive') {
+  if (dbLoading && !infoPage && activeTab !== 'home' && activeTab !== 'sos' && activeTab !== 'drive') {
     return (
       <div className="min-h-screen bg-mist flex flex-col items-center justify-center p-6 text-center text-ink">
         <RotateCw className="w-7 h-7 text-brand animate-spin mb-4" strokeWidth={1.75} />
@@ -2350,6 +2367,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setActiveTab('situations');
     window.scrollTo(0,0);
   }
+  function openSosRoute(topic?: SosTopicId) {
+    setShowSosModal(false);
+    setAccountMenuOpen(false);
+    setOpenNavMenu(null);
+    if (topic) setSosTopic(getSosTopic(topic).id);
+    if (activeDestinationId !== 'phuket') void handleDestinationSwitch('phuket');
+    setActiveTab('sos');
+    window.scrollTo(0, 0);
+  }
   function openMarket(entry:Hub|Niche){
     setShopId(undefined);
     if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
@@ -2378,9 +2404,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
 
-  const hasDirectory = activeDestinationId==='phuket' && (activeTab==='services'||['new-developments','projects','developers','restaurants','flowers'].includes(currentNiche?.[1] || ''));
-  const emptyMarket = !hasDirectory && (activeTab === 'services' || activeTab === 'experiences' ||
-    activeTab === 'investments' || activeTab === 'stays') && marketplaceStats[activeTab].count === 0;
   const catalogNotice = preview ? (
     <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
   ) : retryingCatalog ? (
@@ -2390,21 +2413,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       <span>{t('Каталог временно недоступен.', 'Catalog temporarily unavailable.')}</span>
       <button className="min-h-11 font-semibold underline" onClick={() => void loadWorkspaceData(firebaseUser, activeDestinationId, true)}>
         {t('Повторить', 'Retry')}
-      </button>
-    </div>
-  ) : emptyMarket && (isAdmin || (activeTab !== 'stays' && activeTab !== 'investments')) ? (
-    <div role="status" className="mb-5 rounded-2xl border border-teal-900/15 bg-teal-50 p-4 text-sm text-teal-950">
-      <p className="font-semibold">{t(
-        `${activeDestinationName} · Пока нет предложений поставщиков в этом разделе. По справочным карточкам можно отправить запрос.`,
-        `${activeDestinationName} · No supplier listings yet. You can enquire about directory entries.`
-      )}</p>
-      {isAdmin && <p className="mt-2">{t(
-        'В кабинете администратора проверьте регион, категорию и статус проверки.',
-        'Check the destination, category and approval status in your admin workspace.'
-      )}</p>}
-      <button type="button" className="mt-2 min-h-11 rounded-xl bg-teal-900 px-4 font-medium text-white"
-        onClick={() => {setActiveTab('home'); window.scrollTo(0,0);}}>
-        {t('Другие разделы','Explore other categories')}
       </button>
     </div>
   ) : null;
@@ -2881,30 +2889,32 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         </button>
                       </div>
 
-                      <div className="flex items-center justify-between gap-2 px-1">
-                        <label
-                          htmlFor="menu-territory-select"
-                          className="text-xs font-semibold text-muted inline-flex items-center gap-1.5"
-                        >
-                          <MapPin className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.7} />
-                          <span>{t('Направление', 'Destination')}</span>
-                        </label>
-                        <select
-                          id="menu-territory-select"
-                          value={activeDestinationId}
-                          onChange={(e) => {
-                            void handleDestinationSwitch(e.target.value);
-                          }}
-                          className="bg-mist text-ink border border-line rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer hover:border-brand/40 transition-colors"
-                        >
-                          {destinations.map((dest) => (
-                            <option key={dest.id} value={dest.id}>
-                              {localizeDestinationName(dest.id, dest.name, locale)},{' '}
-                              {localizeDestinationCountry(dest.id, dest.country, locale)}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      {isAdmin && activeTab === 'destination-config' && (
+                        <div className="flex items-center justify-between gap-2 px-1">
+                          <label
+                            htmlFor="menu-territory-select"
+                            className="text-xs font-semibold text-muted inline-flex items-center gap-1.5"
+                          >
+                            <MapPin className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.7} />
+                            <span>{t('Направление', 'Destination')}</span>
+                          </label>
+                          <select
+                            id="menu-territory-select"
+                            value={activeDestinationId}
+                            onChange={(e) => {
+                              void handleDestinationSwitch(e.target.value);
+                            }}
+                            className="bg-mist text-ink border border-line rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer hover:border-brand/40 transition-colors"
+                          >
+                            {destinations.map((dest) => (
+                              <option key={dest.id} value={dest.id}>
+                                {localizeDestinationName(dest.id, dest.name, locale)},{' '}
+                                {localizeDestinationCountry(dest.id, dest.country, locale)}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
 
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5 px-1">
@@ -3127,7 +3137,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 >
                   <Suspense fallback={<div role="status" className="bg-white rounded-xl p-4">{t('Загрузка…', 'Loading…')}</div>}>
                     <OnboardingQuiz
-                      destinations={destinations}
+                      destinations={publicDestinations}
                       activeDestinationId={activeDestinationId}
                       isAuthenticated={isAuthenticated}
                       initialName={profile?.name || firebaseUser?.displayName || ''}
@@ -3150,6 +3160,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             userId={firebaseUser?.uid}
             isOpen={showSosModal}
             onGuide={()=>{setShowSosModal(false);openGuide('safety')}}
+            onOpenSosRoute={(topic) => openSosRoute(topic)}
             onClose={() => setShowSosModal(false)}
             destinationId={activeDestinationId}
             destinationName={activeDestinationName}
@@ -3173,7 +3184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </div>
           )}
-          {!['home','services','experiences','situations','crm-profile','become-partner','about'].includes(activeTab) && (activeTab!=='investments'||buyingProject||preview||!catalogError) && catalogNotice}
+          {!['home','sos','services','experiences','situations','crm-profile','become-partner','about'].includes(activeTab) && (activeTab!=='investments'||buyingProject||preview||!catalogError) && catalogNotice}
           {/* Active View */}
           <div className="min-h-[540px] space-y-12">
             <Suspense
@@ -3185,6 +3196,36 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             >
             <AnimatePresence mode="wait">
               {infoPage && <div key={infoPage}><AboutContent page={infoPage} lang={aboutLanguage(locale)} locale={locale}/></div>}
+              {activeTab === 'sos' && (
+                <motion.div
+                  key="sos_tab"
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.16 }}
+                >
+                  <SosEmergencyHub
+                    selectedTopicId={sosTopic}
+                    onSelectTopic={setSosTopic}
+                    onBackHome={() => {
+                      setActiveTab('home');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    onOpenSafetyGuides={() => openGuide('safety')}
+                    destinationId={activeDestinationId}
+                    destinationName={activeDestinationName}
+                    isAuthenticated={isAuthenticated}
+                    userName={profile?.name || firebaseUser?.displayName || 'Guest'}
+                    userPhone={profile?.phone || ''}
+                    myRequests={emergencyRequests.filter((r) =>
+                      firebaseUser ? r.userId === firebaseUser.uid : false
+                    )}
+                    onRequireAuth={handleSignIn}
+                    onSubmitEmergency={handleCreateEmergency}
+                    onCancelRequest={handleCancelEmergency}
+                  />
+                </motion.div>
+              )}
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
@@ -3193,19 +3234,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -6 }}
                   transition={{ duration: 0.16 }}
-                  className="space-y-2 sm:space-y-6 md:space-y-8"
+                  className="space-y-4 sm:space-y-6 md:space-y-8"
                 >
                       <FirstScreenConcierge
                         retry={()=>void loadWorkspaceData(firebaseUser,activeDestinationId,true)}
                         initialSearch={window.history.state?.draft}
                         activeRole={activeRole}
                         activeDestination={activeDestination}
-                        destinations={destinations}
+                        destinations={publicDestinations}
                         onDestinationSelect={handleDestinationSwitch}
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
                         planReady={!!visit} onOpenQuiz={() => setPlannerOpen(true)}
                         onOpenSos={() => setShowSosModal(true)}
+                        onOpenSosRoute={(topic) => openSosRoute(topic)}
+                        onOpenMarketHub={(hub) => (hub === 'situations' ? openSituation('all') : openMarket(hub))}
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
                         regionalSources={regionalSources}
@@ -3255,7 +3298,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       />
 
                       <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>
-                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')}>
+                      <MarketplaceGrid open={openMarket} concierge={()=>openSituation('all')} onOpenSos={() => openSosRoute()}>
                         {(!catalogError||preview)&&catalogNotice}
                         {!dbLoading&&!catalogError&&<PromoSpotlightBand
                           promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
@@ -3282,7 +3325,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <h2 className="font-bold mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-2 text-brand min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={17}/>WhatsApp</a>
                           {activeDestinationId==='phuket'&&<button type="button" className="text-brand min-h-11" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
-                          <button type="button" className="text-danger font-bold min-h-11 min-w-11" onClick={()=>setShowSosModal(true)}>SOS</button>
+                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-danger font-bold min-h-11 inline-flex items-center">{t('Экстренная помощь · SOS','Emergency SOS')} →</a>
                         </section>
                       </MarketplaceGrid>
                                     </motion.div>

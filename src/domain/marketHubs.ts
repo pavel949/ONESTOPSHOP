@@ -128,6 +128,7 @@ export function marketRoute(path: string) {
 }
 export function marketPath(p: URLSearchParams) {
   const tab = p.get('tab') || '';
+  if (tab === 'sos') return '/phuket/sos';
   const dest = p.get('dest') || 'phuket';
   const hub = parentHub(tab);
   if (!hub || !regions.includes(dest) || p.has('project')) return '/';
@@ -146,6 +147,13 @@ export function marketPath(p: URLSearchParams) {
 }
 export function marketParams(path: string, search: string) {
   const p = new URLSearchParams(search);
+  if (/^\/phuket\/sos\/?$/.test(path)) {
+    p.set('tab', 'sos');
+    p.set('dest', 'phuket');
+    p.delete('project');
+    p.delete('view');
+    return p;
+  }
   const route = marketRoute(path);
   if (route) {
     p.set('tab', route.tab);
@@ -187,6 +195,7 @@ export function marketParams(path: string, search: string) {
 // tab prefix used when carrying an existing search into a project detail.
 export function marketPageKey(params: URLSearchParams) {
   const tab = params.get('tab') || 'home';
+  if (tab === 'sos') return 'sos|["phuket"]';
   const destination = params.get('dest') || 'phuket';
   const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
   const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];

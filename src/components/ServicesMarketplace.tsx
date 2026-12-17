@@ -1141,11 +1141,15 @@ export default function ServicesMarketplace({
                 <option value="price_asc">{t('Сначала дешевле в каждом разделе','Each section · lower prices first')}</option>
                 <option value="price_desc">{t('Сначала дороже в каждом разделе','Each section · higher prices first')}</option>
               </select>
-              <label className="flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
-                {t('Дата услуги','Service date')}
-                <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
-                  onChange={e=>setQuickDate(e.target.value)}/>
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
+                  <span className="whitespace-nowrap">{t('Дата услуги','Service date')}</span>
+                  <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
+                    onChange={e=>setQuickDate(e.target.value)}/>
+                </label>
+                {quickDate&&<button type="button" onClick={()=>setQuickDate('')} aria-label={t('Убрать дату','Remove date')}
+                  className="min-h-11 min-w-11 rounded-xl border border-line bg-mist font-semibold text-ink hover:border-brand">×</button>}
+              </div>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
@@ -1181,7 +1185,7 @@ export default function ServicesMarketplace({
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
                     onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
-                    className="px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
+                    className="min-h-11 px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
                   >
                     <option value="all">{t('Любое число мест', 'Any seat count')}</option>
                     <option value="up_to_5">{t('До 5 мест', 'Up to 5 seats')}</option>
@@ -1210,7 +1214,7 @@ export default function ServicesMarketplace({
           }}/>}
           {flowerGuides > 0 && <section className="space-y-2">
             <p className="text-sm font-semibold" role="status">{t('Подборка по запросу','By request')} · {flowerGuides}
-              {ready&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
+              {ready&&supplierCount>0&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
             <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
             <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
           </section>}

@@ -12,8 +12,11 @@ const amount=(u:ManagedResale)=>u.salePriceTHB.toLocaleString('en-US')+' ฿'
 function Features({unit:u}:{unit:ManagedResale}){
   const {t}=useLanguage()
   return <span className="text-sm leading-5 text-muted break-words">{[
-    'Leasehold',u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms===1?t('1 спальня','1 bedroom'):undefined,
-    u.floor&&t('Этаж ','Floor ')+u.floor
+    'Leasehold',
+    u.sqm&&u.sqm+t(' м²',' m²'),
+    u.bedrooms===1?t('1 спальня','1 bedroom'):u.bedrooms?u.bedrooms+t(' спальни',' bedrooms'):undefined,
+    u.floor&&t('Этаж ','Floor ')+u.floor,
+    !u.label?t('Готовый комплекс','Completed residence'):undefined,
   ].filter(Boolean).join(' · ')}</span>
 }
 
@@ -21,19 +24,22 @@ export function ManagedResaleCard({unit,open}:{unit:ManagedResale;key?:string;op
   const {t}=useLanguage()
   const title=saleTitle(unit)
   return <button type="button" data-managed-resale={unit.id} onClick={()=>open(unit.project)}
-    className="group flex flex-col text-left rounded-2xl border border-line bg-white hover:border-brand transition overflow-hidden w-full min-w-0">
+    className="group flex flex-col text-left rounded-2xl border border-line bg-white hover:border-brand shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_26px_rgba(20,23,26,0.08)] transition-all overflow-hidden w-full min-w-0 cursor-pointer">
     <span className="relative block aspect-[4/3] w-full bg-mist overflow-hidden">
       <img loading="lazy" alt="" src={unit.images[0]} className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"/>
       <span className="absolute top-3 left-3 rounded-lg bg-white/95 px-3 py-1.5 font-semibold text-xs text-brand">{t('Вторичное жильё','Resale')}</span>
       {!unit.label&&<span className="absolute bottom-2 left-2 rounded-lg bg-black/65 px-2 py-1 text-xs text-white">{t('Фото комплекса','Project photo')}</span>}
     </span>
     <span className="flex flex-1 flex-col gap-1.5 p-4 w-full">
-      <span className="text-sm text-muted">{unit.home.area}</span>
-      <strong className="text-lg leading-snug text-ink">{title}</strong>
+      <span className="text-xs font-medium text-muted">{unit.home.area} · {t('Квартира на продажу','Apartment for sale')}</span>
+      <strong className="text-lg leading-snug text-ink group-hover:text-brand transition-colors">{title}</strong>
       <Features unit={unit}/>
-      <span className="mt-auto pt-2 flex gap-2 items-center justify-between">
+      <span className="mt-auto pt-2 flex flex-wrap gap-2 items-center justify-between border-t border-line/70">
         <strong className="text-xl font-bold tabular-nums text-brand">{amount(unit)}</strong>
-        <ArrowRight aria-hidden="true" size={20} className="text-brand"/>
+        <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand">
+          <span>{t('К квартире','View apartment')}</span>
+          <ArrowRight aria-hidden="true" size={18} className="motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"/>
+        </span>
       </span>
     </span>
   </button>
@@ -49,6 +55,7 @@ export function ManagedResaleDetails({unit}:{unit:ManagedResale;key?:string}){
   const title=saleTitle(unit)
   const action=t('Запросить просмотр','Request a viewing')
   const [image,select]=useState(0)
+  const photos=unit.images.length?unit.images:unit.home.images
   async function request(){
     if(!guide||pending.current||receipt)return
     if(!guide.authenticated){await guide.signIn();return}
@@ -64,24 +71,35 @@ export function ManagedResaleDetails({unit}:{unit:ManagedResale;key?:string}){
     }catch{error(true)}
     finally{pending.current=false;busy(false)}
   }
-  return <section data-managed-viewing={unit.id} className="space-y-3 min-w-0">
-    <h3 className="text-lg font-bold leading-snug">{t('Квартира на продажу','Apartment for sale')}{unit.label?' · '+unit.label:''}</h3>
-    {unit.label&&<div className="relative overflow-hidden bg-mist rounded-xl">
-      <img className="w-full aspect-[4/3] object-contain" src={unit.images[image]} alt={title+' · '+(image+1)}/>
-      {unit.images.length>1&&<div className="flex items-center justify-between px-2 text-sm font-semibold">
-        <button type="button" className="size-11" aria-label={t('Предыдущее фото','Previous photo')} onClick={()=>select(i=>(i+unit.images.length-1)%unit.images.length)}>←</button>
-        <span aria-live="polite">{image+1} / {unit.images.length}</span>
-        <button type="button" className="size-11" aria-label={t('Следующее фото','Next photo')} onClick={()=>select(i=>(i+1)%unit.images.length)}>→</button>
+  return <section data-managed-viewing={unit.id} className="rounded-2xl border border-brand/25 bg-white p-4 sm:p-5 shadow-[0_6px_24px_rgba(7,94,89,0.06)] min-w-0">
+    <div className="grid gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
+      {photos.length>0&&<div className="relative overflow-hidden bg-mist rounded-xl border border-line/70 min-w-0">
+        <img className={'w-full aspect-[4/3] '+(unit.label?'object-contain':'object-cover')} src={photos[image]} alt={title+' · '+(image+1)}/>
+        {!unit.label&&<span className="block px-3 py-1.5 bg-ink/80 text-white text-xs">{t('Фото жилого комплекса · фото и планировку квартиры отправим по запросу','Residence photo · apartment photos & floor plan sent on request')}</span>}
+        {photos.length>1&&<div className="flex items-center justify-between px-2 text-sm font-semibold bg-white/90 border-t border-line/60">
+          <button type="button" className="size-11 cursor-pointer hover:text-brand" aria-label={t('Предыдущее фото','Previous photo')} onClick={()=>select(i=>(i+photos.length-1)%photos.length)}>←</button>
+          <span aria-live="polite" className="tabular-nums">{image+1} / {photos.length}</span>
+          <button type="button" className="size-11 cursor-pointer hover:text-brand" aria-label={t('Следующее фото','Next photo')} onClick={()=>select(i=>(i+1)%photos.length)}>→</button>
+        </div>}
       </div>}
-    </div>}
-    <Features unit={unit}/>
-    <strong className="block text-brand text-2xl tabular-nums">{amount(unit)}</strong>
-    <p className="text-sm text-muted">{t('Уточним у продавца актуальность цены, оставшийся срок договора leasehold и время просмотра.','We’ll check the asking price, remaining lease term and viewing times with the seller.')}</p>
-    {receipt?<RequestReceipt id={receipt} title={t('Запрос на просмотр отправлен','Viewing requested')} detail={t('Время согласуем в сообщениях.','We’ll arrange a time in Messages.')}/>:guide&&<>
-      <button type="button" onClick={request} disabled={sending} className="min-h-12 px-4 rounded-xl font-semibold text-white bg-brand w-full hover:brightness-95 disabled:opacity-60">
-        {sending?t('Отправляем…','Sending…'):guide.authenticated?action:t('Войти и запросить просмотр','Sign in to request a viewing')}
-      </button>
-      {failed&&<p role="alert" className="text-sm text-red-800">{t('Отправка не подтверждена. Проверьте вход и повторите попытку.','Submission unconfirmed. Check your sign-in and try again.')}</p>}
-    </>}
+      <div className="space-y-3 min-w-0 flex flex-col">
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-brand">{t('Вторичное жильё · Предложение на продажу','Secondary market · Resale offer')}</p>
+          <h3 className="text-xl font-bold leading-snug text-ink">
+            {unit.label ? `${t('Квартира на продажу','Apartment for sale')} · ${unit.label}` : `${t('Квартира на продажу · ','Apartment for sale · ')}${unit.home.name}`}
+          </h3>
+        </div>
+        <Features unit={unit}/>
+        {!unit.label&&<p className="text-xs text-muted leading-relaxed">{t('Корпус, этаж и точную площадь уточним у собственника перед просмотром.','Building, floor and exact area confirmed with the owner prior to viewing.')}</p>}
+        <strong className="block text-brand text-2xl sm:text-3xl font-bold tabular-nums">{amount(unit)}</strong>
+        <p className="text-sm text-muted leading-relaxed">{t('Уточним у продавца актуальность цены, оставшийся срок договора leasehold и время просмотра.','We’ll check the asking price, remaining lease term and viewing times with the seller.')}</p>
+        {receipt?<RequestReceipt id={receipt} title={t('Запрос на просмотр отправлен','Viewing requested')} detail={t('Время согласуем в сообщениях.','We’ll arrange a time in Messages.')}/>:guide&&<>
+          <button type="button" onClick={request} disabled={sending} className="min-h-12 px-4 rounded-xl font-semibold text-white bg-brand w-full hover:brightness-95 disabled:opacity-60 cursor-pointer transition">
+            {sending?t('Отправляем…','Sending…'):guide.authenticated?action:t('Войти и запросить просмотр','Sign in to request a viewing')}
+          </button>
+          {failed&&<p role="alert" className="text-sm text-red-800">{t('Отправка не подтверждена. Проверьте вход и повторите попытку.','Submission unconfirmed. Check your sign-in and try again.')}</p>}
+        </>}
+      </div>
+    </div>
   </section>
 }

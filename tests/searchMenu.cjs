@@ -66,7 +66,7 @@ assert.equal(await q.inputValue(),'Kamala')
 await p.locator('#all-results').getByText('Kamala',{exact:true}).first().waitFor()
 await choose('rent','Stays')
 const facets=f.locator('details.catalog-facet')
-for(const [i,labels] of [[1,[/Kamala/i,/Rawai/i]],[2,[/Villas/i,/Condos/i]]]){
+for(const [i,labels] of [[0,[/Kamala/i,/Rawai/i]],[1,[/Villas/i,/Condos/i]]]){
  const facet=facets.nth(i)
  await facet.locator('summary').click()
  for(const name of labels)await facet.getByRole('checkbox',{name}).check()
@@ -87,7 +87,7 @@ await fresh.getByRole('button',{name:'Remove Kamala'}).first().waitFor({state:'a
 await fresh.close()
 await p.goBack()
 await f.waitFor()
-assert.equal(await f.locator('input:checked').count(),5)
+assert.equal(await f.locator('input:checked').count(),4)
 console.log('passed',width)
 await p.close()
 }))}finally{await b.close();server.close()}})()

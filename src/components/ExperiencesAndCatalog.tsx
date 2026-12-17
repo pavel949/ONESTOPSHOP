@@ -1,7 +1,7 @@
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
 import {intlLocale} from '../locales'
 import {LocalCollections} from './LocalCollections'
-import {DiningFacets} from './DiningFacets'
+import {DiningFacets,diningChipLabel} from './DiningFacets'
 import {anyDining,directoryVenue,liveVenue,fitsDining,readDining} from '../domain/diningDiscovery'
 import {RequestReceipt} from './RequestFields'
 import {StorefrontQuery} from './StorefrontQuery';
@@ -586,7 +586,8 @@ export default function ExperiencesAndCatalog({
 
   const showChartersSection = includeFleet && fleetNiche;
 
-  const hasActiveFilters = browse.count>0 ||
+  const hasActiveFilters = browse.count>0 || diningCount>0 || boatOnly ||
+    (toursOnly && (withKids || freeCancel || Boolean(guideLang))) ||
     selectedVerticalId !== 'all' || !includeFleet || Boolean(dateFilter) ||
     Boolean(searchQuery.trim()) ||
     minGuests > 0 || capacityFilter !== 'all' ||
@@ -984,7 +985,7 @@ export default function ExperiencesAndCatalog({
       <StorefrontQuery value={searchQuery} setValue={setSearchQuery} label={t('Поиск впечатлений', 'Search experiences')} placeholder={searchHint}/>
       {focused&&!restaurantNiche&&<div className="market-facets flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
         <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
-        {dateFilter&&<button type="button" className="min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
+        {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
         {days.slice(browse.todayEnabled?0:1).map((day)=><button type="button" key={day} aria-pressed={day===dateFilter}
           className="shrink-0 min-h-11 px-3 border rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
           onClick={()=>setDateFilter(day===dateFilter?'':day)}>{day===today?t('Сегодня','Today'):day===days[1]?t('Завтра','Tomorrow'):new Date(day+'T12:00:00').toLocaleDateString(intlLocale(locale),{weekday:'short',day:'numeric',month:'short'})}</button>)}
@@ -1000,17 +1001,31 @@ export default function ExperiencesAndCatalog({
         </>}
         {toursOnly&&<button type="button" aria-pressed={transferOnly} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
       </div>}
-      {restaurantNiche?<MobileFilters quick={<>
-        <BookingDate type="date" aria-label={t('Выбрать дату','Choose date')} value={dateFilter} min={today} onChange={e=>setDateFilter(e.target.value)}/>
-        <select aria-label={t('Гостей за столом','Guests at the table')} value={minGuests}
-          className="min-h-11 rounded-xl border border-line bg-white px-2 text-sm font-medium"
-          onChange={e=>{setMinGuests(+e.target.value);setCapacityFilter('all')}}>
-          <option value={0}>{t('Гости','Guests')}</option>
-          {Array.from({length:100},(_,idx)=>idx+1).map(n=><option key={n} value={n}>{n} {t(n%10===1&&n%100!==11?'гость':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'гостя':'гостей',n===1?'guest':'guests')}</option>)}
-        </select>
-      </>} activeCount={activeCriteria+diningCount} resultCount={resultCount} onClear={()=>resetAllFilters(false)}>
-        <DiningFacets value={diningFilters} change={setDiningFilters} venues={venues}/>
-      </MobileFilters>:<>
+      {restaurantNiche?<>
+        <MobileFilters quick={<>
+          <BookingDate type="date" aria-label={t('Выбрать дату','Choose date')} value={dateFilter} min={today} onChange={e=>setDateFilter(e.target.value)}/>
+          {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-xl border border-line bg-white" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
+          <select aria-label={t('Гостей за столом','Guests at the table')} value={minGuests}
+            className="min-h-11 rounded-xl border border-line bg-white px-2 text-sm font-medium"
+            onChange={e=>{setMinGuests(+e.target.value);setCapacityFilter('all')}}>
+            <option value={0}>{t('Гости','Guests')}</option>
+            {Array.from({length:100},(_,idx)=>idx+1).map(n=><option key={n} value={n}>{n} {t(n%10===1&&n%100!==11?'гость':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'гостя':'гостей',n===1?'guest':'guests')}</option>)}
+          </select>
+        </>} activeCount={activeCriteria+diningCount} resultCount={resultCount} onClear={()=>resetAllFilters(false)}>
+          <DiningFacets value={diningFilters} change={setDiningFilters} venues={venues}/>
+        </MobileFilters>
+        {diningCount>0&&<div className="flex flex-wrap gap-1.5" role="group" aria-label={t('Выбранные фильтры','Selected filters')}>
+          {(['occasion','cuisine','place','budget'] as const).flatMap(group=>diningFilters[group].map(id=>{
+            const label=diningChipLabel(group,id,t)
+            return <button key={`${group}:${id}`} type="button"
+              aria-label={`${t('Убрать','Remove')} ${label}`}
+              onClick={()=>setDiningFilters({...diningFilters,[group]:diningFilters[group].filter(x=>x!==id)})}
+              className="min-h-9 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors">
+              <span>{label}</span><span aria-hidden="true">×</span>
+            </button>
+          }))}
+        </div>}
+      </>:<>
       {(minGuests>0||(!focused&&dateFilter))&&<p className="text-sm font-semibold text-teal-900">{[!focused&&dateFilter,minGuests>0?t('Гости','Guests')+' · '+minGuests:''].filter(Boolean).join(' · ')}</p>}
       <MobileFilters quick={focused?browse.quickWithoutDate:browse.quick} inventoryLabel={false}
         activeCount={activeCriteria}
