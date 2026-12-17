@@ -302,7 +302,7 @@ function PartnerForm({
     }
   };
 
-  const market = localizeDestinationName(destinationId, selectedDest?.name || destinationId, lang);
+  const market = localizeDestinationName(destinationId, selectedDest?.name || destinationId, locale);
   const subject = listing.title;
   const enquiry = t(
     `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
@@ -586,7 +586,7 @@ function PartnerForm({
               >
                 {destinations.map((dest) => (
                   <option key={dest.id} value={dest.id} className="bg-white text-ink">
-                    {localizeDestinationName(dest.id, dest.name, lang)} ({dest.country})
+                    {localizeDestinationName(dest.id, dest.name, locale)} ({dest.country})
                   </option>
                 ))}
               </select>

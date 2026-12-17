@@ -52,7 +52,7 @@ export default function OnboardingQuiz({
   onQuizComplete,
   onClose,
 }: OnboardingQuizProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const [step, setStep] = useState(1);
 
   const [role, setRole] = useState<PlatformRole>('expat');
@@ -143,7 +143,7 @@ export default function OnboardingQuiz({
 
   const getDestinationName = () => {
     const dest = destinations.find((d) => d.id === activeDestinationId);
-    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', lang);
+    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', locale);
   };
 
   const getTourConfig = () => {
@@ -303,7 +303,7 @@ export default function OnboardingQuiz({
                           : 'bg-white text-muted border-line hover:text-ink'
                       }`}
                     >
-                      {localizeDestinationName(dest.id, dest.name, lang)}
+                      {localizeDestinationName(dest.id, dest.name, locale)}
                     </button>
                   ))}
                 </div>

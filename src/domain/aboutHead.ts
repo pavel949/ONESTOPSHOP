@@ -5,7 +5,7 @@ import type {Locale} from '../locales';
 const schemaId = 'myuno-information-schema';
 
 // The address keeps the visitor's UI locale and campaign attribution. Search engines
-// see only the two editorial languages, never alternate URLs for fallback content.
+// see only published editorial languages, never alternate URLs for fallback content.
 export function syncAboutHead(id: AboutId, lang: AboutLang, locale: Locale) {
   const address = new URL(location.href);
   for (const key of [...address.searchParams.keys()]) {
@@ -28,7 +28,7 @@ export function syncAboutHead(id: AboutId, lang: AboutLang, locale: Locale) {
     document.querySelector<HTMLMetaElement>(`meta[name="${name}"],meta[property="${name}"]`)?.setAttribute('content',value);
   }
   document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(el=>el.remove());
-  for (const language of ['en','ru'] as const) {
+  for (const language of Object.keys(aboutCopy) as AboutLang[]) {
     const link = document.createElement('link');
     link.rel = 'alternate';
     link.hreflang = language;

@@ -11,7 +11,7 @@ import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {AboutContent,HomeTrust} from './components/AboutContent';
 import {Brand} from './components/Brand';
-import {aboutCopy,aboutHref,aboutLinks,aboutRoute} from './domain/about';
+import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
@@ -2034,12 +2034,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const activeDestinationName = localizeDestinationName(
     activeDestinationId,
     rawDestinationName,
-    lang
+    locale
   );
   const activeDestinationCountry = localizeDestinationCountry(
     activeDestinationId,
     rawDestinationCountry,
-    lang
+    locale
   );
 
   useEffect(() => {
@@ -2052,7 +2052,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (infoPage) {
-      const pageKey = syncAboutHead(infoPage, lang, locale);
+      const pageKey = syncAboutHead(infoPage, aboutLanguage(locale), locale);
       if (lastPageKeyRef.current !== pageKey) track('tab_view', {tab:activeTab, destination:'phuket'});
       lastPageKeyRef.current = pageKey;
       restoringHistoryRef.current = false;
@@ -2791,7 +2791,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <span>{t('Составить план переезда', 'Plan Your Move Quiz')}</span>
                       </button>
                       <a href={aboutHref('about',locale)} className="min-h-11 px-3 rounded-xl flex items-center text-[13px] font-medium text-ink hover:bg-mist">
-                        {aboutCopy[lang].links.about}
+                        {aboutCopy[aboutLanguage(locale)].links.about}
                       </a>
 
                       <button
@@ -2899,8 +2899,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         >
                           {destinations.map((dest) => (
                             <option key={dest.id} value={dest.id}>
-                              {localizeDestinationName(dest.id, dest.name, lang)},{' '}
-                              {localizeDestinationCountry(dest.id, dest.country, lang)}
+                              {localizeDestinationName(dest.id, dest.name, locale)},{' '}
+                              {localizeDestinationCountry(dest.id, dest.country, locale)}
                             </option>
                           ))}
                         </select>
@@ -3184,7 +3184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               }
             >
             <AnimatePresence mode="wait">
-              {infoPage && <div key={infoPage}><AboutContent page={infoPage} lang={lang} locale={locale}/></div>}
+              {infoPage && <div key={infoPage}><AboutContent page={infoPage} lang={aboutLanguage(locale)} locale={locale}/></div>}
               {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
@@ -3935,8 +3935,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 : <button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
             </details>)}
             <details className="lg:col-span-2">
-              <summary>{aboutCopy[lang].links.about}</summary>
-              {aboutLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[lang][id].label}</a>)}
+              <summary>{aboutCopy[aboutLanguage(locale)].links.about}</summary>
+              {aboutLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
             </details>
             <details className="lg:col-span-2">
               <summary>

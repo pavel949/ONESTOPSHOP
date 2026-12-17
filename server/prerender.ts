@@ -117,7 +117,7 @@ export function renderAboutPage(template: string, origin: string, page: AboutId,
   const { title, description } = pageMeta('about', lang, 'Phuket', 'Thailand', undefined, page);
   const head = renderHead(template, lang, title, description, origin + aboutHref(page, lang))
     .replace('property="og:type" content="website"', page === 'founder' ? 'property="og:type" content="profile"' : 'property="og:type" content="website"');
-  const alternates = (['en', 'ru'] as const).map(locale =>
+  const alternates = (Object.keys(aboutCopy) as AboutLang[]).map(locale =>
     `<link rel="alternate" hreflang="${locale}" href="${escapeHtml(origin + aboutHref(page, locale))}" />`
   ).join('\n');
   const schema = jsonLd(aboutSchema(page, lang, origin));
