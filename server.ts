@@ -32,6 +32,7 @@ import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
 import {catalogDrafts,publicCatalog} from './src/domain/catalogIntake';
 import {rentalDraft} from './src/domain/rentalIntake';
+import { registerCatalogueHubAdmin } from './server/catalogueHubAdmin';
 import {requireUser,isLedgerAdmin} from './server/ledger';
 import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
@@ -119,6 +120,7 @@ app.post('/api/crm/link-contact',async(req,res)=>{
   }
 });
 registerCatalogPdf(app);
+registerCatalogueHubAdmin(app);
 app.get('/api/admin/readiness',async(req,res)=>{
   res.set('Cache-Control','no-store')
   const user=await requireUser(req)

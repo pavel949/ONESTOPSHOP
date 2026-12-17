@@ -1,0 +1,5 @@
+# PostgreSQL adapter parity in isolated CI
+
+The myUNO repository's Actions jobs have repeatedly ended before a runner executed any step. This draft mirrors only the three generic, synthetic PostgreSQL adapter files (store, disposable schema, test), with the same bytes as the reviewed myUNO draft. It uses a PostgreSQL 16 service in the existing OSS test workflow and the same pinned postgres 3.4.9 client as myUNO. No private myUNO application source, business records, credentials or production project is copied or accessed. No dependency manifest or lockfile changes are required.
+
+This is independent native adapter acceptance, not a passing myUNO repository CI or a deployed Supabase connector. Compare file blobs and all shared catalogue modules with the exact myUNO HEAD before interpreting the result. Any divergence invalidates parity. The disposable database is guarded by database name, worker role, loopback connection and test-only setting. Real native schema/RLS integration, credential provisioning, authenticated admin UI and complete two-platform acceptance remain separately required. No main or production action.
