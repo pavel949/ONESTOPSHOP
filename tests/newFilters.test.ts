@@ -1,3 +1,4 @@
+import {areaKey} from '../src/domain/areaNames';
 import {matchesStayType} from '../src/domain/residenceOffers';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
@@ -51,7 +52,7 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
       activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
       topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
-      isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
+      areaKey, isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
     if (typeof result === 'boolean') return [String(result)];
     if (target === 'advised') return Array.from(result as {item:{id:string}}[], row => row.item.id);
@@ -113,7 +114,7 @@ cases('rentals', rentals, [
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','diningCount','hasActiveFilters','filteredOfferings'], {
   withKids:false,restaurantNiche:false,diningFilters:{},ratesPerUsd:{THB:35},
     boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
