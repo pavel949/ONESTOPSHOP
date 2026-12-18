@@ -2,6 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.env.E2E_BASE_URL||'http://localhost:5283'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
+const headings={flowers:'Цветы и подарки','car-rental':'Аренда транспорта',yachts:'Яхты и катамараны',tours:'Экскурсии',shows:'Афиша и билеты',restaurants:'Рестораны'}
 ;(async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
@@ -10,24 +11,29 @@ assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
  p.setDefaultTimeout(18000)
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
- await p.goto(base+'/?tab='+tab+'&lang=ru')
+ // The refreshed home exposes these collections in its shortcut rail, not a
+ // copy of the old Collections navigation on each marketplace.
+ await p.goto(base+'/?tab=home&lang=ru')
  for(const [name,slug] of Object.entries(choices)){
  const collections=p.getByRole('navigation',{name:'Подборки каталога'})
- const tile=collections.getByRole('button',{name,exact:true})
+ const tile=p.locator('main [data-shortcut='+slug+']').and(p.getByRole('button',{name,exact:true}))
  await tile.click()
  await p.waitForURL(u=>u.pathname==='/phuket/'+tab+'/'+slug)
- await p.locator('main h1').first().waitFor()
- console.log(name,p.url(),await p.locator('main h1').allTextContents())
+ const heading=p.locator('main').getByRole('heading',{level:1,name:headings[slug],exact:true})
+ await heading.waitFor()
+ console.log(name,p.url(),await heading.innerText())
  assert(p.url().includes(slug))
+ await tile.waitFor({state:'detached'})
  await collections.waitFor({state:'detached'})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
  await p.locator('.market-quick button[aria-controls]').last().click()
  const panel=p.locator('dialog[open]').last()
  await panel.getByText(/К результатам/).last().click()
  await p.reload()
- await p.locator('main h1').first().waitFor()
+ await heading.waitFor()
  assert(p.url().includes(slug))
  await p.goBack()
+ await p.waitForURL(u=>u.pathname==='/'&&u.searchParams.get('tab')==='home')
  await tile.waitFor()
  }
  assert.deepEqual(errors,[])
