@@ -719,45 +719,30 @@ service cloud.firestore {
         && numIn(point.lng, -180, 180);
     }
     // Bind precise coordinates to the approved supplier, even if the checkout data is stale.
+    // Bind precise coordinates to the approved supplier, even if the checkout data is stale.
     function deliveryOwner(source, id, owner, destination) {
-      let item = get(/databases/$(database)/documents/$(source)/$(id)).data;
-      return item != null && item.get('ownerId', '') == owner && item.get('destinationId', '') == destination && item.get('approvalStatus', '') == 'approved';
-    }
-    function bookingCounterparty(data) {
-      return existsD('stays', data.stayId)
-        ? deliveryOwner('stays', data.stayId, data.stayOwnerId, data.destinationId)
-        : existsD('charters', data.stayId)
-          ? deliveryOwner('charters', data.stayId, data.stayOwnerId, data.destinationId)
-          : existsP(data.stayId)
-            ? deliveryOwner('properties', data.stayId, data.stayOwnerId, data.destinationId)
-            : existsD('catalogOfferings', data.stayId)
-              && deliveryOwner('catalogOfferings', data.stayId, data.stayOwnerId, data.destinationId);
-    }
-    function ticketCounterparty(data) {
-      return existsD('serviceProviders', data.providerId)
-        ? deliveryOwner('serviceProviders', data.providerId, data.providerOwnerId, data.destinationId)
-        : existsD('catalogOfferings', data.providerId)
-          && deliveryOwner('catalogOfferings', data.providerId, data.providerOwnerId, data.destinationId);
+      return exists(/databases/$(database)/documents/$(source)/$(id))
+        && get(/databases/$(database)/documents/$(source)/$(id)).data.get('ownerId', '') == owner
+        && get(/databases/$(database)/documents/$(source)/$(id)).data.get('destinationId', '') == destination
+        && get(/databases/$(database)/documents/$(source)/$(id)).data.get('approvalStatus', '') == 'approved';
     }
     // Client invoices are created atomically with a matching pending order. Server/Admin SDK
     // workflows (refunds, subscriptions and migrations) bypass Firestore rules.
+    function rentalInvoiceBound(d, snap) {
+      let x = snap.data;
+      return x.userId == d.userId && x.stayOwnerId == d.payeeId && x.destinationId == d.destinationId
+        && x.totalAmount == d.amount;
+    }
+    function serviceInvoiceBound(d, snap) {
+      let x = snap.data;
+      return x.userId == d.userId && x.providerOwnerId == d.payeeId && x.destinationId == d.destinationId
+        && x.price == d.amount;
+    }
     function invoiceCounterparty(data) {
-      return data.billingType == 'rental'
-        ? existsAfterD('bookings', data.referenceId)
-          && getAfterD('bookings', data.referenceId).data.userId == data.userId
-          && getAfterD('bookings', data.referenceId).data.stayOwnerId == data.payeeId
-          && getAfterD('bookings', data.referenceId).data.destinationId == data.destinationId
-          && getAfterD('bookings', data.referenceId).data.totalAmount == data.amount
-          && getAfterD('bookings', data.referenceId).data.get('paymentMethod', '') == data.get('paymentMethod', '')
-          && getAfterD('bookings', data.referenceId).data.get('paymentReference', '') == data.get('paymentReference', '')
-        : data.billingType == 'service'
-          && existsAfterD('serviceTickets', data.referenceId)
-          && getAfterD('serviceTickets', data.referenceId).data.userId == data.userId
-          && getAfterD('serviceTickets', data.referenceId).data.providerOwnerId == data.payeeId
-          && getAfterD('serviceTickets', data.referenceId).data.destinationId == data.destinationId
-          && getAfterD('serviceTickets', data.referenceId).data.price == data.amount
-          && getAfterD('serviceTickets', data.referenceId).data.get('paymentMethod', '') == data.get('paymentMethod', '')
-          && getAfterD('serviceTickets', data.referenceId).data.get('paymentReference', '') == data.get('paymentReference', '');
+      let ref = data.get('referenceId', '');
+      return isValidId(ref) && (data.billingType == 'rental'
+        ? rentalInvoiceBound(data, getAfterD('bookings', ref))
+        : data.billingType == 'service' && serviceInvoiceBound(data, getAfterD('serviceTickets', ref)));
     }
     function isValidBooking(data) {
       // Every mandatory key is accessed below. Keep this check compact for atomic writes.
@@ -774,7 +759,6 @@ service cloud.firestore {
         ])
         && (!('unitId' in data) || data.unitId.matches('^[a-zA-Z0-9_-]{1,128}$'))
         && data.get('durationUnit', 'days') in ['months', 'days']
-        && (!('deliveryPoint' in data) || validDeliveryPoint(data.deliveryPoint))
         && data.id.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.userId.matches('^[a-zA-Z0-9_-]{1,128}$')
         && data.stayId.matches('^[a-zA-Z0-9_-]{1,128}$')
@@ -2528,16 +2512,28 @@ service cloud.firestore {
         && asset.approvalStatus == 'approved' && partnerOpen(asset));
     }
     function bookingPlatformAllowed(id) {
-      return existsD('stays', id) ? platformAllowed('stays',id)
-        : existsD('charters', id) ? (charterRoute(id,incoming().stayOwnerId,incoming().destinationId)
-          && platformAllowed('charters',id))
-        : existsP(id) ? platformAllowed('properties',id)
-        : catalogPlatformAllowed(id);
+      let o = incoming().stayOwnerId; let d = incoming().destinationId;
+      return existsD('stays', id) ? platformAllowedFor('stays',id,o,d)
+        : existsD('charters', id) ? (platformAllowedFor('charters',id,o,d) && charterRoute(id,o,d))
+        : existsP(id) ? platformAllowedFor('properties',id,o,d)
+        : catalogPlatformAllowedFor(id,o,d);
+    }
+    function ticketPlatformAllowed(id) {
+      let o = incoming().providerOwnerId; let d = incoming().destinationId;
+      return existsD('serviceProviders', id) ? platformAllowedFor('serviceProviders',id,o,d)
+        : platformAllowedFor('catalogOfferings',id,o,d);
     }
     function catalogPlatformAllowed(id) {
       let listing = getD('catalogOfferings', id).data;
       let group = getD('catalogVerticals', listing.verticalId).data.group;
       return group != 'services' && partnerOpen(listing) && (group != 'mobility' || platformAllowed('mobility',id));
+    }
+    function catalogPlatformAllowedFor(id, o, d) {
+      let listing = getD('catalogOfferings', id).data;
+      let group = getD('catalogVerticals', listing.verticalId).data.group;
+      return listing.get('ownerId', '') == o && listing.get('destinationId', '') == d
+        && listing.get('approvalStatus', '') == 'approved'
+        && group != 'services' && partnerOpen(listing) && (group != 'mobility' || platformAllowed('mobility',id));
     }
     match /bookings/{bookingId} {
       allow get: if isValidId(bookingId) && isVerifiedUser()
@@ -2549,15 +2545,14 @@ service cloud.firestore {
         && data.id == bookingId
         && data.userId == request.auth.uid
         && data.status == 'pending'
-        && (!('deliveryPoint' in data) || (validDeliveryPoint(data.deliveryPoint) && data.verticalKey == 'experience_charter'
-          && deliveryOwner(exists(/databases/$(database)/documents/charters/$(data.stayId)) ? 'charters' : 'catalogOfferings',
-            data.stayId, data.stayOwnerId, data.destinationId)))
+        // Supplier binding is enforced by bookingPlatformAllowed below.
+        && (!('deliveryPoint' in data) || (validDeliveryPoint(data.deliveryPoint) && data.verticalKey == 'experience_charter'))
         && data.createdAt == request.time
         && data.updatedAt == request.time
         ) ? (isValidBooking(data) && ownRelatedBooking(data)
         && notSupplierBlocked(data.stayId, data.checkInDate)
         && independentCalendar(data)
-        && bookingPlatformAllowed(data.stayId) && bookingCounterparty(data)) : false;
+        && bookingPlatformAllowed(data.stayId)) : false;
       }
       allow create: if isVerifiedUser() && bookingCreate(incoming());
       // A create has no existing record. Skip both update validators in that case.
@@ -2656,18 +2651,30 @@ service cloud.firestore {
       }
     }
 
-    function platformAllowed(source, id) {
+    function platformMode(source, id, owner) {
+      let custom = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(id);
+      return exists(custom) && get(custom).data.ownerId == owner ? get(custom).data.recipient : 'inherit';
+    }
+    function platformOpenMode(source, id, d) {
       let policy = /databases/$(database)/documents/paymentPolicies/$(source);
+      let mode = platformMode(source, id, d.ownerId);
+      return d.get('managedByInHouseTeam', false) == true || d.get('managedByTeam',false) == true
+        || (mode == 'inherit' ? (!exists(policy) || get(policy).data.recipient in ['platform','both'])
+          : mode in ['platform','both']);
+    }
+    function platformAllowed(source, id) {
       let col = source == 'mobility' ? 'catalogOfferings' : source;
       let item = /databases/$(database)/documents/$(col)/$(id);
-      let custom = /databases/$(database)/documents/paymentPolicies/$(source)/items/$(id);
-      let mode = exists(custom) && get(custom).data.ownerId == get(item).data.ownerId
-        ? get(custom).data.recipient : 'inherit';
-      return exists(item) && partnerOpen(get(item).data) && (get(item).data.get('managedByInHouseTeam', false) == true || get(item).data.get('managedByTeam',false) == true
-        || (mode == 'inherit' ? (!exists(policy) || get(policy).data.recipient in ['platform','both'])
-          : mode in ['platform','both']));
+      return exists(item) && partnerOpen(get(item).data) && platformOpenMode(source, id, get(item).data);
     }
-
+    // Platform payout policy plus the canonical listing binding (owner, destination, approval).
+    function platformAllowedFor(source, id, owner, destination) {
+      let col = source == 'mobility' ? 'catalogOfferings' : source;
+      let item = /databases/$(database)/documents/$(col)/$(id);
+      let d = get(item).data;
+      return exists(item) && d.get('ownerId', '') == owner && d.get('destinationId', '') == destination
+        && d.get('approvalStatus', '') == 'approved' && partnerOpen(d) && platformOpenMode(source, id, d);
+    }
     match /serviceTickets/{ticketId} {
       allow get: if isValidId(ticketId) && isVerifiedUser()
         && (existing().userId == me() || existing().providerOwnerId == me() || isAdmin());
@@ -2676,17 +2683,10 @@ service cloud.firestore {
       allow create: if isVerifiedUser() && isValidId(ticketId) && ownRelatedBooking(incoming()) && isValidServiceTicket(incoming())
         && incoming().id == ticketId
         && notSupplierBlocked(incoming().providerId, incoming().dateScheduled)
-        && (!('deliveryPoint' in incoming()) ||
-          deliveryOwner(existsD('serviceProviders', incoming().providerId) ? 'serviceProviders' : 'catalogOfferings',
-            incoming().providerId, incoming().providerOwnerId, incoming().destinationId))
+        // Supplier binding is enforced by ticketPlatformAllowed below.
         && incoming().userId == me()
         && incoming().status == 'pending'
-        && (
-          existsD('serviceProviders', incoming().providerId)
-            ? platformAllowed('serviceProviders', incoming().providerId)
-            : platformAllowed('catalogOfferings', incoming().providerId)
-        )
-        && ticketCounterparty(incoming())
+        && ticketPlatformAllowed(incoming().providerId)
         && stamped('createdAt')
         && stamped('updatedAt');
       allow update: if isVerifiedUser() && !ledgerEnforced() && isValidId(ticketId) && isValidServiceTicket(incoming())
