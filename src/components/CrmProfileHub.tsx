@@ -1,3 +1,5 @@
+import {MyPhuketTrip} from './MyPhuketTrip';
+import {isAirportRequest} from '../domain/tripContinuity';
 import {ExperienceTerms} from './ExperienceTerms'
 import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
 import {hasStayTransfer} from '../domain/arrivalTransfer'
@@ -96,6 +98,7 @@ interface CrmProfileHubProps {
   activeRole: PlatformRole;
   isAdmin: boolean;
   destinationName?: string;
+  destinationId?: string;
   bookings?: BookingRecord[];
   serviceTickets?: ServiceTicket[];
   inquiries?: InvestmentInquiry[];
@@ -199,6 +202,7 @@ export default function CrmProfileHub({
   activeRole,
   isAdmin,
   destinationName = 'Phuket',
+  destinationId = 'phuket',
   bookings = [],
   serviceTickets = [],
   inquiries = [],
@@ -232,18 +236,28 @@ export default function CrmProfileHub({
   const { t, lang } = useLanguage();
   const availableRails = usePaymentRails();
   type Section='trips'|'enquiries'|'saved'|'documents'|'purchase';
+  const [tripNavOpen,setTripNavOpen] = useState(false);
   const [selection,select] = useState<Section>(()=>{
     const section=new URLSearchParams(window.location.search).get('section');
     return section==='enquiries'||section==='documents'||section==='saved'||section==='purchase'?section:'trips';
   });
   const [threadId,focusThread]=useState(()=>new URLSearchParams(window.location.search).get('thread'));
-  function setHubTab(section:Section) {
+  function setHubTab(section:Section, requestId?: string) {
     const url=new URL(window.location.href);
     url.searchParams.set('section',section);
-    url.searchParams.delete('thread');
+    if(section==='enquiries'&&requestId)url.searchParams.set('thread',requestId);
+    else url.searchParams.delete('thread');
     window.history.replaceState(window.history.state,'',url);
-    focusThread(null);
+    focusThread(section==='enquiries'&&requestId?requestId:null);
     select(section);
+  }
+
+  function showOrder(id: string) {
+    requestAnimationFrame(()=>{
+      const node=document.getElementById(id);
+      node?.focus({preventScroll:true});
+      node?.scrollIntoView({block:'center'});
+    });
   }
 
   const [isEditing, setIsEditing] = useState(false);
@@ -536,11 +550,11 @@ export default function CrmProfileHub({
     .forEach((r) => myReviewByRef.set(r.referenceType+':'+r.referenceId, r));
 
   return (
-    <div id="my-abroad-hub" className="space-y-6 text-ink">
+    <div id="my-abroad-hub" className={hubTab==='trips'?'space-y-4 text-ink sm:space-y-6':'space-y-6 text-ink'}>
       <header className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-brand">{destinationName}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('Личный кабинет','My account')}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
         </div>
         {onOpenSos && <button type="button" onClick={onOpenSos}
           className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl bg-[#FFEDEA] text-[#891D0F] font-semibold text-sm">
@@ -548,10 +562,15 @@ export default function CrmProfileHub({
           <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Срочная помощь','SOS Help')}</span>
         </button>}
       </header>
-      <nav aria-label={t('Разделы кабинета','Account sections')} className="grid grid-cols-2 gap-1 rounded-2xl bg-mist p-1 sm:flex sm:flex-wrap">
+      {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand sm:hidden"
+        aria-expanded={tripNavOpen} aria-controls="crm-account-sections" onClick={()=>setTripNavOpen(open=>!open)}>
+        {t('Разделы кабинета','Account sections')} <span aria-hidden className={tripNavOpen?'rotate-180':''}>⌄</span>
+      </button>}
+      <nav id="crm-account-sections" aria-label={t('Разделы кабинета','Account sections')}
+        className={(hubTab==='trips'&&!tripNavOpen?'hidden ':'grid ')+'grid-cols-2 gap-1 rounded-2xl bg-mist p-1 sm:flex sm:flex-wrap'}>
         {[
           {
-            id:'trips' as const,label:t('Заказы','Orders'),
+            id:'trips' as const,label:t('Моя поездка','My trip'),
           },
           {
             id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
@@ -573,6 +592,11 @@ export default function CrmProfileHub({
       </nav>
 
       {hubTab==='trips' && <>
+        <MyPhuketTrip uid={profile.userId} destinationId={destinationId} bookings={myBookings}
+          enquiries={myEnquiries} tickets={myTickets} bookingStatus={humanizeStatus}
+          openBooking={id=>showOrder('booking-'+id)} openTicket={id=>showOrder('ticket-'+id)}
+          openThread={id=>setHubTab('enquiries',id)}
+          addTransfer={id=>onNavigateAction?.({tab:'services',serviceCategory:'transfer',relatedBookingId:id})}/>
         {/* One-Stop Quick Shortcuts */}
         <div className="flex flex-wrap gap-2">
           <button
@@ -610,14 +634,10 @@ export default function CrmProfileHub({
           ...myInquiries.map(b=>({key:'purchase-'+b.id,group:t('Покупка недвижимости','Property purchase'),title:b.propertyTitle,status:humanizeStatus(b.status)})),
           ...activeSos.map(b=>({key:'help-'+b.id,group:t('Помощь','Assistance'),title:enumLabel(b.category,t),status:humanizeStatus(b.status)}))
         ]} open={key=>{
-          if(key.startsWith('thread-')){setHubTab('enquiries');focusThread(key.slice(7));return}
+          if(key.startsWith('thread-')){setHubTab('enquiries',key.slice(7));return}
           if(key.startsWith('purchase-'))setHubTab('purchase')
           if(key.startsWith('direct-'))reset()
-          requestAnimationFrame(()=>{
-            const node=document.getElementById(key)
-            node?.focus({preventScroll:true})
-            node?.scrollIntoView({block:'center'})
-          })
+          showOrder(key)
         }}/>}/>
       </>}
       {/* TAB 1: TRIPS, STAYS & SERVICES */}
@@ -1556,7 +1576,11 @@ export default function CrmProfileHub({
                         : ['rental_booking','booking_inquiry','experience_enquiry','service_enquiry'].includes(enq.enquiryType)&&<p>{t('Статус обращения не подтверждает бронь. Проверьте ответ и условия заказа.','Enquiry status does not confirm a booking. Check the reply and order terms.')}</p>}
                       </div>
                       <ExperienceTerms row={enq} role="guest"/>
-                      <ResortRequest row={enq} t={t} hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`)}/>
+                      <ResortRequest row={enq} t={t}
+                        onOpenTransfer={booking&&onNavigateAction?()=>onNavigateAction({tab:'services',serviceCategory:'transfer',relatedBookingId:booking.id}):undefined}
+                        hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`) ||
+                          myEnquiries.some(other=>other.relatedBookingId===(enq.relatedBookingId || `stay_${enq.id}`)&&
+                            other.status!=='closed'&&isAirportRequest(other))}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-xs text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}

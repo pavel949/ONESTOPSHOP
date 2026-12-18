@@ -1,4 +1,4 @@
-import type {EvidenceScope} from './supplyEvidence'
+import type {EvidenceProblem,EvidenceScope} from './supplyEvidence'
 import {catalogTrack,charterTrack} from './partnerScope'
 import {isDemoDocument} from '../data/demoIds'
 import type {PartnerAccount,CatalogOffering,CatalogVertical,PropertyComplex,CharterListing,ServiceProvider} from '../types'
@@ -44,6 +44,12 @@ export type AuditedListing = {
  problems:CoverageIssue[]
  link?:'unknown'|'inactive'|'mismatch'
 }
+// Triage only. A known price never proves live inventory or authorizes publication.
+export function offerReviewAction(row:AuditedListing,evidence:EvidenceProblem[]){
+ if(row.link||evidence.length||row.problems.some(issue=>issue!=='onRequest'))return 'draft'
+ return row.problems.includes('onRequest')?'request':'verify_instant'
+}
+
 export function supplyAudit(data:SupplyInput,area=''){
  const listings:AuditedListing[]=[]
  const tracks=new Map(data.catalogVerticals.map(v=>[v.id,catalogTrack(v.group)]))

@@ -31,7 +31,7 @@ import {
 import { GuideContact } from './GuideContact';
 import { useProjects } from './ProjectDirectory';
 import { districtKeywords } from '../data/bangGuide';
-import { niches, type Hub } from '../domain/marketHubs';
+import { marketPath, niches, type Hub } from '../domain/marketHubs';
 import type { LifeSituationCategoryId, PlatformRole, DestinationConfig } from '../types';
 import {
   RentalFilters,
@@ -114,6 +114,8 @@ interface FirstScreenConciergeProps {
   onNavigateAction: (target: QuickActionTarget) => void;
   planReady?: boolean;
   onOpenQuiz: () => void;
+  /** Open the trip workflow; the link falls back to the public transfers page. */
+  onOpenBookedStay?: () => void;
   onOpenSos: () => void;
   onOpenSosRoute?: (topic?: SosTopicId) => void;
   onOpenMarketHub?: (hub: Hub | 'situations') => void;
@@ -154,6 +156,11 @@ const MODE_UI: Record<
   services: { dates: false, guests: false, group: 'services' },
 };
 
+const PHUKET_SHORTCUT_ORDER = [
+  'transfers', 'cleaning', 'car-rental', 'fast-track', 'flowers', 'visas',
+  'restaurants', 'tours', 'shows', 'yachts',
+];
+
 const QUERY_SPAN: Record<number, string> = {
   5: 'xl:col-span-5',
   7: 'xl:col-span-7',
@@ -161,10 +168,12 @@ const QUERY_SPAN: Record<number, string> = {
 };
 
 export default function FirstScreenConcierge({
+  activeRole,
   activeDestination,
   retry,
   planReady,
   onOpenQuiz,
+  onOpenBookedStay,
   onOpenSos,
   onOpenSosRoute,
   onOpenMarketHub,
@@ -581,10 +590,9 @@ export default function FirstScreenConcierge({
   > = {
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
-      placeholder: t(
-        'Район, комплекс, яхта, авто или вопрос…',
-        'Area, project, yacht, car or question…'
-      ),
+      placeholder: destId === 'phuket'
+        ? t('Поиск по каталогу', 'Search')
+        : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
     rent: {
@@ -640,6 +648,25 @@ export default function FirstScreenConcierge({
       : marketStats?.[marketMode];
 
   const searchForm = React.useRef<HTMLFormElement>(null);
+  const focusStayDates = React.useRef(false);
+  const focusArrival = () => searchForm.current?.querySelector<HTMLInputElement>('input[type="date"]')?.focus();
+
+  function openStaySearch() {
+    if (marketMode === 'rent') {
+      focusArrival();
+    } else {
+      focusStayDates.current = true;
+      chooseMode('rent');
+    }
+  }
+
+  useEffect(() => {
+    if (marketMode === 'rent' && focusStayDates.current) {
+      focusStayDates.current = false;
+      focusArrival();
+    }
+  }, [marketMode]);
+
   const validFor = (group: MarketGroup) =>
     (group !== 'rentals' && group !== 'experiences') ||
     searchForm.current?.reportValidity();
@@ -700,6 +727,22 @@ export default function FirstScreenConcierge({
   ];
 
   const compact = marketMode === 'all';
+  const phuketHome = destId === 'phuket';
+  const showcase = phuketHome && compact;
+  const layantaraInCatalog = showcase && projects.some(
+    (project) => project.id === 'layantara-villa-resort' && project.visible &&
+      project.setting.rent !== false && (project.rent || project.rental),
+  );
+  const bookedStayParams = new URLSearchParams({ dest: destId, tab: 'services', svc: 'transfer' });
+  const bookedStayUrl = marketPath(bookedStayParams) + '?' + new URLSearchParams({ lang: locale });
+  const myTripUrl = '/?' + new URLSearchParams({
+    tab: 'crm-profile', section: 'trips', dest: destId, lang: locale,
+  });
+  const customerView = activeRole === 'tourist' || activeRole === 'expat';
+  const homeShortcuts = niches.filter((n) => PHUKET_SHORTCUT_ORDER.includes(n[1]));
+  if (phuketHome) {
+    homeShortcuts.sort((a, b) => PHUKET_SHORTCUT_ORDER.indexOf(a[1]) - PHUKET_SHORTCUT_ORDER.indexOf(b[1]));
+  }
   const activeModeLabel =
     searchModes.find((m) => m.id === marketMode)?.label || '';
   const emergencyTeamWhatsapp = buildAdminWhatsAppUrl(
@@ -715,29 +758,91 @@ export default function FirstScreenConcierge({
       className="destination-intro pt-2 sm:pt-4 pb-2 border-b border-line/75"
     >
       <div className="space-y-3">
-        {/* 1. Compact Single-Line Headline + Quiet Trip Planner Link */}
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-[20px] leading-snug font-bold tracking-tight text-ink text-balance sm:text-2xl lg:text-[26px]">
-            {destId === 'phuket'
-              ? t(
-                  'Пхукет — жильё, яхты, сервисы и помощь 24/7',
-                  'Phuket — stays, yachts, local services & 24/7 support'
-                )
+        <div className={showcase
+          ? 'relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-3xl bg-[#103b36] px-4 py-4 text-white sm:min-h-[222px] sm:px-7 sm:py-6'
+          : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1'}>
+          {layantaraInCatalog && (
+            <>
+              <img
+                src="/bang/layantara/2gd-1.jpg"
+                alt=""
+                fetchPriority="high"
+                className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]"
+              />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#082a25]/95 via-[#082a25]/70 to-transparent sm:bg-gradient-to-r" />
+              <span className="absolute right-3 top-3 rounded-full bg-[#082a25]/85 px-2.5 py-1 text-[10px] font-medium text-white">
+                Layantara Villa Resort
+              </span>
+            </>
+          )}
+          <h1 className={showcase
+            ? 'max-w-[15em] text-[25px] leading-tight font-bold tracking-tight text-balance sm:text-4xl'
+            : 'text-[22px] leading-tight font-bold tracking-tight text-ink text-balance sm:text-2xl lg:text-[30px]'}>
+            {phuketHome
+              ? t('Ваше проживание на Пхукете', 'Your stay in Phuket')
               : t('Отдых и жизнь · ', 'Explore ') + destName}
           </h1>
-          <button
-            type="button"
-            onClick={onOpenQuiz}
-            className="hidden sm:inline-flex min-h-9 items-center gap-1 text-xs sm:text-sm font-semibold text-brand hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
-          >
-            <span>
-              {planReady
-                ? t('Мой план поездки', 'My trip plan')
-                : t('Подобрать под мои даты', 'Plan my trip')}
-            </span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          {showcase ? (
+            <button
+              type="button"
+              data-find-stay
+              aria-controls="hero-marketplace-search"
+              onClick={openStaySearch}
+              className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-bold text-brand hover:bg-teal-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              <Calendar className="size-4 shrink-0" aria-hidden="true" />
+              {t('Подобрать проживание', 'Find a stay')}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenQuiz}
+              className="hidden sm:inline-flex min-h-9 items-center gap-1 text-xs sm:text-sm font-semibold text-brand hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <span>
+                {planReady
+                  ? t('Мой план поездки', 'My trip plan')
+                  : t('Подобрать под мои даты', 'Plan my trip')}
+              </span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          )}
         </div>
+
+        {showcase && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-0 -my-1 px-1" data-phuket-stay-entry>
+            <a
+              data-booked-stay
+              href={bookedStayUrl}
+              onClick={(e) => {
+                if (!onOpenBookedStay || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                e.preventDefault();
+                onOpenBookedStay();
+              }}
+              className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline sm:text-sm"
+            >
+              {t('У меня уже есть бронь', 'I already have a booking')}
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </a>
+            {customerView && (
+              <a
+                data-open-my-trip
+                href={myTripUrl}
+                className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline sm:text-sm"
+              >
+                {t('Моя поездка', 'My trip')}
+              </a>
+            )}
+            <button
+              type="button"
+              onClick={onOpenQuiz}
+              className="hidden sm:ml-auto sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand hover:underline cursor-pointer"
+            >
+              {planReady ? t('Мой план поездки', 'My trip plan') : t('Подобрать под мои даты', 'Plan my trip')}
+              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {/* 2. Clean Airbnb-Style Icon Switcher Row (1 click updates search + live showcase below) */}
         <div
@@ -786,6 +891,7 @@ export default function FirstScreenConcierge({
 
         {/* 3. Single-Row Airbnb Search Pill (expands cleanly only when vertical filters apply) */}
         <form
+          id="hero-marketplace-search"
           ref={searchForm}
           onFocus={(e) => {
             if (
@@ -856,7 +962,7 @@ export default function FirstScreenConcierge({
             )}
           </div>
 
-          {marketMode === 'rent' && (
+          {marketMode === 'rent' && !phuketHome && (
             <RentalFilters
               value={rental}
               change={setRental}
@@ -971,7 +1077,7 @@ export default function FirstScreenConcierge({
             </div>
 
             {/* 3b. Inline Dates & Guests Segment in 'All' Mode (Tablet/Desktop) */}
-            {marketMode === 'all' && (
+            {marketMode === 'all' && !showcase && (
               <div className="intro-extra hidden md:flex items-center border-l border-line pl-2">
                 <button
                   type="button"
@@ -1090,7 +1196,7 @@ export default function FirstScreenConcierge({
               <button
                 type="submit"
                 aria-label={copy.cta}
-                className={`w-full bg-brand hover:bg-brand-hover active:translate-y-px text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`w-full ${showcase ? 'bg-teal-50 hover:bg-mist text-brand' : 'bg-brand hover:bg-brand-hover text-white'} active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                   compact
                     ? 'min-h-11 px-5 rounded-full'
                     : 'px-3.5 py-3 rounded-xl'
@@ -1101,6 +1207,26 @@ export default function FirstScreenConcierge({
               </button>
             </div>
           </div>
+
+          {marketMode === 'rent' && phuketHome && (
+            <details className="group border-t border-line/75">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2 text-xs font-semibold text-brand [&::-webkit-details-marker]:hidden sm:text-sm">
+                {t('Фильтры', 'Filters')}
+                {filteredRent && <span className="text-muted">· {rental.areas.length + rental.classes.length + Number(rental.bedrooms > 0)}</span>}
+                <CategoryArrow size={14} className="ml-auto group-open:rotate-180" />
+              </summary>
+              <RentalFilters
+                value={rental}
+                change={setRental}
+                areas={[
+                  ...curatedDistricts,
+                  ...(searchSources?.complexes || [])
+                    .filter((p) => !p.destinationId || p.destinationId === destId)
+                    .map((p) => p.area),
+                ]}
+              />
+            </details>
+          )}
 
           {recentOpen &&
             marketMode === 'all' &&
@@ -1306,30 +1432,16 @@ export default function FirstScreenConcierge({
 
         {/* 4. ONE Single Sub-Category Shortcut Rail + ONE Calm 24/7 Emergency Contact Trigger */}
         {!query.trim() && (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className={showcase ? 'flex items-center justify-between gap-2' : 'flex flex-col sm:flex-row sm:items-center justify-between gap-2'}>
             {marketMode === 'all' ? (
               <div className="phone-chips flex-1 min-w-0 flex overflow-x-auto gap-1.5 py-0.5">
-                {niches
-                  .filter((n) =>
-                    [
-                      'transfers',
-                      'yachts',
-                      'restaurants',
-                      'tours',
-                      'shows',
-                      'car-rental',
-                      'flowers',
-                      'cleaning',
-                      'fast-track',
-                      'visas',
-                    ].includes(n[1])
-                  )
+                {homeShortcuts
                   .map((n) => (
                     <button
                       key={n[1]}
                       data-shortcut={n[1]}
                       type="button"
-                      className="min-h-10 sm:min-h-9 px-3 rounded-full bg-mist hover:bg-teal-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      className="min-h-11 px-2.5 rounded-full bg-mist hover:bg-teal-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                       onClick={() =>
                         onHeroSearch?.({
                           ...criteria(),
@@ -1347,20 +1459,21 @@ export default function FirstScreenConcierge({
                     </button>
                   ))}
               </div>
-            ) : (
+            ) : !phuketHome ? (
               <div className="text-xs text-muted">
                 {t(
                   'Подборка раздела показана ниже · нажмите «Все», чтобы вернуться к общей витрине',
                   'Showing selected section below · tap "All" to return to full overview'
                 )}
               </div>
-            )}
+            ) : null}
 
             {marketMode !== 'situations' && (
               <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 sm:pl-2 sm:border-l sm:border-line">
                 <button
                   type="button"
                   data-capsule-sos
+                  aria-label={t('Экстренная связь 24/7 · SOS', '24/7 Emergency · SOS')}
                   aria-expanded={sosTrayOpen}
                   onClick={() => setSosTrayOpen((prev) => !prev)}
                   className={`min-h-10 sm:min-h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
@@ -1376,10 +1489,7 @@ export default function FirstScreenConcierge({
                     strokeWidth={2}
                   />
                   <span>
-                    {t(
-                      'Экстренная связь 24/7 · SOS',
-                      '24/7 Emergency · SOS'
-                    )}
+                    {phuketHome ? 'SOS' : t('Экстренная связь 24/7 · SOS', '24/7 Emergency · SOS')}
                   </span>
                 </button>
               </div>
