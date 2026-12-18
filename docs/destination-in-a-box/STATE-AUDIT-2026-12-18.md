@@ -11,6 +11,7 @@ Status words follow Acceptance 2.1: PASS needs an observed result on an exact SH
 | #52–#55, #51, #56 | R1 intake fixes (status-less rows stay for review, price-only rows do not renew availability), publication/request guards in rules (pending/withdrawn suppliers, destination binding, staff-only property requests), PII pre-check before AI, Layantara terms and markup as operator data in `commercialTerms/layantara` (no built-in 20 % fallback; no terms means “price on request”), CI split into independent jobs | merged, CI green |
 | #57 | Design and voice pack as source of truth, design guard (`npm run test:design`) and browser a11y test, radius tokens, one focus ring, contrast fix, skip link, SPA focus management, page titles `Страница · Место \| myUNO`, empty translations filled | merged, CI green |
 | #58 | One verb for the date-check action on every card («Проверить даты» / «Check dates») | merged, CI green |
+| #62 | Terms readiness in admin Connections panel, import script with safeguards, P0 register recheck | open, this audit |
 | #59 | Destination registry: `public` flag, IANA `timeZone`, Thai VAT default removed, markets helper, rules + emulator test | open, this audit |
 | #60 | gzip/Brotli for HTML/API, sitemap cache, lazy resort images, console denied-view notice | open, this audit |
 
