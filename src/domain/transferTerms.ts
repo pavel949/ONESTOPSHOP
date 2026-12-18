@@ -1,4 +1,5 @@
 import {routes} from './airportTransfer'
+import {priceDeal} from './commercialTerms'
 
 // Commercial terms for Phuket airport transfers. They are operator data, edited by staff in the
 // admin and stored in commercialTerms/{TRANSFER_TERMS_ID}, which only staff and the server can read.
@@ -76,6 +77,6 @@ export function readTransferTerms(value: unknown): TransferTerms {
   }
 }
 
-/** Guest price for one net amount. Whole baht, rounded up. */
+/** Guest price for one net amount. Whole baht, rounded up, from the shared commercial engine. */
 export const guestFare = (terms: Pick<TransferTerms, 'markupPercent'>, net: number) =>
-  Math.ceil(net * (100 + terms.markupPercent) / 100)
+  priceDeal({basis: 'net_plus', share: {percentBp: terms.markupPercent * 100}}, net).guestTotalMinor
