@@ -6,8 +6,10 @@
 export type Basis =
   /** Supplier gives a net price; we add our share on top. Also our own services (net = our cost). */
   | 'net_plus'
-  /** Supplier sets the guest price; our share comes out of it (commission, referral fee). */
+  /** Supplier sets the guest price; our share is included in it (commission, referral fee). */
   | 'gross_minus'
+  /** Only the net is known; the guest price is grossed up so our percent is included in it: net / (1 − c). */
+  | 'net_grossup'
 
 /** Our share: a percent in basis points (2000 = 20%) or a fixed amount per operation or per unit. */
 export type Share = {percentBp: number} | {fixedMinor: number; per: 'operation' | 'unit'}
@@ -73,19 +75,22 @@ const id = (v: unknown) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,80}$/.test
 
 export function readPriceModel(value: unknown): PriceModel {
   const m = value as PriceModel
-  if (!m || typeof m !== 'object' || (m.basis !== 'net_plus' && m.basis !== 'gross_minus')) throw Error('Invalid price basis')
+  if (!m || typeof m !== 'object' || !['net_plus', 'gross_minus', 'net_grossup'].includes(m.basis)) throw Error('Invalid price basis')
   const s = m.share as Record<string, unknown>
   let share: Share
   if (s && Object.keys(s).join() === 'percentBp' && Number.isSafeInteger(s.percentBp) && (s.percentBp as number) >= 0) {
     // A commission above 100% would leave the supplier with a negative payable.
     if (m.basis === 'gross_minus' && (s.percentBp as number) > 10000) throw Error('Commission above 100%')
+    // Grossing up by 100% or more has no finite guest price.
+    if (m.basis === 'net_grossup' && (s.percentBp as number) >= 10000) throw Error('Included commission must be below 100%')
     if ((s.percentBp as number) > 100000) throw Error('Markup above 1000%')
     share = {percentBp: s.percentBp as number}
   } else if (s && Object.keys(s).sort().join() === 'fixedMinor,per' && minor(s.fixedMinor) && (s.per === 'operation' || s.per === 'unit')) {
     share = {fixedMinor: s.fixedMinor, per: s.per}
   } else throw Error('Invalid share')
+  if (m.basis === 'net_grossup' && !('percentBp' in share)) throw Error('Gross-up takes a percent')
   if (m.roundUpTo !== undefined && !(Number.isSafeInteger(m.roundUpTo) && m.roundUpTo >= 1 && m.roundUpTo <= 100000)) throw Error('Invalid rounding')
-  if (m.roundUpTo !== undefined && m.basis !== 'net_plus') throw Error('Rounding applies to net-plus only')
+  if (m.roundUpTo !== undefined && m.basis === 'gross_minus') throw Error('Rounding does not apply to a supplier-set price')
   if (m.rounding !== undefined && (m.rounding !== 'up' && m.rounding !== 'half_up' || m.basis !== 'net_plus' || !('percentBp' in share))) throw Error('Invalid rounding mode')
   return {basis: m.basis, share, ...(m.rounding !== undefined ? {rounding: m.rounding} : {}), ...(m.roundUpTo !== undefined ? {roundUpTo: m.roundUpTo} : {})}
 }
@@ -142,6 +147,12 @@ export function priceDeal(model: PriceModel, amountMinor: number, quantity = 1, 
     const raw = 'percentBp' in s ? (model.rounding === 'half_up' ? halfUp : ceilDiv)(base * BigInt(10000 + s.percentBp), 10000n) : base + fixed
     const step = BigInt(model.roundUpTo ?? 1)
     share = ceilDiv(raw, step) * step - base
+  } else if (model.basis === 'net_grossup') {
+    if (!('percentBp' in s) || s.percentBp >= 10000) throw Error('Invalid gross-up')
+    supplier = base
+    // Smallest whole guest price whose included share is at least the percent: ceil(net × 10000 / (10000 − bp)).
+    const step = BigInt(model.roundUpTo ?? 1)
+    share = ceilDiv(ceilDiv(base * 10000n, BigInt(10000 - s.percentBp)), step) * step - base
   } else {
     share = 'percentBp' in s ? halfUp(base * BigInt(s.percentBp), 10000n) : fixed
     if (share > base) throw Error('Share exceeds the supplier price')

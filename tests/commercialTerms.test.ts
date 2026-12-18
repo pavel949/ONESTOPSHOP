@@ -84,3 +84,23 @@ test('Layantara and transfer prices come from the same engine without changing e
  assert.equal(guestNight(null,1000),null)
  assert.equal(guestNight(20,756000),907200)
 })
+
+test('commission included in the price, on top of it, or grossed up from a known net',()=>{
+ // Included: guest price 10 000 with 15% inside → supplier 8 500, us 1 500.
+ assert.deepEqual(priceDeal({basis:'gross_minus',share:{percentBp:1500}},10000),{guestTotalMinor:10000,supplierPayableMinor:8500,platformRevenueMinor:1500})
+ // On top: supplier price 8 500 + 15% → guest 9 775, us 1 275.
+ assert.deepEqual(priceDeal({basis:'net_plus',share:{percentBp:1500}},8500),{guestTotalMinor:9775,supplierPayableMinor:8500,platformRevenueMinor:1275})
+ // Only the net is known: 8 500 / (1 − 0.15) = 10 000, so 15% of the guest price is ours.
+ assert.deepEqual(priceDeal({basis:'net_grossup',share:{percentBp:1500}},8500),{guestTotalMinor:10000,supplierPayableMinor:8500,platformRevenueMinor:1500})
+ // 10 000 / 0.8 = 12 500; a net that does not divide evenly rounds the guest price up, never our share down.
+ assert.equal(priceDeal({basis:'net_grossup',share:{percentBp:2000}},10000).guestTotalMinor,12500)
+ assert.equal(priceDeal({basis:'net_grossup',share:{percentBp:1500}},700).guestTotalMinor,824)
+ assert.equal(priceDeal({basis:'net_grossup',share:{percentBp:1500},roundUpTo:100},70000).guestTotalMinor,82400)
+ for(let net=1;net<20000;net+=37){
+  const p=priceDeal({basis:'net_grossup',share:{percentBp:1500}},net)
+  assert.ok(p.platformRevenueMinor*10000>=p.guestTotalMinor*1500,'share is at least 15% of the guest price')
+  assert.ok((p.platformRevenueMinor-1)*10000<(p.guestTotalMinor-1)*1500,'and the guest price is the smallest that gives it')
+ }
+ for(const bad of [{basis:'net_grossup',share:{percentBp:10000}},{basis:'net_grossup',share:{fixedMinor:100,per:'operation'}},{basis:'gross_minus',share:{percentBp:1500},roundUpTo:100}])
+  assert.throws(()=>readCommercialTerms({...markup,model:bad}),JSON.stringify(bad))
+})
