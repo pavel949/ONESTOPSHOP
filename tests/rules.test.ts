@@ -1253,3 +1253,21 @@ describe('Phuket editorial access',()=>{
  await assertSucceeds(deleteDoc(doc(guest(),path)))
  })
 })
+
+describe('staff-only commercial terms',()=>{
+ const staff=()=>env.authenticatedContext('adminA',{email:'admin@example.com',email_verified:true}).firestore()
+ const terms={supplier:'Test supplier',markupPercent:25}
+ it('only staff read or write transfer terms, and nothing else lives there',async()=>{
+  const path=['commercialTerms','transfers_phuket'] as const
+  await assertFails(setDoc(doc(guest(),...path),{terms,updatedAt:serverTimestamp()}))
+  await assertFails(setDoc(doc(staff(),...path),{terms,updatedAt:serverTimestamp(),note:'x'}))
+  await assertFails(setDoc(doc(staff(),...path),{terms,updatedAt:new Date('2030-01-01')}))
+  await assertFails(setDoc(doc(staff(),'commercialTerms','other'),{terms,updatedAt:serverTimestamp()}))
+  await assertSucceeds(setDoc(doc(staff(),...path),{terms,updatedAt:serverTimestamp()}))
+  await assertSucceeds(getDoc(doc(staff(),...path)))
+  await assertFails(getDoc(doc(guest(),...path)))
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),...path)))
+  await assertFails(getDocs(collection(staff(),'commercialTerms')))
+  await assertFails(deleteDoc(doc(staff(),...path)))
+ })
+})
