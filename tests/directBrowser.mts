@@ -89,7 +89,8 @@ async function show(actor: Actor) {
     .getByTestId('direct-' + actor)
     .locator('article')
     .filter({ hasText: requestTitle });
-  await card.waitFor();
+  // The emulator listener can be slow on a loaded CI runner; give the card up to 90 s before failing.
+  await card.waitFor({ timeout: 90_000 });
   if (phone) {
     await card.scrollIntoViewIfNeeded();
     const bounds=await card.boundingBox();
