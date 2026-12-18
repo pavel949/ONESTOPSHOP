@@ -68,6 +68,7 @@ import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 import { compressText } from './server/compress';
+import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
 
 dotenv.config();
@@ -134,7 +135,10 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
-    'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true'
+    'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
+    // Operator data, not secrets: without valid terms every Layantara/transfer price is "по запросу".
+    'Наценка и периоды Layantara':Boolean(await loadLayantaraTerms(ledgerDb())),
+    'Тарифы трансфера (Пхукет)':Boolean(await loadTransferTerms(ledgerDb()))
   })
 })
 registerOwnerCrm(app);
