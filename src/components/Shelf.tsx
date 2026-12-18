@@ -158,10 +158,10 @@ export function VerticalEditor({v,save}:{v:CatalogVertical;save:(v:CatalogVertic
         <textarea className="w-full block rounded-lg border p-2" name="subs" defaultValue={v.subcategories.join('\n')}/></label>
       <label>{t('Порядок','Order')} <input type="number" name="rank" min={0} max={999} defaultValue={v.sortOrder} required/></label>
       <label>{t('Комиссия платформы, %','Platform fee, %')}
-        <input className="block w-full p-2 rounded-lg border" type="number" name="commissionPct" min={0} max={50} step={0.1} required defaultValue={Math.round((v.commissionRate??0)*1000)/10}/>
-        <span className="block text-xs text-slate-600">{t('Применяется к заказам услуг и впечатлений этого раздела.','Applies to service and experience orders in this vertical.')}</span></label>
+        <input className="block w-full p-2 rounded-ctl border" type="number" name="commissionPct" min={0} max={50} step={0.1} required defaultValue={Math.round((v.commissionRate??0)*1000)/10}/>
+        <span className="block text-xs text-muted">{t('Применяется к заказам услуг и впечатлений этого раздела.','Applies to service and experience orders in this vertical.')}</span></label>
       <label>{t('Срок ответа, минут (видит гость)','Response time, minutes (shown to guests)')}
-        <input className="block w-full p-2 rounded-lg border" type="number" name="slaMinutes" min={5} max={10080} step={1} required defaultValue={v.slaMinutes}/></label>
+        <input className="block w-full p-2 rounded-ctl border" type="number" name="slaMinutes" min={5} max={10080} step={1} required defaultValue={v.slaMinutes}/></label>
       <button disabled={busy} className="bg-teal-900 text-white rounded-lg p-3">{t('Сохранить изменения','Save changes')}</button>
       <p role="status">{message}</p>
     </form>
