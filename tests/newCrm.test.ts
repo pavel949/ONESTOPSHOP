@@ -399,7 +399,9 @@ it('imported supplier offer reaches CRM only after approval and preserves existi
   const buyer = await api(user);
   const guest = env.unauthenticatedContext().firestore() as unknown as Firestore;
   const plan = await planSupplierImport('service',
-    supplierHeaders.service + '\nAirport pickup ' + tag + ',driver,25,per_hour,Transfer',
+    // The first UUID group has at most eight digits, so the public-text phone filter
+    // cannot mistake the synthetic name for contact details on a random run.
+    supplierHeaders.service + '\nAirport pickup ' + tag.slice(0, 8) + ',driver,25,per_hour,Transfer',
     { uid: owner, destinationId: 'phuket', listings: [], verticals: [] });
   assert.deepEqual(plan.errors, []);
   assert.equal(plan.rows.length, 1);
