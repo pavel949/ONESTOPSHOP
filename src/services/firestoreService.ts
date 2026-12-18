@@ -1,3 +1,4 @@
+import { rangeAvailability } from './inventoryAvailability';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -44,7 +45,7 @@ import {
   type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
-import { db, auth, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import { db, auth, OperationType, handleFirestoreError } from '../firebase';
 import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
@@ -274,7 +275,6 @@ export async function ensureUserAccount(
 }> {
   const uid = sanitizeId(user.uid);
   const cleanDestId = sanitizeId(activeDestinationId);
-  const adminFlag = isBootstrappedAdmin(user);
   const publicRef = doc(db, 'users', uid);
   const privateRef = doc(db, 'users', uid, 'private', 'profile');
 
@@ -299,7 +299,7 @@ export async function ensureUserAccount(
       getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
     ]);
 
-    const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
+    const verifiedAdmin = Boolean(user.emailVerified && adminSnap?.exists() && adminSnap.get('active') !== false);
     let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
     let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
     let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
@@ -4121,6 +4121,6 @@ export async function saveCatalogTranslation(
 }
 
 async function checkSupplierAvailability(id: string, date: string) {
-  const lock = await getDocFromServer(doc(db, 'inventoryLocks', id + '__' + date));
-  if (lock.data()?.supplierBlock === true) throw new Error('Supplier unavailable on this date');
+  const locks = await rangeAvailability(id, date, date);
+  if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
 }

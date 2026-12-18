@@ -67,6 +67,7 @@ import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProject
 import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { registerInventoryAvailability } from './server/inventoryAvailability';
 
 dotenv.config();
 
@@ -80,6 +81,7 @@ initLedger();
 registerStripeWebhook(app);
 registerLifestyleMedia(app);
 app.use(express.json({ limit: '512kb' }));
+registerInventoryAvailability(app, ledgerDb);
 // Keep read-only browsing available during a settlement configuration outage.
 const checkLedgerFlag = createLedgerProbe(async () => {
   const db = ledgerDb();

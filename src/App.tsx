@@ -73,7 +73,7 @@ import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/aut
 
 import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
-import { auth, db, googleProvider, isBootstrappedAdmin } from './firebase';
+import { auth, db, googleProvider } from './firebase';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -653,7 +653,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (destId !== destinationRef.current) return;
       const generation = ++loadGeneration.current;
       const signedIn = Boolean(user && user.emailVerified);
-      const guessedAdmin = signedIn && isBootstrappedAdmin(user);
       const fallbackDestName = SEED_DESTINATIONS.find((d) => d.id === destId)?.name || 'Phuket';
       setRetryingCatalog(retry);
       try {
@@ -698,18 +697,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           fetchDestinations(),
           fetchPlatformRegistries().catch(() => buildDefaultPlatformRegistries()),
           signedIn ? ensureUserAccount(user!, destId, fallbackDestName) : Promise.resolve(null),
-          fetchStays(signedIn ? user!.uid : undefined, guessedAdmin),
-          fetchServiceProviders(signedIn ? user!.uid : undefined, guessedAdmin),
-          fetchInvestmentProperties(signedIn ? user!.uid : undefined, guessedAdmin),
-          fetchCharters(signedIn ? user!.uid : undefined, guessedAdmin),
-          fetchPropertyComplexes(signedIn ? user!.uid : undefined, guessedAdmin),
-          fetchCatalogVerticals(guessedAdmin),
-          fetchCatalogOfferings(signedIn ? user!.uid : undefined, guessedAdmin),
+          fetchStays(signedIn ? user!.uid : undefined, false),
+          fetchServiceProviders(signedIn ? user!.uid : undefined, false),
+          fetchInvestmentProperties(signedIn ? user!.uid : undefined, false),
+          fetchCharters(signedIn ? user!.uid : undefined, false),
+          fetchPropertyComplexes(signedIn ? user!.uid : undefined, false),
+          fetchCatalogVerticals(false),
+          fetchCatalogOfferings(signedIn ? user!.uid : undefined, false),
           fetchStaffRoster(),
-          fetchPromotions(guessedAdmin).catch(() => []),
+          fetchPromotions(false).catch(() => []),
           fetchReviews().catch(() => []),
-          guessedAdmin ? fetchPendingKycUsers().catch(() => []) : Promise.resolve([]),
-          signedIn ? fetchOperationalRecords(user!.uid, guessedAdmin, true) : Promise.resolve(null),
+          Promise.resolve([] as Awaited<ReturnType<typeof fetchPendingKycUsers>>),
+          signedIn ? fetchOperationalRecords(user!.uid, false, true) : Promise.resolve(null),
         ]);
         if (generation !== loadGeneration.current) return;
         if (!retry) {
@@ -769,8 +768,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           let fsPendingKyc = initialPendingKyc;
           let ops = initialOps!;
 
-          // Rare non-bootstrap admins listed in admins/{uid} upgrade scoped queries here.
-          if (verifiedAdmin !== guessedAdmin) {
+          // Only an active admins/{uid} grant may upgrade the initial user-scoped queries.
+          if (verifiedAdmin) {
             [
               fsStays,
               fsProviders,
