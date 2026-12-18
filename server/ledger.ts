@@ -32,6 +32,7 @@ import { fetchImportSource, ImportFetchError } from './importFetch';
 import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
+import { verifyOrderBinding, dbReader } from './orderBindings';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -518,6 +519,14 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
       await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
       return { state: 'review', message: violation };
     }
+  }
+  // Canonical binding: the invoice must point at this session's pending order and at the listing
+  // that really owns the payee, destination, rate and commission. Anything else is held for review.
+  try {
+    for (const inv of invoices) await verifyOrderBinding(db, inv, { ...session, sessionId }, dbReader(db), { requirePending: false });
+  } catch {
+    await flagForReview(invoices);
+    return { state: 'review', message: 'Order, counterparty or payment binding requires manual review' };
   }
   if (!ONLINE_METHODS.includes(session.paymentMethod)) return { state: 'awaiting_transfer' };
   if (stripeKey()) return { state: 'awaiting_payment' };

@@ -56,7 +56,7 @@ before(async () => {
   await db.doc('admins/' + ids[2]).set({ uid: ids[2] });
   await db
     .doc('serviceProviders/cleaning')
-    .set({ id: 'cleaning', ownerId: ids[1], approvalStatus: 'approved', priceAmount: 100 });
+    .set({ id: 'cleaning', ownerId: ids[1], destinationId: 'phuket', approvalStatus: 'approved', priceAmount: 100 });
   server = spawn('node', ['--import', 'tsx', 'server.ts'], {
     env: {
       ...process.env,

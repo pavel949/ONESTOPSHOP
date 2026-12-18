@@ -156,6 +156,7 @@ const RU_TO_EN_SEARCH_ALIASES: Array<[RegExp, string]> = [
 ];
 
 export function matchesBilingualQuery(haystack: string, rawQuery: string): boolean {
+  haystack = haystack || ''; rawQuery = rawQuery || '';
   const q = canonicalArea(rawQuery).toLowerCase();
   if (!q) return true;
   const hay = canonicalArea(haystack).toLowerCase();

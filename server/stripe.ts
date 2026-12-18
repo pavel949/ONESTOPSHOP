@@ -1,6 +1,7 @@
 import {marketAvailability} from './marketAvailability';
 import {basketInWindow} from './basketQuote';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
+import { verifyOrderBinding, txReader } from './orderBindings';
 
 export interface StripeEvent {
   id: string;
@@ -189,6 +190,12 @@ function applyEvent(db: Firestore, event: StripeEvent) {
     for(const order of orders){
       if(await marketAvailability(db,order,tx))return held('calendar_unavailable');
     }
+    try {
+      // Payee, owner, destination, listing, rate and commission must match the canonical listing
+      // before any money moves to escrow.
+      for (const row of rows) await verifyOrderBinding(db, row.data() as never,
+        { ...(session as { uid: string | null; paymentMethod: string; netAmountUsd: number }), uid, sessionId }, txReader(tx));
+    } catch { return held('order_mismatch'); }
     tx.create(receipt!, { sessionId, eventId: event.id, invoiceIds: ids, amountCents: total, currency: 'usd', at });
     for (const order of orders) {
       if (order.ref.parent.id === 'bookings') tx.update(order.ref, { status: 'escrow', updatedAt: at });
