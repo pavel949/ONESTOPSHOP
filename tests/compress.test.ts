@@ -23,6 +23,7 @@ test('large JSON and HTML are compressed with gzip or Brotli; small or media bod
   app.get('/html', (_q, r) => r.type('html').send('<main>' + big + '</main>'));
   app.get('/tiny', (_q, r) => r.type('html').send('<p>ok</p>'));
   app.get('/media', (_q, r) => r.type('image/svg+xml').send(big));
+  app.get('/vary', (_q, r) => { r.setHeader('Vary', 'Accept-Language'); r.json(JSON.parse(big)); });
   app.get('/pre', (_q, r) => { r.setHeader('Content-Encoding', 'br'); r.setHeader('Content-Type', 'application/json'); r.end(Buffer.from(big)); });
   const s = await serve(app);
   try {
@@ -40,6 +41,9 @@ test('large JSON and HTML are compressed with gzip or Brotli; small or media bod
     const none = await get('/json', '');
     assert.equal(none.h['content-encoding'], undefined);
     assert.equal(none.b.toString(), big);
+    const vary = await get('/vary', 'gzip');
+    assert.equal(vary.h['content-encoding'], 'gzip');
+    assert.equal(vary.h.vary, 'Accept-Language, Accept-Encoding');
     const pre = await get('/pre', 'gzip');
     assert.equal(pre.h['content-encoding'], 'br');
   } finally { s.close(); }

@@ -25,7 +25,8 @@ export function compressText() {
               ? brotliCompressSync(buf, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } })
               : gzipSync(buf, { level: 6 });
             res.setHeader('Content-Encoding', br ? 'br' : 'gzip');
-            res.setHeader('Vary', 'Accept-Encoding');
+            const vary = String(res.getHeader('Vary') || '');
+            if (!/accept-encoding/i.test(vary)) res.setHeader('Vary', vary ? `${vary}, Accept-Encoding` : 'Accept-Encoding');
             res.removeHeader('Content-Length');
             return send(out);
           }
