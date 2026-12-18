@@ -1,4 +1,5 @@
-import { collection, doc, documentId, endAt, getDocFromServer, getDocsFromServer, limit, orderBy, query, startAt } from 'firebase/firestore';
+import { doc, getDocFromServer } from 'firebase/firestore';
+import { rangeAvailability } from '../services/inventoryAvailability';
 import { db } from '../firebase';
 import { inventoryResourceId } from '../services/inventory';
 import { destinationDay } from '../domain/destinationClock';
@@ -10,11 +11,8 @@ import type { CatalogOffering,CharterListing } from '../types';
 async function clearPeriod(id:string,dest:string,date:string,days:number) {
   if(!/^\d{4}-\d\d-\d\d$/.test(date)||date<destinationDay(dest)||!Number.isFinite(Date.parse(date))||
     !Number.isInteger(days)||days<1||days>480)return false;
-  const prefix=inventoryResourceId(id)+'__';
   const last=new Date(Date.parse(date)+(days-1)*86400000).toISOString().slice(0,10);
-  const locks=await getDocsFromServer(query(collection(db,'inventoryLocks'),orderBy(documentId()),
-    startAt(prefix+date),endAt(prefix+last),limit(1)));
-  return locks.empty;
+  return (await rangeAvailability(inventoryResourceId(id),date,last)).length===0;
 }
 
 export async function freshOffer(off:CatalogOffering,date:string,days=1){

@@ -10,7 +10,7 @@ import {
   type Query,
   type Unsubscribe,
 } from 'firebase/firestore';
-import { auth, db as defaultDb, isBootstrappedAdmin } from '../firebase';
+import { db as defaultDb } from '../firebase';
 
 /**
  * Live subscriptions for everything a signed-in person acts on: their own
@@ -140,11 +140,8 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
         suspend();
         return;
       }
-      // Keep precedence identical to firestore.rules: explicit deactivation
-      // overrides even the verified bootstrap email.
-      const allowed = snapshot.exists()
-        ? snapshot.get('active') !== false
-        : auth?.currentUser?.uid === uid && isBootstrappedAdmin(auth.currentUser);
+      // Follow Firestore: a missing or disabled grant does not authorize admin queues.
+      const allowed = snapshot.exists() && snapshot.get('active') !== false;
       if (!allowed) return revoke();
       queues ??= subscribeQueues(uid, true, set, db);
     },

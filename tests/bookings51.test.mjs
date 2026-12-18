@@ -271,6 +271,25 @@ test('130 leap February, month clamping, invalid dates and 480-night boundary',(
     assert.throws(()=>buyer.nightsFor(start,count,'days'),RangeError);
   }
 });
+test('availability exposes an occupied date without exposing the private lock', async () => {
+  const resourceId = 'privateCalendar' + suffix;
+  const id = resourceId + '__' + date;
+  await db.doc('inventoryLocks/' + id).create({
+    resourceId, slot: date, bookingId: 'private-booking', userId: owner.uid,
+  });
+  await assert.rejects(getDocFromServer(doc(buyer.store, 'inventoryLocks', id)), { code: 'permission-denied' });
+  assert.equal((await getDocFromServer(doc(owner.store, 'inventoryLocks', id))).get('bookingId'), 'private-booking');
+  const response = await fetch(origin + '/api/inventory/availability', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'range', resource: resourceId, from: date, through: date }),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { rows: [{ resourceId, slot: date }] });
+  assert.deepEqual([...await buyer.fetchFullyBookedNights(resourceId)], [date]);
+  await db.doc('inventoryLocks/' + id).delete();
+  assert.deepEqual([...await buyer.fetchFullyBookedNights(resourceId)], []);
+});
 test('131 the 801st occupied date remains visible in a long calendar',async()=>{
   const resourceId='long'+suffix;
   for (let offset=0; offset<801; offset+=400) {

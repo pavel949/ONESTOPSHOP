@@ -244,27 +244,38 @@ it('live client, partner and admin queues see a scheduled case, follow-up and cl
   const partner = await api(owner);
   const ops = await api(admin);
   const rows = new Map<string, CustomerEnquiry[]>();
+  const ready = new Set<string>();
+  const users = [user, owner, admin];
   const recovery = observeListenRecovery();
   const stop = [buyer, partner, ops].map((client, i) => {
-    const uid = [user, owner, admin][i];
-    return client.subscribeUserOps(uid, uid === admin, { enquiries: (list) => rows.set(uid, list) });
+    const uid = users[i];
+    return client.subscribeUserOps(uid, uid === admin, {
+      enquiries: (list) => rows.set(uid, list),
+      enquiriesSynced: (synced) => {
+        if (synced) ready.add(uid);
+        else ready.delete(uid);
+      },
+    });
   });
   try {
-    const id = await buyer.createCustomerEnquiry(input('experience_enquiry'));
-    async function seen(status: string, messages: number) {
+    async function waitUntil(match: () => boolean) {
       const until = Date.now() + 10000;
       while (Date.now() < recovery.deadline(until)) {
-        if (
-          [user, owner, admin].every((uid) =>
-            rows
-              .get(uid)
-              ?.some((row) => row.id === id && row.status === status && row.messages?.length === messages),
-          )
-        )
-          return;
+        if (match()) return true;
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
-      const states = [user, owner, admin].map((uid, i) => {
+      return false;
+    }
+    // This test exercises updates reaching open queues. The operator's grant
+    // and all queue queries must be confirmed by the emulator before the write.
+    assert.ok(await waitUntil(() => ready.size === users.length), 'All three queues must be live before submitting');
+    const id = await buyer.createCustomerEnquiry(input('experience_enquiry'));
+    async function seen(status: string, messages: number) {
+      const synchronized = await waitUntil(() => users.every((uid) => rows.get(uid)?.some(
+        (row) => row.id === id && row.status === status && row.messages?.length === messages,
+      )));
+      if (synchronized) return;
+      const states = users.map((uid, i) => {
         const row = rows.get(uid)?.find(item => item.id === id);
         return [['buyer','partner','operator'][i], rows.get(uid)?.length, row?.status, row?.messages?.length];
       });

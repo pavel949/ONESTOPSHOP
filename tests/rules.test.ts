@@ -84,7 +84,14 @@ beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'stays', 'stay_1'), { id: 'stay_1', pricePerMonth: 1000 });
+    await setDoc(doc(ctx.firestore(), 'admins', 'adminA'), { active: true });
   });
+});
+
+it('requires an active Firestore grant even for the former bootstrap email', async () => {
+  const claims = { email: 'pavel@ignatevestate.com', email_verified: true };
+  await assertFails(getDocs(collection(env.authenticatedContext('withoutGrant', claims).firestore(), 'admins')));
+  await assertSucceeds(getDocs(collection(env.authenticatedContext('adminA', claims).firestore(), 'admins')));
 });
 
 describe('server ledger strict mode', () => {

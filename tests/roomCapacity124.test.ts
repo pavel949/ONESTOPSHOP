@@ -87,6 +87,9 @@ if (process.env.ROOM_SDK_TEST === '1')
     const { createDirectOrder } = await import('../server/directOrder');
     const admin = initializeApp({ projectId }, crypto.randomUUID());
     const db = getFirestore(admin);
+    const { inventoryAvailabilityHarness } = await import('./inventoryAvailabilityHarness');
+    const availabilityServer = await inventoryAvailabilityHarness(db);
+    t.after(() => availabilityServer.close());
     const env = await initializeTestEnvironment({
       projectId,
       firestore: { host: '127.0.0.1', port: +host.split(':')[1] },
@@ -109,6 +112,7 @@ if (process.env.ROOM_SDK_TEST === '1')
       bundle: true,
       platform: 'node',
       format: 'esm',
+      banner: { js: 'const fetch=(path,init)=>globalThis.fetch(new URL(path,' + JSON.stringify(availabilityServer.origin) + '),init);' },
       plugins: [
         {
           name: 'bind-local',
@@ -118,7 +122,7 @@ if (process.env.ROOM_SDK_TEST === '1')
               external: true,
             }));
             b.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
-              contents: 'export let db; export function bind(s){db=s}',
+              contents: 'export let db; export const auth=null; export function bind(s){db=s}',
             }));
           },
         },

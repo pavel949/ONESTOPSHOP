@@ -48,20 +48,22 @@ export function invalidatePaymentRailsCache(refreshServer = false): void {
 export function loadPaymentRails(refresh = false): Promise<PaymentRails> {
   if (!cached || refresh) {
     const url = refresh ? '/api/public-config?refresh=1' : '/api/public-config';
-    cached = fetch(url)
+    const pending: Promise<PaymentRails> = fetch(url)
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg: { paymentRails?: PaymentRails } | null) => {
+        // A slow pre-refresh response must never put a previous rate back into checkout.
+        if (cached !== pending) return cached ?? fallbackRails();
         const rails = cfg?.paymentRails;
-        if (!rails) return Promise.reject();
-        if (isValidThbPerUsd(rails.thbPerUsd)) {
-          setRuntimeThbPerUsd(rails.thbPerUsd);
-        }
+        if (!rails || !isValidThbPerUsd(rails.thbPerUsd)) throw new Error('Invalid payment configuration');
+        setRuntimeThbPerUsd(rails.thbPerUsd);
         return rails;
       })
       .catch(() => {
+        if (cached !== pending) return cached ?? fallbackRails();
         cached = null;
         return fallbackRails();
       });
+    cached = pending;
   }
   return cached;
 }
