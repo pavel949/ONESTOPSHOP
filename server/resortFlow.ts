@@ -14,6 +14,8 @@ import {
   today,
 } from "./layantaraModel";
 import { guestRecord, readSource, loadPartnerRates } from "./layantaraSync";
+import { loadLayantaraTerms } from "./layantaraTerms";
+import { guestNight } from "../src/domain/layantaraTerms";
 import { alertOwner, ownerUid, drainInbox } from "./resortInbox";
 import villas from "../src/data/layantara.json";
 import { resolveServerThbPerUsd } from "./paymentConfig";
@@ -176,6 +178,9 @@ export async function resortStep(
   const changes: any = {};
   const units: string[] = q.units.split(", ");
   const todayIso = today();
+  // Guest markup and rate windows are operator data; without valid terms prices are on request.
+  const terms = await loadLayantaraTerms(db);
+  const markup = terms?.markupPercent ?? null;
   const stamp = FieldValue.serverTimestamp();
   const nights = serial(q.until) - serial(q.from);
   let message = "";
@@ -187,7 +192,7 @@ export async function resortStep(
   if (step === "check" || step === "revise" || step === "review") {
     const [{ inventory:sourceInventory }, base, config] = await Promise.all([
       readSource(),
-      loadPartnerRates(),
+      loadPartnerRates(terms?.ratePeriods),
       db.doc("layantaraConfig/rates").get(),
     ]);
     const csv = config.get("csv");
@@ -198,6 +203,7 @@ export async function resortStep(
       rates,
       q.from,
       q.until,
+      markup,
     );
     if (step === "check") return { options, minimum };
     const codes =
@@ -219,7 +225,7 @@ export async function resortStep(
     if(allocation)patch.allocation=allocation
     patch.capacityStatus=allocationFit(parseCapacity(config.get('capacityCsv')??''),codes,q.from,q.until,q.adults,q.children,allocation)
     if(patch.capacityStatus==='exceeds')throw Error()
-    const quote = settlement(rates, codes, q.from, q.until);
+    const quote = settlement(rates, codes, q.from, q.until, markup);
     if (step === "review" && quote?.grossSatang !== q.quote?.grossSatang)
       throw Error();
     patch.quote = quote;
@@ -228,12 +234,12 @@ export async function resortStep(
     changes.subjectTitle = "Layantara Villa Resort · " + patch.units;
   }
   if(step==="reprice"){
-    const [{inventory},base,limits]=await Promise.all([readSource(),loadPartnerRates(),db.doc("layantaraConfig/rates").get()])
+    const [{inventory},base,limits]=await Promise.all([readSource(),loadPartnerRates(terms?.ratePeriods),db.doc("layantaraConfig/rates").get()])
     if(q.from<todayIso)throw Error()
     const csv=limits.get("csv")
     const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],limits.get("managed"))
     tariffRevision=limits.get("revision")??0
-    patch.quote=reviewPrice(live.inventory,live.rates,units,q.from,q.until)
+    patch.quote=reviewPrice(live.inventory,live.rates,units,q.from,q.until,markup)
     patch.priceRevision=tariffRevision
   }
   if (["offer", "accept", "deposit", "confirm"].includes(step)) {
@@ -300,10 +306,10 @@ export async function resortStep(
       if (!note) throw Error();
       // Freeze the offered financial terms through acceptance and fulfilment.
       // Before issue, reject even an equal gross if the cost split changed.
-      const base=await loadPartnerRates()
+      const base=await loadPartnerRates(terms?.ratePeriods)
       const csv=limits.get("csv")
       const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],managed)
-      const price=reviewPrice(live.inventory,live.rates,units,q.from,q.until)
+      const price=reviewPrice(live.inventory,live.rates,units,q.from,q.until,markup)
       if(!sameQuote(price,q.quote))throw Error("quote_changed")
       patch.priceRevision=tariffRevision
       patch.reference = reference;
@@ -312,13 +318,14 @@ export async function resortStep(
         const net = Number(input.net);
         if (!Number.isSafeInteger(net) || net <= 0 || net > 800000000000)
           throw Error();
-        const gross = Math.round(net * 1.2);
+        const gross = guestNight(markup, net);
+        if (gross === null) throw Error("missing_terms");
         patch.quote = {
           netSatang: net,
           grossSatang: gross,
           commissionSatang: gross - net,
           currency: "THB",
-          markupPercent: 20,
+          markupPercent: markup!,
         };
       }
       patch.agreedDeposit=offerDeposit(q.from,q.until,(patch.quote??q.quote).grossSatang,input.deposit)

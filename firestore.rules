@@ -2867,7 +2867,7 @@ service cloud.firestore {
     // the server reads them with the admin SDK and validates them before quoting.
     match /commercialTerms/{termsId} {
       allow get: if isAdmin();
-      allow create, update: if isAdmin() && termsId == 'transfers_phuket'
+      allow create, update: if isAdmin() && termsId in ['transfers_phuket', 'layantara']
         && incoming().keys().hasOnly(['terms', 'updatedAt']) && incoming().terms is map
         && stamped('updatedAt');
     }

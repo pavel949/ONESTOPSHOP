@@ -46,15 +46,15 @@ test("Layantara: same villa across nights, multiple rooms, aliases, holds, closu
   const inv = parseInventory(source);
   assert.equal(new Set(codes).size, 39);
   const open = (n: number) =>
-    availability(inv, [], iso(n), iso(n + 5)).options.map((o) => o.code);
+    availability(inv, [], iso(n), iso(n + 5), 20).options.map((o) => o.code);
   assert(!open(46370).includes("A13"));
   assert(!open(46370).includes("V1"));
   assert(!open(46370).includes("G8"));
   assert(open(46370).includes("V2"));
   assert(open(46372).includes("V1"));
   assert(!open(46372).includes("B21"));
-  assert.equal(availability(inv, [], iso(46370), iso(46371)).options.length, 0);
-  assert.throws(() => availability(inv, [], iso(46423), iso(46431)));
+  assert.equal(availability(inv, [], iso(46370), iso(46371), 20).options.length, 0);
+  assert.throws(() => availability(inv, [], iso(46423), iso(46431), 20));
   assert.throws(() =>
     parseInventory({ ...source, status: [["Undetermined"]] }),
   );
@@ -64,7 +64,7 @@ test("Net price plus 20 percent, whole stay, dated override, no net exposed or m
   const inv = parseInventory(source);
   const rate = "gr2,2026-12-14,2026-12-22,20000,1,29";
   const quote = (s: string) =>
-    availability(inv, parseRates(s), iso(46370), iso(46375)).options.find(
+    availability(inv, parseRates(s), iso(46370), iso(46375), 20).options.find(
       (o) => o.code === "V7",
     );
   assert.deepEqual(quote(rate), { code: "V7", total: 12000000 });
@@ -140,14 +140,14 @@ test("39 calendar rows, December switch, fractional net and non-public commissio
     ]),
   ];
   const rates = partnerRates(grid);
-  const board = calendar(parseInventory(source), rates, iso(46370));
+  const board = calendar(parseInventory(source), rates, iso(46370), 20);
   assert.equal(board.units.length, 39);
   assert.equal(board.units[0].nights[0], -1);
   assert.equal(board.units[0].nights[2], 12060);
   assert.equal(board.units[0].nights[3], 24000);
   assert.equal(board.units[0].nights[8], 36000);
   assert.equal(JSON.stringify(board).includes("net"), false);
-  assert.deepEqual(settlement(rates, ["V7"], iso(46370), iso(46375)), {
+  assert.deepEqual(settlement(rates, ["V7"], iso(46370), iso(46375), 20), {
     netSatang: 70150,
     commissionSatang: 14030,
     grossSatang: 84180,
@@ -164,7 +164,7 @@ test('nearby Layantara dates preserve duration, policy, beds, calendar and compl
  const policy=parseCapacity('V1,2026-12-14,2026-12-23,4,4,2,fixture')
  const rates=parseRates('gr2,2026-12-14,2026-12-23,20000,1,29')
  const find=(a=2,beds=2,pol=policy,price=rates,start=46370)=>
-   nearestStay(inv,price,pol,iso(start),iso(start+5),a,0,beds,iso(46370),availability(inv,price,iso(start),iso(start+5)))
+   nearestStay(inv,price,pol,iso(start),iso(start+5),a,0,beds,iso(46370),availability(inv,price,iso(start),iso(start+5),20),20)
  assert.deepEqual(find(),{from:iso(46372),until:iso(46377),code:'V1',total:12000000})
  assert.equal(find(5),null)
  assert.equal(find(2,3),null)
@@ -181,37 +181,36 @@ const seasonalGrid = [
 ];
 
 test("explicit partner periods replace defaults and preserve unpriced gaps", () => {
-  const rates = partnerRates(seasonalGrid, JSON.stringify([
-    ["2028-01-02", "2028-01-04", "Green"],
-    ["2027-12-30", "2028-01-02", "Peak"],
-    ["2028-01-05", "2028-01-06", "Green"],
-  ]));
-  const quote = (from: string, until: string) => settlement(rates, ["V7"], from, until);
+  const rates = partnerRates(seasonalGrid, [
+    {from: "2028-01-02", until: "2028-01-04", column: "Green"},
+    {from: "2027-12-30", until: "2028-01-02", column: "Peak"},
+    {from: "2028-01-05", until: "2028-01-06", column: "Green"},
+  ]);
+  const quote = (from: string, until: string) => settlement(rates, ["V7"], from, until, 20);
   assert.equal(quote("2028-01-01", "2028-01-03")?.netSatang, 12000);
   assert.equal(quote("2028-01-03", "2028-01-06"), null);
   assert.equal(quote("2026-12-01", "2026-12-02"), null);
-  assert.equal(settlement(partnerRates(seasonalGrid), ["V7"], "2027-10-31", "2027-11-02"), null);
+  assert.equal(settlement(partnerRates(seasonalGrid), ["V7"], "2027-10-31", "2027-11-02", 20), null);
 });
 
 test("malformed or ambiguous partner periods fail closed", () => {
-  const valid = ["2028-01-01", "2028-02-01", "Peak"];
+  const valid = {from: "2028-01-01", until: "2028-02-01", column: "Peak"};
   for (const periods of [
-    [], [valid, valid], [["2028-02-30", "2028-03-02", "Peak"]],
-    [["2028-01-01", "2028-01-01", "Peak"]], [[...valid, 1]],
-    [["2028-01-01", "2028-02-01", "Villa type"]],
-    [["2028-01-01", "2028-02-01", "Unknown"]],
-  ]) assert.throws(() => partnerRates(seasonalGrid, JSON.stringify(periods)));
-  assert.throws(() => partnerRates(seasonalGrid, ""));
+    [], [valid, valid], [{...valid, from: "2028-02-30"}],
+    [{...valid, until: "2028-01-01"}], [{...valid, column: "Villa type"}],
+    [{...valid, column: "Unknown"}], [{...valid, extra: 1}],
+  ]) assert.throws(() => partnerRates(seasonalGrid, periods as never));
+  assert.throws(() => partnerRates(seasonalGrid, {} as never));
 });
 
 test("30+ nights require a dedicated tariff covering every night", () => {
   const partner = partnerRates(seasonalGrid);
-  const quote = (csv: string) => settlement([...parseRates(csv), ...partner], ["V7"], "2026-11-01", "2026-12-01");
+  const quote = (csv: string) => settlement([...parseRates(csv), ...partner], ["V7"], "2026-11-01", "2026-12-01", 20);
   assert.equal(quote("gr2,2026-11-01,2026-12-01,5000,1,60"), null);
   assert.equal(quote("gr2,2026-11-01,2026-11-30,5000,30,60"), null);
   assert.equal(quote("gr2,2026-11-01,2026-12-01,5000,30,60")?.grossSatang, 18000000);
-  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-11-30")?.netSatang, 29000);
-  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-12-01"), null);
+  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-11-30", 20)?.netSatang, 29000);
+  assert.equal(settlement(partner, ["V7"], "2026-11-01", "2026-12-01", 20), null);
 });
 
 import {validLookup,freshLookup,lookupLifetime} from '../src/domain/resortLookup'
@@ -234,15 +233,15 @@ test('reviewed price must still match at offer, even when the resort has placed 
  const start=serial(from)
  const inv:Inventory={start,end:start+60,active:new Set(['V1']),bookings:[],blocked:new Map([['V1',new Set([start,start+1])]])}
  const rates=parseRates('V1,2030-05-01,2030-06-01,5000,1,29')
- const price=reviewPrice(inv,rates,['V1'],from,until)
+ const price=reviewPrice(inv,rates,['V1'],from,until,20)
  assert.equal(price?.grossSatang,1200000)
- assert.equal(sameQuote(price,reviewPrice(inv,rates,['V1'],from,until)),true)
- assert.equal(sameQuote(price,reviewPrice(inv,[{...rates[0],net:600000}],['V1'],from,until)),false)
- assert.equal(sameQuote(price,reviewPrice(inv,[],['V1'],from,until)),false)
+ assert.equal(sameQuote(price,reviewPrice(inv,rates,['V1'],from,until,20)),true)
+ assert.equal(sameQuote(price,reviewPrice(inv,[{...rates[0],net:600000}],['V1'],from,until,20)),false)
+ assert.equal(sameQuote(price,reviewPrice(inv,[],['V1'],from,until,20)),false)
  assert.equal(sameQuote(null,null),true)
- assert.throws(()=>reviewPrice({...inv,arrivalMinimum:()=>3},rates,['V1'],from,until))
- assert.throws(()=>reviewPrice({...inv,active:new Set()},rates,['V1'],from,until))
- assert.throws(()=>reviewPrice({...inv,end:start+1},rates,['V1'],from,until))
+ assert.throws(()=>reviewPrice({...inv,arrivalMinimum:()=>3},rates,['V1'],from,until,20))
+ assert.throws(()=>reviewPrice({...inv,active:new Set()},rates,['V1'],from,until,20))
+ assert.throws(()=>reviewPrice({...inv,end:start+1},rates,['V1'],from,until,20))
 })
 test('repeat requires explicit closed request acknowledgment and retry reuses one successor',()=>{
  const id='enq_'+'a'.repeat(40)

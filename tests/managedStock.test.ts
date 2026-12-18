@@ -35,7 +35,7 @@ test('local overrides leave source calendar intact and add 20 percent once',()=>
  const close=changeStock(prices,{...change,action:'block'},day)
  for(const [stock,value] of [[close,-1],[changeStock(close,{...change,action:'release'},day),120000]] as const){
    const local=localRules(source,[],stock)
-   const nights=calendar(local.inventory,local.rates,day).units.find(u=>u.code==='V1')!.nights
+   const nights=calendar(local.inventory,local.rates,day,20).units.find(u=>u.code==='V1')!.nights
    assert.equal(nights[0],-1)
    assert.equal(nights[1],value)
    assert.equal(source.blocked.get('V1')!.size,1)
@@ -75,7 +75,7 @@ test('category arrival minimum allows a single villa exception without overridin
  const rule:Change={...rate,ids:['V1','V7'],from,until,action:'minimum',minimum:5}
  const group=changeStock({},rule,day)
  const updated=changeStock(group,{...rule,ids:['V1'],minimum:2},day)
- const result=availability(localRules(source,[],updated).inventory,[],from,'2032-06-03')
+ const result=availability(localRules(source,[],updated).inventory,[],from,'2032-06-03',20)
  assert(result.options.some(o=>o.code==='V1'))
  assert(!result.options.some(o=>o.code==='V7'))
  assert.throws(()=>changeStock(group,{...rule,minimum:0},day))
@@ -131,7 +131,7 @@ test('villa long stay overrides are explicit, scoped and reset independently',as
  const long={...short,longStay:true,price:'7000'}
  const base=changeStock({},short,day)
  const priced=changeStock(base,long,day)
- const calc=(s:typeof priced,end:string)=>settlement(localRules(source,[],s).rates,['V1'],day,end)?.grossSatang
+ const calc=(s:typeof priced,end:string)=>settlement(localRules(source,[],s).rates,['V1'],day,end,20)?.grossSatang
  assert.equal(calc(base,long.until),undefined)
  assert.equal(calc(priced,long.until),25200000)
  assert.equal(calc(priced,'2032-03-03'),undefined)

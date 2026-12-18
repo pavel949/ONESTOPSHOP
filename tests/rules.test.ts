@@ -1270,4 +1270,14 @@ describe('staff-only commercial terms',()=>{
   await assertFails(getDocs(collection(staff(),'commercialTerms')))
   await assertFails(deleteDoc(doc(staff(),...path)))
  })
+ it('Layantara markup and rate windows follow the same staff-only rule',async()=>{
+  const path=['commercialTerms','layantara'] as const
+  const layantara={supplier:'Test resort',source:'Test contract',verifiedAt:'2030-01-01',markupPercent:20,ratePeriods:null}
+  await assertFails(setDoc(doc(guest(),...path),{terms:layantara,updatedAt:serverTimestamp()}))
+  await assertFails(setDoc(doc(staff(),...path),{terms:layantara,updatedAt:new Date('2030-01-01')}))
+  await assertSucceeds(setDoc(doc(staff(),...path),{terms:layantara,updatedAt:serverTimestamp()}))
+  await assertSucceeds(getDoc(doc(staff(),...path)))
+  await assertFails(getDoc(doc(guest(),...path)))
+  await assertFails(deleteDoc(doc(staff(),...path)))
+ })
 })
