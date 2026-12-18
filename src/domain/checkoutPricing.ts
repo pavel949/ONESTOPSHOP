@@ -33,22 +33,41 @@ export function promoForDisplay(
     code === 'BUNDLE5'
   )
     return 0;
-  if (Object.hasOwn(BUILTIN_PROMO_RATES, code))
-    return BUILTIN_PROMO_RATES[code];
+  const records = promotions.filter(
+    (p) => p.promoCode?.trim().toUpperCase() === code,
+  );
+  return Math.min(MAX_CHECKOUT_PERCENT, Math.round(promoCodePct(code, records, today)));
+}
+
+export type PromoRecord = Partial<
+  Pick<PlatformPromotion, 'isActive' | 'startDate' | 'endDate' | 'discountPct'>
+>;
+
+/**
+ * Percentage for one code. When the Promo Manager holds any record for the code
+ * (active or not), the records decide, so an admin can change or switch off a code.
+ * The built-in rate applies only to a code with no record at all.
+ */
+export function promoCodePct(
+  code: string,
+  records: PromoRecord[],
+  today: string,
+): number {
+  if (!records.length)
+    return Object.hasOwn(BUILTIN_PROMO_RATES, code) ? BUILTIN_PROMO_RATES[code] : 0;
   let best = 0;
-  for (const p of promotions) {
+  for (const p of records) {
     if (
-      !p.isActive ||
-      p.promoCode?.trim().toUpperCase() !== code ||
+      p.isActive !== true ||
       (p.startDate && p.startDate > today) ||
       (p.endDate && p.endDate < today) ||
       typeof p.discountPct !== 'number' ||
       !Number.isFinite(p.discountPct)
     )
       continue;
-    best = Math.max(best, p.discountPct);
+    best = Math.max(best, Math.min(80, Math.max(0, p.discountPct)));
   }
-  return Math.min(MAX_CHECKOUT_PERCENT, Math.round(best));
+  return best;
 }
 
 /** Keep whole-dollar basket allocation unchanged. Fractional stay quotes settle to cents. */
