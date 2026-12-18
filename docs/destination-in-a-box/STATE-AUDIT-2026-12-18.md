@@ -96,9 +96,9 @@ Remaining backlog, in order: (1) split the 832 kB `App` entry and fetch only the
 2. `commercialTerms/layantara` and `commercialTerms/transfers_phuket` are **not saved in production**; after any release every Layantara and transfer price shows “on request”. Owner must save terms in the CRM.
 3. Real Layantara categories/units, rights to photos, children, mandatory fees and cancellation terms are not in the source sheets (T17).
 4. Markup percentage: guest price = net + 20 % ≈ 8 % above Layantara’s own public rate — commercial decision.
-5. Deploy: not done. The release workflow is manual and AI Studio must be the only channel if used.
+5. Deploy: not done. AI Studio is the only release channel (owner decision); the GitHub release workflow is not used.
 6. CI workflow edits (wiring `test:design:browser` / axe into `ci.yml`) need a token with `workflows` permission; the current GitHub App cannot push `.github/workflows`.
-7. Draft PR #49 (“Fix search checks and the Cloud Build container entrypoint”) is still open and unreviewed.
+7. PR #49 closed (Dockerfile for the `onestopshopnow` Cloud Build placeholder; deploy goes through AI Studio). PRs #42 and #45 closed as superseded by main. Still open as drafts and awaiting the owner's decision: #47 (unified marketplace shell, 12 commits), #38 (Catalogue Hub contract, 48 commits), #37 (Layantara villa galleries + 30% markup, conflicts with the approved 20%), #40 (442 Layantara villa photos). #37/#40 contain gallery assets that are not on main; only the assets and descriptions are reusable, not the pricing change.
 
 ## 9. Method
 
