@@ -4,7 +4,7 @@ import { after, before, it } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDocFromServer, setDoc, type Firestore } from 'firebase/firestore';
+import { doc, getDocFromServer, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import type { CustomerEnquiry, EnquiryType } from '../src/types';
 import { planSupplierImport, supplierHeaders } from '../src/domain/supplierImport';
 import { commitSupplierImport } from '../src/services/supplierImport';
@@ -446,4 +446,39 @@ it('known property, experience and charter listings cannot accept new requests w
     await assert.rejects(buyer.createCustomerEnquiry(request()));
     assert.equal((await find(user, thread))?.status, 'new');
   }
+});
+
+
+it('known listing requests reject forged recipients or regions; property conversations stay staff-only', async () => {
+  const buyer = await api(user);
+  const db = env.authenticatedContext(user, { email_verified: true }).firestore() as unknown as Firestore;
+  const adminDb = env.authenticatedContext(admin, { email_verified: true }).firestore() as unknown as Firestore;
+  for (const collection of ['serviceProviders', 'catalogOfferings', 'charters']) {
+    const listingId = 'routing_' + collection + '_' + tag;
+    await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), collection, listingId), {
+      ownerId: owner, destinationId: 'phuket', approvalStatus: 'approved',
+    }));
+    const request = () => ({ ...input('experience_enquiry'), serviceId: listingId });
+    await assert.rejects(buyer.createCustomerEnquiry({ ...request(), targetOwnerId: 'unrelated' }), { code: 'permission-denied' });
+    await assert.rejects(buyer.createCustomerEnquiry({ ...request(), destinationId: 'samui' }), { code: 'permission-denied' });
+    const correct = await buyer.createCustomerEnquiry(request());
+    assert.equal((await find(owner, correct))?.serviceId, listingId);
+    const desk = await buyer.createCustomerEnquiry({ ...request(), targetOwnerId: undefined });
+    assert.equal((await find(admin, desk))?.serviceId, listingId);
+    assert.equal(await find(owner, desk), undefined);
+  }
+  const propertyId = 'routing_property_' + tag;
+  await env.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(),'properties',propertyId), {
+    ownerId: owner, destinationId: 'phuket', approvalStatus: 'approved',
+  }));
+  const payload = { ...input('property_question'), propertyId };
+  await assert.rejects(buyer.createCustomerEnquiry({ ...payload, destinationId: 'samui' }), { code: 'permission-denied' });
+  const id = await buyer.createCustomerEnquiry(payload);
+  const good = (await getDocFromServer(doc(adminDb,'enquiries',id))).data()!;
+  // The application writer removes the owner on property enquiries. Test a direct client bypass.
+  const forged = 'enq_forged_' + tag;
+  await assert.rejects(setDoc(doc(db,'enquiries',forged), {
+    ...good, id: forged, targetOwnerId: 'unrelated', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  }), { code: 'permission-denied' });
+  assert.equal(await find('unrelated', id), undefined);
 });

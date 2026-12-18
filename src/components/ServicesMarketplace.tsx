@@ -19,6 +19,7 @@ import {useVehicleRange,vehiclePeriodOpen} from '../services/useVehicleRange'
 import {useMarketResults} from './MarketResults';
 import {AddToTrip} from '../tripBundle';
 import {customerStays} from '../domain/customerStay';
+import {confirmedTransferStays,resolveTransferBooking} from '../domain/arrivalTransfer';
 import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
 import {findCards} from '../data/bangGuide';
@@ -362,6 +363,9 @@ export default function ServicesMarketplace({
   const [selectedBookingId, setSelectedBookingId] = useState<string>(preselectedBookingId || '');
   const personalStays=customerStays(userBookings,isAuthenticated?profile?.userId:undefined,destinationId);
   const activeLink=personalStays.find(b=>b.id===selectedBookingId)?.id;
+  const transferStays=confirmedTransferStays(userBookings,isAuthenticated?profile?.userId:undefined,destinationId);
+  const transferStaysRef=React.useRef(transferStays);
+  transferStaysRef.current=transferStays;
   const [bookingForProvider, setBookingForProvider] = useState<ServiceProvider | null>(null);
   const [bookingForOffering, setBookingForOffering] = useState<CatalogOffering | null>(null);
   const [bookingForCar, setBookingForCar] = useState<CharterListing | null>(null);
@@ -411,6 +415,7 @@ export default function ServicesMarketplace({
   const [enquirySending, setEnquirySending] = useState(false);
   const [brief,setBrief]=useState({language:'',area:'',time:'',urgent:false});
   const [transferReview,transferMode]=useState<ReviewedTransfer>()
+  const [transferBookingId,setTransferBookingId]=useState('')
   const [transferNote,setTransferNote]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
@@ -434,7 +439,7 @@ export default function ServicesMarketplace({
       setEnquiryEmail(requestProfile?.email || '');
       setEnquiryPhone(requestProfile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
-      setEnquiryMessage('');setTransferNote('');transferMode(undefined);
+      setEnquiryMessage('');setTransferNote('');transferMode(undefined);setTransferBookingId('');
       thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
       setEnquiryDate('');setEnquiryError(null);
       enquiryLock.current=false;setEnquirySending(false);
@@ -782,7 +787,7 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    transferMode(undefined);setTransferNote('');thread('');setKind(serviceKind(category));
+    transferMode(undefined);setTransferBookingId('');setTransferNote('');thread('');setKind(serviceKind(category));
     answer(serviceKind(category)==='vehicle'&&fleetSearch
       ? {start:pickupClock,end:returnClock,returnDate:fleetPeriod?.end||''}
       : {});
@@ -1015,6 +1020,11 @@ export default function ServicesMarketplace({
         return
       }
       if (!signIn.isCurrent()) return;
+      const transferLink=transferReview?resolveTransferBooking(transferStaysRef.current,transferBookingId):undefined;
+      if(transferLink?.kind==='invalid'){
+        setEnquiryError(t('Не удалось проверить связь. Обновите брони и повторите попытку.','Could not verify the link. Refresh bookings and retry.'));
+        return;
+      }
       await onCreateEnquiry({
         enquiryType: 'service_enquiry',
         onCreated:id=>{if(signIn.isCurrent())thread(id)},
@@ -1024,7 +1034,7 @@ export default function ServicesMarketplace({
         serviceId: enquiryServiceId,
         targetOwnerId: enquiryTargetOwnerId,
         partnerId: enquiryPartnerId,
-        relatedBookingId: personalStays.find(b=>b.id===preselectedBookingId)?.id,
+        relatedBookingId: transferReview?(transferLink?.kind==='linked'?transferLink.id:undefined):personalStays.find(b=>b.id===preselectedBookingId)?.id,
         clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
         clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
         clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
@@ -1114,7 +1124,7 @@ export default function ServicesMarketplace({
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services'))}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
 
-      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review)=>{handleOpenEnquiry(title);transferMode(review);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
+      {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review,arrivalBookingId)=>{handleOpenEnquiry(title);transferMode(review);setTransferBookingId(arrivalBookingId??preselectedBookingId??'');setEnquiryDate(date);setEnquiryMessage(message)}}/>}
       {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
       <div className="space-y-8">
         <div className="space-y-4">
@@ -2219,6 +2229,16 @@ export default function ServicesMarketplace({
               ) : (
                 <form onSubmit={handleSubmitEnquiry} className="p-4 space-y-3 text-sm [&_input]:text-base [&_textarea]:text-base">
                   <p>{t('Уточним стоимость и доступность. Заявка не требует оплаты и не означает подтверждение заказа.','We will check pricing and availability. This is not a paid or confirmed order.')}</p>
+                  {transferReview&&(transferStays.length>0||transferBookingId)&&<label className="block">
+                    {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
+                    <select value={transferBookingId} onChange={e=>{setTransferBookingId(e.target.value);setEnquiryError(null)}} disabled={enquirySending||signIn.busy}
+                      className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-line bg-mist px-3">
+                      <option value="">{t('Без бронирования жилья', 'Standalone order')}</option>
+                      {transferStays.map(b=><option key={b.id} value={b.id}>{b.stayTitle} ({b.checkInDate})</option>)}
+                      {transferBookingId&&!transferStays.some(b=>b.id===transferBookingId)&&
+                        <option value={transferBookingId}>{t('Не удалось проверить связь. Обновите брони и повторите попытку.','Could not verify the link. Refresh bookings and retry.')}</option>}
+                    </select>
+                  </label>}
                   {requestKind&&enquiryServiceId&&!enquirySent&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date:enquiryDate}} apply={({date,...rest})=>{setEnquiryDate(date||'');answer({...answers,...rest})}}/>}
                   {enquiryError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">

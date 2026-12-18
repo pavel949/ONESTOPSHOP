@@ -172,7 +172,7 @@ export function ResortRequest({
               t("Принимаю предложение и условия", "Accept offer and terms"),
             )}
           {!admin && !hasTransfer && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
-            <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests)}>
+            <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests,row.relatedBookingId||`stay_${row.id}`)}>
               {t("Подобрать трансфер из аэропорта к заезду","Plan an airport transfer for check-in")} →
             </a>
           )}

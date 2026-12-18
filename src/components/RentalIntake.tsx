@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {authHeaders} from '../services/ledgerClient';
-import {localRentalDraft,rentalDraft} from '../domain/rentalIntake';
+import {localRentalDraft,publicRentalText,rentalDraft} from '../domain/rentalIntake';
 
 export function RentalIntake({t,apply}:{t:(ru:string,en:string)=>string;apply:(v:NonNullable<ReturnType<typeof rentalDraft>>)=>void}){
   const [source,setSource]=useState('');
@@ -12,11 +12,15 @@ export function RentalIntake({t,apply}:{t:(ru:string,en:string)=>string;apply:(v
     try{
       let result=localRentalDraft(source);
       if(ai){
+        if(!publicRentalText(source)){
+          setError(t('Удалите контакты, ссылки и номера документов перед отправкой в ИИ.','Remove contacts, URLs and document numbers before sending to AI.'));
+          return;
+        }
         const response=await fetch('/api/gemini/rental-intake',{method:'POST',headers:{...await authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({source})});
         if(!response.ok)throw Error();
         result=rentalDraft(source,await response.json());
       }
-      if(!result)setError(t('Проверьте формат текста','Check the text format'));
+      if(!result)setError(t('Проверьте формат текста. Не включайте контакты, ссылки и номера документов в поля объявления.','Check the text format. Keep contacts, URLs and document numbers out of listing fields.'));
       setDraft(result);
     }catch{setError(t('Не удалось обработать текст с помощью ИИ. Используйте шаблон.','AI unavailable. Use the template.'))}
     finally{setBusy(false)}
