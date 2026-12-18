@@ -1482,7 +1482,7 @@ export default function ServicesMarketplace({
                     onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId)}
                     className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
-                    {kindFor(off)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
+                    {t('Проверить даты', 'Check dates')}
                   </button>
                 </div>
               </div>
@@ -1551,7 +1551,7 @@ export default function ServicesMarketplace({
                             onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId,undefined,'cars')}
                             className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
                           >
-                            {publishedPrice(car.pricePerDay)?t('Оформить аренду', 'Book rental'):t('Уточнить условия','Check terms')}
+                            {t('Проверить даты', 'Check dates')}
                           </button>
                         </div>
                       </div>
@@ -1659,7 +1659,7 @@ export default function ServicesMarketplace({
                       onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category)}
                       className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
-                      {kindFor(provider)==='vehicle'?t('Запросить расчёт аренды','Request rental quote'):t('Уточнить условия', 'Check terms')}
+                      {t('Проверить даты', 'Check dates')}
                     </button>
                   </div>
                 </div>
@@ -2323,7 +2323,7 @@ export default function ServicesMarketplace({
                   <div>
                     {requestKind&&<RequestFields kind={requestKind} data={answers} change={answer} min={enquiryDate||today}/>}
                     <details className="mb-3">
-                      <summary className="min-h-11 cursor-pointer font-semibold">{t('Уточнить условия услуги','Add service preferences')}</summary>
+                      <summary className="min-h-11 cursor-pointer font-semibold">{t('Пожелания к услуге','Service preferences')}</summary>
                       <div className="grid gap-2 sm:grid-cols-2">
                         {(['area','language','time'] as const).filter(k=>(!requestKind&&!transferReview)||k==='language').map(key=><label key={key}>
                           {key==='area'?t('Район','Area'):key==='language'?t('Предпочитаемый язык','Preferred language'):t('Местное время','Local time')}

@@ -98,7 +98,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    {listed.map(u=><div key={u.code}><a key={u.code} className="block py-3 border-b border-line" href={ask(u.code)} target="_blank" rel="noreferrer">
     <strong>{u.code} · {u.beds} {u.beds===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {u.sqm} {area} · {money(u.price)}</strong>
     <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
-    <span className="text-brand">{t('Проверить наличие','Check availability')} · WhatsApp ↗</span></a>
+    <span className="text-brand">{t('Проверить даты','Check dates')} · WhatsApp ↗</span></a>
     <button type="button" className={link} onClick={e=>{
       chooseUnit(u.code)
       const calc=e.currentTarget.closest('details')?.nextElementSibling

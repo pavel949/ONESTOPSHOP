@@ -52,7 +52,7 @@ try {
   const row = page.locator('[data-service-reference=hkt_ref_airport]');
   await row.waitFor();
   assert.equal(await cards.count(), 1);
-  await row.getByText('Уточнить условия').click();
+  await row.getByText('Проверить даты').click();
   await page.getByText('Заявка консьержу', { exact: true }).first().waitFor();
   assert.ok(
     await page
