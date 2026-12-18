@@ -367,9 +367,19 @@ import { diffUnits, prepareImportRows, parseDelimited } from '../src/domain/unit
 // Stop each real SDK client after it has read the current inventory, but
 // before it can write. Choose both commit orders without racing unrelated
 // gRPC Listen streams (firebase-tools#8654) or retrying failed assertions.
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<void>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
 function stageWrite<T>(client: Api, write: () => Promise<T>) {
-  const ready = Promise.withResolvers<void>();
-  const gate = Promise.withResolvers<void>();
+  const ready = deferred();
+  const gate = deferred();
   void gate.promise.catch(() => {});
   client.pauseNextWrite(() => {
     ready.resolve();
