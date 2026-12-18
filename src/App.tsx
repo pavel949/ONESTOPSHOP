@@ -905,6 +905,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleSignOut = async () => {
     clearDriveAccessToken();
     await signOut(auth);
+    setLinkedBookingIdForOrder(null);
     clearSchedules();
     clearPartnerDrafts();
     setActiveTab('stays');
@@ -3273,6 +3274,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onOpenMarketHub={(hub) => (hub === 'situations' ? openSituation('all') : openMarket(hub))}
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
+                        onOpenBookedStay={() => {
+                          handleNavigateQuickAction({tab:'services',serviceCategory:'transfer'});
+                          window.scrollTo(0,0);
+                        }}
                         regionalSources={regionalSources}
                         searchSources={searchSources}
                         marketStats={{
@@ -3322,7 +3327,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
 
-                        {homeMode !== 'all' && (
+                        {homeMode !== 'all' && !(homeMode==='rent' && activeDestinationId==='phuket') && (
                           <div className="flex flex-wrap items-center justify-between gap-2 -mb-3">
                             <button
                               type="button"
@@ -3611,6 +3616,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     providers={market.providers}
                     catalogOfferings={market.services}
                     catalogVerticals={catalogVerticals}
+                    onClearTripLink={() => setLinkedBookingIdForOrder(null)}
                     carCharters={market.cars}
                     taxonomies={registries.taxonomies}
                     tickets={serviceTickets.filter((t) =>
@@ -3729,6 +3735,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {liveUid && profile?.userId===liveUid ? (
                     <><button type="button" className="mb-3 text-brand font-semibold min-h-11 px-4 rounded-xl border border-line" onClick={()=>openCenter()}>{t('Мои обращения · Центр урегулирования','My cases · Resolution center')}</button>
                     <CrmProfileHub key={JSON.stringify([liveUid,activeDestinationId])}
+                      destinationId={activeDestinationId}
                       staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
                       otherSaved={savedTripOffers}
                       profile={profile}

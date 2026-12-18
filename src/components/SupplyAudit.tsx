@@ -22,8 +22,10 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
  }
  const list=rows.filter(r=>!risk||quality.has(r.key)||review.has(r.key)||r.owners<2||r.unassigned)
  return <details className="min-w-0 lg:col-span-3 rounded-2xl border bg-white p-4">
-  <summary className="cursor-pointer font-semibold">{t('Ассортимент и партнёры','Catalogue coverage')} · {enumLabel(data.destinationId,t)}</summary>
-  <p className="text-sm my-3">{t('По загруженным карточкам. Аккаунт может управлять несколькими поставщиками. Одобрение не подтверждает наличие. Аренда и продажа одного объекта учитываются отдельно.','Loaded records only. One account may manage multiple suppliers. Approval does not imply availability. Rental and sale are counted separately.')}</p>
+  <summary className="cursor-pointer font-semibold">{t('Ассортимент и партнёры','Catalogue coverage')} · {enumLabel(data.destinationId,t)}{area&&' · '+enumLabel(area,t)}</summary>
+  <SupplyEvidence region={data.destinationId} {...{listings,labels,problemLabels}}/>
+  <section aria-label={t('Покрытие каталога','Coverage metrics')} className="mt-3 space-y-2 border-t border-line pt-3">
+  <h3 className="text-sm font-semibold">{t('Покрытие каталога','Coverage metrics')}</h3>
   <div className="flex flex-wrap items-center gap-3">
    <select className="border rounded-lg min-h-11 max-w-full px-2" value={area} aria-label={t('Район','Area')} onChange={e=>setArea(e.target.value)}>
     <option value="">{t('Все районы','All areas')}</option>
@@ -31,8 +33,11 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
    </select>
    <label className="flex gap-2 items-center min-h-11"><input type="checkbox" checked={risk} onChange={e=>setRisk(e.target.checked)}/>{t('Требуют внимания','Needs attention')}</label>
   </div>
-  <p className="text-xs my-2">{t('Демо и карточки с неподтверждённой привязкой исключены из числа одобренных. Проверка не меняет публикацию.','Demo and unverified links are excluded from approved totals. This check does not change publication.')}</p>
-  <SupplyEvidence region={data.destinationId} {...{listings,labels,problemLabels}}/>
+  <details className="text-xs text-muted">
+   <summary className="min-h-11 cursor-pointer py-3">{t('Как считаются показатели','How coverage is counted')}</summary>
+   <p>{t('Считаем загруженные карточки. Один аккаунт может управлять несколькими поставщиками. Аренда и продажа считаются отдельно.','Counts cover loaded listings. An account can manage multiple suppliers. Rentals and sales are counted separately.')}</p>
+   <p className="my-2">{t('Демо и неподтверждённые привязки не входят в одобренные. Одобрение не подтверждает наличие.','Demos and unverified links are excluded from approved totals. Approval does not imply availability.')}</p>
+  </details>
   {review.size>0&&<button type="button" onClick={openPartners} className="min-h-11 font-semibold text-brand underline">{t('Проверить договоры в CRM партнёров','Review agreements in partner CRM')} →</button>}
   {!list.length&&<p>{t('Нет строк по этим условиям','No matching rows')}</p>}
   <ul className="divide-y">{list.map(r=><li key={r.key} className="py-3 text-sm">
@@ -50,5 +55,6 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
      {review.get(r.key)?.map(x=><p className="break-words" key={x.id}>{x.title} · {x.reason==='unknown'?t('Договор не загружен','Agreement not loaded'):x.reason==='inactive'?t('Нет действующего одобрения','No current approval'):t('Другой аккаунт, регион или направление','Account, region or track mismatch')}</p>)}
    </details>:<p className="text-amber-900">{!r.approved?r.pending?t('Завершить проверку','Finish review'):t('Найти партнёра','Recruit a partner'):r.unassigned?t('Проверить владельца','Check ownership'):r.owners<2?t('Проверить резервного исполнителя','Check backup coverage'):null}</p>}
   </li>)}</ul>
+  </section>
  </details>
 }

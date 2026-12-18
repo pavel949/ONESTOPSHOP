@@ -101,6 +101,11 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       <p className="rounded-lg bg-amber-50 p-3 text-sm">{thai
         ? 'เลือกไฟล์ CSV แบบ UTF-8 หรือวางข้อมูลจาก Google Sheets ใช้ราคาเป็นจำนวนเต็ม USD เท่านั้น (ไม่ใช่บาท) ใช้เลขไทยได้ ห้ามเปลี่ยนหัวตาราง ตรวจสอบข้อมูลก่อนยืนยัน'
         : t('Цены в таблице — целые USD, не баты. Не меняйте заголовки.','Use whole USD amounts, not THB. Keep column headers unchanged.')}</p>
+      <details className="rounded-lg bg-mist px-3">
+        <summary className="min-h-11 cursor-pointer py-3 font-medium">{t('Что можно импортировать','What you can import')}</summary>
+        <p className="pb-3">{t('Предпросмотр ничего не сохраняет. Добавляйте данные для гостя и подтверждённую розничную цену. Нетто-тариф, SLA, источник и разрешения держите отдельно.',
+          'Preview does not save. Include guest-facing information and a confirmed retail price. Keep net rates, SLA, source and permissions separate.')}</p>
+      </details>
       <label className="block">{thai?'เลือกการทำรายการ':t('Операция','Action')}
         <select value={mode} className="block w-full mt-1 rounded-lg border bg-white px-3 min-h-11"
           onChange={e=>{setMode(e.target.value as ImportMode);reset('');}}>

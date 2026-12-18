@@ -66,6 +66,71 @@ describe('public pages', () => {
     await ctx.close();
   });
 
+  it('opens Phuket stay search from the primary action and preserves trip criteria', async () => {
+    const page = await browser.newPage({ ...MOBILE, viewport: { width: 360, height: 844 } });
+    try {
+      await openPublic(page, 'home');
+      const form = page.locator('#hero-marketplace-search');
+      const arrive = form.getByLabel('Заезд', { exact: true });
+      const depart = form.getByLabel('Выезд', { exact: true });
+      const main = page.locator('main');
+      await main.getByRole('heading', { name: 'Ваше проживание на Пхукете', level: 1 }).waitFor();
+      assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
+      await main.getByRole('button', { name: 'Подобрать проживание' }).click();
+      assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
+      assert.equal(await arrive.evaluate((e) => e === document.activeElement), true);
+      const fallbackIn = await arrive.inputValue();
+      const after = (offset: number) => new Date(Date.parse(fallbackIn) + offset * 86400000).toISOString().slice(0, 10);
+      await arrive.fill(after(3));
+      await depart.fill(after(7));
+      await form.locator('#hero-guests').selectOption('4');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await form.locator('button[type="submit"]').click();
+      await page.waitForURL((url) => url.pathname === '/phuket/real-estate/rentals');
+      assert.equal(await page.evaluate(() => history.state.search?.checkInDate), after(3));
+      assert.equal(await page.evaluate(() => history.state.search?.checkOutDate), after(7));
+      assert.equal(await page.evaluate(() => history.state.search?.guests), 4);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('keeps Phuket booking and trip links available in each tested locale', async () => {
+    for (const [lang, booked, myTrip] of [
+      ['en', 'I already have a booking', 'My trip'],
+      ['fr', 'J’ai déjà une réservation', 'Mon voyage'],
+      ['ru', 'У меня уже есть бронь', 'Моя поездка'],
+    ]) {
+      const page = await browser.newPage(MOBILE);
+      try {
+        await page.route('**/*', (route) => {
+          if (['image', 'media', 'font'].includes(route.request().resourceType())) return route.abort();
+          return route.continue();
+        });
+        await openPublic(page, 'home', lang);
+        const trip = page.getByRole('link', { name: myTrip, exact: true });
+        await trip.waitFor();
+        const href = new URL((await trip.getAttribute('href'))!, BASE);
+        assert.equal(href.searchParams.get('tab'), 'crm-profile');
+        assert.equal(href.searchParams.get('section'), 'trips');
+        assert.equal(href.searchParams.get('lang'), lang);
+        const bookedLink = page.getByRole('link', { name: booked, exact: true });
+        await bookedLink.waitFor();
+        const transferHref = new URL((await bookedLink.getAttribute('href'))!, BASE);
+        assert.equal(transferHref.pathname, '/phuket/services/transfers');
+        assert.equal(transferHref.searchParams.get('lang'), lang);
+        if (lang === 'ru') {
+          await Promise.all([
+            page.waitForURL((url) => url.pathname === transferHref.pathname, { waitUntil: 'commit' }),
+            bookedLink.click({ noWaitAfter: true }),
+          ]);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   it('the tab title follows the interface language', async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();

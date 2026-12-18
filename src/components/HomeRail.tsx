@@ -6,13 +6,10 @@ import { useProjects } from './ProjectDirectory';
 import { configuredHomes } from '../domain/configuredHomes';
 import { useStock } from './StockStore';
 import { commonAreas } from '../data/commonAreas';
-import layantaraVillas from '../data/layantara.json';
 import { publishedPrice } from '../domain/catalogPresentation';
 import type { PropertyComplex } from '../types';
 
-const LAYANTARA_MIN_THB = Math.min(
-  ...layantaraVillas.map((v) => v.publicNightly.green)
-);
+const LAYANTARA_ID = 'layantara-villa-resort';
 
 export function HomeRail({
   id,
@@ -107,10 +104,14 @@ export function HomeRentals({
         r.rental ||
         (region === 'phuket' && units.some((u) => u.project === r.id)))
   );
+  if (region === 'phuket') {
+    // Featured only if present and visible in the city's existing rental inventory.
+    rows.sort((a, b) => Number(b.id === LAYANTARA_ID) - Number(a.id === LAYANTARA_ID));
+  }
   const groups = rows.map((r) => units.filter((u) => u.project === r.id));
-  const featured = units
-    .flatMap((_, i) => groups.map((g) => g[i]).filter(Boolean))
-    .slice(0, 8);
+  const featured = region === 'phuket'
+    ? units.flatMap((_, i) => groups.map((g) => g[i]).filter(Boolean)).slice(0, 8)
+    : [];
 
   const unitMinNightlyThb = (unitId: string): number | null => {
     const rates = stock[unitId]?.rates;
@@ -128,15 +129,15 @@ export function HomeRentals({
           'Resorts & residences for rent'
         )}
         subtitle={t(
-          'Проверенные виллы и кондоминиумы у лучших пляжей Пхукета',
-          'Vetted pool villas and condominiums near Phuket beaches'
+          'Сравните виллы и апартаменты, затем проверьте даты',
+          'Compare villas and apartments, then check your dates'
         )}
         all={all}
       >
         {rows.map((r, i) => {
           const photo =
             commonAreas(r.id)[0] ||
-            (r.id === 'layantara-villa-resort'
+            (r.id === LAYANTARA_ID
               ? '/bang/layantara/hero.jpg'
               : r.image);
           const groupRates = groups[i]
@@ -147,8 +148,8 @@ export function HomeRentals({
             : null;
 
           const priceLabel =
-            r.id === 'layantara-villa-resort'
-              ? `${t('от ', 'from ')}${LAYANTARA_MIN_THB.toLocaleString(locale)} ฿${t(' / ночь', ' / night')}`
+            r.id === LAYANTARA_ID
+              ? t('Цена на ваши даты', 'Price for your dates')
               : minGroupThb
                 ? `${t('от ', 'from ')}${minGroupThb.toLocaleString(locale)} ฿${t(' / ночь', ' / night')}`
                 : publishedPrice(r.p?.minNightlyPrice)
@@ -159,8 +160,8 @@ export function HomeRentals({
 
           const inventoryLabel = groups[i].length
             ? `${t('Квартир', 'Apartments')}: ${groups[i].length}`
-            : r.id === 'layantara-villa-resort'
-              ? t('39 вилл с бассейном', '39 pool villas')
+            : r.id === LAYANTARA_ID
+              ? t('Виллы с бассейном', 'Pool villas')
               : '';
 
           return (
