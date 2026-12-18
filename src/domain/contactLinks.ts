@@ -31,7 +31,7 @@ export function buildContactMessage(topic: ContactTopic): string {
   const what = `[${topic.projectCode}] ${topic.projectTitle}${topic.unitName ? ` — ${topic.unitName}` : ''}`;
   const head =
     topic.lang === 'ru'
-      ? `Здравствуйте! Хочу узнать подробнее: ${what}.`
+      ? `Здравствуйте. Хочу узнать подробнее: ${what}.`
       : `Hello! I would like to know more about ${what}.`;
   return topic.url ? `${head}\n${topic.url}` : head;
 }

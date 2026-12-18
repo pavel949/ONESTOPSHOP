@@ -18,7 +18,7 @@ export function HomePurchase(){
  const {locale,t}=useLanguage()
  const [tour,when,note,email,error]=copy[locale]
  const [heading,consult,both,request,hello]={
- ru:['Бесплатная консультация и тур по недвижимости','Консультация','Консультация и тур','Оставить запрос','Здравствуйте! Меня интересует недвижимость на Пхукете. Можно согласовать время?'],
+ ru:['Бесплатная консультация и тур по недвижимости','Консультация','Консультация и тур','Оставить запрос','Здравствуйте. Меня интересует недвижимость на Пхукете. Можно согласовать время?'],
  en:['Free property consultation and tour','Consultation','Consultation and tour','Request a time','Hi! I’m interested in property in Phuket. Can we arrange a time?'],
  de:['Kostenlose Beratung und Besichtigung auf Phuket','Beratung','Beratung und Besichtigung','Termin anfragen','Hallo! Ich interessiere mich für Immobilien auf Phuket. Können wir einen Termin vereinbaren?'],
  fr:['Conseil et visite immobilière gratuits','Conseil','Conseil et visite','Demander un rendez-vous','Bonjour, je cherche un bien à Phuket. Peut-on convenir d’un rendez-vous ?'],

@@ -1,7 +1,7 @@
 .edition { overflow-wrap: anywhere; }
 .edition-width { width: min(calc(100% - 32px), 1200px); margin-inline:auto; }
 .edition-mast { height:56px; }
-.edition :where(a,button,select,summary,input):focus-visible { outline:3px solid var(--color-brand); outline-offset:3px; }
+.edition :where(a,button,select,summary,input):focus-visible { outline:2px solid var(--color-brand); outline-offset:2px; }
 .edition :where(button,select,summary) { cursor:pointer; }
 .ed-icon,.ed-link { display:inline-flex; min-height:44px; align-items:center; justify-content:center; }
 .ed-icon { min-width:44px; border-radius:999px; flex-shrink:0; }

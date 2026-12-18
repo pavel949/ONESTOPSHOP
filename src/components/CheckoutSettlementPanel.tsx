@@ -314,7 +314,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
             'Payment is unavailable here. Contact us to check availability and terms. A message does not confirm a booking.'
           )}</p>
           <a className="inline-flex min-h-11 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
-            href={buildAdminWhatsAppUrl(t('Здравствуйте! Помогите, пожалуйста, оформить заказ.', 'Hello, could you help me place an order?'))}>
+            href={buildAdminWhatsAppUrl(t('Здравствуйте. Помогите, пожалуйста, оформить заказ.', 'Hello, could you help me place an order?'))}>
             {t('Написать менеджеру в WhatsApp', 'Contact a manager on WhatsApp')}
           </a>
         </div>

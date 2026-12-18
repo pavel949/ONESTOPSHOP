@@ -46,7 +46,7 @@ export function StorefrontQuery({
           </span>
           <div className="min-w-0 flex-1">
             {fieldLabel && (
-              <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+              <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                 {fieldLabel}
               </span>
             )}

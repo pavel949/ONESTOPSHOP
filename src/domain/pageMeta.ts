@@ -8,6 +8,12 @@ export type MetaTab =
 
 const SITE = 'myUNO';
 
+/** Design-and-voice §12 item 21: "Страница · Место | myUNO". A [page, place] pair names the page and the place; a string is a page-only title. */
+type TitleEntry = [string, string];
+function titleOf(ruTitle: TitleEntry, enTitle: string | undefined, place: string, lang: AppLang) {
+  return lang === 'ru' ? `${ruTitle[0]} · ${place} | ${SITE}` : `${enTitle ?? ruTitle[1]} · ${place} | ${SITE}`;
+}
+
 /** Browser-tab title and description, in the language of the interface and named like the menu item. */
 export function pageMeta(
   tab: MetaTab,
@@ -24,30 +30,32 @@ export function pageMeta(
   const ru = lang === 'ru';
   if (projectTitle && tab === 'stays') {
     return {
-      title: `${projectTitle} — ${ru ? 'жилой комплекс' : 'residential project'} | ${SITE}`,
+      title: `${projectTitle} · ${ru ? 'жилой комплекс' : 'residential project'} · ${place} | ${SITE}`,
       description: ru
         ? `${projectTitle}: статус стройки, планировки, наличие квартир и связь с командой. ${place}, ${country}.`
         : `${projectTitle}: build status, floor plans, availability and direct contact with our team. ${place}, ${country}.`,
     };
   }
-  const titles: Record<Exclude<MetaTab, 'about'>, [string, string]> = {
-    home: [`${place}: жильё, впечатления и сервисы`, `${place}: stays, experiences and services`],
-    stays: [`Аренда жилья — ${place}`, `Stays in ${place}`],
-    experiences: [`Впечатления — ${place}`, `Experiences in ${place}`],
-    services: [`Услуги — ${place}`, `Services in ${place}`],
-    situations: [`${marketNames.situations.ru} — ${place}`, `${marketNames.situations.en} — ${place}`],
-    sos: [`Экстренная помощь SOS — ${place}`, `Emergency SOS & Team Dispatch — ${place}`],
-    relocation: [`Переезд и визы — ${place}`, `Visas & relocation — ${place}`],
-    investments: [`Покупка недвижимости — ${place}`, `Property for sale — ${place}`],
-    'become-partner': ['Стать партнёром', 'Become a partner'],
-    consoles: [`Кабинет партнёра — ${place}`, `Partner console — ${place}`],
-    'crm-profile': ['Мой кабинет', 'My hub'],
-    'destination-config': [`Настройки направления — ${place}`, `Destination settings — ${place}`],
-    drive: ['Google Диск — документы', 'Google Drive — Files'],
+  // [page title, place prefix in English]; the place name is appended after "·".
+  const titles: Record<Exclude<MetaTab, 'about'>, [TitleEntry, string?]> = {
+    home: [['Жильё, впечатления и сервисы', 'Stays, experiences and services']],
+    stays: [['Аренда жилья', 'Stays']],
+    experiences: [['Впечатления', 'Experiences']],
+    services: [['Услуги', 'Services']],
+    situations: [[marketNames.situations.ru, marketNames.situations.en]],
+    sos: [['Экстренная помощь SOS', 'Emergency SOS']],
+    relocation: [['Переезд и визы', 'Visas and relocation']],
+    investments: [['Покупка недвижимости', 'Property for sale']],
+    'become-partner': [['Стать партнёром', 'Become a partner'], ''],
+    consoles: [['Кабинет партнёра', 'Partner console']],
+    'crm-profile': [['Мой кабинет', 'My hub'], ''],
+    'destination-config': [['Настройки направления', 'Destination settings']],
+    drive: [['Google Диск — документы', 'Google Drive — files'], ''],
   };
-  const [ruTitle, enTitle] = titles[tab];
+  const [entry, pageOnly] = titles[tab];
+  const title = pageOnly === '' ? `${lang === 'ru' ? entry[0] : entry[1]} | ${SITE}` : titleOf(entry, entry[1], place, lang);
   return {
-    title: `${ru ? ruTitle : enTitle} | ${SITE}`,
+    title,
     description: ru
       ? `Жильё, яхты, сервисы, визы и помощь на месте: ${place}, ${country}. Проверьте условия и доступность перед заказом.`
       : `Stays, yachts, services, visas and on-the-ground help in ${place}, ${country}. Check terms and availability before booking.`,

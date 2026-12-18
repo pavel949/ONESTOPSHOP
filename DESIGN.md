@@ -1,107 +1,12 @@
-# DESIGN.md — One-Stop Abroad (Resort Editorial & Managed Marketplace)
+# DESIGN.md — moved
 
-## 1. Brand Essence & Positioning
-- **Brand:** One-Stop Abroad
-- **Core Promise (RU):** «Ваш дом, сервис и спокойствие за рубежом — со своей командой на месте»
-- **Core Promise (EN):** "Your home, local care, and peace of mind abroad — backed by our on-island team."
-- **Visual Archetype:** *Quiet Tropical Luxury × Precision Hospitality* (inspired by Aman Resorts, Onefinestay, Plum Guide, and Airbnb Luxe — never a dark crypto/trading terminal).
-- **Emotional Goal:** Effortless warmth, high financial trust, clarity on complex real estate/escrow/SLA terms, and effortless discovery of villas, condos, projects, yachts, and 24/7 local services.
+The design and voice source of truth is now **[docs/destination-in-a-box/design-and-voice.md](docs/destination-in-a-box/design-and-voice.md)** (myUNO — design and voice, v1.1, 2026-12-18, part of the Destination in a Box program pack).
 
----
+The previous "One-Stop Abroad" design document is obsolete: it described the old brand, a 72 px header with four links, a trust strip and a dark admin sidebar that no longer exist. The live product is **myUNO**; the brand change is recorded in `docs/myuno-brand-audit.md`.
 
-## 2. Color System
+Rules that apply to every PR:
 
-Source of truth: the `@theme` block in `src/index.css`. Use token classes (`bg-brand`, `text-ink`, `border-line`),
-never hex literals or arbitrary `bg-[#...]` values. A new colour is added to `@theme` first, then used.
-
-| Token | Value | Use |
-| --- | --- | --- |
-| `ink` | `#172321` | Primary text |
-| `muted` | `#596966` | Secondary text, captions |
-| `body` | `#424950` | Long-form body text on light surfaces |
-| `subtle` | `#8A929A` | Tertiary text, placeholders |
-| `mist` | `#F7F8F6` | Page canvas |
-| `wash` | `#EFF2EE` | Subtle surfaces, input and strip backgrounds |
-| `line` | `#E2E8E5` | Hairline borders |
-| `brand` / `brand-hover` | `#075E59` / `#064D49` | Primary actions, verified badges, focus |
-| `teal-50` / `teal-900` | `#EAF5F2` / `#075E59` | Brand tints |
-| `confirmed` | `#16734A` | Success, confirmed booking |
-| `ochre` | `#946000` | Notices, partner request, SLA |
-| `danger` | `#C53030` | Errors, SOS, destructive actions |
-| `gold` | `#C89B3C` | Featured and VIP accents |
-
-Focus ring: 2px solid `brand` with 2px offset. Operations and admin screens use the same tokens on white cards.
-Soft status tints (`#FDECEC`, `#ECF7F2`, `#FDF6E9`) are still literals in a few components and are the next tokens to add.
-
----
-
-## 3. Typography (Native Cyrillic + Latin Excellence)
-- **Display & Headings:** `Golos Text` (700 / 800, letter-spacing `-0.025em`, line-height `1.12`) — crisp modern geometry with native Russian Cyrillic support. Optional editorial serif accent `Cormorant Garamond` (600, italic/regular) for hero sub-eyebrows or destination names.
-- **UI Body & Controls:** `Golos Text` (400 / 500 / 600, line-height `1.5`, base `15px–16px`).
-- **Prices, IDs, Rates & Tables:** `JetBrains Mono` (500 / 600, `font-variant-numeric: tabular-nums`) for property codes (`OSA-PKT-4021`), nightly/monthly rates, FX conversions, and commission splits.
-- **Type Scale:**
-  - Hero H1: `44px–56px` desktop / `30px–34px` mobile
-  - Section H2: `28px–32px`
-  - Card Title H3: `17px–18px` (600 weight, max 1–2 lines)
-  - Metadata / Labels: `12px–13px` (500 weight, never tiny `<11px` illegible copy)
-
----
-
-## 4. Layout Grid, Spacing & Elevation
-- **Container Max Width:** `1280px` (`max-w-7xl`), horizontal page padding `24px` desktop / `16px` mobile.
-- **Grid Rhythm:** 12-column responsive grid, `24px` gutter (`gap-6`), `64px–80px` vertical rhythm between major homepage sections.
-- **Corner Radius Scale (Strict 3-Tier):**
-  - Small controls (buttons, inputs, selects): `10px`
-  - Standard cards & panels: `16px`
-  - Hero search capsule, modals, bottom sheets: `24px` (search bar may use full pill `9999px` on desktop)
-- **Elevation (Soft, Never Heavy):**
-  - Default card: `0 1px 2px rgba(20,23,26,0.04), 0 4px 16px rgba(20,23,26,0.04)` + `1px solid rgba(20,23,26,0.07)`
-  - Hover card: `0 8px 28px rgba(20,23,26,0.09)` + subtle image scale `1.03`
-  - Sticky booking box / floating search bar: `0 12px 36px rgba(20,23,26,0.10)`
-
----
-
-## 5. Iconography & Imagery Rules
-- **Icon Library:** Thin, refined stroke icons (`stroke-width: 1.5px` — Phosphor Light/Duotone or Material Symbols Rounded weight 300).
-- **Zero-Clutter Metadata Rule:**
-  - Maximum **1 badge** overlaid on top-left of a property photo (e.g., `Featured` or `Instant Book` or `-10% Early Bird`). Never stack 3–4 pills over images.
-  - Under each property photo: maximum **4 clean scannable lines**:
-    1. District + Property Class + Star Rating (`Банг Тао · Вилла · ★ 4.9`)
-    2. Title + subtle mono ID (`Laguna Pool Residence · OSA-PKT-104`)
-    3. Specs + Calendar Trust (`3 сп. · 240 м² · Instant Book · Эскроу`)
-    4. Price in selected currency (`₽ 24 500 / ночь · $270`)
-- **Photography Direction:** Sunlit, architectural resort photography, warm golden-hour lighting, turquoise Andaman Sea / lush tropical greenery, clean 4:3 aspect ratio on listing cards and 5-photo mosaic (`1 large + 4 grid`) on property/project detail pages.
-
----
-
-## 6. Key Page Templates & Navigation Architecture
-1. **Single Clean Header (72px height, sticky with `backdrop-blur-xl`):**
-   - Left: Wordmark `One-Stop Abroad` + compact Destination selector (`Пхукет ▾`).
-   - Center: 4 primary links (`Недвижимость`, `Впечатления`, `Сервисы`, `Инвестиции`).
-   - Right: `Стать партнёром` text link · Currency/Language switcher (`RUB · RU ▾`) · Account pill menu (holds *My Hub*, *Visas*, *Operations/Admin*, *Registries*, *Role Switcher*, and *24/7 SOS*).
-   - **Rule:** Never show a second cluttered utility toolbar under the header on public pages.
-2. **Homepage Hero (60% viewport height):**
-   - Full-bleed sunlit villa/coastline editorial image with subtle bottom gradient scrim (`rgba(20,23,26,0.55)`).
-   - Headline + 1-line subtitle.
-   - Floating **Unified Search Capsule** inside Hero: `[Локация / Проект] | [Заезд – Выезд] | [Гости] | [Аренда / Покупка] | [Найти]`.
-   - Immediately below Hero: **4-item Trust Strip** (`40+ специалистов на месте · Эскроу-защита оплаты · Проверенные календари · Поддержка 24/7 на русском`).
-3. **Promo & Marketplace Grid:**
-   - Curated horizontal **Featured Deals / Spotlight** strip (visual photo cards with promo badge + CTA).
-   - Sticky Category Bar (`Все`, `Проекты и комплексы`, `Виллы`, `Кондо`, `Курорты`, `Новостройки`, `Вторичка`) + `Фильтры` button + `Список / Карта` split-view toggle.
-4. **Property & Project Detail Page (Full Page, Not Cramped Modal):**
-   - Top 5-photo mosaic + video tour trigger.
-   - 2-column layout (65% left content / 35% right sticky booking widget):
-     - Left: Project vs. Unit amenities, gated security & visitor access, interactive Google Map + distance matrix cards, filterable available unit catalog with floorplans.
-     - Right: Sticky booking card with live rate breakdown, **Hybrid Calendar Trust Card** (`Instant Book · Owned Calendar` OR `Verified Request · 4h Partner SLA` + expandable Escrow & Backup Replacement Guarantee).
-5. **Become a Partner Portal:**
-   - Editorial value-prop hero → 3 selectable Partner Track cards (Property Owners, Local Services, Experiences & Yachts) → transparent canonical commission schedule → clean multi-step application form.
-6. **Admin & Partner Operations Console:**
-   - Left dark vertical sidebar (`240px`) grouped by: *Inventory & Projects*, *Partners & Approvals*, *Promo Manager*, *Commissions & SLA Queue*, *24/7 SOS Dispatch*, *Canonical Registries*.
-   - Right workspace with KPI summary strip, filterable tables, and Slide-over Drawers for creating/editing properties, promos, and partner overrides.
-
----
-
-## 7. Motion & Interaction Guidelines
-- **Easing:** `cubic-bezier(0.22, 1, 0.36, 1)` (calm, luxurious deceleration; zero bouncy springs).
-- **Durations:** Micro-hover `160ms`, card/modal transitions `240ms`, image zoom `400ms`.
-- **Feedback:** Subtle bottom-right toast notifications, skeleton shimmer loading states (no full-screen blocking spinners), smooth `layoutId` sliding tab indicators.
+1. Use only token classes from `src/index.css` `@theme` (`bg-brand`, `text-ink`, `rounded-card`). No hex values, no `bg-[#...]`, no raw Tailwind palette classes.
+2. Every user-visible string goes through `t('RU', 'EN')`; new status words follow design-and-voice §9.7.
+3. New token or primitive → add it to design-and-voice §4/§7 and to `src/index.css` / `src/components/ui/` in the same PR.
+4. `npm run test:design` must pass (forbidden patterns are counted against `scripts/design-baseline.json`; the count may not grow).

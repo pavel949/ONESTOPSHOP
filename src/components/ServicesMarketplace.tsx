@@ -1151,7 +1151,7 @@ export default function ServicesMarketplace({
                 <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
                   <MapPin className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
-                    <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                    <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                       {t('Где', 'Where')}
                     </span>
                     <select
@@ -1176,7 +1176,7 @@ export default function ServicesMarketplace({
                 <div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-xl hover:bg-mist/80">
                   <Calendar className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
-                    <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                    <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                       {t('Когда', 'When')}
                     </span>
                     <BookingDate
@@ -1695,7 +1695,7 @@ export default function ServicesMarketplace({
                   'Tell us where and when. Our team can check local providers and confirm the details.'
                 )}
                 message={t(
-                  'Здравствуйте! Подскажите, пожалуйста, по услугам на Пхукете.',
+                  'Здравствуйте. Подскажите, пожалуйста, по услугам на Пхукете.',
                   'Hello! I would like help arranging a service in Phuket.'
                 )}
                 secondaryAction={
@@ -1742,7 +1742,7 @@ export default function ServicesMarketplace({
                 'Describe your task. Our team will check availability with local providers.'
               )}
               message={t(
-                `Здравствуйте! Мне нужна помощь с подбором услуги (${destinationName}).`,
+                `Здравствуйте. Мне нужна помощь с подбором услуги (${destinationName}).`,
                 `Hello! I have a service enquiry in ${destinationName}.`
               )}
               secondaryAction={

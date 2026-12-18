@@ -305,7 +305,7 @@ function PartnerForm({
   const market = localizeDestinationName(destinationId, selectedDest?.name || destinationId, locale);
   const subject = listing.title;
   const enquiry = t(
-    `Здравствуйте! Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
+    `Здравствуйте. Хочу обсудить условия сотрудничества. Направление — ${subject}. Регион — ${market}.`,
     locale==='th'? `สนใจสมัครเป็นพาร์ทเนอร์ ประเภท ${subject} พื้นที่ ${market}` : `Hello! I'd like to discuss joining as a partner. Track — ${subject}. Region — ${market}.`
   );
   const waDirectUrl = buildWhatsAppUrl(enquiry);

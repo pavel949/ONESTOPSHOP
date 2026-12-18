@@ -132,7 +132,7 @@ export default function MarketplacePageHeader({
   const teamMessage =
     typeof askTeam === 'object' && askTeam.message
       ? askTeam.message
-      : t('Здравствуйте! Подскажите, пожалуйста, по разделу на Пхукете.', 'Hello! I have a question about Phuket options.');
+      : t('Здравствуйте. Подскажите, пожалуйста, по разделу на Пхукете.', 'Hello! I have a question about Phuket options.');
   const teamLabel =
     typeof askTeam === 'object' && askTeam.label
       ? askTeam.label

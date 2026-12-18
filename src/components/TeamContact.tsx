@@ -4,7 +4,7 @@ import type {Locale} from '../locales'
 import {ADMIN_WHATSAPP_DISPLAY,ADMIN_WHATSAPP_NUMBER,buildAdminTelegramUrl,buildAdminWhatsAppUrl} from '../utils/contactRouting'
 
 const prompts:Record<Locale,[string,string,string]>={
-  ru:['Связаться с командой','Здравствуйте! Мне нужна помощь. Можно написать или поговорить?','Позвонить'],
+  ru:['Связаться с командой','Здравствуйте. Мне нужна помощь. Можно написать или поговорить?','Позвонить'],
   en:['Contact our team','Hello! I need help. Can we chat or talk?','Call'],
   th:['ติดต่อทีมงาน','สวัสดี ต้องการความช่วยเหลือ ขอแชตหรือโทรคุยได้ไหม','โทร'],
   de:['Team kontaktieren','Hallo, ich brauche Hilfe. Können wir schreiben oder telefonieren?','Anrufen'],

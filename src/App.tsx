@@ -460,6 +460,33 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setActiveTabRaw(next);
   };
   const lastPageKeyRef = useRef<string | null>(null);
+
+  /** Level change (L1→L4): start at the top with focus on the new heading once it renders; Back restores focus and scroll (design-and-voice §12 item 17). */
+  const scheduleRouteFocus = (pageKey: string) => {
+    const focusHeading = () => {
+      const main = document.getElementById('main');
+      if (!main) return false;
+      const heading = main.querySelector<HTMLElement>('h1');
+      if (heading) heading.tabIndex = -1;
+      (heading ?? main).focus({preventScroll: true});
+      return true;
+    };
+    let tries = 0, checks = 0;
+    // Wait for the new level to render, focus its heading, then re-focus while React swaps in lazy chunks.
+    const attempt = () => {
+      const main = document.getElementById('main');
+      if (!main?.querySelector('h1') && tries++ < 20) return void setTimeout(attempt, 50);
+      window.scrollTo({top: 0, behavior: 'instant'});
+      focusHeading();
+      const watch = () => {
+        if (checks++ > 6) return;
+        if (!document.getElementById('main')?.contains(document.activeElement)) focusHeading();
+        setTimeout(watch, 200);
+      };
+      setTimeout(watch, 200);
+    };
+    setTimeout(attempt, 0);
+  };
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects' | 'featured'>(initialParams.view);
@@ -2192,6 +2219,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
       if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      scheduleRouteFocus(pageKey);
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
       if (search?.marketMode !== 'rent') setHeroSearchRequest(null);
@@ -2468,6 +2496,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <MotionConfig reducedMotion="user">
       <DatePicker/>
       <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
+        {/* Keyboard users reach the page content in one step (design-and-voice §10, §12 item 7). */}
+        <a href="#main" data-skip-link className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-ctl focus:bg-white focus:px-4 focus:font-semibold focus:text-brand focus:shadow-lg">
+          {t('Перейти к содержимому','Skip to content')}
+        </a>
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
         <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white">
           <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
@@ -3115,7 +3147,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3983,7 +4015,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [UserRound,t('Профиль','Profile'),'documents'],
               ] as const).map(([Icon,label,target])=>(
                 <button key={target} type="button" aria-current={target===(activeTab==='home'?'home':'search')?'page':undefined}
-                  className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-[11px] font-semibold aria-[current=page]:text-brand"
+                  className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-xs font-semibold aria-[current=page]:text-brand"
                   onClick={()=>{
                     if(target==='search'){
                       focusBrowseSearch();
