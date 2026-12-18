@@ -2778,17 +2778,22 @@ service cloud.firestore {
     }
 
     // 12. Customer Enquiries, Life Situations & 2-Way Client/Partner/Admin Dialogue
-    // Guide references may have no market listing. When there is a listing,
-    // use its agreement even if a request omitted its partnerId.
+    // Guide references may have no market listing. Known listings must still
+    // be published and have an active agreement when a new request is made.
+    function requestListingOpen(c,id) {
+      let listing = getD(c,id).data;
+      return listing.approvalStatus == 'approved' && partnerOpen(listing);
+    }
     function openOrAbsent(c,id) {
-      return !existsD(c,id) || partnerOpen(getD(c,id).data);
+      return !existsD(c,id) || requestListingOpen(c,id);
     }
     function requestOpen(d) {
       return (d.enquiryType == 'partner_application' || partnerOpen(d))
         && (!('propertyId' in d) || openOrAbsent('properties', d.propertyId))
         && (!('serviceId' in d) || (openOrAbsent('serviceProviders',d.serviceId)
           && openOrAbsent('catalogOfferings',d.serviceId)
-          && (!existsD('charters',d.serviceId) || charterRoute(d.serviceId,d.get('targetOwnerId',''),d.destinationId))));
+          && (!existsD('charters',d.serviceId) || (requestListingOpen('charters',d.serviceId)
+            && charterRoute(d.serviceId,d.get('targetOwnerId',''),d.destinationId)))));
     }
     match /enquiries/{enquiryId} {
       // Timed reservations are created and cancelled together with their locks by the server.
