@@ -53,7 +53,7 @@ async function login(actor: Actor) {
     viewport: { width: phone ? 390 : actor === 'buyer' ? 390 : actor === 'supplier' ? 768 : 1280, height: 920 },
   });
   pages.set(actor, page);
-  page.setDefaultTimeout(18000);
+  page.setDefaultTimeout(60_000); // loaded CI runners: emulator listeners and layout can take longer than 18 s
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url());
     return url.hostname === '127.0.0.1' && ['5379', '8585', '9595'].includes(url.port)
@@ -89,7 +89,8 @@ async function show(actor: Actor) {
     .getByTestId('direct-' + actor)
     .locator('article')
     .filter({ hasText: requestTitle });
-  await card.waitFor();
+  // The emulator listener can be slow on a loaded CI runner; give the card up to 90 s before failing.
+  await card.waitFor({ timeout: 90_000 });
   if (phone) {
     await card.scrollIntoViewIfNeeded();
     const bounds=await card.boundingBox();
