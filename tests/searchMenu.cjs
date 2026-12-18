@@ -65,6 +65,8 @@ await p.getByText('Did you mean Kamala?').click()
 assert.equal(await q.inputValue(),'Kamala')
 await p.locator('#all-results').getByText('Kamala',{exact:true}).first().waitFor()
 await choose('rent','Stays')
+const filtersToggle=f.locator('details:not(.catalog-facet) > summary').filter({hasText:/^(Фильтры|Filters)/})
+if(await filtersToggle.count())await filtersToggle.first().click()
 const facets=f.locator('details.catalog-facet')
 for(const [i,labels] of [[0,[/Kamala/i,/Rawai/i]],[1,[/Villas/i,/Condos/i]]]){
  const facet=facets.nth(i)
