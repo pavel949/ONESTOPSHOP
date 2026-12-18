@@ -24,7 +24,7 @@ const assert=require('node:assert/strict')
   await openResort.click()
   await page.getByText(/Даты вне календаря курорта/).first().waitFor()
   outside=false
-  await page.locator('#villa-dates').getByRole('button',{name:'Проверить наличие',exact:true}).click()
+  await page.locator('#villa-dates').getByRole('button',{name:'Проверить даты',exact:true}).click()
   await page.getByRole('button',{name:/^V1 ·/}).first().waitFor({timeout:8000})
   console.log('timeout, calendar coverage and manual resort retry passed')
  }finally{await browser.close()}

@@ -383,7 +383,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
             ?.scrollIntoView({ block: "start" });
         }}
       >
-        {t("Проверить наличие", "Check availability")}
+        {t("Проверить даты", "Check dates")}
       </button>
       {dates && (
         <div className="col-span-full flex flex-wrap gap-2 items-center justify-between">
@@ -570,7 +570,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
             className="text-brand underline min-h-11"
             onClick={() => document.getElementById("consult")?.scrollIntoView()}
           >
-            {t("Уточнить даты у курорта", "Ask about dates")}
+            {t("Проверить даты", "Check dates")}
           </button>
         )}
         {sent && <div className="grid gap-2">

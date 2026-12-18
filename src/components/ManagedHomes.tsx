@@ -145,7 +145,7 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
       <StockPrice id={u.id}/>
     </span>
     <span className="pt-2 border-t border-line/70 flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-brand">
-      <span>{t('Запросить наличие', 'Request availability')}</span>
+      <span>{t('Проверить даты', 'Check dates')}</span>
       <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
     </span>
    </a>

@@ -141,11 +141,11 @@ export function PhuketServiceCards({
             <button
               type="button"
               data-offer-action=""
-              aria-label={t('Уточнить условия', 'Check terms') + ' · ' + title}
+              aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
               onClick={() => ask(title, row.id, askCategory)}
               className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-xl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>{t('Уточнить условия', 'Check terms')}</span>
+              <span>{t('Проверить даты', 'Check dates')}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
