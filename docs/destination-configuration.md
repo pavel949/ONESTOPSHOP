@@ -9,6 +9,16 @@ Use the admin destination editor at `/?tab=destination-config`. Each public Fire
 - Local currency is THB. Display preferences put THB and USD first among active registry currencies. The visitor keeps their selection. The USD ledger, exchange rates, payment recipients and enabled gateways are unchanged.
 - Regional partners are directory entries. Seed entries are illustrative. Adding one does not approve a supplier, grant access or change a payout. Empty lists stay empty.
 
+## Public listing, clock and tax
+
+- `public: true` lists a destination in the public selector. Phuket stays public even on documents without the field (legacy). Any other destination stays hidden until staff check the box in the editor (`src/domain/markets.ts`).
+- `timeZone` is an IANA name (for example `Asia/Bangkok`). Staff deadlines, shifts and day labels use it; an empty value means UTC. Both fields are validated by `validateDestination`, by `firestore.rules` (type, length 64, IANA-shaped pattern) and by the emulator test `tests/destinationRegistry.rules.test.mjs`.
+- A missing tax entry stays "Tax review required" (0%). The previous Thai VAT 7% fallback was removed so no destination inherits Thai tax by default.
+
+## Limits for a second destination
+
+The destination document is data, but the following are still wired for Phuket in code and must be handled before a second destination is publicly listed: vertical-specific entry points (guides library, SOS routes under `/phuket/`, My Trip filters), the Phuket-first locale/hero copy, and global payment rails (PromptPay, THB bank details, USD settlement). These are tracked in `docs/destination-in-a-box/STATE-AUDIT-2026-12-18.md`; do not list a second destination publicly until they are checked.
+
 ## Rollout
 
 Deploy the compatible Firestore rules before enabling edits with the new client. Legacy documents need no bulk migration. The reader resolves defaults by destination ID. Saving in the editor persists version 1. Older clients that replace documents may discard the policy, so retire older editors before making changes. A rollback should retain the additive rules and back up destination documents.

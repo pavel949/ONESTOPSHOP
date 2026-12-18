@@ -63,6 +63,8 @@ export default function DestinationConfigLayer({
 
   const [newDestId, setNewDestId] = useState('');
   const [newDestName, setNewDestName] = useState('');
+  const [destPublic, setDestPublic] = useState(false);
+  const [destTimeZone, setDestTimeZone] = useState('');
   const [newCountry, setNewCountry] = useState('Thailand');
 
   const [visas, setVisas] = useState<DestinationVisaConfig[]>([]);
@@ -115,6 +117,8 @@ export default function DestinationConfigLayer({
     setPointsOfInterest(dest.pointsOfInterest || []);
     setLanguages(dest.languages || []);
     setPartners(dest.partners || []);
+    setDestPublic(dest.public === true || dest.id === 'phuket');
+    setDestTimeZone(dest.timeZone || '');
   };
 
   React.useEffect(() => {
@@ -141,6 +145,8 @@ export default function DestinationConfigLayer({
     setSaveStatus(null);
     setNewDestId('');
     setNewDestName('');
+    setDestPublic(false);
+    setDestTimeZone('');
     setNewCountry('Thailand');
 
     setPolicy(defaultPolicy(''));
@@ -189,6 +195,8 @@ export default function DestinationConfigLayer({
       currencyCode: existing?.currencyCode || 'USD',
       currencySymbol: existing?.currencySymbol || '$',
       flagUrl: existing?.flagUrl || '',
+      ...(destPublic ? { public: true } : {}),
+      ...(destTimeZone.trim() ? { timeZone: destTimeZone.trim() } : {}),
       visas,
       ownershipRules,
       paymentMethods,
@@ -470,7 +478,7 @@ export default function DestinationConfigLayer({
             </AnimatePresence>
 
             {isCreatingNew ? (
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-mist p-4 rounded-lg border border-ink/[0.06]">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-mist p-4 rounded-card border border-ink/[0.06]">
                 <div>
                   <label className="text-muted block text-xs mb-1">{t('ID территории', 'Territory ID')}</label>
                   <input
@@ -514,6 +522,34 @@ export default function DestinationConfigLayer({
                 </div>
               </div>
             )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-mist p-4 rounded-card border border-ink/[0.06]">
+              <div>
+                <label className="text-muted block text-xs mb-1">{t('Часовой пояс (IANA)', 'Time zone (IANA)')}</label>
+                <input
+                  type="text"
+                  placeholder="Asia/Bangkok"
+                  value={destTimeZone}
+                  onChange={(e) => setDestTimeZone(e.target.value)}
+                  className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none focus-visible:ring-2 focus-visible:ring-brand rounded-ctl font-mono"
+                  disabled={!isAdmin || saving}
+                />
+                <p className="text-muted text-xs mt-1">{t('Даты, смены и сроки считаются по этому поясу. Пусто — UTC.', 'Dates, shifts and deadlines use this zone. Empty means UTC.')}</p>
+              </div>
+              <label className="flex items-start gap-2 text-xs text-ink">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                  checked={destPublic}
+                  onChange={(e) => setDestPublic(e.target.checked)}
+                  disabled={!isAdmin || saving}
+                />
+                <span>
+                  {t('Показывать направление в публичном выборе', 'List this destination in the public selector')}
+                  <span className="text-muted block">{t('Публично видны только отмеченные направления. Пхукет виден всегда.', 'Only checked destinations are public. Phuket stays public.')}</span>
+                </span>
+              </label>
+            </div>
 
             <RegionalPolicyFields policy={policy} change={setPolicy} partners={partners}
               setPartners={setPartners} editable={isAdmin && !saving}/>

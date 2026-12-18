@@ -457,7 +457,7 @@ service cloud.firestore {
           'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
         ])
         && d.keys().hasOnly([
-          'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl', 'policy',
+          'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl', 'policy', 'public', 'timeZone',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
           'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
         ])
@@ -467,6 +467,8 @@ service cloud.firestore {
         && strLen(d.currencyCode, 1, 10)
         && strLen(d.currencySymbol, 1, 8)
         && (!('flagUrl' in d) || (strMax(d.flagUrl, 32)))
+        && (!('public' in d) || d.public is bool)
+        && (!('timeZone' in d) || (d.timeZone is string && d.timeZone.size() <= 64 && d.timeZone.matches('^[A-Za-z_]+(/[A-Za-z_+\\-0-9]+)*$')))
         && (!('policy' in d) || validLocalPolicy(d.policy))
         && listMax(d.visas, 20)
         && listMax(d.ownershipRules, 10)

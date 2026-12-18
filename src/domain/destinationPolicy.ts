@@ -57,7 +57,13 @@ export function policyFor(dest: DestinationConfig) {
   return dest.policy && validPolicy(dest.policy) ? dest.policy : defaultPolicy(dest.id, dest.currencyCode);
 }
 
+export function validTimeZone(zone: string) {
+  if (!zone || zone.length > 64 || !/^[A-Za-z_]+(?:\/[A-Za-z_+\-0-9]+)*$/.test(zone)) return false;
+  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); return true; } catch { return false; }
+}
 export function validateDestination(dest: DestinationConfig) {
+  if (dest.public !== undefined && typeof dest.public !== 'boolean') throw Error('Invalid destination visibility');
+  if (dest.timeZone !== undefined && !validTimeZone(dest.timeZone)) throw Error('Invalid destination timezone');
   const partners = dest.partners ?? [], visas = dest.visas ?? [];
   if (dest.policy !== undefined && !validPolicy(dest.policy)) throw Error('Invalid destination policy');
   if (partners.length > 30 || new Set(partners.map(p => p.id.trim())).size !== partners.length ||

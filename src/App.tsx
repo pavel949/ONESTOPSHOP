@@ -1,3 +1,5 @@
+import { isPublicDestination } from './domain/markets';
+import { registerDestinationZones } from './domain/destinationClock';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
 import {ShopRoute,readShopId,resolveShop,nicheFor} from './components/ShopRoute';
 import {clearSchedules} from './domain/requestDraft'
@@ -443,7 +445,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
   const [sosTopic, setSosTopic] = useState<SosTopicId>(initialParams.sosTopic);
-  const publicDestinations = useMemo(() => destinations.filter((d) => d.id === 'phuket'), [destinations]);
+  const publicDestinations = useMemo(() => destinations.filter(isPublicDestination), [destinations]);
+  useEffect(()=>{ registerDestinationZones(destinations); },[destinations]);
   const infoPage = activeTab === 'about' ? aboutRoute(location.pathname) : undefined;
   // Filters belong to the page they were set on. They are removed from the address synchronously, before the new
   // page mounts, so it cannot read the previous page's filters.
