@@ -2,6 +2,10 @@
 @import "./fonts/index.css";
 
 @theme {
+  /* Radius tokens (design-and-voice §4.3): ctl 10 / card 16 / sheet 24. New code uses these, never rounded-md/lg/xl. */
+  --radius-ctl: 10px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
   --color-ink: #172321;
   --color-muted: #596966;
   --color-mist: #F7F8F6;
@@ -16,7 +20,7 @@
   --color-danger: #C53030;
   --color-gold: #C89B3C;
   --color-body: #424950;
-  --color-subtle: #8A929A;
+  --color-subtle: #6B7680; /* 4.6:1 on white (was #8A929A, 3.2:1) */
   --font-sans: "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Golos Text Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
@@ -115,7 +119,7 @@
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    outline: 2px solid #075E59;
+    outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
 }
@@ -315,13 +319,12 @@
     box-shadow: 0 6px 22px rgb(7 70 63 / 9%);
   }
 }
-[data-discover] button:focus-visible { outline: 3px solid #08776f; outline-offset: 2px; }
 
 /* Keep keyboard focus visible across the shop, checkout and back office. */
 :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid #08776f;
-  outline-offset: 3px;
-  box-shadow: 0 0 0 3px white;
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px white;
 }
 :where([data-desk], .listing-studio, .guide-library, .trip-drawer) {
   overflow-wrap: anywhere;
@@ -538,7 +541,7 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
 .offer-strip{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:4px}
 .offer-strip>*{flex:0 0 calc((100% - 24px)/3);scroll-snap-align:start;min-width:0;overflow:hidden;border:1px solid var(--color-line);border-radius:16px;background:white}
 .offer-strip>*:hover{border-color:var(--color-brand)}
-.offer-strip>*:focus-visible{outline:3px solid var(--color-brand);outline-offset:-3px}
+.offer-strip>*:focus-visible{outline:2px solid var(--color-brand);outline-offset:-2px}
 .offer-strip>*>img{width:100%;aspect-ratio:16/10;object-fit:cover}
 @media(prefers-reduced-motion:no-preference){.offer-strip{scroll-behavior:smooth}}
 @media(max-width:767px){.offer-strip>*{flex-basis:calc((100% - 12px)/2)}}

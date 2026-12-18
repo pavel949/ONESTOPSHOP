@@ -998,7 +998,7 @@ export default function ExperiencesAndCatalog({
             <div className="flex-1 md:flex-none min-h-11 px-2.5 py-1 rounded-xl hover:bg-mist/80 inline-flex items-center gap-2 transition-colors">
               <Calendar className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
               <div className="min-w-0 flex-1">
-                <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                   {t('Когда', 'When')}
                 </span>
                 <div className="flex items-center gap-1">
@@ -1025,7 +1025,7 @@ export default function ExperiencesAndCatalog({
             <label className="flex-1 md:flex-none min-h-11 px-3 py-1 rounded-xl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
               <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
               <span className="min-w-0">
-                <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                   {t('Группа', 'Group')}
                 </span>
                 <select
@@ -1393,7 +1393,7 @@ export default function ExperiencesAndCatalog({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{off.area}</span>
-                      {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-lg bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно','')}</span>}
+                      {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-lg bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно',' and older')}</span>}
                       {off.managedByInHouseTeam && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -1707,7 +1707,7 @@ export default function ExperiencesAndCatalog({
             'Ask about travel times, group sizes and what to bring before you decide.'
           )}
           message={t(
-            'Здравствуйте! Помогите подобрать экскурсию или яхту на Пхукете.',
+            'Здравствуйте. Помогите подобрать экскурсию или яхту на Пхукете.',
             'Hello! Could you help me plan a day out in Phuket?'
           )}
         />

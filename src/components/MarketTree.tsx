@@ -135,8 +135,8 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
       }}
       askTeam={{
         message: service
-          ? t('Здравствуйте! Подскажите, пожалуйста, по услугам на Пхукете.', 'Hello! I would like help with Phuket services.')
-          : t('Здравствуйте! Подскажите, пожалуйста, по впечатлениям на Пхукете.', 'Hello! I would like help with Phuket experiences.'),
+          ? t('Здравствуйте. Подскажите, пожалуйста, по услугам на Пхукете.', 'Hello! I would like help with Phuket services.')
+          : t('Здравствуйте. Подскажите, пожалуйста, по впечатлениям на Пхукете.', 'Hello! I would like help with Phuket experiences.'),
       }}
     />;
   }

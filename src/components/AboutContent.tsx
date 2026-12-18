@@ -28,8 +28,8 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
   const go=(id:AboutId)=>aboutHref(id,locale);
   const browse=(target:AboutTarget)=>target==='relocation' ? '/?'+new URLSearchParams({tab:'relocation',dest:'phuket',lang:locale}) : customerHref('phuket',locale,target==='monthly'?monthly:target);
   const home='/?'+new URLSearchParams({tab:'home',dest:'phuket',lang:locale});
-  const contact=buildAdminWhatsAppUrl(ru?'Здравствуйте! Мне нужна помощь команды myUNO на Пхукете.':'Hello, I would like help from the myUNO team in Phuket.');
-  const management=buildAdminWhatsAppUrl(ru?'Здравствуйте! Хочу обсудить управление квартирой на Пхукете.':'Hello, I would like to discuss management of a condominium in Phuket.');
+  const contact=buildAdminWhatsAppUrl(ru?'Здравствуйте. Мне нужна помощь команды myUNO на Пхукете.':'Hello, I would like help from the myUNO team in Phuket.');
+  const management=buildAdminWhatsAppUrl(ru?'Здравствуйте. Хочу обсудить управление квартирой на Пхукете.':'Hello, I would like to discuss management of a condominium in Phuket.');
   const resort='/?'+new URLSearchParams({tab:'stays',dest:'phuket',view:'projects',project:resortId,lang:locale});
   const crumbs:AboutId[]=page==='founder'?['about','team']:page==='team'||page==='trust'?['about']:[];
   const profile=<a className={link} rel="me noopener noreferrer" target="_blank" href={linkedIn}>{links.linkedin}<ArrowUpRight size={16} aria-hidden/></a>;

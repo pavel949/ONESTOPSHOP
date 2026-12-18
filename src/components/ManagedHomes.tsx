@@ -162,7 +162,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t('',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  if(!rows.length)return null
@@ -219,7 +219,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t('',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  const stock=useStock()

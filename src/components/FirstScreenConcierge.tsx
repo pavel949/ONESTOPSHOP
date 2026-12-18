@@ -770,7 +770,7 @@ export default function FirstScreenConcierge({
                 className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]"
               />
               <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#082a25]/95 via-[#082a25]/70 to-transparent sm:bg-gradient-to-r" />
-              <span className="absolute right-3 top-3 rounded-full bg-[#082a25]/85 px-2.5 py-1 text-[10px] font-medium text-white">
+              <span className="absolute right-3 top-3 rounded-full bg-[#082a25]/85 px-2.5 py-1 text-xs font-medium text-white">
                 Layantara Villa Resort
               </span>
             </>
@@ -1564,7 +1564,7 @@ export default function FirstScreenConcierge({
                     <span className="block text-xs sm:text-sm font-semibold text-ink leading-snug">
                       {t(topic.titleRu, topic.titleEn)}
                     </span>
-                    <span className="block text-[11px] text-muted mt-0.5 leading-snug">
+                    <span className="block text-xs text-muted mt-0.5 leading-snug">
                       {t(topic.shortRu, topic.shortEn)}
                     </span>
                   </span>
@@ -1584,7 +1584,7 @@ export default function FirstScreenConcierge({
                   <span className="block text-xs sm:text-sm font-bold leading-snug">
                     {t('Дежурный WhatsApp', 'On-duty WhatsApp')}
                   </span>
-                  <span className="block text-[11px] text-white/90 mt-0.5 font-mono tabular-nums">
+                  <span className="block text-xs text-white/90 mt-0.5 font-mono tabular-nums">
                     {ADMIN_WHATSAPP_DISPLAY}
                   </span>
                 </span>

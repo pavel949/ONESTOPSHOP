@@ -605,7 +605,7 @@ export default function InvestmentRealEstate({
         }}
         askTeam={{
           message: t(
-            'Здравствуйте! Подскажите, пожалуйста, по покупке недвижимости на Пхукете.',
+            'Здравствуйте. Подскажите, пожалуйста, по покупке недвижимости на Пхукете.',
             'Hello! I would like help buying property in Phuket.'
           ),
         }}
@@ -623,7 +623,7 @@ export default function InvestmentRealEstate({
               <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
                 <Wallet className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                  <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                     {t('Бюджет', 'Budget')}
                   </span>
                   <select
@@ -653,7 +653,7 @@ export default function InvestmentRealEstate({
               <label className="flex-1 min-w-[120px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
                 <BedDouble className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
-                  <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                  <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                     {t('Спальни', 'Bedrooms')}
                   </span>
                   <select
@@ -736,7 +736,7 @@ export default function InvestmentRealEstate({
             <SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
             <span>{t('Фильтры', 'Filters')}</span>
             {facetCount > 0 && (
-              <span className="inline-grid place-items-center min-w-5 h-5 px-1 rounded-full bg-brand text-white text-[11px] font-bold">
+              <span className="inline-grid place-items-center min-w-5 h-5 px-1 rounded-full bg-brand text-white text-xs font-bold">
                 {facetCount}
               </span>
             )}
