@@ -16,6 +16,8 @@ test('plan validates a synthetic bundle with the production readers and prints n
 test('invalid or unexpected data is rejected', () => {
   const good = JSON.parse(readFileSync(fixture, 'utf8'));
   assert.ok(validateTermsBundle(good));
+  assert.ok(validateTermsBundle({ _help: 'note', ...good }));
+  assert.throws(() => validateTermsBundle({ ...good, typo: 1 }), TermsError);
   assert.throws(() => validateTermsBundle({ ...good, extra: 1 }), TermsError);
   assert.throws(() => validateTermsBundle({ layantara: { ...good.layantara, markupPercent: -1 }, transfers: good.transfers }), TermsError);
   assert.throws(() => validateTermsBundle({ layantara: { ...good.layantara, ratePeriods: [{ from: '2026-02-01', until: '2026-03-01', column: 'Nope' }] } }), TermsError);
@@ -27,6 +29,14 @@ test('apply requires explicit consent, a production project id and not an emulat
   assert.throws(() => applyGuard({ SEED_TERMS_APPLY: 'yes', LEDGER_PROJECT_ID: 'demo-x' }, false), /demo/);
   assert.throws(() => applyGuard({ SEED_TERMS_APPLY: 'yes', LEDGER_PROJECT_ID: 'prod', FIRESTORE_EMULATOR_HOST: '127.0.0.1:1' }, false), /demo or emulator/);
   assert.deepEqual(applyGuard({ SEED_TERMS_APPLY: 'yes', LEDGER_PROJECT_ID: 'prod' }, true), { project: 'prod', replace: true });
+});
+test('the documented template runs as-is in plan mode', () => {
+  const out = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/seedCommercialTerms.ts', '--file', 'docs/destination-in-a-box/commercial-terms.template.json'], { encoding: 'utf8' });
+  const plan = JSON.parse(out);
+  assert.equal(plan.plan.layantara.markupPercent, 20);
+  assert.equal(plan.plan.layantara.rateWindows, 'built-in verified schedule');
+  assert.equal(plan.plan.transfers.markupPercent, 40);
+  assert.equal(out.includes('1400'), false);
 });
 test('describePlan lists markup, counts and dates', () => {
   const plan = validateTermsBundle(JSON.parse(readFileSync(fixture, 'utf8')));

@@ -22,7 +22,7 @@ export class TermsError extends Error {}
 /** Validates the file content with the production readers. Throws TermsError on any doubt. */
 export function validateTermsBundle(value: unknown): Plan {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new TermsError('File must be a JSON object');
-  const keys = Object.keys(value).sort().join();
+  const keys = Object.keys(value).filter((k) => !k.startsWith('_')).sort().join(); // "_help" and other notes are ignored
   if (keys !== 'layantara,transfers' && keys !== 'layantara' && keys !== 'transfers')
     throw new TermsError('File may contain only "layantara" and/or "transfers"');
   const v = value as TermsBundle;
