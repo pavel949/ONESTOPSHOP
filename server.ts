@@ -2,7 +2,7 @@ import {registerLifestyleMedia} from './server/lifestyleMedia';
 import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
-import {estimateTransfer} from './server/airportTransfer'
+import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
@@ -136,9 +136,9 @@ app.get('/api/admin/readiness',async(req,res)=>{
   })
 })
 registerOwnerCrm(app);
-app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,key:req=>'transfer:'+clientIp(req),message:'Please retry later.'}), (req,res)=>{
+app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,key:req=>'transfer:'+clientIp(req),message:'Please retry later.'}), async (req,res)=>{
   res.set('Cache-Control','no-store')
-  const estimate=estimateTransfer(req.body)
+  const estimate=estimateTransfer(req.body,await loadTransferTerms(ledgerDb()))
   if(!estimate)return res.sendStatus(400)
   return res.json(estimate)
 })

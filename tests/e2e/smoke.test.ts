@@ -1,4 +1,5 @@
 import { estimateTransfer } from '../../server/airportTransfer';
+import { transferTermsFixture } from '../fixtures/transferTerms';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium, type Browser } from 'playwright';
@@ -282,7 +283,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(16000)
  try{
-  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON(),transferTermsFixture)}))
   await open(page,'tab=home&lang=ru')
   await page.locator('button[data-shortcut=transfers]').getByText('Трансферы',{exact:true}).click()
   const form=page.locator('[data-transfer]')
@@ -307,7 +308,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await form.getByText(/Итого за обе поездки.*Цена по запросу/).waitFor()
   await form.getByLabel('Мест багажа').selectOption('3')
   await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
-  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
+  await form.getByRole('status').filter({hasText:/4[\s,]?750/}).waitFor({timeout:8000})
   await form.locator('button[type=submit]').click()
   await form.getByLabel('Отель').fill('Test hotel')
 
@@ -317,7 +318,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   for(const field of ['Topic','Date','Message'])assert.equal(await page.locator('#service-enquiry-'+field).isEditable(),false)
   await page.getByLabel('Пожелания водителю').fill('Позвонить при встрече')
   const message=await page.locator('textarea:visible').last().inputValue()
-  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
+  for(const detail of ['Мест багажа · 3','750','2030-10-22','23:30','4000','4750'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 
@@ -447,7 +448,7 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(16000)
  try{
-  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON(),transferTermsFixture)}))
   await open(page,'tab=home&lang=en')
   await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000,relatedBookingId:'stay_qa_arrival'})))
   await page.goto(BASE+'/phuket/services/transfers?lang=en')
