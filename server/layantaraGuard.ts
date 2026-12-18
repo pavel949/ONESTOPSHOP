@@ -1,17 +1,18 @@
 import {createHash} from 'node:crypto'
 import {iso,minimumStay,settlement,serial,type Inventory,type Rate} from './layantaraModel'
+import type {Markup} from '../src/domain/layantaraTerms'
 
 // The offer's own RES number already occupies the villas. Other bookings,
 // closures, identity and capacity are checked separately by resortStep.
 // Ignore occupancy ONLY for this price + minimum-stay calculation.
-export function reviewPrice(inventory:Inventory,rates:Rate[],units:string[],from:string,until:string){
+export function reviewPrice(inventory:Inventory,rates:Rate[],units:string[],from:string,until:string,markup:Markup){
  const nights=serial(until)-serial(from)
  if(!units.length||nights<=0||serial(from)<inventory.start||serial(until)>inventory.end||
    units.some(code=>!inventory.active.has(code)||nights<(inventory.arrivalMinimum?.(code,from)??1)))
    throw Error('Invalid offer dates')
  const minimum=minimumStay(Array.from({length:nights},(_,i)=>serial(from)+i))
  if(nights<minimum)throw Error('Minimum stay changed')
- return settlement(rates,units,from,until)
+ return settlement(rates,units,from,until,markup)
 }
 
 type Quote=ReturnType<typeof settlement>

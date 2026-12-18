@@ -41,7 +41,7 @@ for pause in 0 5 10 20; do
   sleep "$pause"
   if check; then break; fi
 done
-check || { echo 'Availability or prices unverified. CRM remains off.'; exit 1; }
+check || { echo 'Availability or prices unverified. CRM remains off. Save the Layantara markup and rate periods in the CRM first (docs/layantara-terms.md): without them every price is on request.'; exit 1; }
 update LAYANTARA_CRM_SYNC=true
 check
 echo "Calendar verified. Check CRM sync status at $url"
