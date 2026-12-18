@@ -149,6 +149,8 @@ export function ResortListing({
               className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
               src="/bang/layantara/hero.jpg"
               alt="Layantara Villa Resort"
+              loading="lazy"
+              decoding="async"
             />
           </span>
           <span className="flex-1 flex flex-col justify-between gap-2 p-4 w-full">
@@ -190,6 +192,8 @@ export function ResortListing({
         className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"
         src="/bang/layantara/hero.jpg"
         alt=""
+        loading="lazy"
+        decoding="async"
       />
       <span className="block p-5 space-y-2">
         <strong className="block text-xl">Layantara Villa Resort</strong>

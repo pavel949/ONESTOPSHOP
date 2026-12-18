@@ -67,6 +67,7 @@ import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProject
 import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { compressText } from './server/compress';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
 
 dotenv.config();
@@ -79,6 +80,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 initLedger();
 registerStripeWebhook(app);
+app.use(compressText());
 registerLifestyleMedia(app);
 app.use(express.json({ limit: '512kb' }));
 registerInventoryAvailability(app, ledgerDb);
