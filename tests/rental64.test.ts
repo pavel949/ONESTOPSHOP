@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rentalProblem,fullDuring} from '../src/domain/rentalGuard';
 import {buildBookedDatesMap} from '../src/utils/pricingCalendar';
-import {localRentalDraft,rentalDraft} from '../src/domain/rentalIntake';
+import {localRentalDraft,publicRentalText,rentalDraft} from '../src/domain/rentalIntake';
 import type {BookingRecord} from '../src/types';
 
 test('renamed unit in leap year, no false match or truncated year',()=>{
@@ -33,4 +33,16 @@ test('intake only copies excerpts, excludes commercial fields',()=>{
   assert.deepEqual(localRentalDraft('Название: Villa\nРайон: Kata'),{title:'Villa',area:'Kata'});
   assert.deepEqual(rentalDraft('Villa',{title:'Villa',price:5,approved:true}),{title:'Villa'});
   assert.equal(rentalDraft('Villa',{title:'Extra'}),null);
+});
+
+test('rental AI input rejects private contact details before transfer, local extracts public fields only',()=>{
+  const publicText='Title: Villa H608\nArea: Kata\nDescription: Two bedrooms, THB 1200000';
+  assert.equal(publicRentalText(publicText),true);
+  assert.deepEqual(localRentalDraft(publicText),{title:'Villa H608',area:'Kata',description:'Two bedrooms, THB 1200000'});
+  for(const contact of ['qa@example.test','โทร ๐๘๑-๒๓๔-๕๖๗๘','Phone ٠٨١٢٣٤٥٦٧٨','passport no: A12']) {
+    assert.equal(publicRentalText(publicText+'\n'+contact),false);
+    assert.deepEqual(localRentalDraft(publicText+'\n'+contact),localRentalDraft(publicText));
+    assert.equal(localRentalDraft('Title: Villa\nDescription: '+contact),null);
+    assert.equal(rentalDraft(contact,{description:contact}),null);
+  }
 });

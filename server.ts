@@ -31,7 +31,7 @@ import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
 import {catalogDrafts,publicCatalog} from './src/domain/catalogIntake';
-import {rentalDraft} from './src/domain/rentalIntake';
+import {publicRentalText,rentalDraft} from './src/domain/rentalIntake';
 import {requireUser,isLedgerAdmin} from './server/ledger';
 import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
@@ -637,7 +637,7 @@ app.post('/api/gemini/rental-intake', async (req,res)=>{
     if(!user)return res.sendStatus(401);
     if(!await isLedgerAdmin(user))return res.sendStatus(403);
     const source=req.body?.source;
-    if(typeof source!=='string'||!source.trim()||source.length>4000)return res.sendStatus(400);
+    if(!publicRentalText(source))return res.sendStatus(400);
     const ai=getGeminiClient();
     if(!ai)return res.sendStatus(503);
     const response=await ai.models.generateContent({

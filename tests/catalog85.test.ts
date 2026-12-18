@@ -22,6 +22,17 @@ test('public text and supplier import reject private fields and broken encoding'
  const tour=supplierHeaders.experience+'\nSunset,sea,Kayak,Kata,25,per_person,2h,5,contact@example.test';
  assert.deepEqual((await planSupplierImport('experience',tour,scope)).errors,[{line:2,reason:'private'}]);
 });
+test('catalog intake blocks phone contacts written in local and mixed numeral systems',async()=>{
+ const valid='Title: รถรับส่ง\nArea: ภูเก็ต\nDescription: ที่นั่ง ๔ คน';
+ assert.ok(publicCatalog(valid));
+ assert.equal(catalogHandoff(valid,undefined,true).length,1);
+ for(const phone of ['๐๘๑-๒๓๔-๕๖๗๘','٠٨١ ٢٣٤ ٥٦٧٨','๐8๑2๓4๕6๗8']) {
+  const source='Title: Taxi\nDescription: ติดต่อ '+phone;
+  assert.ok(!publicCatalog(source),phone);
+  assert.deepEqual(catalogHandoff(source,undefined,true),[]);
+  assert.deepEqual((await planSupplierImport('service',csv.replace('Transfer','Contact '+phone),scope)).errors,[{line:2,reason:'private'}]);
+ }
+});
 test('supplier deduplication is stable for hidden spaces and isolated by destination and owner',async()=>{
  const next=csv.replace('Яхта','ях\u200bТА');
  const first=await planSupplierImport('service',csv,scope);

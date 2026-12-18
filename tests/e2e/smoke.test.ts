@@ -447,8 +447,9 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(16000)
  try{
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
   await open(page,'tab=home&lang=en')
-  await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000})))
+  await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000,relatedBookingId:'stay_qa_arrival'})))
   await page.goto(BASE+'/phuket/services/transfers?lang=en')
   const form=page.locator('[data-transfer]')
   await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('[data-transfer] input[type=date]')?.value==='2030-02-01')
@@ -464,6 +465,15 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
   assert.equal(await form.getByLabel('Hotel, villa').inputValue(),'Layantara Villa Resort')
   assert.equal(await page.locator('#service-enquiry-Topic').count(),0)
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('oss_arrival_transfer_v1')),null)
+  await form.locator('button[type=submit]').click()
+  const link=page.getByRole('dialog').getByLabel('Link to your stay booking (optional)')
+  await link.waitFor()
+  assert.equal(await link.inputValue(),'stay_qa_arrival')
+  // Offline preview cannot authorize the booking. Keep the unresolved link
+  // selected instead of silently submitting it as a standalone request.
+  assert.match(await link.locator('option:checked').innerText(),/Could not verify the link/)
+  await link.selectOption('')
+  assert.equal(await link.inputValue(),'')
   await page.reload()
   await form.locator('input[type=date]').first().fill('2030-02-01')
   await advance()

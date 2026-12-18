@@ -372,6 +372,10 @@ test('managed rental visits require paid dates, separate host from guest and pre
 test('intake restricted to admins and unavailable without key',async()=>{
   await call(buyer,'gemini/rental-intake',{source:'Demo'},403);
   await call(admin,'gemini/rental-intake',{source:'Demo'},503);
+  for(const source of ['qa@example.test','โทร ๐๘๑-๒๓๔-๕๖๗๘','Phone ٠٨١٢٣٤٥٦٧٨']) {
+    await call(admin,'gemini/rental-intake',{source},400);
+    await call(admin,'gemini/catalog-intake',{source},400);
+  }
   await call(buyer,'gemini/catalog-intake',{source:'Demo'},403);
   await call(admin,'gemini/catalog-intake',{source:'qa@example.test'},400);
   await call(admin,'gemini/catalog-intake',{source:'Demo'},503);

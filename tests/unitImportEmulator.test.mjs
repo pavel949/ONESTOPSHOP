@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, doc, setDoc, getDocsFromServer } from 'firebase/firestore';
+import { collection, doc, setDoc, getDocsFromServer, getDocFromServer } from 'firebase/firestore';
 
 test('CSV -> authenticated Firestore writes, interrupted chunk, retry and journal integrity', async () => {
   const address = process.env.FIRESTORE_EMULATOR_HOST;
@@ -51,6 +51,30 @@ test('CSV -> authenticated Firestore writes, interrupted chunk, retry and journa
       assert.ok(units.docs.every(row=>row.get('offers')[0].price===120000));
       assert.equal(log.docs.reduce((count,row)=>count+row.get('counts').new,0),n);
       console.log(JSON.stringify({persisted:n,journal:log.size,elapsedMs:Date.now()-start}));
+      if(n===100) {
+        // A price-only sheet must not turn an old availability observation into today's.
+        const snapshot=units.docs.find(row=>row.get('unitCode')==='A0');
+        assert.ok(snapshot);
+        const oldDate='2025-01-01';
+        await env.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),snapshot.ref.path),{syncedAt:oldDate},{merge:true}));
+        const current=(await getDocFromServer(snapshot.ref)).data();
+        const priceOnly=api.diffUnits([{line:1,code:'A0',priceUsd:125000}],{
+          existing:[current],heldUnitIds:new Set(),allowNew:true,updateDetails:false
+        });
+        const update={diff:priceOnly,propertyId,ownerId:uid,sourceLabel:'price-only',existing:[current],
+          confirmedUnitIds:[current.id],skipPriceJumps:true};
+        await api.applyUnitImport(update);
+        const changed=(await getDocFromServer(snapshot.ref)).data();
+        assert.equal(changed.offers[0].price,125000);
+        assert.equal(changed.syncedAt,oldDate);
+        const statusOnly=api.diffUnits([{line:1,code:'A0',status:'available'}],{
+          existing:[changed],heldUnitIds:new Set(),allowNew:true,updateDetails:false
+        });
+        await api.applyUnitImport({...update,diff:statusOnly,sourceLabel:'status-only',existing:[changed]});
+        const verified=(await getDocFromServer(snapshot.ref)).data();
+        assert.notEqual(verified.syncedAt,oldDate);
+        assert.match(verified.syncedAt,/^\d{4}-\d{2}-\d{2}$/);
+      }
     }
   } finally {
     delete globalThis.importTestClient;
