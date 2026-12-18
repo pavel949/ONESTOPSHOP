@@ -723,9 +723,8 @@ export async function createStayBooking(params: {
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -743,7 +742,7 @@ export async function createStayBooking(params: {
       durationUnit: "months",
       monthlyRate: stay.pricePerMonth,
       totalAmount,
-      status: isDeferred ? 'pending' : 'escrow',
+      status: 'pending',
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
       appliedCommissionPct: resolved.ratePct,
@@ -788,9 +787,9 @@ export async function createStayBooking(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
         expat: 'Active Long-Stay Lessee',
@@ -890,9 +889,8 @@ export async function createCharterBooking(params: {
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -912,7 +910,7 @@ export async function createCharterBooking(params: {
       durationUnit: 'days',
       monthlyRate: charter.pricePerDay,
       totalAmount,
-      status: isDeferred ? 'pending' : 'escrow',
+      status: 'pending',
       checkInDate: clampStr(startDate || today, 32),
       ...delivery,
       notes: clampStr(notes, 1000),
@@ -959,9 +957,9 @@ export async function createCharterBooking(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       updatedAt: serverTimestamp(),
     });
 
@@ -1054,9 +1052,8 @@ export async function createServiceOrder(params: {
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -1113,12 +1110,6 @@ export async function createServiceOrder(params: {
       updatedAt: serverTimestamp(),
     });
 
-    if (!isDeferred) {
-      batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-        escrowLocked: increment(amount),
-        updatedAt: serverTimestamp(),
-      });
-    }
 
     if (params.bundleLine) return params.bundleLine.stage(amount);
     await batch.commit();
@@ -2731,11 +2722,9 @@ export async function bookPropertyUnitRental(params: {
     complex.partnerConfirmationSlaHours ||
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
-  const initialStatus =
-    isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
+  const initialStatus = 'pending';
   const today = new Date().toISOString().split('T')[0];
 
   const capacity = bookedUnit?.availableCount ?? 1;
@@ -2811,9 +2800,9 @@ export async function bookPropertyUnitRental(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
         expat: durationUnit === 'months' ? 'Active Long-Stay Lessee' : 'Resort Resident',
@@ -3169,9 +3158,8 @@ export async function bookCatalogOffering(params: {
     ? await serviceLineKey(uid, 'offering', offering.id, offering.ownerId, paymentMethod, paymentReference)
     : crypto.randomUUID());
   const invoiceId = `inv_${key}`;
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -3203,12 +3191,6 @@ export async function bookCatalogOffering(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      if (!isDeferred) {
-        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-          escrowLocked: increment(totalAmount),
-          updatedAt: serverTimestamp(),
-        });
-      }
     } else {
       referenceId = sanitizeId(`expbk_${key}`);
       const privateTrip = offering.verticalId === 'sea_programs' && offering.pricingUnit === 'per_trip';
@@ -3238,7 +3220,7 @@ export async function bookCatalogOffering(params: {
         ...(offering.pricingUnit==='per_person'?{guestsCount:qty}:{}),
         ...(params.childrenCount?{childrenCount:params.childrenCount,childUsd:params.childUsd,childMaxAge:params.childMaxAge}:{}),
         totalAmount,
-        status: !isDeferred && calendarOwnership === 'platform_owned' ? 'escrow' : 'pending',
+        status: 'pending',
         checkInDate: clampStr(scheduledDate || today, 32),
         ...delivery,
         notes: clampStr(notes, 1000),
@@ -3260,14 +3242,6 @@ export async function bookCatalogOffering(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      if (!isDeferred) {
-        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-          spend: increment(totalAmount),
-          lifetimeValue: increment(totalAmount),
-          escrowLocked: increment(totalAmount),
-          updatedAt: serverTimestamp(),
-        });
-      }
       batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
         dealSize: increment(totalAmount),
         updatedAt: serverTimestamp(),
