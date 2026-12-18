@@ -109,7 +109,8 @@ describe('public pages', () => {
   it('opens all five desktop menus with the keyboard and keeps their actions in view',async()=>{
     const page=await browser.newPage({viewport:{width:1440,height:900}});
     try {
-      await openPublic(page,'home','en');
+      // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
+      await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
       for(const label of ['Stays','Experiences','Services','Homes for sale','Help & Safety']){
         const control=nav.getByRole('button',{name:label,exact:true});
@@ -232,7 +233,8 @@ describe('search history and constraints', () => {
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
-      assert.equal(await form.locator('select').last().inputValue(),'4');
+      assert.equal(await form.locator('#hero-guests').inputValue(),'4');
+      assert.equal(await form.locator('#hero-exp-date').inputValue(), date);
     } finally { await page.close(); }
   });
 });
@@ -259,7 +261,7 @@ it('preserves checkout dates and five guests from stay results to the resort', a
 it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   try{
-    await open(page,'tab=home&lang=en');
+    await open(page,'tab=stays&lang=en');
     const nav=page.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:'Stays',exact:true}).hover();
     const menu=nav.locator('.site-submenu');
@@ -282,7 +284,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  try{
   await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
   await open(page,'tab=home&lang=ru')
-  await page.locator('.intro-search').getByRole('button',{name:'Трансферы',exact:true}).click()
+  await page.locator('button[data-shortcut=transfers]').getByText('Трансферы',{exact:true}).click()
   const form=page.locator('[data-transfer]')
   await form.waitFor()
   await form.getByLabel('Куда').selectOption('0')
@@ -377,13 +379,13 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await page.locator('form:has(#hero-search-query) button[type=submit]').click();
     const search=page.locator('#re-search-where');
     await search.waitFor();
-    const card=page.locator('button[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
+    const card=page.locator('[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await search.fill('Patong');
     await card.waitFor({state:'detached'});
     await search.fill('Лоянтара');
     await card.getByText(/Свободных вилл.*1/).waitFor();
-    await card.click();
+    await card.getByText('Layantara Villa Resort',{exact:true}).click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
     for(const code of ['V1','V7'])await page.getByRole('button',{name:new RegExp('^'+code+' ·')}).first().click()
     const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
@@ -408,11 +410,13 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         ['services','Авто и байки','services/car-rental'],
         ['investments','Новостройки','real-estate/new-developments'],
         ['investments','Вторичное жильё','real-estate/resale'],
-        ['investments','Все комплексы','real-estate/projects'],
+        ['investments','Комплексы','real-estate/projects'],
       ]){
-        await open(page,'lang=ru&tab='+tab);
-        const nav=page.getByRole('navigation',{name:tab==='investments'?'Категории недвижимости':'Подборки каталога'});
-        await nav.getByRole('button',{name:new RegExp(label)}).first().click();
+        await open(page,'lang=ru&tab='+(tab==='services'?'home':tab));
+        const nav=page.getByRole('navigation',{name:'Категории недвижимости'});
+        if(tab==='investments') await nav.getByRole('button',{name:new RegExp(label)}).first().click();
+        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:'Яхты',exact:true}).click();
+        else await page.locator('button[data-shortcut=car-rental]').click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
         if(tab==='investments'){
           await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor()
@@ -431,7 +435,7 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         else {
           await page.locator('main h1').filter({hasText:tab==='services'?'Аренда транспорта':label}).waitFor();
           await page.locator('main header').getByRole('button',{name:tab==='services'?/Все услуги/:/Все впечатления/}).waitFor();
-          assert.equal(await nav.count(),0);
+          assert.equal(await page.getByRole('navigation',{name:'Подборки каталога'}).count(),0);
         }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
@@ -573,7 +577,7 @@ describe('filters in the address bar', () => {
     await page.waitForSelector('header button', { timeout: 30000 });
     await page.waitForTimeout(2500);
     for (const part of ['beds=3', 'sort=price_asc', 'type=villa', 'instant=1']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
-    await page.getByRole('button', { name: 'Сбросить фильтры' }).first().click();
+    await page.locator('#real-estate-results').getByRole('button', { name: 'Сбросить', exact: true }).click();
     await page.waitForTimeout(600);
     assert.doesNotMatch(state(page), /beds=|sort=|type=|instant=/, 'Reset clears the address');
 

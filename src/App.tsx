@@ -988,6 +988,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(() => {
     const onPop = () => {
       const next = getInitialUrlParams();
+      // The hero is controlled. A reload on a result page drops its in-memory mode.
+      if (next.tab === 'home') setHomeMode(window.history.state?.draft?.marketMode ?? 'all');
       setShopId(readShopId(next.tab));
       if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
       restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(new URLSearchParams(location.search));
