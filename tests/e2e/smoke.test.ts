@@ -140,7 +140,7 @@ describe('public pages', () => {
     assert.doesNotMatch(await page.title(), /Stays|Experiences/);
     await openPublic(page,'stays','en');
     assert.equal(await page.locator('main h1').innerText(),'Stays');
-    assert.match(await page.title(), /^Stays in/);
+    assert.match(await page.title(), /^Stays · Phuket \| myUNO$/);
     await ctx.close();
   });
 
