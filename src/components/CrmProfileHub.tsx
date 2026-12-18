@@ -1577,7 +1577,6 @@ export default function CrmProfileHub({
                       </div>
                       <ExperienceTerms row={enq} role="guest"/>
                       <ResortRequest row={enq} t={t}
-                        onOpenTransfer={booking&&onNavigateAction?()=>onNavigateAction({tab:'services',serviceCategory:'transfer',relatedBookingId:booking.id}):undefined}
                         hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`) ||
                           myEnquiries.some(other=>other.relatedBookingId===(enq.relatedBookingId || `stay_${enq.id}`)&&
                             other.status!=='closed'&&isAirportRequest(other))}/>
