@@ -1,4 +1,5 @@
 import {MyPhuketTrip} from './MyPhuketTrip';
+import {prepareArrival} from '../domain/arrivalTransfer';
 import {isAirportRequest} from '../domain/tripContinuity';
 import {ExperienceTerms} from './ExperienceTerms'
 import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
@@ -596,7 +597,11 @@ export default function CrmProfileHub({
           enquiries={myEnquiries} tickets={myTickets} bookingStatus={humanizeStatus}
           openBooking={id=>showOrder('booking-'+id)} openTicket={id=>showOrder('ticket-'+id)}
           openThread={id=>setHubTab('enquiries',id)}
-          addTransfer={id=>onNavigateAction?.({tab:'services',serviceCategory:'transfer',relatedBookingId:id})}/>
+          addTransfer={id=>{
+            const stay=id?myBookings.find(b=>b.id===id):undefined;
+            if(stay&&stay.checkInDate&&stay.guestsCount)prepareArrival(stay.checkInDate,stay.guestsCount,stay.id);
+            onNavigateAction?.({tab:'services',serviceCategory:'transfer',relatedBookingId:id});
+          }}/>
         {/* One-Stop Quick Shortcuts */}
         <div className="flex flex-wrap gap-2">
           <button
