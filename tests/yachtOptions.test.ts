@@ -65,15 +65,17 @@ test('route quotes reject ambiguous notation and contradictory registry prices',
 })
 
 import {exactRouteUsd,routeUsd} from '../src/domain/yachtOptions'
-test('THB itinerary cannot settle a rounded substitute or drift with a changed payment rail',()=>{
+test('THB itinerary settles exact multiples at any active server FX rate and rejects rounded substitutes',()=>{
  const quote={name:'Bay',quotedThb:10000}
  const terms=parseTerms({routes:['Bay | 10000'],conditions:''})
- assert.equal(routeUsd(quote),290) // old contracts still readable
- assert.equal(exactRouteUsd(quote,34.5),0)
+ assert.equal(routeUsd(quote),313) // 10000 / 32 rounded
+ assert.equal(exactRouteUsd(quote,32),0)
  assert.equal(routeSelection(terms,'Bay',1),'request')
- const exact=parseTerms({routes:['Bay | 10350'],conditions:''})
- assert.equal(routeSelection(exact,'Bay',2,[],34.5),'priced')
+ const exact=parseTerms({routes:['Bay | 9600'],conditions:''})
+ assert.equal(routeSelection(exact,'Bay',2,[],32),'priced')
  assert.equal(routeSelection(exact,'Bay',2,[],36.2),'request')
- assert.equal(exactRouteUsd({...quote,quotedThb:10350},undefined),0)
+ assert.equal(exactRouteUsd({...quote,quotedThb:9600},undefined),300) // defaults to active live rate (32)
+ assert.equal(exactRouteUsd({...quote,quotedThb:9600},0),0)
+ assert.equal(exactRouteUsd({...quote,quotedThb:9600},32),300)
  assert.equal(exactRouteUsd({...quote,quotedThb:10350},34.5),300)
 })

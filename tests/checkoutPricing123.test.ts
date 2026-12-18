@@ -38,20 +38,20 @@ test('fractional THB quote, seasonal discount, promo, USD commission and refund 
     },
   });
   assert.equal(stay.totalThb, 34651.57);
-  assert.equal(stay.totalUsd, 1004.39);
+  assert.equal(stay.totalUsd, 1082.86);
   const quote = checkoutTotals(stay.totalUsd, promoForDisplay('phuket12'));
-  assert.deepEqual(quote, { discountUsd: 120.53, netAmountUsd: 883.86 });
+  assert.deepEqual(quote, { discountUsd: 129.94, netAmountUsd: 952.92 });
   assert.deepEqual(checkoutFx(quote.netAmountUsd, true), {
-    thbPerUsd: 34.5,
-    thbAmount: 30493.17,
+    thbPerUsd: 32,
+    thbAmount: 30493.44,
   });
   const split = resolveCommission({
     grossAmount: quote.netAmountUsd,
     verticalKey: 'short_term_rental',
     listingOverridePct: 15,
   });
-  assert.equal(split.platformCommissionAmount, 132.58);
-  assert.equal(split.providerPayoutAmount, 751.28);
+  assert.equal(split.platformCommissionAmount, 142.94);
+  assert.equal(split.providerPayoutAmount, 809.98);
   assert.ok(
     splitIsConsistent({
       amount: quote.netAmountUsd,
@@ -60,7 +60,7 @@ test('fractional THB quote, seasonal discount, promo, USD commission and refund 
     }),
   );
   const amount = stripeAmountCents(quote.netAmountUsd);
-  assert.equal(amount, 88386);
+  assert.equal(amount, 95292);
   const proof = {
     id: 're_trial',
     currency: 'usd',
@@ -188,11 +188,13 @@ test('only a single manual promotion and one distinct bundle marker are permitte
 
 test('THB estimates use the settlement rounding order at half satang', () => {
   assert.equal(checkoutBaht(1.15, 34.5), 39.68);
-  for (let cents = 100; cents < 10000; cents++)
-    assert.equal(
-      checkoutBaht(cents / 100, 34.5),
-      checkoutFx(cents / 100, true).thbAmount,
-    );
+  for (const rate of [32, 34.5]) {
+    for (let cents = 100; cents < 10000; cents++)
+      assert.equal(
+        checkoutBaht(cents / 100, rate),
+        checkoutFx(cents / 100, true, rate).thbAmount,
+      );
+  }
 });
 
 import {CENT_PRECISION,commissionUsd,splitUsd} from '../src/domain/commissionMoney'

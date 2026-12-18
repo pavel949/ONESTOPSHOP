@@ -26,22 +26,36 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
   }
 
   return (
-    <div className="space-y-3 md:space-y-0">
-
-      <div className={"flex items-center flex-wrap gap-1 text-xs "+(quick?"market-quick":"md:hidden")}>{quick}
+    <div className="space-y-2">
+      <div className={"flex items-center gap-2 text-xs "+(quick?"market-quick":"md:hidden")}>
+        {quick && (
+          <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] py-0.5 [&>*]:shrink-0">
+            {quick}
+          </div>
+        )}
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
-          className="min-h-11 inline-flex items-center gap-2 rounded-xl border px-2 text-brand font-semibold"
+          className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+            open || activeCount > 0
+              ? 'border-brand bg-teal-50 text-brand'
+              : 'border-line bg-white text-ink hover:border-brand/40'
+          } ${!quick ? 'ml-auto' : ''}`}
           onClick={() => setOpen(!open)}>
-          <SlidersHorizontal size={16} aria-hidden />
-          {t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}
+          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          <span>{t('Фильтры', 'Filters')}{activeCount > 0 && ` (${activeCount})`}</span>
         </button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+        <span role="status" className="tabular-nums">
+          {!ready && resultCount === 0
+            ? t('Наличие уточняется', 'Availability pending')
+            : <>{inventoryLabel ? t('В каталоге', 'Catalogue') : t('Найдено', 'Results')}: {resultCount}</>}
+        </span>
         {activeCount > 0 && (
-          <button type="button" className="min-h-11 px-2 underline" onClick={() => {
+          <button type="button" className="min-h-9 text-brand font-semibold hover:underline cursor-pointer" onClick={() => {
             onClear();
             trigger.current?.focus();
           }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
         )}
-        <span role="status" className="ml-auto">{!ready&&resultCount===0?t('Наличие уточняется','Availability pending'): <>{inventoryLabel?t('В каталоге','Catalogue'):t('Найдено', 'Results')}: {resultCount}</>}</span>
       </div>
       <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>
       <div className={open ? 'space-y-3' : quick ? 'hidden' : 'hidden md:block md:space-y-3'}

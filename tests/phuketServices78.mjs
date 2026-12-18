@@ -26,7 +26,7 @@ try {
   const cards = page.locator('[data-service-reference]');
   for (const [path, count] of [
     ['car-rental', 3],
-    ['fast-track', 1],
+    ['fast-track', 2],
     ['legal', 2],
     ['flowers', 2],
     ['visas', 2],

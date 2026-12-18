@@ -273,20 +273,40 @@ export async function ensureUserAccount(
   isAdmin: boolean;
 }> {
   const uid = sanitizeId(user.uid);
+  const cleanDestId = sanitizeId(activeDestinationId);
   const adminFlag = isBootstrappedAdmin(user);
   const publicRef = doc(db, 'users', uid);
   const privateRef = doc(db, 'users', uid, 'private', 'profile');
 
   try {
-    const [publicSnap, privateSnap, adminSnap] = await Promise.all([
+    const [
+      publicSnap,
+      privateSnap,
+      adminSnap,
+      kycSnap,
+      tasksSnap,
+      bookingsSnap,
+      ticketsSnap,
+      ownedInvSnap,
+    ] = await Promise.all([
       getDoc(publicRef),
       getDoc(privateRef),
       getDocFromServer(doc(db, 'admins', uid)).catch(() => null),
+      getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
+      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
+      getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
+      getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
+      getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
     ]);
 
     const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
+    let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
+    let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
+    let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
+    const hasTasksForDest = relocationTasks.some((task) => task.destinationId === cleanDestId);
 
-    if (!publicSnap.exists() || !privateSnap.exists()) {
+    const needsProfileInit = !publicSnap.exists() || !privateSnap.exists();
+    if (needsProfileInit || !hasTasksForDest) {
       const displayName = clampStr(
         user.displayName || user.email?.split('@')[0] || 'Member',
         120
@@ -311,7 +331,7 @@ export async function ensureUserAccount(
       }
 
       if (!privateSnap.exists()) {
-        batch.set(privateRef, {
+        const initialPrivate = {
           id: 'profile',
           userId: uid,
           name: displayName,
@@ -319,7 +339,7 @@ export async function ensureUserAccount(
           phone: '',
           nationality: '',
           preferredLanguages: ['English'],
-          kycStatus: 'unverified',
+          kycStatus: 'unverified' as const,
           activeRoles: defaultRoles,
           currentRole: defaultRole,
           lifecycleStagePerRole: {
@@ -333,94 +353,82 @@ export async function ensureUserAccount(
           escrowLocked: 0,
           releasedPayouts: 0,
           segmentationTags: [verifiedAdmin ? 'Platform Admin' : 'Verified Google Account'],
+        };
+        batch.set(privateRef, {
+          ...initialPrivate,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        pData = initialPrivate;
       }
 
-      // Initialize standard KYC slots
-      const defaultDocs: Array<{ id: string; type: string; name: string }> = [
-        { id: 'doc_passport', type: 'passport', name: 'International_Passport_Pending.pdf' },
-        { id: 'doc_proof_of_funds', type: 'proof_of_funds', name: 'Proof_of_Funds_Pending.pdf' },
-        { id: 'doc_contract', type: 'contract', name: 'Lease_or_Purchase_Agreement_Pending.pdf' },
-      ];
-      for (const d of defaultDocs) {
-        batch.set(doc(db, 'users', uid, 'kycDocuments', d.id), {
-          id: d.id,
+      if (needsProfileInit && kycDocuments.length === 0) {
+        const defaultDocs: Array<{ id: string; type: string; name: string }> = [
+          { id: 'doc_passport', type: 'passport', name: 'International_Passport_Pending.pdf' },
+          { id: 'doc_proof_of_funds', type: 'proof_of_funds', name: 'Proof_of_Funds_Pending.pdf' },
+          { id: 'doc_contract', type: 'contract', name: 'Lease_or_Purchase_Agreement_Pending.pdf' },
+        ];
+        const createdKyc: KycDocument[] = [];
+        for (const d of defaultDocs) {
+          const item: KycDocument = {
+            id: d.id,
+            userId: uid,
+            name: d.name,
+            type: d.type as KycDocument['type'],
+            status: 'missing',
+            uploadedAt: '',
+            fileSize: '',
+          };
+          batch.set(doc(db, 'users', uid, 'kycDocuments', d.id), {
+            ...item,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          createdKyc.push(item);
+        }
+        kycDocuments = createdKyc;
+      }
+
+      if (needsProfileInit) {
+        const leadId = sanitizeId(`lead_${uid}`);
+        batch.set(doc(db, 'crmLeads', leadId), {
+          id: leadId,
           userId: uid,
-          name: d.name,
-          type: d.type,
-          status: 'missing',
-          uploadedAt: '',
-          fileSize: '',
+          destinationId: cleanDestId,
+          name: displayName,
+          email,
+          nationality: 'Unspecified',
+          role: 'tourist',
+          lifecycleStage: 'new_tourist',
+          segmentTag: 'Active Sign-Up',
+          pipelineStage: 'lead',
+          dealSize: 0,
+          tasksCount: 0,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       }
 
-      // Create initial CRM lead record for this user
-      const leadId = sanitizeId(`lead_${uid}`);
-      batch.set(doc(db, 'crmLeads', leadId), {
-        id: leadId,
-        userId: uid,
-        destinationId: sanitizeId(activeDestinationId),
-        name: displayName,
-        email,
-        nationality: 'Unspecified',
-        role: 'tourist',
-        lifecycleStage: 'new_tourist',
-        segmentTag: 'Active Sign-Up',
-        pipelineStage: 'lead',
-        dealSize: 0,
-        tasksCount: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      if (!hasTasksForDest) {
+        const defaults = buildDefaultRelocationTasks(cleanDestId, activeDestinationName);
+        const existingIds = new Set(relocationTasks.map((t) => t.id));
+        const appended: RelocationTask[] = [];
+        for (const t of defaults) {
+          if (existingIds.has(t.id)) continue;
+          const fullTask = { ...t, userId: uid } as RelocationTask;
+          batch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
+            ...fullTask,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          appended.push(fullTask);
+        }
+        relocationTasks = [...relocationTasks, ...appended];
+      }
 
       await batch.commit();
     }
 
-    // Ensure relocation tasks exist for active destination
-    const tasksCol = collection(db, 'users', uid, 'relocationTasks');
-    const existingTasksSnap = await getDocs(
-      query(
-        tasksCol,
-        where('userId', '==', uid),
-        where('destinationId', '==', sanitizeId(activeDestinationId)),
-        limit(30)
-      )
-    );
-
-    if (existingTasksSnap.empty) {
-      const defaults = buildDefaultRelocationTasks(
-        sanitizeId(activeDestinationId),
-        activeDestinationName
-      );
-      const taskBatch = writeBatch(db);
-      for (const t of defaults) {
-        taskBatch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
-          ...t,
-          userId: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await taskBatch.commit();
-    }
-
-    const [freshPrivate, freshKycSnap, freshTasksSnap, bookingsSnap, ticketsSnap, ownedInvSnap] =
-      await Promise.all([
-        getDoc(privateRef),
-        getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
-        getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
-        getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
-        getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
-      ]);
-
-    const pData = freshPrivate.data() as any;
-    const kycDocuments = freshKycSnap.docs.map((d) => d.data() as KycDocument);
-    const relocationTasks = freshTasksSnap.docs.map((d) => d.data() as RelocationTask);
     const bookings = bookingsSnap.docs.map((d) => {
       const b = d.data() as BookingRecord;
       return {
@@ -452,29 +460,30 @@ export async function ensureUserAccount(
       };
     });
 
+    const p = pData || {};
     const allowed = (role: PlatformRole) => verifiedAdmin || !['admin', 'finance', 'crm'].includes(role);
     const profile: UnifiedUserProfile = {
-      id: pData.id,
-      userId: pData.userId,
-      name: pData.name,
-      email: pData.email,
-      phone: pData.phone || '',
-      nationality: pData.nationality || '',
-      preferredLanguages: pData.preferredLanguages || ['English'],
-      kycStatus: pData.kycStatus || 'unverified',
+      id: p.id || 'profile',
+      userId: p.userId || uid,
+      name: p.name || '',
+      email: p.email || '',
+      phone: p.phone || '',
+      nationality: p.nationality || '',
+      preferredLanguages: p.preferredLanguages || ['English'],
+      kycStatus: p.kycStatus || 'unverified',
       kycDocuments,
-      activeRoles: (pData.activeRoles || ['tourist']).filter(allowed),
-      currentRole: pData.currentRole && allowed(pData.currentRole) ? pData.currentRole : 'tourist',
-      lifecycleStagePerRole: pData.lifecycleStagePerRole || {},
+      activeRoles: (p.activeRoles || ['tourist']).filter(allowed),
+      currentRole: p.currentRole && allowed(p.currentRole) ? p.currentRole : 'tourist',
+      lifecycleStagePerRole: p.lifecycleStagePerRole || {},
       bookings,
       servicesUsed,
       propertiesOwned,
-      lifetimeValue: pData.lifetimeValue || 0,
-      spend: pData.spend || 0,
-      escrowLocked: pData.escrowLocked || 0,
-      releasedPayouts: pData.releasedPayouts || 0,
-      segmentationTags: pData.segmentationTags || [],
-      preferences: pData.preferences || undefined,
+      lifetimeValue: p.lifetimeValue || 0,
+      spend: p.spend || 0,
+      escrowLocked: p.escrowLocked || 0,
+      releasedPayouts: p.releasedPayouts || 0,
+      segmentationTags: p.segmentationTags || [],
+      preferences: p.preferences || undefined,
     };
 
     return { profile, kycDocuments, relocationTasks, isAdmin: verifiedAdmin };
@@ -531,8 +540,11 @@ async function fetchListed<T extends { id?: string }>(col: string, uid?: string,
   if (isAdmin) {
     (await getAllPages<T>(col)).forEach(add);
   } else {
-    (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach(add);
-    if (uid) (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach(add);
+    const pages = await Promise.all([
+      getAllPages<T>(col, where('approvalStatus', '==', 'approved')),
+      uid ? getAllPages<T>(col, where('ownerId', '==', uid)) : Promise.resolve([]),
+    ]);
+    pages.forEach((rows) => rows.forEach(add));
   }
   return Array.from(merged.values());
 }
@@ -2160,9 +2172,12 @@ export async function createPropertyComplex(params: {
       destinationId: sanitizeId(complex.destinationId),
       title: clampStr(complex.title, 160),
       propertyClass: complex.propertyClass,
-      dealModes: complex.dealModes.length > 0 ? complex.dealModes.slice(0, 4) : ['rent_long'],
+      dealModes: complex.dealModes.length > 0 ? complex.dealModes.slice(0, 5) : ['rent_long'],
       area: clampStr(complex.area, 80),
       ownershipType: complex.ownershipType,
+      ...((complex.developerId || complex.newDevelopmentSpecs?.developerId)
+        ? { developerId: sanitizeId(complex.developerId || complex.newDevelopmentSpecs!.developerId!) }
+        : {}),
       ...(complex.developerOrBrand
         ? { developerOrBrand: clampStr(complex.developerOrBrand, 120) }
         : {}),
@@ -2360,10 +2375,14 @@ export async function updatePropertyComplex(params: {
     if (patch.title !== undefined) updateBody.title = clampStr(patch.title, 160);
     if (patch.propertyClass !== undefined) updateBody.propertyClass = patch.propertyClass;
     if (patch.dealModes !== undefined) {
-      updateBody.dealModes = patch.dealModes.length > 0 ? patch.dealModes.slice(0, 4) : ['rent_long'];
+      updateBody.dealModes = patch.dealModes.length > 0 ? patch.dealModes.slice(0, 5) : ['rent_long'];
     }
     if (patch.area !== undefined) updateBody.area = clampStr(patch.area, 80);
     if (patch.ownershipType !== undefined) updateBody.ownershipType = patch.ownershipType;
+    const resolvedDeveloperId = patch.developerId ?? patch.newDevelopmentSpecs?.developerId;
+    if (typeof resolvedDeveloperId === 'string' && resolvedDeveloperId.trim()) {
+      updateBody.developerId = sanitizeId(resolvedDeveloperId);
+    }
     if (patch.developerOrBrand !== undefined) {
       updateBody.developerOrBrand = clampStr(patch.developerOrBrand, 120);
     }

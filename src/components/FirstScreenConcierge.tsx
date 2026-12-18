@@ -13,7 +13,7 @@ import {
 import {
   ChevronDown as CategoryArrow,
   Search,
-  MapPin,
+  LayoutGrid,
   Calendar,
   Users,
   Building2,
@@ -117,6 +117,8 @@ interface FirstScreenConciergeProps {
   onOpenSos: () => void;
   onOpenSosRoute?: (topic?: SosTopicId) => void;
   onOpenMarketHub?: (hub: Hub | 'situations') => void;
+  activeMode?: HeroSearchPayload['marketMode'];
+  onModeChange?: (mode: HeroSearchPayload['marketMode']) => void;
   onHeroSearch?: (payload: HeroSearchPayload) => void;
   /** Catalogue to search across all marketplaces as the user types. */
   regionalSources?: Map<string, SearchSources>;
@@ -166,6 +168,8 @@ export default function FirstScreenConcierge({
   onOpenSos,
   onOpenSosRoute,
   onOpenMarketHub,
+  activeMode,
+  onModeChange,
   initialSearch,
   onHeroSearch,
   topics = [],
@@ -232,11 +236,18 @@ export default function FirstScreenConcierge({
     } catch {}
   }
 
+  useEffect(() => {
+    if (activeMode && activeMode !== marketMode) {
+      setMarketMode(activeMode);
+    }
+  }, [activeMode]);
+
   function chooseMode(mode: MarketMode) {
     if (mode !== marketMode) {
       queries.current[marketMode] = query;
       setQuery(queries.current[mode] || '');
       setMarketMode(mode);
+      onModeChange?.(mode);
     }
     if (mode !== 'situations') setSosTrayOpen(false);
     showMenu(false);
@@ -632,7 +643,6 @@ export default function FirstScreenConcierge({
   const validFor = (group: MarketGroup) =>
     (group !== 'rentals' && group !== 'experiences') ||
     searchForm.current?.reportValidity();
-  const openMarket = () => searchForm.current?.requestSubmit();
   const querySpan =
     QUERY_SPAN[
       10 - (ui.dates ? 3 : 0) - (ui.guests ? 2 : 0) - (ui.date ? 3 : 0)
@@ -650,62 +660,48 @@ export default function FirstScreenConcierge({
     },
   ];
 
-  const deckCards: Array<{
+  const deckTabs: Array<{
     id: MarketMode;
     title: string;
-    hint: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
     isSos?: boolean;
   }> = [
     {
       id: 'all',
-      title: t('Все разделы', 'All sections'),
-      hint: t('Единый поиск', 'Search all'),
+      title: t('Все', 'All'),
       Icon: Compass,
     },
     {
       id: 'rent',
-      title: t('Аренда жилья', 'Stays'),
-      hint: marketStats?.rent?.count
-        ? `${marketStats.rent.count} · ${t('виллы и кондо', 'villas & condos')}`
-        : t('Посуточно и месяц+', 'Nightly & monthly'),
+      title: t('Жильё', 'Stays'),
       Icon: House,
     },
     {
       id: 'experiences',
       title: t('Впечатления', 'Experiences'),
-      hint: marketStats?.experiences?.count
-        ? `${marketStats.experiences.count} · ${t('яхты и туры', 'yachts & tours')}`
-        : t('Яхты, острова, ужины', 'Yachts, tours, dining'),
       Icon: Ship,
     },
     {
       id: 'services',
       title: t('Услуги', 'Services'),
-      hint: marketStats?.services?.count
-        ? `${marketStats.services.count} · ${t('авто и быт', 'cars & local care')}`
-        : t('Трансфер, авто, визы', 'Transfers, cars, visas'),
       Icon: Car,
     },
     {
       id: 'buy',
-      title: t('Покупка жилья', 'Homes for sale'),
-      hint:
-        (marketStats?.buy?.count ?? 0) + managed.length > 0
-          ? `${(marketStats?.buy?.count ?? 0) + managed.length} · ${t('ЖК и вторичка', 'new & resale')}`
-          : t('Новостройки и вторичка', 'Off-plan & resale'),
+      title: t('Покупка', 'Buy'),
       Icon: Building2,
     },
     {
       id: 'situations',
-      title: t('Помощь и SOS', 'Help & SOS'),
-      hint: t('ДТП, врач, граница', 'Crash, medical, border'),
+      title: t('Помощь 24/7', 'Help & SOS'),
       Icon: LifeBuoy,
       isSos: true,
     },
   ];
 
   const compact = marketMode === 'all';
+  const activeModeLabel =
+    searchModes.find((m) => m.id === marketMode)?.label || '';
   const emergencyTeamWhatsapp = buildAdminWhatsAppUrl(
     t(
       `SOS Пхукет · Нужна срочная связь с дежурным координатором (${destName}).`,
@@ -716,129 +712,79 @@ export default function FirstScreenConcierge({
   return (
     <section
       aria-label={t('Главный экран и поиск', 'Hero & Search')}
-      className="destination-intro pt-2 sm:pt-4"
+      className="destination-intro pt-2 sm:pt-4 pb-2 border-b border-line/75"
     >
-      <div className="rounded-3xl bg-gradient-to-b from-mist via-mist/55 to-white border border-line/80 px-2.5 py-4 sm:p-6 lg:p-8 space-y-4 sm:space-y-5">
-        {/* Clean Light Stage Heading */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1.5 sm:px-0">
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-brand">
-              {destName}
-              <span aria-hidden="true"> · </span>
-              <span className="text-muted font-medium">
-                {t(
-                  'жильё, впечатления, сервисы и помощь 24/7',
-                  'stays, experiences, local services & 24/7 help'
-                )}
-              </span>
-            </p>
-            <h1 className="text-[24px] leading-[1.18] font-bold tracking-tight text-ink text-balance sm:text-3xl lg:text-[36px]">
-              {destId === 'phuket'
-                ? t(
-                    'Всё для отдыха и жизни на Пхукете',
-                    'Everything for your stay in Phuket'
-                  )
-                : t('Отдых и жизнь · ', 'Explore ') + destName}
-            </h1>
-          </div>
+      <div className="space-y-3">
+        {/* 1. Compact Single-Line Headline + Quiet Trip Planner Link */}
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-[20px] leading-snug font-bold tracking-tight text-ink text-balance sm:text-2xl lg:text-[26px]">
+            {destId === 'phuket'
+              ? t(
+                  'Пхукет — жильё, яхты, сервисы и помощь 24/7',
+                  'Phuket — stays, yachts, local services & 24/7 support'
+                )
+              : t('Отдых и жизнь · ', 'Explore ') + destName}
+          </h1>
           <button
             type="button"
             onClick={onOpenQuiz}
-            className="hidden sm:inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-line hover:border-brand/50 text-sm font-semibold text-brand transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex min-h-9 items-center gap-1 text-xs sm:text-sm font-semibold text-brand hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             <span>
               {planReady
                 ? t('Мой план поездки', 'My trip plan')
-                : t('Помогите выбрать', 'Help me choose')}
+                : t('Подобрать под мои даты', 'Plan my trip')}
             </span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
-        {/* Large Icon-Illustrated Marketplace Switcher Cards Above Search */}
+        {/* 2. Clean Airbnb-Style Icon Switcher Row (1 click updates search + live showcase below) */}
         <div
           data-marketplace-deck
-          role="group"
+          role="tablist"
           aria-label={t('Выбор раздела платформы', 'Choose marketplace')}
-          className="grid grid-cols-3 lg:grid-cols-6 gap-1.5 sm:gap-2.5"
+          className="flex items-center gap-1 sm:gap-2 overflow-x-auto border-b border-line/80 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {deckCards.map(({ id, title, hint: sub, Icon, isSos }) => {
-            const active = isSos
-              ? sosTrayOpen || marketMode === 'situations'
-              : marketMode === id;
+          {deckTabs.map(({ id, title, Icon, isSos }) => {
+            const active = marketMode === id;
             return (
               <button
                 key={id}
                 type="button"
+                role="tab"
                 data-deck-card={id}
-                aria-pressed={active}
+                aria-selected={active}
                 onClick={() => {
-                  if (isSos) {
-                    if (sosTrayOpen && onOpenSosRoute) {
-                      onOpenSosRoute();
-                      return;
-                    }
-                    setSosTrayOpen((prev) => !prev);
-                    return;
-                  }
-                  if (marketMode === id && id !== 'all') {
-                    jumpToMarketplace(id);
-                    return;
-                  }
                   chooseMode(id);
-                  requestAnimationFrame(() => {
-                    if (window.innerWidth >= 768) {
-                      document
-                        .getElementById('hero-search-query')
-                        ?.focus({ preventScroll: true });
-                    }
-                  });
                 }}
-                className={`group relative min-h-[68px] sm:min-h-[78px] px-2 py-2.5 sm:px-3.5 sm:py-3 rounded-2xl border text-left flex flex-col sm:flex-row items-center sm:items-center gap-1.5 sm:gap-3 transition-all cursor-pointer min-w-0 ${
-                  isSos
-                    ? active
-                      ? 'bg-[#FDECEC] border-danger text-danger shadow-xs'
-                      : 'bg-white border-danger/25 hover:border-danger/60 hover:bg-[#FDECEC]/45 text-ink'
-                    : active
-                      ? 'bg-white border-brand ring-2 ring-brand/15 text-brand shadow-xs'
-                      : 'bg-white/90 border-line hover:border-brand/45 hover:bg-white text-ink'
+                className={`group relative min-h-11 px-2.5 sm:px-3.5 py-2 border-b-2 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  active
+                    ? isSos
+                      ? 'border-danger text-danger font-semibold'
+                      : 'border-brand text-ink font-semibold'
+                    : 'border-transparent text-muted hover:text-ink hover:border-line font-medium'
                 }`}
               >
-                <span
-                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl grid place-items-center shrink-0 transition-colors ${
+                <Icon
+                  className={`w-4 h-4 shrink-0 transition-colors ${
                     isSos
                       ? active
-                        ? 'bg-danger text-white'
-                        : 'bg-[#FDECEC] text-danger'
-                      : active
-                        ? 'bg-brand text-white'
-                        : 'bg-teal-50 text-brand group-hover:bg-teal-50/90'
-                  }`}
-                >
-                  <Icon className="w-4 h-4 sm:w-5 sm:h-5" strokeWidth={1.85} />
-                </span>
-                <span className="min-w-0 flex-1 text-center sm:text-left">
-                  <span
-                    className={`block text-[12px] sm:text-sm font-semibold leading-tight break-words ${
-                      isSos
                         ? 'text-danger'
-                        : active
-                          ? 'text-brand'
-                          : 'text-ink group-hover:text-brand'
-                    }`}
-                  >
-                    {title}
-                  </span>
-                  <span className="hidden sm:block text-xs text-muted mt-0.5 truncate tabular-nums">
-                    {sub}
-                  </span>
-                </span>
+                        : 'text-danger/75 group-hover:text-danger'
+                      : active
+                        ? 'text-brand'
+                        : 'text-muted group-hover:text-brand'
+                  }`}
+                  strokeWidth={active ? 2 : 1.75}
+                />
+                <span className="text-xs sm:text-sm">{title}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Unified Airbnb-Style Search Capsule */}
+        {/* 3. Single-Row Airbnb Search Pill (expands cleanly only when vertical filters apply) */}
         <form
           ref={searchForm}
           onFocus={(e) => {
@@ -854,40 +800,56 @@ export default function FirstScreenConcierge({
               showRecent(false);
           }}
           onSubmit={handleSubmitSearch}
-          className="intro-search relative bg-white rounded-2xl p-2 sm:p-2.5 shadow-[0_8px_28px_rgba(23,35,33,0.07)] border border-line space-y-1.5"
+          className={`intro-search relative bg-white border border-line shadow-[0_6px_22px_rgba(23,35,33,0.07)] ${
+            compact
+              ? 'rounded-full p-1 sm:p-1.5'
+              : 'rounded-2xl p-2 sm:p-2.5 space-y-2'
+          }`}
           data-compact={compact}
         >
-          {/* Compact Scope Button (preserves SearchCategories dialog & keyboard flow) */}
-          <div className="intro-scope flex flex-wrap items-center justify-between gap-2 px-1 sm:px-0">
+          {/* Compact Scope Dialog Button (icon-only in 'all' mode to prevent repeating tab text; chip in scoped mode) */}
+          <div
+            className={`intro-scope flex items-center justify-between gap-2 ${
+              compact ? '' : 'px-1 sm:px-0'
+            }`}
+          >
             <button
               type="button"
               data-search-mode={marketMode}
               aria-haspopup="dialog"
               aria-expanded={menu}
               aria-label={
-                t('Область поиска', 'Search category') +
-                ' · ' +
-                searchModes.find((m) => m.id === marketMode)?.label
+                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
+              }
+              title={
+                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
               }
               onClick={() => showMenu(true)}
-              className="min-w-0 flex items-center justify-between text-left gap-1.5 bg-teal-50/90 hover:bg-teal-50 rounded-xl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer"
+              className={
+                compact
+                  ? 'size-11 rounded-full bg-mist hover:bg-teal-50 text-brand grid place-items-center transition-colors cursor-pointer shrink-0'
+                  : 'min-w-0 inline-flex items-center gap-1.5 bg-teal-50/90 hover:bg-teal-50 rounded-xl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
+              }
             >
-              <span className="truncate">
-                {searchModes.find((m) => m.id === marketMode)?.label}
-              </span>
-              <CategoryArrow size={15} className="shrink-0" />
+              <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+              {!compact && (
+                <>
+                  <span className="truncate">{activeModeLabel}</span>
+                  <CategoryArrow size={15} className="shrink-0" />
+                </>
+              )}
             </button>
 
-            {marketMode !== 'all' && (
+            {!compact && (
               <button
                 type="button"
                 onClick={() => jumpToMarketplace(marketMode)}
-                className="inline-flex lg:hidden min-h-11 items-center gap-1 px-2.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1 px-2.5 text-xs sm:text-sm font-semibold text-brand hover:underline cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {marketMode === 'situations'
                     ? t('Открыть экран SOS', 'Open SOS hub')
-                    : t('Перейти в каталог', 'Open catalog')}
+                    : t('Открыть полный каталог', 'Open full catalog')}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -907,33 +869,41 @@ export default function FirstScreenConcierge({
             />
           )}
 
-          <div className="intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center pt-1 border-t border-ink/[0.06]">
-            {/* 1. Live Search Input */}
+          <div
+            className={`intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center ${
+              compact ? '' : 'pt-1 border-t border-ink/[0.06]'
+            }`}
+          >
+            {/* 3a. Live Search Input */}
             <div
-              className={`${querySpan} flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist/80 transition-colors`}
+              className={`${querySpan} flex items-center gap-2 px-2.5 ${
+                compact ? 'py-1' : 'py-1.5 rounded-xl hover:bg-mist/80'
+              } transition-colors min-w-0`}
             >
               <Search
-                className="w-4 h-4 text-brand shrink-0"
+                className="w-4 h-4 text-muted shrink-0 hidden sm:block"
                 strokeWidth={1.9}
               />
               <div className="intro-query min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <label
-                    htmlFor="hero-search-query"
-                    className="text-xs font-semibold text-muted block"
-                  >
-                    {copy.label}
-                  </label>
-                </div>
+                <label
+                  htmlFor="hero-search-query"
+                  className={
+                    compact
+                      ? 'sr-only'
+                      : 'text-xs font-semibold text-muted block mb-0.5'
+                  }
+                >
+                  {copy.label}
+                </label>
                 {hint && (
                   <p
                     id="hero-query-hint"
                     role="status"
-                    className="px-3 py-2 text-sm text-brand"
+                    className="px-2 py-1 text-xs sm:text-sm text-brand"
                   >
                     {t(
-                      'Введите хотя бы два символа. Чтобы посмотреть все предложения, выберите раздел.',
-                      'Enter at least two characters or select a category to see all options.'
+                      'Введите хотя бы два символа или выберите раздел выше.',
+                      'Enter at least two characters or select a section above.'
                     )}
                   </p>
                 )}
@@ -961,7 +931,7 @@ export default function FirstScreenConcierge({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder={copy.placeholder}
-                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:ring-2 focus-visible:ring-brand rounded"
+                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink placeholder:text-muted focus-visible:outline-none"
                   />
                 ) : (
                   <Suspense
@@ -1000,34 +970,33 @@ export default function FirstScreenConcierge({
               </div>
             </div>
 
-            {/* 2. Airbnb-style quick Dates & Guests trigger when in "All" mode on tablet/desktop */}
+            {/* 3b. Inline Dates & Guests Segment in 'All' Mode (Tablet/Desktop) */}
             {marketMode === 'all' && (
               <div className="intro-extra hidden md:flex items-center border-l border-line pl-2">
                 <button
                   type="button"
                   data-expand-stay-dates
                   onClick={() => chooseMode('rent')}
-                  className="min-h-11 px-3 py-1.5 rounded-xl hover:bg-mist text-left flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-11 px-3 py-1 rounded-full hover:bg-mist text-left inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Calendar className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
-                  <span className="leading-tight">
-                    <span className="block text-[11px] font-semibold text-muted">
-                      {t('Даты и гости', 'Dates & guests')}
-                    </span>
-                    <span className="block text-xs font-semibold text-ink tabular-nums">
-                      {t('Выбрать даты · ', 'Add dates · ')}
-                      {guests}{' '}
-                      {t(
-                        guests === 1 ? 'гость' : guests < 5 ? 'гостя' : 'гостей',
-                        guests === 1 ? 'guest' : 'guests'
-                      )}
-                    </span>
+                  <Calendar
+                    className="w-4 h-4 text-brand shrink-0"
+                    strokeWidth={1.75}
+                  />
+                  <span className="text-xs font-semibold text-ink tabular-nums">
+                    {t('Даты', 'Dates')}
+                    <span className="text-muted font-normal"> · </span>
+                    {guests}{' '}
+                    {t(
+                      guests === 1 ? 'гость' : guests < 5 ? 'гостя' : 'гостей',
+                      guests === 1 ? 'guest' : 'guests'
+                    )}
                   </span>
                 </button>
               </div>
             )}
 
-            {/* 2b. Full inline Check-in / Check-out / Guests fields in Rent & Experiences modes */}
+            {/* 3c. Full Inline Check-in / Check-out / Guests in Rent & Experiences */}
             <>
               {ui.dates && (
                 <StayFields
@@ -1053,7 +1022,7 @@ export default function FirstScreenConcierge({
             </>
 
             {ui.date && (
-              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Calendar
                   className="w-4 h-4 text-brand shrink-0"
                   strokeWidth={1.75}
@@ -1084,7 +1053,7 @@ export default function FirstScreenConcierge({
             )}
 
             {ui.guests && !ui.dates && (
-              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Users
                   className="w-4 h-4 text-brand shrink-0"
                   strokeWidth={1.75}
@@ -1116,12 +1085,16 @@ export default function FirstScreenConcierge({
               </div>
             )}
 
-            {/* 4. Submit CTA */}
-            <div className="intro-submit xl:col-span-2 flex items-center justify-end pl-1">
+            {/* 3d. Submit CTA */}
+            <div className="intro-submit xl:col-span-2 flex items-center justify-end">
               <button
                 type="submit"
                 aria-label={copy.cta}
-                className="w-full px-3.5 py-3.5 bg-brand hover:bg-brand-hover active:translate-y-px text-white text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap shadow-xs"
+                className={`w-full bg-brand hover:bg-brand-hover active:translate-y-px text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                  compact
+                    ? 'min-h-11 px-5 rounded-full'
+                    : 'px-3.5 py-3 rounded-xl'
+                }`}
               >
                 <Search className="w-4 h-4" strokeWidth={2} />
                 <span>{copy.cta}</span>
@@ -1133,8 +1106,8 @@ export default function FirstScreenConcierge({
             marketMode === 'all' &&
             !query &&
             recent.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto px-2 items-center">
-                <span className="text-sm text-muted">
+              <div className="flex gap-2 overflow-x-auto px-3 pt-1.5 pb-1 border-t border-line/70 items-center">
+                <span className="text-xs font-semibold text-muted">
                   {t('Недавние', 'Recent')}
                 </span>
                 {recent.map((q) => (
@@ -1152,7 +1125,7 @@ export default function FirstScreenConcierge({
                 ))}
                 <button
                   type="button"
-                  className="text-sm text-brand underline min-h-11"
+                  className="text-xs text-brand underline min-h-9 px-1"
                   onClick={() => updateRecent([])}
                 >
                   {t('Очистить', 'Clear')}
@@ -1160,50 +1133,8 @@ export default function FirstScreenConcierge({
               </div>
             )}
 
-          {marketMode === 'all' && !query.trim() && (
-            <div className="phone-chips flex overflow-x-auto gap-2 px-1 sm:px-2 py-0.5">
-              {niches
-                .filter((n) =>
-                  [
-                    'transfers',
-                    'yachts',
-                    'restaurants',
-                    'tours',
-                    'shows',
-                    'car-rental',
-                    'flowers',
-                    'cleaning',
-                    'fast-track',
-                    'visas',
-                  ].includes(n[1])
-                )
-                .map((n) => (
-                  <button
-                    key={n[1]}
-                    data-shortcut={n[1]}
-                    type="button"
-                    className={quickChip + ' shrink-0'}
-                    onClick={() =>
-                      onHeroSearch?.({
-                        ...criteria(),
-                        query: '',
-                        marketMode:
-                          n[0] === 'services' ? 'services' : 'experiences',
-                        vertical: n[5],
-                        checkInDate: '',
-                        checkOutDate: '',
-                        guests: 1,
-                      })
-                    }
-                  >
-                    {t(n[2], n[3])}
-                  </button>
-                ))}
-            </div>
-          )}
-
           {marketMode === 'buy' && (
-            <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 space-y-3">
+            <div className="border-t border-ink/[0.06] px-2 pt-3 pb-1 space-y-2.5">
               {(
                 [
                   {
@@ -1219,15 +1150,12 @@ export default function FirstScreenConcierge({
                     ),
                   },
                   {
-                    label: t('Вариант покупки', 'Type of deal'),
+                    label: t('Сделка', 'Deal type'),
                     items: (
                       [
                         ['new_build', t('Новостройка', 'New build')],
-                        [
-                          'assignment',
-                          t('Переуступка в новостройке', 'Off-plan assignment'),
-                        ],
-                        ['resale', t('Вторичное жильё', 'Secondary market')],
+                        ['assignment', t('Переуступка', 'Assignment')],
+                        ['resale', t('Вторичка', 'Resale')],
                       ] as Array<[BuyKind, string]>
                     ).map(([id, label]) => ({
                       id,
@@ -1274,16 +1202,16 @@ export default function FirstScreenConcierge({
                     key={row.label}
                     className="flex flex-wrap items-center gap-1.5"
                   >
-                    <span className="w-24 shrink-0 text-sm leading-snug font-semibold text-muted">
+                    <span className="w-20 shrink-0 text-xs font-semibold text-muted">
                       {row.label}
                     </span>
-                    {row.items.map((item) => (
+                    {row.items.map((item, idx) => (
                       <button
-                        key={item.id}
+                        key={String(item.id) + idx}
                         type="button"
                         aria-pressed={item.on}
                         onClick={item.flip}
-                        className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer transition-colors ${
+                        className={`min-h-10 px-3 py-1 rounded-full border text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
                           item.on
                             ? 'bg-brand border-brand text-white'
                             : 'bg-white border-ink/[0.14] text-ink hover:border-brand'
@@ -1294,38 +1222,20 @@ export default function FirstScreenConcierge({
                     ))}
                   </div>
                 ))}
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
                 <button
                   type="button"
                   aria-pressed={buy.installment}
                   onClick={() =>
                     setBuyField({ installment: !buy.installment })
                   }
-                  className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer ${
+                  className={`min-h-10 px-3 py-1 rounded-full border text-xs sm:text-sm font-semibold cursor-pointer ${
                     buy.installment
                       ? 'bg-brand border-brand text-white'
                       : 'bg-white border-ink/[0.14] text-ink hover:border-brand'
                   }`}
                 >
                   {t('Рассрочка от застройщика', 'Developer payment plan')}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={buy.advise}
-                  onClick={() =>
-                    setBuy(
-                      buy.advise
-                        ? EMPTY_BUY_CRITERIA
-                        : { ...EMPTY_BUY_CRITERIA, advise: true }
-                    )
-                  }
-                  className={`min-h-11 px-3 py-1.5 rounded-full border text-sm leading-snug font-semibold cursor-pointer ${
-                    buy.advise
-                      ? 'bg-[#80601B] border-[#80601B] text-white'
-                      : 'bg-[#E9C978]/25 border-[#E9C978] text-[#7A5A12] hover:bg-[#E9C978]/45'
-                  }`}
-                >
-                  {t('Помогите выбрать', 'Not sure — recommend for me')}
                 </button>
                 {(buyCount > 0 || buy.advise) && (
                   <button
@@ -1341,7 +1251,7 @@ export default function FirstScreenConcierge({
           )}
 
           {(marketMode === 'experiences' || marketMode === 'situations') && (
-            <div className="phone-chips flex gap-2 overflow-x-auto px-2 py-1">
+            <div className="flex gap-2 overflow-x-auto px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {(marketMode === 'experiences'
                 ? niches
                     .filter((n) => n[0] === 'experiences')
@@ -1369,10 +1279,7 @@ export default function FirstScreenConcierge({
           )}
 
           {marketMode === 'services' && (
-            <div className="border-t border-ink/[0.06] px-2 pt-3 pb-2 flex flex-wrap items-center gap-1.5">
-              <span className="w-24 shrink-0 text-sm leading-snug font-semibold text-muted">
-                {t('Быстрый выбор', 'Quick pick')}
-              </span>
+            <div className="border-t border-ink/[0.06] px-2 pt-2.5 pb-1 flex flex-wrap items-center gap-1.5">
               {SERVICE_GROUPS_META.map((g) => (
                 <button
                   key={g.id}
@@ -1395,150 +1302,187 @@ export default function FirstScreenConcierge({
               ))}
             </div>
           )}
+        </form>
 
-          {/* Capsule Emergency Contact Bar — Always accessible directly on the search capsule */}
+        {/* 4. ONE Single Sub-Category Shortcut Rail + ONE Calm 24/7 Emergency Contact Trigger */}
+        {!query.trim() && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            {marketMode === 'all' ? (
+              <div className="phone-chips flex-1 min-w-0 flex overflow-x-auto gap-1.5 py-0.5">
+                {niches
+                  .filter((n) =>
+                    [
+                      'transfers',
+                      'yachts',
+                      'restaurants',
+                      'tours',
+                      'shows',
+                      'car-rental',
+                      'flowers',
+                      'cleaning',
+                      'fast-track',
+                      'visas',
+                    ].includes(n[1])
+                  )
+                  .map((n) => (
+                    <button
+                      key={n[1]}
+                      data-shortcut={n[1]}
+                      type="button"
+                      className="min-h-10 sm:min-h-9 px-3 rounded-full bg-mist hover:bg-teal-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      onClick={() =>
+                        onHeroSearch?.({
+                          ...criteria(),
+                          query: '',
+                          marketMode:
+                            n[0] === 'services' ? 'services' : 'experiences',
+                          vertical: n[5],
+                          checkInDate: '',
+                          checkOutDate: '',
+                          guests: 1,
+                        })
+                      }
+                    >
+                      {t(n[2], n[3])}
+                    </button>
+                  ))}
+              </div>
+            ) : (
+              <div className="text-xs text-muted">
+                {t(
+                  'Подборка раздела показана ниже · нажмите «Все», чтобы вернуться к общей витрине',
+                  'Showing selected section below · tap "All" to return to full overview'
+                )}
+              </div>
+            )}
+
+            {marketMode !== 'situations' && (
+              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 sm:pl-2 sm:border-l sm:border-line">
+                <button
+                  type="button"
+                  data-capsule-sos
+                  aria-expanded={sosTrayOpen}
+                  onClick={() => setSosTrayOpen((prev) => !prev)}
+                  className={`min-h-10 sm:min-h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                    sosTrayOpen
+                      ? 'bg-danger border-danger text-white'
+                      : 'bg-white hover:bg-[#FDECEC]/60 border-line hover:border-danger/35 text-ink'
+                  }`}
+                >
+                  <LifeBuoy
+                    className={`w-3.5 h-3.5 shrink-0 ${
+                      sosTrayOpen ? 'text-white' : 'text-danger'
+                    }`}
+                    strokeWidth={2}
+                  />
+                  <span>
+                    {t(
+                      'Экстренная связь 24/7 · SOS',
+                      '24/7 Emergency · SOS'
+                    )}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Expandable 7-Category SOS Quick-Dispatcher (on-demand only, zero visual noise at rest) */}
+        {sosTrayOpen && (
           <div
-            data-capsule-emergency-bar
-            className="flex flex-wrap items-center justify-between gap-2 pt-1.5 px-1 sm:px-2 border-t border-line/70"
+            data-capsule-sos-tray
+            role="region"
+            aria-label={t(
+              'Быстрый выбор экстренной ситуации',
+              'Quick emergency category picker'
+            )}
+            className="rounded-2xl bg-mist border border-line p-3.5 sm:p-4 space-y-3"
           >
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-sm font-bold text-ink">
+                  {t(
+                    'Что случилось? Выберите ситуацию для прямой связи и инструкции',
+                    'What happened? Select a situation for direct contact & guide'
+                  )}
+                </p>
+                <p className="text-xs text-muted">
+                  {t(
+                    'Экстренные службы Таиланда: 1669 скорая · 191 полиция · 1155 турполиция · 1178 иммиграция',
+                    'Thailand hotlines: 1669 Ambulance · 191 Police · 1155 Tourist Police · 1178 Immigration'
+                  )}{' '}
+                  ·{' '}
+                  <a
+                    href={sosHref(undefined, locale)}
+                    onClick={(e) => {
+                      if (onOpenSosRoute) {
+                        e.preventDefault();
+                        setSosTrayOpen(false);
+                        onOpenSosRoute();
+                      }
+                    }}
+                    className="font-semibold text-danger hover:underline"
+                  >
+                    {t('Открыть страницу SOS →', 'Open SOS hub →')}
+                  </a>
+                </p>
+              </div>
               <button
                 type="button"
-                data-capsule-sos
-                aria-expanded={sosTrayOpen}
-                onClick={() => setSosTrayOpen((prev) => !prev)}
-                className={`min-h-11 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
-                  sosTrayOpen
-                    ? 'bg-danger border-danger text-white'
-                    : 'bg-[#FDECEC]/85 border-danger/20 hover:bg-[#FDECEC] text-danger'
-                }`}
+                onClick={() => setSosTrayOpen(false)}
+                aria-label={t('Свернуть панель SOS', 'Collapse SOS panel')}
+                className="min-w-10 min-h-10 rounded-xl hover:bg-white grid place-items-center text-muted hover:text-ink cursor-pointer shrink-0"
               >
-                <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={2} />
-                <span>
-                  {t('Экстренная связь с нами · SOS', 'Emergency contact · SOS')}
-                </span>
+                <X className="w-4 h-4" />
               </button>
-              <span className="hidden md:inline text-xs text-muted">
-                {t(
-                  'ДТП, медицинская помощь, не пропускают на границе — в одно нажатие',
-                  'Road crash, medical help, border hold — one tap away'
-                )}
-              </span>
             </div>
 
-            <div className="flex items-center gap-2 ml-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {SOS_TOPICS.map((topic) => (
+                <button
+                  key={topic.id}
+                  type="button"
+                  data-capsule-sos-topic={topic.id}
+                  onClick={() => {
+                    setSosTrayOpen(false);
+                    if (onOpenSosRoute) onOpenSosRoute(topic.id);
+                    else onOpenSos();
+                  }}
+                  className="min-h-12 px-3 py-2 rounded-xl bg-white border border-line hover:border-danger/50 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-xs sm:text-sm font-semibold text-ink leading-snug">
+                      {t(topic.titleRu, topic.titleEn)}
+                    </span>
+                    <span className="block text-[11px] text-muted mt-0.5 leading-snug">
+                      {t(topic.shortRu, topic.shortEn)}
+                    </span>
+                  </span>
+                  <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
+                    {topic.hotline}
+                  </span>
+                </button>
+              ))}
+
               <a
                 href={emergencyTeamWhatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                data-capsule-whatsapp
-                className="min-h-11 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-confirmed hover:bg-mist inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                className="min-h-12 px-3 py-2 rounded-xl bg-confirmed hover:opacity-95 text-white flex items-center justify-between gap-2 transition-opacity"
               >
-                <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">
-                  {t('Дежурный WhatsApp', 'On-duty WhatsApp')}
+                <span className="min-w-0">
+                  <span className="block text-xs sm:text-sm font-bold leading-snug">
+                    {t('Дежурный WhatsApp', 'On-duty WhatsApp')}
+                  </span>
+                  <span className="block text-[11px] text-white/90 mt-0.5 font-mono tabular-nums">
+                    {ADMIN_WHATSAPP_DISPLAY}
+                  </span>
                 </span>
-                <span className="sm:hidden">WhatsApp</span>
-              </a>
-              <a
-                href={sosHref(undefined, locale)}
-                onClick={(e) => {
-                  if (onOpenSosRoute) {
-                    e.preventDefault();
-                    onOpenSosRoute();
-                  }
-                }}
-                className="min-h-11 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-danger hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                <span>{t('Маршрут SOS', 'SOS Hub')}</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <MessageCircle className="w-4 h-4 shrink-0" />
               </a>
             </div>
           </div>
-
-          {/* Inline Expandable 7-Category SOS Quick-Dispatcher inside the Search Capsule */}
-          {sosTrayOpen && (
-            <div
-              data-capsule-sos-tray
-              role="region"
-              aria-label={t(
-                'Быстрый выбор экстренной ситуации',
-                'Quick emergency category picker'
-              )}
-              className="rounded-2xl bg-[#FDECEC]/55 border border-danger/25 p-3 sm:p-4 space-y-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-bold text-ink">
-                    {t(
-                      'Выберите, что случилось — откроем прямую связь и инструкцию',
-                      'Select what happened for direct team contact & instructions'
-                    )}
-                  </p>
-                  <p className="text-xs text-muted">
-                    {t(
-                      'При угрозе жизни звоните сразу: 1669 скорая · 191 полиция · 1155 турполиция · 1178 иммиграция.',
-                      'Life-threatening emergency: call 1669 Ambulance · 191 Police · 1155 Tourist Police · 1178 Immigration.'
-                    )}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSosTrayOpen(false)}
-                  aria-label={t('Свернуть панель SOS', 'Collapse SOS panel')}
-                  className="min-w-11 min-h-11 rounded-xl hover:bg-white/80 grid place-items-center text-muted hover:text-ink cursor-pointer shrink-0"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-                {SOS_TOPICS.map((topic) => (
-                  <button
-                    key={topic.id}
-                    type="button"
-                    data-capsule-sos-topic={topic.id}
-                    onClick={() => {
-                      setSosTrayOpen(false);
-                      if (onOpenSosRoute) onOpenSosRoute(topic.id);
-                      else onOpenSos();
-                    }}
-                    className="min-h-12 px-3 py-2.5 rounded-xl bg-white border border-danger/20 hover:border-danger text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
-                  >
-                    <span className="min-w-0">
-                      <span className="block text-xs sm:text-sm font-semibold text-ink leading-snug">
-                        {t(topic.titleRu, topic.titleEn)}
-                      </span>
-                      <span className="block text-[11px] text-muted mt-0.5 leading-snug">
-                        {t(topic.shortRu, topic.shortEn)}
-                      </span>
-                    </span>
-                    <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
-                      {topic.hotline}
-                    </span>
-                  </button>
-                ))}
-
-                <a
-                  href={emergencyTeamWhatsapp}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="min-h-12 px-3 py-2.5 rounded-xl bg-confirmed hover:opacity-95 text-white flex items-center justify-between gap-2 transition-opacity"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs sm:text-sm font-bold leading-snug">
-                      {t('Написать команде сразу', 'Message our team now')}
-                    </span>
-                    <span className="block text-[11px] text-white/90 mt-0.5 font-mono tabular-nums">
-                      WhatsApp {ADMIN_WHATSAPP_DISPLAY}
-                    </span>
-                  </span>
-                  <MessageCircle className="w-4 h-4 shrink-0" />
-                </a>
-              </div>
-            </div>
-          )}
-        </form>
+        )}
 
         {menu && (
           <SearchCategories
@@ -1565,7 +1509,7 @@ export default function FirstScreenConcierge({
           <div
             role="status"
             aria-busy="true"
-            className="mt-2 h-12 rounded-xl bg-white/80 animate-pulse"
+            className="mt-1 h-10 rounded-xl bg-mist animate-pulse"
           >
             <span className="sr-only">
               {t('Обновляем каталог…', 'Updating the catalogue…')}
@@ -1576,7 +1520,7 @@ export default function FirstScreenConcierge({
         {catalogState === 'error' && (
           <p
             role="status"
-            className="mt-2 flex items-center gap-2 px-3 sm:px-4 bg-white border border-line rounded-xl text-[13px] leading-snug sm:text-sm"
+            className="mt-1 flex items-center gap-2 px-3 sm:px-4 bg-white border border-line rounded-xl text-[13px] leading-snug sm:text-sm"
           >
             <span>
               {t(
@@ -1602,7 +1546,7 @@ export default function FirstScreenConcierge({
           query.trim().length < 2 && (
             <p
               role="status"
-              className="mt-2 p-3 bg-white border border-line rounded-xl text-sm"
+              className="mt-1 p-3 bg-white border border-line rounded-xl text-sm"
             >
               {emptyAll
                 ? t(
@@ -1623,51 +1567,6 @@ export default function FirstScreenConcierge({
                 </button>
               )}
             </p>
-          )}
-
-        {catalogState === 'ready' &&
-          marketMode !== 'all' &&
-          query.trim().length < 2 &&
-          stat &&
-          stat.count > 0 && (
-            <button
-              type="button"
-              onClick={openMarket}
-              className="w-full flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-line hover:border-brand/50 px-4 sm:px-5 py-3 text-left text-sm text-ink transition-colors cursor-pointer"
-            >
-              <span>
-                {stat.priced !== undefined
-                  ? t('Объекты и комплексы', 'Properties and complexes')
-                  : t('В каталоге', 'Catalog entries')}{' '}
-                <strong className="font-semibold tabular-nums">
-                  {stat.count}
-                </strong>
-                {stat.priced !== undefined && (
-                  <span className="block text-xs text-muted">
-                    {stat.priced
-                      ? t('С указанной ценой', 'With a price') +
-                        ' · ' +
-                        stat.priced
-                      : t(
-                          'Уточните условия у менеджера',
-                          'Ask us for details'
-                        )}
-                  </span>
-                )}
-                {stat.unit !== 'item' && publishedPrice(stat.fromUsd) ? (
-                  <span className="text-muted tabular-nums">
-                    {' · '}
-                    {t('от', 'from')}{' '}
-                    {formatPrice(stat.fromUsd, undefined, { exact: true })}
-                    {stat.unit === 'night' ? t(' / ночь', ' / night') : ''}
-                  </span>
-                ) : null}
-              </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-brand whitespace-nowrap">
-                {t('Смотреть все предложения раздела', 'Browse full section')}{' '}
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </button>
           )}
 
         {/* Live Search Results Stage */}

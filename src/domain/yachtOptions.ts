@@ -33,26 +33,28 @@ export function parseTerms(data:any):YachtTerms|undefined{
  return {...(names.length?{extras:names}:{}),rates,routes,crew:data.crew===true,fuel:data.fuel===true,conditions:data.conditions}
 }
 
-import {THB_PER_USD} from './seasonRules'
+import { getThbPerUsd, isValidThbPerUsd } from './seasonRules'
 export type RouteQuote={name:string;quotedThb:number}
-export function routeUsd(quote:RouteQuote){
+export function routeUsd(quote:RouteQuote,rate:number=getThbPerUsd()){
+ const fx=isValidThbPerUsd(rate)?rate:getThbPerUsd()
  if(!Number.isSafeInteger(quote.quotedThb)||quote.quotedThb<=0)return 0
- return Math.round(quote.quotedThb/THB_PER_USD)
+ return Math.round(quote.quotedThb/fx)
 }
-// Preserve historical routeUsd snapshots. New whole-USD checkout is safe only
-// when the session rate reproduces the listed THB total without rounding.
-export function exactRouteUsd(quote:RouteQuote,rate:unknown){
- const usd=routeUsd(quote)
- return rate===THB_PER_USD&&usd*THB_PER_USD===quote.quotedThb?usd:0
+// New whole-USD checkout is safe only when the active session rate reproduces
+// the listed THB total without rounding.
+export function exactRouteUsd(quote:RouteQuote,rate:unknown=getThbPerUsd()){
+ if(!isValidThbPerUsd(rate))return 0
+ const usd=routeUsd(quote,rate)
+ return usd>0&&Math.round(usd*rate*100)===Math.round(quote.quotedThb*100)?usd:0
 }
-export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:number){
+export function validateRoute(terms:YachtTerms|undefined,quote:RouteQuote,days:number,rate:number=getThbPerUsd()){
  if(!Number.isInteger(days)||days<1||days>60||!terms?.routes.includes(quote.name))return 0
  const daily=terms.rates?.[quote.name]
- return daily&&daily*days===quote.quotedThb?routeUsd(quote):0
+ return daily&&daily*days===quote.quotedThb?routeUsd(quote,rate):0
 }
 
 // Never substitute a base rate for a named itinerary without an approved price.
-export function routeSelection(terms:YachtTerms|undefined,name:string,days:number,extras:string[]=[],rate:number=THB_PER_USD){
+export function routeSelection(terms:YachtTerms|undefined,name:string,days:number,extras:string[]=[],rate:number=getThbPerUsd()){
  if(!Number.isSafeInteger(days)||days<1||days>60)return 'invalid'
  if(extras.some(x=>!terms?.extras?.includes(x))||new Set(extras).size!==extras.length)return 'withdrawn'
  if(!name)return extras.length?'request':'base'

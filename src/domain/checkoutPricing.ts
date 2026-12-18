@@ -69,7 +69,7 @@ export function checkoutTotals(grossUsd: number, appliedPct: number) {
   };
 }
 
-/** Mirror checkoutFx. Start with cents to preserve e.g. USD 1.15 × 34.5 = THB 39.68. */
+/** Mirror checkoutFx. Start with cents to preserve exact THB conversion at the live FX rate. */
 export function checkoutBaht(amountUsd: number, thbPerUsd: number) {
   return Math.round(Math.round(amountUsd * 100) * thbPerUsd) / 100;
 }

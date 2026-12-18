@@ -1,9 +1,10 @@
+process.env.NODE_ENV = 'production';
 import { build as client } from 'vite';
 import { build as server } from 'esbuild';
 import { sourceId } from './release.mjs';
 
 const id = sourceId();
-await client({plugins:[{
+await client({mode:'production',plugins:[{
   name:'release-marker',
   transformIndexHtml(html) {
     return html.replace('</head>', '<meta name="oss-release" content="'+id+'"></head>');

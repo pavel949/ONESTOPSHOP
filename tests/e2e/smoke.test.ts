@@ -98,17 +98,9 @@ describe('public pages', () => {
         await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
         assert.equal(await page.locator('h1').count(),1,tab+' heading count');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        await page.locator('main aside summary').filter({hasText:'Разделы'}).click();
-        await page.getByRole('navigation',{name:'Разделы каталога'}).waitFor();
-        const buttons=page.getByRole('navigation',{name:'Разделы каталога'}).getByRole('button');
-        await buttons.first().waitFor({state:'visible'});
-        const checked=await buttons.evaluateAll(nodes=>nodes.map(el=>{
-          el.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});
-          const r=el.getBoundingClientRect();
-          return {label:el.textContent,left:r.left,right:r.right};
-        }));
-        assert.ok(checked.length>0);
-        for(const r of checked)assert.ok(r.left>=-1 && r.right<=width+1,tab+' unreachable '+JSON.stringify(r));
+        assert.equal(await page.locator('main aside summary').filter({hasText:'Разделы'}).count(),0,tab+' should not duplicate categories strip');
+        const interactive=page.locator('main button:visible, main a:visible');
+        assert.ok(await interactive.count()>0,tab+' has interactive actions');
       }
     }
     await ctx.close();
@@ -280,7 +272,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     }
     await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
-    await page.getByRole('navigation',{name:'Property categories'}).getByText('Secondary market',{exact:true}).first().waitFor();
+    await page.getByRole('navigation',{name:'Property categories'}).getByText('Resale',{exact:true}).first().waitFor();
   }finally{await page.close()}
 });
 

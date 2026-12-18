@@ -2,7 +2,7 @@ import {fetchApprovedListings} from '../services/unitListings'
 import {fetchPropertyStructure} from '../services/propertyStructure'
 import type {DevelopmentStock} from '../domain/developmentInventory'
 import {availableResales,managedResales} from '../domain/managedResales'
-import {THB_PER_USD} from '../domain/seasonRules'
+import {getThbPerUsd} from '../domain/seasonRules'
 import {CatalogState} from '../domain/catalogState'
 import {directoryRow,developerNames,buildFloor,type BuildChannel} from '../domain/directoryPresentation'
 import {ResidenceCounts} from './ResidenceCounts'
@@ -95,7 +95,8 @@ function useDevelopmentStock(rows:ProjectRow[],enabled:boolean,retry:number){
 }
 export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assignmentsOnly,onAssignmentsChange,brief}:{brief?:React.ReactNode;assignmentsOnly?:boolean;onAssignmentsChange?:(only:boolean)=>void;key?:string;rows:ProjectRow[];mode:'directory'|'new_builds'|'developers';open:(id:string)=>void;admin?:boolean;developers?:DeveloperProfile[]}){
  const {t}=useLanguage()
- const {formatPrice}=useCurrency()
+ const {formatPrice,ratesPerUsd}=useCurrency()
+ const liveThbPerUsd=ratesPerUsd.THB||getThbPerUsd()
  const {region,loaded}=useContext(Publications)
  // Scope the catalogue to the history entry. Never copy buyer briefs or
  // customer contact details into public URLs.
@@ -136,7 +137,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    const verified=ready&&loaded&&(!r.offPlan||!r.p||!!stock)
    const item={...directoryRow(r,r.offPlan&&mode!=='developers'?verified:ready,stock??undefined),verified}
    if(builds)return {...item,salePrice:buildFloor(item.offers,channel)}
-   const prices=managed.filter(u=>r.h&&u.project===r.id).map(u=>u.salePriceTHB/THB_PER_USD)
+   const prices=managed.filter(u=>r.h&&u.project===r.id).map(u=>u.salePriceTHB/liveThbPerUsd)
    return prices.length?{...item,sale:true,salePrice:Math.min(item.salePrice||Infinity,...prices)}:item
  })
  const published=display.filter(r=>r.visible)

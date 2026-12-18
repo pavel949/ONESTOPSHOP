@@ -75,8 +75,15 @@
     background-color: var(--bg-canvas);
     color: var(--text-primary);
     scroll-behavior: smooth;
+    scroll-padding-top: 4.5rem;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  @media (max-width: 639px) {
+    html {
+      scroll-padding-bottom: 5.5rem;
+    }
   }
 
   body {
@@ -154,35 +161,34 @@
   .text-\[\#7C848D\]:not(svg) { color: var(--text-secondary); }
 }
 
-/* Destination search shares the same fields and constraints across breakpoints. */
-@media(min-width:1024px){
-  .intro-search[data-compact=true]{
-    display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px;align-items:center
-  }
-  .intro-search[data-compact=true]>*{grid-column:1/-1;margin:0}
-  .intro-search[data-compact=true]>.intro-scope{grid-column:1;max-width:min(50vw,34rem)}
-  .intro-search[data-compact=true]>.intro-fields{
-    grid-column:2;grid-row:1;grid-template-columns:minmax(0,1fr) auto auto;padding:0;border:0
-  }
-  .intro-search[data-compact=true]>.intro-fields>div{grid-column:auto}
-  .intro-search[data-compact=true] .intro-submit button{min-width:8rem}
+/* Destination search shares a single-row capsule in compact "all" mode across every viewport. */
+.intro-search[data-compact=true]{
+  display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;align-items:center
 }
-@media(min-width:768px) and (max-width:1023px){
-  .intro-search[data-compact=true]>.intro-fields{grid-template-columns:minmax(0,1fr) auto 8.5rem}
+.intro-search[data-compact=true]>*{grid-column:1/-1;margin:0}
+.intro-search[data-compact=true]>.intro-scope{grid-column:1;grid-row:1}
+.intro-search[data-compact=true]>.intro-fields{
+  grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0;border:0;gap:4px
+}
+.intro-search[data-compact=true]>.intro-fields>div{grid-column:auto}
+@media(min-width:768px){
+  .intro-search[data-compact=true]{gap:6px}
+  .intro-search[data-compact=true]>.intro-fields{grid-template-columns:minmax(0,1fr) auto auto;gap:6px}
+}
+@media(min-width:1024px){
+  .intro-search[data-compact=true] .intro-submit button{min-width:7.5rem}
 }
 .destination-intro :focus-visible { outline: 2px solid #075e59; outline-offset: 2px; }
 @media (width < 40rem) {
   .intro-search input { font-size: 16px; }
   .intro-search[data-compact=true] .intro-extra { display: none; }
-  .intro-fields { grid-template-columns: minmax(0,1fr) auto; gap: 0; }
+  .intro-search:not([data-compact=true]) .intro-fields { grid-template-columns: minmax(0,1fr) auto; gap: 0; }
   .intro-fields .intro-extra, .intro-dates { grid-column: 1/-1; }
   .intro-dates { background: #f7f8f6; border-radius: 0 0 15px 15px; }
-  .intro-fields .intro-submit { grid-area: 1 / 2; padding: 0 8px 0 0; }
-  .intro-submit button { padding: 0; width: 46px; height: 46px; justify-content: center; }
+  .intro-search:not([data-compact=true]) .intro-fields .intro-submit { grid-area: 1 / 2; padding: 0 4px 0 0; }
+  .intro-submit button { padding: 0; width: 44px; height: 44px; justify-content: center; border-radius: 9999px; }
   .intro-submit button span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-  .intro-submit svg { width:20px; height:20px; }
-}
-@media (width < 40rem) {
+  .intro-submit svg { width:19px; height:19px; }
   .intro-search[data-compact=true] .intro-query label {
     position: absolute;
     width: 1px;
@@ -190,7 +196,7 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; }
+  .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; padding-inline: 6px; }
   .intro-search[data-compact=true] .intro-fields > div:first-child > svg { display:none; }
   .intro-query input:placeholder-shown { padding-right: 0.25rem; }
   .intro-query input::placeholder { font-size: 14px; }
@@ -501,6 +507,7 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
 @media(min-width:1280px){
   .main-markets{flex:1;justify-content:space-evenly}
   .masthead-tools{border-left:1px solid var(--color-line)}
+  .site-header[data-home="true"] .masthead-tools{margin-left:auto;border-left:0}
 }
 @media(max-width:639px){
   .site-header .masthead{padding-inline:12px;gap:0}

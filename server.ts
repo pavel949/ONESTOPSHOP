@@ -65,7 +65,7 @@ import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
-import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, thbPerUsd } from './server/paymentConfig';
+import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { clientIp, createRateLimiter, securityHeaders } from './server/security';
 
 dotenv.config();
@@ -339,11 +339,15 @@ function getGeminiClient(): GoogleGenAI | null {
 // Phase 2 Checkout Session & Multi-Rail Payment Intent
 // Public, non-secret runtime config for the browser. The Maps key must be a
 // browser key restricted by HTTP referrer in Google Cloud Console.
-app.get('/api/public-config', async (_req, res) => {
-  const ready = await paymentBackendReady();
+app.get('/api/public-config', async (req, res) => {
+  if (req.query.refresh === '1') invalidateServerFxCache();
+  const [ready, liveRate] = await Promise.all([
+    paymentBackendReady(),
+    resolveServerThbPerUsd(ledgerDb()),
+  ]);
   res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
-    ...publicPaymentRails(),
+    ...publicPaymentRails(liveRate),
     managerInvoice: ready,
     directSupplier: ready && Boolean(commissionDays()),
     bankWire: ready ? bankWireDetails() : null,
@@ -415,8 +419,9 @@ app.post('/api/payments/session', async (req, res) => {
   }
   const appliedDiscountPct = await resolvePromoDiscountPct(normalizedPromo);
   const { discountUsd, netAmountUsd } = checkoutTotals(grossUsd, appliedDiscountPct);
-  const fx = checkoutFx(netAmountUsd,referenceType==='booking_short_stay');
-  if(method==='promptpay_qr' && fx.thbPerUsd!==thbPerUsd())
+  const liveRate = await resolveServerThbPerUsd(ledgerDb());
+  const fx = checkoutFx(netAmountUsd, referenceType === 'booking_short_stay', liveRate);
+  if (method === 'promptpay_qr' && fx.thbPerUsd !== liveRate)
     return res.status(409).json({error:'The quoted and settlement rates differ. No payment was taken.'});
   const {thbAmount}=fx;
   const issuedAt = Date.now();

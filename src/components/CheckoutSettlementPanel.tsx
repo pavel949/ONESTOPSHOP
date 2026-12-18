@@ -1,5 +1,5 @@
 import { checkoutBaht, checkoutTotals, promoForDisplay as resolvePromoDiscountPct } from '../domain/checkoutPricing';
-import { formatThb, THB_PER_USD } from '../domain/seasonRules';
+import { formatThb, getThbPerUsd, isValidThbPerUsd } from '../domain/seasonRules';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { authHeaders } from '../services/ledgerClient';
 import { usePaymentRails, type BankWireDetails } from '../services/paymentRails';
@@ -16,18 +16,9 @@ import { PaymentMethodId, PlatformPromotion } from '../types';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
-export interface VerifiedCheckoutResult {
-  paymentMethod: PaymentMethodId;
-  paymentReference: string;
-  receiptNumber: string;
-  netAmountUsd: number;
-  discountUsd: number;
-  promoCode?: string;
-  invoiceStatus: 'unpaid' | 'escrow';
-  checkoutUrl?: string;
-  bankWireDetails?: BankWireDetails;
-}
-
+import { storePendingQuote, takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
+export type { VerifiedCheckoutResult };
+export { takePendingQuote };
 export { promoForDisplay as resolvePromoDiscountPct } from '../domain/checkoutPricing';
 
 export async function verifyAndConfirmPayment(params: {
@@ -90,8 +81,7 @@ export async function verifyAndConfirmPayment(params: {
       sessionData.paymentMethod !== params.paymentMethod || !sessionData.intentToken ||
       sessionData.settlementCurrency !== 'USD' || sessionData.grossAmountUsd !== gross ||
       sessionData.netAmountUsd !== expected.netAmountUsd || sessionData.discountUsd !== expected.discountUsd ||
-      !Number.isFinite(sessionData.thbPerUsd) || sessionData.thbPerUsd <= 0 ||
-      (params.referenceType === 'booking_short_stay' && sessionData.thbPerUsd !== THB_PER_USD) ||
+      !isValidThbPerUsd(sessionData.thbPerUsd) ||
       sessionData.thbAmount !== checkoutBaht(expected.netAmountUsd, sessionData.thbPerUsd) ||
       (params.paymentMethod === 'bank_wire' && sessionData.bankWireDetails?.referenceCode !== sessionData.sessionId)) {
     throw new Error('Cannot verify the price or payment method. Please review the order.');
@@ -139,16 +129,7 @@ export async function verifyAndConfirmPayment(params: {
     invoiceStatus: confirmData.invoiceStatus,
     checkoutUrl: sessionData.checkoutUrl,
   };
-  if (pendingQuotes.size >= 20) pendingQuotes.delete(pendingQuotes.keys().next().value!);
-  pendingQuotes.set(quote.paymentReference, quote);
-  return quote;
-}
-
-// Only the matching ledger event can release instructions for a quote.
-const pendingQuotes = new Map<string, VerifiedCheckoutResult>();
-export function takePendingQuote(sessionId: string) {
-  const quote = pendingQuotes.get(sessionId);
-  pendingQuotes.delete(sessionId);
+  storePendingQuote(quote);
   return quote;
 }
 
@@ -194,11 +175,10 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   const gross = Math.round(grossAmountUsd*100)/100;
   const { discountUsd, netAmountUsd } = checkoutTotals(gross, appliedPct);
   const netUsd = bundleNetUsd ?? netAmountUsd;
-  // Only fractional stays unambiguously use the fixed accommodation rate here.
-  // For whole USD totals the configured rail and stay rates can differ.
-  const knownThbRate = paymentRails.thbPerUsd === THB_PER_USD || !Number.isInteger(gross);
+  const liveThbRate = isValidThbPerUsd(paymentRails.thbPerUsd) ? paymentRails.thbPerUsd : getThbPerUsd();
+  const knownThbRate = isValidThbPerUsd(liveThbRate);
   const estimate = (usd: number) => currency === 'THB'
-    ? formatThb(checkoutBaht(usd, THB_PER_USD))
+    ? formatThb(checkoutBaht(usd, liveThbRate))
     : formatPrice(usd, undefined, { exact: true });
   const allRails: Array<{
     id: PaymentMethodId;

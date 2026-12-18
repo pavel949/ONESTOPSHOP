@@ -1,4 +1,4 @@
-import { takePendingQuote, type VerifiedCheckoutResult } from './CheckoutSettlementPanel';
+import { takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
 import { usePaymentRails } from '../services/paymentRails';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldAlert, X } from 'lucide-react';

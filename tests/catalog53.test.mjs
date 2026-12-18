@@ -107,7 +107,7 @@ import {vehicleInventory} from '../src/domain/vehicleInventory'
 import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
 import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
 import {anyDining,fitsDining,liveVenue} from '../src/domain/diningDiscovery'
-import {THB_PER_USD} from '../src/domain/seasonRules'
+import {getThbPerUsd} from '../src/domain/seasonRules'
 import {departureTimes,requestSessions,offersChildFare} from '../src/domain/tourPrograms'
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
@@ -219,7 +219,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
   });
   const marine = trips({
     ...base,
-    withKids:false, diningFilters:anyDining, ratesPerUsd:{THB:THB_PER_USD},
+    withKids:false, diningFilters:anyDining, ratesPerUsd:{THB:getThbPerUsd()},
     fitsDining,liveVenue,requestSessions,offersChildFare,
     offerings: market.tours,
     verticals: inputs.catalogVerticals,

@@ -1,7 +1,6 @@
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
-import {TeamContact} from './TeamContact';
 import {usePage} from './Storefront'
 import {emergencyPhones,UrgentCalls,safetyCopy,emergencyMatches} from './Safety';
 import {PhuketHelp} from './PhuketHelp';
@@ -9,25 +8,22 @@ import {PhuketHelp} from './PhuketHelp';
 import {destinationDay} from '../domain/destinationClock';
 import { matchesSituation } from '../domain/arrivalSituations';
 import React, { useEffect, useMemo, useState } from 'react';
-import MarketplacePageHeader from './MarketplacePageHeader';
+import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader';
+import { StorefrontQuery } from './StorefrontQuery';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
-  Baby,
-  Briefcase,
+  Calendar,
   CheckCircle,
   Clock,
   Compass,
-  HeartPulse,
-  Home,
+  HelpCircle,
   Mail,
   MessageCircle,
-  PartyPopper,
-  Scale,
-  Search,
+  Phone,
   Send,
-  ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   X,
   AlertCircle,
@@ -119,6 +115,7 @@ export default function LifeSituationsHub({
     onCategoryChange?.(id);
   }
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | SituationUrgency>('all');
+  const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   useEffect(()=>setSearchQuery(initialQuery),[initialQuery]);
 
@@ -265,103 +262,169 @@ export default function LifeSituationsHub({
 
   return (
     <section className="space-y-4 text-ink" aria-label={t('Помощь и безопасность', 'Help & Safety')}>
-      {destinationId==='phuket'&&!emergencyContext&&(
-        <aside className="flex flex-wrap items-center gap-2 text-sm text-red-900" aria-label={t('Экстренные службы','Emergency services')}>
-          {emergencyPhones.map(([number,key])=>key==='ambulance'||key==='police'?(
-            <a key={number} href={`tel:${number}`} className="inline-flex min-h-11 items-center rounded-xl bg-red-50 px-3 font-semibold">
-              {safetyCopy(locale,key)} · {number}
-            </a>
-          ):null)}
-          <button type="button" onClick={onOpenSos} className="min-h-11 px-2 underline">{t('Все номера SOS','All SOS numbers')}</button>
-        </aside>
-      )}
-      {destinationId==='phuket'&&emergencyContext&&<PhuketHelp/>}
-      {destinationId!=='phuket' && emergencyContext && <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
-        {t('При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger contact local emergency services now. Do not wait for our team.')}
-      </p>}
       <MarketplacePageHeader
-        eyebrow={<>{destinationName}{activeCategoryMeta&&' · '}
-            {t(
-              activeCategoryMeta?'Помощь и безопасность':'',
-              activeCategoryMeta?'Help & Safety':''
-            )}</>}
-        title={<>{activeCategoryMeta
-              ? t(activeCategoryMeta.labelRu, activeCategoryMeta.labelEn)
-              : t(
-                  'Помощь и безопасность',
-                  'Help & Safety'
-                )}</>}
-        description={<>{activeCategoryMeta
-              ? t(activeCategoryMeta.subtitleRu, activeCategoryMeta.subtitleEn)
-              : t(
-                  'Выберите тему или опишите, что произошло. При угрозе жизни сначала звоните в экстренные службы.',
-                  'Choose a topic or describe what happened. In immediate danger, call emergency services first.'
-                )}</>}
-        actions={(destinationId!=='phuket'||emergencyContext)&&<button
-            type="button"
-            onClick={onOpenSos}
-            className="px-4 py-2.5 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{t('Срочная помощь', 'Urgent help')}</span>
-          </button>
-}
+        title={
+          activeCategoryMeta
+            ? t(activeCategoryMeta.labelRu, activeCategoryMeta.labelEn)
+            : t('Помощь и безопасность', 'Help & Safety')
+        }
+        destinationLabel={destinationName}
+        backAction={
+          selectedCategory !== 'all' || topics.length > 0
+            ? {
+                label: t('Все темы', 'All topics'),
+                onClick: () => setSelectedCategory('all'),
+              }
+            : undefined
+        }
+        askTeam={{
+          message: contactText,
+        }}
       />
 
-      {!(destinationId==='phuket'&&emergencyContext)&&<TeamContact locale={locale}/>}
-      {/* Search & Urgency Filter Bar */}
-      <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            autoComplete="off" maxLength={200} aria-label={t('Поиск по ситуациям', 'Find a situation')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t(
-              'Здоровье, поездки, документы или жильё…',
-              'Health, travel, documents or housing…'
+      {destinationId === 'phuket' && !emergencyContext && (
+        <aside
+          className="rounded-2xl bg-[#FDF2F2] border border-[#F5CACA] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-sm text-[#8B2323]"
+          aria-label={t('Экстренные службы', 'Emergency services')}
+        >
+          <span className="font-semibold">
+            {t('В экстренной ситуации', 'In an emergency')}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {emergencyPhones.map(([number, key]) =>
+              key === 'ambulance' || key === 'police' ? (
+                <a
+                  key={number}
+                  href={`tel:${number}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white border border-[#EBC0C0] px-3.5 text-xs sm:text-sm font-semibold text-[#8B2323] hover:bg-[#FFF9F9] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {safetyCopy(locale, key)} {number}
+                  </span>
+                </a>
+              ) : null
             )}
-            className="w-full min-h-12 pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-base text-ink placeholder-muted focus:outline-none focus:border-brand"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label={t('Срок и тип задачи','Timing and request type')} className="inline-flex flex-wrap bg-wash p-1 rounded-xl border border-line text-sm">
-            {(
-              [
-                { id: 'all', ru: 'Все', en: 'All' },
-                { id: 'urgent', ru: 'Срочно', en: 'Urgent' },
-                { id: 'planned', ru: 'По плану', en: 'Planned' },
-                { id: 'relocation', ru: 'Переезд', en: 'Relocation' },
-              ] as const
-            ).filter(opt=>opt.id==="all"||quickIds.includes(opt.id)||urgencyFilter===opt.id).map((opt) => (
-              <button
-                key={opt.id}
-                aria-pressed={urgencyFilter===opt.id}
-                type="button"
-                onClick={() => setUrgencyFilter(urgencyFilter===opt.id?'all':opt.id)}
-                className={`px-3 min-h-11 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  urgencyFilter === opt.id
-                    ? 'bg-brand text-white font-semibold shadow-xs'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {t(opt.ru, opt.en)}
-              </button>
-            ))}
-          </div>
-
-          {(topics.length>0||selectedCategory !== 'all') && (
             <button
               type="button"
-              onClick={() => setSelectedCategory('all')}
-              className="px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2]"
+              onClick={onOpenSos}
+              className="min-h-11 px-2 text-xs sm:text-sm font-semibold text-[#8B2323] underline cursor-pointer"
             >
-              {t('Все темы', 'All topics')}
+              {t('Все номера SOS', 'All SOS numbers')}
             </button>
+          </div>
+        </aside>
+      )}
+      {destinationId === 'phuket' && emergencyContext && <PhuketHelp />}
+      {destinationId !== 'phuket' && emergencyContext && (
+        <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
+          {t(
+            'При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.',
+            'In immediate danger contact local emergency services now. Do not wait for our team.'
           )}
+        </p>
+      )}
+
+      <StorefrontQuery
+        value={searchQuery}
+        setValue={setSearchQuery}
+        label={t('Поиск по ситуациям', 'Find a situation')}
+        fieldLabel={t('Что произошло?', 'What happened?')}
+        leadingIcon={<HelpCircle className="w-4 h-4" strokeWidth={1.9} />}
+        placeholder={t('Здоровье, поездки или документы', 'Health, travel or documents')}
+      />
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={t('Срок и тип задачи', 'Timing and request type')}
+            className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
+          >
+            {(
+              [
+                { id: 'urgent', ru: 'Срочно', en: 'Urgent', icon: Clock },
+                { id: 'planned', ru: 'По плану', en: 'Planning', icon: Calendar },
+                { id: 'relocation', ru: 'Переезд', en: 'Relocation', icon: Compass },
+              ] as const
+            )
+              .filter((opt) => quickIds.includes(opt.id) || urgencyFilter === opt.id)
+              .map((opt) => {
+                const Icon = opt.icon;
+                const active = urgencyFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    aria-pressed={active}
+                    type="button"
+                    onClick={() => setUrgencyFilter(active ? 'all' : opt.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-11 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-brand border-brand text-white'
+                        : 'bg-white border-line text-ink hover:border-brand/50'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t(opt.ru, opt.en)}</span>
+                  </button>
+                );
+              })}
+
+            {(topics.length > 0 || selectedCategory !== 'all') && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className="shrink-0 min-h-11 px-3.5 rounded-full bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2] whitespace-nowrap"
+              >
+                {t('Все темы', 'All topics')} ×
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showFiltersDrawer}
+            onClick={() => setShowFiltersDrawer((v) => !v)}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border border-line bg-white hover:border-brand/50 text-xs sm:text-sm font-semibold text-ink cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            <span>{t('Фильтры', 'Filters')}</span>
+          </button>
         </div>
+
+        {showFiltersDrawer && (
+          <div className="rounded-2xl border border-line bg-white p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-muted">
+              {t(
+                'При угрозе жизни сначала позвоните в экстренные службы выше.',
+                'In immediate danger, call local emergency services above first.'
+              )}
+            </span>
+            <div className="flex items-center gap-2">
+              {filtered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setUrgencyFilter('all');
+                    setSelectedCategory('all');
+                    setShowFiltersDrawer(false);
+                  }}
+                  className="min-h-10 px-3 rounded-xl border border-line font-semibold text-brand hover:bg-mist cursor-pointer"
+                >
+                  {t('Сбросить', 'Reset filters')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenSos}
+                className="min-h-10 px-3 rounded-xl bg-danger/10 text-danger font-semibold hover:bg-danger/15 cursor-pointer"
+              >
+                {t('Срочная помощь SOS', 'Emergency SOS guide')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {(urgencyFilter==='relocation'||selectedCategory==='relocation_pmzh'||topics.includes('relocation_pmzh')) && (
@@ -386,12 +449,12 @@ export default function LifeSituationsHub({
           <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
-      {filteredSituations.length > 0 && <div className="space-y-2">
-        <h2 className="text-base font-semibold">{t('Выберите тему','Choose a topic')}</h2>
-        <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {filteredSituations.length > 0 && <div className="space-y-3">
+        <h2 className="text-lg font-semibold text-ink">{t('Выберите тему','Choose a topic')}</h2>
+        <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {renderCategories()}
         </div>
-        {!filtered && <button type="button" aria-expanded={showAll} className="min-h-11 text-brand font-semibold underline" onClick={()=>setShowAll(v=>!v)}>
+        {!filtered && <button type="button" aria-expanded={showAll} className="min-h-11 text-sm text-brand font-semibold underline cursor-pointer" onClick={()=>setShowAll(v=>!v)}>
           {showAll ? t('Назад к темам','Back to topics') : t('Все ситуации','See all situations')}
         </button>}
       </div>}
@@ -555,36 +618,14 @@ export default function LifeSituationsHub({
       )}
 
       {/* Trust & Custom Situation CTA Strip */}
-      {showing&&filteredSituations.length>0&&<div className="bg-wash border border-line rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5 max-w-2xl">
-          <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center shrink-0 text-brand">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-card text-ink">
-              {t(
-                `Не нашли подходящую услугу?`,
-                `Need help with a unique situation in ${destinationName}?`
-              )}
-            </h3>
-            <p className="text-xs text-muted leading-relaxed">
-              {t(
-                'Опишите задачу координатору. Например, вам нужно найти лекарство, перевести документы, проверить сделку или организовать праздник.',
-                'Message our local team directly — from sourcing specific medications and document translations to event staging or urgent legal support.'
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2.5 bg-confirmed hover:bg-[#116846] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
-          </a>
+      <TeamHelperStrip
+        title={t('Связаться с командой на Пхукете', 'Talk to our Phuket team')}
+        description={t(
+          'Для неэкстренных вопросов выберите WhatsApp, Telegram или звонок.',
+          'For non-emergency support, choose WhatsApp, Telegram or a call.'
+        )}
+        message={contactText}
+        secondaryAction={
           <button
             type="button"
             onClick={() =>
@@ -605,13 +646,13 @@ export default function LifeSituationsHub({
                 actionType: 'enquiry',
               })
             }
-            className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-11 px-4 rounded-xl bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
-        </div>
-      </div>}
+        }
+      />
 
       {/* Modal: Request Help for Life Situation */}
       <AnimatePresence>
@@ -831,7 +872,7 @@ export default function LifeSituationsHub({
   function renderCategories() {
     return LIFE_SITUATIONS_CATEGORY_ORDER.map((cat) => {
       const Icon = cat.icon;
-      const isActive = topics.includes(cat.id)||selectedCategory === cat.id;
+      const isActive = topics.includes(cat.id) || selectedCategory === cat.id;
       const count = matchingSituations.filter((s) => s.category === cat.id).length;
       if (!count) return null;
       const isSosCat = cat.id === 'emergency_24_7';
@@ -841,24 +882,44 @@ export default function LifeSituationsHub({
           aria-pressed={isActive}
           type="button"
           onClick={() => {
-            const current=selectedCategory==='all'?topics:[selectedCategory];
-            const next=isActive?current.filter(v=>v!==cat.id):[...current,cat.id];
-            setSelectedCategory(next.length===1?next[0]:'all');
-            if(next.length>1)setTopics(next);
+            const current = selectedCategory === 'all' ? topics : [selectedCategory];
+            const next = isActive ? current.filter((v) => v !== cat.id) : [...current, cat.id];
+            setSelectedCategory(next.length === 1 ? next[0] : 'all');
+            if (next.length > 1) setTopics(next);
           }}
-          className={`px-3 py-2 min-h-14 rounded-xl border text-left transition-colors cursor-pointer flex items-center gap-2 ${
+          className={`px-4 py-3.5 min-h-[72px] rounded-2xl border text-left transition-colors cursor-pointer flex items-start gap-3 ${
             isActive
               ? isSosCat
                 ? 'bg-danger border-danger text-white shadow-sm'
                 : 'bg-brand border-brand text-white shadow-sm'
               : isSosCat
-                ? 'bg-[#FDECEC]/60 border-danger/25 hover:border-danger/55 text-ink'
-                : 'bg-white border-line hover:border-brand/40 text-ink'
+                ? 'bg-[#FDF2F2]/70 border-[#F2C7C7] hover:border-danger/55 text-ink'
+                : 'bg-white border-line hover:border-brand/45 text-ink'
           }`}
         >
-          <Icon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1 text-sm font-semibold leading-snug break-words">{t(cat.labelRu,cat.labelEn)}</span>
-          <span className="text-xs tabular-nums">{count}</span>
+          <span
+            className={`mt-0.5 grid place-items-center w-9 h-9 rounded-xl shrink-0 ${
+              isActive
+                ? 'bg-white/15 text-white'
+                : isSosCat
+                  ? 'bg-white text-danger'
+                  : 'bg-mist text-brand'
+            }`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="block text-sm font-semibold leading-snug break-words">
+              {t(cat.labelRu, cat.labelEn)}
+            </span>
+            <span
+              className={`block text-xs leading-relaxed line-clamp-2 ${
+                isActive ? 'text-white/85' : 'text-muted'
+              }`}
+            >
+              {t(cat.subtitleRu, cat.subtitleEn)}
+            </span>
+          </span>
         </button>
       );
     });

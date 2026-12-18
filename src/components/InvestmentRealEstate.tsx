@@ -9,12 +9,9 @@ import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
 import {Facet} from './Facet';
-import {Discover} from './Discover';
-import { SearchAssistance } from './SearchAssistance';
-import { inventoryCount } from '../domain/projectInventory';
-import {findCards,homes} from '../data/bangGuide';
-import {BangGuide, GuideContact} from './BangGuide';
-import {PropertyMenu} from './Shelf';
+import {GuideContact} from './BangGuide';
+import { AccountShelf } from './AccountShelf';
+import { StorefrontQuery } from './StorefrontQuery';
 import { saleProject } from '../domain/market';
 import {
   adviseRank,
@@ -23,7 +20,7 @@ import {
   PRICE_BANDS,
   type BuyCriteria,
 } from '../domain/buySearch';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -36,12 +33,15 @@ import {
   Mail,
   Edit3,
   AlertCircle,
-  Hash,
   Building2,
-  Hammer,
-  Award,
-  ArrowUpRight,
+  HardHat,
   Layers,
+  KeyRound,
+  Wallet,
+  BedDouble,
+  SlidersHorizontal,
+  Heart,
+  ArrowRight,
 } from 'lucide-react';
 import {
   PurchaseInquiryParams,
@@ -59,7 +59,8 @@ import { matchesBilingualQuery, useLanguage } from '../i18n';
 import { publishedSalePrice as getEffectiveSalePrice, matchesSaleSearch } from '../utils/federatedSearch';
 import { handoverLabel } from '../utils/enumLabels';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
-import AdminPropertyStudioModal, { StudioUnitDraft } from './AdminPropertyStudioModal';
+import type { StudioUnitDraft } from './AdminPropertyStudioModal';
+const AdminPropertyStudioModal = lazy(() => import('./AdminPropertyStudioModal'));
 import { buildDeveloperDirectory } from '../data/seedCatalog';
 import {
   ADMIN_CONTACT_EMAIL,
@@ -142,6 +143,8 @@ export default function InvestmentRealEstate({
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
   const { lang, t } = useLanguage();
+  const shelf = React.useContext(AccountShelf);
+  const savedHomeIds = shelf.items.homes;
   const catalogState=React.useContext(CatalogState);
   const ready=catalogState==='ready';
   const [activeSection, changeSection] = useState<'all' | 'new_builds' | 'resale' | 'assignments' | 'directory' | 'developers'>(
@@ -152,9 +155,12 @@ export default function InvestmentRealEstate({
   const [selectedArea, setSelectedArea] = useState<string>('All');
   const [searchIdOrTitle, setSearchIdOrTitle] = useState('');
   const [criteria, setCriteria] = useState<BuyCriteria>(EMPTY_BUY_CRITERIA);
+  const [minBedrooms, setMinBedrooms] = useState('');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [buySort, setBuySort] = useState<'featured' | 'price_asc' | 'price_desc'>('featured');
   const [facetsOpen, setFacetsOpen] = useState(false);
-  const facetCount = [criteria.areas, criteria.homeTypes, criteria.kinds, criteria.developers || [], criteria.priceBands].filter((v) => v.length > 0).length;
-  const criteriaActive = !isBuyCriteriaEmpty(criteria);
+  const facetCount = [criteria.areas, criteria.homeTypes, criteria.kinds, criteria.developers || [], criteria.priceBands].filter((v) => v.length > 0).length + (minBedrooms ? 1 : 0) + (savedOnly ? 1 : 0);
+  const criteriaActive = !isBuyCriteriaEmpty(criteria) || Boolean(minBedrooms) || savedOnly;
   const [selectedComplex, setSelectedComplex] = useState<PropertyComplex | null>(null);
   const [selectedUnitIdx, setSelectedUnitIdx] = useState(0);
 
@@ -220,8 +226,9 @@ export default function InvestmentRealEstate({
     })
   },[complexes,rows])
   const showResales=destinationId==='phuket'&&(activeSection==='all'||activeSection==='resale')
-  const managed=useMemo(()=>showResales?availableResales(rows):[],[showResales,rows])
-  const referenceProjects=catalogState==='error' && ['all','directory','developers'].includes(activeSection)
+  const allManaged=useMemo(()=>destinationId==='phuket'?availableResales(rows):[],[destinationId,rows])
+  const managed=showResales?allManaged:[]
+  const referenceProjects=catalogState!=='ready' && ['all','directory','developers'].includes(activeSection)
     ? rows.filter(r=>r.visible && !managed.some(u=>u.project===r.id) && (activeSection==='developers'?r.developerId:true)) : []
   const settings=useMemo(()=>new Map(rows.map(row=>[row.key,row.setting])),[rows])
   const eligibleProjects=useMemo(()=>saleComplexes.map(p=>eligibleSales(p,settings.get(p.id))),[saleComplexes,settings])
@@ -244,11 +251,19 @@ export default function InvestmentRealEstate({
       : 'All';
 
   const contact=React.useContext(GuideContact);
+  const minBedCount = minBedrooms ? Number(minBedrooms) : 0;
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
     return saleRows.filter((p) => {
+      if (savedOnly && !savedHomeIds.includes(p.id)) return false;
+      if (minBedCount > 0) {
+        const hasMatch = p.unitSummaries?.length
+          ? p.unitSummaries.some((u) => u.bedrooms >= minBedCount)
+          : (p.bedrooms || 1) >= minBedCount;
+        if (!hasMatch) return false;
+      }
       // A buyer's search from the home screen spans new builds, assignments and resale at once.
-      if (criteriaActive && !matchesSaleSearch(p, criteria)) return false;
+      if (!isBuyCriteriaEmpty(criteria) && !matchesSaleSearch(p, criteria)) return false;
       if (
         selectedDeveloperFilter !== 'All' &&
         (p.developerOrBrand || '').toLowerCase() !== selectedDeveloperFilter.toLowerCase()
@@ -267,19 +282,49 @@ export default function InvestmentRealEstate({
     effectiveSelectedArea,
     searchIdOrTitle,
     criteria,
-    criteriaActive,
+    savedOnly,
+    savedHomeIds,
+    minBedCount,
   ]);
 
   const managedMatches=managed.filter(u=>{
+    if(savedOnly&&!savedHomeIds.includes(u.id))return false
+    if(minBedCount>0&&(!u.bedrooms||u.bedrooms<minBedCount))return false
     const developer=u.home.project?.developerOrBrand?.trim()||''
     if(selectedDeveloperFilter!=='All'&&developer.toLowerCase()!==selectedDeveloperFilter.toLowerCase())return false
     if(effectiveSelectedArea!=='All'&&areaKey(effectiveSelectedArea)!==areaKey(u.home.area??""))return false
     return matchesManagedResale(u,searchIdOrTitle,criteria)
   })
   const pricedOffers=ready?filteredProperties.filter(p=>getEffectiveSalePrice(p)>0):[]
-  const listingCount=pricedOffers.length+managedMatches.length
-  const displayedProperties=pricedOffers
-  const projectCount=new Set([...pricedOffers.map(p=>p.id),...managedMatches.map(u=>rows.find(r=>r.id===u.project)?.key??u.project)]).size
+  const sortedManaged = useMemo(() => {
+    const list = [...managedMatches];
+    if (buySort === 'price_asc') list.sort((a, b) => a.salePriceTHB - b.salePriceTHB);
+    else if (buySort === 'price_desc') list.sort((a, b) => b.salePriceTHB - a.salePriceTHB);
+    return list;
+  }, [managedMatches, buySort]);
+  const sortedProperties = useMemo(() => {
+    const list = [...pricedOffers];
+    if (buySort === 'price_asc') list.sort((a, b) => getEffectiveSalePrice(a) - getEffectiveSalePrice(b));
+    else if (buySort === 'price_desc') list.sort((a, b) => getEffectiveSalePrice(b) - getEffectiveSalePrice(a));
+    return list;
+  }, [pricedOffers, buySort]);
+  const previewProjects = useMemo(() => {
+    if (ready || activeSection !== 'all' || !referenceProjects.length) return [];
+    if (criteria.kinds.length > 0 && !criteria.kinds.includes('new_build') && !criteria.kinds.includes('assignment')) return [];
+    if (criteria.homeTypes.length > 0 && !criteria.homeTypes.includes('condo')) return [];
+    if (criteria.priceBands.length > 0 || minBedCount > 0) return [];
+    const q = searchIdOrTitle.trim().toLowerCase();
+    return referenceProjects
+      .filter((r) => {
+        if (savedOnly && !savedHomeIds.includes(r.id)) return false;
+        if (effectiveSelectedArea !== 'All' && areaKey(r.area) !== areaKey(effectiveSelectedArea)) return false;
+        if (!q) return true;
+        return matchesBilingualQuery([r.title, r.area, r.developer, r.beach].join(' '), q);
+      })
+      .sort((a, b) => Number(b.offPlan) - Number(a.offPlan));
+  }, [ready, activeSection, referenceProjects, criteria, minBedCount, searchIdOrTitle, savedOnly, savedHomeIds, effectiveSelectedArea]);
+  const listingCount=sortedManaged.length+sortedProperties.length
+  const displayedProperties=sortedProperties
   const advised = useMemo(
     () => (criteria.advise ? adviseRank(filteredProperties.filter(p => getEffectiveSalePrice(p) > 0)) : []),
     [criteria.advise, filteredProperties]
@@ -335,6 +380,9 @@ export default function InvestmentRealEstate({
     setSelectedArea('All');
     setSelectedDeveloperFilter('All');
     setSearchIdOrTitle('');
+    setMinBedrooms('');
+    setSavedOnly(false);
+    setBuySort('featured');
     setCriteria(EMPTY_BUY_CRITERIA);
   };
 
@@ -509,72 +557,264 @@ export default function InvestmentRealEstate({
     return t('Проверенный застройщик', 'Verified Boutique Builder');
   };
 
+  const sectionCounts = {
+    all: allManaged.length + eligibleProjects.length + (ready ? 0 : referenceProjects.length),
+    new_builds: rows.filter((r) => r.visible && r.offPlan).length,
+    resale:
+      allManaged.length +
+      saleComplexes.filter((p) => Boolean(saleSlice(p, 'buy_resale', settings.get(p.id)))).length,
+    directory: rows.filter((r) => r.visible).length,
+  };
+
+  const sectionTabs: Array<{
+    id: 'new_builds' | 'resale' | 'directory' | 'developers' | 'all';
+    ru: string;
+    en: string;
+    icon: typeof Building2;
+    count?: number;
+  }> = [
+    { id: 'new_builds', ru: 'Новостройки', en: 'New builds', icon: Building2, count: sectionCounts.new_builds },
+    { id: 'resale', ru: 'Вторичное жильё', en: 'Resale', icon: KeyRound, count: sectionCounts.resale },
+    { id: 'directory', ru: 'Комплексы', en: 'Projects', icon: Layers, count: sectionCounts.directory },
+    { id: 'developers', ru: 'Застройщики', en: 'Developers', icon: HardHat },
+  ];
+
+  const isShowcaseView = displaySection === 'all' || displaySection === 'resale';
+
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <MarketplacePageHeader
-        eyebrow={collection?destinationName+' · '+t('Покупка недвижимости','Homes for sale'):destinationName}
-        title={collection?t(collection[2],collection[3]):t('Покупка недвижимости','Homes for sale')}
+        title={collection ? t(collection[2], collection[3]) : t('Покупка недвижимости', 'Homes for sale')}
+        destinationLabel={destinationName}
+        backAction={
+          activeSection !== 'all'
+            ? {
+                label: t('Все объекты', 'All properties'),
+                onClick: () => setActiveSection('all'),
+              }
+            : undefined
+        }
+        saved={{
+          active: savedOnly,
+          count: savedHomeIds.length,
+          label: t('Только избранное', 'Saved'),
+          onToggle: () => {
+            setSavedOnly((v) => !v);
+            if (!isShowcaseView) setActiveSection('all');
+          },
+        }}
+        askTeam={{
+          message: t(
+            'Здравствуйте! Подскажите, пожалуйста, по покупке недвижимости на Пхукете.',
+            'Hello! I would like help buying property in Phuket.'
+          ),
+        }}
       />
 
-      {/* Structured Investments Section Switcher: New Builds / Resale / Developers */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <PropertyMenu scope="investments" active={displaySection}
-          counts={ready?{
-            new_builds:rows.filter(r=>r.visible&&r.offPlan).length,
-            resale:managed.length+saleComplexes.filter(p=>Boolean(saleSlice(p,'buy_resale',settings.get(p.id)))).length,
-            directory:rows.filter(r=>r.visible).length,
-          }:(managed.length?{resale:managed.length}:undefined)}
-          select={id=>{setActiveSection(id as typeof activeSection);setSelectedDeveloperFilter('All');setCriteria({...criteria,kinds:[]})}}/>
+      {isShowcaseView && (
+        <StorefrontQuery
+          value={searchIdOrTitle}
+          setValue={setSearchIdOrTitle}
+          label={t('Поиск недвижимости', 'Search properties')}
+          fieldLabel={t('Где', 'Where')}
+          placeholder={t('Район, комплекс или ID объекта', 'Area, project or property ID')}
+          fields={
+            <>
+              <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
+                <Wallet className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                    {t('Бюджет', 'Budget')}
+                  </span>
+                  <select
+                    aria-label={t('Бюджет', 'Budget')}
+                    value={criteria.priceBands[0] || ''}
+                    onChange={(e) =>
+                      setCriteria({
+                        ...criteria,
+                        priceBands: e.target.value ? [e.target.value] : [],
+                        advise: false,
+                      })
+                    }
+                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink outline-none cursor-pointer"
+                  >
+                    <option value="">{t('Любая цена', 'Any price')}</option>
+                    {PRICE_BANDS.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {Number.isFinite(b.maxUsd)
+                          ? `${formatPrice(b.minUsd)} – ${formatPrice(b.maxUsd)}`
+                          : `${formatPrice(b.minUsd)}+`}
+                      </option>
+                    ))}
+                  </select>
+                </span>
+              </label>
 
-        {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs text-[#9A6B17]">
-            <span>
-              {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>
-            </span>
+              <label className="flex-1 min-w-[120px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
+                <BedDouble className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="hidden md:block text-[11px] font-semibold text-muted leading-tight">
+                    {t('Спальни', 'Bedrooms')}
+                  </span>
+                  <select
+                    aria-label={t('Спальни', 'Bedrooms')}
+                    value={minBedrooms}
+                    onChange={(e) => setMinBedrooms(e.target.value)}
+                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink outline-none cursor-pointer"
+                  >
+                    <option value="">{t('Любое', 'Any')}</option>
+                    <option value="1">{t('1+ спальня', '1+ bed')}</option>
+                    <option value="2">{t('2+ спальни', '2+ beds')}</option>
+                    <option value="3">{t('3+ спальни', '3+ beds')}</option>
+                  </select>
+                </span>
+              </label>
+            </>
+          }
+        />
+      )}
+
+      {/* Compact Section Pills + Filters */}
+      <div className="flex items-center justify-between gap-2">
+        <nav
+          aria-label={t('Категории недвижимости', 'Property categories')}
+          className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
+        >
+          {sectionTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = displaySection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  const next = active ? 'all' : tab.id;
+                  setActiveSection(next);
+                  setSelectedDeveloperFilter('All');
+                  setCriteria({ ...criteria, kinds: [] });
+                }}
+                className={`shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? 'bg-brand border-brand text-white'
+                    : 'bg-white border-line text-ink hover:border-brand/50'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{t(tab.ru, tab.en)}</span>
+                {tab.count != null && tab.count > 0 && (
+                  <span className={`text-xs tabular-nums ${active ? 'text-white/80' : 'text-muted'}`}>
+                    · {tab.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+          {activeSection !== 'all' && (
             <button
               type="button"
-              onClick={() => setSelectedDeveloperFilter('All')}
-              className="underline hover:text-ink cursor-pointer"
+              onClick={() => {
+                setActiveSection('all');
+                setSelectedDeveloperFilter('All');
+                setCriteria({ ...criteria, kinds: [] });
+              }}
+              className="shrink-0 inline-flex items-center min-h-11 px-3.5 rounded-full border border-line bg-mist text-xs font-semibold text-ink hover:border-brand cursor-pointer whitespace-nowrap"
             >
-              {t('Все застройщики', 'All developers')}
+              {t('Все объекты', 'All properties')}
             </button>
-          </div>
+          )}
+        </nav>
+
+        {isShowcaseView && (
+          <button
+            type="button"
+            aria-expanded={facetsOpen}
+            aria-controls="buy-facets"
+            onClick={() => setFacetsOpen((v) => !v)}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border border-line bg-white hover:border-brand/50 text-xs sm:text-sm font-semibold text-ink cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            <span>{t('Фильтры', 'Filters')}</span>
+            {facetCount > 0 && (
+              <span className="inline-grid place-items-center min-w-5 h-5 px-1 rounded-full bg-brand text-white text-[11px] font-bold">
+                {facetCount}
+              </span>
+            )}
+          </button>
         )}
       </div>
 
-      {displaySection!=='new_builds'&&onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}
-      {!ready && <><p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
-        {showResales?t('Показываем предложения под нашим управлением. Остальные цены и наличие пока не проверены.','Showing managed listings. Other prices and availability are not yet verified.'):catalogState==='loading'?t('Загружаем предложения и комплексы…','Loading properties and projects…'):t('Цены и наличие объектов пока не удалось проверить.','Property prices and availability could not be verified.')}
-        {catalogState==='error'&&retryCatalog&&<button className="ml-2 min-h-11 font-semibold underline text-brand" onClick={retryCatalog}>{t('Повторить','Retry')}</button>}
-      </p>
-      {(!showResales||(!criteriaActive&&!searchIdOrTitle.trim()&&effectiveSelectedArea==="All"&&selectedDeveloperFilter==="All")) && referenceProjects.length>0 && onOpenProjectProfile && <section className="space-y-2">
-        <h2 className="text-base font-semibold">{t('О проектах без актуальных цен','Project information without live prices')}</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {referenceProjects.map(r=><button key={r.id} type="button" onClick={()=>viewProject(r.id)}
-            className="group rounded-2xl border border-line overflow-hidden text-left min-h-12 hover:bg-mist">
-            {r.image && <img alt="" loading="lazy" src={r.image} className="w-full aspect-[16/9] object-cover"/>}
-            <span className="block px-4 py-3">
-              <strong className="block text-brand group-hover:underline">{activeSection==='developers'&&r.developer?r.developer:r.title} →</strong>
-              <span className="text-sm text-muted">{activeSection==='developers'?r.title:r.area}</span>
-            </span>
-          </button>)}
+      {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs text-[#9A6B17]">
+          <span>
+            {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>
+          </span>
+          <button
+            type="button"
+            onClick={() => setSelectedDeveloperFilter('All')}
+            className="underline hover:text-ink cursor-pointer"
+          >
+            {t('Все застройщики', 'All developers')}
+          </button>
         </div>
-      </section>}
-      </>}
-      {(!ready&&!showResales&&displaySection!=='new_builds')?null:displaySection==='developers'||displaySection==='new_builds'||displaySection==='directory'?(
-        <ProjectDirectory key={displaySection} mode={displaySection}
-          assignmentsOnly={activeSection==='assignments'}
-          onAssignmentsChange={only=>setActiveSection(only?'assignments':'new_builds')}
-          rows={rows} admin={isAdmin} developers={storedDevelopers} open={viewProject}
-          brief={onCreateEnquiry&&<BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth}/>}/>
-      ):(
-        /* Filters & Portfolio List (New Builds / Resale) */
-        <div className="space-y-3">
+      )}
+
+      {!ready && (catalogState === 'loading' || isAdmin) && (
+        <p role="status" aria-busy={catalogState === 'loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
+          {catalogState === 'loading'
+            ? t('Загружаем предложения и комплексы…', 'Loading properties and projects…')
+            : t(
+                'Показываем проверенные объекты портфеля; часть каталога застройщиков не загрузилась.',
+                'Showing managed portfolio listings; live developer API is offline.'
+              )}
+          {catalogState === 'error' && retryCatalog && (
+            <button className="ml-2 min-h-11 font-semibold underline text-brand cursor-pointer" onClick={retryCatalog}>
+              {t('Повторить', 'Retry')}
+            </button>
+          )}
+        </p>
+      )}
+
+      {(!ready && !showResales && displaySection !== 'new_builds' && displaySection !== 'directory' && displaySection !== 'developers') ? null : displaySection === 'developers' || displaySection === 'new_builds' || displaySection === 'directory' ? (
+        <ProjectDirectory
+          key={displaySection}
+          mode={displaySection}
+          assignmentsOnly={activeSection === 'assignments'}
+          onAssignmentsChange={(only) => setActiveSection(only ? 'assignments' : 'new_builds')}
+          rows={rows}
+          admin={isAdmin}
+          developers={storedDevelopers}
+          open={viewProject}
+          brief={onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth} />}
+        />
+      ) : (
+        /* Filters & Portfolio Grid (All / Resale) */
+        <div className="space-y-4">
           {criteriaActive && (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand/[0.06] border border-brand/20 px-4 py-3">
               <span className="text-xs font-semibold text-brand">
                 {criteria.advise ? t('Подборка для вас', 'Our recommendations') : t('Ваш поиск', 'Your search')}
               </span>
+              {savedOnly && (
+                <button
+                  type="button"
+                  onClick={() => setSavedOnly(false)}
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
+                >
+                  <span>{t('Только избранное', 'Saved')}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+              {minBedCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setMinBedrooms('')}
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
+                >
+                  <span>{minBedCount}+ {t('сп.', 'beds')}</span>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
               {criteriaChips.map((chip) => (
                 <button
                   key={chip.key}
@@ -592,10 +832,11 @@ export default function InvestmentRealEstate({
                 onClick={resetAllBuyFilters}
                 className="ml-auto min-h-8 text-xs font-semibold text-ochre hover:text-brand cursor-pointer"
               >
-                {t('Убрать условия подбора', 'Clear matching criteria')}
+                {t('Сбросить фильтры', 'Clear matching criteria')}
               </button>
             </div>
           )}
+
           {ready && criteria.advise && advised.length > 0 && (
             <div className="grid gap-3 md:grid-cols-3">
               {advised.slice(0, 3).map(({ item, reasons }) => (
@@ -616,54 +857,51 @@ export default function InvestmentRealEstate({
               ))}
             </div>
           )}
-          <div className="flex items-center gap-2">
-            <input
-              type="search"
-              aria-label={t('Поиск недвижимости', 'Search properties')}
-              title={t('Поиск по номеру, названию, району или застройщику', 'Search by ID, name, area or developer')}
-              value={searchIdOrTitle}
-              onChange={(e) => setSearchIdOrTitle(e.target.value)}
-              placeholder={t('Название или ID', 'Name or ID')}
-              className="min-w-0 flex-1 px-3 bg-mist border border-line rounded-xl text-base text-ink focus:border-brand min-h-12"
-            />
-            {Boolean(searchIdOrTitle.trim()) && (
-              <button
-                type="button"
-                onClick={() => setSearchIdOrTitle('')}
-                className="min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-brand hover:border-brand whitespace-nowrap cursor-pointer"
-              >
-                {t('Сбросить', 'Clear')}
-              </button>
-            )}
-            <button type="button" aria-expanded={facetsOpen} aria-controls="buy-facets" onClick={()=>setFacetsOpen(v=>!v)}
-            className="sm:hidden min-h-12 rounded-xl border border-line bg-white px-3 text-sm font-semibold text-ink">
-            {t('Фильтры','Filters')}{facetCount>0?` (${facetCount})`:''}
-          </button>
-          </div>
-          <HousingFilterPanel id="buy-facets" open={facetsOpen} close={()=>setFacetsOpen(false)}
-            total={listingCount} reset={resetAllBuyFilters}>
-          <div className="flex flex-wrap gap-2 items-start">
-            <Facet title={t('Район','Area')} items={areaFacetChoices}
-              values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
-            <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
-              values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
-            <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
-              values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
-            <Facet title={t('Застройщик','Developer')} items={Array.from(new Set([...saleComplexes.map(p=>p.developerOrBrand),...managed.map(u=>u.home.project?.developerOrBrand)].map(v=>v?.trim()||'').filter(Boolean))).map(v=>[v,v])}
-              values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
-            <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
-              values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
-          </div>
+
+          <HousingFilterPanel
+            id="buy-facets"
+            open={facetsOpen}
+            close={() => setFacetsOpen(false)}
+            total={listingCount + previewProjects.length}
+            reset={resetAllBuyFilters}
+          >
+            <div className="flex flex-wrap gap-2 items-start">
+              <Facet title={t('Район','Area')} items={areaFacetChoices}
+                values={criteria.areas} change={areas=>setCriteria({...criteria,areas,advise:false})}/>
+              <Facet title={t('Тип жилья','Property type')} items={(['villa','condo'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+                values={criteria.homeTypes} change={v=>setCriteria({...criteria,homeTypes:v as BuyCriteria['homeTypes'],advise:false})}/>
+              <Facet title={t('Тип сделки','Sale type')} items={(['new_build','assignment','resale'] as const).map(id=>[id,t(...KIND_LABEL[id])])}
+                values={criteria.kinds} change={v=>{setActiveSection('all');setCriteria({...criteria,kinds:v as BuyCriteria['kinds'],advise:false})}}/>
+              <Facet title={t('Застройщик','Developer')} items={Array.from(new Set([...saleComplexes.map(p=>p.developerOrBrand),...managed.map(u=>u.home.project?.developerOrBrand)].map(v=>v?.trim()||'').filter(Boolean))).map(v=>[v,v])}
+                values={criteria.developers||[]} change={developers=>{setSelectedDeveloperFilter('All');setCriteria({...criteria,developers,advise:false})}}/>
+              <Facet title={t('Бюджет','Budget')} items={PRICE_BANDS.map(b=>[b.id,Number.isFinite(b.maxUsd)?formatPrice(b.minUsd)+' – '+formatPrice(b.maxUsd):formatPrice(b.minUsd)+'+'])}
+                values={criteria.priceBands} change={priceBands=>setCriteria({...criteria,priceBands,advise:false})}/>
+            </div>
           </HousingFilterPanel>
-          <div role="status" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm tabular-nums">
-            <span className="font-semibold text-ink">
-              {t('Объекты с ценой', 'Priced listings')} · {listingCount}
-            </span>
-            <span className="text-muted">
-              {t('Комплексы', 'Projects')} · {projectCount}
-            </span>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-ink">
+              {activeSection === 'resale'
+                ? t('Вторичное жильё и перепродажа', 'Resale apartments')
+                : t('Объекты и комплексы', 'Homes and projects')}
+              {listingCount > 0 && (
+                <span className="ml-2 text-sm font-normal text-muted tabular-nums">
+                  · {listingCount + previewProjects.length}
+                </span>
+              )}
+            </h2>
+            <select
+              aria-label={t('Сортировка объектов', 'Sort properties')}
+              value={buySort}
+              onChange={(e) => setBuySort(e.target.value as typeof buySort)}
+              className="min-h-10 rounded-full border border-line bg-white px-3.5 text-xs font-medium text-ink cursor-pointer"
+            >
+              <option value="featured">{t('Рекомендуемые', 'Recommended')}</option>
+              <option value="price_asc">{t('Сначала дешевле', 'Price: low to high')}</option>
+              <option value="price_desc">{t('Сначала дороже', 'Price: high to low')}</option>
+            </select>
           </div>
-          {!ready&&listingCount===0&&!managed.length?null:listingCount === 0 ? (() => {
+          {!ready && listingCount === 0 && !managed.length && previewProjects.length === 0 ? null : listingCount === 0 && previewProjects.length === 0 ? (() => {
             const hasActiveBuyFilters = (managed.length>0||saleRows.some(p=>getEffectiveSalePrice(p)>0)) &&
               (criteriaActive || Boolean(searchIdOrTitle.trim()) || effectiveSelectedArea !== 'All' || selectedDeveloperFilter !== 'All');
             const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
@@ -683,12 +921,7 @@ export default function InvestmentRealEstate({
                   {hasActiveBuyFilters && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedArea('All');
-                        setSelectedDeveloperFilter('All');
-                        setSearchIdOrTitle('');
-                        setCriteria(EMPTY_BUY_CRITERIA);
-                      }}
+                      onClick={resetAllBuyFilters}
                       className="px-4 py-2.5 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
                     >
                       {t('Сбросить фильтры', 'Reset Filters')}
@@ -713,224 +946,229 @@ export default function InvestmentRealEstate({
                   </button>
                 </div>
 
-                <SearchAssistance
-                  destinationId={destinationId}
-                  key={JSON.stringify([destinationId, activeSection])}
-                  type="purchase_inquiry"
-                  topic={t('Подбор недвижимости для покупки', 'Home purchase') + ' · ' + destinationName}
-                  criteria={[
-                    activeSection === 'resale'
-                      ? t('Вторичное жильё', 'Secondary market')
-                      : activeSection === 'assignments'
-                        ? t('Переуступки', 'Assignments')
-                        : '',
-                    effectiveSelectedArea === 'All' ? '' : effectiveSelectedArea,
-                    selectedDeveloperFilter === 'All' ? '' : selectedDeveloperFilter,
-                    searchIdOrTitle.trim(),
-                    ...criteriaChips,
-                  ]}
-                  authenticated={isAuthenticated}
-                  login={onRequireAuth}
-                  send={onCreateEnquiry}
-                />
+                {onCreateEnquiry && <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth} />}
               </div>
             );
-          })() : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-              {managedMatches.map(u=><ManagedResaleCard key={u.id} unit={u} open={viewProject}/>)}
-              {displayedProperties.map((p) => {
-                const propCode = getPropertyDisplayCode(p);
-                const salePrice = getEffectiveSalePrice(p);
-                const original=saleComplexes.find(row=>row.id===p.id)??p;
-                const supportsRental=p.unitSummaries?.some(u=>alsoOfferedForRent(original,u));
-                const displayAreaSqm = p.unitSummaries?.find(u=>u.salePrice===salePrice)?.areaSqm || p.areaSqm;
-                const devSpecs = p.newDevelopmentSpecs;
+          })() : (() => {
+            const row1Managed = sortedManaged.slice(0, 3);
+            const slotsLeftForLive = Math.max(0, 3 - row1Managed.length);
+            const row1Live = displayedProperties.slice(0, slotsLeftForLive);
+            const slotsLeftForPreview = Math.max(0, slotsLeftForLive - row1Live.length);
+            const row1Preview = previewProjects.slice(0, slotsLeftForPreview);
+            const overflowManaged = sortedManaged.slice(3);
+            const overflowLive = displayedProperties.slice(row1Live.length);
+            const overflowPreview = previewProjects.slice(row1Preview.length);
 
-                return (
-                  <article data-offer-card=""
-                    key={p.id}
-                    className="bg-white border border-line rounded-2xl overflow-visible flex flex-col sm:flex-row items-stretch hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.08)] transition-all duration-200 group"
-                  >
-                    <div className="sm:w-48 aspect-[16/10] sm:aspect-auto shrink-0 overflow-hidden bg-wash rounded-t-2xl sm:rounded-l-2xl sm:rounded-tr-none">
+            const renderLiveCard = (p: PropertyComplex) => {
+              const propCode = getPropertyDisplayCode(p);
+              const salePrice = getEffectiveSalePrice(p);
+              const displayAreaSqm = p.unitSummaries?.find((u) => u.salePrice === salePrice)?.areaSqm || p.areaSqm;
+              const devSpecs = p.newDevelopmentSpecs;
+              const saved = savedHomeIds.includes(p.id);
+              const specLine = [
+                devSpecs?.offPlanUnitsLeft != null
+                  ? `${devSpecs.offPlanUnitsLeft} ${t('осталось', 'left')}`
+                  : null,
+                displayAreaSqm ? `${displayAreaSqm} ${t('м²', 'm²')}` : null,
+                p.developerOrBrand || null,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+
+              return (
+                <article
+                  data-offer-card=""
+                  key={p.id}
+                  className="group relative bg-white border border-line rounded-2xl overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
+                    <button
+                      type="button"
+                      onClick={() => (onOpenProjectProfile ? viewProject(p.id) : openPurchaseInquiry(p))}
+                      aria-label={p.title}
+                      className="block w-full h-full cursor-pointer text-left"
+                    >
                       <PropertyMedia
                         id={p.id}
                         imageSrc={p.galleryImages?.[0]}
                         title={p.title}
                         area={p.area}
                         destinationId={destinationId}
-                        className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
+                        className="w-full h-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
                       />
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={saved}
+                      aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + p.title}
+                      onClick={() => shelf.toggle('homes', p.id)}
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                    >
+                      <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-4 min-w-0">
+                    <div className="space-y-1">
+                      <div className="text-xs font-medium text-muted">
+                        {p.area} · {ownershipLabel(p.ownershipType)} · <span className="font-mono text-ochre">{propCode}</span>
+                      </div>
+                      <h3 className="text-base font-semibold leading-snug text-ink group-hover:text-brand transition-colors">
+                        {p.title}
+                      </h3>
+                      <p className="text-xs sm:text-sm text-muted line-clamp-2">
+                        {specLine || p.description}
+                      </p>
                     </div>
 
-                    <div className="min-w-0 p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3 break-words">
-                      <div className="space-y-1.5">
-                        <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                          {p.title}
-                        </h3>
-
-                        <div className="grid grid-cols-12 gap-3 bg-mist p-3 rounded-xl border border-line text-xs items-center">
-                          <div className="col-span-6">
-                            <span className="text-muted text-xs block mb-0.5">
-                              {salePrice ? t('Цена от', 'From') : t('Продажа', 'Sale')}
-                            </span>
-                            {salePrice ? <InstantPriceConverter
-                              usdAmount={salePrice}
-                              compact
-                              tone="light"
-                              priceClassName="font-mono font-bold text-ink tabular-nums"
-                            /> : t('Уточнить наличие', 'Check availability')}
-                          </div>
-                          <div className="col-span-6">
-                            <span className="text-muted text-xs block mb-0.5">
-                              {devSpecs?.offPlanUnitsLeft != null
-                                ? t('Осталось', 'Left')
-                                : t('Объектов', 'Units')}
-                            </span>
-                            <span className="font-mono font-bold text-ink tabular-nums">
-                              {devSpecs?.offPlanUnitsLeft ?? inventoryCount((p.unitSummaries??[]).filter(u => u.salePrice > 0))}
-                            </span>
-                          </div>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                          <span className="font-mono text-xs font-semibold text-ochre inline-flex items-center gap-0.5">
-                            <Hash className="w-3 h-3" />
-                            {propCode}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="text-brand font-semibold">{p.area}</span>
-                          <span aria-hidden="true">·</span>
-                          <span>{ownershipLabel(p.ownershipType)}</span>
-                          {supportsRental && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-confirmed font-medium">
-                                {t('Есть варианты с арендой', 'Rental options offered')}
-                              </span>
-                            </>
-                          )}
-                          {p.approvalStatus !== 'approved' && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-ochre capitalize">{p.approvalStatus}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {(p.developerOrBrand || p.completionQuarter) && (
-                          <div className="text-xs text-muted font-medium flex flex-wrap items-center gap-1.5">
-                            {p.developerOrBrand && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveSection('developers')}
-                                className="text-brand hover:underline font-semibold cursor-pointer"
-                              >
-                                {p.developerOrBrand}
-                              </button>
-                            )}
-                            {!p.handoverConfirmed && p.completionQuarter && (
-                              <>
-                                <span aria-hidden="true">·</span>
-                                <span>{handoverLabel(p.completionQuarter, t)}</span>
-                              </>
-                            )}
-                            {displayAreaSqm ? <><span aria-hidden="true">·</span>
-                            <span>
-                              {displayAreaSqm} {t('м²', 'm²')}
-                            </span></> : null}
-                          </div>
-                        )}
-
-                        <p className="text-xs text-muted leading-relaxed line-clamp-2">
-                          {p.description}
-                        </p>
-
-                        {devSpecs && (
-                          <div className="mt-2 p-3 rounded-xl bg-mist border border-line space-y-2 text-xs">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="font-semibold text-brand inline-flex items-center gap-1">
-                                <Layers className="w-3 h-3" />
-                                {p.handoverConfirmed ? t('Сдан','Completed') : [stageLabel(devSpecs.constructionStage),devSpecs.handoverQuarter].join(' · ')}
-                              </span>
-                              <span
-                                className={`font-semibold ${
-                                  devSpecs.eiaStatus === 'approved'
-                                    ? 'text-confirmed'
-                                    : 'text-ochre'
-                                }`}
-                              >
-                                {eiaLabel(devSpecs.eiaStatus)}
-                              </span>
-                            </div>
-
-                            {typeof devSpecs.foreignFreeholdQuotaPct === 'number' && (
-                              <div className="space-y-1">
-                                <div className="flex justify-between text-muted">
-                                  <span>
-                                    {t('Квота на покупку в собственность иностранцами', 'Foreign Freehold Quota')}
-                                  </span>
-                                  <span className="font-mono font-semibold text-ink">
-                                    {devSpecs.foreignFreeholdQuotaPct}%
-                                  </span>
-                                </div>
-                                <div className="h-1.5 rounded-full bg-[#E6E1D8] overflow-hidden">
-                                  <div
-                                    className="h-full bg-brand rounded-full"
-                                    style={{
-                                      width: `${Math.min(100, Math.max(0, devSpecs.foreignFreeholdQuotaPct))}%`,
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            )}
-
-                            <div className="flex flex-wrap items-center justify-between gap-2 text-muted">
-                              {devSpecs.paymentPlanSteps.length > 0 && (
-                                <span className="font-mono text-ink">
-                                  {t('Рассрочка:', 'Plan:')}{' '}
-                                  {devSpecs.paymentPlanSteps.map((s) => `${s.pct}%`).join(' / ')}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                    <div className="pt-2 border-t border-line/60 flex items-center justify-between gap-2">
+                      <div>
+                        {salePrice ? (
+                          <InstantPriceConverter
+                            usdAmount={salePrice}
+                            compact
+                            tone="light"
+                            priceClassName="text-base font-bold text-ink tabular-nums"
+                          />
+                        ) : (
+                          <span className="text-xs font-medium text-muted">{t('По запросу', 'On request')}</span>
                         )}
                       </div>
-
-                      <div className="flex flex-wrap items-center justify-end gap-2">
+                      <div className="flex items-center gap-2">
                         {isAdmin && onUpdateComplex && (
                           <button
                             type="button"
-                            onClick={() => handleOpenStudio(complexes.find(original=>original.id===p.id)??p)}
-                            className="px-3 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            onClick={() => handleOpenStudio(complexes.find((original) => original.id === p.id) ?? p)}
+                            className="min-h-9 px-2.5 rounded-lg border border-line bg-mist text-xs font-medium text-ink hover:border-brand cursor-pointer inline-flex items-center gap-1"
                           >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>{t('Изменить', 'Edit')}</span>
+                            <Edit3 className="w-3 h-3" />
+                            <span>{t('Изм.', 'Edit')}</span>
                           </button>
                         )}
                         {onOpenProjectProfile && (
                           <button
                             type="button"
-                            data-offer-action="" onClick={() => viewProject(p.id)}
-                            className="px-3 py-2 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold cursor-pointer transition-colors"
+                            data-offer-action=""
+                            onClick={() => viewProject(p.id)}
+                            className="min-h-9 px-2.5 rounded-lg border border-line bg-white text-xs font-semibold text-ink hover:border-brand hover:text-brand cursor-pointer"
                           >
-                            {t('О проекте', 'Project Profile')}
+                            {t('О проекте', 'Project')}
                           </button>
                         )}
                         <button
                           type="button"
                           disabled={!salePrice}
                           onClick={() => openPurchaseInquiry(p)}
-                          className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                          className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline cursor-pointer disabled:opacity-50"
                         >
-                          <MessageCircle className="w-3.5 h-3.5" />
-                          <span>{t('Условия и заявка', 'Details & enquiry')}</span>
+                          <span>{t('Заявка', 'Enquire')}</span>
+                          <ArrowRight size={15} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
+                  </div>
+                </article>
+              );
+            };
+
+            const renderPreviewCard = (r: (typeof previewProjects)[number]) => {
+              const saved = savedHomeIds.includes(r.id);
+              const detailLine = [r.beach, r.developer, t('Рендер проекта', 'Project rendering')].filter(Boolean).join(' · ');
+              return (
+                <article
+                  key={r.id}
+                  className="group relative bg-white border border-line rounded-2xl overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
+                >
+                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
+                    <button
+                      type="button"
+                      onClick={() => viewProject(r.id)}
+                      aria-label={r.title}
+                      className="block w-full h-full cursor-pointer text-left"
+                    >
+                      {r.image ? (
+                        <img
+                          loading="lazy"
+                          alt=""
+                          src={r.image}
+                          className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-wash" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={saved}
+                      aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + r.title}
+                      onClick={() => shelf.toggle('homes', r.id)}
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                    >
+                      <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
+                    </button>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => viewProject(r.id)}
+                    className="flex flex-1 flex-col gap-1.5 p-4 w-full text-left cursor-pointer"
+                  >
+                    <span className="text-xs font-medium text-muted">
+                      {r.area} · {r.offPlan ? t('Новостройка', 'New development') : t('Комплекс', 'Project')}
+                    </span>
+                    <strong className="text-base leading-snug font-semibold text-ink group-hover:text-brand transition-colors">
+                      {r.title}
+                    </strong>
+                    <span className="text-xs sm:text-sm leading-5 text-muted">
+                      {detailLine}
+                    </span>
+                    <span className="mt-auto pt-2 flex items-center justify-between gap-2 text-sm font-semibold text-brand">
+                      <span>{t('Подробнее о проекте', 'Explore project')}</span>
+                      <ArrowRight size={16} aria-hidden="true" />
+                    </span>
+                  </button>
+                </article>
+              );
+            };
+
+            return (
+              <div className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {row1Managed.map((u) => (
+                    <ManagedResaleCard
+                      key={u.id}
+                      unit={u}
+                      open={viewProject}
+                      saved={savedHomeIds.includes(u.id)}
+                      onToggleSave={(id) => shelf.toggle('homes', id)}
+                    />
+                  ))}
+                  {row1Live.map(renderLiveCard)}
+                  {row1Preview.map(renderPreviewCard)}
+                </div>
+
+                {onCreateEnquiry && (
+                  <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth} />
+                )}
+
+                {(overflowManaged.length > 0 || overflowLive.length > 0 || overflowPreview.length > 0) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {overflowManaged.map((u) => (
+                      <ManagedResaleCard
+                        key={u.id}
+                        unit={u}
+                        open={viewProject}
+                        saved={savedHomeIds.includes(u.id)}
+                        onToggleSave={(id) => shelf.toggle('homes', id)}
+                      />
+                    ))}
+                    {overflowLive.map(renderLiveCard)}
+                    {overflowPreview.map(renderPreviewCard)}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
       )}
 
@@ -1276,6 +1514,7 @@ export default function InvestmentRealEstate({
       {/* UNIFIED PROPERTY STUDIO MODAL (Rentals + Sales, Single Data Model) */}
       <AnimatePresence>
         {studioOpen && (
+          <Suspense fallback={null}>
           <AdminPropertyStudioModal
             isOpen={studioOpen}
             onClose={() => {
@@ -1296,6 +1535,7 @@ export default function InvestmentRealEstate({
             }}
             onUpdateComplex={onUpdateComplex}
           />
+          </Suspense>
         )}
       </AnimatePresence>
     </div>

@@ -27,8 +27,9 @@ export function minimumShortStayTotal(params: {
   baseNightlyRate: number;
   rateCard?: PropertyRateCard;
   unitId?: string;
+  thbPerUsd?: number;
 }): number {
-  const { checkInDate, nights, baseNightlyRate, rateCard, unitId } = params;
+  const { checkInDate, nights, baseNightlyRate, rateCard, unitId, thbPerUsd } = params;
   if (!Number.isFinite(Number(baseNightlyRate)) || Number(baseNightlyRate) <= 0) return 0;
   const quote = calculateAirbnbStayQuote({
     checkInDate,
@@ -37,6 +38,7 @@ export function minimumShortStayTotal(params: {
     baseNightlyRate: Number(baseNightlyRate),
     rateCard,
     unitId,
+    thbPerUsd,
   });
   const afterLos = Math.max(1, quote.subtotalUsd - quote.losDiscountUsd);
   const bestPromoPct = Math.max(rateCard?.earlyBirdDiscountPct ?? 0, rateCard?.lastMinuteDiscountPct ?? 0, 0);

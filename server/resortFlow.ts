@@ -16,7 +16,7 @@ import {
 import { guestRecord, readSource, loadPartnerRates } from "./layantaraSync";
 import { alertOwner, ownerUid, drainInbox } from "./resortInbox";
 import villas from "../src/data/layantara.json";
-import { THB_PER_USD } from "../src/domain/seasonRules";
+import { resolveServerThbPerUsd } from "./paymentConfig";
 const next: Record<string, string[]> = {
   claim: ["requested"],
   check: ["working", "review"],
@@ -409,6 +409,7 @@ export async function resortStep(
     changes.status = "closed";
   }
   const owner = await ownerUid();
+  const liveThbPerUsd = step === "confirm" ? await resolveServerThbPerUsd(db) : 0;
   await db.runTransaction(async (tx) => {
     const deal = db.doc("crmOpportunities/" + id);
     const [current, e, d] = await tx.getAll(ref, thread, deal);
@@ -502,7 +503,7 @@ export async function resortStep(
     alertOwner(db,tx,id,owner,event);
     if (step === "confirm") {
       const totalAmount = Number(
-        (q.quote.grossSatang / 100 / THB_PER_USD).toFixed(2),
+        (q.quote.grossSatang / 100 / liveThbPerUsd).toFixed(2),
       );
       tx.create(db.doc("bookings/" + changes.relatedBookingId), {
         id: changes.relatedBookingId,

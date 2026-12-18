@@ -271,8 +271,8 @@ describe('server pricing checks', () => {
     const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700.25 });
     const row=await db.doc('paymentSessions/'+ok).get();
     assert.equal(row.get('settlementCurrency'),'USD');
-    assert.equal(row.get('thbAmount'),24158.63);
-    assert.equal(row.get('thbPerUsd'),34.5);
+    assert.equal(row.get('thbAmount'),22408);
+    assert.equal(row.get('thbPerUsd'),32);
     const r = await post('/api/ledger/settle', { sessionId: ok });
     assert.equal(r.json.state, 'escrow', JSON.stringify(r.json));
   });

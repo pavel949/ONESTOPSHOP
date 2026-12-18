@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Request, Response } from 'express';
-import { checkoutFx, bankWireDetails, promptPayId, publicPaymentRails, thbPerUsd } from '../server/paymentConfig';
+import {
+  checkoutFx,
+  bankWireDetails,
+  invalidateServerFxCache,
+  promptPayId,
+  publicPaymentRails,
+  resolveServerThbPerUsd,
+  thbPerUsd,
+} from '../server/paymentConfig';
 import { createRateLimiter } from '../server/security';
 import { sanitizeEvent } from '../server/analytics';
 import { buildRobots, buildSitemap, publicOrigin } from '../server/seo';
@@ -67,8 +75,53 @@ test('payments: development shows clearly labelled demo rails, never a real-look
 
 test('payments: THB rate comes from the environment and ignores nonsense values', () => {
   withEnv({ THB_PER_USD: '36.2' }, () => assert.equal(thbPerUsd(), 36.2));
-  withEnv({ THB_PER_USD: 'abc' }, () => assert.equal(thbPerUsd(), 34.5));
-  withEnv({ THB_PER_USD: '0' }, () => assert.equal(thbPerUsd(), 34.5));
+  withEnv({ THB_PER_USD: 'abc' }, () => assert.equal(thbPerUsd(), 32));
+  withEnv({ THB_PER_USD: '0' }, () => assert.equal(thbPerUsd(), 32));
+});
+
+test('payments: resolveServerThbPerUsd prefers live platformRegistries/currencies and refreshes on invalidation', async () => {
+  let storedRate = 33.4;
+  const mockDb = {
+    collection(col: string) {
+      assert.equal(col, 'platformRegistries');
+      return {
+        doc(id: string) {
+          assert.equal(id, 'currencies');
+          return {
+            async get() {
+              return {
+                exists: true,
+                data: () => ({
+                  id: 'currencies',
+                  registryType: 'currencies',
+                  items: [
+                    { code: 'USD', ratePerUsd: 1, active: true },
+                    { code: 'THB', ratePerUsd: storedRate, active: true },
+                  ],
+                }),
+              };
+            },
+          };
+        },
+      };
+    },
+  } as unknown as Parameters<typeof resolveServerThbPerUsd>[0];
+
+  try {
+    invalidateServerFxCache();
+    assert.equal(await resolveServerThbPerUsd(mockDb), 33.4);
+    assert.deepEqual(checkoutFx(100, true, 33.4), { thbPerUsd: 33.4, thbAmount: 3340 });
+
+    storedRate = 31.8;
+    invalidateServerFxCache();
+    assert.equal(await resolveServerThbPerUsd(mockDb), 31.8);
+    assert.equal(publicPaymentRails(31.8).thbPerUsd, 31.8);
+
+    invalidateServerFxCache();
+    assert.equal(await resolveServerThbPerUsd(null), thbPerUsd());
+  } finally {
+    invalidateServerFxCache();
+  }
 });
 
 function fakeRes() {
@@ -348,10 +401,11 @@ test('OSS-11 nearest-rank p75 distinguishes missing samples and viewport classes
   assert.equal(report[3].withinTarget,false);
 });
 
-test('stay sessions preserve the tariff rate and quote satang even with a different rail rate', () => {
+test('stay and non-stay sessions share the unified live server FX rate and quote satang accurately', () => {
   withEnv({ THB_PER_USD: '36.2' }, () => {
-    assert.deepEqual(checkoutFx(100.25,true),{thbPerUsd:34.5,thbAmount:3458.63});
-    assert.deepEqual(checkoutFx(100.25,false),{thbPerUsd:36.2,thbAmount:3629.05});
+    assert.deepEqual(checkoutFx(100.25, true), { thbPerUsd: 36.2, thbAmount: 3629.05 });
+    assert.deepEqual(checkoutFx(100.25, false), { thbPerUsd: 36.2, thbAmount: 3629.05 });
+    assert.deepEqual(checkoutFx(100.25, true, 32), { thbPerUsd: 32, thbAmount: 3208 });
   });
 });
 

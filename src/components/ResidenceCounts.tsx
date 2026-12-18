@@ -2,7 +2,7 @@ import React from 'react'
 import {Publications} from './ProjectPublications'
 import {GuideContact} from './GuideContact'
 import {CatalogState} from '../domain/catalogState'
-import {managedSalesFor,residenceOffers} from '../domain/residenceOffers'
+import {managedSalesFor,residenceOffers,resortKey} from '../domain/residenceOffers'
 import {useLanguage} from '../i18n'
 
 export function useResidenceInventory(id:string){
@@ -23,8 +23,9 @@ export function ResidenceCounts({id}:{id:string}){
   const {t}=useLanguage()
   const {canonical,ready,live,withdrawn}=useResidenceInventory(id)
   const {rent,sale}=residenceOffers(canonical,live,withdrawn)
+  const isResortSize=canonical===resortKey&&sale===0
   return <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium tabular-nums text-brand" data-inventory={canonical}>
-    {ready||sale>0 ? <><span>{t('В аренду','For rent')} · {rent}</span>
+    {!isResortSize&&(ready||sale>0) ? <><span>{t('В аренду','For rent')} · {rent}</span>
     <span>{t('На продажу','For sale')} · {sale}</span></> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}
   </span>
 }

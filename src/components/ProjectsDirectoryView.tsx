@@ -12,8 +12,6 @@ import {
   Star,
   Heart,
   Video,
-  Waves,
-  Plane,
   LayoutGrid,
   Map as MapIcon,
   ArrowRight,
@@ -24,6 +22,7 @@ import {
   Film,
   Layers,
 } from 'lucide-react';
+import PlatformIcon from './PlatformIcon';
 import {
   DealMode,
   PropertyClass,
@@ -344,7 +343,7 @@ export default function ProjectsDirectoryView({
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
               {beachDist ? (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Waves className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <PlatformIcon iconKey="beach" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {beachDist.distanceKm} {t('км', 'km')} ·{' '}
                     {beachDist.walkMinutes
@@ -354,7 +353,7 @@ export default function ProjectsDirectoryView({
                 </div>
               ) : (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                  <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="font-mono tabular-nums truncate">
                     {proj.projectSpecs?.totalUnits ? t(`Всего квартир — ${proj.projectSpecs.totalUnits}`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
                   </span>
@@ -363,14 +362,14 @@ export default function ProjectsDirectoryView({
 
               {airportDist ? (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Plane className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <PlatformIcon iconKey="airport" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {airportDist.driveMinutes} {t('мин до аэропорта', 'min airport')}
                   </span>
                 </div>
               ) : (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                  <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="truncate">{proj.area}</span>
                 </div>
               )}

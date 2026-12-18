@@ -7,7 +7,7 @@ try{for(let width of [390,1440,320,768]){
 let p=await b.newPage({viewport:{width,height:844},hasTouch:width<800});p.setDefaultTimeout(3500)
 let snap=async name=>{await p.waitForTimeout(400);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width,name)}
 const go=async q=>{await p.goto('http://127.0.0.1:3139/?lang=ru&tab=stays'+q);await p.waitForTimeout(1450)}
-await go('');await p.getByText('Посуточно',{exact:true}).first().click();await snap('list')
+await go('');await p.locator('[aria-controls=stay-more-filters]').click();await p.getByText('Посуточно',{exact:true}).first().click();if(width<640)await p.getByRole('button',{name:'Готово'}).click();else await p.locator('[aria-controls=stay-more-filters]').click();await snap('list')
 const chip=async name=>p.getByRole('group',{name:'Тип жилья',exact:true}).first().getByRole('button',{name}).click()
 const resort=p.locator('[data-inventory="layantara-villa-resort"]')
 await chip(/Отели/)

@@ -1,24 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
-import {
-  BookOpenCheck,
-  BrushCleaning,
-  Building2,
-  CalendarRange,
-  Car,
-  Check,
-  ChevronRight,
-  Compass,
-  Drama,
-  Flower2,
-  House,
-  KeyRound,
-  LifeBuoy,
-  PlaneLanding,
-  Ship,
-  Utensils,
-  type LucideIcon,
-} from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import {
   niches,
@@ -28,23 +10,6 @@ import {
 } from '../domain/marketHubs';
 
 type Props = { open: (id: Hub | Niche) => void };
-
-const NICHE_ICONS: Record<string, LucideIcon> = {
-  rentals: House,
-  monthly: CalendarRange,
-  'new-developments': Building2,
-  resale: KeyRound,
-  yachts: Ship,
-  tours: Compass,
-  restaurants: Utensils,
-  shows: Drama,
-  transfers: PlaneLanding,
-  'car-rental': Car,
-  flowers: Flower2,
-  cleaning: BrushCleaning,
-  'fast-track': PlaneLanding,
-  visas: BookOpenCheck,
-};
 
 export function NicheLinks({
   open,
@@ -66,10 +31,10 @@ export function NicheLinks({
     }
   }, [active, menu]);
 
-  const rows = hub
+  const rows: Niche[] = hub
     ? [...niches.filter((n) => n[0] === hub), ...(hub === 'stays' ? [monthly] : [])]
-    : ['transfers', 'car-rental', 'cleaning', 'tours', 'fast-track', 'visas'].flatMap((slug) =>
-        niches.filter((n) => n[1] === slug)
+    : ['transfers', 'car-rental', 'cleaning', 'tours', 'fast-track', 'visas'].flatMap(
+        (slug): Niche[] => niches.filter((n) => n[1] === slug)
       );
 
   return (
@@ -155,104 +120,16 @@ export function NicheLinks({
   );
 }
 
-const POPULAR_RAIL_ORDER = [
-  'rentals',
-  'monthly',
-  'yachts',
-  'transfers',
-  'car-rental',
-  'tours',
-  'restaurants',
-  'new-developments',
-  'resale',
-  'shows',
-  'flowers',
-  'fast-track',
-  'visas',
-  'cleaning',
-] as const;
-
 export default function MarketplaceGrid({
-  open,
   children,
-  concierge,
-  onOpenSos,
-}: Props & { children?: ReactNode; concierge: () => void; onOpenSos?: () => void }) {
-  const { t } = useLanguage();
-
-  const popularNiches: Niche[] = POPULAR_RAIL_ORDER.flatMap((slug): Niche[] =>
-    slug === 'monthly'
-      ? [monthly]
-      : niches.filter((n) => n[1] === slug)
-  );
-
+}: {
+  open?: (id: Hub | Niche) => void;
+  children?: ReactNode;
+  concierge?: () => void;
+  onOpenSos?: () => void;
+}) {
   return (
-    <section className="home-sections flex flex-col gap-6 md:gap-8">
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-subhead text-muted">
-            {t('Популярные категории на Пхукете', 'Popular categories in Phuket')}
-          </h2>
-          <button
-            type="button"
-            onClick={concierge}
-            className="min-h-11 text-xs sm:text-sm font-semibold text-brand hover:underline inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-          >
-            <span>{t('Все жизненные ситуации', 'All island guides & help')}</span>
-            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
-          </button>
-        </div>
-
-        <nav
-          data-popular-categories
-          aria-label={t('Быстрый выбор', 'Popular categories')}
-          className="flex gap-2 overflow-x-auto snap-x pb-1.5"
-        >
-          {popularNiches.map((n) => {
-            const slug = n[1];
-            const Icon = NICHE_ICONS[slug] || Compass;
-            const label =
-              slug === 'rentals'
-                ? t('Посуточная аренда', 'Nightly stays')
-                : slug === 'monthly'
-                  ? t('На месяц+', 'Monthly stays')
-                  : t(n[2], n[3]);
-            return (
-              <button
-                key={slug}
-                type="button"
-                data-popular-niche={slug}
-                onClick={() => open(n)}
-                className="group min-h-12 px-3.5 py-2 rounded-2xl bg-white border border-line hover:border-brand/55 hover:bg-teal-50/45 text-ink hover:text-brand shrink-0 snap-start inline-flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <span className="w-8 h-8 rounded-xl bg-mist group-hover:bg-teal-50 text-brand grid place-items-center shrink-0 transition-colors">
-                  <Icon className="w-4 h-4" strokeWidth={1.8} />
-                </span>
-                <span className="text-xs sm:text-sm font-semibold">
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-
-          {onOpenSos && (
-            <button
-              type="button"
-              data-popular-niche="sos"
-              onClick={onOpenSos}
-              className="group min-h-12 px-3.5 py-2 rounded-2xl bg-[#FDECEC]/65 border border-danger/25 hover:border-danger hover:bg-[#FDECEC] text-danger shrink-0 snap-start inline-flex items-center gap-2.5 transition-colors cursor-pointer whitespace-nowrap"
-            >
-              <span className="w-8 h-8 rounded-xl bg-white text-danger grid place-items-center shrink-0">
-                <LifeBuoy className="w-4 h-4" strokeWidth={1.9} />
-              </span>
-              <span className="text-xs sm:text-sm font-semibold">
-                {t('Экстренная помощь SOS', 'Emergency SOS')}
-              </span>
-            </button>
-          )}
-        </nav>
-      </div>
-
+    <section className="home-sections flex flex-col gap-7 md:gap-9">
       {children}
     </section>
   );

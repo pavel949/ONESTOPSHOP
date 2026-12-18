@@ -1,4 +1,4 @@
-import {THB_PER_USD,applies,satang,validThb} from '../domain/seasonRules';
+import {getThbPerUsd,isValidThbPerUsd,applies,satang,validThb} from '../domain/seasonRules';
 import {destinationDay} from '../domain/destinationClock';
 import {bookingNotice} from '../domain/residenceTerms';
 import {arrivalTerms} from '../domain/residenceTerms';
@@ -216,6 +216,7 @@ export function getCanonicalDayInfo(
     unitInventoryCount?: number;
     /** Nights fully taken across all guests, from the inventory lock ledger. */
     lockedNights?: Set<string>;
+    thbPerUsd?: number;
   }
 ): CanonicalDayInfo {
   const {
@@ -225,7 +226,9 @@ export function getCanonicalDayInfo(
     bookedMap,
     unitInventoryCount = 1,
     lockedNights,
+    thbPerUsd,
   } = params;
+  const fxRate = isValidThbPerUsd(thbPerUsd) ? thbPerUsd : getThbPerUsd();
 
   const season = getSeasonForIso(iso);
   const safeBase = Math.max(
@@ -293,7 +296,7 @@ export function getCanonicalDayInfo(
   if(native&&validThb(native.nightly)){
     const weekend=isWeekendIso(iso)&&validThb(native.weekend);
     priceThb=weekend?native.weekend!:native.nightly;
-    priceUsd=priceThb/THB_PER_USD;
+    priceUsd=priceThb/fxRate;
     source=weekend?'weekend':'base';
   }
   // 3. Canonical Calendar custom date override (price or manual host block)
@@ -304,7 +307,7 @@ export function getCanonicalDayInfo(
   if (override) {
     if(validThb(override.nightlyThb)){
       priceThb=override.nightlyThb;
-      priceUsd=override.nightlyThb/THB_PER_USD;
+      priceUsd=override.nightlyThb/fxRate;
       source='override';
     } else if (typeof override.nightlyRate === 'number' && override.nightlyRate > 0) {
       priceThb=undefined;
@@ -314,7 +317,7 @@ export function getCanonicalDayInfo(
     else if (typeof override.adjustmentPct==='number' && override.adjustmentPct>=-95 && override.adjustmentPct<=500) {
       if(priceThb!==undefined){
         priceThb=Math.max(1,Math.round(satang(priceThb)*(100+override.adjustmentPct)/100))/100;
-        priceUsd=priceThb/THB_PER_USD;
+        priceUsd=priceThb/fxRate;
       }else priceUsd=Math.max(1,Math.round(priceUsd*(100+override.adjustmentPct)/100));
       source='override';
     }
@@ -362,6 +365,7 @@ export function calculateAirbnbStayQuote(params: {
   unitName?: string;
   bookings?: BookingRecord[];
   unitInventoryCount?: number;
+  thbPerUsd?: number;
 }): AirbnbStayQuote {
   const {
     checkInDate,
@@ -374,7 +378,9 @@ export function calculateAirbnbStayQuote(params: {
     unitName,
     bookings = [],
     unitInventoryCount = 1,
+    thbPerUsd,
   } = params;
+  const fxRate = isValidThbPerUsd(thbPerUsd) ? thbPerUsd : getThbPerUsd();
 
   const safeNights = Math.max(1, Math.min(180, Math.round(nights || 1)));
   const bookedMap = buildBookedDatesMap({
@@ -400,6 +406,7 @@ export function calculateAirbnbStayQuote(params: {
       unitId,
       bookedMap,
       unitInventoryCount,
+      thbPerUsd: fxRate,
     });
     nightlyBreakdown.push({
       iso,
@@ -436,8 +443,8 @@ export function calculateAirbnbStayQuote(params: {
   const tier=safeNights>=28?'monthlyPct':safeNights>=7?'weeklyPct':null;
   let customTier=false;
   const thai=nightlyBreakdown.some(n=>n.priceThb!==undefined);
-  const money=(n:AirbnbStayQuote['nightlyBreakdown'][number])=>thai?satang(n.priceThb??n.priceUsd*THB_PER_USD):n.priceUsd;
-  const scale=thai?100*THB_PER_USD:1;
+  const money=(n:AirbnbStayQuote['nightlyBreakdown'][number])=>thai?satang(n.priceThb??n.priceUsd*fxRate):n.priceUsd;
+  const scale=thai?100*fxRate:1;
   const gross=nightlyBreakdown.reduce((sum,n)=>sum+money(n),0);
   subtotalUsd=gross/scale;
   const losUnits = Math.round(nightlyBreakdown.reduce((sum,night)=>{
@@ -490,7 +497,7 @@ export function calculateAirbnbStayQuote(params: {
   const securityDeposit = Math.max(0, rateCard?.securityDeposit ?? 0);
 
   const totalThb=thai?Math.max(1,gross-losUnits-promoUnits+Math.round((extraGuestFeeTotal+cleaningFee)*scale))/100:undefined;
-  const totalUsd = totalThb!==undefined?Math.round(totalThb*100/THB_PER_USD)/100:Math.max(
+  const totalUsd = totalThb!==undefined?Math.round(totalThb*100/fxRate)/100:Math.max(
     1,
     Math.round(subtotalUsd - losDiscountUsd - promoDiscountUsd + extraGuestFeeTotal + cleaningFee)
   );
