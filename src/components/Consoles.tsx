@@ -446,6 +446,11 @@ export default function Consoles({
   }
   const [requested,requestSection] = useState<string|null>(()=>new URLSearchParams(location.search).get('desk'))
   const consoleView = resolveSection(requested)
+  const ownerOnlyView=(['results','signals','customers'] as string[]).includes(consoleView)
+  const deniedKind=(ownerOnlyView&&!platformOwner)?'owner'
+    :(consoleView==='developers'&&!(isAdmin&&currentUid))?'admin'
+    :(consoleView==='content'&&activeDestinationId!=='phuket')?'destination':null
+  const viewDenied=deniedKind!==null
   const launch = isAdmin ? undefined : partnerWorkspace(partnerAccounts,activeAgreementId,currentUid,activeDestinationId,consoleView,catalogVerticals)
   const propertyWorkspace = !isAdmin && consoleView==='owner' && (!launch || launch.target==='property')
   const SupplierTools = propertyWorkspace ? 'details' : 'div'
@@ -953,6 +958,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
           {consoleView==='content'&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
         </React.Suspense>}
+        {viewDenied&&(
+          <section role="status" className="rounded-card bg-white border border-line p-4 text-sm text-ink" data-console-denied="">
+            <p className="font-medium">
+              {deniedKind==='owner'&&t('Раздел доступен только владельцу платформы.','This section is available to the platform owner only.')}
+              {deniedKind==='admin'&&t('Раздел доступен только администратору.','This section is available to administrators only.')}
+              {deniedKind==='destination'&&t('Библиотека гидов настроена для Пхукета.','The guide library is set up for Phuket.')}
+            </p>
+            <p className="text-muted mt-1">{t('Другие разделы — в меню.','Other sections are in the menu.')}</p>
+          </section>
+        )}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
           <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
               <div>
