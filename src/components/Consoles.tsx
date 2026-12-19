@@ -584,6 +584,11 @@ export default function Consoles({
   const pendingOther = pendingTotal - pendingProviders.length - pendingOfferings.length;
   const openEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
 
+  const isOpenSos = (st: string) => st === 'new' || st === 'dispatched' || st === 'on_site';
+  const openSos = emergencyRequests.filter((e) => isOpenSos(e.status));
+  const closedSos = emergencyRequests.filter((e) => !isOpenSos(e.status));
+  const [showSosHistory, setShowSosHistory] = useState(false);
+  const sosQueue = showSosHistory ? closedSos : openSos;
   const openSosCount = emergencyRequests.filter(
     (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
   ).length;
@@ -2751,6 +2756,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 if (!journal.some(visit=>visit.id===id)) { focusOrder(id); return; }
                 setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)
               }}/>}
+            {!isAdmin && (
+              <div className="space-y-2 text-sm text-ink" data-crm-own-only="">
+                <p className="font-semibold">{t('Единая CRM-очередь доступна только администратору.','The shared CRM queue is available to administrators only.')}</p>
+                <p className="text-muted">{t('Здесь показаны ваши собственные обращения и заказы. Свои обращения и переписку смотрите в личном кабинете.','This console shows your own enquiries and orders. Your cases and conversations live in your account hub.')}</p>
+                <a href="?tab=crm-profile&section=enquiries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+                  {t('Мои обращения и сообщения','My cases and messages')}
+                </a>
+              </div>
+            )}
             {order&&<OrderDialog order={order} close={()=>focusOrder('')} review={()=>setConsoleView('commissions')}/>}
           </motion.div>
         )}
@@ -3059,7 +3073,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-danger" />
-                    <span>{t('Экстренные обращения', 'Emergency SOS Queue')} ({emergencyRequests.length})</span>
+                    <span>{showSosHistory ? t('История SOS', 'SOS history') : t('Активные обращения', 'Active SOS')} ({sosQueue.length})</span>
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
                     {isAdmin
@@ -3069,13 +3083,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               </div>
 
+              {closedSos.length > 0 && (
+                <div className="flex gap-2" role="tablist" aria-label={t('Фильтр обращений SOS','SOS filter')}>
+                  {([[false, t('Активные','Active')],[true, t(`История (${closedSos.length})`,`History (${closedSos.length})`)]] as const).map(([h,label])=>(
+                    <button key={String(h)} type="button" role="tab" aria-selected={showSosHistory===h}
+                      onClick={()=>setShowSosHistory(h)}
+                      className={`min-h-9 px-3 rounded-full border text-xs font-semibold ${showSosHistory===h?'bg-ink text-white border-ink':'bg-white border-field-line text-ink hover:bg-mist'}`}>{label}</button>
+                  ))}
+                </div>
+              )}
+
               {emergencyRequests.length === 0 ? (
                 <div className="p-8 border border-dashed border-line rounded-lg text-center text-xs text-muted">
-                  {t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
+                  {showSosHistory
+                    ? t('Закрытых обращений пока нет.', 'No closed SOS cases yet.')
+                    : t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {emergencyRequests.map((sos) => {
+                  {sosQueue.map((sos) => {
                     const selectedStaffId =
                       dispatchStaffBySos[sos.id] ||
                       sos.assignedStaffId ||

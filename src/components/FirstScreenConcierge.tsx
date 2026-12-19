@@ -82,6 +82,8 @@ export type QuickActionTarget = {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
   serviceCategory?: string;
   relatedBookingId?: string;
+  /** Open the services/experiences catalog pre-filtered to this saved offer title. */
+  search?: string;
 };
 
 export interface HeroSearchPayload {
