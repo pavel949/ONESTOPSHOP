@@ -76,7 +76,7 @@ import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/aut
 
 import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
-import { auth, db, googleProvider } from './firebase';
+import { aiStudioPreview, auth, db, googleProvider } from './firebase';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -686,8 +686,27 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const signedIn = Boolean(user && user.emailVerified);
       const fallbackDestName = SEED_DESTINATIONS.find((d) => d.id === destId)?.name || 'Phuket';
       setRetryingCatalog(retry);
+      const loadDemoCatalog = async () => {
+          const registries = buildDefaultPlatformRegistries();
+          const seedDev = await import('./data/seedCatalog');
+          if (generation !== loadGeneration.current) return;
+          setDestinations(SEED_DESTINATIONS);
+          setRegistries(registries);
+          syncCanonicalCurrencies(registries.currencies);
+          setStays(seedDev.buildSeedStays('catalog_preview').map(withPreviewMedia));
+          setServiceProviders(seedDev.buildSeedProviders('catalog_preview'));
+          setInvestmentProperties(seedDev.buildSeedInvestments('catalog_preview').map(withPreviewMedia));
+          setCharters(seedDev.buildSeedCharters('catalog_preview').map(withPreviewMedia));
+          setPropertyComplexes(seedDev.buildSeedProperties('catalog_preview').map(withPreviewMedia));
+          setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
+          setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
+          setStaffRoster(seedDev.buildSeedStaffRoster());
+          setPromotions(buildSeedPromotions());
+          setReviews([]);
+      };
       try {
         setCatalogError(false);
+        if (aiStudioPreview) return await loadDemoCatalog();
         // The SDK can remain offline briefly after connectivity has returned.
         // Only repeat the read probe on explicit retry, never writes or a superseded user's load.
         let seeded = false;
@@ -871,22 +890,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           return;
         }
         // Explicit development preview only.
-        const registries = buildDefaultPlatformRegistries();
-        const seedDev = await import('./data/seedCatalog');
-        if (generation !== loadGeneration.current) return;
-        setDestinations(SEED_DESTINATIONS);
-        setRegistries(registries);
-        syncCanonicalCurrencies(registries.currencies);
-        setStays(seedDev.buildSeedStays('catalog_preview').map(withPreviewMedia));
-        setServiceProviders(seedDev.buildSeedProviders('catalog_preview'));
-        setInvestmentProperties(seedDev.buildSeedInvestments('catalog_preview').map(withPreviewMedia));
-        setCharters(seedDev.buildSeedCharters('catalog_preview').map(withPreviewMedia));
-        setPropertyComplexes(seedDev.buildSeedProperties('catalog_preview').map(withPreviewMedia));
-        setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
-        setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
-        setStaffRoster(seedDev.buildSeedStaffRoster());
-        setPromotions(buildSeedPromotions());
-        setReviews([]);
+        await loadDemoCatalog();
       } finally {
         if (generation === loadGeneration.current) { setDbLoading(false); setRetryingCatalog(false); }
       }
@@ -896,6 +900,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   useEffect(() => {
     const initialDest = destinationRef.current;
+    if (aiStudioPreview) {
+      setAuthReady(true);
+      void loadWorkspaceData(null, initialDest);
+      return;
+    }
     const initialUser = auth.currentUser;
     lastBootScopeRef.current = `${initialDest}|${initialUser?.emailVerified ? initialUser.uid : 'anon'}`;
     void loadWorkspaceData(initialUser, initialDest);
@@ -913,7 +922,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }, [loadWorkspaceData]);
 
   const handleSignIn = async () => {
-    if (signingIn) return;
+    if (signingIn || aiStudioPreview) return;
     setSigningIn(true);
     setAuthError(null);
     try {
@@ -3046,6 +3055,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <button type="button" className="min-h-11 rounded-xl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
           </dialog>
         </header>
+
+        {aiStudioPreview && (
+          <p role="status" data-ai-studio-preview="" className="bg-mist px-4 py-2 text-center text-xs text-ink">
+            {t('Предпросмотр AI Studio · Демоданные, вход и заказы отключены.',
+              'AI Studio preview · Sample data. Sign-in and orders are disabled.')}
+          </p>
+        )}
 
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
         {authError && (

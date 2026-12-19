@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -35,6 +36,7 @@ test('AI Studio serves edits on manual refresh while hot updates stay off', asyn
   const server = createServer(vite.middlewares);
   try {
     assert.equal(vite.config.server.hmr, false);
+    assert.equal(vite.config.server.ws, false);
     assert.notEqual(vite.config.server.watch?.usePolling, true);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -58,5 +60,58 @@ test('AI Studio serves edits on manual refresh while hot updates stay off', asyn
   } finally {
     server.close();
     await vite.close();
+  }
+});
+
+test('AI Studio preview starts with the normal server and isolates live integrations', async t => {
+  const portProbe = createServer();
+  portProbe.listen(0, '127.0.0.1');
+  await once(portProbe, 'listening');
+  const {port} = portProbe.address();
+  await new Promise((resolve, reject) => portProbe.close(error => error ? reject(error) : resolve()));
+
+  const child = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
+    env: {
+      PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'development',
+      DOTENV_CONFIG_PATH: '/dev/null', AI_STUDIO_PREVIEW: 'true', DISABLE_HMR: 'true',
+      FIREBASE_SERVICE_ACCOUNT_JSON: 'synthetic-invalid-credentials',
+      GOOGLE_MAPS_API_KEY: 'synthetic-maps-key', ALLOW_SIMULATED_PAYMENTS: 'true',
+    },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let diagnostics = '';
+  for (const stream of [child.stdout, child.stderr]) {
+    stream.on('data', chunk => { diagnostics = (diagnostics + chunk).slice(-4000); });
+  }
+  t.after(() => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const exited = once(child, 'exit');
+    child.kill();
+    return exited;
+  });
+  const request = (path, options = {}) => fetch('http://127.0.0.1:' + port + path, {
+    ...options, signal: AbortSignal.timeout(5000),
+  });
+  let health;
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    assert.equal(child.exitCode, null, diagnostics);
+    health = await request('/healthz').catch(() => undefined);
+    if (health?.ok) break;
+    await delay(250);
+  }
+  assert.ok(health?.ok, 'AI Studio preview failed to start: ' + diagnostics);
+  assert.equal(health.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal((await request('/readyz')).status, 503);
+  assert.equal((await request('/')).status, 200);
+  const config = await request('/api/public-config').then(r => r.json());
+  assert.equal(config.mapsApiKey, '');
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(config.paymentRails).filter(([key]) => key !== 'thbPerUsd')),
+    {promptPay: false, bankWire: null, demo: false, managerInvoice: false, directSupplier: false, card: false},
+  );
+  assert.deepEqual(await request('/api/lifestyle/phuket/articles?lang=en').then(r => r.json()), {articles: [], nextCursor: null});
+  for (const path of ['/api/payments/session', '/api/stripe/webhook', '/api/gemini/chat', '/api/editorial/lifestyle/phuket/articles']) {
+    assert.equal((await request(path, {method: 'POST'})).status, 403, path);
   }
 });

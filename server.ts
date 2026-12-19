@@ -73,14 +73,45 @@ import { registerInventoryAvailability } from './server/inventoryAvailability';
 
 dotenv.config();
 
+const aiStudioPreview = process.env.AI_STUDIO_PREVIEW === 'true';
+if (aiStudioPreview && (process.env.NODE_ENV === 'production' || process.argv[2])) {
+  throw new Error('AI_STUDIO_PREVIEW is available only for the development web server.');
+}
+
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(securityHeaders());
 const PORT = Number(process.env.PORT) || 3000;
 
-initLedger();
-registerStripeWebhook(app);
+if (aiStudioPreview) {
+  app.use((_req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, nofollow');
+    next();
+  });
+  app.get('/api/public-config', (_req, res) => res.set('Cache-Control', 'no-store').json({
+    mapsApiKey: '',
+    paymentRails: {
+      thbPerUsd: checkoutFx(0).thbPerUsd,
+      promptPay: false,
+      bankWire: null,
+      demo: false,
+      managerInvoice: false,
+      directSupplier: false,
+      card: false,
+    },
+  }));
+  app.get('/api/lifestyle/:destination/articles', (_req, res) => res.json({articles: [], nextCursor: null}));
+  app.get('/api/lifestyle/:destination/issues', (_req, res) => res.json({issues: []}));
+  app.get('/api/lifestyle/:destination/articles/by-slug/:locale/:slug', (_req, res) => res.sendStatus(404));
+  app.use('/api', (req, res, next) => {
+    if ((req.method === 'GET' || req.method === 'HEAD') && req.path === '/release') return next();
+    res.status(403).json({error: 'This AI Studio preview is read-only.'});
+  });
+} else {
+  initLedger();
+  registerStripeWebhook(app);
+}
 app.use(compressText());
 registerLifestyleMedia(app);
 app.use(express.json({ limit: '512kb' }));
@@ -219,11 +250,13 @@ function getPaymentSigningSecret(): string | null {
 }
 
 // Server-side promo resolution: the client may only name a code, never its percentage.
-const promoDb = getFirestoreLite(
+const promoDb = aiStudioPreview ? undefined : getFirestoreLite(
   initFirebaseApp(firebaseConfig, 'server-promo-reader'),
   (firebaseConfig as { firestoreDatabaseId?: string }).firestoreDatabaseId
 );
-const guideReader = publicationReader(ledgerDb(), promoDb);
+const guideReader = aiStudioPreview
+  ? {all: async () => [], one: async (id: string) => ({id, data: () => undefined})}
+  : publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
 registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
 const promoCache = new Map<string, { pct: number; at: number }>();
@@ -231,7 +264,7 @@ const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
 
 async function resolveSinglePromoPct(code: string): Promise<number> {
-  if (!code) return 0;
+  if (!code || !promoDb) return 0;
   if (Object.hasOwn(BUILTIN_PROMO_RATES, code)) return BUILTIN_PROMO_RATES[code];
   const cached = promoCache.get(code);
   const today = new Date().toISOString().slice(0, 10);
@@ -797,6 +830,7 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
+      define: { 'import.meta.env.VITE_AI_STUDIO_PREVIEW': JSON.stringify(aiStudioPreview ? 'true' : 'false') },
       server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
@@ -841,11 +875,13 @@ async function startServer() {
   }
 
   app.use(requestFailure);
-  await startLedger();
-  startDirectExpiry();
-  startGuideDelivery(ledgerDb());
-  startGuestMessages(ledgerDb());
-  startDevelopmentWatch(ledgerDb());
+  if (!aiStudioPreview) {
+    await startLedger();
+    startDirectExpiry();
+    startGuideDelivery(ledgerDb());
+    startGuestMessages(ledgerDb());
+    startDevelopmentWatch(ledgerDb());
+  }
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });
