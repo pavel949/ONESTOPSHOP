@@ -37,6 +37,7 @@ import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
 import {registerDirect, commissionDays, startDirectExpiry} from './server/direct';
 import { existsSync } from 'node:fs';
+import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
 import path from 'path';
 import crypto from 'crypto';
@@ -827,11 +828,16 @@ ${voiceInstruction(lang)}`;
 });
 
 async function startServer() {
+  const httpServer = createHttpServer(app);
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       define: { 'import.meta.env.VITE_AI_STUDIO_PREVIEW': JSON.stringify(aiStudioPreview ? 'true' : 'false') },
-      server: { middlewareMode: true, allowedHosts: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ...(aiStudioPreview && process.env.DISABLE_HMR !== 'true' ? {hmr: {server: httpServer}} : {}),
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -882,7 +888,7 @@ async function startServer() {
     startGuestMessages(ledgerDb());
     startDevelopmentWatch(ledgerDb());
   }
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Server is running at http://localhost:${PORT}`);
   });
 }

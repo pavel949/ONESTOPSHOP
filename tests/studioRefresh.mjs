@@ -36,7 +36,6 @@ test('AI Studio serves edits on manual refresh while hot updates stay off', asyn
   const server = createServer(vite.middlewares);
   try {
     assert.equal(vite.config.server.hmr, false);
-    assert.equal(vite.config.server.ws, false);
     assert.notEqual(vite.config.server.watch?.usePolling, true);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
@@ -73,7 +72,7 @@ test('AI Studio preview starts with the normal server and isolates live integrat
   const child = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
     env: {
       PATH: process.env.PATH, PORT: String(port), NODE_ENV: 'development',
-      DOTENV_CONFIG_PATH: '/dev/null', AI_STUDIO_PREVIEW: 'true', DISABLE_HMR: 'true',
+      DOTENV_CONFIG_PATH: '/dev/null', AI_STUDIO_PREVIEW: 'true',
       FIREBASE_SERVICE_ACCOUNT_JSON: 'synthetic-invalid-credentials',
       GOOGLE_MAPS_API_KEY: 'synthetic-maps-key', ALLOW_SIMULATED_PAYMENTS: 'true',
     },

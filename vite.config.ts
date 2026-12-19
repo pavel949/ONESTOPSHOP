@@ -7,7 +7,6 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
-  const manualRefresh = process.env.DISABLE_HMR === 'true' || process.env.AI_STUDIO_PREVIEW === 'true';
   return {
     plugins: [localizedJsx(), react(), tailwindcss(), {
       name: 'precompress-static',
@@ -60,8 +59,8 @@ export default defineConfig(() => {
       allowedHosts: true,
       // Studio disables live updates during edits. Native file events must still
       // invalidate Vite's transformed modules for the next explicit refresh.
-      hmr: !manualRefresh,
-      ...(manualRefresh ? {ws: false as const, watch: {usePolling: false}} : {}),
+      hmr: process.env.DISABLE_HMR !== 'true',
+      watch: process.env.DISABLE_HMR === 'true' ? { usePolling: false } : {},
     },
   };
 });
