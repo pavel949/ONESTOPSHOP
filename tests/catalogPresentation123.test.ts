@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   stayDisplayPrice,
   recommendationShelf,
+  publicReviews,
+  ratingIndex,
   publishedPrice,
   mapRoute,
   validPoint,
@@ -29,6 +31,14 @@ const item = (id: string, verticalId: string, featuredPriority: number) =>
     approvalStatus: 'approved',
     image: '/demo/1.webp',
   }) as CatalogOffering;
+test('sample reviews do not inflate a listing’s public rating', () => {
+  const real = {targetType: 'property', targetId: 'stay', rating: 2};
+  const sample = {...real, rating: 5, sample: true};
+  assert.deepEqual(publicReviews([sample, real]), [real]);
+  assert.deepEqual(ratingIndex([sample, real]).get('property:stay'), {avg: 2, count: 1});
+  assert.equal(ratingIndex([sample]).size, 0);
+});
+
 const rows = [
   item('a', 'guide', 3),
   item('b', 'guide', 1),
