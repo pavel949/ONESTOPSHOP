@@ -1086,6 +1086,8 @@ export type OfferingPricingUnit =
   | 'monthly';
 
 export interface CatalogOffering {
+  /** Synthetic showcase data, not a supplier offer. */
+  sample?: boolean;
   offerType?: string;
   id: string;
   destinationId: string;
