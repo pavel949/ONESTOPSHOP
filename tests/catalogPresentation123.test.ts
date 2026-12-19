@@ -14,6 +14,7 @@ import type {
   CatalogOffering,
   PropertyComplex,
   ProjectDistanceItem,
+  ReviewRecord,
 } from '../src/types';
 import {
   federatedSearch,
@@ -32,7 +33,9 @@ const item = (id: string, verticalId: string, featuredPriority: number) =>
     image: '/demo/1.webp',
   }) as CatalogOffering;
 test('sample reviews do not inflate a listing’s public rating', () => {
-  const real = {targetType: 'property', targetId: 'stay', rating: 2};
+  const real: Pick<ReviewRecord, 'targetType' | 'targetId' | 'rating' | 'sample'> = {
+    targetType: 'property', targetId: 'stay', rating: 2,
+  };
   const sample = {...real, rating: 5, sample: true};
   assert.deepEqual(publicReviews([sample, real]), [real]);
   assert.deepEqual(ratingIndex([sample, real]).get('property:stay'), {avg: 2, count: 1});
