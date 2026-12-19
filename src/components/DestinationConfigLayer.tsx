@@ -166,7 +166,7 @@ export default function DestinationConfigLayer({
     if (!isAdmin) {
       setSaveStatus({
         type: 'error',
-        message: 'Admin privileges required to save territory configuration changes.',
+        message: t('Сохранять правила региона может только администратор.','Admin privileges required to save territory configuration changes.'),
       });
       return;
     }
@@ -177,7 +177,7 @@ export default function DestinationConfigLayer({
     const destinationName = isCreatingNew ? newDestName.trim() : currentDest?.name;
 
     if (!destinationId || !destinationName) {
-      setSaveStatus({ type: 'error', message: 'Destination ID and display name are required.' });
+      setSaveStatus({ type: 'error', message: t('Укажите код и название региона.','Destination ID and display name are required.') });
       return;
     }
 
@@ -222,7 +222,7 @@ export default function DestinationConfigLayer({
     setSaving(true);
     try {
       await onSaveDestination(payload);
-      setSaveStatus({ type: 'success', message: `Territory ${destinationName} updated successfully.` });
+      setSaveStatus({ type: 'success', message: t(`Регион «${destinationName}» сохранён.`, `Territory ${destinationName} updated successfully.`) });
       if (isCreatingNew) {
         setIsCreatingNew(false);
         setSelectedDestId(destinationId);
@@ -231,7 +231,7 @@ export default function DestinationConfigLayer({
       console.error('DestinationConfigLayer operation failed');
       setSaveStatus({
         type: 'error',
-        message: 'Unable to save territory configuration. Please verify admin permissions.',
+        message: t('Не удалось сохранить правила региона. Проверьте права администратора и повторите.','Unable to save territory configuration. Please verify admin permissions.'),
       });
     } finally {
       setSaving(false);
@@ -332,12 +332,12 @@ export default function DestinationConfigLayer({
         <div className="space-y-1.5">
           <p className="text-xs font-medium text-brand">{t('Общие справочники и правила для каждого региона', 'Canonical Platform Registries & Territory Rules')}</p>
           <h2 className="text-section text-ink">
-            {layerMode === 'geography' ? 'Territory Rules & Compliance' : 'Canonical Master Registries'}
+            {layerMode === 'geography' ? t('Правила региона и соответствие требованиям','Territory Rules & Compliance') : t('Общие справочники платформы','Canonical Master Registries')}
           </h2>
           <p className="text-sm text-muted">
             {layerMode === 'geography'
-              ? 'Configure local visa tracks, property ownership caps, districts, and payment rails per market.'
-              : 'Live-editable global currencies & FX rates, property/service taxonomies, amenities, and default platform commissions.'}
+              ? t('Настройте визовые сценарии, ограничения на владение недвижимостью, районы и способы оплаты для каждого рынка.','Configure local visa tracks, property ownership caps, districts, and payment rails per market.')
+              : t('Валюты и курсы, категории недвижимости и услуг, удобства и комиссии платформы по умолчанию.','Live-editable global currencies & FX rates, property/service taxonomies, amenities, and default platform commissions.')}
           </p>
         </div>
 
@@ -353,7 +353,7 @@ export default function DestinationConfigLayer({
                     : 'text-muted hover:text-ink'
                 }`}
               >
-                Destinations &amp; Rules
+                {t('Направления и правила','Destinations & Rules')}
               </button>
               <button
                 type="button"
@@ -364,7 +364,7 @@ export default function DestinationConfigLayer({
                     : 'text-muted hover:text-ink'
                 }`}
               >
-                Currencies, Taxonomies &amp; Commissions
+                {t('Валюты, категории и комиссии','Currencies, Taxonomies & Commissions')}
               </button>
             </div>
           )}
@@ -419,7 +419,9 @@ export default function DestinationConfigLayer({
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-brand shrink-0" />
             <span>
-              Viewing published territory rules in read-only mode. Creating or modifying global territory rules requires Platform Admin authorization.
+              {isAuthenticated
+                ? t('Правила региона показаны только для просмотра. Изменять их может только администратор платформы.','Published territory rules are shown read-only. Only a platform administrator can change them.')
+                : t('Правила региона показаны только для просмотра. Войдите, чтобы увидеть свой доступ; изменения доступны только администратору платформы.','Published territory rules are shown read-only. Sign in to see your access; changes require platform administrator rights.')}
             </span>
           </div>
           {!isAuthenticated && (
@@ -428,7 +430,7 @@ export default function DestinationConfigLayer({
               onClick={onRequireAuth}
               className="px-3 py-1.5 bg-brand text-white font-semibold rounded-md shrink-0 cursor-pointer"
             >
-              Sign In
+              {t('Войти','Sign in')}
             </button>
           )}
         </div>
@@ -845,7 +847,7 @@ export default function DestinationConfigLayer({
                     onClick={() => handleSelectToInspect(destinations[0].id)}
                     className="px-4 py-2 border border-line hover:border-ink/25 text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
                   >
-                    Cancel Draft
+                    {t('Отменить черновик','Cancel draft')}
                   </button>
                 )}
 
@@ -857,10 +859,10 @@ export default function DestinationConfigLayer({
                   <Save className="w-3.5 h-3.5" />
                   <span>
                     {saving
-                      ? 'Saving...'
+                      ? t('Сохраняем…','Saving...')
                       : isCreatingNew
-                      ? 'Register Territory'
-                      : 'Save Policy Changes'}
+                      ? t('Зарегистрировать территорию','Register Territory')
+                      : t('Сохранить изменения','Save Policy Changes')}
                   </span>
                 </button>
               </div>
