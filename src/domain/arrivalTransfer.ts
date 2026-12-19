@@ -35,6 +35,12 @@ export function readArrivalDraft(raw:string,now=new Date()){
 export function confirmedTransferStays(rows:BookingRecord[],uid:string|undefined,destination:string){
   return customerStays(rows,uid,destination).filter(row=>row.status==='active')
 }
+export function latestConfirmedTransferStay(rows: BookingRecord[], uid: string | undefined, destination: string) {
+  return confirmedTransferStays(rows, uid, destination)
+    .filter(row => row.checkInDate)
+    .sort((a, b) => b.checkInDate.localeCompare(a.checkInDate))[0];
+}
+
 export function resolveTransferBooking(rows:readonly BookingRecord[],requestedId:string){
   if(!requestedId)return {kind:'standalone'} as const
   if(!rows.some(row=>row.id===requestedId))return {kind:'invalid'} as const

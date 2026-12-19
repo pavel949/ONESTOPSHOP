@@ -110,17 +110,19 @@ export async function verifyOrderBinding(db: Firestore, invoice: OrderInvoice, s
     exact(listing.destinationId, destination);
     const col = listingSnap.ref.parent.id;
     const qty = service ? Number(order.quantity ?? 1) : Number(order.durationMonths);
-    if (!Number.isSafeInteger(qty) || qty < 1 || (service && qty > 60) || (!service && qty > (order.durationUnit === 'days' ? 60 : 180))) fail();
+    const maxQuantity = service || (order.durationUnit === 'days' && col !== 'stays') ? 60 : 180;
+    if (!Number.isSafeInteger(qty) || qty < 1 || qty > maxQuantity) fail();
     if (!service && order.unitId !== undefined) {
       // Unit-level price cards are verified against server price floors elsewhere (priceFloorFor).
     } else if (!service && (col === 'properties' || col === 'stays')) {
       const nightly = order.durationUnit === 'days';
-      if (nightly !== (col === 'properties')) fail();
+      if (col === 'properties' && !nightly) fail();
       const rate = Number(nightly ? listing.minPricePerNight ?? listing.pricePerNight : listing.minPricePerMonth ?? listing.pricePerMonth);
       if (!(rate > 0)) fail();
       const base = cents(Number(invoice.amount) + Number((invoice as OrderInvoice & { discountAmount?: number }).discountAmount ?? 0));
       const gross = cents(Math.round(rate * qty));
-      if (base < Math.floor(gross * 0.6) || base > gross) fail();
+      if (col === 'stays' && nightly) exact(base, gross);
+      else if (base < Math.floor(gross * 0.6) || base > gross) fail();
       exact(cents(order.monthlyRate), cents(rate));
     } else {
       const rate = Number(col === 'charters' ? (qty >= 7 ? listing.pricePerWeek / 7 : listing.pricePerDay) : listing.priceAmount);
