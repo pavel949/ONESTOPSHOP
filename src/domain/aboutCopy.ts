@@ -147,7 +147,7 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       ],
     },
     home: {
-      heading: 'Built in Phuket. Backed by people who live here.',
+      heading: 'Made in Phuket. A local team nearby.',
       text: 'Our work in property management, hospitality and local services shapes how we build myUNO. Meet the people behind the platform.',
     },
     links: {
@@ -263,7 +263,7 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       ],
     },
     home: {
-      heading: 'Создано на Пхукете. С поддержкой людей, которые здесь живут.',
+      heading: 'Сделано на Пхукете. Местная команда рядом.',
       text: 'Наш опыт управления недвижимостью, приёма гостей и оказания местных услуг помогает нам развивать myUNO. Познакомьтесь с командой платформы.',
     },
     links: {

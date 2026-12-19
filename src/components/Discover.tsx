@@ -3,11 +3,12 @@ import { niches } from '../domain/marketHubs';
 import { CatalogState } from '../domain/catalogState';
 import {
   publishedPrice,
+  ratingIndex,
   recommendationShelf,
 } from '../domain/catalogPresentation';
 import { useCurrency } from '../currency';
-import type { CatalogOffering, CharterListing } from '../types';
-import { createContext, lazy, Suspense, useContext, useState } from 'react';
+import type { CatalogOffering, CharterListing, ReviewRecord } from '../types';
+import { createContext, lazy, Suspense, useContext, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { hubs, type Hub, type Niche } from '../domain/marketHubs';
 
@@ -171,119 +172,30 @@ export function Discover({
   );
 }
 
-const PHUKET_NICHE_SHOWCASE: Record<
-  string,
-  {
-    image?: string;
-    kickerRu: string;
-    kickerEn: string;
-    titleRu: string;
-    titleEn: string;
-    priceRu: string;
-    priceEn: string;
-    ctaRu: string;
-    ctaEn: string;
-  }
-> = {
-  yachts: {
-    image: '/demo/p09.webp',
-    kickerRu: 'Яхты и катамараны · Чалонг и Ао По',
-    kickerEn: 'Yachts & catamarans · Chalong & Ao Po',
-    titleRu: 'Приватный катамаран к Коралловому острову и закатные чартеры',
-    titleEn: 'Private catamaran to Coral Island & sunset charters',
-    priceRu: 'от 17 900 ฿ · до 15 гостей',
-    priceEn: 'from 17,900 ฿ · up to 15 guests',
-    ctaRu: 'Выбрать яхту',
-    ctaEn: 'Choose yacht',
-  },
-  tours: {
-    image: '/demo/c08.webp',
-    kickerRu: 'Морские и природные маршруты',
-    kickerEn: 'Islands & nature programmes',
-    titleRu: 'Пхи-Пхи и бухта Майя, дайвинг у Рача-Яй, слоны на канопи-тропе',
-    titleEn: 'Phi Phi & Maya Bay, Racha Yai diving, elephant canopy walk',
-    priceRu: 'от 1 900 ฿ · за гостя',
-    priceEn: 'from 1,900 ฿ · per guest',
-    ctaRu: 'Смотреть туры',
-    ctaEn: 'Browse tours',
-  },
-  restaurants: {
-    image: '/bang/dining/catch-beach-club.webp',
-    kickerRu: 'Пляжные клубы и ужины · Бангтао и Лагуна',
-    kickerEn: 'Beach clubs & dining · Bangtao & Laguna',
-    titleRu: 'Catch Beach Club, Baan Talay и лучшие столы у моря',
-    titleEn: 'Catch Beach Club, Baan Talay & beachfront dining',
-    priceRu: 'Бронь стола · 07:30–00:00',
-    priceEn: 'Table booking · 07:30–00:00',
-    ctaRu: 'Выбрать ресторан',
-    ctaEn: 'Pick restaurant',
-  },
-  shows: {
-    image: '/demo/c09.webp',
-    kickerRu: 'Вечерние шоу, гольф и спа',
-    kickerEn: 'Evening shows, golf & spa',
-    titleRu: 'Вечернее кабаре, гольф 18 лунок и тайский массаж в Старом городе',
-    titleEn: 'Evening cabaret, 18-hole golf & Old Town Thai spa',
-    priceRu: 'от 400 ฿ · запись онлайн',
-    priceEn: 'from 400 ฿ · direct booking',
-    ctaRu: 'Открыть',
-    ctaEn: 'Explore',
-  },
-  transfers: {
-    image: '/demo/c01.webp',
-    kickerRu: 'Трансфер · аэропорт HKT и весь остров',
-    kickerEn: 'Airport HKT & island transfers',
-    titleRu: 'Встреча в аэропорту Пхукета → Банг-Тао, Камала, Раваи',
-    titleEn: 'Phuket Airport pickup → Bang Tao, Kamala, Rawai',
-    priceRu: 'от 750 ฿ · минивэн от 1 050 ฿',
-    priceEn: 'from 750 ฿ · van from 1,050 ฿',
-    ctaRu: 'Рассчитать',
-    ctaEn: 'Estimate fare',
-  },
-  'car-rental': {
-    image: '/demo/p04.webp',
-    kickerRu: 'Авто и байки · подача в HKT и к дому',
-    kickerEn: 'Cars & scooters · HKT or hotel delivery',
-    titleRu: 'Toyota Yaris Ativ с выдачей в аэропорту и Honda Click 125i',
-    titleEn: 'Toyota Yaris Ativ at HKT & Honda Click 125i scooters',
-    priceRu: 'авто от 950 ฿ · байк от 300 ฿ / сут',
-    priceEn: 'cars from 950 ฿ · bikes from 300 ฿ / day',
-    ctaRu: 'Подобрать',
-    ctaEn: 'Choose vehicle',
-  },
-  'fast-track': {
-    image: '/demo/c24.webp',
-    kickerRu: 'Аэропорт Пхукета · VIP-коридор',
-    kickerEn: 'Phuket Airport · VIP corridor',
-    titleRu: 'Fast Track на прилёте и вылете в аэропорту HKT без очередей',
-    titleEn: 'Fast Track arrival & departure at HKT without queues',
-    priceRu: 'Встреча у рукава · паспортный контроль',
-    priceEn: 'Gate meet & priority immigration',
-    ctaRu: 'Оформить',
-    ctaEn: 'Book Fast Track',
-  },
-  flowers: {
-    image: '/bang/flowers/sensational-love.webp',
-    kickerRu: 'Доставка цветов · Бангтао и Пхукет',
-    kickerEn: 'Flower delivery · Bangtao & island-wide',
-    titleRu: 'Свежие букеты Sensational Love и Papaya Pop с открыткой',
-    titleEn: 'Fresh Sensational Love & Papaya Pop bouquets with card',
-    priceRu: 'от 1 500 ฿ · доставка день в день',
-    priceEn: 'from 1,500 ฿ · same-day delivery',
-    ctaRu: 'Выбрать букет',
-    ctaEn: 'Choose bouquet',
-  },
-  cleaning: {
-    image: '/demo/c00.webp',
-    kickerRu: 'Дом и семья на Пхукете',
-    kickerEn: 'Home & family care in Phuket',
-    titleRu: 'Уборка квартир со средствами и вечерняя няня для детей',
-    titleEn: 'Home cleaning with supplies & evening babysitter',
-    priceRu: 'от 300 ฿ / ч · выезд от 800 ฿',
-    priceEn: 'from 300 ฿ / hr · min 800 ฿',
-    ctaRu: 'Заказать',
-    ctaEn: 'Request',
-  },
+/** Category cards shown only for a niche that has no approved, priced offer yet. No prices. */
+const PHUKET_NICHE_SHOWCASE: Record<string, { image?: string; kickerRu: string; kickerEn: string; titleRu: string; titleEn: string }> = {
+  yachts: { image: '/demo/p09.webp', kickerRu: 'Чалонг и Ао По', kickerEn: 'Chalong & Ao Po', titleRu: 'Яхты и катамараны', titleEn: 'Yachts & catamarans' },
+  tours: { image: '/demo/c08.webp', kickerRu: 'Острова и природа', kickerEn: 'Islands & nature', titleRu: 'Экскурсии по Пхукету', titleEn: 'Tours & day trips' },
+  restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Банг-Тао и Раваи', kickerEn: 'Bang Tao & Rawai', titleRu: 'Рестораны и пляжные клубы', titleEn: 'Dining & beach clubs' },
+  shows: { image: '/demo/c09.webp', kickerRu: 'Вечером', kickerEn: 'Evenings', titleRu: 'Шоу и билеты', titleEn: 'Shows & tickets' },
+  transfers: { image: '/demo/c01.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', titleRu: 'Трансферы', titleEn: 'Transfers' },
+  'car-rental': { image: '/demo/p04.webp', kickerRu: 'Подача к отелю', kickerEn: 'Hotel delivery', titleRu: 'Авто и байки', titleEn: 'Cars & scooters' },
+  'fast-track': { image: '/demo/c24.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', titleRu: 'Fast Track', titleEn: 'Fast Track' },
+  flowers: { image: '/bang/flowers/sensational-love.webp', kickerRu: 'Банг-Тао и остров', kickerEn: 'Bangtao & island-wide', titleRu: 'Цветы с доставкой', titleEn: 'Flower delivery' },
+  cleaning: { image: '/demo/c03.webp', kickerRu: 'Дом и семья', kickerEn: 'Home & family', titleRu: 'Уборка и быт', titleEn: 'Home care' },
+};
+
+/** Vertical ids that already fill a home niche; a covered niche shows no category card. */
+const NICHE_VERTICALS: Record<string, string[]> = {
+  yachts: ['sea_programs'],
+  tours: ['tours_excursions', 'wellness_nature'],
+  restaurants: ['food_culture'],
+  shows: ['shows_events'],
+  transfers: ['arrival_concierge', 'transfer'],
+  'car-rental': ['auto_rental'],
+  'fast-track': ['fast_track'],
+  flowers: ['flowers'],
+  cleaning: ['property_care', 'cleaning'],
 };
 
 export function Suggestions({
@@ -292,10 +204,12 @@ export function Suggestions({
   tours,
   search,
   only,
+  reviews = [],
 }: {
   items: Record<'homes' | 'services' | 'experiences', string[]>;
   services: CatalogOffering[];
   tours: CatalogOffering[];
+  reviews?: ReviewRecord[];
   search: (group: 'services' | 'experiences', query: string) => void;
   only?: 'experiences' | 'services';
 }) {
@@ -303,6 +217,7 @@ export function Suggestions({
   const { formatPrice } = useCurrency();
   const ctx = useContext(BrowseContext);
   const state = useContext(CatalogState);
+  const ratings = useMemo(() => ratingIndex(reviews), [reviews]);
   if (!ctx) return null;
 
   const groups = only ? ([only] as const) : (['experiences', 'services'] as const);
@@ -324,7 +239,7 @@ export function Suggestions({
           ctx.region === 'phuket'
             ? keys
                 .map((k) => niches.find((n) => n[1] === k)!)
-                .filter((n) => !picks.some((o) => o.verticalId === n[5]))
+                .filter((n) => !picks.some((o) => (NICHE_VERTICALS[n[1]] || [n[5]]).includes(o.verticalId)))
             : [];
 
         return (
@@ -333,18 +248,18 @@ export function Suggestions({
               id={group}
               title={
                 experiences
-                  ? t('Популярные впечатления', 'Popular experiences')
-                  : t('Востребованные услуги', 'Popular services')
+                  ? t('Чем заняться на Пхукете', 'Things to do in Phuket')
+                  : t('Услуги на Пхукете', 'Phuket services')
               }
               subtitle={
                 experiences
                   ? t(
-                      'Чартеры яхт, морские экскурсии, пляжные клубы и вечерние программы',
-                      'Private catamarans, island day trips, beach clubs & evening shows'
+                      'Яхты и экскурсии, рестораны, шоу и спа',
+                      'Yachts & tours, dining, shows & spa'
                     )
                   : t(
-                      'Встреча в аэропорту, аренда авто и скутеров, Fast Track, цветы и быт',
-                      'Airport pickup, car & scooter rental, Fast Track, flowers & home care'
+                      'Трансферы, авто и байки, Fast Track, цветы, уборка',
+                      'Transfers, cars & scooters, Fast Track, flowers, cleaning'
                     )
               }
               all={() => ctx.open(group)}
@@ -373,8 +288,20 @@ export function Suggestions({
                     <strong className="text-sm sm:text-base font-bold text-ink line-clamp-2 leading-snug">
                       {(lang === 'ru' && o.titleRu) || o.title}
                     </strong>
+                    {(() => {
+                      const r = ratings.get(`${experiences ? 'experience' : 'service'}:${o.id}`);
+                      return r && r.count >= 2 ? (
+                        <span className="text-xs font-semibold text-ink" data-offer-rating="">
+                          ★ {r.avg.toFixed(1)}{' '}
+                          <span className="font-normal text-muted">
+                            ({t(`отзывов: ${r.count}`, `reviews: ${r.count}`)})
+                          </span>
+                        </span>
+                      ) : null;
+                    })()}
                     <span className="mt-auto pt-1.5 flex items-center justify-between gap-2 text-sm tabular-nums">
                       <span className="font-bold text-brand">
+                        {t('от ', 'from ')}
                         {formatPrice(o.priceAmount)}
                       </span>
                       <span className="text-xs font-semibold text-brand">
@@ -408,16 +335,11 @@ export function Suggestions({
                           : t(n[2], n[3])}
                       </strong>
                       <span className="mt-auto pt-1.5 flex items-center justify-between gap-2 text-sm tabular-nums">
-                        <span className="font-bold text-brand">
-                          {showcase
-                            ? t(showcase.priceRu, showcase.priceEn)
-                            : t('Прямой заказ', 'Direct request')}
+                        <span className="text-xs font-medium text-muted">
+                          {t('Каталог раздела', 'Category catalog')}
                         </span>
                         <span className="text-xs font-semibold text-brand whitespace-nowrap">
-                          {showcase
-                            ? t(showcase.ctaRu, showcase.ctaEn)
-                            : t('Открыть раздел', 'Browse category')}{' '}
-                          →
+                          {t('Открыть', 'Browse')} →
                         </span>
                       </span>
                     </span>

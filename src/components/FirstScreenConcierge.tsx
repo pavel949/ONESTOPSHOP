@@ -591,7 +591,7 @@ export default function FirstScreenConcierge({
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
       placeholder: destId === 'phuket'
-        ? t('Поиск по каталогу', 'Search')
+        ? t('Вилла, яхта, трансфер, услуга', 'Villa, yacht, transfer, service')
         : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
@@ -791,7 +791,7 @@ export default function FirstScreenConcierge({
               className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-bold text-brand hover:bg-teal-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Calendar className="size-4 shrink-0" aria-hidden="true" />
-              {t('Подобрать проживание', 'Find a stay')}
+              {t('Выбрать даты', 'Pick dates')}
             </button>
           ) : (
             <button
@@ -821,7 +821,7 @@ export default function FirstScreenConcierge({
               }}
               className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline sm:text-sm"
             >
-              {t('У меня уже есть бронь', 'I already have a booking')}
+              {t('У меня уже есть бронирование', 'I already have a booking')}
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </a>
             {customerView && (

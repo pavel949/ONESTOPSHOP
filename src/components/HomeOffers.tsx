@@ -81,6 +81,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
       {photo&&<img src={photo} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
       <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>
+       {Number(p.rating) > 0 && <span className="text-xs font-semibold text-ink" data-offer-rating="">★ {Number(p.rating).toFixed(1)}</span>}
        <strong className="text-sm md:text-base line-clamp-2 break-words">{unit?unit.name:p.title}</strong>{unit&&<span className="text-xs text-muted line-clamp-2">{p.title}</span>}
        <span className="mt-auto text-brand text-sm font-bold tabular-nums">{unit?formatPrice(unit.salePrice):t('от ','from ')+formatPrice(p.minSalePrice)}</span>
       </span>

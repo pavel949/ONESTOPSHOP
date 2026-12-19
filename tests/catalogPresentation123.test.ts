@@ -35,13 +35,21 @@ const rows = [
   item('c', 'food', 2),
 ];
 test('shelf distinguishes unfiltered, returning visitor, inactive listings and empty region', () => {
+  // Two per vertical keeps the rail varied; the third guide row is dropped.
   assert.deepEqual(
     recommendationShelf(rows, [], 'phuket').picks.map((x) => x.id),
-    ['a', 'c'],
+    ['a', 'c', 'b'],
   );
   assert.deepEqual(
     recommendationShelf(rows, ['offer-a'], 'phuket').picks.map((x) => x.id),
     ['b', 'c'],
+  );
+  assert.ok(
+    recommendationShelf(
+      Array.from({ length: 9 }, (_, i) => item('g' + i, 'guide', 9 - i)),
+      [],
+      'phuket',
+    ).picks.length === 2,
   );
   assert.deepEqual(recommendationShelf(rows, [], 'bali').picks, []);
   assert.equal(
