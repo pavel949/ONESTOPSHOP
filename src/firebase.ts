@@ -4,11 +4,10 @@ import { disableNetwork, getFirestore, doc, getDocFromServer } from 'firebase/fi
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const aiStudioPreview = import.meta.env?.DEV && import.meta.env.VITE_AI_STUDIO_PREVIEW === 'true';
-export const app = initializeApp(aiStudioPreview ? {
-  projectId: 'demo-onestopshop-studio',
-  apiKey: 'ai-studio-preview',
-} : firebaseConfig);
-export const db = getFirestore(app, aiStudioPreview ? '(default)' : firebaseConfig.firestoreDatabaseId);
+export const app = aiStudioPreview
+  ? initializeApp({ projectId: 'demo-onestopshop-studio', apiKey: 'ai-studio-preview' })
+  : initializeApp(firebaseConfig);
+export const db = aiStudioPreview ? getFirestore(app) : getFirestore(app, firebaseConfig.firestoreDatabaseId);
 if (aiStudioPreview) void disableNetwork(db);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
