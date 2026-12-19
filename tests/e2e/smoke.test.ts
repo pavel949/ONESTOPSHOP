@@ -76,7 +76,7 @@ describe('public pages', () => {
       const main = page.locator('main');
       await main.getByRole('heading', { name: 'Ваше проживание на Пхукете', level: 1 }).waitFor();
       assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
-      await main.getByRole('button', { name: 'Подобрать проживание' }).click();
+      await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
       assert.equal(await arrive.evaluate((e) => e === document.activeElement), true);
       const fallbackIn = await arrive.inputValue();
@@ -99,7 +99,7 @@ describe('public pages', () => {
     for (const [lang, booked, myTrip] of [
       ['en', 'I already have a booking', 'My trip'],
       ['fr', 'J’ai déjà une réservation', 'Mon voyage'],
-      ['ru', 'У меня уже есть бронь', 'Моя поездка'],
+      ['ru', 'У меня уже есть бронирование', 'Моя поездка'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {
@@ -616,7 +616,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.waitForTimeout(200)
     const utilityScope=page.locator('header.site-header')
     const guide=page.locator('[data-magazine] a[data-open-edition]')
-    const assistance=utilityScope.getByRole('button',{name:'SOS',exact:true})
+    const assistance=utilityScope.getByRole('button',{name:lang==='ru'?'Экстренно':'SOS',exact:true})
     assert.equal(await guide.count(),1,lang+' guide '+width)
     assert.equal(await assistance.count(),1,lang+' emergency access '+width)
     for(const button of [guide,assistance]){
