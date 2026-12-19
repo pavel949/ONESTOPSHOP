@@ -36,6 +36,8 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Verify AI Studio read-only preview and refresh
+        run: node --test tests/studioRefresh.mjs
       - name: Verify built client and server release
         run: node --test tests/release.test.mjs tests/seo.test.mjs tests/marketAccept.test.mjs tests/recoveryEvidence.test.mjs
       - name: Check built HTML and API under local concurrency
@@ -105,6 +107,8 @@ jobs:
         run: bash scripts/rules-budget.sh npx -y firebase-tools@14 emulators:exec --only firestore,auth --project demo-bookings51 "node --import tsx --test tests/bookings51.test.mjs"
       - name: Import 10000 synthetic units and verify journals (emulator)
         run: npm run test:import
+      - name: Verify showcase seed replacement and public ratings (emulator)
+        run: npx -y firebase-tools@14 emulators:exec --only firestore --project demo-onestop "node --import tsx --test tests/seedShowcase.test.ts"
       - name: Storage rules tests (emulator)
         run: npm run test:storage
       - name: Server ledger tests (emulator)

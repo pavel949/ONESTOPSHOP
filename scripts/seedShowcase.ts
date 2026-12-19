@@ -62,16 +62,20 @@ export async function runShowcaseSeed(db: FirebaseFirestore.Firestore, apply: bo
     db.collection('reviews').where('destinationId', '==', 'phuket').get(),
     db.collection('properties').where('destinationId', '==', 'phuket').where('approvalStatus', '==', 'approved').limit(50).get(),
   ]);
-  const existing = {
-    verticals: new Set(verticalsSnap.docs.map((d) => d.id)),
-    offers: new Set(offersSnap.docs.map((d) => d.id)),
-    reviews: new Set(reviewsSnap.docs.map((d) => d.id)),
+  // Existing sample documents remain candidates in replacement mode.
+  // Recheck ownership inside the transaction before overwriting anything.
+  const protectedIds = (docs: typeof verticalsSnap.docs) => new Set(
+    docs.filter(doc => !replace || doc.get('sample') !== true).map(doc => doc.id),
+  );
+  const plan = planShowcase({
+    verticals: protectedIds(verticalsSnap.docs),
+    offers: protectedIds(offersSnap.docs),
+    reviews: protectedIds(reviewsSnap.docs),
     projects: projectsSnap.docs.map((d) => {
       const data = d.data() as { title?: string; titleRu?: string };
       return { id: d.id, title: (data.titleRu || data.title || d.id).slice(0, 180) };
     }),
-  };
-  const plan = planShowcase(existing);
+  });
   // Legacy rows from the old dev-only seeder use unresolvable image URLs and never render.
   const legacy = offersSnap.docs.filter((d) => /^(local:\/\/|https:\/\/catalog-preview\.invalid\/)/.test(String(d.get('image') || ''))).map((d) => d.id);
 
@@ -86,28 +90,31 @@ export async function runShowcaseSeed(db: FirebaseFirestore.Firestore, apply: bo
 
   const stamp = FieldValue.serverTimestamp();
   const now = new Date();
-  const write = async (docs: { id: string; sample?: true }[], collection: string, kind: 'catalog' | 'review') => {
-    let batch = db.batch();
-    let n = 0;
+  const write = async (docs: { id: string }[], collection: string, kind: 'catalog' | 'review') => {
     let written = 0;
-    for (const doc of docs) {
-      const ref = db.collection(collection).doc(doc.id);
-      if (replace && kind === 'catalog') {
-        const snap = await ref.get();
-        if (!snap.exists || snap.get('sample') !== true) continue; // never touch partner rows
-      }
-      const data = kind === 'catalog'
-        ? { ...doc, createdAt: stamp, updatedAt: stamp }
-        : { ...doc, createdAt: now, updatedAt: now };
-      batch.set(ref, data, { merge: false });
-      written++;
-      if (++n === 400) { await batch.commit(); batch = db.batch(); n = 0; }
+    for (let start = 0; start < docs.length; start += 100) {
+      const page = docs.slice(start, start + 100);
+      const refs = page.map(doc => db.collection(collection).doc(doc.id));
+      written += await db.runTransaction(async tx => {
+        const snapshots = await tx.getAll(...refs);
+        let count = 0;
+        for (const [i, snapshot] of snapshots.entries()) {
+          if (snapshot.exists && (!replace || snapshot.get('sample') !== true)) continue;
+          const date = kind === 'catalog' ? stamp : now;
+          tx.set(refs[i], {
+            ...page[i],
+            createdAt: snapshot.get('createdAt') ?? date,
+            updatedAt: date,
+          });
+          count++;
+        }
+        return count;
+      });
     }
-    if (n) await batch.commit();
     return written;
   };
 
-  const verticals = await write(plan.verticals as { id: string }[], 'catalogVerticals', 'catalog');
+  const verticals = await write(plan.verticals, 'catalogVerticals', 'catalog');
   const offers = await write(plan.offers, 'catalogOfferings', 'catalog');
   const reviews = await write(plan.reviews, 'reviews', 'review');
   console.log(`written: verticals ${verticals}, offers ${offers}, reviews ${reviews}`);

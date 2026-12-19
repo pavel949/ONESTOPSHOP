@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {arrivalDraft,confirmedTransferStays,hasStayTransfer,readArrivalDraft,resolveTransferBooking} from '../src/domain/arrivalTransfer'
+import {arrivalDraft,confirmedTransferStays,hasStayTransfer,latestConfirmedTransferStay,readArrivalDraft,resolveTransferBooking} from '../src/domain/arrivalTransfer'
 import type {BookingRecord} from '../src/types'
 
 test('stay upsell respects matching active transfers and reappears after cancellation',()=>{
@@ -50,3 +50,13 @@ test('only confirmed own stays may link a transfer; stale or inaccessible select
  assert.deepEqual(resolveTransferBooking(confirmedTransferStays(all,undefined,'phuket'),own.id),{kind:'invalid'})
  assert.deepEqual(resolveTransferBooking(confirmedTransferStays(all,'foreign','phuket'),own.id),{kind:'invalid'})
 })
+
+test('the transfer shortcut ignores pending stays and other destinations', () => {
+  const confirmed = {id: 'correct', userId: 'guest', destinationId: 'phuket', status: 'active', checkInDate: '2030-01-10'} as import('../src/types').BookingRecord;
+  assert.equal(latestConfirmedTransferStay([
+    {...confirmed, id: 'pending', status: 'pending', checkInDate: '2030-02-10'},
+    {...confirmed, id: 'other-region', destinationId: 'bali', checkInDate: '2030-03-10'},
+    {...confirmed, id: 'charter', verticalKey: 'experience_charter', checkInDate: '2030-04-10'},
+    confirmed,
+  ], 'guest', 'phuket')?.id, 'correct');
+});

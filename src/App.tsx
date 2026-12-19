@@ -1,3 +1,4 @@
+import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
@@ -75,7 +76,7 @@ import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/aut
 
 import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
-import { auth, db, googleProvider } from './firebase';
+import { aiStudioPreview, auth, db, googleProvider } from './firebase';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -685,8 +686,27 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const signedIn = Boolean(user && user.emailVerified);
       const fallbackDestName = SEED_DESTINATIONS.find((d) => d.id === destId)?.name || 'Phuket';
       setRetryingCatalog(retry);
+      const loadDemoCatalog = async () => {
+          const registries = buildDefaultPlatformRegistries();
+          const seedDev = await import('./data/seedCatalog');
+          if (generation !== loadGeneration.current) return;
+          setDestinations(SEED_DESTINATIONS);
+          setRegistries(registries);
+          syncCanonicalCurrencies(registries.currencies);
+          setStays(seedDev.buildSeedStays('catalog_preview').map(withPreviewMedia));
+          setServiceProviders(seedDev.buildSeedProviders('catalog_preview'));
+          setInvestmentProperties(seedDev.buildSeedInvestments('catalog_preview').map(withPreviewMedia));
+          setCharters(seedDev.buildSeedCharters('catalog_preview').map(withPreviewMedia));
+          setPropertyComplexes(seedDev.buildSeedProperties('catalog_preview').map(withPreviewMedia));
+          setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
+          setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
+          setStaffRoster(seedDev.buildSeedStaffRoster());
+          setPromotions(buildSeedPromotions());
+          setReviews([]);
+      };
       try {
         setCatalogError(false);
+        if (aiStudioPreview) return await loadDemoCatalog();
         // The SDK can remain offline briefly after connectivity has returned.
         // Only repeat the read probe on explicit retry, never writes or a superseded user's load.
         let seeded = false;
@@ -870,22 +890,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           return;
         }
         // Explicit development preview only.
-        const registries = buildDefaultPlatformRegistries();
-        const seedDev = await import('./data/seedCatalog');
-        if (generation !== loadGeneration.current) return;
-        setDestinations(SEED_DESTINATIONS);
-        setRegistries(registries);
-        syncCanonicalCurrencies(registries.currencies);
-        setStays(seedDev.buildSeedStays('catalog_preview').map(withPreviewMedia));
-        setServiceProviders(seedDev.buildSeedProviders('catalog_preview'));
-        setInvestmentProperties(seedDev.buildSeedInvestments('catalog_preview').map(withPreviewMedia));
-        setCharters(seedDev.buildSeedCharters('catalog_preview').map(withPreviewMedia));
-        setPropertyComplexes(seedDev.buildSeedProperties('catalog_preview').map(withPreviewMedia));
-        setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
-        setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
-        setStaffRoster(seedDev.buildSeedStaffRoster());
-        setPromotions(buildSeedPromotions());
-        setReviews([]);
+        await loadDemoCatalog();
       } finally {
         if (generation === loadGeneration.current) { setDbLoading(false); setRetryingCatalog(false); }
       }
@@ -895,6 +900,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   useEffect(() => {
     const initialDest = destinationRef.current;
+    if (aiStudioPreview) {
+      setAuthReady(true);
+      void loadWorkspaceData(null, initialDest);
+      return;
+    }
     const initialUser = auth.currentUser;
     lastBootScopeRef.current = `${initialDest}|${initialUser?.emailVerified ? initialUser.uid : 'anon'}`;
     void loadWorkspaceData(initialUser, initialDest);
@@ -912,7 +922,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }, [loadWorkspaceData]);
 
   const handleSignIn = async () => {
-    if (signingIn) return;
+    if (signingIn || aiStudioPreview) return;
     setSigningIn(true);
     setAuthError(null);
     try {
@@ -1110,6 +1120,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     bundleLine?: import('./domain/bundle').BundleLine;
     stay: StayListing;
     durationMonths: number;
+    durationUnit?: 'days' | 'months';
     checkInDate: string;
     notes?: string;
     totalAmountOverride?: number;
@@ -1126,9 +1137,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     setBookingLoading(params.stay.id);
     try {
-      await createStayBooking({
+      const receipt = await createStayBooking({
         stay: params.stay,
         durationMonths: params.durationMonths,
+        durationUnit: params.durationUnit,
         checkInDate: params.checkInDate,
         notes: params.notes,
         totalAmountOverride: params.totalAmountOverride,
@@ -1144,6 +1156,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (params.bundleLine) return;
       track('order_submit',{kind:'stay',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
+      return receipt;
     } finally {
       setBookingLoading(null);
     }
@@ -1192,7 +1205,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     setCharterBookingLoading(params.charter.id);
     try {
-      await createCharterBooking({
+      const receipt = await createCharterBooking({
         charter: params.charter,
         yachtRoute:params.yachtRoute,
         guestsCount: params.guestsCount,
@@ -1213,6 +1226,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (params.bundleLine) return;
       track('order_submit',{kind:'charter',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
+      return receipt;
     } finally {
       setCharterBookingLoading(null);
     }
@@ -3042,6 +3056,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </dialog>
         </header>
 
+        {aiStudioPreview && (
+          <p role="status" data-ai-studio-preview="" className="bg-mist px-4 py-2 text-center text-xs text-ink">
+            {t('Предпросмотр AI Studio · Демоданные, вход и заказы отключены.',
+              'AI Studio preview · Sample data. Sign-in and orders are disabled.')}
+          </p>
+        )}
+
         {/* ADMIN INITIALIZATION / AUTH ALERT BANNERS */}
         {authError && (
           <div role="alert" className="fixed bottom-3 left-0 right-0 z-[100] gap-2 rounded-xl shadow-lg bg-[#FDECEC] border-b border-danger/25 px-6 py-2.5 text-xs text-[#9B2C2C] flex items-center justify-between max-w-7xl mx-auto w-full">
@@ -3315,9 +3336,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
                         onOpenBookedStay={() => {
-                          const own = liveUid ? bookings
-                            .filter(b => b.userId === liveUid && b.status !== 'cancelled' && b.checkInDate)
-                            .sort((x, y) => String(y.checkInDate).localeCompare(String(x.checkInDate)))[0] : undefined;
+                          const own = latestConfirmedTransferStay(bookings, liveUid, activeDestinationId);
                           handleNavigateQuickAction({tab:'services',serviceCategory:'transfer',...(own ? {relatedBookingId: own.id} : {})});
                           window.scrollTo(0,0);
                         }}
@@ -4072,7 +4091,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               customerEmail={profile?.email || firebaseUser?.email || undefined}
               promotions={promotions}
               handlers={{
-                onBookStay: handleBookStay,
+                onBookStay: async (params) => { await handleBookStay(params); },
                 onBookComplexUnit: handleBookComplexUnit,
                 // Bundle payloads use cart-friendly field names; map them onto the canonical booking handlers.
                 onBookOffering: ({ bookingDate, participants, linkedBookingId, optionLabel, notes, optionPriceUsd: _optionPrice, ...rest }) =>
@@ -4083,8 +4102,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     relatedBookingId: linkedBookingId,
                     notes: [optionLabel, notes].filter(Boolean).join(' · ') || undefined,
                   }),
-                onBookCharter: ({ bookingDate, ...rest }) =>
-                  handleBookCharter({ ...rest, startDate: bookingDate }),
+                onBookCharter: async ({ bookingDate, ...rest }) => {
+                  await handleBookCharter({ ...rest, startDate: bookingDate });
+                },
                 onBookService: ({ serviceDate, address, linkedBookingId, packageLabel, notes, packageId: _pkgId, packagePriceUsd: _pkgPrice, ...rest }) =>
                   handleBookService({
                     ...rest,

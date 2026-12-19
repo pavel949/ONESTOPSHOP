@@ -1,3 +1,4 @@
+import type { BookingCheckoutReceipt } from '../types';
 import { StayHost } from './StayHost'
 import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader'
 import { StorefrontQuery } from './StorefrontQuery'
@@ -183,6 +184,7 @@ interface RealEstateHubProps {
   onBookStay?: (params: {
     stay: StayListing;
     durationMonths: number;
+    durationUnit?: 'days' | 'months';
     checkInDate: string;
     notes?: string;
     totalAmountOverride?: number;
@@ -191,7 +193,7 @@ interface RealEstateHubProps {
     paymentMethod?: PaymentMethodId;
     paymentReference?: string;
     receiptNumber?: string;
-  }) => Promise<void>;
+  }) => Promise<BookingCheckoutReceipt | void>;
   onCreateEnquiry?: (params: {
     onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
@@ -1227,7 +1229,7 @@ export default function RealEstateHub({
     try {
       const isShort = modalActionMode === 'rent_short';
       const grossAmount = isShort
-        ? nightlyFinalTotal
+        ? Math.round(nightlyUsd * durationCount)
         : monthlyUsd * stayDurationMonths;
       const manualPromoPct = resolvePromoDiscountPct(checkoutPromoCode, promotions);
       const payment = await verifyAndConfirmPayment({
@@ -1239,12 +1241,10 @@ export default function RealEstateHub({
         customerEmail: profile?.email,
         referenceType: isShort ? 'booking_short_stay' : 'booking_long_lease',
       });
-      const computedMonthlyEquiv = isShort
-        ? Math.max(1, Math.round(payment.netAmountUsd / Math.max(1, Math.ceil(durationCount / 30))))
-        : activeStay.pricePerMonth;
-      await onBookStay({
-        stay: isShort ? { ...activeStay, pricePerMonth: computedMonthlyEquiv } : activeStay,
-        durationMonths: isShort ? 1 : stayDurationMonths,
+      const receipt = await onBookStay({
+        stay: activeStay,
+        durationMonths: isShort ? durationCount : stayDurationMonths,
+        durationUnit: isShort ? 'days' : 'months',
         checkInDate,
         totalAmountOverride: grossAmount,
         ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
@@ -1256,15 +1256,16 @@ export default function RealEstateHub({
           ? `Short stay (${durationCount} nights, check-out ${addDaysIso(checkInDate, durationCount)}, ${guestsCount} guests, total $${payment.netAmountUsd}). ${actionNotes}`.trim()
           : `${actionNotes}${guestsCount ? ` (${guestsCount} guests)` : ''}`.trim(),
       });
+      const receiptNumber = receipt ? receipt.receiptNumber ?? receipt.id : payment.receiptNumber;
       setActionSuccess(
-        payment.invoiceStatus === 'unpaid'
+        (receipt ? receipt.status : payment.invoiceStatus) === 'unpaid'
           ? t(
-              `Бронирование оформлено. В личном кабинете доступен счёт № ${payment.receiptNumber}. Он ещё не оплачен.`,
-              `Invoice ${payment.receiptNumber} is in your account. Payment is still pending.`
+              `Бронирование оформлено. В личном кабинете доступен счёт № ${receiptNumber}. Он ещё не оплачен.`,
+              `Invoice ${receiptNumber} is in your account. Payment is still pending.`
             )
           : t(
-              `Бронь подтверждена. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
-              `Residence reserved (Receipt ${payment.receiptNumber}). Coordinate arrival transfer or cleaning anytime in My Hub.`
+              `Бронь оформлена. Номер квитанции — ${receiptNumber}. Подробности смотрите в личном кабинете.`,
+              `Reservation saved (Receipt ${receiptNumber}). See the current status in My Hub.`
             )
       );
     } catch (err: unknown) {
@@ -3461,7 +3462,7 @@ export default function RealEstateHub({
                           tone="light"
                           grossAmountUsd={
                             modalActionMode === 'rent_short'
-                              ? nightlyFinalTotal
+                              ? (activeComplex ? nightlyFinalTotal : Math.round(nightlyUsd * durationCount))
                               : monthlyUsd *
                                 (activeStay ? stayDurationMonths : durationCount)
                           }

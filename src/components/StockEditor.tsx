@@ -10,7 +10,7 @@ import apartments from '../data/managedHomes.json'
 import {refreshStock} from './StockStore'
 import {doc,getDoc} from 'firebase/firestore'
 import {db} from '../firebase'
-import {LAYANTARA_TERMS_ID,guestVillaSatang,readLayantaraTerms} from '../domain/layantaraTerms'
+import {LAYANTARA_TERMS_ID,guestNight,readLayantaraTerms} from '../domain/layantaraTerms'
 
 export async function stockApi(body?:{revision:number;change:Change}):Promise<{stock:Stock;revision:number;scope?:Scope}>{
  const response=await fetch('/api/layantara/'+(body?'stock-save':'stock'),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...await authHeaders()},body:JSON.stringify(body??{})})
@@ -52,6 +52,10 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
   return()=>{live=false}
  },[isAdmin,villa,mixed])
  const today=destinationDay('phuket')
+ const netRate = Number(price.replace(',', '.'))
+ const guestRate = villaMarkup != null && Number.isFinite(netRate) && netRate > 0
+  ? guestNight(villaMarkup, Math.round(netRate * 100))
+  : null
  const field='min-h-11 rounded-xl bg-white border border-line px-3 w-full min-w-0'
  if(!data)return <button type="button" className="text-brand underline py-2" onClick={reload}>{t('Загрузить настройки фонда','Load inventory settings')}</button>
  if(!ids.length)return <p className="text-sm">{t('Выберите объекты для изменения цен или блокировки дат. Для редактирования карточки выберите одну квартиру.','Select units to change rates or close dates. Select one apartment to edit its listing.')}</p>
@@ -93,7 +97,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
     {long&&<span className="block text-sm">{t('Ставка за одну ночь. Для расчёта нужны цены на все ночи проживания.','Nightly rate. Every night of the stay must be priced.')}</span>}
    </label>}
    {action==='minimum'&&<label className="block">{t('Минимум ночей для заездов в этот период (1–29). Более строгие условия курорта сохраняются.','Minimum nights for arrivals in this period (1–29). Stricter resort rules still apply.')}<input className={field} type="number" min={1} max={29} value={minimum} onChange={e=>setMinimum(e.target.value)}/></label>}
-   {action==='rate'&&villa&&!mixed&&typeof villaMarkup==='number'&&Number(price.replace(',','.'))>0&&<p>{t('Цена гостю','Guest rate')+' '+(guestVillaSatang({markupPercent:villaMarkup},Math.round(Number(price.replace(',','.'))*100))/100)+' THB'}</p>}
+   {action==='rate'&&villa&&!mixed&&guestRate!==null&&<p>{t('Цена гостю','Guest rate')+' '+(guestRate/100)+' THB'}</p>}
    {action==='rate'&&(mixed?<p>{t('Назначайте нетто вилл и цены квартир отдельно.','Set villa net rates separately from apartment prices.')}</p>:<label className="block">{villa?(isAdmin?(typeof villaMarkup==='number'?t(`Нетто за ночь, THB · гостю +${villaMarkup}%`,`Nightly net THB · guest pays +${villaMarkup}%`):villaMarkup===null?t('Нетто за ночь, THB · условия Layantara не заданы (по запросу)','Nightly net THB · Layantara terms unset (on request)'):t('Нетто за ночь, THB · наценка по условиям Layantara','Nightly net THB · per Layantara terms')):t('Нетто за ночь, THB','Nightly net THB')):t('Цена гостю за ночь, THB','Nightly guest price, THB')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/></label>)}
    <p className="text-sm">{t('Изменения не отменяют бронирования. Снятие блокировки не открывает даты, закрытые курортом.','Existing bookings remain intact. Removing a local block cannot reopen resort closures.')}</p>
   </>}

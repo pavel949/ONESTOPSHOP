@@ -1,4 +1,5 @@
 import { rangeAvailability } from './inventoryAvailability';
+import { publicReviews } from '../domain/catalogPresentation';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -8,6 +9,7 @@ import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
 import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
+import { rentalVertical } from '../domain/pricing';
 import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
@@ -54,6 +56,7 @@ import {
   InvestmentProperty,
   ServiceTicket,
   BookingRecord,
+  BookingCheckoutReceipt,
   InvestmentInquiry,
   WorkOrder,
   Invoice,
@@ -679,11 +682,52 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
   }
 }
 
+// Read only the buyer's own records. A scoped query can return an empty result
+// when a previous write did not commit, without relaxing rules for document reads.
+async function savedBookingCheckout(uid: string, bookingId: string, invoiceId: string) {
+  const owned = (path: string, id: string) => getDocsFromServer(query(
+    collection(db, path), where('userId', '==', uid), where(documentId(), '==', id),
+  ));
+  const booking = (await owned('bookings', bookingId)).docs[0]?.data() as BookingRecord | undefined;
+  if (!booking) return;
+  const invoice = (await owned('invoices', invoiceId)).docs[0]?.data() as Invoice | undefined;
+  if (!invoice || invoice.referenceId !== bookingId || invoice.paymentReference !== booking.paymentReference) {
+    throw new Error('Booking saved. Check your account for the associated invoice.');
+  }
+  return { booking, invoice };
+}
+
+async function acknowledgeBooking({ id, status, paymentReference, receiptNumber }: BookingCheckoutReceipt): Promise<BookingCheckoutReceipt> {
+  if (status === 'unpaid') await settleWithLedger(paymentReference);
+  return { id, status, paymentReference, receiptNumber };
+}
+
+async function bookingCheckoutIds(uid: string, prefix: string, key: string, bundleKey?: string) {
+  const toIds = (id: string) => ({
+    bookingId: sanitizeId(`${prefix}_${id}`),
+    invoiceId: sanitizeId(`inv_${id}`),
+  });
+  if (bundleKey !== undefined) return { ...toIds(bundleKey), existing: undefined };
+  const attempt = operation(key);
+  const ids = toIds(attempt.id);
+  const saved = attempt.reused ? await savedBookingCheckout(uid, ids.bookingId, ids.invoiceId) : undefined;
+  if (saved?.booking.status === 'cancelled') {
+    return { ...toIds(operation(key, true).id), existing: undefined };
+  }
+  return { ...ids, existing: saved?.invoice };
+}
+
+async function recoverBookingWrite(uid: string, bookingId: string, invoiceId: string) {
+  const saved = await savedBookingCheckout(uid, bookingId, invoiceId).catch(() => undefined);
+  if (saved && saved.booking.status !== 'cancelled') return acknowledgeBooking(saved.invoice);
+}
+
 // 6. Real Stay Booking & Escrow Flow
 export async function createStayBooking(params: {
   bundleLine?: import('../domain/bundle').BundleLine;
   stay: StayListing;
   durationMonths: number;
+  durationUnit?: 'days' | 'months';
   checkInDate: string;
   notes?: string;
   profile: UnifiedUserProfile;
@@ -694,10 +738,11 @@ export async function createStayBooking(params: {
   receiptNumber?: string;
   promoCode?: string;
   discountAmount?: number;
-}): Promise<void> {
+}): Promise<BookingCheckoutReceipt | void> {
   const {
     stay,
     durationMonths,
+    durationUnit = 'months',
     checkInDate,
     notes,
     profile,
@@ -710,17 +755,17 @@ export async function createStayBooking(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  // Stable per stay + dates + guest: a retry after a failed confirmation targets the same pair.
-  const checkoutKey = params.bundleLine?.key ?? operation(`stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}`).id;
-  const bookingId = sanitizeId(`bk_${checkoutKey}`);
-  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
+  const key = `stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}${durationUnit === 'days' ? ':days' : ''}`;
+  const { bookingId, invoiceId, existing } = await bookingCheckoutIds(uid, 'bk', key, params.bundleLine?.key);
+  if (existing) return acknowledgeBooking(existing);
+  const rate = durationUnit === 'days' ? stay.pricePerNight : stay.pricePerMonth;
   const grossAmount =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
-      : stay.pricePerMonth * durationMonths;
+      : durationUnit === 'days' ? Math.round(rate * durationMonths) : rate * durationMonths;
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
-  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: 'long_term_rental' });
+  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: rentalVertical(durationUnit, durationMonths) });
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
@@ -741,8 +786,8 @@ export async function createStayBooking(params: {
       clientName: clampStr(profile.name, 120, 'Member'),
       clientEmail: clampStr(profile.email, 160, 'member@example.com'),
       durationMonths,
-      durationUnit: "months",
-      monthlyRate: stay.pricePerMonth,
+      durationUnit,
+      monthlyRate: rate,
       totalAmount,
       status: 'pending',
       checkInDate: clampStr(checkInDate || today, 32),
@@ -794,30 +839,29 @@ export async function createStayBooking(params: {
       escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
-        expat: 'Active Long-Stay Lessee',
+        ...(durationUnit === 'months' ? { expat: 'Active Long-Stay Lessee' } : {}),
       },
       updatedAt: serverTimestamp(),
     });
 
-    const leaseTaskId = sanitizeId(`rel_lease_${stay.destinationId}`);
+    const leaseTaskId = sanitizeId(durationUnit === 'days' ? `rel_tm30_${bookingId}` : `rel_lease_${stay.destinationId}`);
     batch.set(doc(db, 'users', uid, 'relocationTasks', leaseTaskId), {
       id: leaseTaskId,
       userId: uid,
       destinationId: stay.destinationId,
-      title: clampStr(`TM30 & Registered Lease: ${stay.title}`, 200),
+      title: clampStr(`${durationUnit === 'days' ? 'TM30' : 'TM30 & Registered Lease'}: ${stay.title}`, 200),
       category: 'housing',
       // Filing TM30 / registered lease happens after staff confirmation, not at booking creation.
       status: 'pending',
       dueDate: today,
-      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months). Fill after staff confirms the booking.`,
+      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} ${durationUnit}). Fill after staff confirms the booking.`,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
 
     const leadId = sanitizeId(`lead_${uid}`);
     batch.update(doc(db, 'crmLeads', leadId), {
-      role: 'expat',
-      lifecycleStage: 'engaged_long_stayer',
+      ...(durationUnit === 'months' ? { role: 'expat', lifecycleStage: 'engaged_long_stayer' } : {}),
       dealSize: increment(totalAmount),
       updatedAt: serverTimestamp(),
     });
@@ -826,16 +870,20 @@ export async function createStayBooking(params: {
       reserved:params.bundleLine?.locks,
       batch,
       base: inventoryResourceId(stay.id),
-      nights: nightsFor(checkInDate || today, durationMonths, 'months'),
+      nights: nightsFor(checkInDate || today, durationMonths, durationUnit),
       bookingId,
       userId: uid,
     });
     if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
-    await settleWithLedger(paymentReference);
   } catch (err) {
+    if (!params.bundleLine) {
+      const saved = await recoverBookingWrite(uid, bookingId, invoiceId);
+      if (saved) return saved;
+    }
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
+  return acknowledgeBooking({ id: invoiceId, status: invoiceStatus, paymentReference, receiptNumber });
 }
 
 // 6b. High-Ticket Yacht & Automotive Charter Booking (Atomic Escrow)
@@ -863,7 +911,7 @@ export async function createCharterBooking(params: {
   receiptNumber?: string;
   promoCode?: string;
   discountAmount?: number;
-}): Promise<void> {
+}): Promise<BookingCheckoutReceipt | void> {
   const {
     charter,
     durationDays,
@@ -880,9 +928,9 @@ export async function createCharterBooking(params: {
   } = params;
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
-  const checkoutKey = params.bundleLine?.key ?? operation(`charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`).id;
-  const bookingId = sanitizeId(`chbk_${checkoutKey}`);
-  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
+  const key = `charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`;
+  const { bookingId, invoiceId, existing } = await bookingCheckoutIds(uid, 'chbk', key, params.bundleLine?.key);
+  if (existing) return acknowledgeBooking(existing);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
   const grossAmount = params.yachtRoute ? routeUsd(params.yachtRoute) :
     days >= 7 ? Math.round((charter.pricePerWeek/7)*days) : Math.round(charter.pricePerDay*days);
@@ -982,10 +1030,14 @@ export async function createCharterBooking(params: {
     });
     if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
-    await settleWithLedger(paymentReference);
   } catch (err) {
+    if (!params.bundleLine) {
+      const saved = await recoverBookingWrite(uid, bookingId, invoiceId);
+      if (saved) return saved;
+    }
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
+  return acknowledgeBooking({ id: invoiceId, status: invoiceStatus, paymentReference, receiptNumber });
 }
 
 // 7. Real Service Order & Escrow Release
@@ -4038,7 +4090,7 @@ export async function confirmPartnerCalendarBooking(params: {
 export async function fetchReviews(): Promise<ReviewRecord[]> {
   try {
     const rows = await getAllPages<ReviewRecord>('reviews');
-    return rows.map(row => row.data);
+    return publicReviews(rows.map(row => row.data));
   } catch {
     return [];
   }
