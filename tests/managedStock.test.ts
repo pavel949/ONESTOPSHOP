@@ -134,6 +134,7 @@ test('villa long stay overrides are explicit, scoped and reset independently',as
  const calc=(s:typeof priced,end:string)=>settlement(localRules(source,[],s).rates,['V1'],day,end,20)?.grossSatang
  assert.equal(calc(base,long.until),undefined)
  assert.equal(calc(priced,long.until),25200000)
+ assert.equal(settlement(localRules(source,[],priced).rates,['V1'],day,long.until),null)
  assert.equal(calc(priced,'2032-03-03'),undefined)
  assert.equal(calc(priced,'2032-02-06'),6000000)
  assert(!visibleStock(priced,{projects:[projectOf('V1')!],rights:['block']}).V1.longRates)
