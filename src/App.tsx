@@ -2375,7 +2375,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       }):
         <NicheLinks menu open={openMarket} hub={id} active={activeTab==='stays'&&realEstateView!=='featured'&&realEstateDealIntent==='rent_long'?'monthly':activeTab==='stays'&&realEstateView==='featured'?undefined:currentNiche?.[1]}/>}
       {id==='stays'&&activeDestinationId==='phuket'&&<button aria-pressed={featuredActive} className={itemClass(featuredActive)} type="button" onClick={()=>{openMarket('stays');setRealEstateView('featured')}}>
-        <span className="min-w-0">{t('Комплексы для аренды','Rental projects')}</span>
+        <span className="min-w-0">{t('Лучшие комплексы для аренды','Best rental projects')}</span>
         {featuredActive?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
       </button>}
       <div className="mt-1 pt-1 border-t border-line/80">
@@ -4143,7 +4143,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {[
               {title:t('Недвижимость','Real estate'),links:[
                 ...niches.filter(n=>n[0]==='investments').map(n=>({name:t(n[2],n[3]),go:()=>openMarket(n)})),
-                ...(activeDestinationId==='phuket'?[{name:t('Комплексы для аренды','Rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
+                ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
                   {name:t('Подборка квартир для аренды','Rental apartments pick'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
                 ...(activeDestinationId==='phuket'?[{name:t('Журнал о Пхукете','Phuket journal'),href:magazineHref}]:[]),
