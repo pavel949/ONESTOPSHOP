@@ -27,6 +27,7 @@ import MarketAdvice from './components/MarketAdvice';
 import {marketFooter} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
+import {guestCatalogOfferings} from './domain/guestCatalog';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {TripRequest} from './components/TripRequest';
@@ -1926,6 +1927,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setGuideLinks(Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data() as ProjectLink])));
     }, () => setGuideLinks({}));
   },[activeDestinationId]);
+  const guestOfferings = useMemo(
+    () => guestCatalogOfferings(catalogOfferings, aiStudioPreview),
+    [catalogOfferings],
+  );
   const market = useMemo(() => {
     const completed = new Set(Object.values<ProjectLink>(guideLinks).filter(link=>link.completed).map(link=>link.propertyId));
     const published = (r: {destinationId: string; approvalStatus: string}) =>
@@ -1941,7 +1946,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       return {...projectForMarket(project), handoverConfirmed: completed.has(project.id), rating: totals ? totals.sum / totals.count : 0};
     });
     const sales = projects.filter(saleProject);
-    const offerings = catalogOfferings.filter(published);
+    const offerings = guestOfferings.filter(published);
     const verticals = new Set(catalogVerticals.filter(experienceVertical).map(v => v.id));
     const tours = offerings.filter(o => verticals.has(o.verticalId));
     const services = serviceOfferings(offerings, catalogVerticals, activeDestinationId);
@@ -1950,7 +1955,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const cars = fleet.filter(c => c.category === 'car');
     const yachts = fleet.filter(c => c.category === 'yacht');
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
-  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
+  }, [propertyComplexes, guestOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
@@ -1966,14 +1971,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if(id===activeDestinationId)return [id,searchSources] as const;
     const visible=(r:{destinationId:string;approvalStatus:string})=>r.destinationId===id&&r.approvalStatus==='approved';
     const complexes=propertyComplexes.filter(visible).map(c=>projectForMarket(c));
-    const rows=catalogOfferings.filter(visible);
+    const rows=guestOfferings.filter(visible);
     const services=serviceOfferings(rows,catalogVerticals,id);
     const tours=new Set(catalogVerticals.filter(experienceVertical).map(v=>v.id));
     const source:SearchSources={...searchSources,complexes,saleIds:new Set(complexes.filter(saleProject).map(c=>c.id)),
       offerings:[...rows.filter(o=>tours.has(o.verticalId)),...services],serviceIds:new Set(services.map(o=>o.id)),
       charters:charters.filter(visible),providers:uniqueProviders(serviceProviders.filter(visible),services,id)};
     return [id,source] as const;
-  })),[destinations,activeDestinationId,searchSources,propertyComplexes,catalogOfferings,catalogVerticals,charters,serviceProviders]);
+  })),[destinations,activeDestinationId,searchSources,propertyComplexes,guestOfferings,catalogVerticals,charters,serviceProviders]);
 
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
