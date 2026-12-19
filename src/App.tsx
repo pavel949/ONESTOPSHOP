@@ -2591,8 +2591,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               })}
             </nav>
             <nav className="masthead-tools flex items-center text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">Lifestyle</a>
-              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>SOS</button>
+              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
+              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
               <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-xl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
@@ -2746,7 +2746,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
                     <div className="grid gap-1 pb-2 border-b border-line">
                       {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-xl text-left text-[13px] font-medium text-brand hover:bg-mist">
-                        {t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket')}</a>}
+                        {t('Журнал о Пхукете','Phuket journal')}</a>}
                       <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-[13px] font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
                       </a>
@@ -3150,7 +3150,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-950">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3411,6 +3411,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             items={shelf.items}
                             services={market.services}
                             tours={market.tours}
+                            reviews={reviews}
                             only={homeMode === 'experiences' ? 'experiences' : homeMode === 'services' ? 'services' : undefined}
                             search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                           />
@@ -4143,9 +4144,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {title:t('Недвижимость','Real estate'),links:[
                 ...niches.filter(n=>n[0]==='investments').map(n=>({name:t(n[2],n[3]),go:()=>openMarket(n)})),
                 ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
-                  {name:t('Бесплатная консультация и тур','Free consultation & tour'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
+                  {name:t('Подборка квартир для аренды','Rental apartments pick'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
-                ...(activeDestinationId==='phuket'?[{name:t('Lifestyle · Всё о Пхукете','Lifestyle · Explore Phuket'),href:magazineHref}]:[]),
+                ...(activeDestinationId==='phuket'?[{name:t('Журнал о Пхукете','Phuket journal'),href:magazineHref}]:[]),
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
                 {name:t('Услуги по переезду','Relocation services'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
                 {name:t('Семья и образование','Family & education'),go:()=>openSituation('family_kids')},

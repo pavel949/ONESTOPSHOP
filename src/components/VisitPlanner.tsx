@@ -7,7 +7,7 @@ export function StartVisit({resume, open}: {resume:boolean, open:()=>void}) {
   const {t}=useLanguage();
   return <div className="flex justify-center mt-2">
     <button type="button" data-plan aria-haspopup="dialog" onClick={open} className="text-brand font-semibold text-sm inline-flex gap-2 items-center rounded-full py-2 px-3 min-h-11 hover:bg-mist">
-      <Compass size={17}/>{resume ? t('Мой план','My plan') : t('С чего начать? Подобрать варианты','Not sure where to start? Help me choose')}<ChevronRight size={16}/>
+      <Compass size={17}/>{resume ? t('Мой план','My plan') : t('Подобрать район','Pick an area')}<ChevronRight size={16}/>
     </button>
   </div>;
 }

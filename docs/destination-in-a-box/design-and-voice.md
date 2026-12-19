@@ -360,7 +360,9 @@ Source of truth: `@theme` in `src/index.css`. A token exists only there.
 | `subtle` | `#8A929A` | 3.2 : 1 | **Only** ≥ 18 px text, icons, dividers and disabled text. Never body copy or placeholders alone |
 | `mist` | `#F7F8F6` | — | Page canvas under white cards |
 | `wash` | `#EFF2EE` | — | Subtle fills, input backgrounds, chips |
-| `line` | `#E2E8E5` | 1.2 : 1 | Hairline borders (not for meaningful boundaries) |
+| `line` | `#CBD5D2` (was `#E2E8E5`, 1.2 : 1) | ≈1.4 : 1 | Card, chip and divider outlines |
+| `line-soft` | `#E4EAE7` | ≈1.2 : 1 | Decorative dividers only |
+| `field-line` | `#788A85` | ≈3 : 1 | Form control outlines (WCAG 1.4.11) |
 | `brand` / `brand-hover` | `#075E59` / `#064D49` | 7.6 : 1 | Primary actions, links, focus ring, selected state |
 | `teal-50` | `#EAF5F2` | — | Brand tint background |
 | `confirmed` / `confirmed-50` | `#16734A` / `#ECF7F2` | 5.9 : 1 | Success, confirmed status |
