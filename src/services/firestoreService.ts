@@ -710,8 +710,10 @@ export async function createStayBooking(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`bk_${params.bundleLine?.key ?? Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
+  // Stable per stay + dates + guest: a retry after a failed confirmation targets the same pair.
+  const checkoutKey = params.bundleLine?.key ?? operation(`stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}`).id;
+  const bookingId = sanitizeId(`bk_${checkoutKey}`);
+  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
   const grossAmount =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
@@ -804,9 +806,10 @@ export async function createStayBooking(params: {
       destinationId: stay.destinationId,
       title: clampStr(`TM30 & Registered Lease: ${stay.title}`, 200),
       category: 'housing',
-      status: 'completed',
+      // Filing TM30 / registered lease happens after staff confirmation, not at booking creation.
+      status: 'pending',
       dueDate: today,
-      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months).`,
+      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months). Fill after staff confirms the booking.`,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -877,8 +880,9 @@ export async function createCharterBooking(params: {
   } = params;
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`chbk_${params.bundleLine?.key ?? Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
+  const checkoutKey = params.bundleLine?.key ?? operation(`charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`).id;
+  const bookingId = sanitizeId(`chbk_${checkoutKey}`);
+  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
   const grossAmount = params.yachtRoute ? routeUsd(params.yachtRoute) :
     days >= 7 ? Math.round((charter.pricePerWeek/7)*days) : Math.round(charter.pricePerDay*days);

@@ -1093,6 +1093,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleNavigateQuickAction = (target: QuickActionTarget) => {
     setLinkedBookingIdForOrder(target.relatedBookingId ?? null);
+    if (target.search?.trim() && (target.tab === 'services' || target.tab === 'experiences')) {
+      const stamp = { query: target.search.trim().slice(0, 80), timestamp: Date.now() };
+      if (target.tab === 'services') setHeroServiceSearch(stamp);
+      else setHeroExpSearch(stamp);
+    }
     if (target.serviceCategory) {
       setServiceCategoryFilter(target.serviceCategory as ServicesFilterKey);
     } else if (target.tab === 'services') {
@@ -3310,7 +3315,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
                         onOpenBookedStay={() => {
-                          handleNavigateQuickAction({tab:'services',serviceCategory:'transfer'});
+                          const own = liveUid ? bookings
+                            .filter(b => b.userId === liveUid && b.status !== 'cancelled' && b.checkInDate)
+                            .sort((x, y) => String(y.checkInDate).localeCompare(String(x.checkInDate)))[0] : undefined;
+                          handleNavigateQuickAction({tab:'services',serviceCategory:'transfer',...(own ? {relatedBookingId: own.id} : {})});
                           window.scrollTo(0,0);
                         }}
                         regionalSources={regionalSources}
@@ -4030,7 +4038,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     }else{
                       const url=new URL(location.href);
                       url.searchParams.set('section',target);
+                      if(target!=='enquiries')url.searchParams.delete('thread');
                       window.history.replaceState(history.state,'',url);
+                      window.dispatchEvent(new Event('hub:navigate'));
                       setActiveTab('crm-profile');
                     }
                     window.scrollTo(0,0);
@@ -4144,7 +4154,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {title:t('Недвижимость','Real estate'),links:[
                 ...niches.filter(n=>n[0]==='investments').map(n=>({name:t(n[2],n[3]),go:()=>openMarket(n)})),
                 ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
-                  {name:t('Подборка квартир для аренды','Rental apartments pick'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
+                  {name:t('Каталог проектов и экскурсия по объекту','Project directory & property viewing'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
                 ...(activeDestinationId==='phuket'?[{name:t('Журнал о Пхукете','Phuket journal'),href:magazineHref}]:[]),
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
