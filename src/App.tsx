@@ -4110,6 +4110,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         {/* Editorial footer */}
         <footer className={`site-footer border-t border-line bg-mist shrink-0 ${browseNav?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
+            {/* WhatsApp is the main channel: always visible, never folded into a section. */}
+            <a
+              href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+              className="col-span-2 lg:col-span-12 order-first flex min-h-12 items-center justify-center gap-2 rounded-ctl bg-confirmed px-4 text-sm font-semibold text-white my-2 sm:justify-self-start"
+            >
+              <MessageCircle className="w-4 h-4" aria-hidden="true" />
+              <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')}<span className="hidden sm:inline"> · {ADMIN_WHATSAPP_DISPLAY}</span></span>
+            </a>
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
@@ -4193,7 +4204,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <div className="space-y-1.5">
                 <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
-                  href={buildAdminWhatsAppUrl(`Hello! Requesting assistance in ${activeDestinationName}.`)}
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-ink hover:text-brand font-semibold"
