@@ -1,21 +1,30 @@
 import { unitKeyRef } from './unitKeys';
-import {
-  runTransaction,
-  doc,
-  collection,
-  getDocsFromServer, getDocFromServer, limit,
-  query,
-  serverTimestamp,
-  setDoc,
-  type Timestamp,
-  where,
-} from 'firebase/firestore';
+import type { Timestamp } from 'firebase/firestore';
 import { getAllPages } from './firestoreService';
-import { db, OperationType, handleFirestoreError } from '../firebase';
+import { OperationType, handleFirestoreError } from '../firebaseErrors';
 import type { ApprovalStatus, PhysicalUnit } from '../types';
 import { listingId, type ListingBody } from '../domain/unitListing';
 
 import { canonicalUnitCode, sameUnit, unitAddressKey } from '../domain/unitRegistry';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let runTransaction!: FirestoreSdk['runTransaction'];
+let doc!: FirestoreSdk['doc'];
+let collection!: FirestoreSdk['collection'];
+let getDocsFromServer!: FirestoreSdk['getDocsFromServer'];
+let getDocFromServer!: FirestoreSdk['getDocFromServer'];
+let limit!: FirestoreSdk['limit'];
+let query!: FirestoreSdk['query'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let setDoc!: FirestoreSdk['setDoc'];
+let where!: FirestoreSdk['where'];
+let db!: Sdk['db'];
+async function sdk() {
+  const s = await firebase();
+  ({ runTransaction, doc, collection, getDocsFromServer, getDocFromServer, limit, query, serverTimestamp, setDoc, where } = s.fs);
+  db = s.db;
+}
+
 
 export class ListingIdentityConflict extends Error {}
 
@@ -27,6 +36,7 @@ const col = (propertyId: string) => collection(db, 'properties', propertyId, 'li
 
 /** Approved units only. This is the query the public is allowed to run. */
 export async function fetchApprovedListings(propertyId: string): Promise<UnitListing[]> {
+  await sdk();
   try {
     const rows = await getAllPages<UnitListing>(col(propertyId).path, where('approvalStatus', '==', 'approved'));
     return rows.map(row => row.data);
@@ -36,6 +46,7 @@ export async function fetchApprovedListings(propertyId: string): Promise<UnitLis
 }
 
 export async function fetchMyListings(propertyId: string, uid: string): Promise<UnitListing[]> {
+  await sdk();
   try {
     const rows = await getAllPages<UnitListing>(col(propertyId).path, where('ownerId', '==', uid));
     return rows.map(row => row.data);
@@ -46,6 +57,7 @@ export async function fetchMyListings(propertyId: string, uid: string): Promise<
 
 /** Everything, including pending. Only the project owner and admins pass the rules. */
 export async function fetchAllListings(propertyId: string): Promise<UnitListing[]> {
+  await sdk();
   try {
     const rows = await getAllPages<UnitListing>(col(propertyId).path);
     return rows.map(row => row.data);
@@ -73,6 +85,7 @@ function checkIdentity(previous: UnitListing, body: ListingBody) {
 }
 
 export async function saveUnitListing(body: ListingBody, expected?: UnitListing): Promise<void> {
+  await sdk();
   // Older projects have IDs such as u99. The form generates a canonical ID for
   // new listings, but editing must retain the selected document's identity.
   if (expected && (expected.propertyId !== body.propertyId ||
@@ -111,11 +124,13 @@ export async function saveUnitListing(body: ListingBody, expected?: UnitListing)
 }
 
 export async function moderateListing(propertyId: string, id: string, status: ApprovalStatus, expected: UnitListing): Promise<void> {
+  await sdk();
   return commitModeration(propertyId,id,status,expected,true);
 }
 
 class MissingPhysicalRecord extends ListingIdentityConflict {}
 async function commitModeration(propertyId:string,id:string,status:ApprovalStatus,expected:UnitListing,retry:boolean):Promise<void>{
+  await sdk();
   const ref = doc(db, 'properties', propertyId, 'listings', id);
   let proposedKey: string | undefined;
   try {
@@ -186,6 +201,7 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
 }
 
 export async function removeListing(propertyId: string, id: string, expected: UnitListing): Promise<void> {
+  await sdk();
   const ref = doc(db, 'properties', propertyId, 'listings', id);
   try {
     await runTransaction(db, async tx => {

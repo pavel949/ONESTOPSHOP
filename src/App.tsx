@@ -71,11 +71,10 @@ import {
 } from 'lucide-react';
 import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 
-import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
-import { auth, db, googleProvider } from './firebase';
+import { firebase, firebaseIfLoaded, live } from './firebaseLazy';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -664,14 +663,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setPartnersReady(false);
     setPartnerAccounts([]);
     if (!liveUid) return;
-    const accounts = collection(db, 'partnerAccounts');
-    const scope = isAdmin ? accounts : dbQuery(accounts, dbWhere('userId', '==', liveUid));
-    return onSnapshot(scope, { includeMetadataChanges: true }, snapshot => {
-      setPartnersReady(!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
-      setPartnerAccounts(snapshot.docs.map(row => ({ ...row.data(), id: row.id } as PartnerAccount)));
-    }, () => {
-      setPartnersReady(false);
-      setPartnerAccounts([]);
+    return live(({ fs: { collection, onSnapshot, query, where }, db }) => {
+      const accounts = collection(db, 'partnerAccounts');
+      const scope = isAdmin ? accounts : query(accounts, where('userId', '==', liveUid));
+      return onSnapshot(scope, { includeMetadataChanges: true }, snapshot => {
+        setPartnersReady(!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
+        setPartnerAccounts(snapshot.docs.map(row => ({ ...row.data(), id: row.id } as PartnerAccount)));
+      }, () => {
+        setPartnersReady(false);
+        setPartnerAccounts([]);
+      });
     });
   }, [liveUid, isAdmin, queueRetry]);
 
@@ -894,12 +895,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   );
 
   useEffect(() => {
+    // The first render does not wait for Firebase. The SDK restores a session asynchronously, so
+    // the boot scope is anonymous exactly as before; the auth listener switches it once known.
     const initialDest = destinationRef.current;
-    const initialUser = auth.currentUser;
+    const initialUser = firebaseIfLoaded()?.auth.currentUser ?? null;
     lastBootScopeRef.current = `${initialDest}|${initialUser?.emailVerified ? initialUser.uid : 'anon'}`;
     void loadWorkspaceData(initialUser, initialDest);
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    return live(({ au, auth }) => au.onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       if (user) setAuthError(null);
       setAuthReady(true);
@@ -907,8 +910,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (lastBootScopeRef.current === nextScope) return;
       lastBootScopeRef.current = nextScope;
       void loadWorkspaceData(user, destinationRef.current);
-    });
-    return () => unsubscribe();
+    }));
   }, [loadWorkspaceData]);
 
   const handleSignIn = async () => {
@@ -916,7 +918,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      // Open the popup without yielding when the SDK is loaded, so the click still counts as a gesture.
+      const { au, auth, googleProvider } = firebaseIfLoaded() ?? await firebase();
+      await au.signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
@@ -934,7 +938,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleSignOut = async () => {
     clearDriveAccessToken();
-    await signOut(auth);
+    const { au, auth } = await firebase();
+    await au.signOut(auth);
     setLinkedBookingIdForOrder(null);
     clearSchedules();
     clearPartnerDrafts();
@@ -1908,9 +1913,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [guideLinks,setGuideLinks] = useState<Record<string,ProjectLink>>({});
   useEffect(() => {
     if(activeDestinationId !== 'phuket') { setGuideLinks({}); return; }
-    return onSnapshot(collection(db,'projectLinks'), snapshot => {
+    return live(({fs:{onSnapshot,collection},db}) => onSnapshot(collection(db,'projectLinks'), snapshot => {
       setGuideLinks(Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data() as ProjectLink])));
-    }, () => setGuideLinks({}));
+    }, () => setGuideLinks({})));
   },[activeDestinationId]);
   const market = useMemo(() => {
     const completed = new Set(Object.values<ProjectLink>(guideLinks).filter(link=>link.completed).map(link=>link.propertyId));
@@ -3876,7 +3881,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       if (!partnersReady || !liveUid || account.userId!==liveUid || account.status!=='approved'
                         || !destinations.some(d=>d.id===account.destinationId)) return;
                       if (account.destinationId !== activeDestinationId) await handleDestinationSwitch(account.destinationId);
-                      if (auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
+                      if ((await firebase()).auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
                       // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
                       setAgreementId(account.id);
                       setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');

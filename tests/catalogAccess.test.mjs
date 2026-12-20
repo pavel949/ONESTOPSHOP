@@ -46,7 +46,7 @@ before(async () => {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          builder.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
             contents: `
       export let db,auth;
       export function bind(store,uid){db=store;auth={currentUser:uid?{uid}:null}}

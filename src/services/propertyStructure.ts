@@ -1,22 +1,7 @@
 import { stageUnitKeys } from './unitKeys';
 import { unitAddressKey } from '../domain/unitRegistry';
-import {
-  collection,
-  deleteField,
-  doc,
-  getDocsFromServer,
-  documentId,
-  orderBy,
-  startAfter,
-  type QueryDocumentSnapshot,
-  limit,
-  query,
-  serverTimestamp,
-  writeBatch,
-  type DocumentReference,
-  type SetOptions,
-} from 'firebase/firestore';
-import { db, OperationType, handleFirestoreError } from '../firebase';
+import type { QueryDocumentSnapshot, DocumentReference, SetOptions } from 'firebase/firestore';
+import { OperationType, handleFirestoreError } from '../firebaseErrors';
 import {
   buildBuildingBody,
   buildPhaseBody,
@@ -27,6 +12,26 @@ import {
 } from '../domain/propertyBodies';
 import type { PhysicalUnit, ProjectBuilding, ProjectPhase } from '../types';
 import type { BulkUnitDraft } from '../domain/bulkUnits';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let deleteField!: FirestoreSdk['deleteField'];
+let doc!: FirestoreSdk['doc'];
+let getDocsFromServer!: FirestoreSdk['getDocsFromServer'];
+let documentId!: FirestoreSdk['documentId'];
+let orderBy!: FirestoreSdk['orderBy'];
+let startAfter!: FirestoreSdk['startAfter'];
+let limit!: FirestoreSdk['limit'];
+let query!: FirestoreSdk['query'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let writeBatch!: FirestoreSdk['writeBatch'];
+let db!: Sdk['db'];
+async function sdk() {
+  const s = await firebase();
+  ({ collection, deleteField, doc, getDocsFromServer, documentId, orderBy, startAfter, limit, query, serverTimestamp, writeBatch } = s.fs);
+  db = s.db;
+}
+
 
 export {
   cleanLegal,
@@ -41,6 +46,7 @@ const cleanId = (raw: string): string => raw.replace(/[^a-zA-Z0-9_-]/g, '_').sli
 
 // These reads feed replacement writes. Never compare against an offline or truncated snapshot.
 async function structureRows(propertyId: string, part: 'phases' | 'buildings' | 'units') {
+  await sdk();
   const ref = collection(db, 'properties', propertyId, part);
   const rows: QueryDocumentSnapshot[] = [];
   const pageSize = 200;
@@ -69,6 +75,7 @@ export async function stageStructure(
   input: PropertyStructureInput,
   creating = false
 ): Promise<void> {
+  await sdk();
   // A new project's children cannot be read before the parent exists. Stage them
   // with the parent in the same batch. Edits still require a full server read.
   const [phaseSnap, buildingSnap] = creating ? [[], []] : await Promise.all([
@@ -125,6 +132,7 @@ export async function stageResaleUnits(
   rows: ResaleRow[],
   creating = false
 ): Promise<void> {
+  await sdk();
   const snap = creating ? [] : await structureRows(propertyId, 'units');
   // Only the studio's own one-unit-per-layout rows are managed here. Bulk-created units
   // (ids starting with "u_") must survive an edit of the project in the studio.
@@ -145,6 +153,7 @@ export async function stageResaleUnits(
 }
 
 export async function fetchPropertyStructure(propertyId: string): Promise<PropertyStructure> {
+  await sdk();
   const id = cleanId(propertyId);
   try {
     const [phases, buildings, units] = await Promise.all([
@@ -179,6 +188,7 @@ export async function writeBulkUnits(
   drafts: BulkUnitDraft[],
   onProgress?: (done: number, total: number) => void
 ): Promise<BulkWriteResult> {
+  await sdk();
   const pid = cleanId(propertyId);
   const path = `properties/${pid}/units`;
   try {

@@ -1,10 +1,12 @@
-import { doc, type WriteBatch } from 'firebase/firestore';
-import { db } from '../firebase';
+import type { WriteBatch } from 'firebase/firestore';
+import { loadedFirebase } from '../firebaseLazy';
 import { unitAddressKey } from '../domain/unitRegistry';
 
 // Up to 16 additional writes per 400-unit batch. Never split a unit, its index
 // entry and its import receipt into separate commits. Rules reject changed keys.
 export function unitKeyRef(propertyId: string, key: string) {
+  // Called only while staging a batch, so the SDK is already loaded.
+  const { fs: { doc }, db } = loadedFirebase();
   return doc(db, 'properties', propertyId, 'unitKeys', key.slice(-1));
 }
 

@@ -47,7 +47,14 @@ export default defineConfig(() => {
           // Vendor code changes rarely, so it is cached across deploys instead of re-downloaded with the app.
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
-            if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase';
+            // Firebase loads after first paint (src/firebaseLazy.ts). The first-paint graph uses only
+            // Sha1 from @firebase/util, so util gets its own small chunk instead of pulling in the SDK.
+            if (/\/node_modules\/@firebase\/util\//.test(id)) return 'vendor-firebase-util';
+            // The thin firebase/<product> entry files belong with their product, or chunks import each other.
+            if (/\/(@firebase|firebase)\/(firestore|webchannel-wrapper)\/|\/re2js\//.test(id)) return 'vendor-firestore';
+            if (/\/(@firebase|firebase)\/auth\//.test(id)) return 'vendor-auth';
+            if (/\/(@firebase|firebase)\/storage\//.test(id)) return 'vendor-storage';
+            if (/\/(@firebase\/(app|component|logger)|firebase|idb)\//.test(id)) return 'vendor-firebase';
             if (id.includes('/motion/') || id.includes('/framer-motion/') || id.includes('/motion-dom/')) return 'vendor-motion';
             if (id.includes('/lucide-react/')) return 'vendor-icons';
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor-react';
