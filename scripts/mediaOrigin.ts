@@ -34,6 +34,9 @@ export function mediaOriginPlugin(origin = mediaOrigin()): Plugin {
   return {
     name: 'media-origin',
     enforce: 'pre',
+    // Media sync (scripts/media-variants.mjs) uploads w480/w960 copies next to every photo,
+    // so a build with an origin can offer them through srcset (src/utils/responsiveImage.ts).
+    config: () => ({ define: { __MEDIA_VARIANTS__: JSON.stringify(Boolean(origin)) } }),
     transform(code, id) {
       if (!origin || id.includes('/node_modules/') || !/\.(tsx?|jsx?|json)$/.test(id.split('?')[0])) return null;
       const next = rewriteMedia(code, origin);

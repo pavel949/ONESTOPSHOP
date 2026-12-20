@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import {fetchApprovedListings} from '../services/unitListings'
 import {fetchPropertyStructure} from '../services/propertyStructure'
 import type {DevelopmentStock} from '../domain/developmentInventory'
@@ -181,7 +182,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  {companies.filter(id=>match(name(id))).map(id=>{
  const portfolio=published.filter(r=>r.developerId===id)
  return <button type="button" data-offer-card="" key={id} className="text-left overflow-hidden" onClick={()=>pick(id)}>
- {portfolio[0].image&&<img alt="" src={portfolio[0].image} className="aspect-[16/9] object-cover w-full"/>}
+ {portfolio[0].image&&<img alt="" loading="lazy" {...responsive(portfolio[0].image, '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} className="aspect-[16/9] object-cover w-full"/>}
  <span className="block p-4"><strong>{name(id)}</strong><span className="block mt-2">{t('Проекты','Projects')} · {portfolio.length}　{t('Строятся','Off-plan')} · {portfolio.filter(r=>r.offPlan).length}</span></span></button>})}
  {!companies.some(id=>match(name(id)))&&<p>{t('Застройщиков не найдено','No matching developers')}</p>}</div>:<>
  {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,r.area,r.developer,r.salePrice?formatPrice(r.salePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
@@ -195,7 +196,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  <div className={results.length===1?'':'grid sm:grid-cols-2 lg:grid-cols-3 gap-4'}>
  {results.map(r=><article data-offer-card="" key={r.id} className="overflow-hidden flex flex-col">
  <button type="button" className="text-left" onClick={()=>view(r.id)}>
- {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} src={r.image} alt=""/>}
+ {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} {...responsive(r.image, results.length===1?'100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} loading="lazy" alt=""/>}
  <span className="block p-4 space-y-2"><span className="text-brand text-sm">{[r.area,r.beach].filter(Boolean).join(' · ')}{r.operating?' · '+t('Действует','Operating'):r.eligible?' · '+t('Строится','Off-plan'):r.completed?' · '+t('Сдан','Completed'):''}</span>
  <strong className="block text-xl">{r.title}</strong><span className="block">{r.developer}</span>
  {builds?<span className="block space-y-1 text-sm">

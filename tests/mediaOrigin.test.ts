@@ -32,3 +32,19 @@ test('AI Studio snapshot holds runtime only and stays inside import limits', () 
     assert.ok(runtime.includes(f), f);
   assert.ok(!runtime.some(f => /^(docs|tests|public\/bang)\/|^\.github\/|^\.env$/.test(f)));
 });
+
+test('srcset: guide copies always, catalogue copies only with media variants', async () => {
+  const { srcSetFor, responsive } = await import('../src/utils/responsiveImage.ts');
+  assert.equal(srcSetFor('/guides/surin.webp'), '/guides/surin.w480.webp 480w, /guides/surin.webp 1200w');
+  assert.equal(srcSetFor('/guides/surin.w480.webp'), undefined);
+  // No __MEDIA_VARIANTS__ outside a Vite build with an origin: originals only.
+  assert.equal(srcSetFor('/bang/homes/sudara-2.webp'), undefined);
+  assert.equal(srcSetFor('https://cdn.example/bang/x.jpg'), undefined);
+  assert.equal(srcSetFor(undefined), undefined);
+  assert.deepEqual(responsive('/demo/p01.webp', '50vw'), { src: '/demo/p01.webp' });
+  (globalThis as { __MEDIA_VARIANTS__?: boolean }).__MEDIA_VARIANTS__ = true;
+  const fresh = await import('../src/utils/responsiveImage.ts?variants' as string) as typeof import('../src/utils/responsiveImage.ts');
+  assert.equal(fresh.srcSetFor('https://cdn.example/bang/common/a/320.webp'),
+    'https://cdn.example/bang/common/a/320.w480.webp 480w, https://cdn.example/bang/common/a/320.w960.webp 960w');
+  assert.deepEqual(fresh.responsive('https://cdn.example/bang/l/2gd-1.jpg', '80vw').sizes, '80vw');
+});

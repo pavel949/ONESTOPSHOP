@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import React, { useContext, useRef, useState } from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -71,7 +72,7 @@ export function ManagedResaleCard({
           <img
             loading="lazy"
             alt=""
-            src={unit.images[0]}
+            {...responsive(unit.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
             className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
           />
         </button>

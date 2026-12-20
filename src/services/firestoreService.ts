@@ -1,4 +1,5 @@
 import { rangeAvailability } from './inventoryAvailability';
+import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -1011,9 +1012,7 @@ export async function createCharterBooking(params: {
 }
 
 // 7. Real Service Order & Escrow Release
-export function offlinePayment(method?: PaymentMethodId): boolean {
-  return method === 'bank_wire' || method === 'manager_invoice';
-}
+export { offlinePayment };
 
 // One immutable ticket/invoice pair per service line and checkout session.
 // A retry targets the same documents. Firestore rejects replacement of createdAt.

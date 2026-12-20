@@ -1,6 +1,6 @@
 import { unitKeyPath } from './unitKeys';
 import type { Timestamp } from 'firebase/firestore';
-import { getAllPages } from './firestoreService';
+import { getAllPages } from './firestoreLazy';
 import { OperationType, handleFirestoreError } from '../firebaseErrors';
 import type { ApprovalStatus, PhysicalUnit } from '../types';
 import { listingId, type ListingBody } from '../domain/unitListing';

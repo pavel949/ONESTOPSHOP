@@ -1,3 +1,6 @@
+import heroBeach800 from '../assets/images/hero_phuket_beach_800.webp';
+import heroBeach1200 from '../assets/images/hero_phuket_beach_1200.webp';
+import { HERO_PHOTO_CREDIT } from '../assets/media';
 import { availableResales, matchesManagedResale } from '../domain/managedResales';
 import { marketNames } from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
@@ -731,10 +734,6 @@ export default function FirstScreenConcierge({
   const compact = marketMode === 'all';
   const phuketHome = destId === 'phuket';
   const showcase = phuketHome && compact;
-  const layantaraInCatalog = showcase && projects.some(
-    (project) => project.id === 'layantara-villa-resort' && project.visible &&
-      project.setting.rent !== false && (project.rent || project.rental),
-  );
   const bookedStayParams = new URLSearchParams({ dest: destId, tab: 'services', svc: 'transfer' });
   const bookedStayUrl = marketPath(bookedStayParams) + '?' + new URLSearchParams({ lang: locale });
   const myTripUrl = '/?' + new URLSearchParams({
@@ -763,18 +762,27 @@ export default function FirstScreenConcierge({
         <div className={showcase
           ? 'relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-3xl bg-[#103b36] px-4 py-4 text-white sm:min-h-[222px] sm:px-7 sm:py-6'
           : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1'}>
-          {layantaraInCatalog && (
+          {showcase && (
             <>
+              {/* Same files and srcset as the preload in index.html and the server shell: one download, no swap. */}
               <img
-                src="/bang/layantara/2gd-1.jpg"
+                src={heroBeach1200}
+                srcSet={`${heroBeach800} 800w, ${heroBeach1200} 1200w`}
+                sizes="100vw"
                 alt=""
                 fetchPriority="high"
-                className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_54%]"
+                decoding="async"
+                className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_62%]"
               />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#082a25]/95 via-[#082a25]/70 to-transparent sm:bg-gradient-to-r" />
-              <span className="absolute right-3 top-3 rounded-full bg-[#082a25]/85 px-2.5 py-1 text-xs font-medium text-white">
-                Layantara Villa Resort
-              </span>
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#082a25]/85 via-[#082a25]/30 to-transparent sm:bg-gradient-to-r" />
+              <a
+                href={HERO_PHOTO_CREDIT.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="absolute right-3 bottom-2 text-xs leading-none text-white/75 hover:text-white"
+              >
+                {t('Пляж Сурин', 'Surin Beach')} · {HERO_PHOTO_CREDIT.author}, {HERO_PHOTO_CREDIT.license}
+              </a>
             </>
           )}
           <h1 className={showcase

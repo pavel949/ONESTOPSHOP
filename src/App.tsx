@@ -28,8 +28,6 @@ import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
-import {TripRequest} from './components/TripRequest';
-import DestinationDiscovery from './components/DestinationDiscovery';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
 import {phuketServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
@@ -69,7 +67,6 @@ import {
   MessageCircle,
   Mail,
 } from 'lucide-react';
-import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
 import type { User } from 'firebase/auth';
 
@@ -146,8 +143,10 @@ import {
   confirmPartnerCalendarBooking,
   fetchReviews,
   createVerifiedReview,
-} from './services/firestoreService';
-import { fetchDevelopers } from './services/projectChain';
+} from './services/firestoreLazy';
+// Deal-room and project-update code stays out of the entry chunk; developers load after first paint.
+const fetchDevelopers = (...args: Parameters<typeof import('./services/projectChain').fetchDevelopers>) =>
+  import('./services/projectChain').then(m => m.fetchDevelopers(...args));
 import { SEED_DESTINATIONS } from './data/seedDestinations';
 import { buildDefaultRelocationTasks } from './data/relocationTasks';
 import {
@@ -200,6 +199,9 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+// Below the fold on home, or only inside drawers that are lazy themselves.
+const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
+const TripRequest = lazy(() => import('./components/TripRequest').then(m => ({ default: m.TripRequest })));
 const StaffCalendar = lazy(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })));
 const AboutContent = lazy(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })));
 const Resolution = lazy(() => import('./components/Resolution'));
@@ -228,7 +230,7 @@ const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
 const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
 const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
 const GeoKnowledgeSection = lazy(() => import('./components/GeoKnowledgeSection'));
-import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
+import { HeaderCurrencySelect } from './components/HeaderCurrencySelect';
 const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
 const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
@@ -937,7 +939,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleSignOut = async () => {
-    clearDriveAccessToken();
+    // Only a loaded Drive module can hold a token; import() of a loaded module resolves at once.
+    await import('./services/googleDrive').then(m => m.clearDriveAccessToken(), () => undefined);
     const { au, auth } = await firebase();
     await au.signOut(auth);
     setLinkedBookingIdForOrder(null);
@@ -3518,7 +3521,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </section>
                         )}
 
-                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<Suspense fallback={null}><DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/></Suspense>}
                         {homeMode === 'all' && <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>}
                         {activeDestinationId==='phuket' && homeMode === 'all' && <HomeTrust locale={locale}/>}
                         {!canPublish && homeMode === 'all' && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-2xl p-4 border border-line hover:border-brand">
