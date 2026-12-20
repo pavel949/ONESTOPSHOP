@@ -6,6 +6,11 @@
 //
 //   node scripts/aistudio-export.mjs --media-origin https://storage.googleapis.com/<bucket> [--push]
 //
+// If AI Studio can only import a repository's default branch, push the snapshot to the main branch of
+// a separate, runtime-only repository instead:
+//   git remote add aistudio https://github.com/<owner>/<app>-aistudio.git
+//   node scripts/aistudio-export.mjs --media-origin ... --push --remote aistudio --remote-branch main
+//
 // The snapshot commit is parented on the previous snapshot, so AI Studio pulls fast-forward and
 // blobs are shared with main: the branch adds almost nothing to the repository.
 import { execFileSync } from 'node:child_process';
@@ -40,6 +45,7 @@ function main() {
   const { values } = parseArgs({ options: {
     'media-origin': { type: 'string' }, 'local-media': { type: 'boolean' },
     branch: { type: 'string', default: 'aistudio' }, push: { type: 'boolean' },
+    remote: { type: 'string', default: 'origin' }, 'remote-branch': { type: 'string' },
   } });
   const origin = parseMediaOrigin(values['media-origin'] ?? process.env.MEDIA_ORIGIN);
   if (!origin && !values['local-media']) throw Error('Pass --media-origin <https URL> (or --local-media)');
@@ -67,13 +73,16 @@ function main() {
     const ref = `refs/heads/${values.branch}`;
     let parent = '';
     try { parent = git(['rev-parse', '--verify', '-q', ref]); } catch {}
-    if (parent && git(['rev-parse', parent + '^{tree}']) === tree) { console.log('Unchanged:', values.branch); return; }
-    const head = git(['rev-parse', '--short', 'HEAD']);
-    const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []),
-      '-m', `AI Studio snapshot of ${head}\n\nRelease source ${id}\nMedia ${origin ?? 'local'}`]);
-    git(['update-ref', ref, commit]);
-    console.log(`${values.branch} -> ${commit.slice(0, 12)} (source ${id.slice(0, 12)})`);
-    if (values.push) execFileSync('git', ['push', 'origin', `${ref}:${ref}`], { stdio: 'inherit' });
+    if (parent && git(['rev-parse', parent + '^{tree}']) === tree) console.log('Unchanged:', values.branch);
+    else {
+      const head = git(['rev-parse', '--short', 'HEAD']);
+      const commit = git(['commit-tree', tree, ...(parent ? ['-p', parent] : []),
+        '-m', `AI Studio snapshot of ${head}\n\nRelease source ${id}\nMedia ${origin ?? 'local'}`]);
+      git(['update-ref', ref, commit]);
+      console.log(`${values.branch} -> ${commit.slice(0, 12)} (source ${id.slice(0, 12)})`);
+    }
+    if (values.push) execFileSync('git', ['push', values.remote,
+      `${ref}:refs/heads/${values['remote-branch'] ?? values.branch}`], { stdio: 'inherit' });
   } finally {
     rmSync(out, { recursive: true, force: true });
     rmSync(scratch, { recursive: true, force: true });
