@@ -37,6 +37,7 @@ import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
 import {registerDirect, commissionDays, startDirectExpiry} from './server/direct';
 import { existsSync } from 'node:fs';
+import {registerMediaRedirect} from './server/mediaRedirect';
 import express from 'express';
 import path from 'path';
 import crypto from 'crypto';
@@ -800,9 +801,11 @@ async function startServer() {
       server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
     });
+    registerMediaRedirect(app, path.resolve(process.cwd(), 'public'));
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
+    registerMediaRedirect(app, distPath);
     let template: string | undefined;
     registerLifestylePages(app,async()=>(template??=await readFile(path.join(distPath,'index.html'),'utf8')),ledgerDb(),process.env.APP_URL);
     app.get('/lifestyle/editorial',async(_req,res)=>res.set('X-Robots-Tag','noindex,nofollow').set('Cache-Control','no-store').type('html').send(await readFile(path.join(distPath,'index.html'),'utf8')));
