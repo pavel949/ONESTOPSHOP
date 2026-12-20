@@ -1,5 +1,7 @@
 # Publishing to Google AI Studio
 
+Owner checklist in Russian (setup, each release, health checks, rollback): [DEPLOY-AI-STUDIO.ru.md](DEPLOY-AI-STUDIO.ru.md).
+
 ## Why the repository cannot be imported as is
 
 | Measure (main, 2026-12-20) | Value | AI Studio |
