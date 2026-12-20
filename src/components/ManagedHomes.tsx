@@ -10,6 +10,7 @@ import {homes} from '../data/bangGuide'
 import { managed, configuredHomes } from '../domain/configuredHomes'
 export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
+import {OwnHere} from './OwnHere'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
 import {areaKey} from '../domain/areaNames'
 
@@ -250,6 +251,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
      <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" {...responsive(url, '(min-width: 1024px) 15vw, 33vw')} key={url} alt="" loading="lazy"/>)}</span>
      <span>{t('Все фото и удобства комплекса','All residence photos and amenities')} →</span>
     </button>
+    <OwnHere project={chosen.project} name={chosen.item.name} unitName={chosen.label||undefined}/>
    </div>
    <aside ref={form} className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto space-y-3 rounded-2xl border border-line p-3 sm:p-4 scroll-mt-32">
     <h2 className="text-xl font-semibold">{t('Запросить доступность и цену','Request availability and price')}</h2>

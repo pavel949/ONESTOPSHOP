@@ -43,3 +43,29 @@ test('staff can withdraw one managed sale without hiding its rental or another p
  assert.deepEqual(residenceOffers(heritage,undefined,row.setting.withdrawnResales),{rent:4,sale:0})
  assert.equal(availableResales([{...row,setting:{withdrawnResales:[]}}]).length,2)
 })
+
+import {residenceSaleSummary} from '../src/domain/residenceOffers'
+import {buildContactMessage} from '../src/domain/contactLinks'
+
+test('a stay page shows what can be bought in the same residence, priced from the same records',()=>{
+  // Built-in resale: 5,300,000 THB at 32 THB per USD.
+  assert.deepEqual(residenceSaleSummary(heritage,32),{count:1,fromUsd:5300000/32})
+  // A residence with only rentals invites the guest to hear about launches instead of inventing a price.
+  assert.deepEqual(residenceSaleSummary('the-base-cherngtalay',32),{count:0,fromUsd:null})
+  // Live directory units (priced in USD) join the count and the lowest price.
+  const live={dealModes:['buy_resale'],unitSummaries:[
+    {unitId:'a',name:'A1',salePrice:120000,availableCount:2},
+    {unitId:'b',name:'B1',salePrice:0,availableCount:1},
+  ]} as any
+  assert.deepEqual(residenceSaleSummary(heritage,32,live),{count:3,fromUsd:120000})
+  // A withdrawn resale disappears from both.
+  assert.deepEqual(residenceSaleSummary(heritage,32,undefined,['H608']),{count:0,fromUsd:null})
+})
+
+test('the buy message names the stay and asks about prices, launches and discounts',()=>{
+  const ru=buildContactMessage({projectCode:heritage,projectTitle:'The Title Heritage',unitName:'H402',lang:'ru',intent:'buy'})
+  assert.match(ru,/Смотрю аренду: \[the-title-heritage-bang-tao\] The Title Heritage — H402/)
+  assert.match(ru,/покупке в этом комплексе/)
+  assert.match(buildContactMessage({projectCode:'C',projectTitle:'T',lang:'en',intent:'buy'}),/buying in this residence/)
+  assert.match(buildContactMessage({projectCode:'C',projectTitle:'T',lang:'en'}),/^Hello! I would like to know more/)
+})
