@@ -1,6 +1,6 @@
 import type { Transaction } from 'firebase/firestore';
 import { OperationType, handleFirestoreError } from '../firebaseErrors';
-import { getAllPages } from './firestoreService';
+import { getAllPages } from './firestoreLazy';
 import { advanceDeal, buildDeveloperBody } from '../domain/deals';
 import { becomesOwnerAt, buildDocumentBody, buildOwnerBody, buildPostBody, todayIso, type PostInput } from '../domain/projectContent';
 import { buildEntryBody, type EntryInput } from '../domain/dealRoom';
