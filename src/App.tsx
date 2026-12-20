@@ -3453,12 +3453,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             <div className="flex flex-wrap items-end justify-between gap-2">
                               <div>
                                 <h2 className="text-section">
-                                  {t('Экстренная помощь и поддержка 24/7', '24/7 Emergency & island support')}
+                                  {t('Экстренные ситуации: что делать', 'Emergencies: what to do')}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-muted mt-0.5">
                                   {t(
-                                    'Выберите ситуацию — откроются номера служб Таиланда, карточка на тайском языке и связь с координатором',
-                                    'Select what happened for Thailand hotlines, Thai officer phrase card & direct team dispatch'
+                                    'Выберите ситуацию: номера служб Таиланда, фраза на тайском и связь с нашей командой',
+                                    'Pick what happened: Thailand hotlines, a Thai phrase card and a way to reach our team'
                                   )}
                                 </p>
                               </div>
@@ -3497,19 +3497,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                 </button>
                               ))}
                               <a
-                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна срочная помощь координатора', 'SOS Phuket · Need urgent coordinator help'))}
+                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна помощь команды', 'SOS Phuket · I need help from your team'))}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="p-4 rounded-2xl bg-mist border border-line hover:border-confirmed text-left flex flex-col justify-between gap-3 transition-colors"
                               >
                                 <div className="space-y-1">
                                   <strong className="text-sm sm:text-base font-bold text-ink block">
-                                    {t('Дежурный координатор в WhatsApp', 'On-duty coordinator on WhatsApp')}
+                                    {t('Написать команде в WhatsApp', 'Message our team on WhatsApp')}
                                   </strong>
                                   <p className="text-xs text-muted leading-relaxed">
                                     {t(
-                                      'Прямая связь с командой на Пхукете без регистрации и ожидания',
-                                      'Direct chat with our Phuket team without sign-in'
+                                      'Без регистрации. Мы не экстренная служба и не работаем круглосуточно: при угрозе жизни сначала звоните 1669 или 191.',
+                                      'No sign-up. We are not an emergency service and not on call 24/7: in danger, call 1669 or 191 first.'
                                     )}
                                   </p>
                                 </div>
@@ -3532,7 +3532,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <h2 className="font-semibold text-ink mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-1.5 text-brand font-medium min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
                           {activeDestinationId==='phuket'&&<button type="button" className="text-brand font-medium min-h-11 cursor-pointer" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
-                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('SOS 24/7','Emergency SOS')} →</a>
+                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренные ситуации','Emergency SOS')} →</a>
                         </section>
                       </MarketplaceGrid>
                                     </motion.div>

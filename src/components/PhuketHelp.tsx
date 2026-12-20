@@ -1,7 +1,8 @@
 import { useLanguage } from '../i18n';
 import {TeamContact} from './TeamContact';
 import {EmergencySource,emergencyPhones} from './Safety';
-export function PhuketHelp() {
+/** `team={false}` when the page already shows the team contact block next to it. */
+export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
   const { t,locale } = useLanguage();
   const labels = {
     ambulance: [t('Скорая помощь', 'Ambulance · injury, crash'), 'รถพยาบาล'],
@@ -63,11 +64,11 @@ export function PhuketHelp() {
       <p>
         {t(
           'Поможем с переводом и подскажем, куда обратиться. Время ответа зависит от ситуации.',
-          'Platform team · language and coordination support. Response time is not guaranteed.',
+          'We help with translation and tell you where to go. Reply time varies.',
         )}
       </p>
       <EmergencySource locale={locale}/>
-      <TeamContact locale={locale}/>
+      {team && <TeamContact locale={locale}/>}
     </section>
   );
 }
