@@ -1,4 +1,5 @@
 import {localizedJsx} from './scripts/localizeJsx';
+import {mediaOriginPlugin} from './scripts/mediaOrigin';
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,7 +9,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [localizedJsx(), react(), tailwindcss(), {
+    plugins: [mediaOriginPlugin(), localizedJsx(), react(), tailwindcss(), {
       name: 'precompress-static',
       apply: 'build',
       writeBundle(options, bundle) {

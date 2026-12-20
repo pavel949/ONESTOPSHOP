@@ -70,6 +70,7 @@ import { clientIp, createRateLimiter, securityHeaders } from './server/security'
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
+import { MEDIA_PREFIXES, parseMediaOrigin } from './scripts/mediaOrigin';
 
 dotenv.config();
 
@@ -364,6 +365,7 @@ app.get('/api/public-config', async (req, res) => {
 });
 
 declare const __OSS_SOURCE__: string;
+declare const __MEDIA_ORIGIN__: string;
 app.get('/api/release', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ revision: process.env.K_REVISION || null, sourceId: typeof __OSS_SOURCE__ === 'string' ? __OSS_SOURCE__ : null });
@@ -824,6 +826,13 @@ async function startServer() {
       res.type(req.path.endsWith('.js') ? 'application/javascript' : 'text/css');
       res.setHeader('Content-Encoding', encoding);
       res.sendFile(path.join(distPath, req.path + (encoding === 'br' ? '.br' : '.gz')), { immutable: true, maxAge: '1y' });
+    });
+    // Media moved to the media origin: one permanent redirect covers paths stored in
+    // Firestore, sent in email or cached by crawlers. Built bundles already use the origin.
+    const media = parseMediaOrigin(process.env.MEDIA_ORIGIN) ?? parseMediaOrigin(typeof __MEDIA_ORIGIN__ === 'string' ? __MEDIA_ORIGIN__ : '');
+    if (media) app.get(new RegExp('^/(' + MEDIA_PREFIXES.join('|') + ')/[\\w./-]+$'), (req, res) => {
+      if (req.path.includes('..')) return notFound(req, res);
+      res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
     });
     app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
