@@ -19,7 +19,7 @@ import { MEDIA_PREFIXES, parseMediaOrigin } from './mediaOrigin.ts';
 export const LIMITS = { files: 900, bytes: 40 * 1024 * 1024 }; // headroom under 1,000 files / 250 MB
 
 const ROOT_FILES = new Set(['index.html', 'server.ts', 'vite.config.ts', 'tsconfig.json', 'package.json',
-  'package-lock.json', 'metadata.json', 'firebase-applet-config.json', 'firebase.json', 'firebase.target.json',
+  'package-lock.json', 'bun.lock', 'metadata.json', 'firebase-applet-config.json', 'firebase.json', 'firebase.target.json',
   'firestore.rules', 'firestore.indexes.json', 'storage.rules', '.env.example', '.gitignore', 'eslint.config.mjs']);
 const SCRIPT_FILES = new Set(['build.mjs', 'release.mjs', 'localizeJsx.ts', 'mediaOrigin.ts', 'container-start.mjs']);
 const MEDIA = new RegExp(`^public/(${MEDIA_PREFIXES.join('|')})/`);
