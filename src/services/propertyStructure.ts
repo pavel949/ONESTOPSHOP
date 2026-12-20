@@ -206,7 +206,7 @@ export async function writeBulkUnits(
     for (let i = 0; i < fresh.length; i += BULK_CHUNK) {
       const batch = writeBatch(db);
       const chunk = fresh.slice(i, i + BULK_CHUNK);
-      stageUnitKeys(batch,pid,chunk.map(u=>({id:u.id,unitCode:u.unitCode,buildingId:u.buildingId && cleanId(u.buildingId)})));
+      stageUnitKeys(batch,pid,chunk.map(u=>({id:u.id,unitCode:u.unitCode,buildingId:u.buildingId && cleanId(u.buildingId)})),path=>doc(db,path));
       for (const u of chunk) {
         batch.set(doc(db, 'properties', pid, 'units', u.id), {
           id: u.id,

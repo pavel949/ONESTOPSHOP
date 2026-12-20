@@ -1,4 +1,4 @@
-import { unitKeyRef } from './unitKeys';
+import { unitKeyPath } from './unitKeys';
 import type { Timestamp } from 'firebase/firestore';
 import { getAllPages } from './firestoreService';
 import { OperationType, handleFirestoreError } from '../firebaseErrors';
@@ -136,7 +136,7 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
   try {
     if (expected?.approvalStatus !== 'pending' || !['approved', 'rejected'].includes(status)) throw new ListingVersionConflict();
     const key = unitAddressKey(expected);
-    const index = unitKeyRef(propertyId,key);
+    const index = doc(db, unitKeyPath(propertyId,key));
     const project = doc(db, 'properties', propertyId);
     let candidate: string | undefined;
     if (status === 'approved') {
@@ -191,7 +191,7 @@ async function commitModeration(propertyId:string,id:string,status:ApprovalStatu
     // Rules may reject a conflicting immutable index write before the SDK
     // detects the transaction conflict. Retry once only if a new mapping exists.
     if (retry && proposedKey && (err as {code?:string})?.code === 'permission-denied') {
-      const fresh = await getDocFromServer(unitKeyRef(propertyId,proposedKey));
+      const fresh = await getDocFromServer(doc(db, unitKeyPath(propertyId,proposedKey)));
       if (fresh.get(proposedKey)) return commitModeration(propertyId,id,status,expected,false);
     }
     if(retry&&err instanceof MissingPhysicalRecord)return commitModeration(propertyId,id,status,expected,false);

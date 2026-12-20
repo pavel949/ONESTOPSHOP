@@ -37,17 +37,8 @@ export function firebase(): Promise<Sdk> {
 /** Firestore functions only, for code that already holds a Firestore instance. */
 export const firestore = (): Promise<FirestoreSdk> => import('firebase/firestore');
 
-/**
- * Synchronous access for code that can only run after the SDK loaded, for example a helper that
- * receives a WriteBatch. Throws instead of silently doing nothing if that assumption breaks.
- */
 /** The SDK if it has loaded, for gesture handlers that must not yield before opening a popup. */
 export const firebaseIfLoaded = (): Sdk | undefined => ready;
-
-export function loadedFirebase(): Sdk {
-  if (!ready) throw Error('Firebase used before load');
-  return ready;
-}
 
 /** Starts a listener once the SDK is available. The returned function cancels in either state. */
 export function live(start: (sdk: Sdk) => (() => void) | void): () => void {
