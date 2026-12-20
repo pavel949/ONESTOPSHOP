@@ -69,3 +69,9 @@ test('the buy message names the stay and asks about prices, launches and discoun
   assert.match(buildContactMessage({projectCode:'C',projectTitle:'T',lang:'en',intent:'buy'}),/buying in this residence/)
   assert.match(buildContactMessage({projectCode:'C',projectTitle:'T',lang:'en'}),/^Hello! I would like to know more/)
 })
+
+import {buildAdminTelegramUrl,TELEGRAM_HANDLE} from '../src/utils/contactRouting'
+test('Telegram opens the team account by username, not by phone number',()=>{
+  assert.equal(TELEGRAM_HANDLE,'pavel_ignatev_phuket')
+  assert.ok(buildAdminTelegramUrl('Hi').startsWith('https://t.me/pavel_ignatev_phuket?text=Hi'))
+})

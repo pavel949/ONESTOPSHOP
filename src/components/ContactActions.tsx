@@ -1,11 +1,9 @@
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { buildContactLinks, type ContactTopic } from '../domain/contactLinks';
-import { ADMIN_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER, HAS_PUBLIC_CONTACT_EMAIL } from '../utils/contactRouting';
+import { ADMIN_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER, HAS_PUBLIC_CONTACT_EMAIL, TELEGRAM_HANDLE } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
 import { track } from '../utils/analytics';
 
-/** Telegram stays hidden until a handle is configured (VITE_TELEGRAM_HANDLE). */
-const TELEGRAM_HANDLE = (import.meta.env?.VITE_TELEGRAM_HANDLE as string | undefined) || '';
 
 /** One-tap WhatsApp / Telegram / call / email, prefilled with the project and unit. Works without signing in. */
 export default function ContactActions({
