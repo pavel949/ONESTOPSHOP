@@ -4110,17 +4110,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         {/* Editorial footer */}
         <footer className={`site-footer border-t border-line bg-mist shrink-0 ${browseNav?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
-            {/* WhatsApp is the main channel: always visible, never folded into a section. */}
-            <a
-              href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
-              className="col-span-2 lg:col-span-12 order-first flex min-h-12 items-center justify-center gap-2 rounded-ctl bg-confirmed px-4 text-sm font-semibold text-white my-2 sm:justify-self-start"
-            >
-              <MessageCircle className="w-4 h-4" aria-hidden="true" />
-              <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')}<span className="hidden sm:inline"> · {ADMIN_WHATSAPP_DISPLAY}</span></span>
-            </a>
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
@@ -4140,10 +4129,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('Вопросы по заявке? Напишите нам', 'Questions about your request? Contact us')}</span>
-                </span>
+                <a
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                  className="text-xs font-semibold text-white bg-confirmed rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5 hover:opacity-90"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')} · {ADMIN_WHATSAPP_DISPLAY}</span>
+                </a>
               </div>
             </div>
 
@@ -4260,6 +4255,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
                 )}
               </span>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {/* WhatsApp is the main channel: on phones the brand column is hidden, so it sits here, always visible. */}
+              <a
+                href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                className="lg:hidden inline-flex min-h-11 items-center gap-1.5 font-semibold text-confirmed"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                WhatsApp
+              </a>
               {isAuthenticated ? (
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
@@ -4275,6 +4282,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>
               )}
+              </span>
             </div>
           </div>
         </footer>
