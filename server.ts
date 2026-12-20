@@ -66,7 +66,7 @@ import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
-import { clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { apiBackstopLimiter, clientIp, createRateLimiter, securityHeaders } from './server/security';
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
@@ -84,6 +84,8 @@ initLedger();
 registerStripeWebhook(app);
 app.use(compressText());
 registerLifestyleMedia(app);
+// After the signed Stripe webhook and authenticated media upload, before any other API route.
+app.use('/api', apiBackstopLimiter());
 app.use(express.json({ limit: '512kb' }));
 registerInventoryAvailability(app, ledgerDb);
 // Keep read-only browsing available during a settlement configuration outage.
@@ -845,7 +847,8 @@ async function startServer() {
         res.sendFile(target, { maxAge: '1h' });
       }
     );
-    app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false }));
+    // Every file under dist/assets carries a content hash in its name, so it never changes.
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false, immutable: true, maxAge: '1y' }));
     app.use(notFound);
   }
 
