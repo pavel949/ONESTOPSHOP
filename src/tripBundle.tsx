@@ -1,7 +1,9 @@
 import {charterGrossUsd} from './domain/checkoutPrice';
 
 import {CartConflict,restoreCart,syncCart} from './cartSync';
-import {db,auth} from './firebase';
+import {firebaseIfLoaded,live} from './firebaseLazy';
+// Before the SDK loads nobody is signed in as far as this page knows.
+const currentUser=()=>firebaseIfLoaded()?.auth.currentUser??null;
 import {useLanguage} from './i18n';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
@@ -188,7 +190,7 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   useEffect(()=>{
     try { localStorage.removeItem(STORAGE_KEY); } catch {}
     let current=true;
-    const stop=auth.onAuthStateChanged(async user=>{
+    const stop=live(({auth,db})=>auth.onAuthStateChanged(async user=>{
       const epoch=++generation.current;
       setScope('');
       setItems([]);
@@ -208,17 +210,18 @@ export const TripBundleProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       }catch{
         if(current && auth.currentUser?.uid===uid)status('error');
       }
-    });
+    }));
     return ()=>{current=false;stop()};
   },[]);
   useEffect(()=>{
-    if(!scope || scope!==auth.currentUser?.uid || restored.current===items)return;
+    if(!scope || scope!==currentUser()?.uid || restored.current===items)return;
     let current=true;
     const epoch=generation.current;
     status('saving');
     writes.current=writes.current.then(async()=>{
-      if(epoch!==generation.current || scope!==auth.currentUser?.uid)return;
-      await syncCart(db,scope,restored.current,items);
+      const sdk=firebaseIfLoaded();
+      if(!sdk || epoch!==generation.current || scope!==sdk.auth.currentUser?.uid)return;
+      await syncCart(sdk.db,scope,restored.current,items);
       if(epoch===generation.current){
         restored.current=items;
         if(current)status('ready');
@@ -334,7 +337,7 @@ export function AddToTrip({pillar,payload,disabled,close}:{
   const o=payload.kind==='offering'?payload.offering:payload.charter;
   const participants=payload.kind==='offering'?payload.participants:payload.durationDays;
   const grossUsd=payload.kind==='charter'?charterGrossUsd(payload.charter,participants):Math.round(payload.offering.priceAmount*participants);
-  if(!cart || !auth.currentUser?.emailVerified || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
+  if(!cart || !currentUser()?.emailVerified || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
   const exists=cart.items.some(row=>sameOffer(row,payload));
   const review=cart.storage==='conflict' || cart.storage==='error' || exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
   return <button type="button" className="w-full min-h-12 rounded-xl border border-teal-800 text-teal-900 font-semibold disabled:opacity-50"

@@ -96,7 +96,7 @@ before(async () => {
             }
             `,
           }));
-          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents: `
         export let db;
         export function bindDb(v,uid){db=v;auth.currentUser=uid?{uid}:null}

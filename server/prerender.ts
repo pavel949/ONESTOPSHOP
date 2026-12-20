@@ -37,6 +37,8 @@ export interface ProjectSummary {
 }
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
+// HTML names hashed bundles that a new deploy removes, so browsers revalidate it (ETag) every time.
+export const HTML_CACHE = 'public, no-cache';
 const KNOWN_TABS = new Set<string>(['home', 'sos', ...PUBLIC_TABS]);
 const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config', 'drive']);
 
@@ -252,7 +254,7 @@ export function registerPrerender(
       const lang = aboutLanguage(explicit || req.get('accept-language')?.split(/[,;]/)[0]);
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const html = renderAboutPage(await readTemplate(), origin, page, lang);
-      res.type('html').set('Cache-Control', 'public, max-age=300').send(html);
+      res.type('html').set('Cache-Control', HTML_CACHE).send(html);
     } catch (error) {
       next(error);
     }
@@ -304,7 +306,7 @@ export function registerPrerender(
         if (!project || project.id !== projectId) return notFound(req, res);
       }
       if (isPrivate) res.set('X-Robots-Tag', 'noindex, nofollow');
-      res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : 'public, max-age=300')
+      res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : HTML_CACHE)
         .send(renderPage(await readTemplate(), origin, q, project));
     } catch (err) {
       next(err);

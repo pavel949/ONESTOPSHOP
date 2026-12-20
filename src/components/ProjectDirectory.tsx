@@ -7,8 +7,7 @@ import {CatalogState} from '../domain/catalogState'
 import {directoryRow,developerNames,buildFloor,type BuildChannel} from '../domain/directoryPresentation'
 import {ResidenceCounts} from './ResidenceCounts'
 import React,{useContext,useMemo,useEffect,useState} from 'react'
-import {doc,runTransaction,serverTimestamp} from 'firebase/firestore'
-import {db} from '../firebase'
+import {firebase} from '../firebaseLazy'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
 import {useCurrency} from '../currency'
 import type {PropertyComplex,DeveloperProfile} from '../types'
@@ -43,6 +42,7 @@ function Editor({row}:{key?:string;row:ProjectRow}){
    busy(true)
    try{
      const id='projects_'+region
+     const {fs:{doc,runTransaction,serverTimestamp},db}=await firebase()
      await runTransaction(db,async tx=>{
        const ref=doc(db,'platformRegistries',id)
        const projects=(await tx.get(ref)).data()?.payload?.projects||{}

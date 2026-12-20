@@ -24,7 +24,7 @@ test('CSV -> authenticated Firestore writes, interrupted chunk, retry and journa
     await build({stdin:{contents:"export * from './src/services/unitImport';export * from './src/domain/unitImport'",resolveDir:process.cwd()},
       platform:'node',bundle:true,format:'esm',packages:'external',outfile:file,
       plugins:[{name:'local-only',setup(b){
-        b.onResolve({filter:/^\.\.\/firebase$/},()=>({path:'client',namespace:'local'}));
+        b.onResolve({filter:/^\.\.?\/firebase$/},()=>({path:'client',namespace:'local'}));
         b.onLoad({filter:/.*/,namespace:'local'},()=>({contents:
           'export const {auth,db}=globalThis.importTestClient;export const OperationType={};export function handleFirestoreError(e){throw e}'}));
       }}]});

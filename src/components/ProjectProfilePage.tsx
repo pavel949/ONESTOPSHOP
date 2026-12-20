@@ -394,8 +394,9 @@ export default function ProjectProfilePage({
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
     const shared = reference?.images ?? [];
     const custom = [...(project.galleryImages || []), project.image].filter(Boolean);
-    const sources = shared[0]?.startsWith('/bang/common/')
-      ? [...shared, ...custom.filter(src => !src.includes('/bang/homes/'))]
+    // Regexes, not path literals: these paths may be relative (stored) or on the media origin (built).
+    const sources = /\/bang\/common\//.test(shared[0] ?? '')
+      ? [...shared, ...custom.filter(src => !/\/bang\/homes\//.test(src))]
       : [...custom, ...shared];
     return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
   }, [project, demo,reference]);
