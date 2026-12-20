@@ -193,7 +193,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     ? [useProject.developer, useProject.area, useProject.completionQuarter].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')
     : '';
   // Paint the same high-priority image before the JS clients initialise.
-  const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_phuket_villa_[\w-]+\.webp)"[^>]*>/);
+  const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_[\w-]+\.webp)"(?: imagesrcset="([^"]*)")?[^>]*>/);
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
   const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
@@ -203,7 +203,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
     const intro = `<div id="root"><header class="launch-header">myUNO</header>
       <main class="launch-home">
-        <img src="${preload[1]}" fetchpriority="high" alt=""/>
+        <img src="${preload[1]}"${preload[2] ? ` srcset="${preload[2]}" sizes="100vw"` : ''} fetchpriority="high" alt=""/>
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`

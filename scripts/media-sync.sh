@@ -17,9 +17,13 @@ if ! gcloud storage buckets describe "$BUCKET" "${PROJECT_FLAG[@]}" >/dev/null 2
   gcloud storage buckets add-iam-policy-binding "$BUCKET" --member=allUsers --role=roles/storage.objectViewer
 fi
 
+# Stage originals plus w480/w960 copies for srcset. sharp is installed without touching package.json.
+node -e "require.resolve('sharp')" 2>/dev/null || npm install --no-save --no-audit --no-fund sharp@0.34
+node scripts/media-variants.mjs public/bang .media-out/bang
+
 # Filenames are not content-hashed, so cache for a day and allow a week of stale-while-revalidate.
 # Replace a photo under a new name when it must change immediately everywhere.
-gcloud storage rsync public/bang "$BUCKET/bang" --recursive --checksums-only \
+gcloud storage rsync .media-out/bang "$BUCKET/bang" --recursive --checksums-only \
   --cache-control="public, max-age=86400, stale-while-revalidate=604800" \
   --exclude='.*\.(md|json)$'
 

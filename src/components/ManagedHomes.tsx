@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import {ArrowRight, Heart} from 'lucide-react'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
@@ -184,7 +185,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
     <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
      {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
-       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" src={u.item.images[0]} alt=""/>
+       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
        <strong className="block mt-2 text-sm">{u.item.name} →</strong>
        <span className="text-sm text-muted">{u.item.area}</span>
        <ResidenceCounts id={u.project}/>
@@ -246,7 +247,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
     <h2 className="text-xl font-semibold">{t('О комплексе','About the residence')}</h2>
     <p>{t(chosen.item.description,chosen.item.en)}</p>
     <button className="w-full text-left space-y-3 text-brand font-semibold" type="button" onClick={openProject}>
-     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" src={url} key={url} alt="" loading="lazy"/>)}</span>
+     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" {...responsive(url, '(min-width: 1024px) 15vw, 33vw')} key={url} alt="" loading="lazy"/>)}</span>
      <span>{t('Все фото и удобства комплекса','All residence photos and amenities')} →</span>
     </button>
    </div>
