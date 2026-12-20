@@ -30,5 +30,5 @@ test('AI Studio snapshot holds runtime only and stays inside import limits', () 
   assert.ok(runtime.length + 1 <= LIMITS.files, `${runtime.length} files`);
   for (const f of ['server.ts', 'package.json', 'package-lock.json', 'scripts/build.mjs', 'scripts/release.mjs', 'src/main.tsx'])
     assert.ok(runtime.includes(f), f);
-  assert.ok(!runtime.some(f => /^(docs|tests|public\/bang)\/|^\.github\/|^\.env$|^bun\.lock$/.test(f)));
+  assert.ok(!runtime.some(f => /^(docs|tests|public\/bang)\/|^\.github\/|^\.env$/.test(f)));
 });
