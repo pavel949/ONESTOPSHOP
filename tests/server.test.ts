@@ -539,3 +539,21 @@ test('public HTML revalidates on every visit so a deploy never serves stale bund
   assert.match(HTML_CACHE, /no-cache/);
   assert.doesNotMatch(HTML_CACHE, /max-age=[1-9]/);
 });
+
+import { readdirSync, readFileSync as readSource } from 'node:fs';
+test('production static routes serve every shipped public media file and nothing else', () => {
+  const source = readSource(new URL('../server.ts', import.meta.url), 'utf8');
+  const routes = [...source.matchAll(/app\.get\(\s*(\/\^\\\/[^\n]*?webp[^\n]*?\$\/),/g)].map(m => {
+    const literal = m[1];
+    return new RegExp(literal.slice(1, literal.lastIndexOf('/')));
+  });
+  assert.equal(routes.length, 2, 'demo and media allowlists found in server.ts');
+  const root = new URL('../public/', import.meta.url);
+  const walk = (dir: string): string[] => readdirSync(new URL(dir, root), { withFileTypes: true })
+    .flatMap(e => e.isDirectory() ? walk(dir + e.name + '/') : [dir + e.name]);
+  const unserved = walk('').filter(f => !/\.(md|json)$/.test(f)).map(f => '/' + f)
+    .filter(p => !routes.some(r => r.test(p)));
+  assert.deepEqual(unserved, []);
+  for (const p of ['/bang/homes/sources.json', '/bang/homes/../../server.cjs', '/bang/flowers/x.svg.map', '/guides/a/b.webp'])
+    assert.ok(!routes.some(r => r.test(p)), p);
+});
