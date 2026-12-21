@@ -68,7 +68,7 @@ export function LocalMarkets({
             )}
             <button
               disabled={busy}
-              className="rounded-xl p-3 bg-teal-900 text-white"
+              className="rounded-xl p-3 bg-brand text-white"
             >
               {t('Подключить', 'Enable')} · {t(v.titleRu!, v.title)}
             </button>
@@ -95,7 +95,7 @@ export function TableDecision({
   const [busy, set] = useState(false);
   const [failed, fail] = useState(false);
   if(item.id.startsWith('slot_') && item.status==='scheduled') return (
-    <p className="text-xs text-teal-800">{t('Время забронировано. Для отмены откройте расписание предложения.','Time reserved. Cancel from the listing schedule.')}</p>
+    <p className="text-xs text-brand">{t('Время забронировано. Для отмены откройте расписание предложения.','Time reserved. Cancel from the listing schedule.')}</p>
   );
   if (
     !reply ||
@@ -133,7 +133,7 @@ export function TableDecision({
       {!scheduled && (
         <button
           type="button"
-          className="rounded-xl p-3 bg-teal-900 text-white"
+          className="rounded-xl p-3 bg-brand text-white"
           disabled={busy}
           onClick={() => decide(true)}
         >
@@ -142,7 +142,7 @@ export function TableDecision({
       )}
       <button
         type="button"
-        className="rounded-xl p-3 border text-red-800"
+        className="rounded-xl p-3 border text-danger"
         disabled={busy}
         onClick={() => decide(false)}
       >

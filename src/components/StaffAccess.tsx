@@ -35,7 +35,7 @@ type RecordRow = {
 };
 type AccessProps = { uid: string | null; admin: boolean };
 const button =
-  'min-h-11 rounded-xl px-3 py-2 text-sm bg-teal-900 text-white disabled:opacity-50';
+  'min-h-11 rounded-xl px-3 py-2 text-sm bg-brand text-white disabled:opacity-50';
 const format = (v?: Timestamp) =>
   v?.toDate().toLocaleString('ru-RU', {
     dateStyle: 'medium',
@@ -205,7 +205,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
               {format(r.expiresAt)}
             </p>
             <button type="button"
-              className="text-red-800 underline min-h-11"
+              className="text-danger underline min-h-11"
               disabled={busy}
               onClick={() => decide(r, 'revoked')}
             >

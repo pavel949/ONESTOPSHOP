@@ -41,7 +41,7 @@ type Props = {
 };
 const field = 'p-2 rounded-lg border bg-white w-full min-h-11 text-sm';
 const button =
-  'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50 text-sm';
+  'p-3 rounded-xl bg-brand text-white disabled:opacity-50 text-sm';
 const date = (v: string) =>
   new Date(v).toLocaleString('ru-RU', {
     dateStyle: 'short',
@@ -265,7 +265,7 @@ function AttentionBoard({
           {list.slice(0, limit).map((r) => (
             <button
               type="button"
-              className="block w-full rounded-xl text-left bg-amber-50 p-3"
+              className="block w-full rounded-xl text-left bg-ochre-50 p-3"
               key={r.kind + r.id}
               onClick={() => select(r)}
             >
@@ -588,7 +588,7 @@ function Ticket({
     );
   }
   return (
-    <article className="rounded-xl bg-stone-50 p-3 space-y-2 [overflow-wrap:anywhere]">
+    <article className="rounded-xl bg-mist p-3 space-y-2 [overflow-wrap:anywhere]">
       <div className="font-semibold">
         {t.title} · {stages[t.status]}
       </div>
@@ -597,7 +597,7 @@ function Ticket({
       </p>
       <p>
         {open(t) && Date.parse(t.due) < Date.now() && (
-          <b className="text-red-800">Просрочено · </b>
+          <b className="text-danger">Просрочено · </b>
         )}
         {date(t.due)} {t.assignedEmail}
       </p>
@@ -815,7 +815,7 @@ export function SalesBoard({
             ))}
             {r.due && (
               <p
-                className={Date.parse(r.due) < Date.now() ? 'text-red-800' : ''}
+                className={Date.parse(r.due) < Date.now() ? 'text-danger' : ''}
               >
                 Связаться до {date(r.due)}
               </p>

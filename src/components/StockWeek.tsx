@@ -53,7 +53,7 @@ export function WeekSummary({week,days,ids}:{week?:Week;days:string[];ids:string
  const capacity=week.days.filter(Boolean).length*ids.length
  return <section className="rounded-xl bg-mist p-3 text-sm space-y-2">
   <strong>{t('Загрузка вилл','Villa occupancy')} · {capacity?Math.round(100*sold/capacity)+'%':'—'} · {sold}/{capacity} {t('вилло-ночей','villa nights')}</strong>
-  <div className="grid grid-cols-7 gap-1 text-center text-xs">{counts.map((n,i)=><div key={days[i]}>{days[i].slice(8)}.{days[i].slice(5,7)}<div className="h-2 rounded bg-white my-1"><div className="bg-teal-700 h-full rounded" style={{width:100*(n??0)/ids.length+'%'}}/></div>{n??'—'}</div>)}</div>
+  <div className="grid grid-cols-7 gap-1 text-center text-xs">{counts.map((n,i)=><div key={days[i]}>{days[i].slice(8)}.{days[i].slice(5,7)}<div className="h-2 rounded bg-white my-1"><div className="bg-brand-hover h-full rounded" style={{width:100*(n??0)/ids.length+'%'}}/></div>{n??'—'}</div>)}</div>
   <p>ADR · {priced&&priced<=sold?(value/100/priced).toLocaleString(locale,{maximumFractionDigits:2})+' THB':'—'} · {t('С известной суммой','Priced')} {priced}/{sold}</p>
   {priced>0&&<div>
    <p>{t('Сумма известных броней','Known bookings')} · {money(value)} · RevPAR {capacity&&priced===sold?money(value/capacity):'—'}</p>

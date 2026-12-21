@@ -81,7 +81,7 @@ function AssistanceForm({
     return (
       <p
         role="status"
-        className="rounded-xl bg-teal-50 p-4 text-sm text-teal-950"
+        className="rounded-xl bg-brand-50 p-4 text-sm text-ink"
       >
         {t(
           'Заявка на подбор отправлена. Ответ появится в личном кабинете. Бронирование не оформлено.',
@@ -95,9 +95,9 @@ function AssistanceForm({
   return (
     <details
       open={expanded} onToggle={e=>expand(e.currentTarget.open)} data-assistance
-      className={specific?'w-full space-y-2 text-sm text-left text-teal-950':'rounded-xl border bg-teal-50 p-3 mx-auto max-w-lg text-sm text-left text-teal-950'}
+      className={specific?'w-full space-y-2 text-sm text-left text-ink':'rounded-xl border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
     >
-      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-teal-900 hover:bg-teal-800 text-white rounded-xl text-center':'cursor-pointer font-semibold py-3'}>
+      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-brand hover:bg-brand-hover text-white rounded-xl text-center':'cursor-pointer font-semibold py-3'}>
         {kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
       {!specific && <p>{topic}</p>}
@@ -108,7 +108,7 @@ function AssistanceForm({
         <RequestFields kind={kind} data={answers} change={change} min={today}/>
       </>}
       {invalid?<p role="alert">{t('Проверьте дату, число гостей и длину сообщения.','Check date, party size and message length.')}</p>:<a href={buildAdminWhatsAppUrl([topic,body].join('\n'))}
-        className="flex items-center justify-center min-h-11 rounded-xl bg-teal-900 text-white font-semibold px-3 my-2"
+        className="flex items-center justify-center min-h-11 rounded-xl bg-brand text-white font-semibold px-3 my-2"
         target="_blank" rel="noopener noreferrer">
         {t('Спросить в WhatsApp', 'Ask on WhatsApp')}
       </a>}
@@ -176,7 +176,7 @@ function AssistanceForm({
           ) : <button
             key="send" type="submit"
             disabled={invalid||(!kind&&message.trim().length < 2) || state === 'sending'}
-            className="w-full rounded-xl bg-teal-900 text-white px-4 mt-2 min-h-11 disabled:opacity-50"
+            className="w-full rounded-xl bg-brand text-white px-4 mt-2 min-h-11 disabled:opacity-50"
           >
             {state === 'sending'
               ? t('Отправляем…', 'Sending…')

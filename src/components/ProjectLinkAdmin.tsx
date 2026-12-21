@@ -257,7 +257,7 @@ export function ProjectLinkAdmin() {
               </label>
               <button
                 type="button"
-                className="bg-teal-900 text-white min-h-11 p-2 rounded-xl disabled:opacity-50"
+                className="bg-brand text-white min-h-11 p-2 rounded-xl disabled:opacity-50"
                 disabled={
                   !approved ||
                   (choice === 'new:register' && (!ownership || !mode)) ||

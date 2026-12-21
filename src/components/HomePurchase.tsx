@@ -52,7 +52,7 @@ export function HomePurchase(){
    </fieldset>
    {date&&<p className="mt-3 font-semibold text-brand" aria-live="polite">{new Intl.DateTimeFormat(locale,{dateStyle:"long",calendar:"gregory"}).format(new Date(date+"T12:00:00"))}{time?" · "+time+" (UTC+7)":""}</p>}
    <p className="text-sm my-3">{note}</p>
-   {expired&&<p role="alert" className="mb-3 text-red-800">{error}</p>}
+   {expired&&<p role="alert" className="mb-3 text-danger">{error}</p>}
    <div className="flex flex-wrap gap-2" onClickCapture={e=>{if(date&&date+'T'+(time||'23:59')<=phuketNow()){e.preventDefault();warn(true)}}}>
     <a className={button+' grow bg-brand text-white'} target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(draft)}><MessageCircle size={16}/>WhatsApp</a>
     <a className={button+' grow border border-line bg-white text-brand'} href={buildAdminMailtoUrl(heading,draft)}><Mail size={16}/>{email}</a>

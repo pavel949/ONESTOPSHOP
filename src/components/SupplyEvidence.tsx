@@ -75,7 +75,7 @@ function EvidenceQueue({listings,region,labels,problemLabels,uid}:Props&{uid:str
   if(!records)return <p role="status">{t('Загружаем журнал…','Loading records…')}</p>
 
   const actions:Record<ReviewAction,[string,string]>={
-    draft:[t('Доработать','Needs work'),'bg-amber-50 text-amber-900'],
+    draft:[t('Доработать','Needs work'),'bg-ochre-50 text-ochre'],
     request:[t('Только по запросу','Request only'),'bg-mist text-brand'],
     verify_instant:[t('Проверить мгновенную бронь','Verify instant booking'),'bg-mist text-brand'],
   }
@@ -91,7 +91,7 @@ function EvidenceQueue({listings,region,labels,problemLabels,uid}:Props&{uid:str
     [row.title,id,category,record?.responsible].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   const selected=checks.find(c=>c.id===active)
   return <section className="space-y-3 text-sm">
-    {saved&&<p role="status" className="text-teal-900">{t('Проверка сохранена.','Review saved.')}</p>}
+    {saved&&<p role="status" className="text-brand">{t('Проверка сохранена.','Review saved.')}</p>}
     {selected?<div key={JSON.stringify([selected.id,selected.row.scope.listingUpdatedAt,selected.record?.rev])}><ReviewForm
       uid={uid} title={selected.row.title} category={selected.category} scope={selected.row.scope} record={selected.record} today={today}
       close={()=>edit('')} saved={()=>{success(true);refresh()}} refresh={refresh}/></div>:
@@ -122,7 +122,7 @@ function EvidenceQueue({listings,region,labels,problemLabels,uid}:Props&{uid:str
             <span className="text-xs text-muted">{category}{filter!=='pending'&&' · '+enumLabel(row.approvalStatus,t)}</span>
           </div>
           <p className={'inline-flex rounded-full px-2.5 py-1 text-xs font-semibold '+actions[action][1]}>{actions[action][0]}</p>
-          {blockers.length>0&&<ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-amber-900">
+          {blockers.length>0&&<ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ochre">
             {blockers.map(text=><li key={text}>{text}</li>)}
           </ul>}
           {action==='request'&&<p className="text-xs text-muted">{t('Уточнить цену и доступность','Check price and availability')}</p>}
@@ -184,7 +184,7 @@ function ReviewForm({uid,title,category,scope,record,today,close,saved,refresh}:
       <h3 className="text-base font-semibold">{title}</h3>
       <p className="text-xs text-muted">{category} · {t('Внутренняя проверка','Internal review')}</p>
     </div>
-    {record&&!current&&<p className="text-amber-900">{t('Карточка изменилась. Заново сверьте документы.','Listing changed. Check the documents again.')}</p>}
+    {record&&!current&&<p className="text-ochre">{t('Карточка изменилась. Заново сверьте документы.','Listing changed. Check the documents again.')}</p>}
     <fieldset disabled={busy} className="grid min-w-0 gap-3 md:grid-cols-2">
       {field('sourceRef',t('Источник цены и условий','Source for price and terms'),300)}
       {field('responsible',t('Ответственный сотрудник','Responsible staff member'),100)}
@@ -211,7 +211,7 @@ function ReviewForm({uid,title,category,scope,record,today,close,saved,refresh}:
     {unchanged&&<p>{t('Эта проверка уже записана.','This review is already recorded.')}</p>}
     {!validEvidence(draft,today)&&<p className="text-xs text-muted">{t('Ссылки: от 3 символов. Подтверждение или отзыв требуют документа.','References: at least 3 characters. Confirmation or revocation needs evidence.')}</p>}
     <div className="flex flex-wrap gap-2">
-      <button className={buttonClass+' bg-teal-900 text-white'} disabled={busy||!ready}>{t('Сохранить проверку','Save review')}</button>
+      <button className={buttonClass+' bg-brand text-white'} disabled={busy||!ready}>{t('Сохранить проверку','Save review')}</button>
       {record&&<button type="button" className={buttonClass} onClick={async()=>{
         try{setHistory(await recentEvidence(db,scope))}
         catch{report(t('История недоступна.','History unavailable.'))}

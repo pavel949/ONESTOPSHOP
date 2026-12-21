@@ -391,7 +391,7 @@ export default function TripBundleDrawer({
             {/* Body */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 text-sm">
               {errorMsg && (
-                    <div role="alert" className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+                    <div role="alert" className="p-3 rounded-xl bg-danger-50 border border-danger/30 text-danger text-xs">
                       {errorMsg}
                       <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
@@ -516,7 +516,7 @@ export default function TripBundleDrawer({
                             <button
                               type="button"
                               disabled={submitting} onClick={() => removeItem(item.id)}
-                              className="inline-flex items-center gap-1 text-xs text-rose-600 hover:underline cursor-pointer"
+                              className="inline-flex items-center gap-1 text-xs text-danger hover:underline cursor-pointer"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>{t('Убрать', 'Remove')}</span>
@@ -557,7 +557,7 @@ export default function TripBundleDrawer({
                   </div>
 
                   {/* Phase 2 Escrow Payment Panel */}
-                  {!permitted ? <p role="alert" className="text-sm text-rose-800">
+                  {!permitted ? <p role="alert" className="text-sm text-danger">
                     {t('За эти предложения нельзя заплатить через платформу. Уберите их из корзины и проверьте способы оплаты в карточках',
                        'Platform payment unavailable. Remove these items and check payment options on the listing')}
                     {' — '}{blocked.map(i => i.title).join(', ')}

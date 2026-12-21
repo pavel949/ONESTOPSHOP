@@ -87,7 +87,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
     {role==='buyer'&&historyView?.(selected,()=>{setFilter('');setSearch('');setMonth('')})}
     <section
       data-testid={'direct-' + role}
-      className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-sm text-slate-900 min-w-0"
+      className="rounded-2xl bg-white border border-line p-4 space-y-3 text-sm text-ink min-w-0"
     >
       <div className="flex flex-wrap gap-2 items-center">
         <h2 className="font-semibold mr-auto">{t('Прямые расчёты', 'Direct payments')}</h2>
@@ -147,7 +147,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
               )}
               <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 {Object.entries(labels).map(([k, label]) => (
-                  <div key={k} className="bg-slate-50 p-3 rounded-lg">
+                  <div key={k} className="bg-mist p-3 rounded-lg">
                     <dt>{label}</dt>
                     <dd className="font-bold tabular-nums break-words">{(summary[k] / 100).toFixed(2)} USD</dd>
                   </div>
@@ -161,7 +161,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
                 )}</p>
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {Object.entries(depositLabels).map(([key, label]) => (
-                    <div key={key} className="bg-slate-50 rounded-lg p-3">
+                    <div key={key} className="bg-mist rounded-lg p-3">
                       <dt>{label}</dt>
                       <dd className="font-bold tabular-nums break-words">
                         {(summary[key as keyof typeof depositLabels] / 100).toFixed(2)} USD
@@ -170,7 +170,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
                   ))}
                 </dl>
                 {summary.depositMismatches > 0 && (
-                  <details className="break-words text-amber-900">
+                  <details className="break-words text-ochre">
                     <summary className="cursor-pointer">
                       {t('Заказы с расхождениями по залогу за всё время', 'Orders with deposit discrepancies, all time')}
                       {' · '}{summary.depositMismatches}

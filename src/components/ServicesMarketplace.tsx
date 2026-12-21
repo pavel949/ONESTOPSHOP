@@ -288,11 +288,11 @@ export default function ServicesMarketplace({
     );
     if(!publishedPrice(item.priceAmount))return null;
     const catalog = 'verticalId' in item;
-    if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-teal-900 text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
+    if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-brand text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
     const platform = options(item).platform && (!catalog || !!onBookOffering);
     const supplier = directAllowed(item);
     if (!platform && !supplier) return (
-      <span className="max-w-52 text-xs text-slate-600">
+      <span className="max-w-52 text-xs text-muted">
         {t('Сейчас оплата недоступна. Вы можете задать вопрос об услуге.', 'Payment unavailable. You can still send an enquiry.')}
       </span>
     );
@@ -1133,7 +1133,7 @@ export default function ServicesMarketplace({
 
       {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
       {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review,arrivalBookingId)=>{handleOpenEnquiry(title);transferMode(review);const offered=arrivalBookingId??preselectedBookingId??'';setTransferBookingId(offered);setTransferOffer(offered);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
-      {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
+      {policyNotice && <p role="alert" className="rounded-xl bg-ochre-50 p-3 text-sm text-ochre">{policyChanged}</p>}
       <div className="space-y-8">
         <div className="space-y-4">
           <>
@@ -1227,7 +1227,7 @@ export default function ServicesMarketplace({
               </div>
               {timed&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>{setPickupClock('');setReturnClock('')}}>{t('Сбросить время','Clear times')}</button>}
             </details>
-            {uncertainFare&&<p role="status" className="col-span-2 text-sm text-amber-900">
+            {uncertainFare&&<p role="status" className="col-span-2 text-sm text-ochre">
               {!fleetPeriod?t('Выберите дату получения.','Choose a pickup date.'):invalidPickup?t('Выберите будущее время получения.','Choose a future pickup time.'):fleetTiming?.status==='quote'?t('При более позднем возврате итог подтвердит прокатчик.','The supplier will quote the total for a late return.'):t('Укажите оба времени или сбросьте их.','Enter both times or clear them.')}
             </p>}
           </div>}
@@ -1988,7 +1988,7 @@ export default function ServicesMarketplace({
                         onChange={(e) => setTargetDate(e.target.value)}
                         className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand [color-scheme:light]"
                       />
-                      {closed && <p role="alert" className="text-red-700">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
+                      {closed && <p role="alert" className="text-danger">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
                     </div>
                     {vehicle&&maxUnits>1&&<label className="text-xs">
                       {unit==='monthly'?t('Месяцев','Months'):unit==='per_person'?t('Пассажиров','Passengers'):unit==='per_hour'?t('Часов','Hours'):t('Количество дней','Rental days')}
@@ -2077,10 +2077,10 @@ export default function ServicesMarketplace({
                     </p>:<p role="alert">{t('Проверьте дату и срок аренды. Если тариф не указан, уточните его у поставщика.','Check pickup date and rental duration. Ask the supplier about missing rates.')}</p>}
                     <p className="text-xs text-muted">{t('До оплаты уточните время выдачи и возврата, категорию прав, залог, страховку, франшизу и лимит пробега.','Before paying, confirm pickup and return times, licence class, deposit, insurance, excess and mileage limits.')}</p>
                   </div>}
-                  {vehicle&&!unpricedTime&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+                  {vehicle&&!unpricedTime&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-brand-50 p-3 text-sm text-ink">
                     {t('Аренда без учёта скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
                   </output>}
-                  {platformItem && !vehicle && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
+                  {platformItem && !vehicle && <p className="rounded-xl bg-brand-50 p-3 text-xs text-ink">
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
@@ -2362,7 +2362,7 @@ export default function ServicesMarketplace({
                       </label>
                     </>}
                     {!requestKind&&!enquiryMessage.trim() && <button type="button"
-                      className="min-h-11 text-left text-sm font-semibold text-teal-900 underline"
+                      className="min-h-11 text-left text-sm font-semibold text-brand underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>
                       {t('Вставить вопрос о цене и наличии', 'Ask about availability and price')}
                     </button>}
@@ -2370,7 +2370,7 @@ export default function ServicesMarketplace({
 
                   <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
-                  {enquiryError&&<p className="text-red-800">{enquiryError}</p>}
+                  {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button
                     type="submit"
                     disabled={enquirySending || signIn.busy}

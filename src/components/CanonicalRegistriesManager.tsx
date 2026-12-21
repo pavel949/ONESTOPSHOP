@@ -239,8 +239,8 @@ export default function CanonicalRegistriesManager({
         <div
           className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
             statusMsg.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-confirmed'
-              : 'bg-rose-500/10 border-rose-500/30 text-danger'
+              ? 'bg-confirmed/10 border-confirmed/30 text-confirmed'
+              : 'bg-danger/10 border-danger/30 text-danger'
           }`}
         >
           {statusMsg.type === 'success' ? (

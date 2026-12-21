@@ -68,7 +68,7 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
    <section className="bg-white rounded-2xl p-4 border border-line">
      <h3 className="font-semibold text-xl" aria-live="polite">{i?'Checklist':'Чек-лист'} · {done.length}/{p.checklist.length}</h3>
      {p.checklist.map((item,n)=><label key={n} className="flex items-center gap-3 min-h-12 py-2 cursor-pointer">
-       <input className="size-5 shrink-0 accent-teal-800" type="checkbox" checked={done.includes(n)} onChange={e=>save(e.target.checked?[...done,n]:done.filter(x=>x!==n))}/>{item[i]}
+       <input className="size-5 shrink-0 accent-brand" type="checkbox" checked={done.includes(n)} onChange={e=>save(e.target.checked?[...done,n]:done.filter(x=>x!==n))}/>{item[i]}
      </label>)}
      <button type="button" disabled={!done.length} onClick={()=>save([])} className="underline text-brand min-h-11 disabled:opacity-50">{i?'Clear checks':'Снять отметки'}</button>
    </section>

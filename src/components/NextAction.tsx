@@ -91,7 +91,7 @@ export function NextAction({
     }
   }
   return (
-    <section className="rounded-xl bg-stone-50 p-3 space-y-2">
+    <section className="rounded-xl bg-mist p-3 space-y-2">
       <h3 className="font-semibold">
         {uid ? 'Следующий шаг' : 'Мои ближайшие дела'}
       </h3>

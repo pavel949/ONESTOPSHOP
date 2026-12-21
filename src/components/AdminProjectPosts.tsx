@@ -41,7 +41,7 @@ const STAGE_NAME: Record<ConstructionStage, { ru: string; en: string }> = {
   handover_ready: { ru: 'Готов к сдаче', en: 'Ready' },
 };
 
-const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const field = 'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold';
 
 const blankPost = () => ({
@@ -134,18 +134,18 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
   const toggle = (id: string) => setSelected((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
 
   return (
-    <div className="space-y-8 text-slate-900">
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {notice && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{notice}</p>}
+    <div className="space-y-8 text-ink">
+      {error && <p className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
+      {notice && <p className="rounded-lg bg-confirmed-50 px-3 py-2 text-sm text-confirmed">{notice}</p>}
 
       <section className="space-y-3">
         <h3 className="text-base font-semibold">{t('1. Проекты', '1. Projects')}</h3>
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           {t('Один пост можно разослать в несколько проектов (застройщик часто пишет один отчёт на все).', 'One post can go to several projects (developers often write one report for all).')}
         </p>
         <div className="grid gap-2 md:grid-cols-2">
           {projects.map((p) => (
-            <label key={p.id} className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
+            <label key={p.id} className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
               <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />
               <span>
                 {p.propertyCode ? `[${p.propertyCode}] ` : ''}
@@ -156,7 +156,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
+      <section className="space-y-3 rounded-xl border border-line bg-mist p-4">
         <h3 className="text-base font-semibold">{t('2. Быстрый пост', '2. Quick post')}</h3>
         <div className="grid gap-3 md:grid-cols-4">
           <select className={field} value={post.kind} onChange={(e) => setPost({ ...post, kind: e.target.value as ProjectPostKind })}>
@@ -183,7 +183,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
           <textarea className={field} rows={4} placeholder={t('Текст из Telegram (RU)', 'Text from Telegram (RU)')} value={post.bodyRu} onChange={(e) => setPost({ ...post, bodyRu: e.target.value })} />
           <textarea className={field} rows={4} placeholder={t('Текст (EN), можно оставить пустым', 'Text (EN), may stay empty')} value={post.body} onChange={(e) => setPost({ ...post, body: e.target.value })} />
         </div>
-        <p className="text-xs text-slate-500">{t('Достаточно одного языка: на сайте покажется он.', 'One language is enough: it is shown to everyone.')}</p>
+        <p className="text-xs text-muted">{t('Достаточно одного языка: на сайте покажется он.', 'One language is enough: it is shown to everyone.')}</p>
 
         {single && (
           <div className="grid gap-3 md:grid-cols-2">
@@ -206,7 +206,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
           </div>
         )}
         {proposal && (
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-body">
             <input type="checkbox" checked={post.applyStage} onChange={(e) => setPost({ ...post, applyStage: e.target.checked })} />
             {t(
               `Перевести фазу на этап «${STAGE_NAME[proposal.stage][L]}» (статус проекта обновится)`,
@@ -220,7 +220,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
         <input className={field} placeholder={t('Ссылка на исходный пост (по желанию)', 'Link to the original post (optional)')} value={post.sourceUrl} onChange={(e) => setPost({ ...post, sourceUrl: e.target.value })} />
 
         <div className="space-y-2">
-          <label className={`${btn} inline-block cursor-pointer bg-slate-200 text-slate-800`}>
+          <label className={`${btn} inline-block cursor-pointer bg-line-soft text-ink`}>
             {t('Прикрепить файлы или фото', 'Attach files or photos')}
             <input
               type="file"
@@ -236,9 +236,9 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
             />
           </label>
           {files.map((f) => (
-            <p key={f.url} className="text-xs text-slate-600">
+            <p key={f.url} className="text-xs text-muted">
               {f.name}{' '}
-              <button type="button" className="text-red-600" onClick={() => setFiles((cur) => cur.filter((x) => x.url !== f.url))}>
+              <button type="button" className="text-danger" onClick={() => setFiles((cur) => cur.filter((x) => x.url !== f.url))}>
                 ×
               </button>
             </p>
@@ -247,7 +247,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
 
         <button
           type="button"
-          className={`${btn} bg-emerald-600 text-white disabled:opacity-50`}
+          className={`${btn} bg-confirmed text-white disabled:opacity-50`}
           disabled={busy || !selected.length || !(post.title.trim() || post.titleRu.trim())}
           onClick={() =>
             guard(async () => {
@@ -288,11 +288,11 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
         <>
           <section className="space-y-3">
             <h3 className="text-base font-semibold">{t('Лента проекта', 'Project feed')}</h3>
-            {feed.length === 0 && <p className="text-sm text-slate-500">{t('Лента пуста.', 'The feed is empty.')}</p>}
+            {feed.length === 0 && <p className="text-sm text-muted">{t('Лента пуста.', 'The feed is empty.')}</p>}
             {visibleUpdates(feed, { seesOwnersContent: true, seesExpired: true }).map((u) => (
-              <div key={u.id} className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+              <div key={u.id} className="flex items-start justify-between gap-2 rounded-xl border border-line bg-white p-3">
                 <div className="text-sm">
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {u.date} · {POST_KIND_LABEL[u.kind][L]} · {u.audience === 'owners' ? t('владельцам', 'owners') : t('всем', 'public')}
                     {u.stage ? ` · ${STAGE_NAME[u.stage][L]}` : ''}
                     {typeof u.progressPct === 'number' ? ` · ${u.progressPct}%` : ''}
@@ -300,14 +300,14 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
                   </p>
                   <p className="font-semibold">{u.titleRu || u.title}</p>
                 </div>
-                <button type="button" className={`${btn} bg-red-50 text-red-700`} onClick={() => guard(async () => { await deleteProjectUpdate(single.id, u.id); await reload(single.id); })}>
+                <button type="button" className={`${btn} bg-danger-50 text-danger`} onClick={() => guard(async () => { await deleteProjectUpdate(single.id, u.id); await reload(single.id); })}>
                   ×
                 </button>
               </div>
             ))}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-slate-300 bg-slate-50 p-4">
+          <section className="space-y-3 rounded-xl border border-line bg-mist p-4">
             <h3 className="text-base font-semibold">{t('Документы проекта', 'Project documents')}</h3>
             <div className="grid gap-3 md:grid-cols-3">
               <input className={field} placeholder={t('Название', 'Title')} value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} />
@@ -331,7 +331,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
                 ))}
               </select>
             )}
-            <label className={`${btn} inline-block cursor-pointer bg-emerald-600 text-white ${doc.docType === 'tech_passport' && !docUnitId ? 'pointer-events-none opacity-50' : ''}`}>
+            <label className={`${btn} inline-block cursor-pointer bg-confirmed text-white ${doc.docType === 'tech_passport' && !docUnitId ? 'pointer-events-none opacity-50' : ''}`}>
               {t('Загрузить файл и добавить', 'Upload a file and add')}
               <input
                 type="file"
@@ -356,12 +356,12 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
               />
             </label>
             {docs.map((d) => (
-              <div key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm">
-                <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-emerald-700 hover:underline">
+              <div key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-confirmed hover:underline">
                   {DOC_TYPE_LABEL[d.docType][L]} · {d.title}
                 </a>
-                <span className="text-xs text-slate-500">{d.audience === 'owners' ? t('владельцам', 'owners') : t('всем', 'public')}</span>
-                <button type="button" className={`${btn} bg-red-50 text-red-700`} onClick={() => guard(async () => { await deleteProjectDocument(single.id, d.id); await reload(single.id); })}>
+                <span className="text-xs text-muted">{d.audience === 'owners' ? t('владельцам', 'owners') : t('всем', 'public')}</span>
+                <button type="button" className={`${btn} bg-danger-50 text-danger`} onClick={() => guard(async () => { await deleteProjectDocument(single.id, d.id); await reload(single.id); })}>
                   ×
                 </button>
               </div>

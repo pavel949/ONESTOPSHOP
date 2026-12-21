@@ -88,7 +88,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    <h3 className={heading}>{t('Цены застройщика','Developer prices')}</h3>
    <p>{t('Прайс от','Price sheet dated')} {kit.asOf} · {t('Условия от','Terms dated')} {kit.termsDate}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
    <p className="text-muted">{t('Примеры из прайса не подтверждают наличие. Запросите актуальную цену, статус квартиры и доступную форму собственности.', 'Price examples do not guarantee availability. Request the current quote, unit status and ownership options.')}</p>
-   {sourceReview(kit.asOf)!=='dated'&&<p className="text-amber-800">{t('Прайс требует повторной сверки.','This price sheet needs a fresh review.')}</p>}
+   {sourceReview(kit.asOf)!=='dated'&&<p className="text-ochre">{t('Прайс требует повторной сверки.','This price sheet needs a fresh review.')}</p>}
    {kit.ranges.map(({beds:n,low,high,price})=><div key={n} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{n} {n===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {low}–{high} {area}</span><strong>{t('от ','from ')}{money(price)}</strong></div>)}
    <details><summary className="cursor-pointer py-3 font-semibold text-brand">{t('Примеры квартир и стоимость комплектации','Sample homes and package costs')}</summary>
    <p>{t('Выдержка из прайса. Наличие и условия уточняйте перед покупкой. Мебель и предметы обихода указаны отдельно.','Price snapshot. Verify current availability and terms before purchase. Furniture and housewares are priced separately.')} · {kit.asOf}</p>

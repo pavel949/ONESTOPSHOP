@@ -65,7 +65,7 @@ export default function CrmCases({
       ].some((v) => v?.toLowerCase().includes(term)),
   );
   const pill =
-    'min-h-11 px-3 rounded-xl border border-line text-sm aria-pressed:bg-teal-800 aria-pressed:text-white';
+    'min-h-11 px-3 rounded-xl border border-line text-sm aria-pressed:bg-brand-hover aria-pressed:text-white';
   const card = (r: CustomerEnquiry, stay = staySummary(r,t)) => (
     <article
       key={r.id}
@@ -77,7 +77,7 @@ export default function CrmCases({
         {list && <span>{stages[r.status]}</span>}
       </div>
       {r.urgency === 'urgent' && (
-        <strong className="text-red-800">{t('Срочно', 'Urgent')}</strong>
+        <strong className="text-danger">{t('Срочно', 'Urgent')}</strong>
       )}
       <h4 className="font-semibold">{r.subjectTitle}</h4>
       <p>{r.clientName}</p>
@@ -120,7 +120,7 @@ export default function CrmCases({
         ))}
       <button
         type="button"
-        className="min-h-11 text-teal-800 font-medium w-full rounded-xl bg-teal-50"
+        className="min-h-11 text-brand font-medium w-full rounded-xl bg-brand-50"
         onClick={() => open(r.id)}
       >
         {needsAnswer(r)

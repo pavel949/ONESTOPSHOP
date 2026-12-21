@@ -34,27 +34,27 @@ export default function DailyInbox({
   const items = dailyInbox(rows, destination, text, urgent);
   return (
     <section
-      className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3"
+      className="rounded-2xl border border-line bg-white p-4 space-y-3"
       aria-label={t('Очередь ответов','Reply queue')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold text-lg">{t('Ждут ответа','Awaiting reply')} · {items.length}</h3>
         <button
           type="button"
-          className="min-h-11 underline text-teal-900"
+          className="min-h-11 underline text-brand"
           onClick={open}
         >
           {t('Все обращения','All enquiries')}
         </button>
       </div>
-      <p className="text-stone-600">
+      <p className="text-muted">
         {t('Сначала срочные обращения, затем самые ранние. Здесь же появятся вопросы клиентов после согласования даты.',
           'Urgent enquiries come first, followed by the oldest. Follow-up questions after a date is agreed also appear here.')}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
-          className="min-w-0 w-full sm:w-auto flex-auto min-h-11 rounded-xl border border-stone-300 px-3"
+          className="min-w-0 w-full sm:w-auto flex-auto min-h-11 rounded-xl border border-line px-3"
           aria-label={t('Поиск в очереди ответов','Search reply queue')}
           placeholder={t('Клиент, телефон, тема или ID','Customer, phone, subject or ID')}
           value={text}
@@ -94,10 +94,10 @@ export default function DailyInbox({
           >
             <summary className="cursor-pointer min-h-11">
               {row.urgency === 'urgent' && (
-                <strong className="text-red-800">{t('Срочно','Urgent')} · </strong>
+                <strong className="text-danger">{t('Срочно','Urgent')} · </strong>
               )}
               {row.subjectTitle} · {row.clientName}
-              <span className="block mt-1 text-stone-600">
+              <span className="block mt-1 text-muted">
                 {day || t('Дата не указана','No date')}
                 {row.status === 'scheduled' ? ' · '+t('Дата согласована','Date agreed') : ''} ·{' '}
                 {row.id}
@@ -140,7 +140,7 @@ export default function DailyInbox({
                 }}
               >
                 <textarea
-                  className="w-full p-3 border border-stone-300 rounded-xl"
+                  className="w-full p-3 border border-line rounded-xl"
                   rows={3}
                   maxLength={1000}
                   disabled={busy}
@@ -155,7 +155,7 @@ export default function DailyInbox({
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="min-h-11 bg-teal-900 text-white rounded-xl px-4 disabled:opacity-50"
+                  className="min-h-11 bg-brand text-white rounded-xl px-4 disabled:opacity-50"
                 >
                   {t('Ответить клиенту','Reply to customer')}
                 </button>

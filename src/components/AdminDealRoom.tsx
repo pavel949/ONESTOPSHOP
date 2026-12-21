@@ -18,7 +18,7 @@ import { addDealEntry, deleteDealEntry, fetchDealEntries, setDealEntryStatus } f
 import { uploadFile, validateUpload } from '../services/uploads';
 import type { Deal, DealEntry, DealEntryKind } from '../types';
 
-const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const field = 'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const blank = (kind: DealEntryKind = 'payment'): EntryInput & { amount: string } => ({
@@ -75,25 +75,25 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
     });
 
   return (
-    <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
-      {error && <p role="alert" className="rounded bg-red-50 px-2 py-1 text-xs text-red-700">{error}</p>}
+    <div className="mt-3 space-y-3 rounded-lg bg-mist p-3">
+      {error && <p role="alert" className="rounded bg-danger-50 px-2 py-1 text-xs text-danger">{error}</p>}
       {'saleCancelled' in deal && deal.saleCancelled === true && <p>{t('Договор расторгнут. Возврат подтверждён. График ниже приведён для справки.', 'Cancellation and refund confirmed. Historical schedule below.')}</p>}
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-muted">
         {t('Оплачено', 'Paid')} {formatPrice(sum.paidUsd)} ({sum.paidPct}%) · {t('график', 'schedule')} {formatPrice(sum.scheduledUsd)}
-        {deal.stage !== 'lost' && sum.overdue.length > 0 && <span className="ml-1 font-semibold text-amber-700">· {t(`просрочено: ${sum.overdue.length}`, `overdue: ${sum.overdue.length}`)}</span>}
+        {deal.stage !== 'lost' && sum.overdue.length > 0 && <span className="ml-1 font-semibold text-ochre">· {t(`просрочено: ${sum.overdue.length}`, `overdue: ${sum.overdue.length}`)}</span>}
         {snags.total > 0 && ` · ${t('замечания', 'snags')} ${snags.done}/${snags.total}`}
       </p>
 
-      <ul className="divide-y divide-slate-200 text-sm">
+      <ul className="divide-y divide-line text-sm">
         {sortEntries(entries, 'soonest').map((e) => (
           <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-1.5">
             <span>
-              <span className="mr-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs font-semibold">{ENTRY_KIND_LABEL[e.kind][L]}</span>
+              <span className="mr-2 rounded bg-line-soft px-1.5 py-0.5 text-xs font-semibold">{ENTRY_KIND_LABEL[e.kind][L]}</span>
               {e.date} · {e.title}{e.amountUsd ? ` · ${formatPrice(e.amountUsd)}` : ''}
-              {e.status && <span className="ml-2 text-xs text-slate-500">{ENTRY_STATUS_LABEL[e.status][L]}</span>}
+              {e.status && <span className="ml-2 text-xs text-muted">{ENTRY_STATUS_LABEL[e.status][L]}</span>}
             </span>
             {readOnly ? null : e.kind === 'payment' && e.status === 'paid' ? (
-              <span className="text-xs font-medium text-emerald-800">
+              <span className="text-xs font-medium text-confirmed">
                 {t('Платёж подтверждён. Изменение и удаление недоступны.', 'Payment confirmed. Editing and deletion are disabled.')}
               </span>
             ) : (
@@ -102,7 +102,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
                   <button
                     type="button"
                     disabled={busy}
-                    className={`${btn} bg-emerald-50 py-1 text-xs text-emerald-800`}
+                    className={`${btn} bg-confirmed-50 py-1 text-xs text-confirmed`}
                     onClick={() => guard(async () => {
                       if (e.kind === 'payment' && !(await askConfirm(t(
                         `Подтвердить получение ${e.amountUsd} USD за «${e.title}»? После подтверждения запись нельзя изменить или удалить.`,
@@ -120,7 +120,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
                 <button
                   type="button"
                   disabled={busy}
-                  className={`${btn} bg-red-50 py-1 text-xs text-red-700`}
+                  className={`${btn} bg-danger-50 py-1 text-xs text-danger`}
                   onClick={async () => { if ((await askConfirm(t('Удалить запись? Покупатель её больше не увидит.', 'Delete this entry? The buyer will no longer see it.')))) void guard(async () => { await deleteDealEntry(e); await load(); }); }}
                 >
                   {t('Удалить', 'Delete')}
@@ -129,7 +129,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
             )}
           </li>
         ))}
-        {entries.length === 0 && <li className="py-2 text-xs text-slate-500">{t('Записей пока нет. Покупатель увидит пустые вкладки с подсказками.', 'No entries yet. The buyer sees empty tabs with hints.')}</li>}
+        {entries.length === 0 && <li className="py-2 text-xs text-muted">{t('Записей пока нет. Покупатель увидит пустые вкладки с подсказками.', 'No entries yet. The buyer sees empty tabs with hints.')}</li>}
       </ul>
 
       {readOnly ? <p>{t('Сделка завершена. Записи доступны только для чтения.', 'Finalized deal. Entries are read-only.')}</p> : <>
@@ -151,7 +151,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
           </>
         )}
       </div>
-      <button type="button" disabled={busy} className={`${btn} bg-slate-900 text-white`} onClick={save}>
+      <button type="button" disabled={busy} className={`${btn} bg-ink text-white`} onClick={save}>
         {t('Добавить в комнату сделки', 'Add to the deal room')}
       </button>
       </>}

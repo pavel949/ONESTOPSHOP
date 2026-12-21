@@ -75,12 +75,12 @@ export default function ResidenceLanding({
     show((slide + n + item.images.length) % item.images.length);
   return (
     <article className="space-y-6 pb-24 min-w-0">
-      <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
+      <button type="button" onClick={catalog || back} className="text-brand min-h-11">
         ← {returning ? t('К результатам поиска','Back to results') : purchaseContext ? t('К покупке недвижимости','Back to homes for sale') : catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
       {resort?<LayantaraHero gallery={()=>{show(0);expand(true)}}/>:<>
       <header>
-        <p className="text-sm text-teal-800 mb-2">
+        <p className="text-sm text-brand mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
           {item.area === 'Bangtao'
             ? t('Банг-Тао / Лаян', 'Bang Tao / Layan')
@@ -93,7 +93,7 @@ export default function ResidenceLanding({
         {intent==='rent'&&!item.development&&!purchaseContext&&<StayHost compact/>}
         {resales.map(u=><a key={u.id} className={buyingResale
           ? "inline-flex min-h-11 items-center text-brand font-semibold underline"
-          : "mt-2 inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3.5 py-2 text-sm text-brand font-semibold hover:border-brand transition-colors"} href="#managed-sale" onClick={e=>{
+          : "mt-2 inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-brand-50 px-3.5 py-2 text-sm text-brand font-semibold hover:border-brand transition-colors"} href="#managed-sale" onClick={e=>{
           if(intent==='buy')return
           e.preventDefault()
           choose('buy')
@@ -214,7 +214,7 @@ export default function ResidenceLanding({
           <div className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <span
-                className="text-sm rounded-full px-3 py-2 bg-teal-50 text-teal-900"
+                className="text-sm rounded-full px-3 py-2 bg-brand-50 text-brand"
                 key={tag}
               >
                 {tag}
@@ -226,10 +226,10 @@ export default function ResidenceLanding({
             href={directions(item)}
             target="_blank"
             rel="noreferrer"
-            className="block scroll-mt-36 rounded-xl p-4 border hover:border-teal-700"
+            className="block scroll-mt-36 rounded-xl p-4 border hover:border-brand"
           >
             {item.address}
-            <span className="block mt-2 text-teal-800">
+            <span className="block mt-2 text-brand">
               {t('Построить маршрут', 'Directions')} ↗
             </span>
           </a>
@@ -255,12 +255,12 @@ export default function ResidenceLanding({
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>
-          <div className="grid grid-cols-2 bg-stone-100 rounded-xl p-1">
+          <div className="grid grid-cols-2 bg-wash rounded-xl p-1">
             {(['rent', 'buy'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
-                className="rounded-lg min-h-11 aria-pressed:bg-teal-800 aria-pressed:text-white"
+                className="rounded-lg min-h-11 aria-pressed:bg-brand-hover aria-pressed:text-white"
                 aria-pressed={k === intent}
                 onClick={() => {
                   choose(k)

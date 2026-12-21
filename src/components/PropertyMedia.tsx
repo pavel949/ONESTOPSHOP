@@ -21,7 +21,7 @@ function SavedPhotos({ photos, title, className }: PropertyMediaProps & { photos
   const src = photos.find(photo => !failed.includes(photo));
   if (!src) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-700 text-sm">
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-wash text-body text-sm">
         <Building2 aria-hidden="true" className="size-7" />
         {t('Фото пока нет', 'No photo available')}
       </div>

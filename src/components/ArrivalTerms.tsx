@@ -44,7 +44,7 @@ export function ArrivalTerms({
     unspecified: t('Уточните до оплаты', 'Confirm before paying'),
   };
   return (
-    <section className="rounded-xl bg-stone-50 p-4 text-sm space-y-2 break-words">
+    <section className="rounded-xl bg-mist p-4 text-sm space-y-2 break-words">
       <h3 className="font-semibold">
         {t('Условия аренды', 'Rental conditions')} · {date}
       </h3>
@@ -71,7 +71,7 @@ export function ArrivalTerms({
         )
       )}
       {date && notice.closed && (
-        <p role="alert" className="text-rose-800">
+        <p role="alert" className="text-danger">
           {t(
             'Приём заявок на эту дату завершён. Выберите более поздний заезд.',
             'Booking has closed for this date. Choose a later arrival.',
@@ -148,7 +148,7 @@ export function ArrivalEditor({
     (!!unitId && !options.some((u) => u.id === unitId));
   const input = 'block w-full min-w-0 mt-1 rounded-xl bg-white border p-3';
   return (
-    <details className="p-4 rounded-xl border bg-stone-50 text-sm">
+    <details className="p-4 rounded-xl border bg-mist text-sm">
       <summary className="cursor-pointer font-semibold">
         {t('Условия по датам заезда', 'Arrival date conditions')} ·{' '}
         {rows.length}
@@ -220,7 +220,7 @@ export function ArrivalEditor({
       </label>
       <button
         type="button"
-        className="my-3 rounded-xl p-3 bg-teal-900 text-white disabled:opacity-40"
+        className="my-3 rounded-xl p-3 bg-brand text-white disabled:opacity-40"
         disabled={invalid}
         onClick={() => {
           change([
@@ -248,7 +248,7 @@ export function ArrivalEditor({
           {r.minNights} · {r.label}
           <button
             type="button"
-            className="text-red-800 min-h-11 px-3"
+            className="text-danger min-h-11 px-3"
             onClick={() => change(rows.filter((v) => v.id !== r.id))}
           >
             {t('Удалить', 'Remove')}
@@ -290,7 +290,7 @@ export function StayPolicyEditor({
   };
   const input = 'block w-full min-w-0 mt-1 rounded-xl bg-white border p-3';
   return (
-    <details className="bg-stone-50 border rounded-xl p-4 text-sm">
+    <details className="bg-mist border rounded-xl p-4 text-sm">
       <summary className="cursor-pointer font-semibold">
         {t('Сроки бронирования и отмена', 'Booking deadlines and cancellation')}
       </summary>

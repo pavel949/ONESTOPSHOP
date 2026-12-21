@@ -137,7 +137,7 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
     </header>
     {lead&&<Asset media={lead} lang={locale} lead/>}
     <div className="max-w-[68ch] mx-auto mt-7 leading-relaxed">
-      {(a.event||a.cost||a.venue||map)&&<section className="rounded-xl p-5 bg-teal-50 mb-6 space-y-2 text-body">
+      {(a.event||a.cost||a.venue||map)&&<section className="rounded-xl p-5 bg-brand-50 mb-6 space-y-2 text-body">
         {a.event&&<p className="font-semibold">{date(a.event.startsAt)}{a.event.endsAt!==a.event.startsAt?' – '+date(a.event.endsAt):''} · {destination==='phuket'?'UTC+7':'UTC+8'}</p>}
         {a.venue&&<p>{a.venue}</p>}{a.cost&&<p>{a.cost}</p>}
         {map&&<a className="ed-link" href={map} target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}><MapPin size={17}/>{t('Открыть карту','Open map')}</a>}

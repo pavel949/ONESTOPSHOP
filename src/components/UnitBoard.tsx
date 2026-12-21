@@ -34,7 +34,7 @@ export function UnitBoard({units,buildings,selected,choose}:Props){
               u.availabilityStatus==='reserved'?t('Забронировано','Reserved'):t('Уточняется','Check availability');
             return <button type="button" key={u.id} disabled={!available} aria-pressed={u.id===selected}
               onClick={()=>choose(u.id)}
-              className="min-h-14 text-left rounded-xl p-2 border border-[#8ab9b3] bg-white text-brand aria-pressed:bg-brand aria-pressed:text-white disabled:text-stone-600 disabled:border-stone-200 disabled:bg-stone-100">
+              className="min-h-14 text-left rounded-xl p-2 border border-[#8ab9b3] bg-white text-brand aria-pressed:bg-brand aria-pressed:text-white disabled:text-muted disabled:border-line disabled:bg-wash">
               <strong className="block text-sm break-words">{u.unitCode||u.name}</strong>
               <span className="text-xs">{status}{u.areaSqm>0?' · '+u.areaSqm+t(' м²',' m²'):''}</span>
             </button>

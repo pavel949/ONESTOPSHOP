@@ -798,7 +798,7 @@ export default function FirstScreenConcierge({
               data-find-stay
               aria-controls="hero-marketplace-search"
               onClick={openStaySearch}
-              className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-bold text-brand hover:bg-teal-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-bold text-brand hover:bg-brand-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Calendar className="size-4 shrink-0" aria-hidden="true" />
               {t('Выбрать даты', 'Pick dates')}
@@ -943,8 +943,8 @@ export default function FirstScreenConcierge({
               onClick={() => showMenu(true)}
               className={
                 compact
-                  ? 'size-11 rounded-full bg-mist hover:bg-teal-50 text-brand grid place-items-center transition-colors cursor-pointer shrink-0'
-                  : 'min-w-0 inline-flex items-center gap-1.5 bg-teal-50/90 hover:bg-teal-50 rounded-xl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
+                  ? 'size-11 rounded-full bg-mist hover:bg-brand-50 text-brand grid place-items-center transition-colors cursor-pointer shrink-0'
+                  : 'min-w-0 inline-flex items-center gap-1.5 bg-brand-50/90 hover:bg-brand-50 rounded-xl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
               }
             >
               <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
@@ -1206,7 +1206,7 @@ export default function FirstScreenConcierge({
               <button
                 type="submit"
                 aria-label={copy.cta}
-                className={`w-full ${showcase ? 'bg-teal-50 hover:bg-mist text-brand' : 'bg-brand hover:bg-brand-hover text-white'} active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`w-full ${showcase ? 'bg-brand-50 hover:bg-mist text-brand' : 'bg-brand hover:bg-brand-hover text-white'} active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                   compact
                     ? 'min-h-11 px-5 rounded-full'
                     : 'px-3.5 py-3 rounded-xl'
@@ -1451,7 +1451,7 @@ export default function FirstScreenConcierge({
                       key={n[1]}
                       data-shortcut={n[1]}
                       type="button"
-                      className="min-h-11 px-2.5 rounded-full bg-mist hover:bg-teal-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                      className="min-h-11 px-2.5 rounded-full bg-mist hover:bg-brand-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                       onClick={() =>
                         onHeroSearch?.({
                           ...criteria(),

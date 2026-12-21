@@ -1002,7 +1002,7 @@ export default function InvestmentRealEstate({
                       aria-pressed={saved}
                       aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + p.title}
                       onClick={() => shelf.toggle('homes', p.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
                     >
                       <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
                     </button>
@@ -1102,7 +1102,7 @@ export default function InvestmentRealEstate({
                       aria-pressed={saved}
                       aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + r.title}
                       onClick={() => shelf.toggle('homes', r.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
                     >
                       <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
                     </button>

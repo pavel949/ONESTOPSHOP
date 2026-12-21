@@ -141,17 +141,17 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
 
      const unit=board?.units.find(u=>u.code===row.code)
      return <React.Fragment key={row.id}>
-     {first&&<tr className="bg-teal-50 text-teal-900" data-group={group}>
-      <th scope="row" className="sticky left-0 bg-teal-50 rounded-l-lg">
-       <button type="button" className="min-h-11 w-32 text-left px-2 hover:underline" onClick={()=>open(members,days[0])}>{title} · {members.length}<span className="block text-teal-800 underline">{t('Выбрать группу','Select group')}</span></button>
+     {first&&<tr className="bg-brand-50 text-brand" data-group={group}>
+      <th scope="row" className="sticky left-0 bg-brand-50 rounded-l-lg">
+       <button type="button" className="min-h-11 w-32 text-left px-2 hover:underline" onClick={()=>open(members,days[0])}>{title} · {members.length}<span className="block text-brand underline">{t('Выбрать группу','Select group')}</span></button>
       </th>
-      {days.map(d=><td key={d}><button type="button" className="w-full min-h-11 hover:bg-teal-100" disabled={d<today} aria-label={title+' · '+members.length+' · '+d} onClick={()=>open(members,d)}>{d.slice(8)}.{d.slice(5,7)}</button></td>)}
+      {days.map(d=><td key={d}><button type="button" className="w-full min-h-11 hover:bg-brand-50" disabled={d<today} aria-label={title+' · '+members.length+' · '+d} onClick={()=>open(members,d)}>{d.slice(8)}.{d.slice(5,7)}</button></td>)}
      </tr>}
      <tr data-unit={row.id}>
       <th className="sticky left-0 bg-white text-left" scope="row"><div className="w-32"><label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={selected.includes(row.id)} onChange={e=>pick(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{row.code}</label><span className="block text-muted font-normal">{names.get(row.project)} {row.category}</span></div></th>
       {indexes.map((idx,i)=>{
         const booking=row.project===resortKey?week?.stays.find(s=>s.units.includes(row.id)&&s.arrival<=days[i]&&days[i]<s.departure):undefined
-        if(booking)return <td key={days[i]} className={booking.status==='Pending'?'bg-amber-100':'bg-teal-800 text-white'}>
+        if(booking)return <td key={days[i]} className={booking.status==='Pending'?'bg-ochre-50':'bg-brand-hover text-white'}>
          <button type="button" className="min-h-11 min-w-16 w-full hover:underline" aria-label={row.code+' · '+days[i]+' · '+booking.id} onClick={()=>{inspect(booking.id);editor.current?.scrollIntoView({block:'center'})}}>{booking.arrival===days[i]||!i?booking.id:'↔'}</button>
         </td>
         const config=data?.stock[row.id]
@@ -159,7 +159,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
         const local=external||onDay(config?.blocks,days[i])
         const price=local?-1:row.project===resortKey?unit?.nights[idx]:onDay(config?.rates,days[i])??null
         const priced=typeof price==='number'&&Number.isSafeInteger(price)&&price>0
-        return <td key={days[i]} className={'min-w-16 rounded-lg h-12 '+(priced?'bg-teal-50 text-teal-900':price===-1?'bg-stone-200':'bg-amber-50')}>
+        return <td key={days[i]} className={'min-w-16 rounded-lg h-12 '+(priced?'bg-brand-50 text-brand':price===-1?'bg-line-soft':'bg-ochre-50')}>
           <button type="button" className="w-full min-h-11 hover:ring-2 ring-brand rounded-lg aria-pressed:ring-2" aria-pressed={selected.includes(row.id)&&days[i]===(night||days[0])} disabled={days[i]<today} aria-label={row.code+' · '+days[i]+' · '+(priced?price/100+' THB':price===-1?t('Закрыто','Closed'):t('По запросу','On request'))} onClick={()=>open([row.id],days[i])}>
           {priced?(price/100).toLocaleString(locale):price===-1?(external?'× EXT':local?'× OSS':'×'):price===null?'?':'—'}
           {onDay(config?.minimums,days[i])&&<small className="block">{t('мин. ','min. ')}{onDay(config?.minimums,days[i])}</small>}

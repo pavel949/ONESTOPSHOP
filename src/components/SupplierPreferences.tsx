@@ -23,7 +23,7 @@ export default function SupplierPreferences({
   if (kind === 'service') return null;
   const vehicle = kind === 'vehicle';
   return (
-    <div className="space-y-2 rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
+    <div className="space-y-2 rounded-xl bg-brand-50 p-3 text-xs text-ink">
       <label className="block">
         {vehicle
           ? t('Желаемое время получения', 'Preferred pickup time')

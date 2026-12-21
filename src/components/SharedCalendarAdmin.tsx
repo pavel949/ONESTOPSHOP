@@ -203,7 +203,7 @@ export function SharedCalendarAdmin() {
             />
           </label>
           <button
-            className="text-teal-800 min-h-11"
+            className="text-brand min-h-11"
             disabled={!asset || (kind === 'unit' && !project)}
             type="button"
             onClick={lookup}
@@ -278,7 +278,7 @@ export function SharedCalendarAdmin() {
           })}
           {rows.length < 12 && (
             <button
-              className="min-h-11 text-teal-800"
+              className="min-h-11 text-brand"
               type="button"
               onClick={() => setRows([...rows, member(kind)])}
             >
@@ -300,7 +300,7 @@ export function SharedCalendarAdmin() {
         </label>
         <button
           disabled={busy || !confirmed}
-          className="min-h-11 bg-teal-900 text-white px-4 rounded-xl disabled:opacity-50"
+          className="min-h-11 bg-brand text-white px-4 rounded-xl disabled:opacity-50"
         >
           {t('Объединить календари', 'Link calendars')}
         </button>

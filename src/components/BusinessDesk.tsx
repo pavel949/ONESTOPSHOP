@@ -46,7 +46,7 @@ import {
 } from 'lucide-react';
 
 const button =
-  'rounded-xl border border-stone-200 bg-white min-h-11 p-3 text-left hover:border-teal-800 text-sm font-medium';
+  'rounded-xl border border-line bg-white min-h-11 p-3 text-left hover:border-brand text-sm font-medium';
 type Target =
   | 'tasks'
   | 'contracts'
@@ -209,7 +209,7 @@ export function Portfolio({
           <button type="button"
             key={k}
             aria-pressed={filter === k}
-            className={button + ' aria-pressed:bg-teal-50'}
+            className={button + ' aria-pressed:bg-brand-50'}
             onClick={() => choose(k)}
           >
             {modes[k as Mode] ?? 'Все записи'} ·{' '}
@@ -350,11 +350,11 @@ export function Operations({
     <section data-desk className="space-y-6 text-sm">
       {owner && <LaunchStatus/>}
       {!ready && (
-        <p role="status" className="bg-amber-50 p-3 rounded-xl">
+        <p role="status" className="bg-ochre-50 p-3 rounded-xl">
           {t('Данные ещё не подтверждены сервером. Итоги временно скрыты.','Waiting for server confirmation. Totals are temporarily hidden.')}
         </p>
       )}
-      <div className="rounded-2xl bg-teal-950 text-white p-4">
+      <div className="rounded-2xl bg-ink text-white p-4">
         <h3 className="text-lg font-semibold flex gap-2 items-center">
           <Inbox size={20} /> {t('Требуют внимания','Needs attention')}
         </h3>
@@ -369,7 +369,7 @@ export function Operations({
                 className={
                   'rounded-lg min-w-8 p-1 text-center font-semibold ' +
                   (ready && i === 0 && count
-                    ? 'bg-red-100 text-red-900'
+                    ? 'bg-danger-50 text-danger'
                     : 'bg-white/10')
                 }
               >
@@ -429,7 +429,7 @@ export function Operations({
         />
         <div className="flex gap-2">
           {['Сегодня', 'Завтра'].map((label, i) => (
-            <button type="button" key={label} className={button + ' aria-pressed:bg-teal-100'}
+            <button type="button" key={label} className={button + ' aria-pressed:bg-brand-50'}
               aria-pressed={day === addDaysToIso(today, i)}
               onClick={() => date(addDaysToIso(today, i))}>
               {label}
@@ -496,7 +496,7 @@ export function Operations({
               фактические выплаты сверяйте отдельно в финансах.
             </p>
             {(invalid > 0 || missing > 0) && (
-              <p className="bg-amber-50 p-2">
+              <p className="bg-ochre-50 p-2">
                 Исключено некорректных счетов — {invalid}. Без даты оплаты —{' '}
                 {missing}. Они учитываются только за всё время.
               </p>
@@ -517,7 +517,7 @@ export function Operations({
           </>
         )}
         <button type="button"
-          className="font-semibold text-teal-900 underline"
+          className="font-semibold text-brand underline"
           onClick={() => go('finance')}
         >
           Открыть финансовый реестр

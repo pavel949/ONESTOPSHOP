@@ -36,7 +36,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
           className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
             open || activeCount > 0
-              ? 'border-brand bg-teal-50 text-brand'
+              ? 'border-brand bg-brand-50 text-brand'
               : 'border-line bg-white text-ink hover:border-brand/40'
           } ${!quick ? 'ml-auto' : ''}`}
           onClick={() => setOpen(!open)}>

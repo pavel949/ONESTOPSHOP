@@ -82,17 +82,17 @@ function FileTypeIcon({ mimeType }: { mimeType: string }) {
   ) {
     return (
       <FileSpreadsheet
-        className="w-5 h-5 text-emerald-700 shrink-0"
+        className="w-5 h-5 text-confirmed shrink-0"
         strokeWidth={1.75}
       />
     );
   }
   if (mimeType.startsWith('image/')) {
     return (
-      <ImageIcon className="w-5 h-5 text-amber-700 shrink-0" strokeWidth={1.75} />
+      <ImageIcon className="w-5 h-5 text-ochre shrink-0" strokeWidth={1.75} />
     );
   }
-  return <FileText className="w-5 h-5 text-slate-600 shrink-0" strokeWidth={1.75} />;
+  return <FileText className="w-5 h-5 text-muted shrink-0" strokeWidth={1.75} />;
 }
 
 export function GoogleSignInButton({
@@ -109,7 +109,7 @@ export function GoogleSignInButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center justify-center gap-3 min-h-11 px-5 py-2.5 rounded-full bg-white text-[#1f1f1f] border border-[#747775] hover:bg-slate-50 active:bg-slate-100 font-medium text-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+      className="inline-flex items-center justify-center gap-3 min-h-11 px-5 py-2.5 rounded-full bg-white text-[#1f1f1f] border border-[#747775] hover:bg-mist active:bg-wash font-medium text-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
     >
       <span className="w-5 h-5 shrink-0 flex items-center justify-center">
         <svg
@@ -222,7 +222,7 @@ function DriveConnectLanding({
       {notice && (
         <div
           role="alert"
-          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          className="rounded-xl border border-ochre/30 bg-ochre-50 px-4 py-3 text-sm text-ochre"
         >
           {notice}
         </div>
@@ -956,14 +956,14 @@ export default function GoogleDriveWorkspace() {
       {statusBanner && (
         <div
           role="status"
-          className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950 flex items-center justify-between gap-3"
+          className="rounded-xl border border-confirmed/30 bg-confirmed-50 px-4 py-3 text-sm text-confirmed flex items-center justify-between gap-3"
         >
           <span>{statusBanner}</span>
           <button
             type="button"
             onClick={() => setStatusBanner(null)}
             aria-label={t('Закрыть уведомление', 'Dismiss')}
-            className="p-1 text-emerald-800 hover:text-emerald-950 cursor-pointer"
+            className="p-1 text-confirmed hover:text-confirmed cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -973,13 +973,13 @@ export default function GoogleDriveWorkspace() {
       {apiError && (
         <div
           role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900 flex flex-wrap items-center justify-between gap-3"
+          className="rounded-xl border border-danger/30 bg-danger-50 px-4 py-3 text-sm text-danger flex flex-wrap items-center justify-between gap-3"
         >
           <span>{apiError}</span>
           <button
             type="button"
             onClick={() => void loadFiles(token)}
-            className="min-h-9 px-3 rounded-lg border border-red-300 bg-white text-xs font-semibold text-red-900 cursor-pointer"
+            className="min-h-9 px-3 rounded-lg border border-danger/30 bg-white text-xs font-semibold text-danger cursor-pointer"
           >
             {t('Повторить', 'Retry')}
           </button>
@@ -1097,7 +1097,7 @@ export default function GoogleDriveWorkspace() {
                     type="button"
                     disabled={busyAction}
                     onClick={() => void handlePermanentDelete(selectedItems)}
-                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-red-700 text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-danger text-white text-xs font-semibold cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{t('Удалить навсегда', 'Delete forever')}</span>
@@ -1108,7 +1108,7 @@ export default function GoogleDriveWorkspace() {
                   type="button"
                   disabled={busyAction}
                   onClick={() => void handleTrashToggle(selectedItems, true)}
-                  className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-red-200 bg-white text-red-700 text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-danger/30 bg-white text-danger text-xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{t('В корзину', 'Move to trash')}</span>
@@ -1316,7 +1316,7 @@ export default function GoogleDriveWorkspace() {
                           type="button"
                           disabled={busyAction}
                           onClick={() => void handlePermanentDelete([item])}
-                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-danger/30 text-danger hover:bg-danger-50 text-xs font-medium cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>{t('Удалить', 'Delete')}</span>
@@ -1328,7 +1328,7 @@ export default function GoogleDriveWorkspace() {
                         disabled={busyAction}
                         onClick={() => void handleTrashToggle([item], true)}
                         aria-label={t('В корзину', 'Move to trash')}
-                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-lg border border-line hover:bg-red-50 text-muted hover:text-red-700 cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-lg border border-line hover:bg-danger-50 text-muted hover:text-danger cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1654,7 +1654,7 @@ export function DriveFilePickerModal({
               {notice && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-900"
+                  className="rounded-xl border border-danger/30 bg-danger-50 px-3.5 py-2.5 text-xs text-danger"
                 >
                   {notice}
                 </div>

@@ -40,7 +40,7 @@ export default function LayantaraTermsEditor(){
   return()=>{live=false}
  },[])
  if(state==='loading')return <p role="status" className="text-sm text-muted">{t('Загружаем условия Layantara…','Loading Layantara terms…')}</p>
- if(state==='failed'||!form)return <p role="alert" className="text-sm text-red-700">{t('Не удалось загрузить условия Layantara.','Could not load Layantara terms.')}</p>
+ if(state==='failed'||!form)return <p role="alert" className="text-sm text-danger">{t('Не удалось загрузить условия Layantara.','Could not load Layantara terms.')}</p>
  const markup=Number(form.markup)
  const validMarkup=form.markup.trim()!==''&&Number.isInteger(markup)&&markup>=0
  const n=num(net)

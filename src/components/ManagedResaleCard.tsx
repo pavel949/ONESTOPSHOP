@@ -82,7 +82,7 @@ export function ManagedResaleCard({
             aria-pressed={saved}
             aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + title}
             onClick={() => onToggleSave(unit.id)}
-            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
           >
             <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
           </button>
@@ -259,7 +259,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
                       : t('Войти и запросить просмотр', 'Sign in to request a viewing')}
                 </button>
                 {failed && (
-                  <p role="alert" className="text-sm text-red-800">
+                  <p role="alert" className="text-sm text-danger">
                     {t('Отправка не подтверждена. Проверьте вход и повторите попытку.', 'Submission unconfirmed. Check your sign-in and try again.')}
                   </p>
                 )}

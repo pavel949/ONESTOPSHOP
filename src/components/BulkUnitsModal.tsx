@@ -216,7 +216,7 @@ export default function BulkUnitsModal({
         )}
 
         {result.errors.length > 0 ? (
-          <ul className="text-xs text-red-600 space-y-0.5">
+          <ul className="text-xs text-danger space-y-0.5">
             {result.errors.slice(0, 6).map((e) => (
               <li key={e}>{errorText(e)}</li>
             ))}

@@ -284,7 +284,7 @@ function Panel({
     }
   }
   const button =
-    'border border-line rounded-xl px-4 min-h-11 hover:bg-teal-50 text-brand font-semibold';
+    'border border-line rounded-xl px-4 min-h-11 hover:bg-brand-50 text-brand font-semibold';
   const primary = 'rounded-xl px-4 min-h-11 bg-brand text-white font-semibold';
   const options = c ? allowed(c, uid!, admin) : [];
   const format = (time: number) =>
@@ -345,7 +345,7 @@ function Panel({
                 ))}
               </select>
             </label>
-            <div className="rounded-xl p-4 bg-teal-50 leading-relaxed">
+            <div className="rounded-xl p-4 bg-brand-50 leading-relaxed">
               {t(advice[2], advice[3])}
               {urgent && destination === 'phuket' && (
                 <div className="flex gap-4 underline mt-3">
@@ -435,7 +435,7 @@ function Panel({
                     <span className="block text-brand">
                       {l(stages[r.stage])} · {format(r.updated)}
                     </span>
-                    {r.nextUpdateAt && <span className={overdue(r,clock)?'block text-red-700':'block'}>
+                    {r.nextUpdateAt && <span className={overdue(r,clock)?'block text-danger':'block'}>
                       {overdue(r,clock)?t('Обновление просрочено','Update overdue'):t('Следующее обновление','Next update')} · {format(r.nextUpdateAt)}
                     </span>}
                     {r.mediated && (
@@ -525,7 +525,7 @@ function Panel({
                   : t('Передано команде', 'Sent to our team')}
               </p>
             )}
-            {c.nextUpdateAt && <p role="status" className={overdue(c,clock)?'text-red-700':'text-brand'}>
+            {c.nextUpdateAt && <p role="status" className={overdue(c,clock)?'text-danger':'text-brand'}>
               {overdue(c,clock)?t('Обновление просрочено','Update overdue'):t('Следующее обновление','Next update')} · {format(c.nextUpdateAt)}
             </p>}
             {detail.events.map((e) => (
@@ -534,9 +534,9 @@ function Panel({
                 className={
                   'p-3 rounded-xl whitespace-pre-wrap ' +
                   (e.action === 'note'
-                    ? 'bg-amber-50'
+                    ? 'bg-ochre-50'
                     : e.by === uid
-                      ? 'bg-teal-50'
+                      ? 'bg-brand-50'
                       : 'bg-mist')
                 }
               >
@@ -710,7 +710,7 @@ function Panel({
         )}
         {busy && <p role="status">{t('Загрузка…', 'Loading…')}</p>}
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="text-danger">
             {error}
           </p>
         )}

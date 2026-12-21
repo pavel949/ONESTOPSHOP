@@ -205,7 +205,7 @@ export function AgentPayments87({
                 </label>
               )}
               <button
-                className="p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50"
+                className="p-3 rounded-xl bg-brand text-white disabled:opacity-50"
                 type="button"
                 disabled={(!!token && !attest) || !day || !reference || !raw}
                 onClick={() => void submit()}

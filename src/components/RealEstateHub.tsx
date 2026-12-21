@@ -1334,7 +1334,7 @@ export default function RealEstateHub({
         {([['condo',t('Кондо','Condos')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')],['all',t('Все типы','All types')]] as const).map(([id,label])=>{
           const active=id==='all'?!classes.length:id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id)
           return <button key={id} type="button" aria-pressed={active}
-            className={`min-h-11 px-3.5 text-xs sm:text-sm rounded-full font-medium border border-line bg-white text-ink hover:border-brand/50 hover:bg-teal-50/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold aria-pressed:shadow-xs ${id==='all'?'sm:order-first':''}`}
+            className={`min-h-11 px-3.5 text-xs sm:text-sm rounded-full font-medium border border-line bg-white text-ink hover:border-brand/50 hover:bg-brand-50/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold aria-pressed:shadow-xs ${id==='all'?'sm:order-first':''}`}
             onClick={()=>{setCategoryTab('all');setClasses(id==='all'?[]:active?classes.filter(c=>id==='condo'?(c!=='condo'&&c!=='serviced_apartment'):c!==id):[...classes,id])}}>
             {label}
           </button>
@@ -1681,7 +1681,7 @@ export default function RealEstateHub({
             aria-controls="stay-more-filters"
             className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               showFiltersPanel || activeFiltersCount > 0
-                ? 'border-brand bg-teal-50 text-brand'
+                ? 'border-brand bg-brand-50 text-brand'
                 : 'border-line bg-white text-ink hover:border-brand/40'
             }`}
           >
@@ -1701,7 +1701,7 @@ export default function RealEstateHub({
                 type="button"
                 aria-label={t(`Убрать ${area}`, `Remove ${area}`)}
                 onClick={() => setAreas((prev) => prev.filter((a) => a !== area))}
-                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-teal-50 border border-brand/30 text-xs font-medium text-brand hover:bg-teal-100/70 cursor-pointer"
+                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
                 <span>{area}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -1712,7 +1712,7 @@ export default function RealEstateHub({
                 type="button"
                 aria-label={t(`Убрать ${minBedrooms}+ спален`, `Remove ${minBedrooms}+ bedrooms`)}
                 onClick={() => setMinBedrooms(0)}
-                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-teal-50 border border-brand/30 text-xs font-medium text-brand hover:bg-teal-100/70 cursor-pointer"
+                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
                 <span>{minBedrooms}+ {t('сп.', 'beds')}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -1722,7 +1722,7 @@ export default function RealEstateHub({
               <button
                 type="button"
                 onClick={() => { setMarketMode('all'); onModeChange?.('all'); }}
-                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-teal-50 border border-brand/30 text-xs font-medium text-brand hover:bg-teal-100/70 cursor-pointer"
+                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
                 <span>{t('Посуточно', 'Nightly')}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -1732,7 +1732,7 @@ export default function RealEstateHub({
               <button
                 type="button"
                 onClick={() => setSavedOnly(false)}
-                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-teal-50 border border-brand/30 text-xs font-medium text-brand hover:bg-teal-100/70 cursor-pointer"
+                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
                 <span>{t('Только избранное', 'Saved')}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -1742,7 +1742,7 @@ export default function RealEstateHub({
               <button
                 type="button"
                 onClick={() => setBudgetInput('')}
-                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-teal-50 border border-brand/30 text-xs font-medium text-brand hover:bg-teal-100/70 cursor-pointer"
+                className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
                 <span>{t('До', 'Max')} {budgetInput} {currency}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
@@ -2120,8 +2120,8 @@ export default function RealEstateHub({
                           <Heart
                             className={`w-4 h-4 ${
                               isSaved
-                                ? 'fill-rose-500 text-rose-500'
-                                : 'text-ink hover:text-rose-500'
+                                ? 'fill-danger text-danger'
+                                : 'text-ink hover:text-danger'
                             }`}
                             strokeWidth={1.75}
                           />
@@ -2462,7 +2462,7 @@ export default function RealEstateHub({
                     {pdpGallery.length>1 && <div className="flex gap-2 overflow-x-auto md:col-span-4 md:row-start-3">
                       {pdpGallery.map((_,idx)=><button key={idx} type="button" aria-label={t('Фото ','Photo ')+(idx+1)}
                         aria-pressed={idx===activeHeroIdx} onClick={()=>setActiveHeroIdx(idx)}
-                        className="min-w-11 min-h-11 rounded-xl bg-teal-50 aria-pressed:bg-brand aria-pressed:text-white">{idx+1}</button>)}
+                        className="min-w-11 min-h-11 rounded-xl bg-brand-50 aria-pressed:bg-brand aria-pressed:text-white">{idx+1}</button>)}
                     </div>}
                     {pdpGallery.map((imgSrc, idx) => idx!==activeHeroIdx && idx<(activeHeroIdx<5?5:4) && (
                       <button
@@ -3280,9 +3280,9 @@ export default function RealEstateHub({
                         </div>
                       )}
 
-                      {aboveMaxNights && durationCount<=180 && <p role="alert" className="text-sm text-red-700">{t('Максимум ночей','Maximum nights')} · {canonicalQuote.maxNightsAllowed}</p>}
+                      {aboveMaxNights && durationCount<=180 && <p role="alert" className="text-sm text-danger">{t('Максимум ночей','Maximum nights')} · {canonicalQuote.maxNightsAllowed}</p>}
                       {modalActionMode === 'rent_short' && durationCount > 180 && (
-                        <p role="alert" className="text-xs text-red-700">
+                        <p role="alert" className="text-xs text-danger">
                           {t('Выберите срок до 180 ночей или перейдите на помесячную аренду.', 'Choose up to 180 nights or a monthly rental.')}
                         </p>
                       )}
@@ -3296,7 +3296,7 @@ export default function RealEstateHub({
                       )}
 
                       {/* Availability Conflict & Advance Notice Warnings */}
-                      {issue&&!hasUnavailableDates&&<p role="status" className="text-sm text-rose-800">{issueText}</p>}
+                      {issue&&!hasUnavailableDates&&<p role="status" className="text-sm text-danger">{issueText}</p>}
                       {monthlyRange&&<p className="text-sm">{t('Выезд','Check-out')} · {monthlyRange.end}</p>}
                       {hasUnavailableDates && (
                         <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-start gap-2">

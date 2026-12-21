@@ -44,7 +44,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
       {crumbs.map(id=><React.Fragment key={id}><ChevronRight aria-hidden size={14}/><a className="min-h-11 inline-flex items-center hover:underline" href={go(id)}>{c[id].label}</a></React.Fragment>)}
       <ChevronRight aria-hidden size={14}/><span aria-current="page" className="text-brand font-semibold">{item.label}</span>
     </nav>
-    <header className="rounded-3xl bg-teal-50 p-5 sm:p-9 lg:p-12 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center gap-12">
+    <header className="rounded-3xl bg-brand-50 p-5 sm:p-9 lg:p-12 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center gap-12">
       <div>
         <p className="flex flex-wrap items-center gap-x-2 text-brand font-semibold text-sm mb-4"><MapPin size={16} aria-hidden/>{ru?'Пхукет, Таиланд':'Phuket, Thailand'} · myUNO</p>
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-[1.1] tracking-tight text-balance">{item.heading}</h1>

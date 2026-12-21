@@ -185,7 +185,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
               )}
             </p>
             <label className="block">
-              {closed && <span role="alert" className="block text-red-700">{t('Дата недоступна. Выберите другую.', 'Date unavailable. Choose another date.')}</span>}
+              {closed && <span role="alert" className="block text-danger">{t('Дата недоступна. Выберите другую.', 'Date unavailable. Choose another date.')}</span>}
               {t('Дата услуги', 'Service date')}
               <BookingDate
                 required
@@ -193,7 +193,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 min={destinationDay(destinationId)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 block w-full min-w-0 rounded-xl border border-gray-300 p-3"
+                className="mt-1 block w-full min-w-0 rounded-xl border border-line p-3"
               />
             </label>
             <label className="block">
@@ -206,13 +206,13 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 step={1}
                 value={count}
                 onChange={(e) => setCount(e.target.value)}
-                className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
+                className="mt-1 block w-full rounded-xl border border-line p-3"
               />
             </label>
             <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setAddress(address);setPoint(point)}}/>
             <label className="block">
               {kind==='flowers'?t('Адрес доставки','Delivery address'):kind==='vehicle'?t('Место получения','Pickup location'):t('Адрес оказания услуги','Service address')}
-              <input type="text" maxLength={250} value={address} onChange={e=>{setAddress(e.target.value);setPoint(undefined)}} className="mt-1 block w-full rounded-xl border border-gray-300 p-3"/>
+              <input type="text" maxLength={250} value={address} onChange={e=>{setAddress(e.target.value);setPoint(undefined)}} className="mt-1 block w-full rounded-xl border border-line p-3"/>
             </label>
             {kind==='flowers'&&<p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}
             {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
@@ -228,7 +228,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('Без платёжных данных и кодов доступа', 'Omit payment details and access codes')}
-                className="mt-1 block w-full rounded-xl border border-gray-300 p-3"
+                className="mt-1 block w-full rounded-xl border border-line p-3"
               />
             </label>
             {error && (

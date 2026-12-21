@@ -174,7 +174,7 @@ export function SaleCancellation86({
       {error && <p role="alert">{error}</p>}
       <button
         type="button"
-        className="bg-red-800 text-white p-2 rounded disabled:opacity-50"
+        className="bg-danger text-white p-2 rounded disabled:opacity-50"
         disabled={busy || (!!review && !valid)}
         onClick={() => void run()}
       >

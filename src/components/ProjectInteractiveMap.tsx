@@ -60,43 +60,43 @@ const CATEGORY_STYLE: Record<
   }
 > = {
   beach: {
-    bg: 'bg-sky-500/95',
-    border: 'border-sky-300',
+    bg: 'bg-info/95',
+    border: 'border-info/30',
     text: 'text-white',
     labelRu: 'Пляж',
     labelEn: 'Beach',
   },
   airport: {
-    bg: 'bg-indigo-500/95',
-    border: 'border-indigo-300',
+    bg: 'bg-info/95',
+    border: 'border-info/30',
     text: 'text-white',
     labelRu: 'Аэропорт',
     labelEn: 'Airport',
   },
   school: {
-    bg: 'bg-emerald-500/95',
-    border: 'border-emerald-300',
+    bg: 'bg-confirmed/95',
+    border: 'border-confirmed/30',
     text: 'text-white',
     labelRu: 'Школа',
     labelEn: 'School',
   },
   shopping: {
-    bg: 'bg-amber-400/95',
-    border: 'border-amber-200',
+    bg: 'bg-ochre/95',
+    border: 'border-ochre/30',
     text: 'text-white',
     labelRu: 'Шопинг',
     labelEn: 'Shopping',
   },
   hospital: {
-    bg: 'bg-rose-500/95',
-    border: 'border-rose-300',
+    bg: 'bg-danger/95',
+    border: 'border-danger/30',
     text: 'text-white',
     labelRu: 'Клиника',
     labelEn: 'Medical',
   },
   dining: {
-    bg: 'bg-orange-400/95',
-    border: 'border-orange-200',
+    bg: 'bg-ochre/95',
+    border: 'border-ochre/30',
     text: 'text-white',
     labelRu: 'Рестораны',
     labelEn: 'Dining',
@@ -268,7 +268,7 @@ export default function ProjectInteractiveMap({
 
     return (
       <div
-        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-teal-50 border border-ink/[0.1]`}
+        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-brand-50 border border-ink/[0.1]`}
       >
         <div
           className="absolute inset-0 opacity-20"
@@ -356,7 +356,7 @@ export default function ProjectInteractiveMap({
       className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border ${
         isLight
           ? 'bg-wash border-ink/[0.1]'
-          : 'bg-teal-50 border-ink/[0.1]'
+          : 'bg-brand-50 border-ink/[0.1]'
       }`}
     >
       <APIProvider

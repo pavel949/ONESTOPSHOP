@@ -61,7 +61,7 @@ export function MyPhuketTrip({
               {date(stay.checkInDate)&&<time className="inline-flex items-center gap-1 text-sm text-muted" dateTime={stay.checkInDate}>
                 <CalendarDays aria-hidden size={14}/>{date(stay.checkInDate)}
               </time>}
-              <span className={badgeStyle+(stay.status==='active'&&!stay.arrivedAt?'bg-emerald-50 text-emerald-900':'bg-mist text-ink')}>{stay.status==='active'&&!stay.arrivedAt
+              <span className={badgeStyle+(stay.status==='active'&&!stay.arrivedAt?'bg-confirmed-50 text-confirmed':'bg-mist text-ink')}>{stay.status==='active'&&!stay.arrivedAt
                 ?t('Проживание подтверждено','Stay confirmed'):bookingStatus(stay.status)}</span>
             </div>
             <button type="button" className={action} onClick={()=>openBooking(stay.id)}>{t('Детали проживания','Stay details')}<ChevronRight size={14} aria-hidden/></button>

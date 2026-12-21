@@ -171,7 +171,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
       </nav>
 
       {!data?<p role="status">{t('Загружаем данные сделки…','Loading purchase details…')}</p>:<>
-      {(!data.entries||!data.updates||!data.docs)&&<div role="alert" className="rounded-xl bg-amber-50 p-3">
+      {(!data.entries||!data.updates||!data.docs)&&<div role="alert" className="rounded-xl bg-ochre-50 p-3">
         {t('Не удалось загрузить','Could not load')} · {[!data.entries&&t('операции и платежи','activity and payments'),!data.updates&&t('ход строительства','construction updates'),!data.docs&&t('документы проекта','project documents')].filter(Boolean).join(', ')} {retryButton}
       </div>}
       {tab === 'overview' && (
@@ -182,7 +182,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
               <>
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatPrice(pay.next.amountUsd ?? 0)}</p>
                 <p className={muted}>{localizedEntry(pay.next, L).title} · {t('до', 'by')} {pay.next.date}</p>
-                {pay.overdue.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('Есть просроченные платежи. Если хотите обсудить перенос срока, напишите нам.', 'You have overdue payments. Message us if you need to move one.')}</p>}
+                {pay.overdue.length > 0 && <p className="mt-2 rounded-lg bg-ochre-50 px-3 py-2 text-xs text-ochre">{t('Есть просроченные платежи. Если хотите обсудить перенос срока, напишите нам.', 'You have overdue payments. Message us if you need to move one.')}</p>}
               </>
             ) : (
               <p className={`mt-2 ${muted}`}>{entriesOfKind(entries, 'payment').length ? t('Все платежи по графику внесены.', 'Every scheduled payment is paid.') : t('График платежей появится после подписания договора.', 'The payment schedule appears once the contract is signed.')}</p>
@@ -236,7 +236,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
                       <div><p className="font-medium">{localizedEntry(p, L).title}</p><p className={muted}>{p.date}</p></div>
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">{formatPrice(p.amountUsd ?? 0)}</p>
-                        <p className={`text-xs ${p.status === 'paid' ? 'text-emerald-700' : late ? 'text-amber-700' : 'text-muted'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
+                        <p className={`text-xs ${p.status === 'paid' ? 'text-confirmed' : late ? 'text-ochre' : 'text-muted'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
                       </div>
                     </li>
                   );

@@ -180,7 +180,7 @@ export function StayFields({
             t("Гостей", "Guests") +
             " " +
             (Number.isFinite(adults + kids) ? adults + kids : "—")}
-        {invalidParty && <span className="block text-red-800">{t("Минимум один взрослый. Всего гостей до","At least one adult. Total guest limit")+" "+maxGuests}</span>}
+        {invalidParty && <span className="block text-danger">{t("Минимум один взрослый. Всего гостей до","At least one adult. Total guest limit")+" "+maxGuests}</span>}
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ interface Props {
   refresh: () => Promise<void>;
 }
 
-const button = 'min-h-11 rounded-xl border border-stone-300 px-4 py-2 font-medium disabled:opacity-50';
+const button = 'min-h-11 rounded-xl border border-line px-4 py-2 font-medium disabled:opacity-50';
 
 export default function SupplierImport(props: Props) {
   return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
@@ -94,13 +94,13 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         'Import not confirmed. Refresh and check the data before retrying.'));
     } finally { setBusy(false); }
   }
-  return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-stone-200 px-4 py-2 text-sm">
-    <summary className="cursor-pointer py-3 font-semibold text-teal-900">
+  return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-line px-4 py-2 text-sm">
+    <summary className="cursor-pointer py-3 font-semibold text-brand">
       {thai?'นำเข้าบริการและกิจกรรมจากตาราง':t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
     </summary>
     <fieldset disabled={busy} className="space-y-3 min-w-0 pb-3">
       <p>{destinationId} · {t('CSV или вставка из таблицы.','CSV or paste from spreadsheet.')} {errors.limits}</p>
-      <p className="rounded-lg bg-amber-50 p-3 text-sm">{thai
+      <p className="rounded-lg bg-ochre-50 p-3 text-sm">{thai
         ? 'เลือกไฟล์ CSV แบบ UTF-8 หรือวางข้อมูลจาก Google Sheets ใช้ราคาเป็นจำนวนเต็ม USD เท่านั้น (ไม่ใช่บาท) ใช้เลขไทยได้ ห้ามเปลี่ยนหัวตาราง ตรวจสอบข้อมูลก่อนยืนยัน'
         : t('Цены в таблице — целые USD, не баты. Не меняйте заголовки.','Use whole USD amounts, not THB. Keep column headers unchanged.')}</p>
       <details className="rounded-lg bg-mist px-3">
@@ -171,7 +171,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         'Select the original file and operation to resume. We compare with the server, skip matching rows and show remaining changes for review.')}</p>
       {plan && <>
         {!!plan.matched?.length && <p>{t('Уже совпадает, повторно не запишем','Already matched, skipped')} · {plan.matched.length}</p>}
-        {plan.errors.length > 0 && <ul role="alert" className="text-red-800 max-h-40 overflow-auto">
+        {plan.errors.length > 0 && <ul role="alert" className="text-danger max-h-40 overflow-auto">
           {plan.errors.map(e=><li key={e.line}>#{e.line} · {errors[e.reason]}</li>)}
         </ul>}
         {!plan.errors.length && !plan.rows.length && <p>{t('Нет изменений','No changes')}</p>}
@@ -182,7 +182,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             {' · '}{'name' in listing ? listing.category : listing.area+' · '+listing.subcategory+' · '+listing.capacity}
           </li>)}
         </ul>
-        <button type="button" className={button+' bg-teal-900 text-white'} disabled={!!plan.errors.length || !plan.rows.length}
+        <button type="button" className={button+' bg-brand text-white'} disabled={!!plan.errors.length || !plan.rows.length}
           onClick={apply}>{mode==='prices'?thai?'บันทึกราคา':t('Сохранить цены','Save prices'):thai?'ส่งให้ตรวจสอบ':t('На модерацию','Submit for review')} ({Math.min(maxSupplierRows,plan.rows.length)} / {plan.rows.length})</button>
       </>}
     </fieldset>

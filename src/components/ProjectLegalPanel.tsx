@@ -72,9 +72,9 @@ export default function ProjectLegalPanel({
         <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             {verified ? (
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-confirmed" />
             ) : (
-              <ShieldAlert className="w-4 h-4 text-amber-600" />
+              <ShieldAlert className="w-4 h-4 text-ochre" />
             )}
             {minDays <= 1
               ? t('Посуточная аренда разрешена', 'Nightly rental allowed')

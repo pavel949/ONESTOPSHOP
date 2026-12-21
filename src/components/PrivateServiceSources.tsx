@@ -129,7 +129,7 @@ export function PrivateServiceSources() {
       <button
         type="button"
         disabled={busy}
-        className="rounded-xl bg-teal-900 text-white px-4 min-h-11"
+        className="rounded-xl bg-brand text-white px-4 min-h-11"
         onClick={() => load()}
       >
         {t('Открыть справочник', 'Load directory')}
@@ -161,7 +161,7 @@ export function PrivateServiceSources() {
               href={r.source}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline text-teal-800"
+              className="underline text-brand"
             >
               {r.name}
             </a>

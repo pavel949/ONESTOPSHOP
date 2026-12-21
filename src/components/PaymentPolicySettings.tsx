@@ -71,7 +71,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
   }
 
   return (
-    <fieldset className="min-w-0 rounded-xl border border-slate-200 p-4 space-y-3">
+    <fieldset className="min-w-0 rounded-xl border border-line p-4 space-y-3">
       <legend className="max-w-full break-words px-1 font-semibold">{title}</legend>
       {readState === 'loading' && <p role="status">{t('Загрузка…', 'Loading…')}</p>}
       {readState === 'offline' && !saving && (
@@ -81,7 +81,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
       {readState === 'error' && (
         <div role="alert" className="space-y-2">
           <p>{t('Не удалось проверить настройку.', 'Unable to verify the setting.')}</p>
-          <button type="button" onClick={() => setRetry(n => n + 1)} className="underline text-teal-900">
+          <button type="button" onClick={() => setRetry(n => n + 1)} className="underline text-brand">
             {t('Повторить', 'Retry')}
           </button>
         </div>
@@ -91,7 +91,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
           <p>{t('Сейчас', 'Current selection')} — <strong>{labels[current]}</strong></p>
           <label className="block">
             {t('Кто принимает оплату', 'Payment recipient')}
-            <select className="mt-1 block w-full min-w-0 rounded-lg border border-slate-300 bg-white p-2.5"
+            <select className="mt-1 block w-full min-w-0 rounded-lg border border-line bg-white p-2.5"
               disabled={saving || conflict} value={draft?.next ?? current}
               onChange={e => {
                 const next = e.target.value as Recipient;
@@ -101,17 +101,17 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
               {Object.entries(labels).filter(([value]) => item || value !== 'inherit').map(([value, label]) => <option key={value} value={value} disabled={!direct && value === 'supplier'}>{label}</option>)}
             </select>
           </label>
-          {conflict && <p role="alert" className="text-amber-900">
+          {conflict && <p role="alert" className="text-ochre">
             {t('Настройка изменилась. Нажмите «Сбросить выбор» и проверьте, кто сейчас принимает оплату.',
               'The setting changed elsewhere. Reset your selection and check the current value.')}
           </p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" disabled={!draft || conflict || saving || (!direct && draft.next === 'supplier')} onClick={() => void save()}
-              className="rounded-lg bg-teal-900 px-4 py-2.5 font-semibold text-white disabled:opacity-50">
+              className="rounded-lg bg-brand px-4 py-2.5 font-semibold text-white disabled:opacity-50">
               {t('Сохранить', 'Save')}
             </button>
             {draft && <button type="button" disabled={saving} onClick={() => { setDraft(null); setWriteState('idle'); }}
-              className="rounded-lg border border-slate-300 px-4 py-2.5">
+              className="rounded-lg border border-line px-4 py-2.5">
               {t('Сбросить выбор', 'Reset selection')}
             </button>}
           </div>
@@ -119,7 +119,7 @@ function RecipientEditor({ source, direct, item }: { source: Source; direct: boo
       )}
       {saving && <p role="status">{t('Сохранение…', 'Saving…')}</p>}
       {writeState === 'saved' && <p role="status">{t('Настройка сохранена.', 'Setting saved.')}</p>}
-      {writeState === 'error' && !conflict && <p role="alert" className="text-red-800">
+      {writeState === 'error' && !conflict && <p role="alert" className="text-danger">
         {t('Не удалось подтвердить сохранение. Проверьте подключение к интернету и выбранного получателя оплаты.',
           'Save not confirmed. Check the connection and current selection.')}
       </p>}
@@ -139,17 +139,17 @@ export default function PaymentPolicySettings({listings}: {listings: Listing[]})
   const { t } = useLanguage();
   const { directSupplier } = usePaymentRails();
   return (
-    <section aria-labelledby="payment-policy-heading" className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900">
+    <section aria-labelledby="payment-policy-heading" className="space-y-3 rounded-2xl border border-line bg-white p-4 text-sm text-ink">
       <h3 id="payment-policy-heading" className="text-base font-semibold">{t('Получатель оплаты', 'Payment recipient')}</h3>
-      <p className="text-slate-600">
+      <p className="text-muted">
         {t('Настройки действуют только для новых заказов и бронирований. Условия уже оформленных заказов, броней и счетов сохранятся. За услуги нашей команды оплату принимает платформа.',
           'Rules apply to new orders and bookings. Existing orders, bookings and invoices stay unchanged. In-house services use platform payments.')}
       </p>
-      <p className="text-slate-600">
+      <p className="text-muted">
         {t('По умолчанию оплату за аренду жилья, автомобилей, яхт и другого транспорта из каталога принимает платформа. Если клиент платит напрямую, поставщик при принятии заявки согласует с ним возвратный залог. Залог не списывается автоматически.',
           'The platform receives payment by default for rentals, stays, charters and catalog transport. For direct bookings, the supplier agrees the refundable deposit with the customer when accepting the request. The deposit is never charged automatically.')}
       </p>
-      {!directSupplier && <p role="status" className="rounded-lg bg-amber-50 p-3 text-amber-950">
+      {!directSupplier && <p role="status" className="rounded-lg bg-ochre-50 p-3 text-ochre">
         {t('Прямая оплата недоступна или её ещё не проверили. Если она отключена, в режиме «Только поставщик» клиенты не смогут оформить заказ или бронь.',
           'Direct payments are unavailable or still being checked. When disabled, supplier-only mode blocks new orders and bookings.')}
       </p>}

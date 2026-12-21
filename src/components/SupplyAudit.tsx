@@ -47,13 +47,13 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
      {quality.get(r.key)?.map(x=><div key={x.id} className="my-2 p-3 rounded-xl bg-mist break-words">
        <strong>{x.title}</strong>
        <p className="text-xs text-muted break-all">{x.source}/{x.id}</p>
-       <ul>{x.problems.map(problem=><li key={problem} className={problem==='onRequest'?'text-muted':'text-amber-900'}>{problemLabels[problem]}</li>)}</ul>
+       <ul>{x.problems.map(problem=><li key={problem} className={problem==='onRequest'?'text-muted':'text-ochre'}>{problemLabels[problem]}</li>)}</ul>
      </div>)}
    </details>}
-   {review.has(r.key)?<details className="mt-2 text-amber-900">
+   {review.has(r.key)?<details className="mt-2 text-ochre">
      <summary className="cursor-pointer py-2">{t('Сверить привязку','Review links')} · {review.get(r.key)?.length}</summary>
      {review.get(r.key)?.map(x=><p className="break-words" key={x.id}>{x.title} · {x.reason==='unknown'?t('Договор не загружен','Agreement not loaded'):x.reason==='inactive'?t('Нет действующего одобрения','No current approval'):t('Другой аккаунт, регион или направление','Account, region or track mismatch')}</p>)}
-   </details>:<p className="text-amber-900">{!r.approved?r.pending?t('Завершить проверку','Finish review'):t('Найти партнёра','Recruit a partner'):r.unassigned?t('Проверить владельца','Check ownership'):r.owners<2?t('Проверить резервного исполнителя','Check backup coverage'):null}</p>}
+   </details>:<p className="text-ochre">{!r.approved?r.pending?t('Завершить проверку','Finish review'):t('Найти партнёра','Recruit a partner'):r.unassigned?t('Проверить владельца','Check ownership'):r.owners<2?t('Проверить резервного исполнителя','Check backup coverage'):null}</p>}
   </li>)}</ul>
   </section>
  </details>

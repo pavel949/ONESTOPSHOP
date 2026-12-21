@@ -166,7 +166,7 @@ export function CrmOrders({
           ) : (
             <button
               type="button"
-              className="text-teal-800 min-h-11"
+              className="text-brand min-h-11"
               disabled={busy}
               onClick={() => toggle(o, links.has(o.key))}
             >

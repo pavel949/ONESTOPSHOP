@@ -398,7 +398,7 @@ export default function AdminPlatformGrowthPanels({
                       href={`https://wa.me/${phone.replace(/^\+/, '')}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-11 px-3 py-1.5 rounded-md border border-emerald-500/30 text-confirmed hover:bg-emerald-500/10 text-xs inline-flex items-center gap-1.5"
+                      className="min-h-11 px-3 py-1.5 rounded-md border border-confirmed/30 text-confirmed hover:bg-confirmed/10 text-xs inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp</span>
@@ -416,7 +416,7 @@ export default function AdminPlatformGrowthPanels({
                       setPartnerEdits(prev=>{const next={...prev};delete next[acc.id];return next});
                       setAssignByPartner(prev=>({...prev,[acc.id]:[]}))
                     }}>{t('Загрузить актуальные данные','Discard draft and reload')}</button></p>}
-                  {charterTerms&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                  {charterTerms&&<p role="alert" className="rounded-lg bg-ochre-50 p-3 text-sm text-ochre">
                     {t('Для яхт и авто с оплатой через платформу оставьте стандартную комиссию. Индивидуальная ставка может помешать подтверждению оплаты по счёту или банковским переводом. При прямой оплате поставщику индивидуальная ставка поддерживается.',
                       'For cars and yachts paid through the platform, leave the commission field blank. A custom rate can prevent confirmation of bank transfers and invoice payments. Custom rates are supported when the customer pays the supplier directly.')}
                   </p>}
@@ -515,7 +515,7 @@ export default function AdminPlatformGrowthPanels({
                           type="button"
                           disabled={isBusy}
                           onClick={() => handleSavePartnerDecision(acc, 'rejected')}
-                          className="min-h-11 px-3 py-2 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer"
+                          className="min-h-11 px-3 py-2 border border-danger/30 text-danger hover:bg-danger/10 rounded-md cursor-pointer"
                         >
                           {t('Отклонить', 'Reject')}
                         </button>
@@ -747,7 +747,7 @@ export default function AdminPlatformGrowthPanels({
                   onClick={() => onUpsertPromotion({ ...promo, isActive: !promo.isActive })}
                   className={`px-3 py-1.5 rounded-md border inline-flex items-center gap-1.5 cursor-pointer ${
                     promo.isActive
-                      ? 'border-emerald-500/30 text-confirmed hover:bg-emerald-500/10'
+                      ? 'border-confirmed/30 text-confirmed hover:bg-confirmed/10'
                       : 'border-line text-muted hover:text-ink'
                   }`}
                 >
@@ -772,7 +772,7 @@ export default function AdminPlatformGrowthPanels({
 
   // --- MODE 3: COMMISSION LEDGER & HYBRID CALENDAR QUEUE ---
   if (!ledger) return (
-    <div role="status" className="rounded-xl bg-amber-50 p-4">
+    <div role="status" className="rounded-xl bg-ochre-50 p-4">
       {t('Ждём подтверждения данных. Комиссии и очередь бронирований пока скрыты.',
         'Waiting for verified data. Commissions and booking reviews are temporarily hidden.')}
       <button type="button" className="underline min-h-11 px-2" onClick={() => window.location.reload()}>
@@ -911,7 +911,7 @@ export default function AdminPlatformGrowthPanels({
                   key={b.id}
                   className={`rounded-lg p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs border ${
                     isSlaEscalated
-                      ? 'bg-rose-500/[0.07] border-rose-500/35'
+                      ? 'bg-danger/[0.07] border-danger/35'
                       : 'bg-white border-ink/[0.06]'
                   }`}
                 >
@@ -925,7 +925,7 @@ export default function AdminPlatformGrowthPanels({
                         </span>
                       )}
                       {ageHours === null && !b.calendarDecision && (
-                        <span className="text-xs font-semibold text-amber-800">
+                        <span className="text-xs font-semibold text-ochre">
                           {t('Неизвестно время заявки. Проверьте срок ответа.', 'Request time unknown. Check the response deadline.')}
                         </span>
                       )}
@@ -938,7 +938,7 @@ export default function AdminPlatformGrowthPanels({
                   </div>
 
                   {b.calendarDecision === 'unavailable' ? (
-                    <p className="font-semibold text-rose-800">{t(
+                    <p className="font-semibold text-danger">{t(
                       'Даты заняты. Требуется решение оператора. Согласуйте с клиентом другой вариант или отмену.',
                       'Operator action required. Dates unavailable. Arrange alternatives or cancellation with the customer.'
                     )}</p>
@@ -948,7 +948,7 @@ export default function AdminPlatformGrowthPanels({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => reviewDates(b.id, 'available')}
-                        className="px-3 py-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-confirmed font-medium rounded-md inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 bg-confirmed/20 hover:bg-confirmed/30 border border-confirmed/40 text-confirmed font-medium rounded-md inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>{t('Подтвердить наличие', 'Confirm Availability')}</span>
@@ -957,7 +957,7 @@ export default function AdminPlatformGrowthPanels({
                         type="button"
                         disabled={busyId !== null}
                         onClick={() => reviewDates(b.id, 'unavailable')}
-                        className="px-3 py-1.5 border border-rose-500/30 text-danger hover:bg-rose-500/10 rounded-md cursor-pointer whitespace-nowrap"
+                        className="px-3 py-1.5 border border-danger/30 text-danger hover:bg-danger/10 rounded-md cursor-pointer whitespace-nowrap"
                       >
                         {t('Даты недоступны', 'Dates unavailable')}
                       </button>

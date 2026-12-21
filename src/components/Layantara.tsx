@@ -1114,7 +1114,7 @@ function NightBoard({
                               type="button"
                               disabled={disabled || price === -1}
                               title={r.code + " · " + d}
-                              className="w-full min-h-11 px-3 rounded-lg text-brand bg-teal-50 disabled:bg-stone-100 disabled:text-muted"
+                              className="w-full min-h-11 px-3 rounded-lg text-brand bg-brand-50 disabled:bg-wash disabled:text-muted"
                               onClick={() => onSelect(d, r.code)}
                             >
                               {price === -1

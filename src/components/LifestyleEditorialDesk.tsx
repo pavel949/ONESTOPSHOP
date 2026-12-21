@@ -519,7 +519,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                 </p>
                 <h2 className="text-xl font-bold">{title(article)}</h2>
                 {article.reviewNote && (
-                  <p className="p-4 rounded-xl bg-amber-50">
+                  <p className="p-4 rounded-xl bg-ochre-50">
                     {t('Замечания редактора', 'Editor feedback')} · {article.reviewNote}
                   </p>
                 )}

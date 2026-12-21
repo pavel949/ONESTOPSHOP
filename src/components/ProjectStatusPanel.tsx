@@ -136,7 +136,7 @@ export default function ProjectStatusPanel({
       {specs?.sources&&<DeveloperMaterials data={specs.sources}/>}
       {forSale&&(!asOf||units.some(u=>!u.syncedAt)||ownerSaleIds.length>0)&&<p className="text-xs text-muted">{t('Не все предложения сверены. Уточните наличие и условия до резерва.', 'Some listings require verification. Confirm availability and terms before reserving.')}</p>}
       {asOf && forSale && (
-        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-muted'}`}>
+        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-ochre' : 'text-muted'}`}>
           {t(`Последнее обновление ${asOf}`, `Latest inventory update ${asOf}`)}
           {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у менеджера', ' — please confirm with our team') : ''}
         </p>

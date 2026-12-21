@@ -33,7 +33,7 @@ const states = {
   void: 'Отменено',
 };
 const field = 'block w-full min-w-0 rounded-lg border p-2 bg-white min-h-11';
-const button = 'rounded-lg bg-teal-900 p-3 text-white disabled:opacity-50';
+const button = 'rounded-lg bg-brand p-3 text-white disabled:opacity-50';
 const options = (map: Record<string, string>) =>
   Object.entries(map).map(([key, label]) => (
     <option key={key} value={key}>
@@ -636,7 +636,7 @@ function Journal({
                           required
                         />
                       </label>
-                      <button className="p-3 text-red-800">
+                      <button className="p-3 text-danger">
                         Подтвердить отмену
                       </button>
                     </form>

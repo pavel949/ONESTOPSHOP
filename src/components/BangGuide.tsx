@@ -55,7 +55,7 @@ export function AddressPresets({
     <label className="block text-xs font-semibold">
       {t('Выбрать адрес комплекса', 'Use a residence address')}
       <select
-        className="block my-1 rounded-xl border border-stone-300 w-full min-h-11 px-2 bg-white"
+        className="block my-1 rounded-xl border border-line w-full min-h-11 px-2 bg-white"
         value=""
         onChange={(e) => {
           const r = homes.find((x) => x.id === e.target.value);
@@ -110,12 +110,12 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
     };
   }, []);
   const round =
-    'absolute flex items-center justify-center w-11 h-11 rounded-full bg-white/95 text-teal-950 shadow-sm';
+    'absolute flex items-center justify-center w-11 h-11 rounded-full bg-white/95 text-ink shadow-sm';
   return (
     <dialog
       ref={ref}
       aria-label={item.name}
-      className="m-auto w-[94vw] max-w-2xl max-h-[90dvh] rounded-3xl bg-white text-stone-900 backdrop:bg-black/60 overscroll-contain"
+      className="m-auto w-[94vw] max-w-2xl max-h-[90dvh] rounded-3xl bg-white text-ink backdrop:bg-black/60 overscroll-contain"
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -126,7 +126,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
       }}
     >
       <div>
-        <div className="relative bg-stone-100">
+        <div className="relative bg-wash">
           <img
             src={item.images[index]}
             alt={item.name + ' · ' + (index + 1)}
@@ -204,13 +204,13 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
             </nav>
           )}
           {item.supplier && (
-            <p className="text-sm font-semibold text-teal-800">
+            <p className="text-sm font-semibold text-brand">
               {item.supplier}
             </p>
           )}
           <h3 className="text-2xl font-semibold">{item.name}</h3>
           {item.priceTHB != null && (
-            <strong className="block text-lg text-teal-900">
+            <strong className="block text-lg text-brand">
               {item.productType?t('Ориентир · ','Estimate · '):''}{price(item.priceTHB)}
             </strong>
           )}
@@ -220,7 +220,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <ul className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
-                className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-950"
+                className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-ink"
                 key={tag}
               >
                 {tag}
@@ -271,7 +271,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           {item.project && (
             <button
               type="button"
-              className="min-h-12 w-full rounded-xl bg-teal-900 text-white"
+              className="min-h-12 w-full rounded-xl bg-brand text-white"
               onClick={() => {
                 close();
                 contact?.openProject?.(linked?.propertyId??item.id);
@@ -285,7 +285,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <GuideRequest item={item} diningPrefs={diningPrefs}/>
           {item.project && item.source && (
             <a
-              className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-teal-900 text-white font-semibold"
+              className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-brand text-white font-semibold"
               rel="noreferrer"
               target="_blank"
               href={item.source}
@@ -294,7 +294,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
               <ArrowUpRight size={18} />
             </a>
           )}
-          <p className="text-xs text-stone-600">
+          <p className="text-xs text-muted">
             {reviewedOn} ·{' '}
             {t(
               'Перед заказом уточните у нас наличие и условия.',
@@ -371,20 +371,20 @@ export function BangGuide({
     <section
       data-guide={section}
       aria-label={title}
-      className="min-w-0 text-stone-900 my-5"
+      className="min-w-0 text-ink my-5"
     >
-      <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-teal-800'}>
+      <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-brand'}>
         {section === 'homes'||section==='flowers'
           ? t('Пхукет', 'Phuket')
           : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
       </p>
       <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
         {title}{' '}
-        <span className="text-base font-normal text-stone-500">
+        <span className="text-base font-normal text-muted">
           {rows.length}
         </span>
       </h2>
-      <p className="mb-4 text-sm text-stone-600">
+      <p className="mb-4 text-sm text-muted">
         {section==='flowers'?t('Цены до доставки. Флорист подтвердит состав и итоговую цену.','Estimates exclude delivery. The florist will confirm the flowers and total.'):t(
           section === 'homes'
             ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
@@ -404,12 +404,12 @@ export function BangGuide({
           <button
             key={row.id}
             type="button"
-            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-stone-200 hover:shadow-md focus-visible:outline-teal-800"
+            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-line hover:shadow-md focus-visible:outline-brand"
             onClick={() => row.project && contact?.openProject?contact.openProject(row.id):select(row)}
           >
             <div
               className={
-                'relative w-full overflow-hidden bg-stone-100 ' +
+                'relative w-full overflow-hidden bg-wash ' +
                 (section === 'flowers' ? 'aspect-square' : 'aspect-[16/10]')
               }
             >
@@ -434,7 +434,7 @@ export function BangGuide({
               <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
               <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
             </div>:<><div className="p-4 space-y-2 w-full">
-              <p className="text-xs font-medium text-teal-800">
+              <p className="text-xs font-medium text-brand">
                 {row.supplier ||
                   (lang === 'ru' ? row.tags : row.tagsEn.map(x=>t(x,x)))
                     .slice(0, 2)
@@ -451,11 +451,11 @@ export function BangGuide({
                 )}
               </div>
               {section==='homes'&&<ResidenceCounts id={row.id}/>}
-              <p className="text-sm leading-relaxed text-stone-600 line-clamp-2">
+              <p className="text-sm leading-relaxed text-muted line-clamp-2">
                 {t(row.description, row.en)}
               </p>
             </div>
-            <div className="mt-auto flex gap-1.5 w-full items-center text-xs text-stone-600 px-4 pb-4">
+            <div className="mt-auto flex gap-1.5 w-full items-center text-xs text-muted px-4 pb-4">
               <MapPin className="shrink-0" size={15} />
               <span className="truncate">{row.address}</span>
             </div></>}
@@ -475,7 +475,7 @@ export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onReso
     <div className="space-y-3 text-sm">
       {p && (
         <>
-          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-stone-100 p-3">
+          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-wash p-3">
             {[
               p.propertyClass === 'villa'
                 ? [t('Спальни', 'Bedrooms'), p.bedroomRange.join('–')]
@@ -620,14 +620,14 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
         {contact.authenticated?t('Написать в WhatsApp','Message via WhatsApp'):t('WhatsApp — без регистрации','WhatsApp — no sign-up')}
       </a>)
   return (
-    <div className="space-y-3 rounded-xl bg-teal-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
+    <div className="space-y-3 rounded-xl bg-brand-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
       {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
         data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day,...(dining?{start:timeWindow,adults:String(party)}:{})}}
         apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'');if(dining)setWindow(d.start||'')}
         if(d.adults)count(Number(d.adults))}}/>}
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
-      {stockWarning&&<p className="text-sm font-medium text-amber-800" role="alert">{stockWarning}</p>}
+      {stockWarning&&<p className="text-sm font-medium text-ochre" role="alert">{stockWarning}</p>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
       {dining&&<fieldset className="grid gap-3" disabled={status==='busy'}>
@@ -674,7 +674,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       <button
         type="button"
         disabled={(contact.authenticated&&invalid)||status === 'busy'}
-        className={"w-full min-h-12 rounded-xl "+(contact.authenticated?"bg-teal-900 text-white":"border border-line bg-white text-ink")}
+        className={"w-full min-h-12 rounded-xl "+(contact.authenticated?"bg-brand text-white":"border border-line bg-white text-ink")}
         onClick={async () => {
           if (lock.current) return;
           lock.current = true;

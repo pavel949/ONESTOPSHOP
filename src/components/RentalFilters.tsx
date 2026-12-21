@@ -27,7 +27,7 @@ export function RentalFilters({value,change,areas,extra=[]}:{
     {(value.areas.length>0||value.classes.length>0)&&<div className="col-span-full order-last basis-full flex flex-wrap gap-1">
       {[...areaChoices(value.areas).map(([id,label])=>({id,label,key:'areas' as const})),
         ...types.filter(([id])=>value.classes.includes(id)).map(([id,label])=>({id,label,key:'classes' as const}))].map(({id,label,key})=>
-        <button type="button" key={key+id} aria-label={t('Убрать ','Remove ')+label} className="rounded-full min-h-11 bg-teal-50 text-brand px-3 font-medium break-words cursor-pointer hover:bg-teal-100/80 transition-colors" onClick={()=>change({...value,[key]:value[key].filter(v=>v!==id)})}>{label} ×</button>)}
+        <button type="button" key={key+id} aria-label={t('Убрать ','Remove ')+label} className="rounded-full min-h-11 bg-brand-50 text-brand px-3 font-medium break-words cursor-pointer hover:bg-brand-50/80 transition-colors" onClick={()=>change({...value,[key]:value[key].filter(v=>v!==id)})}>{label} ×</button>)}
     </div>}
     {(value.areas.length>0||value.classes.length>0||value.bedrooms>0)&&
       <button type="button" className="min-h-11 text-brand px-2 underline cursor-pointer" onClick={()=>change(emptyRental)}>{t('Сбросить выбор','Clear selection')}</button>}

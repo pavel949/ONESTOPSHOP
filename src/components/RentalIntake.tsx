@@ -32,6 +32,6 @@ export function RentalIntake({t,apply}:{t:(ru:string,en:string)=>string;apply:(v
     <div className="flex flex-wrap gap-3">{[false,true].map(ai=><button key={String(ai)} type="button" className="border rounded-lg p-3" disabled={busy||!source.trim()} onClick={()=>parse(ai)}>{ai?'Gemini AI':t('По шаблону','Use template')}</button>)}</div>
     <p role="status">{busy?'…':error}</p>
     {draft&&<div className="break-words"><strong>{draft.title}</strong><p>{draft.area}</p><p>{draft.description}</p>
-      <button type="button" className="bg-teal-900 rounded-lg p-3 text-white" onClick={()=>{apply(draft);setDraft(null)}}>{t('Подставить данные в форму','Replace previewed fields')}</button></div>}
+      <button type="button" className="bg-brand rounded-lg p-3 text-white" onClick={()=>{apply(draft);setDraft(null)}}>{t('Подставить данные в форму','Replace previewed fields')}</button></div>}
   </details>
 }

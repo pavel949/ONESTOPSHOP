@@ -271,7 +271,7 @@ export function CatalogIntake({
       {batch && !!rows.length && (
         <button
           type="button"
-          className="p-3 bg-teal-900 text-white rounded-xl"
+          className="p-3 bg-brand text-white rounded-xl"
           onClick={() => {
             batch(rows);
             report(

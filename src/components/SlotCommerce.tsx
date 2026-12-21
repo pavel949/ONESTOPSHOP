@@ -20,7 +20,7 @@ export type BouquetInventory = {
 };
 type Control = { disabled: boolean; saved: () => void };
 const input = 'w-full min-w-0 bg-white rounded-xl border p-2 min-h-11';
-const cta = 'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50';
+const cta = 'p-3 rounded-xl bg-brand text-white disabled:opacity-50';
 function useRequest(saved: () => void) {
   const [busy, set] = useState(false);
   const [error, say] = useState('');

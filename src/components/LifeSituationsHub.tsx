@@ -256,7 +256,7 @@ export default function LifeSituationsHub({
   const contactText = t(`Нужна помощь. Место — ${destinationName}.`, `I need help in ${destinationName}.`);
   const whatsappUrl = buildAdminWhatsAppUrl(contactText);
   const mailtoUrl = buildAdminMailtoUrl(t('Помощь','Help'),contactText);
-  const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-xl text-xs font-semibold bg-teal-900 text-white">
+  const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-xl text-xs font-semibold bg-brand text-white">
     {t('Позвонить нам','Call us')}
   </a>;
 
@@ -317,7 +317,7 @@ export default function LifeSituationsHub({
       )}
       {destinationId === 'phuket' && emergencyContext && <PhuketHelp />}
       {destinationId !== 'phuket' && emergencyContext && (
-        <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
+        <p role="alert" className="rounded-xl p-4 bg-danger-50 text-danger font-semibold">
           {t(
             'При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.',
             'In immediate danger contact local emergency services now. Do not wait for our team.'
@@ -439,14 +439,14 @@ export default function LifeSituationsHub({
       )}
       {urgentMatch&&<UrgentCalls query={searchQuery} locale={locale}/>}
       {/* Situations Cards Grid */}
-      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-brand-50 p-4 text-ink">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
           <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {call}
-          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="p-3 rounded-xl bg-white border border-brand/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
       {filteredSituations.length > 0 && <div className="space-y-3">

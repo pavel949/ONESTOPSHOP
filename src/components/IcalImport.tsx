@@ -54,8 +54,8 @@ function Importer({overrides,unitId,capacity,onChange}: Props) {
       <p>{t('Старых интервалов','Prior intervals')} · {existing.length} → {snapshot.length}</p>
       <p>{t('Закрытые ночи включительно','Blocked nights inclusive')}</p>
       <ul className="max-h-36 overflow-auto">{snapshot.map(b=><li key={b.startDate}>{b.startDate} — {b.endDate}</li>)}</ul>
-      {!snapshot.length&&<p className="text-red-800">{t('Нет занятых ночей. Все прежние блокировки этого канала будут сняты.','No busy nights. All prior blocks for this channel will be removed.')}</p>}
-      <button type="button" className="rounded-lg bg-teal-900 text-white p-3" onClick={async ()=>{
+      {!snapshot.length&&<p className="text-danger">{t('Нет занятых ночей. Все прежние блокировки этого канала будут сняты.','No busy nights. All prior blocks for this channel will be removed.')}</p>}
+      <button type="button" className="rounded-lg bg-brand text-white p-3" onClick={async ()=>{
         if(existing.length&&!(await askConfirm(t('Заменить закрытые даты этого канала?','Replace blocked dates for this channel?'))))return;
         try{
           onChange(replaceSnapshot(overrides,unitId,source,snapshot,capacity).next);

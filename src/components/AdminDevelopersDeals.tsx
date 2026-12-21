@@ -37,7 +37,7 @@ const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: st
   foundedYear: new Date().getFullYear(),
 });
 
-const field = 'min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900';
+const field = 'min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
 const btn = 'min-h-11 rounded-lg px-3 py-2 text-sm font-semibold';
 
 /** Admin workspace for the chain developer → project → deal: developers, the deal pipeline, project progress feed. */
@@ -92,7 +92,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
   const countByStage = (stage: Deal['stage']) => shownDeals.filter((d) => d.stage === stage).length;
 
   return (
-    <div className="space-y-6 text-slate-900">
+    <div className="space-y-6 text-ink">
       <div className="flex flex-wrap gap-2">
         {([
           ['developers', t('Застройщики', 'Developers')],
@@ -106,18 +106,18 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`${btn} ${tab === id ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700'}`}
+            className={`${btn} ${tab === id ? 'bg-ink text-white' : 'bg-wash text-body'}`}
           >
             {label}
           </button>
         ))}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
 
       {tab === 'developers' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-muted">
               {t(
                 'Опубликованные профили видны всем. К ним можно привязать комплексы. Черновики видны только администраторам.',
                 'Published developers are public and link to projects. Drafts are visible to you only.'
@@ -125,7 +125,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             </p>
             <button
               type="button"
-              className={`${btn} shrink-0 min-h-11 bg-teal-800 text-white`}
+              className={`${btn} shrink-0 min-h-11 bg-brand-hover text-white`}
               onClick={() => {
                 setDraft(emptyDev(activeDestinationId));
                 setDraftIsNew(true);
@@ -136,29 +136,29 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </div>
 
           {draft && (
-            <div className="space-y-3 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+            <div className="space-y-3 rounded-2xl border border-line bg-mist p-4">
               <h3 className="text-lg font-semibold">{draftIsNew?t('Новый застройщик','New developer'):draft.name}</h3>
               <div className="grid gap-3 md:grid-cols-2">
-                <label className="block text-sm text-stone-700">{t('Название', 'Name')}<input className={field} autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Название', 'Name')}<input className={field} autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
                 <label className="text-sm">{t('Статус публикации','Publication status')}<select className={field} value={draft.status} onChange={(e) => setDraft({ ...draft, status: e.target.value as DeveloperProfile['status'] })}>
                   <option value="draft">{t('Черновик', 'Draft')}</option>
                   <option value="published">{t('Опубликован', 'Published')}</option>
                 </select></label>
-                <label className="block text-sm text-stone-700">{t('Специализация / район', 'Specialty area')}<input className={field} value={draft.specialtyArea || ''} onChange={(e) => setDraft({ ...draft, specialtyArea: e.target.value })} /></label>
-                <label className="block text-sm text-stone-700">{t('Форма владения', 'Ownership focus')}<input className={field} value={draft.ownershipFocus || ''} onChange={(e) => setDraft({ ...draft, ownershipFocus: e.target.value })} /></label>
-                <label className="block text-sm text-stone-700">{t('Год основания', 'Founded')}<input className={field} type="number" value={draft.foundedYear ?? ''} onChange={(e) => setDraft({ ...draft, foundedYear: Number(e.target.value) })} /></label>
-                <label className="block text-sm text-stone-700">{t('Гарантия, лет', 'Warranty, years')}<input className={field} type="number" value={draft.warrantyYears ?? ''} onChange={(e) => setDraft({ ...draft, warrantyYears: Number(e.target.value) })} /></label>
-                <label className="block text-sm text-stone-700">{t('Сдано проектов', 'Completed projects')}<input className={field} type="number" value={draft.completedProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, completedProjectsCount: Number(e.target.value) })} /></label>
-                <label className="block text-sm text-stone-700">{t('Строится сейчас', 'Active projects')}<input className={field} type="number" value={draft.activeProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, activeProjectsCount: Number(e.target.value) })} /></label>
-                <label className="block text-sm text-stone-700">WhatsApp<input className={field} value={draft.whatsapp || ''} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} /></label>
-                <label className="block text-sm text-stone-700">{t('Сайт', 'Website')}<input className={field} value={draft.website || ''} onChange={(e) => setDraft({ ...draft, website: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Специализация / район', 'Specialty area')}<input className={field} value={draft.specialtyArea || ''} onChange={(e) => setDraft({ ...draft, specialtyArea: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Форма владения', 'Ownership focus')}<input className={field} value={draft.ownershipFocus || ''} onChange={(e) => setDraft({ ...draft, ownershipFocus: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Год основания', 'Founded')}<input className={field} type="number" value={draft.foundedYear ?? ''} onChange={(e) => setDraft({ ...draft, foundedYear: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-body">{t('Гарантия, лет', 'Warranty, years')}<input className={field} type="number" value={draft.warrantyYears ?? ''} onChange={(e) => setDraft({ ...draft, warrantyYears: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-body">{t('Сдано проектов', 'Completed projects')}<input className={field} type="number" value={draft.completedProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, completedProjectsCount: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-body">{t('Строится сейчас', 'Active projects')}<input className={field} type="number" value={draft.activeProjectsCount ?? ''} onChange={(e) => setDraft({ ...draft, activeProjectsCount: Number(e.target.value) })} /></label>
+                <label className="block text-sm text-body">WhatsApp<input className={field} value={draft.whatsapp || ''} onChange={(e) => setDraft({ ...draft, whatsapp: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Сайт', 'Website')}<input className={field} value={draft.website || ''} onChange={(e) => setDraft({ ...draft, website: e.target.value })} /></label>
               </div>
-                <label className="block text-sm text-stone-700">{t('Опыт и репутация (RU)', 'Track record (RU)')}<textarea className={field} rows={2} value={draft.trackRecordSummaryRu || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummaryRu: e.target.value })} /></label>
-                <label className="block text-sm text-stone-700">{t('Опыт и репутация (EN)', 'Track record (EN)')}<textarea className={field} rows={2} value={draft.trackRecordSummary || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummary: e.target.value })} /></label>
-              <div className="flex gap-2 bg-stone-50 py-2">
+                <label className="block text-sm text-body">{t('Опыт и репутация (RU)', 'Track record (RU)')}<textarea className={field} rows={2} value={draft.trackRecordSummaryRu || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummaryRu: e.target.value })} /></label>
+                <label className="block text-sm text-body">{t('Опыт и репутация (EN)', 'Track record (EN)')}<textarea className={field} rows={2} value={draft.trackRecordSummary || ''} onChange={(e) => setDraft({ ...draft, trackRecordSummary: e.target.value })} /></label>
+              <div className="flex gap-2 bg-mist py-2">
                 <button
                   type="button"
-                  className={`${btn} bg-teal-800 text-white`}
+                  className={`${btn} bg-brand-hover text-white`}
                   disabled={saving||!draft.name.trim()}
                   onClick={() =>
                     guard(async () => {
@@ -175,11 +175,11 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                 >
                   {t('Сохранить', 'Save')}
                 </button>
-                <button type="button" className={`${btn} bg-slate-100`} disabled={saving} onClick={() => setDraft(null)}>
+                <button type="button" className={`${btn} bg-wash`} disabled={saving} onClick={() => setDraft(null)}>
                   {t('Отмена', 'Cancel')}
                 </button>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 {t(
                   'Чтобы привязать проект к застройщику, укажите его в студии проекта (поле «Застройщик»).',
                   'To link a project to a developer, pick the developer in the project studio.'
@@ -192,16 +192,16 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             <input type="search" className={field} value={developerQuery} onChange={e=>queryDevelopers(e.target.value)}/>
             <span role="status">{t('Найдено','Found')} · {visibleDevelopers.length}</span>
           </label>}
-          {developers.length === 0 && <p className="text-sm text-slate-500">{t('Пока нет профилей застройщиков.', 'No developers stored yet.')}</p>}
+          {developers.length === 0 && <p className="text-sm text-muted">{t('Пока нет профилей застройщиков.', 'No developers stored yet.')}</p>}
           <div className="grid gap-3 md:grid-cols-2">
             {visibleDevelopers.map((d) => {
               const linked = projects.filter((p) => (p.newDevelopmentSpecs?.developerId || p.developerId) === d.id).length;
               return (
-                <div key={d.id} className="rounded-xl border border-slate-200 bg-white p-4">
+                <div key={d.id} className="rounded-xl border border-line bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{d.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-muted">
                         {d.status === 'published' ? t('Опубликован', 'Published') : t('Черновик', 'Draft')} · {linked}{' '}
                         {t('проектов привязано', 'linked projects')}
                       </p>
@@ -209,7 +209,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                     <div className="flex gap-2">
                       <button
                         type="button"
-                        className={`${btn} bg-slate-100`}
+                        className={`${btn} bg-wash`}
                         onClick={() => {
                           setDraft({ ...d });
                           setDraftIsNew(false);
@@ -219,7 +219,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                       </button>
                       <button
                         type="button"
-                        className={`${btn} bg-red-50 text-red-700`}
+                        className={`${btn} bg-danger-50 text-danger`}
                         disabled={linked > 0}
                         title={linked > 0 ? t('Сначала удалите связи с проектами', 'Unlink projects first') : ''}
                         onClick={async () => {if((await askConfirm(t('Удалить профиль «'+d.name+'»?', 'Delete '+d.name+'?'))))void guard(async () => { await deleteDeveloper(d.id); await loadDevelopers(); });}}
@@ -239,26 +239,26 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2 md:grid-cols-8">
             {[...DEAL_STAGES, 'lost' as const].map((s) => (
-              <div key={s} data-stage={s} className="rounded-lg bg-slate-100 p-2 text-center">
+              <div key={s} data-stage={s} className="rounded-lg bg-wash p-2 text-center">
                 <p className="text-lg font-bold">{countByStage(s)}</p>
-                <p className="text-xs text-slate-600">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
+                <p className="text-xs text-muted">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
               </div>
             ))}
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={`${btn} ${dealFilter === 'open' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('open')}>
+            <button type="button" className={`${btn} ${dealFilter === 'open' ? 'bg-ink text-white' : 'bg-wash'}`} onClick={() => setDealFilter('open')}>
               {t('Открытые', 'Open')}
             </button>
-            <button type="button" className={`${btn} ${dealFilter === 'closed' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('closed')}>
+            <button type="button" className={`${btn} ${dealFilter === 'closed' ? 'bg-ink text-white' : 'bg-wash'}`} onClick={() => setDealFilter('closed')}>
               {t('Закрытые и комиссии', 'Closed & commissions')}
             </button>
-            <button type="button" className={`${btn} ${dealFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-slate-100'}`} onClick={() => setDealFilter('all')}>
+            <button type="button" className={`${btn} ${dealFilter === 'all' ? 'bg-ink text-white' : 'bg-wash'}`} onClick={() => setDealFilter('all')}>
               {t('Все', 'All')}
             </button>
           </div>
-          {shownDeals.length === 0 && <p className="text-sm text-slate-500">{t('Сделок пока нет.', 'No deals yet.')}</p>}
+          {shownDeals.length === 0 && <p className="text-sm text-muted">{t('Сделок пока нет.', 'No deals yet.')}</p>}
           {shownDeals.map((d) => (
-            <div key={d.id} className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+            <div key={d.id} className="space-y-2 rounded-xl border border-line bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">
@@ -266,16 +266,16 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                     {d.projectTitle}
                     {d.unitName ? ` · ${d.unitName}` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {d.clientName} · {d.clientEmail}
                     {d.clientPhone ? ` · ${d.clientPhone}` : ''}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted">
                     {t('Застройщик', 'Developer')}: {devName(d.developerId)} · {t('Бюджет', 'Budget')}: {formatPrice(d.budgetUsd)}
                     {d.agreedPriceUsd ? ` · ${t('Согласовано', 'Agreed')}: ${formatPrice(d.agreedPriceUsd)}` : ''}
                   </p>
                 </div>
-                <span className="rounded-full bg-slate-900 px-3 py-1 text-xs font-semibold text-white">
+                <span className="rounded-full bg-ink px-3 py-1 text-xs font-semibold text-white">
                   {DEAL_STAGE_LABEL[d.stage][lang === 'ru' ? 'ru' : 'en']}
                 </span>
               </div>
@@ -285,7 +285,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                     <button
                       key={to}
                       type="button"
-                      className={`${btn} ${to === 'lost' ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-800'}`}
+                      className={`${btn} ${to === 'lost' ? 'bg-danger-50 text-danger' : 'bg-confirmed-50 text-confirmed'}`}
                       onClick={() =>
                         guard(async () => {
                           let price: number | undefined;
@@ -344,7 +344,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
                   ))}
                 </div>
               )}
-              <button type="button" className={`${btn} bg-slate-100 text-slate-700`} onClick={() => setRoomOpen(roomOpen === d.id ? null : d.id)}>
+              <button type="button" className={`${btn} bg-wash text-body`} onClick={() => setRoomOpen(roomOpen === d.id ? null : d.id)}>
                 {roomOpen === d.id ? t('Скрыть комнату сделки', 'Hide deal room') : d.stage === 'closed' ? t('Комиссия и документы сделки', 'Commission & deal documents') : t('Комната сделки: платежи, встречи, документы', 'Deal room: payments, meetings, documents')}
               </button>
               {roomOpen === d.id && d.stage === 'closed' && <div key={d.id}><SaleFinance deal={d} /></div>}

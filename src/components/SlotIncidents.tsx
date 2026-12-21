@@ -64,7 +64,7 @@ function Action({
   const admin = !!destination;
   return (
     <details className="mt-1 text-sm">
-      <summary className="cursor-pointer py-3 text-teal-900 font-semibold">
+      <summary className="cursor-pointer py-3 text-brand font-semibold">
         {admin
           ? t('Принять решение', 'Resolve case')
           : t('Сообщить о проблеме', 'Report a problem')}
@@ -161,7 +161,7 @@ function Action({
         <button
           type="submit"
           disabled={busy || disabled}
-          className="p-3 rounded-xl text-white bg-teal-900"
+          className="p-3 rounded-xl text-white bg-brand"
         >
           {admin
             ? t('Закрыть обращение', 'Close case')
@@ -209,7 +209,7 @@ export function SlotIssue({
   return (
     <>
       {row.status === 'disputed' && (
-        <p role="status" className="text-amber-900">
+        <p role="status" className="text-ochre">
           {t(
             'Бронь на проверке. Решение появится здесь.',
             'Under review. The decision will appear here.',
@@ -422,7 +422,7 @@ export function BouquetChange({
           </p>
           <button
             type="button"
-            className="rounded-xl p-3 bg-teal-900 text-white"
+            className="rounded-xl p-3 bg-brand text-white"
             onClick={() => send('accepted')}
           >
             {t('Согласовать замену', 'Accept substitution')}

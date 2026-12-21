@@ -112,7 +112,7 @@ function Terms({row,role}:Props & {key?:string}) {
         </button>
       </form>
     </details>}
-    {error && <p role="alert" className="text-red-700">{t('Действие не подтверждено. Обновите переписку и проверьте условия перед повтором.',
+    {error && <p role="alert" className="text-danger">{t('Действие не подтверждено. Обновите переписку и проверьте условия перед повтором.',
       'Action unconfirmed. Refresh the conversation and review the terms before retrying.')}</p>}
     {sent && <p role="status">{t('Сохранено. Обновляем переписку…','Saved. Updating the conversation…')}</p>}
   </section>

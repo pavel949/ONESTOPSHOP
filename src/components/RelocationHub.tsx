@@ -476,7 +476,7 @@ export default function RelocationHub({
             </span>
           </div>
 
-          <div role="region" tabIndex={0} aria-label={t("Переписка с помощником", "Advisor conversation")} className="flex-1 overflow-y-auto p-6 space-y-5 bg-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-800">
+          <div role="region" tabIndex={0} aria-label={t("Переписка с помощником", "Advisor conversation")} className="flex-1 overflow-y-auto p-6 space-y-5 bg-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             {chatHistory.map((msg) => (
               <div
                 key={msg.id}
@@ -552,7 +552,7 @@ export default function RelocationHub({
 
           <div className="bg-mist px-5 py-3 border-t border-line flex gap-2 overflow-x-auto shrink-0">
             {question && <>
-              <button type="button" className="rounded-lg shrink-0 bg-teal-900 text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
+              <button type="button" className="rounded-lg shrink-0 bg-brand text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
               <button type="button" className="shrink-0 text-xs underline" onClick={()=>setDrawerOpen(true)}>{t('Проверить маршрут','Review trip')}</button>
             </>}
             {quickQuestions.map((qq, idx) => (

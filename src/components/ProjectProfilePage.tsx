@@ -938,7 +938,7 @@ export default function ProjectProfilePage({
               >
                 <Heart
                   className={`w-3.5 h-3.5 ${
-                    isSaved ? 'fill-rose-500 text-rose-500' : 'text-muted'
+                    isSaved ? 'fill-danger text-danger' : 'text-muted'
                   }`}
                 />
                 <span>{isSaved ? t('В избранном', 'Saved') : t('Сохранить', 'Save')}</span>
@@ -989,7 +989,7 @@ export default function ProjectProfilePage({
               requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
             }} className={effectiveBookingMode==='buy'
               ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
-              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
+              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
               {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
             </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
@@ -1059,7 +1059,7 @@ export default function ProjectProfilePage({
                 type="button"
                 className={`min-h-11 px-2.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
                   unitTermView === mode
-                    ? 'bg-teal-50 text-brand font-semibold'
+                    ? 'bg-brand-50 text-brand font-semibold'
                     : 'text-muted hover:text-ink hover:bg-mist'
                 }`}
                 onClick={() => {
@@ -1520,7 +1520,7 @@ export default function ProjectProfilePage({
                   {(project.projectDetails.visitorAmenities || []).map((va) => (
                     <span
                       key={va}
-                      className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-xs text-[#1D5FA8]"
+                      className="px-2 py-1 rounded-md bg-mist border border-info/20 text-xs text-[#1D5FA8]"
                     >
                       {t(translateAmenity(va, 'ru'), va)}
                     </span>
@@ -1998,7 +1998,7 @@ export default function ProjectProfilePage({
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-confirmed font-semibold inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-lg bg-confirmed/15 border border-confirmed/35 text-confirmed font-semibold inline-flex items-center gap-1.5"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -2124,7 +2124,7 @@ export default function ProjectProfilePage({
                       />
                     </div>
                     {submitError && (
-                      <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
+                      <div className="p-2.5 rounded-lg bg-danger/10 border border-danger/30 text-danger">
                         {submitError}
                       </div>
                     )}
@@ -2146,7 +2146,7 @@ export default function ProjectProfilePage({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-confirmed font-semibold text-center inline-flex items-center justify-center gap-1.5"
+                        className="py-2 rounded-lg bg-confirmed/15 border border-confirmed/35 text-confirmed font-semibold text-center inline-flex items-center justify-center gap-1.5"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -2405,13 +2405,13 @@ export default function ProjectProfilePage({
                 {effectiveBookingMode !== 'buy' && (
                   <p aria-live="polite" className="text-xs">
                     {rentalRange && <span>{rentalRange.start} → {rentalRange.end} · {t('Ночей', 'Nights')} {rentalRange.days}</span>}
-                    {bookingCalculation.belowMinNights && <strong className="block text-red-700">
+                    {bookingCalculation.belowMinNights && <strong className="block text-danger">
                       {rentalRange ? t('Минимум ночей', 'Minimum nights') + ' ' + bookingCalculation.minNightsRequired : t('Проверьте даты', 'Check dates')}
                     </strong>}
                   </p>
                 )}
                 {effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0 && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-danger flex items-center gap-2">
+                  <div className="p-2.5 rounded-lg bg-danger/10 border border-danger/35 text-danger flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-danger" />
                     <span>
                       {t(
@@ -2422,7 +2422,7 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
-                {rentalWarning&&<p role="status" className="text-sm text-rose-800">{rentalWarning}</p>}
+                {rentalWarning&&<p role="status" className="text-sm text-danger">{rentalWarning}</p>}
                 {/* Arrival Add-on & Notes */}
                 <div className="space-y-2.5">
                   <label className="flex items-center gap-2 text-body cursor-pointer">
@@ -2471,7 +2471,7 @@ export default function ProjectProfilePage({
                 )}
 
                 {submitError && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger flex items-center gap-2">
+                  <div className="p-2.5 rounded-lg bg-danger/10 border border-danger/30 text-danger flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{submitError}</span>
                   </div>

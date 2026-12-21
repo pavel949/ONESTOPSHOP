@@ -79,12 +79,12 @@ export function PartnerActivationCard({row, now, onOpenModeration}: {
     {account.status==='approved' && <>
       {milestone.minutes!==undefined&&<p>{t('От заявки до создания первого связанного предложения, мин','Application to first linked listing creation, minutes')} · {milestone.minutes}</p>}
       {tasks.includes('create')&&<p>{t('Пригласите партнёра создать первое предложение в кабинете.','Invite the partner to create a first listing in their workspace.')}</p>}
-      {milestone.unlinked>0&&<p className="text-amber-900">{t('Предложения заявителя без привязки к договору. Проверьте компанию перед назначением.','Applicant listings without an agreement. Check the company before linking.')} · {milestone.unlinked}</p>}
-      {mismatched.length>0&&<div className="text-amber-900">
+      {milestone.unlinked>0&&<p className="text-ochre">{t('Предложения заявителя без привязки к договору. Проверьте компанию перед назначением.','Applicant listings without an agreement. Check the company before linking.')} · {milestone.unlinked}</p>}
+      {mismatched.length>0&&<div className="text-ochre">
         <p>{t('Проверьте владельца, регион и активную категорию. Эти карточки исключены из подсчёта.','Check owner, region and active category. These listings are excluded from totals.')}</p>
         {mismatched.map(item=><p key={item.key}>{item.title} · {item.key}</p>)}
       </div>}
-      {corrections.length>0&&<p className="text-amber-900">{t('Уточните замечания к карточкам','Check listing feedback')} · {corrections.map(r=>r.title).join(', ')}</p>}
+      {corrections.length>0&&<p className="text-ochre">{t('Уточните замечания к карточкам','Check listing feedback')} · {corrections.map(r=>r.title).join(', ')}</p>}
       {pending.length>0&&<div>
         <p>{t('Ожидают модерации','Awaiting moderation')} · {pending.map(r=>r.title).join(', ')}</p>
         {onOpenModeration&&<button type="button" className="min-h-11 text-brand font-semibold underline" onClick={onOpenModeration}>{t('Открыть очередь модерации','Open moderation queue')} →</button>}
@@ -114,7 +114,7 @@ export function PartnerListingPicker({listings, transfers, selected, onChange}: 
         disabled={!canLink(item) || (!picked.has(item.key) && selected.length >= 100)}
         onChange={e=>onChange(item.key,e.target.checked)}/>
       <span className="min-w-0">{item.title} · {item.key} · {enumLabel(item.approvalStatus,t)}
-        {foreign&&<span className="block text-amber-800">{t('Смена владельца','Owner transfer')} · {item.ownerId}</span>}
+        {foreign&&<span className="block text-ochre">{t('Смена владельца','Owner transfer')} · {item.ownerId}</span>}
         {!item.partnerId&&!canLink(item)&&<span className="block">{t('Сначала одобрите карточку','Approve this listing first')}</span>}
       </span>
       {item.partnerId&&<span className="ml-auto text-xs text-confirmed">{t('Уже у партнёра','Assigned')}</span>}

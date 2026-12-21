@@ -1591,7 +1591,7 @@ export default function AdminPropertyStudioModal({
             <div
               className={`rounded-xl px-4 py-2.5 border flex flex-wrap items-center justify-between gap-2 ${
                 isAdmin
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-confirmed'
+                  ? 'bg-confirmed/10 border-confirmed/30 text-confirmed'
                   : 'bg-brand/10 border-brand/30 text-ink'
               }`}
             >
@@ -1610,7 +1610,7 @@ export default function AdminPropertyStudioModal({
             </div>
 
             {formError && (
-              <div role="alert" ref={node => { if (node) node.scrollIntoView({block: "nearest"}); }} className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-danger font-medium">
+              <div role="alert" ref={node => { if (node) node.scrollIntoView({block: "nearest"}); }} className="p-3 rounded-xl bg-danger/10 border border-danger/35 text-danger font-medium">
                 {formError}
               </div>
             )}
@@ -2188,14 +2188,14 @@ export default function AdminPropertyStudioModal({
                         onClick={() => tog.set(!tog.val)}
                         className={`px-3 py-2.5 rounded-lg border text-left font-medium transition-colors cursor-pointer flex items-center justify-between gap-2 ${
                           tog.val
-                            ? 'border-emerald-500/50 bg-emerald-500/12 text-confirmed'
+                            ? 'border-confirmed/50 bg-confirmed/12 text-confirmed'
                             : 'border-line bg-white text-muted'
                         }`}
                       >
                         <span className="leading-snug">{tog.label}</span>
                         <span
                           className={`w-4 h-4 rounded-full flex items-center justify-center shrink-0 ${
-                            tog.val ? 'bg-emerald-500 text-white' : 'bg-ink/10'
+                            tog.val ? 'bg-confirmed text-white' : 'bg-ink/10'
                           }`}
                         >
                           {tog.val && <Check className="w-3 h-3" />}
@@ -2387,7 +2387,7 @@ export default function AdminPropertyStudioModal({
                           onClick={() => toggleListItem(visitorAmenities, setVisitorAmenities, item)}
                           className={`px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
                             active
-                              ? 'border-sky-400 bg-sky-500/15 text-[#1D5FA8] font-medium'
+                              ? 'border-info/50 bg-info/15 text-[#1D5FA8] font-medium'
                               : 'border-line bg-white text-muted hover:border-ink/25'
                           }`}
                         >
@@ -2645,7 +2645,7 @@ export default function AdminPropertyStudioModal({
                                 type="button"
                                 onClick={() => removeUnitRow(idx)}
                                 title={t('Удалить вариант', 'Remove unit')}
-                                className="p-1.5 rounded bg-white hover:bg-rose-500/20 text-danger cursor-pointer"
+                                className="p-1.5 rounded bg-white hover:bg-danger/20 text-danger cursor-pointer"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -2970,7 +2970,7 @@ export default function AdminPropertyStudioModal({
                                       onClick={() => toggleUnitChip(idx, 'safetyFeatures', sf)}
                                       className={`px-2 py-1 rounded-md border text-xs cursor-pointer ${
                                         active
-                                          ? 'border-emerald-400/60 bg-emerald-500/15 text-emerald-100'
+                                          ? 'border-confirmed/60 bg-confirmed/15 text-confirmed-50'
                                           : 'border-line bg-white text-muted'
                                       }`}
                                     >
@@ -3105,7 +3105,7 @@ export default function AdminPropertyStudioModal({
                   card={liveRateCardDraft} nightly={supportsNightly} monthly={supportsMonthly}
                   minimum={nightlyAllowed?1:minAllowedStayDays(legal)} onChange={setDateOverrides}
                 />}
-                {supportsMonthly && !supportsNightly && <p className="text-xs text-slate-600">
+                {supportsMonthly && !supportsNightly && <p className="text-xs text-muted">
                   {t('Для помесячной аренды укажите цену на шаге 4. Сезонные цены за ночь и скидки на них не применяются.', 'Set monthly rent under Units. Nightly seasonal rates and discounts do not apply to monthly leases.')}
                 </p>}
                 {/* Base, Weekend & Seasonal Rates */}
@@ -3402,7 +3402,7 @@ export default function AdminPropertyStudioModal({
                           }}
                           className={`w-full px-3 py-2 rounded-md border font-semibold cursor-pointer ${
                             instantBook
-                              ? 'border-emerald-500/50 bg-emerald-500/15 text-confirmed'
+                              ? 'border-confirmed/50 bg-confirmed/15 text-confirmed'
                               : 'border-ink/[0.1] bg-white text-muted'
                           }`}
                         >

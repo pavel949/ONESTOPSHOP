@@ -465,8 +465,8 @@ export default function DestinationConfigLayer({
                   exit={{ opacity: 0, y: -4 }}
                   className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
                     saveStatus.type === 'success'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-confirmed'
-                      : 'bg-rose-500/10 border-rose-500/30 text-danger'
+                      ? 'bg-confirmed/10 border-confirmed/30 text-confirmed'
+                      : 'bg-danger/10 border-danger/30 text-danger'
                   }`}
                 >
                   {saveStatus.type === 'success' ? (

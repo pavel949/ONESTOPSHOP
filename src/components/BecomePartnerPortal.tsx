@@ -330,7 +330,7 @@ function PartnerForm({
             onClick={() => {signal('intent'); document.getElementById('partner-form')?.scrollIntoView({block:'start'});}}>
             {t('Перейти к анкете','Go to application')}
           </button>
-          {!isAuthenticated && <button type="button" onClick={requireAuth} className="min-h-11 px-4 rounded-xl border border-teal-800 text-teal-900 text-sm">
+          {!isAuthenticated && <button type="button" onClick={requireAuth} className="min-h-11 px-4 rounded-xl border border-brand text-brand text-sm">
             {t('Войти через Google','Sign in with Google')}
           </button>}
           <a href={waDirectUrl} target="_blank" rel="noopener noreferrer"
@@ -479,7 +479,7 @@ function PartnerForm({
                 </span>
               </label>}
             </div>
-            <aside aria-live="polite" className="rounded-xl bg-teal-50 p-4 text-sm leading-relaxed text-teal-950">
+            <aside aria-live="polite" className="rounded-xl bg-brand-50 p-4 text-sm leading-relaxed text-ink">
               {details.track==='property_owner' && <p className="mb-3" data-property-host="myUNO">
                 {lane==='sales' || lane==='developer' ? t('Команда myUNO проверяет объявления и отвечает на вопросы покупателей. Для сдачи в аренду myUNO остаётся принимающей стороной.', 'Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.')
                   : t('myUNO принимает гостей во всех объектах. Вы указываете точные сведения о жилье, тарифы и доступность. Наша команда проверяет каждое объявление перед публикацией.',
@@ -503,7 +503,7 @@ function PartnerForm({
             </div>
           )}
 
-          {same && <p role="status" className="text-teal-900 text-sm">{same.status === 'pending'
+          {same && <p role="status" className="text-brand text-sm">{same.status === 'pending'
             ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
             : same.status==='suspended'?t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.'): t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
@@ -710,7 +710,7 @@ function PartnerForm({
           </div>
 
           }
-          {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-teal-900 underline" type="button" onClick={()=>{
+          {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-brand underline" type="button" onClick={()=>{
             setPortfolioSummary(template);
             document.getElementById('partner-description')?.focus();
           }}>{t('Вставить шаблон описания', 'Use an outline')}</button>}

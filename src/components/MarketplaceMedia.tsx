@@ -29,7 +29,7 @@ export default function MarketplaceMedia({ kind, listing }: Props) {
   }
   if (kind === 'service') return null;
   return (
-    <div className="flex items-center gap-3 pl-5 pr-16 py-4 rounded-t-2xl bg-teal-50 text-teal-950">
+    <div className="flex items-center gap-3 pl-5 pr-16 py-4 rounded-t-2xl bg-brand-50 text-ink">
       <Icon aria-hidden="true" className="w-6 h-6 shrink-0" />
       <div className="min-w-0">
         <p className="text-sm font-semibold break-words">{listing.area}</p>

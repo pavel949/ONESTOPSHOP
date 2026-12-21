@@ -308,7 +308,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
       {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не переводите деньги.', 'Test mode. Do not send money.')}</p>}
       {!first && (
-        <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+        <div className="rounded-xl bg-brand-50 p-3 text-sm text-ink">
           <p role="status">{t(
             'Сейчас оплатить здесь нельзя. Напишите нам, чтобы уточнить наличие и условия. Сообщение не подтверждает бронь.',
             'Payment is unavailable here. Contact us to check availability and terms. A message does not confirm a booking.'
@@ -381,7 +381,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               <span className="font-mono tabular-nums">-{discountUsd} USD</span>
             </div>
           )}
-          {promoError && <p className="text-xs text-rose-500">{promoError}</p>}
+          {promoError && <p className="text-xs text-danger">{promoError}</p>}
         </div>
       )}
 

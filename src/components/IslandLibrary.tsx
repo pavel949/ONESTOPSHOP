@@ -246,7 +246,7 @@ export default function IslandLibrary({
         ) : (
           <>
             <h3 className="text-2xl font-semibold">{t('Что вы хотите узнать?','Free Phuket guides')}</h3>
-            {!page&&<button type="button" className="text-left rounded-xl bg-teal-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><b>{t('Решение спорных ситуаций →','Resolution centre →')}</b><span className="block">{t('Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.','Get help with deposits, accidents, cancellations and service issues.')}</span></button>}
+            {!page&&<button type="button" className="text-left rounded-xl bg-brand-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><b>{t('Решение спорных ситуаций →','Resolution centre →')}</b><span className="block">{t('Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.','Get help with deposits, accidents, cancellations and service issues.')}</span></button>}
             <div className="flex flex-wrap gap-2">
               {[['areas','Районы','Areas'],['move','Переезд','Moving'],['living','Быт','Daily life']].map(([key,ru,en])=>{
                 const active=key==='areas'?kind==='Район':category===key
@@ -258,7 +258,7 @@ export default function IslandLibrary({
               </a>
             </div>
             {i===1&&searchable.some(g=>!g.article)&&<label className="flex items-center gap-2 min-h-11 cursor-pointer">
-              <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-teal-800"/>
+              <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-brand"/>
               {t('Показывать также материалы на русском','Include Russian-language guides')}
             </label>}
             <input
@@ -363,7 +363,7 @@ export default function IslandLibrary({
                     />
                   )}
                   <span className="p-4 space-y-2 block">
-                    <span className="text-teal-800">
+                    <span className="text-brand">
                       {g.kind === 'Район'
                         ? t('Районы Пхукета','Phuket areas')
                         : label(g.topic) + ' · ' + label(g.kind)}{i&&!g.article?' · RU':''}
@@ -372,7 +372,7 @@ export default function IslandLibrary({
                       {g.article&&!i&&g.kind==='Район'?g.area:g.title}
                     </strong>
                     <span className="line-clamp-2 text-muted leading-relaxed">{g.article?.intro[i]??rows.find(row=>row.id===g.id)?.body}</span>
-                    <span className="block text-stone-600">
+                    <span className="block text-muted">
                       {g.article?t('Чек-лист','Checklist')+' · '+g.article.checklist.length+' →':t('Обновлено','Updated')+' '+format(g.updated)}
                     </span>
                   </span>
@@ -426,14 +426,14 @@ function Article({ g }: { g: Guide }) {
         времени Пхукета
       </p>
       {g.review <= phuketDay(Date.now()) && (
-        <p className="bg-amber-100 p-3">
+        <p className="bg-ochre-50 p-3">
           Материал требует обновления. Уточните условия перед тем, как принять
           решение.
         </p>
       )}
       {g.topic === 'Экстренная помощь' && (
-        <aside className="space-y-2 rounded-2xl border border-red-200 p-3">
-          <p className="font-semibold text-red-900">{safetyCopy(locale,'urgent')}</p>
+        <aside className="space-y-2 rounded-2xl border border-danger/30 p-3">
+          <p className="font-semibold text-danger">{safetyCopy(locale,'urgent')}</p>
           <div className="flex gap-2 flex-wrap">
             {emergencyPhones.map(([number,key])=><a key={number} className={button} href={'tel:'+number}>
               {safetyCopy(locale,key)} · {number}
@@ -536,7 +536,7 @@ function Article({ g }: { g: Guide }) {
         </a>
       )}
       <a
-        className="block p-4 bg-teal-900 text-white rounded-xl text-center"
+        className="block p-4 bg-brand text-white rounded-xl text-center"
         href={buildAdminWhatsAppUrl(
           'Помогите разобраться. Мой вопрос по материалу «' + g.title + '»',
         )}
@@ -562,7 +562,7 @@ function Related({ g }: { g: Guide }) {
     )[g.area];
   return (
     <>
-      {target && <a className="block py-3 text-teal-900 underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
+      {target && <a className="block py-3 text-brand underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
       {services.length > 0 && (
         <section>
           <h3 className="font-bold text-lg">Услуги по теме</h3>
@@ -602,7 +602,7 @@ function phoneLinks(text: string) {
   return text.split(/(\+66 \d{1,2} \d{3} \d{3,4})/g).map((part, i) =>
     i % 2 ? (
       <a
-        className="text-teal-900 underline"
+        className="text-brand underline"
         key={i}
         href={'tel:' + part.replaceAll(' ', '')}
       >

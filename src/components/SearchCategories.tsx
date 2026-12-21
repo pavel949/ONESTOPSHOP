@@ -45,7 +45,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
  {modes.map(({id,label})=>{
  const Icon=icons[id]
  return <button key={id} type="button" data-mode={id} aria-pressed={current===id} onClick={()=>choose(id)}
- className="flex items-center gap-3 text-left w-full rounded-xl px-3 py-3 my-1 hover:bg-mist aria-pressed:bg-teal-50">
+ className="flex items-center gap-3 text-left w-full rounded-xl px-3 py-3 my-1 hover:bg-mist aria-pressed:bg-brand-50">
  <Icon className="text-brand shrink-0" size={21}/><span className="flex-1 min-w-0 break-words"><strong className="text-base font-semibold">{label}</strong><span className="block text-sm text-muted">{hints[id]}</span></span>
  <ChevronRight size={16}/></button>})}
  <a href={magazine} className="flex items-center gap-3 p-3 border-t border-line hover:bg-mist"><BookOpen className="text-brand" size={21}/><span className="flex-1 min-w-0 break-words"><strong>Lifestyle</strong><span className="block text-sm text-muted">{t('Журнал, гиды и подборки','Magazine, guides and local picks')}</span></span><ChevronRight size={16}/></a>

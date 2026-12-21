@@ -95,7 +95,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
   return (
     <section
       style={{ overflowWrap: 'anywhere', minWidth: 0 }}
-      className="bg-stone-50 p-4 rounded-2xl space-y-3 break-words"
+      className="bg-mist p-4 rounded-2xl space-y-3 break-words"
     >
       <h3 className="text-lg font-semibold">От обращения до расчёта</h3>
       <p>
@@ -107,7 +107,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
           <button
             key={k}
             type="button"
-            className="border p-2 rounded-xl aria-pressed:bg-teal-900 aria-pressed:text-white"
+            className="border p-2 rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
             aria-pressed={phase === k}
             onClick={() => selectPhase(k)}
           >
@@ -392,7 +392,7 @@ function Editor({
       {!isLead && !lead && related.length === 1 && (
         <button
           type="button"
-          className="underline text-teal-900"
+          className="underline text-brand"
           onClick={() => link(related[0].key)}
         >
           Выбрать заявку с того же перехода · {related[0].id}
@@ -401,7 +401,7 @@ function Editor({
       {leadRow && leadRow.revision > 0 && (
         <button
           type="button"
-          className="block underline text-teal-900"
+          className="block underline text-brand"
           onClick={() => {
             type(leadRow.kind);
             change(leadRow.basis);
@@ -533,7 +533,7 @@ function Editor({
           />
         </label>
       </div>
-      <button className="rounded-xl p-3 bg-teal-900 text-white" disabled={busy}>
+      <button className="rounded-xl p-3 bg-brand text-white" disabled={busy}>
         Сохранить условия
       </button>
       <p role="status">

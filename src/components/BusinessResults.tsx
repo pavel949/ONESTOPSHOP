@@ -176,7 +176,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         рассчитывается.
       </p>
       {view.excluded > 0 && (
-        <details className="bg-amber-50 rounded-xl p-3">
+        <details className="bg-ochre-50 rounded-xl p-3">
           <summary>Требуется сверка · {view.excluded}</summary>
           <p>
             Без подтверждённого региона во всей базе —{' '}
@@ -363,7 +363,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
               {!r.review && (
                 <>
                   {paymentFlags(r, data.report.asOf).dispute && (
-                    <p className="text-amber-900">
+                    <p className="text-ochre">
                       Открыт спор. Проверьте заказ до расчёта.
                     </p>
                   )}

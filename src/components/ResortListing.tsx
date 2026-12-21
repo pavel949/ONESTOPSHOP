@@ -134,7 +134,7 @@ export function ResortListing({
             className="absolute top-3 right-3 z-10 min-w-11 min-h-11 rounded-full bg-white/92 hover:bg-white grid place-items-center shadow-xs cursor-pointer transition-transform active:scale-95"
           >
             <Heart
-              className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-ink hover:text-rose-500'}`}
+              className={`w-4 h-4 ${saved ? 'fill-danger text-danger' : 'text-ink hover:text-danger'}`}
               strokeWidth={1.75}
             />
           </button>

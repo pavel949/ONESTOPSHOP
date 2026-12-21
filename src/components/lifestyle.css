@@ -25,7 +25,7 @@
 .ed-info p { font-size:15px; line-height:1.5; color:var(--color-body); margin-top:8px; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 .ed-bookmark { position:absolute; right:10px; top:10px; background:white; color:var(--color-brand); box-shadow:0 1px 8px rgb(0 0 0 / .1); }
 .ed-bookmark[aria-pressed=true] { background:var(--color-brand); color:white; }
-.ed-text:not(.ed-brief) a { border-radius:18px; background:var(--color-teal-50); padding:20px; min-height:100%; }
+.ed-text:not(.ed-brief) a { border-radius:18px; background:var(--color-brand-50); padding:20px; min-height:100%; }
 .ed-text:not(.ed-brief) .ed-info { padding-top:40px; }
 .ed-cover>a:first-child { position:relative; height:100%; display:flex; align-items:end; isolation:isolate; background:var(--color-ink); border-radius:20px; min-height:clamp(340px,37vw,482px); }
 .ed-cover .ed-photo,.ed-cover>a:first-child::before { position:absolute; inset:0; z-index:-2; border-radius:inherit; aspect-ratio:auto; background:transparent; }
@@ -62,7 +62,7 @@
   .ed-topics a { font-size:16px; }
 }
 @media (hover:hover) {
-  .ed-icon:hover { background:var(--color-teal-50); color:var(--color-brand); }
+  .ed-icon:hover { background:var(--color-brand-50); color:var(--color-brand); }
   .ed-link:hover,.ed-story a:hover h2,.edition header nav a:hover,.ed-topics a:hover { text-decoration:underline; text-underline-offset:.18em; text-decoration-thickness:1px; }
 }
 @media (prefers-reduced-motion:no-preference) {

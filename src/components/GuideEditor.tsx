@@ -189,14 +189,14 @@ export function GuideEditor({
           <>
             <button type="button"
               onClick={() => choose({ ...blankGuide, id: crypto.randomUUID() })}
-              className="bg-teal-900 text-white rounded-xl p-3"
+              className="bg-brand text-white rounded-xl p-3"
             >
               Новый материал
             </button>
             <button type="button" className="p-3 underline" onClick={load}>
               Обновить черновики
             </button>
-            <label className="flex items-center gap-2 rounded-xl bg-stone-100 p-3">
+            <label className="flex items-center gap-2 rounded-xl bg-wash p-3">
               <input
                 type="checkbox"
                 checked={reviewOnly}
@@ -326,7 +326,7 @@ export function GuideEditor({
             </button>
             {!draftsOnly && (
               <button type="button"
-                className="p-3 bg-teal-900 text-white rounded-lg"
+                className="p-3 bg-brand text-white rounded-lg"
                 onClick={() => save(value, 'publish')}
               >
                 Опубликовать

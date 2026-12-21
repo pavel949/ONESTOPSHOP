@@ -439,7 +439,7 @@ export default function SosEmergencyHub({
             {activeTopic.thaiPhrase && (
               <div
                 data-sos-thai-card
-                className="rounded-2xl bg-teal-50/70 border border-brand/20 p-4 space-y-1.5"
+                className="rounded-2xl bg-brand-50/70 border border-brand/20 p-4 space-y-1.5"
               >
                 <p className="text-xs font-semibold text-brand">
                   {t(
@@ -588,7 +588,7 @@ export default function SosEmergencyHub({
                 role="status"
                 tabIndex={-1}
                 ref={feedbackRef}
-                className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-sm text-confirmed"
+                className="p-4 rounded-2xl bg-confirmed/10 border border-confirmed/30 flex items-center gap-2.5 text-sm text-confirmed"
               >
                 <CheckCircle className="w-5 h-5 text-confirmed shrink-0" />
                 <span>

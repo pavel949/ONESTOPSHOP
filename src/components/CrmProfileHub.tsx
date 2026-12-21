@@ -646,7 +646,7 @@ export default function CrmProfileHub({
             <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
           </button>
         </div>
-        {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
+        {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-brand font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
         <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[
           ...myBookings.map(b=>({key:'booking-'+b.id,group:t('Бронирования','Bookings'),title:b.stayTitle,date:b.checkInDate,status:humanizeStatus(b.status)})),
@@ -1538,10 +1538,10 @@ export default function CrmProfileHub({
                   return (
                     <div
                       key={enq.id} id={'thread-'+enq.id} tabIndex={-1}
-                      className={'min-w-0 [overflow-wrap:anywhere] '+(target===enq.id?'ring-2 ring-teal-700 ':'')+'bg-mist border border-line rounded-xl p-4 space-y-2.5'}
+                      className={'min-w-0 [overflow-wrap:anywhere] '+(target===enq.id?'ring-2 ring-brand ':'')+'bg-mist border border-line rounded-xl p-4 space-y-2.5'}
                     >
                       {replyErrorId === enq.id && (
-                        <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                        <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                       )}
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -1790,10 +1790,10 @@ export default function CrmProfileHub({
       {/* TAB 3: SAVED HOMES & PURCHASE INQUIRIES */}
       {hubTab === 'saved' && (
         <div className="space-y-8">
-          {otherSaved.map(item=><div key={item.kind+item.id} className="rounded-xl bg-white p-4 border border-stone-200">
+          {otherSaved.map(item=><div key={item.kind+item.id} className="rounded-xl bg-white p-4 border border-line">
             <p className="font-semibold break-words">{item.title||t('Предложение недоступно','Listing unavailable')}</p>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind,search:item.title||undefined})}>
+              <button type="button" className="min-h-11 text-brand underline" onClick={()=>onNavigateAction?.({tab:item.kind,search:item.title||undefined})}>
                 {item.kind==='services'?t('Перейти к услугам','Browse services'):t('Перейти к впечатлениям','Browse experiences')}
               </button>
               <button type="button" className="min-h-11 underline" onClick={item.remove}>{t('Убрать из избранного','Remove from saved')}</button>
@@ -1856,7 +1856,7 @@ export default function CrmProfileHub({
                             aria-label={t('Убрать из избранного', 'Remove from wishlist')}
                             className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center cursor-pointer shadow-xs"
                           >
-                            <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                            <Heart className="w-4 h-4 fill-danger text-danger" />
                           </button>
                         )}
                       </div>
@@ -1929,7 +1929,7 @@ export default function CrmProfileHub({
                             aria-label={t('Убрать из избранного', 'Remove from wishlist')}
                             className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center cursor-pointer shadow-xs"
                           >
-                            <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
+                            <Heart className="w-4 h-4 fill-danger text-danger" />
                           </button>
                         )}
                       </div>
@@ -2159,7 +2159,7 @@ export default function CrmProfileHub({
                           onChange={(e) => setEditForm({ ...editForm, nationality: e.target.value })}
                           className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg"
                         />
-                      <p id="nationality-hint" className="mt-1 text-stone-600">{t('Обязательное поле. По гражданству подбираем визовые условия.', 'Required to match visa requirements to your nationality.')}</p>
+                      <p id="nationality-hint" className="mt-1 text-muted">{t('Обязательное поле. По гражданству подбираем визовые условия.', 'Required to match visa requirements to your nationality.')}</p>
                       </div>
                     </div>
                     <div>
@@ -2170,7 +2170,7 @@ export default function CrmProfileHub({
                         onChange={(e) => {markInvalidPhone(false); setEditForm({ ...editForm, phone: e.target.value });}}
                         className="w-full bg-white text-ink border border-ink/[0.14] p-2 min-h-11 text-base focus:border-brand outline-none rounded-lg font-mono"
                       />
-                      <p id="contact-phone-hint" role={invalidPhone ? 'alert' : undefined} className={invalidPhone ? 'mt-1 text-red-800' : 'mt-1 text-stone-600'}>
+                      <p id="contact-phone-hint" role={invalidPhone ? 'alert' : undefined} className={invalidPhone ? 'mt-1 text-danger' : 'mt-1 text-muted'}>
                         {invalidPhone ? t('Проверьте номер. Начните с + и кода страны, всего от 8 до 15 цифр. Можно оставить поле пустым.', 'Use + and the country code, with 8 to 15 digits in total, or leave this blank.') : t('Необязательно. Укажите код страны, например +66 81 234 5678.', 'Optional. Include the country code, for example +66 81 234 5678.')}
                       </p>
                     </div>

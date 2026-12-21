@@ -67,7 +67,7 @@ export default function CustomerSlots(props: Props) {
     <>
       <button
         type="button"
-        className="min-h-11 px-3 py-2 rounded-xl text-xs font-medium text-teal-900 bg-teal-50 hover:bg-teal-100"
+        className="min-h-11 px-3 py-2 rounded-xl text-xs font-medium text-brand bg-brand-50 hover:bg-brand-50"
         onClick={() => (props.buyer?.userId ? setOpen(true) : props.onSignIn())}
       >
         {t('Расписание и мои брони', 'Schedule & my reservations')}{props.kind==='restaurant'&&t(' · Выбрать столик',' · Choose a table')}
@@ -317,7 +317,7 @@ function Picker({
         e.preventDefault();
         if (!lock.current) close();
       }}
-      className="m-auto w-[94vw] max-w-md max-h-[90dvh] rounded-2xl p-4 text-sm text-slate-900 space-y-3 overflow-auto backdrop:bg-black/50"
+      className="m-auto w-[94vw] max-w-md max-h-[90dvh] rounded-2xl p-4 text-sm text-ink space-y-3 overflow-auto backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold break-words min-w-0">{title}</h3>
@@ -337,7 +337,7 @@ function Picker({
         )}
       </p>
       {message && (
-        <p role="status" className="p-3 bg-amber-50 rounded-xl">
+        <p role="status" className="p-3 bg-ochre-50 rounded-xl">
           {message}
         </p>
       )}
@@ -396,7 +396,7 @@ function Picker({
             {rows.map((row) => (
               <div
                 key={row.id}
-                className="p-2 bg-slate-50 rounded-xl break-words"
+                className="p-2 bg-mist rounded-xl break-words"
               >
                 {row.date} · {clock(row.hour)} ·{' '}
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
@@ -409,14 +409,14 @@ function Picker({
                 <SlotIssue row={row} disabled={busy} saved={refresh} started={row.date<today||(row.date===today&&row.hour<=Number(new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,hour:'2-digit',hourCycle:'h23'}).format(new Date())))} ended={false}/>
                 {incidentState(row.status)?null:row.status === 'completed' ? dining?t('Посещение подтверждено','Visit confirmed'):t('Получение подтверждено','Delivery confirmed') :
                  row.status === 'fulfilled' ? (
-                   <button type="button" disabled={busy} className="min-h-11 text-teal-900 underline" onClick={async ()=>{
+                   <button type="button" disabled={busy} className="min-h-11 text-brand underline" onClick={async ()=>{
                      if((await askConfirm(t('Подтвердить получение услуги и закрыть заявку? Оплата не изменится.', 'Confirm delivery and close the request? Payment remains unchanged.')))) void submit(row.id,true);
                    }}>{t('Подтвердить получение','Confirm delivery')}</button>
                  ) : row.status === 'cancelled' ? (
                   <p>{t('Отменено', 'Cancelled')}</p>
                 ) : (
                   <>
-                    <p className="text-teal-800">
+                    <p className="text-brand">
                       {t('Подтверждено', 'Confirmed')}
                     </p>
                     {row.date < today ||
@@ -432,7 +432,7 @@ function Picker({
                       <div className="flex flex-wrap gap-4">
                         <button
                           type="button"
-                          className="min-h-11 text-red-800"
+                          className="min-h-11 text-danger"
                           onClick={() => void submit(row.id)}
                         >
                           {t('Да, отменить бронь', 'Yes, cancel reservation')}
@@ -511,7 +511,7 @@ function Picker({
                           key={i}
                           aria-pressed={choice === i}
                           onClick={() => setChoice(i)}
-                          className="min-h-11 border rounded-xl p-2 break-words aria-pressed:bg-teal-900 aria-pressed:text-white"
+                          className="min-h-11 border rounded-xl p-2 break-words aria-pressed:bg-brand aria-pressed:text-white"
                         >
                           {resource(s.resourceId)} · {clock(s.hour)} ·{' '}
                           {t('до', 'up to')} {s.remaining}
@@ -577,7 +577,7 @@ function Picker({
                     <button
                       type="button"
                       disabled={!valid}
-                      className="w-full min-h-11 rounded-xl bg-teal-900 text-white disabled:opacity-50"
+                      className="w-full min-h-11 rounded-xl bg-brand text-white disabled:opacity-50"
                       onClick={() => void submit()}
                     >
                       {t('Забронировать время', 'Reserve time')} ·{' '}

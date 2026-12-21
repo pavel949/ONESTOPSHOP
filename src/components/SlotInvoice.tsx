@@ -83,7 +83,7 @@ export function SlotInvoice({
       <button
         type="button"
         onClick={() => send()}
-        className="min-h-11 underline text-teal-900"
+        className="min-h-11 underline text-brand"
       >
         {t(
           'Найти оплаченный счёт для этой брони',
@@ -113,7 +113,7 @@ export function SlotInvoice({
           </p>
           <button
             type="button"
-            className="min-h-11 p-2 bg-teal-900 text-white rounded-xl"
+            className="min-h-11 p-2 bg-brand text-white rounded-xl"
             onClick={() => send(m.id)}
           >
             {t('Привязать счёт', 'Link invoice')} · {m.amount.toFixed(2)} USD

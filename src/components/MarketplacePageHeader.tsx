@@ -158,7 +158,7 @@ export default function MarketplacePageHeader({
             {title}
           </h1>
           {locationNode && (
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-teal-900/80 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 text-sm font-medium text-brand/80 whitespace-nowrap">
               <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
               <span>{locationNode}</span>
             </span>
@@ -175,7 +175,7 @@ export default function MarketplacePageHeader({
                 onClick={saved.onToggle}
                 className={`min-h-11 min-w-11 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                   saved.active
-                    ? 'border-brand bg-teal-50 text-brand font-semibold'
+                    ? 'border-brand bg-brand-50 text-brand font-semibold'
                     : 'border-line bg-white text-ink hover:border-brand/50'
                 }`}
               >

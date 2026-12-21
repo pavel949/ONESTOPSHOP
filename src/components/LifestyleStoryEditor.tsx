@@ -187,7 +187,7 @@ function MediaFields({ media: m, set, t }: { media: Asset; set: (next: Partial<A
   return (
     <>
       {m.assetId ? (
-        <p className="text-sm text-amber-900">
+        <p className="text-sm text-ochre">
           {t(
             'Файл в карантине. Права и описание зафиксированы при загрузке. До проверки выпуск с этим файлом заблокирован.',
             'Quarantined file. Rights and description were set at upload. Publication with this file is blocked until scanning.',

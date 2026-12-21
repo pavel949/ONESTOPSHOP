@@ -224,7 +224,7 @@ function Editor({
         {children}
       </fieldset>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger">
           {error}
         </p>
       )}
@@ -581,7 +581,7 @@ export default function CommercialCRM(props: Props) {
         </select>
       </label>
       {(q || filter !== 'Все' || supplierFilter || ownerFilter) && (
-        <button type="button" className="min-h-11 text-teal-900 underline" onClick={() => { search(''); choose('Все');setSupplierFilter('');setOwnerFilter(''); }}>
+        <button type="button" className="min-h-11 text-brand underline" onClick={() => { search(''); choose('Все');setSupplierFilter('');setOwnerFilter(''); }}>
           Сбросить поиск и фильтр
         </button>
       )}
@@ -1364,7 +1364,7 @@ export default function CommercialCRM(props: Props) {
                         {hasWork(d) && (
                           <p
                             className={
-                              d.due && d.due < today ? 'text-red-800' : ''
+                              d.due && d.due < today ? 'text-danger' : ''
                             }
                           >
                             {d.due && d.due < today ? 'Просрочено · ' : ''}

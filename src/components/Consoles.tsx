@@ -374,7 +374,7 @@ export default function Consoles({
   const tourDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
   const expDraft=catalogService?catalogDraft:tourDraft;
   const catalogButton=onCreateOffering&&catalogServices.length>0&&<button
-    type="button" disabled={serviceDraft.busy||savingService} className="my-2 min-h-11 rounded-xl border border-teal-900/20 px-3 text-sm text-teal-900"
+    type="button" disabled={serviceDraft.busy||savingService} className="my-2 min-h-11 rounded-xl border border-brand/20 px-3 text-sm text-brand"
     onClick={()=>{setServiceModalOpen(false);setCatalogService(true);setExpError('');setExpFormMsg(null);setExpModalOpen(true)}}>
     {t('Добавить услугу из каталога','List a catalog service')}
   </button>;
@@ -1124,9 +1124,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               </div>
               <div className="bg-white p-5 border border-line rounded-xl">
-                <span className="text-xs text-slate-600">{t('Прямые брони за всё время','All direct bookings')}</span>
+                <span className="text-xs text-muted">{t('Прямые брони за всё время','All direct bookings')}</span>
                 <strong className="block text-2xl my-1">{journal.length-ownerBookings.length}</strong>
-                <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
+                <button type="button" className="text-xs underline text-brand" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
             <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
@@ -1347,10 +1347,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`text-xs font-medium capitalize px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-ochre'
-                                    : 'bg-rose-500/15 text-danger'
+                                    ? 'bg-ochre/15 text-ochre'
+                                    : 'bg-danger/15 text-danger'
                               }`}
                             >
                               {statusNames[prop.approvalStatus]??prop.approvalStatus}
@@ -1469,11 +1469,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`capitalize font-medium px-2 py-0.5 rounded text-xs ${
                                 bk.status === 'active' || bk.status === 'completed'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : bk.status === 'cancelled'
-                                    ? 'bg-rose-500/15 text-danger'
+                                    ? 'bg-danger/15 text-danger'
                                     : bk.status === 'pending'
-                                      ? 'bg-amber-500/15 text-ochre'
+                                      ? 'bg-ochre/15 text-ochre'
                                       : 'bg-brand/15 text-brand'
                               }`}
                             >
@@ -1503,7 +1503,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-ink/[0.06]">
-                          {bk.directOrderId&&<button type="button" className="p-3 bg-teal-900 text-white rounded-lg" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
+                          {bk.directOrderId&&<button type="button" className="p-3 bg-brand text-white rounded-lg" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
                           {bk.status === 'pending' && bk.calendarDecision && (
                             <span className="text-xs">{bk.calendarDecision === 'available'
                               ? t('Даты доступны. Оплата проверяется отдельно.', 'Dates available. Payment is verified separately.')
@@ -1527,7 +1527,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-confirmed hover:bg-confirmed disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer transition-colors"
                               >
                                 {busyBookingId === bk.id
                                   ? t('Сохранение...', 'Saving...')
@@ -1549,7 +1549,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-ink/[0.08] hover:bg-rose-500/25 text-ink font-medium rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-ink/[0.08] hover:bg-danger/25 text-ink font-medium rounded-md cursor-pointer transition-colors"
                               >
                                 {t('Даты недоступны', 'Dates unavailable')}
                               </button>
@@ -1570,7 +1570,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             }}>{bk.arrivedAt?t('Отметить выезд','Record departure'):t('Отметить заезд','Record arrival')}</button>
                           )}
                           {offlineStay && actions.complete && bk.userId!==currentUid && bk.stayOwnerId===currentUid && (
-                            <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
+                            <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-brand text-white"
                               onClick={async()=>{
                                 if(!(await askConfirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?')))) return;
                                 setBusyBookingId(bk.id);
@@ -1646,7 +1646,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
-                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                            <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -1668,7 +1668,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
                                     ? 'bg-mist border-line text-body'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                    : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-xs uppercase font-semibold block">
@@ -1870,7 +1870,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
-                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                            <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -1892,7 +1892,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 className={`p-2 rounded-lg border ${
                                   m.senderRole === 'client'
                                     ? 'bg-mist border-line text-body'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                    : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-xs uppercase font-semibold block">
@@ -1989,7 +1989,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="space-y-6"
           >
             {!isAdmin ? (
-              <div className="bg-white border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
+              <div className="bg-white border border-ochre/30 p-6 rounded-xl flex items-start gap-3 text-xs text-ochre-50">
                 <ShieldAlert className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <span className="font-semibold text-sm text-ink block">
@@ -2055,7 +2055,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         }}
                         className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-confirmed flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-confirmed/15 text-confirmed flex items-center justify-center shrink-0">
                           <Briefcase className="w-4 h-4" />
                         </div>
                         <div>
@@ -2079,7 +2079,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         }}
                         className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-lg bg-info/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
@@ -2135,7 +2135,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('stays', s, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2169,7 +2169,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('investmentProperties', prop, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2201,7 +2201,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('charters', ch, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2240,7 +2240,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('properties', prop, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2417,9 +2417,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
                                 item.kycStatus === 'verified'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : item.kycStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-ochre'
+                                    ? 'bg-ochre/15 text-ochre'
                                     : 'bg-ink/10 text-muted'
                               }`}
                             >
@@ -2545,7 +2545,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
-                              <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                              <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                             )}
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
@@ -2554,7 +2554,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
-                                    <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-info/15 text-[#1D5FA8] capitalize">
                                       {enumLabel(enq.situationCategory, t)}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
@@ -2576,10 +2576,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <span
                                 className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
                                   enq.status === 'replied'
-                                    ? 'bg-emerald-500/15 text-confirmed'
+                                    ? 'bg-confirmed/15 text-confirmed'
                                     : enq.status === 'closed'
                                       ? 'bg-ink/10 text-muted'
-                                      : 'bg-amber-500/15 text-ochre'
+                                      : 'bg-ochre/15 text-ochre'
                                 }`}
                               >
                                 {enumLabel(enq.status, t)}
@@ -2604,7 +2604,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   className={`p-2 rounded-lg border ${
                                     msg.senderRole === 'client'
                                       ? 'bg-mist border-line text-body'
-                                      : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                      : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                   }`}
                                 >
                                   <div className="flex justify-between gap-2 text-xs uppercase font-semibold">
@@ -2617,7 +2617,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               ))}
                             </div>
 
-                            {replyNotice?.id === enq.id && <p role="status" className="text-teal-900">{replyNotice.text}</p>}
+                            {replyNotice?.id === enq.id && <p role="status" className="text-brand">{replyNotice.text}</p>}
                             {enq.status === 'closed' && manualConversation(enq) && onReplyEnquiry && (
                               <button type="button" disabled={replyingEnqId !== null} onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 rounded-xl border border-line">
                                 {t('Открыть снова','Reopen conversation')}
@@ -2704,7 +2704,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       href={`https://wa.me/${cleanPhone}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-confirmed rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-confirmed/20 text-confirmed rounded inline-flex items-center gap-1"
                                     >
                                       <MessageCircle className="w-3 h-3" />
                                       <span>WhatsApp</span>
@@ -2729,7 +2729,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {t('Недвижимость · Аренда и продажа','Unified Property Catalog — Rentals & Sales')} ({propertyComplexes.length})
                         </h3>
                         <p className="text-xs text-muted mt-0.5">
-                          <button type="button" className="text-teal-900 underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
+                          <button type="button" className="text-brand underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
                         </p>
                       </div>
                       <button
@@ -2865,7 +2865,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {local?t('Регион','Region')+' · '+activeDestinationId:t('Все регионы','All regions')}
               </button>)}
             </fieldset>}
-            {!statement ? <div role="status" className="rounded-xl bg-amber-50 p-4">
+            {!statement ? <div role="status" className="rounded-xl bg-ochre-50 p-4">
               {t('Синхронизация не подтверждена. Итоги и операции со счетами скрыты до обновления данных.',
                 'Waiting for verified data. Invoice totals and actions are unavailable until sync completes.')}
               <button type="button" className="underline min-h-11 px-2" onClick={()=>window.location.reload()}>{t('Перезагрузить страницу','Reload page')}</button>
@@ -3032,7 +3032,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-confirmed/15 hover:bg-confirmed/25 border border-confirmed/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
@@ -3040,7 +3040,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {canManageInv&&inv.status==='unpaid'&&inv.id.startsWith('inv_trip_')&&
                                   ['manager_invoice','bank_wire'].includes(inv.paymentMethod)&&
                                   invoices.some(other=>other.id!==inv.id&&other.paymentReference===inv.paymentReference&&!other.cancelledAt)&&
-                                  <button type="button" disabled={busyInvoiceId===inv.id} className="text-sm text-red-800 underline p-2" onClick={async()=>{
+                                  <button type="button" disabled={busyInvoiceId===inv.id} className="text-sm text-danger underline p-2" onClick={async()=>{
                                     setBusyInvoiceId(inv.id);
                                     try{
                                       const submit=async(confirm?:string)=>{
@@ -3078,7 +3078,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-danger text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-danger/10 hover:bg-danger/20 border border-danger/30 text-danger text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {inv.status==='unpaid'?t('Отменить весь платёж','Cancel entire checkout'):t('Возврат','Refund')}
                                   </button>
@@ -3173,9 +3173,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <span
                             className={`px-2 py-0.5 rounded font-medium capitalize ${
                               sos.status === 'resolved'
-                                ? 'bg-emerald-500/15 text-confirmed'
+                                ? 'bg-confirmed/15 text-confirmed'
                                 : sos.status === 'new'
-                                  ? 'bg-rose-500/15 text-danger'
+                                  ? 'bg-danger/15 text-danger'
                                   : 'bg-brand/15 text-brand'
                             }`}
                           >
@@ -3280,7 +3280,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 border border-emerald-500/40 text-confirmed hover:bg-emerald-500/10 rounded cursor-pointer"
+                                className="px-3 py-1.5 border border-confirmed/40 text-confirmed hover:bg-confirmed/10 rounded cursor-pointer"
                               >
                                 {t('Закрыть обращение', 'Mark Resolved')}
                               </button>
@@ -3320,7 +3320,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <span
                         className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
                           st.shiftStatus === 'on_duty'
-                            ? 'bg-emerald-500/15 text-confirmed'
+                            ? 'bg-confirmed/15 text-confirmed'
                             : st.shiftStatus === 'busy'
                               ? 'bg-brand/15 text-brand'
                               : 'bg-ink/10 text-muted'
@@ -3412,7 +3412,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             }}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
-                                ? 'bg-emerald-500/15 text-confirmed'
+                                ? 'bg-confirmed/15 text-confirmed'
                                 : 'bg-ink/10 text-muted'
                             }`}
                           >
@@ -3755,7 +3755,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   }}
                   className="p-6 space-y-3.5"
                 >
-                  {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
+                  {serviceError && <p role="alert" className="text-danger">{serviceError}</p>}
                   <fieldset disabled={savingService || serviceDraft.busy}>
                     <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
@@ -4067,7 +4067,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </fieldset>
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}
-                  {expError && <p role="alert" className="text-rose-800">{expError}</p>}
+                  {expError && <p role="alert" className="text-danger">{expError}</p>}
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"

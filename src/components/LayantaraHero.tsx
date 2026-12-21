@@ -18,7 +18,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
   const [failed, fail] = useState(false);
   return (
     <div className="space-y-4">
-      <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-ink text-white">
         <video
           ref={ref}
           className="absolute inset-0 w-full h-full object-cover"
@@ -43,7 +43,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           }}
         />
         <div className="relative flex flex-col justify-end items-start min-h-[420px] md:min-h-[570px] p-6 md:p-12 gap-4">
-          <p className="text-xs uppercase tracking-[.18em] font-medium text-amber-100">
+          <p className="text-xs uppercase tracking-[.18em] font-medium text-ochre-50">
             {t("Лаян · Пхукет · Таиланд", "Layan · Phuket · Thailand")}
           </p>
           <h1 className="font-serif font-normal tracking-tight text-[2.75rem] md:text-7xl leading-none">
@@ -59,7 +59,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           </p>
           <div className="flex gap-2 flex-wrap">
             <button type="button"
-              className="rounded-xl min-h-12 bg-white text-teal-950 font-semibold px-5"
+              className="rounded-xl min-h-12 bg-white text-ink font-semibold px-5"
               onClick={() => jump("villa-dates")}
             >
               {t("Выбрать виллу", "Choose a villa")}

@@ -135,7 +135,7 @@ export default function OperatorAccess({
         </select>
         <button
           disabled={busy}
-          className="rounded-xl px-3 py-3 bg-teal-900 text-white"
+          className="rounded-xl px-3 py-3 bg-brand text-white"
         >
           {actions[role]}
         </button>

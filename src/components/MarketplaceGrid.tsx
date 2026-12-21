@@ -71,8 +71,8 @@ export function NicheLinks({
               onClick={() => open(n)}
               className={`group/item w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-teal-50 text-brand font-semibold'
-                  : 'text-ink font-medium hover:bg-teal-50/70 hover:text-brand'
+                  ? 'bg-brand-50 text-brand font-semibold'
+                  : 'text-ink font-medium hover:bg-brand-50/70 hover:text-brand'
               }`}
             >
               <span className="min-w-0">{label}</span>
@@ -101,7 +101,7 @@ export function NicheLinks({
                 : 'py-2 px-2 border flex flex-wrap gap-1 justify-center items-center text-center ') +
               (isSelected
                 ? 'bg-brand text-white border-brand shadow-xs'
-                : 'bg-white text-ink border-line hover:border-brand/50 hover:bg-teal-50/60 hover:text-brand')
+                : 'bg-white text-ink border-line hover:border-brand/50 hover:bg-brand-50/60 hover:text-brand')
             }
           >
             {hub && (

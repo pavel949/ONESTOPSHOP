@@ -88,7 +88,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       icon: <Clock className="w-5 h-5" />,
       title: t('Ждём подтверждения оплаты', 'Waiting for payment confirmation'),
       body: t('Не платите повторно. Проверьте статус счёта в кабинете.', 'Do not pay again. Check your invoice in your account.'),
-      tone: 'border-amber-300 bg-amber-50',
+      tone: 'border-ochre/30 bg-ochre-50',
     },
     awaiting_payment: {
       icon: <CreditCard className="w-5 h-5 text-brand" />,

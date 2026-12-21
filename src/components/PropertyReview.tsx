@@ -229,7 +229,7 @@ function Review({ region }: { region: string }) {
       </button>
       <p role="status">{busy ? 'Проверяем…' : status}</p>
       {items.map((c) => (
-        <article className="p-3 rounded-xl bg-stone-50" key={c.listing.id}>
+        <article className="p-3 rounded-xl bg-mist" key={c.listing.id}>
           <p>
             Корпус {c.listing.buildingId || 'не указан'} · №{' '}
             {c.listing.unitCode} · объявление {c.listing.id}

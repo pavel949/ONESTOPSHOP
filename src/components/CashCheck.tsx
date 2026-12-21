@@ -116,7 +116,7 @@ export function CashCheck({
         Только четыре поля. Дата документа по UTC, расход со знаком минус. Один
         платёж по нескольким счетам укажите одной строкой.
       </p>
-      <code className="block whitespace-pre-wrap bg-stone-50 rounded-xl p-3">
+      <code className="block whitespace-pre-wrap bg-mist rounded-xl p-3">
         reference,date,currency,amount{'\n'}DEMO-101,2026-01-15,USD,190.00{'\n'}
         DEMO-102,2026-01-16,USD,-20.00
       </code>
@@ -208,7 +208,7 @@ export function CashCheck({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {Object.entries(report.categories).map(([k, v]) => (
-                  <div key={k} className="p-3 bg-stone-50 rounded-xl">
+                  <div key={k} className="p-3 bg-mist rounded-xl">
                     {names[k]} · {money(Number(v))}
                   </div>
                 ))}
@@ -222,7 +222,7 @@ export function CashCheck({
                 {report.differences.length}.
               </p>
               {report.differences.map((d) => (
-                <div className="p-3 bg-amber-50 rounded-xl" key={d.ref}>
+                <div className="p-3 bg-ochre-50 rounded-xl" key={d.ref}>
                   {names[d.issue]} · {d.ref}
                   <p>
                     Строки CSV · {d.lines.join(', ') || '—'} · {money(d.actual)}
@@ -261,7 +261,7 @@ export function CashCheck({
                           report.version > 0 && reason.trim().length < 5
                         }
                         type="button"
-                        className="rounded-xl bg-teal-900 text-white p-3"
+                        className="rounded-xl bg-brand text-white p-3"
                         onClick={() => void check()}
                       >
                         Зафиксировать сверку за {month}

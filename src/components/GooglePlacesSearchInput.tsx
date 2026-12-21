@@ -517,7 +517,7 @@ function GooglePlacesSearchInputInner({
           )}
 
           {fetchError && (
-            <div className="px-3.5 py-2 bg-rose-500/10 text-xs text-rose-600 flex items-center justify-between gap-2">
+            <div className="px-3.5 py-2 bg-danger/10 text-xs text-danger flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 truncate">
                 <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                 {fetchError}

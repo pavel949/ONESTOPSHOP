@@ -288,7 +288,7 @@ export default function ProjectsDirectoryView({
                 >
                   <Heart
                     className={`w-3.5 h-3.5 ${
-                      isSaved ? 'fill-rose-500 text-rose-500' : 'text-ink hover:text-rose-500'
+                      isSaved ? 'fill-danger text-danger' : 'text-ink hover:text-danger'
                     }`}
                   />
                 </button>

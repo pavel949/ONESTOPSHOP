@@ -50,7 +50,7 @@ export default function TransferTermsEditor(){
   return()=>{live=false}
  },[])
  if(state==='loading')return <p role="status" className="text-sm text-muted">{t('Загружаем условия трансфера…','Loading transfer terms…')}</p>
- if(state==='failed'||!form)return <p role="alert" className="text-sm text-red-700">{t('Не удалось загрузить условия трансфера.','Could not load transfer terms.')}</p>
+ if(state==='failed'||!form)return <p role="alert" className="text-sm text-danger">{t('Не удалось загрузить условия трансфера.','Could not load transfer terms.')}</p>
  const markup=Number(form.markup)
  const preview=(s:string)=>{const n=num(s);return n!==null&&Number.isSafeInteger(n)&&n>0&&Number.isInteger(markup)&&markup>=0?guestFare({markupPercent:markup},n):null}
  const guest=(s:string)=>{const p=preview(s);return p===null?t('по запросу','on request'):p.toLocaleString('ru-RU')+' ฿'}
@@ -116,7 +116,7 @@ export default function TransferTermsEditor(){
     </tbody>
    </table>
   </div>
-  {form.tariffs.length>0&&<p className="mt-2 text-sm text-amber-800">{t(`Действует реестр по датам (${form.tariffs.length} строк). Он заменяет таблицу зон и сохраняется без изменений.`,`A dated register is active (${form.tariffs.length} rows). It replaces the zone table and is kept as is.`)}</p>}
+  {form.tariffs.length>0&&<p className="mt-2 text-sm text-ochre">{t(`Действует реестр по датам (${form.tariffs.length} строк). Он заменяет таблицу зон и сохраняется без изменений.`,`A dated register is active (${form.tariffs.length} rows). It replaces the zone table and is kept as is.`)}</p>}
   <details className="mt-3"><summary className="cursor-pointer text-sm">{t('Загрузить из файла JSON','Load from a JSON file')}</summary>
    <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-xl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
    <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>

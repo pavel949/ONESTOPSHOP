@@ -165,10 +165,10 @@ function EmergencySession({
             transition={{ duration: 0.16 }}
             role="dialog" aria-modal="true" aria-labelledby="sos-heading"
             onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()}}
-            className="bg-white border border-rose-500/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
+            className="bg-white border border-danger/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
           >
             {/* Header */}
-            <div className="px-6 py-4 bg-[#FDECEC] border-b border-rose-500/20 flex items-center justify-between">
+            <div className="px-6 py-4 bg-[#FDECEC] border-b border-danger/20 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
                 <div>
@@ -231,7 +231,7 @@ function EmergencySession({
                         <span className="font-semibold text-ink">
                           {getCategoryLabel(req.category, lang)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-danger font-medium capitalize">
+                        <span className="px-2 py-0.5 rounded bg-danger/15 text-danger font-medium capitalize">
                           {enumLabel(req.status, t)}
                         </span>
                       </div>
@@ -267,7 +267,7 @@ function EmergencySession({
 
               {cancelError&&<p role="alert" className="text-danger">{cancelError}</p>}
               {submittedOk && (
-                <div role="status" tabIndex={-1} ref={feedback} className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-confirmed">
+                <div role="status" tabIndex={-1} ref={feedback} className="p-4 rounded-lg bg-confirmed/10 border border-confirmed/30 flex items-center gap-2.5 text-confirmed">
                   <CheckCircle className="w-5 h-5 text-confirmed shrink-0" />
                   <span>
                     {t(
@@ -280,7 +280,7 @@ function EmergencySession({
 
               {submittedOk&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>setSubmittedOk(false)}>{t('Новое обращение','New request')}</button>}
               {submitErr && (
-                <div role="alert" ref={feedback} tabIndex={-1} className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
+                <div role="alert" ref={feedback} tabIndex={-1} className="p-3 rounded-lg bg-danger/10 border border-danger/30 text-danger">
                   {submitErr}
                 </div>
               )}
@@ -304,7 +304,7 @@ function EmergencySession({
                     <button
                       type="button"
                       onClick={onRequireAuth}
-                      className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer"
+                      className="px-5 py-2.5 bg-danger hover:bg-danger text-white font-semibold rounded-md cursor-pointer"
                     >
                       {t('Войти и продолжить', 'Sign in for a request')}
                     </button>
@@ -312,7 +312,7 @@ function EmergencySession({
                       href={buildAdminWhatsAppUrl(`URGENT SOS (${destinationName}): Please contact me immediately.`)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-md inline-flex items-center gap-1.5"
+                      className="px-4 py-2.5 bg-confirmed hover:bg-confirmed text-white font-semibold rounded-md inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -439,7 +439,7 @@ function EmergencySession({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer disabled:opacity-60"
+                      className="px-5 py-2.5 bg-danger hover:bg-danger text-white font-semibold rounded-md cursor-pointer disabled:opacity-60"
                     >
                       {submitting
                         ? t('Отправляем…', 'Sending...')

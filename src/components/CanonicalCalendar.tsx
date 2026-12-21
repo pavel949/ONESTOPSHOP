@@ -399,7 +399,7 @@ export default function CanonicalCalendar({
             className={
               isLight
                 ? 'w-2.5 h-2.5 rounded-sm bg-[#ECF7F2] border border-confirmed'
-                : 'w-2.5 h-2.5 rounded-sm bg-emerald-500/25 border border-emerald-400'
+                : 'w-2.5 h-2.5 rounded-sm bg-confirmed/25 border border-confirmed/50'
             }
           />
           {t('Забронировано', 'Booked')}
@@ -409,7 +409,7 @@ export default function CanonicalCalendar({
             className={
               isLight
                 ? 'w-2.5 h-2.5 rounded-sm bg-[#FDECEC] border border-danger/60'
-                : 'w-2.5 h-2.5 rounded-sm bg-rose-500/20 border border-rose-400/60'
+                : 'w-2.5 h-2.5 rounded-sm bg-danger/20 border border-danger/60'
             }
           />
           {t('Закрыто владельцем', 'Blocked')}
@@ -470,11 +470,11 @@ export default function CanonicalCalendar({
           if (info.status === 'booked') {
             cellStyle = isLight
               ? 'bg-[#ECF7F2] border-confirmed/35 text-confirmed'
-              : 'bg-emerald-500/15 border-emerald-500/40 text-confirmed';
+              : 'bg-confirmed/15 border-confirmed/40 text-confirmed';
           } else if (info.status === 'blocked') {
             cellStyle = isLight
               ? 'bg-[#FDECEC] border-danger/30 text-danger/85 line-through'
-              : 'bg-rose-500/12 border-rose-500/35 text-danger/80 line-through';
+              : 'bg-danger/12 border-danger/35 text-danger/80 line-through';
           } else if (info.source === 'override') {
             cellStyle = isLight
               ? 'bg-gold/12 border-ochre/45 text-ink'
@@ -482,7 +482,7 @@ export default function CanonicalCalendar({
           } else if (info.source === 'weekend') {
             cellStyle = isLight
               ? 'bg-[#FAF3E3] border-brand/35 text-ink'
-              : 'bg-amber-500/10 border-amber-500/25 text-ink';
+              : 'bg-ochre/10 border-ochre/25 text-ink';
           }
 
           if (isRangeEdge) {
@@ -652,7 +652,7 @@ export default function CanonicalCalendar({
                 className={
                   isLight
                     ? 'px-2.5 py-1.5 bg-[#FDECEC] hover:bg-[#FBD8D8] border border-danger/35 text-danger font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
-                    : 'px-2.5 py-1.5 bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-danger font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
+                    : 'px-2.5 py-1.5 bg-danger/20 hover:bg-danger/30 border border-danger/40 text-danger font-semibold rounded-lg inline-flex items-center gap-1 cursor-pointer'
                 }
               >
                 <Lock className="w-3 h-3" />

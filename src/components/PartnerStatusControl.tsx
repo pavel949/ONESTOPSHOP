@@ -74,7 +74,7 @@ export function PartnerStatusControl({ account, disabled, listings }: {
         {linked.length > 0 && <ul className="max-h-36 overflow-auto text-xs">
           {linked.map(item => <li key={item.key}>{item.title} · {item.key}</li>)}
         </ul>}
-        {exceptions.length > 0 && <details className="text-amber-900">
+        {exceptions.length > 0 && <details className="text-ochre">
           <summary className="cursor-pointer">{t('Проверить отдельно', 'Review separately')} · {exceptions.length}</summary>
           <ul className="max-h-36 overflow-auto text-xs">
             {exceptions.map(item => <li key={item.key}>

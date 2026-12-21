@@ -14,7 +14,7 @@ import { phuketDay } from '../domain/guides';
 
 const control = 'min-h-11 p-2 rounded-lg border bg-white w-full min-w-0';
 const button =
-  'rounded-xl border border-stone-200 p-3 min-h-11 disabled:opacity-60 hover:bg-stone-50';
+  'rounded-xl border border-line p-3 min-h-11 disabled:opacity-60 hover:bg-mist';
 class AccessDenied extends Error {}
 async function request<T>(body: object): Promise<T> {
   const response = await fetch('/api/admin/contracts', {
@@ -363,7 +363,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
           )}
           <div className="flex flex-wrap gap-2">
             <button
-              className="p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50"
+              className="p-3 rounded-xl bg-brand text-white disabled:opacity-50"
               disabled={!draft.assetId}
             >
               {voiding ? 'Аннулировать запись' : 'Сохранить договор'}
@@ -386,7 +386,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
         <>
           <div className="flex flex-wrap gap-2">
             <button
-              className="p-3 rounded-xl bg-teal-900 text-white"
+              className="p-3 rounded-xl bg-brand text-white"
               onClick={() => open(null)}
             >
               Добавить договор
@@ -428,7 +428,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
           </p>
           {visible.map((c) => (
             <article className="rounded-xl border p-4 space-y-2" key={c.id}>
-              <p className="font-semibold text-teal-900">
+              <p className="font-semibold text-brand">
                 {periodStatus(c, today)} · {contractModes[c.mode]}
               </p>
               <h3 className="font-semibold text-lg">

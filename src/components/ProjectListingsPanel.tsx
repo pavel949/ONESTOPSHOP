@@ -385,11 +385,11 @@ export default function ProjectListingsPanel({
             </article>
           }))}</div>
         </details>}
-      {loadFailed && <div role="alert" className="text-sm text-red-800">
+      {loadFailed && <div role="alert" className="text-sm text-danger">
         {t('Не удалось обновить список квартир.', 'Could not refresh the apartment list.')}
         <button type="button" className="ml-2 underline" disabled={busy} onClick={() => void reload()}>{t('Повторить', 'Retry')}</button>
       </div>}
-      {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
+      {notice && <p role="alert" className="text-sm text-danger">{notice}</p>}
       {showForm && isAuthenticated && (
         <div ref={editor} tabIndex={-1} className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
           {editing && <p className="text-sm">{t('После сохранения объявление снова пройдёт проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
@@ -449,8 +449,8 @@ export default function ProjectListingsPanel({
             {field(t('Цена за ночь, ฿ (только с лицензией)', 'Per night, ฿ (licensed only)'), 'pricePerNight')}
           </div>
           {editing && Number(f.salePrice) > 0 && !tenureOptions.includes(f.tenure) &&
-            <p role="alert" className="text-xs text-red-800">{errorText.tenure_not_allowed}</p>}
-          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+            <p role="alert" className="text-xs text-danger">{errorText.tenure_not_allowed}</p>}
+          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
           <p className="text-xs text-muted">
             {t(
               'Объявление появится в каталоге, если его одобрит управляющий проектом или администратор.',
@@ -479,7 +479,7 @@ export default function ProjectListingsPanel({
                 </button>
               </div>
               {removal === l && (
-                <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3 text-red-950"
+                <fieldset disabled={busy} className="space-y-3 rounded-xl border border-danger/30 bg-danger-50 p-3 text-danger"
                   onKeyDown={event => {
                     if (event.key === 'Escape' && !busy) {
                       event.stopPropagation();
@@ -504,7 +504,7 @@ export default function ProjectListingsPanel({
                     <button type="button" className="rounded-lg border px-4 py-3 bg-white" onClick={() => selectRemoval(null)}>
                       {t('Отмена', 'Cancel')}
                     </button>
-                    <button type="button" disabled={!canRemove(l)} className="rounded-lg bg-red-800 text-white px-4 py-3 disabled:opacity-50"
+                    <button type="button" disabled={!canRemove(l)} className="rounded-lg bg-danger text-white px-4 py-3 disabled:opacity-50"
                       onClick={() => void confirmRemoval(l)}>
                       {busy ? t('Подождите…', 'Please wait…') : t('Удалить навсегда', 'Delete permanently')}
                     </button>
@@ -517,7 +517,7 @@ export default function ProjectListingsPanel({
       )}
 
       {isOperator && pending.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
+        <div className="rounded-2xl border border-ochre/30 bg-ochre-50 p-4 space-y-2">
           <div className="text-sm font-semibold">{t('На проверке', 'Waiting for review')}: {pending.length}</div>
           {pending.map((l) => (
             <div key={l.id} className="flex flex-wrap justify-between gap-3 text-xs">

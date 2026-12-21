@@ -63,10 +63,10 @@ export function emergencyMatches(query:string){
 export function UrgentCalls({query,locale}:{query:string;locale:Locale}){
  const matches=emergencyMatches(query)
  if(!matches.length)return null
- return <aside data-urgent-calls="" className="border border-red-200 rounded-2xl p-3 text-red-900 bg-white space-y-2">
+ return <aside data-urgent-calls="" className="border border-danger/30 rounded-2xl p-3 text-danger bg-white space-y-2">
    <p role="status" className="font-semibold text-sm">{safetyCopy(locale,'urgent')}</p>
    <div className="flex flex-wrap gap-2">{matches.map(([number,key])=>
-     <a key={number} href={'tel:'+number} className="inline-flex gap-2 items-center min-h-12 rounded-xl text-white bg-red-800 px-3">
+     <a key={number} href={'tel:'+number} className="inline-flex gap-2 items-center min-h-12 rounded-xl text-white bg-danger px-3">
        <strong>{number}</strong>{safetyCopy(locale,key)}
      </a>)}</div>
  </aside>
@@ -89,9 +89,9 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
     return words.some(word=>text.includes(word)||word.length>=4&&text.includes(word.slice(0,4)))
   })
   return <section className="text-left text-ink text-sm space-y-4 bg-white rounded-2xl p-4 border border-line">
-    <p className="font-semibold text-red-800">{t('urgent')}</p>
+    <p className="font-semibold text-danger">{t('urgent')}</p>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {emergencyPhones.map(([phone,key])=><a key={phone} href={'tel:'+phone} className="block p-2 bg-red-50 text-red-900 rounded-xl last:col-span-2 last:flex last:gap-3 last:items-center break-words">
+      {emergencyPhones.map(([phone,key])=><a key={phone} href={'tel:'+phone} className="block p-2 bg-danger-50 text-danger rounded-xl last:col-span-2 last:flex last:gap-3 last:items-center break-words">
         <strong className="text-xl block">{phone}</strong>{t(key)}
       </a>)}
     </div>
@@ -102,7 +102,7 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
     <UrgentCalls query={query} locale={locale}/>
     {words.length>0&&!matches.length&&!emergencyMatches(query).length&&<p role="status">{t('empty')}</p>}
     {(matches.length?matches:topics).map(topic=><article id={topic.id} key={topic.id} className="space-y-1">
-      <h2 className="font-semibold text-base">{topic.name[i]} · <a className="underline text-red-800" href={'tel:'+topic.phone}>{topic.phone}</a></h2>
+      <h2 className="font-semibold text-base">{topic.name[i]} · <a className="underline text-danger" href={'tel:'+topic.phone}>{topic.phone}</a></h2>
       <p>{topic.body[i]}</p>
     </article>)}
     <EmergencySource locale={locale}/>

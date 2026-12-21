@@ -109,7 +109,7 @@ export function PhuketServiceCards({
             aria-pressed={saved}
             aria-label={t('В избранное', 'Save') + ' · ' + title}
             onClick={() => toggle(row.id)}
-            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white transition-colors cursor-pointer"
+            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white transition-colors cursor-pointer"
           >
             <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
           </button>
@@ -124,7 +124,7 @@ export function PhuketServiceCards({
             {t(row.detailRu, row.detailEn)}
           </p>
 
-          <div className="flex items-center justify-between gap-2 pt-3 mt-1 border-t border-stone-100">
+          <div className="flex items-center justify-between gap-2 pt-3 mt-1 border-t border-line-soft">
             <span className="text-sm font-semibold text-ink tabular-nums">
               {priceDisplay ? (
                 <>
