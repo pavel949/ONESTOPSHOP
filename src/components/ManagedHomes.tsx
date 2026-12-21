@@ -2,11 +2,10 @@ import { responsive } from '../utils/responsiveImage';
 import {ArrowRight, Heart} from 'lucide-react'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
-import {stayTotal,type Stock} from '../domain/managedStock'
+import {stayTotal} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
-import {homes} from '../data/bangGuide'
 import { managed, configuredHomes } from '../domain/configuredHomes'
 export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'

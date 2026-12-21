@@ -9,7 +9,6 @@ import RentalOnboarding from './RentalOnboarding';
 import {
   BUYER_STAGES,
   BUYER_STAGE_HELP,
-  ENTRY_KIND_LABEL,
   ENTRY_STATUS_LABEL,
   buyerStageIndex,
   entriesOfKind,

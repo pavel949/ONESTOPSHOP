@@ -409,7 +409,6 @@ app.post('/api/payments/session', async (req, res) => {
     paymentMethod,
     itemTitle,
     promoCode,
-    customerEmail,
     referenceType,
   } = req.body || {};
 

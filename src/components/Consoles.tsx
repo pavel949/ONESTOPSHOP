@@ -61,7 +61,6 @@ import {
   Plus,
   Download,
   ShieldAlert,
-  ArrowRight,
   Lock,
   Building2,
   AlertTriangle,

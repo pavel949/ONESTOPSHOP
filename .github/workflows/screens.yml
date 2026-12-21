@@ -1,0 +1,39 @@
+name: Screens
+# Screenshots of the main guest screens (390 and 1440 px, RU and EN) for visual review of a PR.
+# design-and-voice §11 item 5. Informational: never blocks a merge.
+on:
+  pull_request:
+    paths: ['src/**', 'index.html', 'scripts/screens.mts']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Cache matching Playwright browser downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package-lock.json') }}
+      - run: npx playwright install --with-deps chromium
+      - name: Capture screens
+        run: npx tsx scripts/screens.mts screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens-${{ github.event.pull_request.head.sha || github.sha }}
+          path: screens
+          retention-days: 14

@@ -79,7 +79,6 @@ import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
-import { enumLabel } from '../utils/enumLabels';
 
 export interface StudioUnitDraft {
   id?: string;
@@ -113,11 +112,6 @@ export interface StudioUnitDraft {
   availableCount: number;
 }
 
-interface AdminPropertyStudioSubmitPayload {
-  complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
-  units: StudioUnitDraft[];
-  structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
-}
 
 interface AdminPropertyStudioModalProps {
   isOpen: boolean;

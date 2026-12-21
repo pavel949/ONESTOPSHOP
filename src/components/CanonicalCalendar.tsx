@@ -1,7 +1,7 @@
 import { askConfirm } from './ConfirmDialog';
 import {validThb,formatThb} from '../domain/seasonRules';
 import WeekBookingBars from './WeekBookingBars';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 import {
   ChevronLeft,

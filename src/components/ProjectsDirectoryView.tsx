@@ -8,7 +8,6 @@ import React, { useMemo, useState } from 'react';
 import {
   Building2,
   MapPin,
-  Search,
   Star,
   Heart,
   Video,
@@ -16,7 +15,6 @@ import {
   Map as MapIcon,
   ArrowRight,
   Edit3,
-  X,
   PawPrint,
   Footprints,
   Film,

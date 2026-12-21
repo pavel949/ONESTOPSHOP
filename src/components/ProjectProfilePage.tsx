@@ -29,7 +29,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
-  Building2,
   MapPin,
   Star,
   Heart,

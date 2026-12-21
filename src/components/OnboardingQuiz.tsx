@@ -52,7 +52,7 @@ export default function OnboardingQuiz({
   onQuizComplete,
   onClose,
 }: OnboardingQuizProps) {
-  const { lang, locale, t } = useLanguage();
+  const { locale, t } = useLanguage();
   const [step, setStep] = useState(1);
 
   const [role, setRole] = useState<PlatformRole>('expat');

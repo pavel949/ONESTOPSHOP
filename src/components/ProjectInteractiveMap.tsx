@@ -20,7 +20,7 @@ import {
   Compass,
   Navigation,
 } from 'lucide-react';
-import { DistanceCategory, PropertyComplex, ProjectDistanceItem } from '../types';
+import { DistanceCategory, PropertyComplex } from '../types';
 import { resolvePropertyGallery } from '../assets/media';
 import { useLanguage } from '../i18n';
 import { inventoryCount } from '../domain/projectInventory';

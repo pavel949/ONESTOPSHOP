@@ -9,7 +9,6 @@ import {niches} from '../domain/marketHubs';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
 import {Facet} from './Facet';
-import {GuideContact} from './BangGuide';
 import { AccountShelf } from './AccountShelf';
 import { StorefrontQuery } from './StorefrontQuery';
 import { saleProject } from '../domain/market';
@@ -48,7 +47,6 @@ import {
   CanonicalTaxonomiesRegistry,
   ConstructionStage,
   DeveloperProfile,
-  EiaApprovalStatus,
   EnquiryType,
   PropertyComplex,
   PropertyUnit,
@@ -57,11 +55,9 @@ import PropertyMedia from './PropertyMedia';
 import { useCurrency } from '../currency';
 import { matchesBilingualQuery, useLanguage } from '../i18n';
 import { publishedSalePrice as getEffectiveSalePrice, matchesSaleSearch } from '../utils/federatedSearch';
-import { handoverLabel } from '../utils/enumLabels';
 import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConverterWidget';
 import type { StudioUnitDraft } from './AdminPropertyStudioModal';
 const AdminPropertyStudioModal = lazy(() => import('./AdminPropertyStudioModal'));
-import { buildDeveloperDirectory } from '../data/seedCatalog';
 import {
   ADMIN_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
@@ -142,7 +138,7 @@ export default function InvestmentRealEstate({
   storedDevelopers = [],
 }: InvestmentRealEstateProps) {
   const { formatPrice, currency } = useCurrency();
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const shelf = React.useContext(AccountShelf);
   const savedHomeIds = shelf.items.homes;
   const catalogState=React.useContext(CatalogState);
@@ -250,7 +246,6 @@ export default function InvestmentRealEstate({
       ? selectedArea
       : 'All';
 
-  const contact=React.useContext(GuideContact);
   const minBedCount = minBedrooms ? Number(minBedrooms) : 0;
   const filteredProperties = useMemo(() => {
     const q = searchIdOrTitle.trim().toLowerCase();
@@ -539,23 +534,8 @@ export default function InvestmentRealEstate({
     }
   };
 
-  const eiaLabel = (eia?: EiaApprovalStatus) => {
-    switch (eia) {
-      case 'approved':
-        return t('Оценка воздействия на окружающую среду (EIA) одобрена', 'EIA Approved');
-      case 'pending':
-        return t('Оценка воздействия на окружающую среду (EIA) на согласовании', 'EIA Pending');
-      default:
-        return t('Оценка воздействия на окружающую среду (EIA) не требуется', 'EIA Exempt');
-    }
-  };
 
   const collection=niches.find(n=>n[0]==='investments'&&n[5]===displaySection);
-  const tierLabel = (tier: DeveloperProfile['verifiedTier']) => {
-    if (tier === 'tier_1_public') return t('Крупный застройщик', 'Tier-1 Developer');
-    if (tier === 'hospitality_group') return t('Сеть пятизвёздочных отелей', '5★ Hospitality Group');
-    return t('Проверенный застройщик', 'Verified Boutique Builder');
-  };
 
   const sectionCounts = {
     all: allManaged.length + eligibleProjects.length + (ready ? 0 : referenceProjects.length),
