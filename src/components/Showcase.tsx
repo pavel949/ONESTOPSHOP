@@ -59,7 +59,7 @@ export function ShowcaseEditor() {
     t('Места / см³ / часы доставки', 'Seats / cc / delivery hours'),
   ];
   return (
-    <details className="rounded-xl border p-4 text-sm">
+    <details className="rounded-card border p-4 text-sm">
       <summary>{t('Демокаталог', 'Demo catalog')}</summary>
       <select
         className="w-full p-3"
@@ -155,7 +155,7 @@ export function ShowcaseEditor() {
         </label>
         <button
           disabled={error}
-          className="bg-brand text-white rounded-xl p-3"
+          className="bg-brand text-white rounded-ctl p-3"
         >
           {t('Сохранить пример', 'Save example')}
         </button>
@@ -233,7 +233,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
             key={g}
             aria-pressed={group === g}
             className={
-              'text-xs font-semibold rounded-xl py-3 ' +
+              'text-xs font-semibold rounded-ctl py-3 ' +
               (group === g ? 'bg-brand text-white' : 'bg-wash')
             }
             onClick={() => {
@@ -245,7 +245,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2 text-sm [&>*]:p-2 [&>*]:min-h-11 [&>*]:rounded-xl [&>*]:border [&>*]:border-line [&>*]:bg-white">
+      <div className="flex flex-wrap gap-2 text-sm [&>*]:p-2 [&>*]:min-h-11 [&>*]:rounded-ctl [&>*]:border [&>*]:border-line [&>*]:bg-white">
         <input
           type="search"
           className="w-full"
@@ -325,7 +325,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
         {visible.map((r) => (
           <article
             key={samples[items.indexOf(r)].photo}
-            className="rounded-3xl border border-line bg-white overflow-hidden shadow-sm"
+            className="rounded-sheet border border-line bg-white overflow-hidden shadow-sm"
           >
             <img
               className="w-full aspect-[16/10] object-cover"

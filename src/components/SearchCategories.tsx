@@ -34,7 +34,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
  <h2 id="category-title" className="font-semibold text-lg min-w-0 break-words">{t('Где искать?','Where would you like to search?')}</h2>
  <button type="button" onClick={close} className="grid place-items-center size-11 shrink-0 rounded-full bg-mist" aria-label={t('Закрыть','Close')}><X size={19}/></button>
  </header>
- <form role="search" className="flex items-center rounded-xl bg-mist px-3 gap-2 mt-2" onSubmit={e=>{e.preventDefault();if(text.trim().length>=2)repeat(text.trim())}}>
+ <form role="search" className="flex items-center rounded-ctl bg-mist px-3 gap-2 mt-2" onSubmit={e=>{e.preventDefault();if(text.trim().length>=2)repeat(text.trim())}}>
   <input type="search" minLength={2} required value={text} onChange={e=>edit(e.target.value)} aria-label={t('Поиск по всем разделам','Search across categories')} placeholder={t('Район, проект или услуга','Area, project or service')} className="min-w-0 flex-1 bg-transparent min-h-12 text-base"/>
   <button className="grid place-items-center size-11 text-brand" type="submit" aria-label={t('Искать','Search')}><Search size={20}/></button>
  </form>
@@ -45,7 +45,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
  {modes.map(({id,label})=>{
  const Icon=icons[id]
  return <button key={id} type="button" data-mode={id} aria-pressed={current===id} onClick={()=>choose(id)}
- className="flex items-center gap-3 text-left w-full rounded-xl px-3 py-3 my-1 hover:bg-mist aria-pressed:bg-brand-50">
+ className="flex items-center gap-3 text-left w-full rounded-ctl px-3 py-3 my-1 hover:bg-mist aria-pressed:bg-brand-50">
  <Icon className="text-brand shrink-0" size={21}/><span className="flex-1 min-w-0 break-words"><strong className="text-base font-semibold">{label}</strong><span className="block text-sm text-muted">{hints[id]}</span></span>
  <ChevronRight size={16}/></button>})}
  <a href={magazine} className="flex items-center gap-3 p-3 border-t border-line hover:bg-mist"><BookOpen className="text-brand" size={21}/><span className="flex-1 min-w-0 break-words"><strong>Lifestyle</strong><span className="block text-sm text-muted">{t('Журнал, гиды и подборки','Magazine, guides and local picks')}</span></span><ChevronRight size={16}/></a>

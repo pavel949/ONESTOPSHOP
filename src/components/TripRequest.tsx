@@ -19,7 +19,7 @@ export function TripRequest({ offers, destination, ...props }: Props) {
     .map((o) => o.title!.slice(0, 120));
   return (
     <div className="space-y-4">
-      <section className="rounded-2xl bg-white border border-line p-5 space-y-3">
+      <section className="rounded-card bg-white border border-line p-5 space-y-3">
         <h3 className="text-xl font-bold">
           {t('План поездки', 'Trip plan')} · {destination}
         </h3>

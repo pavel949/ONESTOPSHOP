@@ -363,7 +363,7 @@ export default function TripBundleDrawer({
             {/* Header */}
             <div className="px-6 py-4 bg-white border-b border-line flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-brand text-white flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-card bg-brand text-white flex items-center justify-center shrink-0">
                   <Layers className="w-4 h-4" />
                 </div>
                 <div>
@@ -382,7 +382,7 @@ export default function TripBundleDrawer({
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label={t('Закрыть корзину', 'Close Trip Bundle')}
-                className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-mist cursor-pointer"
+                className="p-1.5 rounded-ctl text-muted hover:text-ink hover:bg-mist cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -391,7 +391,7 @@ export default function TripBundleDrawer({
             {/* Body */}
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 text-sm">
               {errorMsg && (
-                    <div role="alert" className="p-3 rounded-xl bg-danger-50 border border-danger/30 text-danger text-xs">
+                    <div role="alert" className="p-3 rounded-card bg-danger-50 border border-danger/30 text-danger text-xs">
                       {errorMsg}
                       <button type="button" className="underline block min-h-11" onClick={()=>{setDrawerOpen(false);onGoToMyHub()}}>{t('Проверить заказы','Check orders')}</button>
                     </div>
@@ -401,7 +401,7 @@ export default function TripBundleDrawer({
               {storage==='error'&&<p role="alert">{t('Не удалось синхронизировать корзину. Обновите страницу и проверьте заказы в профиле.','Basket sync failed. Reload and check existing orders before checkout.')}</p>}
               {storage==='saving'&&<p role="status">{t('Сохраняем корзину…','Saving basket…')}</p>}
               {receiptInfo ? (
-                <div className="bg-white border border-confirmed/30 rounded-2xl p-6 text-center space-y-4">
+                <div className="bg-white border border-confirmed/30 rounded-card p-6 text-center space-y-4">
                   <CheckCircle2 className="w-10 h-10 text-confirmed mx-auto" />
                   <div className="space-y-1">
                     <h3 className="text-card text-ink">
@@ -429,7 +429,7 @@ export default function TripBundleDrawer({
                         setDrawerOpen(false);
                         onGoToMyHub();
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
+                      className="px-4 py-2.5 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold cursor-pointer"
                     >
                       {t('Открыть личный кабинет', 'Open My Abroad Hub')}
                     </button>
@@ -439,7 +439,7 @@ export default function TripBundleDrawer({
                         setReceiptInfo(null);
                         setDrawerOpen(false);
                       }}
-                      className="px-4 py-2.5 rounded-xl bg-white border border-ink/[0.14] text-ink font-medium cursor-pointer"
+                      className="px-4 py-2.5 rounded-ctl bg-white border border-ink/[0.14] text-ink font-medium cursor-pointer"
                     >
                       {t('Продолжить выбор', 'Keep Exploring')}
                     </button>
@@ -451,9 +451,9 @@ export default function TripBundleDrawer({
                 <>
                   {/* Multi-Vertical Privilege Banner */}
                   <div
-                    className={`rounded-xl px-4 py-3 border flex items-center justify-between gap-3 ${
+                    className={`rounded-card px-4 py-3 border flex items-center justify-between gap-3 ${
                       bundleDiscountPct > 0
-                        ? 'bg-[#FDF6E9] border-gold/45 text-ink'
+                        ? 'bg-ochre-50 border-gold/45 text-ink'
                         : 'bg-white border-ink/[0.1] text-muted'
                     }`}
                   >
@@ -484,10 +484,10 @@ export default function TripBundleDrawer({
                       return (
                         <div
                           key={item.id}
-                          className="bg-white border border-line rounded-xl p-3.5 flex items-start justify-between gap-3 shadow-xs"
+                          className="bg-white border border-line rounded-card p-3.5 flex items-start justify-between gap-3 shadow-xs"
                         >
                           <div className="flex items-start gap-3 min-w-0">
-                            <div className="w-9 h-9 rounded-lg bg-mist border border-line flex items-center justify-center shrink-0 text-brand">
+                            <div className="w-9 h-9 rounded-ctl bg-mist border border-line flex items-center justify-center shrink-0 text-brand">
                               <PIcon className="w-4 h-4" />
                             </div>
                             <div className="min-w-0 space-y-0.5">
@@ -502,7 +502,7 @@ export default function TripBundleDrawer({
                                   {item.subtitle}
                                 </div>
                               )}
-                              <div className="text-xs font-mono text-[#7C848D]">
+                              <div className="text-xs font-mono text-subtle">
                                 {item.dateLabel}
                                 {item.area ? ` · ${item.area}` : ''}
                               </div>
@@ -528,7 +528,7 @@ export default function TripBundleDrawer({
                   </div>
 
                   {/* Totals Breakdown */}
-                  <div className="bg-white border border-line rounded-xl p-4 space-y-2">
+                  <div className="bg-white border border-line rounded-card p-4 space-y-2">
                     <div className="flex justify-between text-muted">
                       <span>{t('Сумма без скидки', 'Subtotal')}</span>
                       <span className="font-mono tabular-nums">{formatPrice(grossTotalUsd)}</span>
@@ -599,7 +599,7 @@ export default function TripBundleDrawer({
                   type="button"
                   disabled={submitting || storage!=="ready" || !permitted || !ready}
                   onClick={() => void handleCheckoutBundle()}
-                  className="px-5 py-3 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
+                  className="px-5 py-3 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center gap-2 cursor-pointer disabled:opacity-60 shadow-sm"
                 >
                   {paymentMethod === 'manager_invoice' ? (
                     <CalendarCheck2 className="w-4 h-4" />

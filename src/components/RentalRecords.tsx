@@ -60,7 +60,7 @@ async function photoUrl(id: string, stage: InspectionStage) {
   return el.toDataURL();
 }
 const control =
-  'border rounded-lg min-h-11 w-full px-2 bg-white text-ink';
+  'border rounded-ctl min-h-11 w-full px-2 bg-white text-ink';
 export function RentalRecords({
   row,
   role,
@@ -100,7 +100,7 @@ export function RentalRecords({
     return null;
   const stages: InspectionStage[] = ['pickup', 'dropoff'];
   return (
-    <section className="bg-mist p-3 rounded-lg space-y-2">
+    <section className="bg-mist p-3 rounded-ctl space-y-2">
       <h4 className="font-semibold">
         {vehicle
           ? t('Осмотр транспорта', 'Vehicle inspection')

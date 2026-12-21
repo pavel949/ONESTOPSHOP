@@ -30,7 +30,7 @@ export function PartnerActivationFilters({rows, regions, filter, onChange}: {
   }))
   return <div className="space-y-3 text-sm">
     <div className="grid grid-cols-2 md:flex md:flex-wrap gap-2">
-      <select className="min-h-11 rounded-lg border bg-white px-2 max-w-full" value={filter.capability}
+      <select className="min-h-11 rounded-ctl border bg-white px-2 max-w-full" value={filter.capability}
         aria-label={t('Тип партнёра','Partner type')}
         onChange={e=>onChange({...filter,capability:e.target.value as ActivationFilter['capability']})}>
         <option value="all">{t('Все типы партнёров','All partner types')}</option>
@@ -39,19 +39,19 @@ export function PartnerActivationFilters({rows, regions, filter, onChange}: {
         <option value="service_provider">{enumLabel('service_provider',t)}</option>
         <option value="experience_operator">{enumLabel('experience_operator',t)}</option>
       </select>
-      <select className="min-h-11 rounded-lg border bg-white px-2 max-w-full" value={filter.region}
+      <select className="min-h-11 rounded-ctl border bg-white px-2 max-w-full" value={filter.region}
         aria-label={t('Направление','Destination')} onChange={e=>onChange({...filter,region:e.target.value})}>
         <option value="">{t('Все направления','All destinations')}</option>
         {regions.map(region=><option key={region} value={region}>{enumLabel(region,t)}</option>)}
       </select>
     </div>
-    <select className="min-h-11 w-full bg-white rounded-lg border px-2 md:hidden" value={filter.task}
+    <select className="min-h-11 w-full bg-white rounded-ctl border px-2 md:hidden" value={filter.task}
       aria-label={t('Следующий шаг','Next step')} onChange={e=>onChange({...filter,task:e.target.value as ActivationFilter['task']})}>
       {groups.map(({task,label,count})=><option key={task} value={task}>{label} · {count}</option>)}
     </select>
     <div className="hidden md:flex flex-wrap gap-2" role="group" aria-label={t('Следующий шаг','Next step')}>
       {groups.map(({task,label,count})=><button key={task} type="button"
-        className="min-h-11 rounded-xl border border-line px-3 text-left aria-pressed:bg-brand aria-pressed:text-white"
+        className="min-h-11 rounded-ctl border border-line px-3 text-left aria-pressed:bg-brand aria-pressed:text-white"
         aria-pressed={filter.task===task} onClick={()=>onChange({...filter,task:task===filter.task?'all':task})}>
         {label} · {count}
       </button>)}
@@ -70,7 +70,7 @@ export function PartnerActivationCard({row, now, onOpenModeration}: {
   const {account, milestone, appliedAt, tasks, pending, mismatched, corrections}=row
   if (account.status!=='pending' && account.status!=='approved') return null
   const age=appliedAt && now>=appliedAt ? Math.floor((now-appliedAt)/60_000) : undefined
-  return <section className="rounded-lg bg-white p-3 text-sm space-y-1">
+  return <section className="rounded-ctl bg-white p-3 text-sm space-y-1">
     {account.status==='pending' ? <strong>{t('Проверьте заявку и условия сотрудничества','Review application and terms')}</strong> :
       <p>{t('По договору','Linked listings')} · {milestone.linked} · {t('Одобрено','Approved')} · {milestone.live} · {t('На проверке','Pending review')} · {milestone.pending}</p>}
     {!milestone.live && <p className="text-muted">{t('С момента заявки','Since application')} · {age===undefined
@@ -126,10 +126,10 @@ export function PartnerListingPicker({listings, transfers, selected, onChange}: 
       <input type="checkbox" checked={includeTransfers} onChange={e=>setIncludeTransfers(e.target.checked)}/>
       {t('Показать карточки других владельцев без договора','Show unlinked listings from other owners')}
     </label>
-    {(includeTransfers || listings.length>5 || search) && <input type="search" className="bg-white rounded-lg border min-h-11 w-full px-2"
+    {(includeTransfers || listings.length>5 || search) && <input type="search" className="bg-white rounded-ctl border min-h-11 w-full px-2"
       placeholder={t('Название или ID предложения','Listing name or ID')} aria-label={t('Найти предложение','Find listing')}
       value={search} onChange={e=>setSearch(e.target.value)}/>}
-    {(listings.length>0 || includeTransfers || selected.length>0)&&<div className="max-h-48 overflow-y-auto rounded-md border border-line divide-y">
+    {(listings.length>0 || includeTransfers || selected.length>0)&&<div className="max-h-48 overflow-y-auto rounded-ctl border border-line divide-y">
       {listings.filter(visible).map(item=>option(item,false))}
       {other.filter(item=>includeTransfers?visible(item):picked.has(item.key)).map(item=>option(item,true))}
       {includeTransfers&&!other.some(visible)&&<p className="p-2">{t('Нет подходящих карточек других владельцев','No matching listings from other owners')}</p>}

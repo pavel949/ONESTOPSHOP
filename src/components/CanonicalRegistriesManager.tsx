@@ -167,14 +167,14 @@ export default function CanonicalRegistriesManager({
     <div className="space-y-6 text-ink">
       {/* Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-        <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-lg border border-line">
+        <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-ctl border border-line">
           <button
             type="button"
             onClick={() => {
               setSection('currencies');
               setStatusMsg(null);
             }}
-            className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'currencies'
                 ? 'bg-wash text-brand'
                 : 'text-muted hover:text-ink'
@@ -190,7 +190,7 @@ export default function CanonicalRegistriesManager({
               setSection('taxonomies');
               setStatusMsg(null);
             }}
-            className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'taxonomies'
                 ? 'bg-wash text-brand'
                 : 'text-muted hover:text-ink'
@@ -206,7 +206,7 @@ export default function CanonicalRegistriesManager({
               setSection('commissions');
               setStatusMsg(null);
             }}
-            className={`px-3.5 py-2 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3.5 py-2 rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
               section === 'commissions'
                 ? 'bg-wash text-brand'
                 : 'text-muted hover:text-ink'
@@ -222,7 +222,7 @@ export default function CanonicalRegistriesManager({
             type="button"
             disabled={saving}
             onClick={handleSaveActiveSection}
-            className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-md inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-ctl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{saving ? t('Сохранение...', 'Saving...') : t('Сохранить реестр', 'Save Registry')}</span>
@@ -237,7 +237,7 @@ export default function CanonicalRegistriesManager({
 
       {statusMsg && (
         <div
-          className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
+          className={`p-3.5 rounded-ctl border text-xs flex items-center gap-2 ${
             statusMsg.type === 'success'
               ? 'bg-confirmed/10 border-confirmed/30 text-confirmed'
               : 'bg-danger/10 border-danger/30 text-danger'
@@ -255,7 +255,7 @@ export default function CanonicalRegistriesManager({
       {/* SECTION 1: CURRENCIES & LIVE FX */}
       {section === 'currencies' && (
         <div className="space-y-5">
-          <div className="bg-white border border-line rounded-xl overflow-hidden">
+          <div className="bg-white border border-line rounded-card overflow-hidden">
             <div className="p-5 border-b border-line">
               <h3 className="text-card">
                 {t('Курсы валют к доллару США', 'Canonical Currencies & Exchange Rates (Base = 1 USD)')}
@@ -281,7 +281,7 @@ export default function CanonicalRegistriesManager({
                     {isAdmin && <th className="py-3 px-4 font-medium text-right">{t('Действие', 'Action')}</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#14171A]/[0.05]">
+                <tbody className="divide-y divide-ink/[0.05]">
                   {currencies.map((cur, idx) => (
                     <tr key={cur.code} className="hover:bg-ink/[0.02]">
                       <td className="py-2.5 px-4 font-mono font-bold text-brand">{cur.code}</td>
@@ -449,7 +449,7 @@ export default function CanonicalRegistriesManager({
                 <button
                   type="button"
                   onClick={handleAddCurrency}
-                  className="px-3 py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink font-medium rounded-md inline-flex items-center justify-center gap-1 cursor-pointer h-[30px]"
+                  className="px-3 py-1.5 bg-wash hover:bg-sand text-ink font-medium rounded-ctl inline-flex items-center justify-center gap-1 cursor-pointer h-[30px]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('Добавить', 'Add')}</span>
@@ -464,7 +464,7 @@ export default function CanonicalRegistriesManager({
       {section === 'taxonomies' && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Property Classes */}
-          <div className="bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-line rounded-card p-5 space-y-4">
             <div>
               <h3 className="text-subhead">
                 {t('Классы недвижимости', 'Canonical Property Classes')}
@@ -477,7 +477,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.propertyClasses.map((cls) => (
                 <div
                   key={cls.id}
-                  className="flex items-center justify-between bg-mist px-3 py-2 rounded-md border border-ink/[0.06]"
+                  className="flex items-center justify-between bg-mist px-3 py-2 rounded-ctl border border-ink/[0.06]"
                 >
                   <div>
                     <span className="font-mono text-brand">{cls.id}</span>
@@ -536,7 +536,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewPropClass({ id: '', labelEn: '', labelRu: '' });
                   }}
-                  className="bg-wash hover:bg-[#E9E4DA] text-ink rounded font-medium cursor-pointer"
+                  className="bg-wash hover:bg-sand text-ink rounded font-medium cursor-pointer"
                 >
                   {t('+ Класс', '+ Add Class')}
                 </button>
@@ -545,7 +545,7 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Service Categories */}
-          <div className="bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-line rounded-card p-5 space-y-4">
             <div>
               <h3 className="text-subhead">
                 {t('Категории услуг', 'Canonical Service Categories')}
@@ -558,7 +558,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.serviceCategories.map((cat) => (
                 <div
                   key={cat.id}
-                  className="flex items-center justify-between bg-mist px-3 py-2 rounded-md border border-ink/[0.06]"
+                  className="flex items-center justify-between bg-mist px-3 py-2 rounded-ctl border border-ink/[0.06]"
                 >
                   <div>
                     <span className="font-mono text-brand">{cat.id}</span>
@@ -619,7 +619,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewSvcCat({ id: '', labelEn: '', labelRu: '' });
                   }}
-                  className="bg-wash hover:bg-[#E9E4DA] text-ink rounded font-medium cursor-pointer"
+                  className="bg-wash hover:bg-sand text-ink rounded font-medium cursor-pointer"
                 >
                   {t('+ Категория', '+ Add Category')}
                 </button>
@@ -628,7 +628,7 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Project Amenities */}
-          <div className="bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-line rounded-card p-5 space-y-4">
             <h3 className="text-subhead">
               {t('Инфраструктура комплекса', 'Project-Level Canonical Amenities')}
             </h3>
@@ -652,7 +652,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewProjAmenity('');
                   }}
-                  className="px-3 bg-wash hover:bg-[#E9E4DA] rounded font-medium cursor-pointer"
+                  className="px-3 bg-wash hover:bg-sand rounded font-medium cursor-pointer"
                 >
                   {t('Добавить', 'Add')}
                 </button>
@@ -662,7 +662,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.projectAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-body"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-ctl text-body"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -685,7 +685,7 @@ export default function CanonicalRegistriesManager({
           </div>
 
           {/* Unit Amenities */}
-          <div className="bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="bg-white border border-line rounded-card p-5 space-y-4">
             <h3 className="text-subhead">
               {t('Удобства в квартире или вилле', 'Unit-Level Canonical Amenities')}
             </h3>
@@ -709,7 +709,7 @@ export default function CanonicalRegistriesManager({
                     });
                     setNewUnitAmenity('');
                   }}
-                  className="px-3 bg-wash hover:bg-[#E9E4DA] rounded font-medium cursor-pointer"
+                  className="px-3 bg-wash hover:bg-sand rounded font-medium cursor-pointer"
                 >
                   {t('Добавить', 'Add')}
                 </button>
@@ -719,7 +719,7 @@ export default function CanonicalRegistriesManager({
               {taxonomies.unitAmenities.map((item) => (
                 <span
                   key={item}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-md text-body"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-mist border border-line rounded-ctl text-body"
                 >
                   <span>{item}</span>
                   {isAdmin && (
@@ -746,7 +746,7 @@ export default function CanonicalRegistriesManager({
       {/* SECTION 3: COMMISSIONS & GUEST PROTECTION SLA */}
       {section === 'commissions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="lg:col-span-7 bg-white border border-line rounded-card p-5 space-y-4">
             <div>
               <h3 className="text-card">
                 {t('Базовые комиссии по разделам, %', 'Default Commission Rates by Vertical (%)')}
@@ -763,7 +763,7 @@ export default function CanonicalRegistriesManager({
               {verticalRows.map((row) => (
                 <div
                   key={row.key}
-                  className="flex items-center justify-between gap-4 bg-mist border border-ink/[0.06] rounded-lg px-4 py-3"
+                  className="flex items-center justify-between gap-4 bg-mist border border-ink/[0.06] rounded-ctl px-4 py-3"
                 >
                   <div>
                     <div className="text-xs font-medium text-ink">{row.label}</div>
@@ -795,7 +795,7 @@ export default function CanonicalRegistriesManager({
             </div>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-line rounded-xl p-5 space-y-4">
+          <div className="lg:col-span-5 bg-white border border-line rounded-card p-5 space-y-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-confirmed" />
               <h3 className="text-card">

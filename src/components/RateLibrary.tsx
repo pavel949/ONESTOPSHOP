@@ -176,7 +176,7 @@ export default function RateLibrary({
     }
   }
   return (
-    <details className="p-3 bg-mist border border-line rounded-xl text-sm">
+    <details className="p-3 bg-mist border border-line rounded-card text-sm">
       <summary className="cursor-pointer font-semibold">
         {t('Мои наборы тарифов', 'My rate sets')} · {scope}
       </summary>
@@ -188,7 +188,7 @@ export default function RateLibrary({
       </p>
       <Options preset={local} value={saveExtras} change={setSaveExtras} />
       <input
-        className="p-2 border rounded-lg w-full"
+        className="p-2 border rounded-ctl w-full"
         aria-label={t('Название набора', 'Preset name')}
         placeholder={t('Название набора', 'Preset name')}
         maxLength={64}

@@ -39,7 +39,7 @@ function timestamp(iso?: string | null) {
   return new Date(iso).toISOString().slice(0, 19).replace('T', ' ');
 }
 
-const control = 'rounded-xl border border-line p-2.5 bg-white min-w-0 w-full text-sm text-ink';
+const control = 'rounded-card border border-line p-2.5 bg-white min-w-0 w-full text-sm text-ink';
 
 export default function StripeReviews() {
   const { t } = useLanguage();
@@ -145,7 +145,7 @@ export default function StripeReviews() {
   }
 
   return (
-    <section aria-labelledby="stripe-review-title" className="min-w-0 space-y-4 rounded-2xl border border-line bg-white p-4 text-sm text-ink">
+    <section aria-labelledby="stripe-review-title" className="min-w-0 space-y-4 rounded-card border border-line bg-white p-4 text-sm text-ink">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 id="stripe-review-title" className="text-base font-semibold">{t('Ручная сверка операций Stripe', 'Stripe manual review')}</h3>
@@ -153,7 +153,7 @@ export default function StripeReviews() {
             'Recording a review leaves financial status, amounts and holds unchanged.')}</p>
         </div>
         <button type="button" disabled={state === 'loading' || loadingMore} onClick={() => setRequest({ cursor: null })}
-          className="rounded-xl bg-brand px-4 py-2.5 font-semibold text-white disabled:opacity-60">
+          className="rounded-ctl bg-brand px-4 py-2.5 font-semibold text-white disabled:opacity-60">
           {t('Обновить', 'Refresh')}
         </button>
       </div>
@@ -202,10 +202,10 @@ export default function StripeReviews() {
           {!visible.length && <p>{t('Событий не найдено. Измените условия поиска или сбросьте фильтры.', 'No matches. Adjust your filters.')}</p>}
           <ul className="max-h-[60vh] space-y-3 overflow-y-auto">
             {visible.map(row => (
-              <li key={row.id} className="space-y-2 break-words rounded-xl border border-line p-3">
+              <li key={row.id} className="space-y-2 break-words rounded-card border border-line p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <strong className="min-w-0 break-all">{row.type || t('Тип неизвестен', 'Type unknown')}</strong>
-                  <span className="rounded-lg bg-ochre-50 px-2 py-1 text-ochre">{statusText(row.status)}</span>
+                  <span className="rounded-ctl bg-ochre-50 px-2 py-1 text-ochre">{statusText(row.status)}</span>
                 </div>
                 <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                   <div><dt className="text-muted">{t('Событие', 'Event')}</dt><dd className="select-all break-all font-mono">{row.id}</dd></div>
@@ -222,7 +222,7 @@ export default function StripeReviews() {
                   </span>
                   <button type="button" disabled={loadingMore} onClick={() => setSelected(row.id)}
                     aria-label={t(`Сверка события ${row.id}`, `Review event ${row.id}`)}
-                    className="rounded-xl border border-brand px-4 py-2 font-semibold text-brand disabled:opacity-60">
+                    className="rounded-ctl border border-brand px-4 py-2 font-semibold text-brand disabled:opacity-60">
                     {t('Сверка', 'Review')}
                   </button>
                 </div>
@@ -232,7 +232,7 @@ export default function StripeReviews() {
           {pageError && <p role="alert">{t('Не удалось загрузить следующие события. Попробуйте ещё раз.', 'Could not load the next page. Please retry.')}</p>}
           {nextCursor && (
             <button type="button" disabled={loadingMore} onClick={() => setRequest({ cursor: nextCursor })}
-              className="w-full rounded-xl border border-brand p-3 font-semibold text-brand disabled:opacity-60">
+              className="w-full rounded-ctl border border-brand p-3 font-semibold text-brand disabled:opacity-60">
               {loadingMore ? t('Загружаем…', 'Loading…') : t('Загрузить ещё', 'Load more')}
             </button>
           )}
@@ -345,10 +345,10 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
   return (
     <dialog ref={modal} aria-labelledby="stripe-dialog-title" aria-describedby="stripe-dialog-effect"
       onCancel={e => { e.preventDefault(); close(); }}
-      className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] space-y-4 overflow-y-auto rounded-2xl p-5 text-sm text-ink backdrop:bg-black/50">
+      className="m-auto max-h-[90dvh] w-[min(30rem,calc(100vw-2rem))] space-y-4 overflow-y-auto rounded-card p-5 text-sm text-ink backdrop:bg-black/50">
       <h3 id="stripe-dialog-title" className="font-semibold text-base">{t('Сверка события Stripe', 'Stripe event review')}</h3>
       <p className="break-all font-mono">{row.id}</p>
-      <p id="stripe-dialog-effect" className="rounded-xl bg-ochre-50 p-3 text-ochre">
+      <p id="stripe-dialog-effect" className="rounded-card bg-ochre-50 p-3 text-ochre">
         {t('Здесь можно сохранить результат сверки. Платежи и блокировки останутся без изменений.',
           'Only the review outcome is recorded here. Transactions and holds remain unchanged.')}
       </p>
@@ -360,7 +360,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
       {row.claimedAt && <p>{t('Назначено (UTC)', 'Assigned (UTC)')} {timestamp(row.claimedAt)}</p>}
       {row.workflow === 'new' && (
         <button type="button" disabled={busy} onClick={() => void submit('claim')}
-          className="w-full rounded-xl bg-brand p-3 font-semibold text-white disabled:opacity-60">
+          className="w-full rounded-ctl bg-brand p-3 font-semibold text-white disabled:opacity-60">
           {t('Взять в работу', 'Claim review')}
         </button>
       )}
@@ -382,7 +382,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
               {t('Введите от 4 до 100 символов. Первый символ должен быть латинской буквой или цифрой. Не указывайте личные данные.',
                 'No personal data. Start with a letter or digit. Use 4–100 characters.')} <code>A–Z a–z 0–9 . _ : / -</code>
             </p>
-            <button type="submit" className="w-full rounded-xl bg-brand p-3 font-semibold text-white">
+            <button type="submit" className="w-full rounded-ctl bg-brand p-3 font-semibold text-white">
               {t('Записать результат', 'Record outcome')}
             </button>
           </fieldset>
@@ -395,7 +395,7 @@ function ReviewDialog({row, onClose, onDenied, onUpdate}: {
           {row.documentedAt && <><dt>{t('Записано (UTC)', 'Recorded (UTC)')}</dt><dd>{timestamp(row.documentedAt)}</dd></>}
         </dl>
       )}
-      <button type="button" disabled={busy} onClick={close} className="w-full rounded-xl border border-brand p-3 font-semibold text-brand">
+      <button type="button" disabled={busy} onClick={close} className="w-full rounded-ctl border border-brand p-3 font-semibold text-brand">
         {t('Закрыть', 'Close')}
       </button>
     </dialog>

@@ -109,7 +109,7 @@ export function GoogleSignInButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="inline-flex items-center justify-center gap-3 min-h-11 px-5 py-2.5 rounded-full bg-white text-[#1f1f1f] border border-[#747775] hover:bg-mist active:bg-wash font-medium text-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
+      className="inline-flex items-center justify-center gap-3 min-h-11 px-5 py-2.5 rounded-full bg-white text-ink border border-field-line hover:bg-mist active:bg-wash font-medium text-sm shadow-xs transition-colors disabled:opacity-60 cursor-pointer"
     >
       <span className="w-5 h-5 shrink-0 flex items-center justify-center">
         <svg
@@ -158,7 +158,7 @@ function DriveConnectLanding({
   const { t } = useLanguage();
   return (
     <section
-      className={`rounded-2xl border border-line bg-white ${
+      className={`rounded-card border border-line bg-white ${
         compact ? 'p-5' : 'p-6 sm:p-10'
       } space-y-5 text-ink`}
     >
@@ -183,7 +183,7 @@ function DriveConnectLanding({
 
       {!compact && (
         <div className="grid gap-3 sm:grid-cols-3 pt-1">
-          <div className="rounded-xl border border-line bg-mist/50 p-4 space-y-1">
+          <div className="rounded-card border border-line bg-mist/50 p-4 space-y-1">
             <div className="font-semibold text-sm text-ink">
               {t('Папки и поиск', 'Folders & search')}
             </div>
@@ -194,7 +194,7 @@ function DriveConnectLanding({
               )}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-mist/50 p-4 space-y-1">
+          <div className="rounded-card border border-line bg-mist/50 p-4 space-y-1">
             <div className="font-semibold text-sm text-ink">
               {t('Загрузка и порядок', 'Upload & organize')}
             </div>
@@ -205,7 +205,7 @@ function DriveConnectLanding({
               )}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-mist/50 p-4 space-y-1">
+          <div className="rounded-card border border-line bg-mist/50 p-4 space-y-1">
             <div className="font-semibold text-sm text-ink">
               {t('Импорт прайс-листов', 'Direct sheet import')}
             </div>
@@ -222,7 +222,7 @@ function DriveConnectLanding({
       {notice && (
         <div
           role="alert"
-          className="rounded-xl border border-ochre/30 bg-ochre-50 px-4 py-3 text-sm text-ochre"
+          className="rounded-card border border-ochre/30 bg-ochre-50 px-4 py-3 text-sm text-ochre"
         >
           {notice}
         </div>
@@ -255,7 +255,7 @@ function DriveLoadingSkeleton({ rows = 5 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, idx) => (
         <div
           key={idx}
-          className="h-14 rounded-xl border border-line bg-mist/60 animate-pulse"
+          className="h-14 rounded-card border border-line bg-mist/60 animate-pulse"
         />
       ))}
     </div>
@@ -837,7 +837,7 @@ export default function GoogleDriveWorkspace() {
       />
 
       {/* Workspace Header */}
-      <header className="rounded-2xl border border-line bg-white p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <header className="rounded-card border border-line bg-white p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1 min-w-0">
           <div className="inline-flex items-center gap-2 text-brand font-semibold text-xs">
             <HardDrive className="w-4 h-4" strokeWidth={1.75} />
@@ -861,7 +861,7 @@ export default function GoogleDriveWorkspace() {
             type="button"
             disabled={busyAction}
             onClick={() => uploadInputRef.current?.click()}
-            className="inline-flex items-center gap-2 min-h-11 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-11 px-4 rounded-ctl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             <Upload className="w-4 h-4" strokeWidth={1.75} />
             <span>{t('Загрузить файл', 'Upload file')}</span>
@@ -870,7 +870,7 @@ export default function GoogleDriveWorkspace() {
             type="button"
             disabled={busyAction}
             onClick={() => setNewFolderOpen((prev) => !prev)}
-            className="inline-flex items-center gap-2 min-h-11 px-3.5 rounded-xl border border-line bg-white hover:bg-mist text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-11 px-3.5 rounded-ctl border border-line bg-white hover:bg-mist text-sm font-semibold transition-colors disabled:opacity-50 cursor-pointer"
           >
             <FolderPlus className="w-4 h-4 text-brand" strokeWidth={1.75} />
             <span>{t('Новая папка', 'New folder')}</span>
@@ -879,7 +879,7 @@ export default function GoogleDriveWorkspace() {
             type="button"
             onClick={() => setShowActivity((prev) => !prev)}
             aria-pressed={showActivity}
-            className={`inline-flex items-center gap-2 min-h-11 px-3.5 rounded-xl border text-sm font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 min-h-11 px-3.5 rounded-ctl border text-sm font-medium transition-colors cursor-pointer ${
               showActivity
                 ? 'border-brand bg-brand/[0.08] text-brand'
                 : 'border-line bg-white hover:bg-mist text-ink'
@@ -893,7 +893,7 @@ export default function GoogleDriveWorkspace() {
             disabled={loadingFiles || busyAction}
             onClick={() => void loadFiles(token)}
             aria-label={t('Обновить список', 'Refresh files')}
-            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-xl border border-line bg-white hover:bg-mist text-ink transition-colors disabled:opacity-50 cursor-pointer"
+            className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-ctl border border-line bg-white hover:bg-mist text-ink transition-colors disabled:opacity-50 cursor-pointer"
           >
             <RefreshCw
               className={`w-4 h-4 ${loadingFiles ? 'animate-spin' : ''}`}
@@ -907,7 +907,7 @@ export default function GoogleDriveWorkspace() {
               setToken(null);
               setNeedsAuth(true);
             }}
-            className="inline-flex items-center min-h-11 px-3 rounded-xl border border-line text-xs font-medium text-muted hover:text-ink hover:bg-mist transition-colors cursor-pointer"
+            className="inline-flex items-center min-h-11 px-3 rounded-ctl border border-line text-xs font-medium text-muted hover:text-ink hover:bg-mist transition-colors cursor-pointer"
           >
             {t('Сменить аккаунт', 'Switch account')}
           </button>
@@ -917,7 +917,7 @@ export default function GoogleDriveWorkspace() {
       {newFolderOpen && (
         <form
           onSubmit={handleCreateFolder}
-          className="rounded-2xl border border-line bg-white p-4 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
+          className="rounded-card border border-line bg-white p-4 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
         >
           <input
             type="text"
@@ -928,14 +928,14 @@ export default function GoogleDriveWorkspace() {
               'Название папки (например, Договоры Пхукет 2027)',
               'Folder name (e.g., Phuket Trip & Contracts)',
             )}
-            className="flex-1 min-h-11 rounded-xl border border-line px-3.5 text-sm"
+            className="flex-1 min-h-11 rounded-ctl border border-line px-3.5 text-sm"
             autoFocus
           />
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={busyAction || !newFolderName.trim()}
-              className="min-h-11 px-4 rounded-xl bg-brand text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
+              className="min-h-11 px-4 rounded-ctl bg-brand text-white text-sm font-semibold disabled:opacity-50 cursor-pointer"
             >
               {t('Создать', 'Create')}
             </button>
@@ -945,7 +945,7 @@ export default function GoogleDriveWorkspace() {
                 setNewFolderOpen(false);
                 setNewFolderName('');
               }}
-              className="min-h-11 px-3.5 rounded-xl border border-line text-sm font-medium cursor-pointer"
+              className="min-h-11 px-3.5 rounded-ctl border border-line text-sm font-medium cursor-pointer"
             >
               {t('Отмена', 'Cancel')}
             </button>
@@ -956,7 +956,7 @@ export default function GoogleDriveWorkspace() {
       {statusBanner && (
         <div
           role="status"
-          className="rounded-xl border border-confirmed/30 bg-confirmed-50 px-4 py-3 text-sm text-confirmed flex items-center justify-between gap-3"
+          className="rounded-card border border-confirmed/30 bg-confirmed-50 px-4 py-3 text-sm text-confirmed flex items-center justify-between gap-3"
         >
           <span>{statusBanner}</span>
           <button
@@ -973,13 +973,13 @@ export default function GoogleDriveWorkspace() {
       {apiError && (
         <div
           role="alert"
-          className="rounded-xl border border-danger/30 bg-danger-50 px-4 py-3 text-sm text-danger flex flex-wrap items-center justify-between gap-3"
+          className="rounded-card border border-danger/30 bg-danger-50 px-4 py-3 text-sm text-danger flex flex-wrap items-center justify-between gap-3"
         >
           <span>{apiError}</span>
           <button
             type="button"
             onClick={() => void loadFiles(token)}
-            className="min-h-9 px-3 rounded-lg border border-danger/30 bg-white text-xs font-semibold text-danger cursor-pointer"
+            className="min-h-9 px-3 rounded-ctl border border-danger/30 bg-white text-xs font-semibold text-danger cursor-pointer"
           >
             {t('Повторить', 'Retry')}
           </button>
@@ -987,7 +987,7 @@ export default function GoogleDriveWorkspace() {
       )}
 
       {/* Navigation & Search Controls */}
-      <div className="rounded-2xl border border-line bg-white p-4 space-y-4">
+      <div className="rounded-card border border-line bg-white p-4 space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <nav
             aria-label={t('Разделы Google Диска', 'Google Drive sections')}
@@ -1007,7 +1007,7 @@ export default function GoogleDriveWorkspace() {
                 type="button"
                 onClick={() => switchSection(key)}
                 aria-current={section === key ? 'page' : undefined}
-                className={`inline-flex items-center gap-2 min-h-10 px-3.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-2 min-h-10 px-3.5 rounded-ctl text-sm font-medium transition-colors cursor-pointer ${
                   section === key
                     ? 'bg-brand text-white'
                     : 'bg-mist/60 text-ink hover:bg-mist'
@@ -1038,12 +1038,12 @@ export default function GoogleDriveWorkspace() {
                   }
                 }}
                 placeholder={t('Поиск по названию файла…', 'Search file names…')}
-                className="w-full min-h-10 pl-9 pr-3 rounded-xl border border-line text-sm"
+                className="w-full min-h-10 pl-9 pr-3 rounded-ctl border border-line text-sm"
               />
             </div>
             <button
               type="submit"
-              className="min-h-10 px-3.5 rounded-xl border border-line bg-mist/60 hover:bg-mist text-sm font-semibold cursor-pointer"
+              className="min-h-10 px-3.5 rounded-ctl border border-line bg-mist/60 hover:bg-mist text-sm font-semibold cursor-pointer"
             >
               {t('Найти', 'Find')}
             </button>
@@ -1059,7 +1059,7 @@ export default function GoogleDriveWorkspace() {
                 <button
                   type="button"
                   onClick={() => jumpBreadcrumb(index)}
-                  className={`px-2 py-1 rounded-lg hover:bg-mist cursor-pointer ${
+                  className={`px-2 py-1 rounded-ctl hover:bg-mist cursor-pointer ${
                     index === breadcrumbs.length - 1
                       ? 'font-semibold text-ink'
                       : 'text-muted'
@@ -1074,7 +1074,7 @@ export default function GoogleDriveWorkspace() {
 
         {/* Bulk Action Bar */}
         {selectedItems.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-mist px-3.5 py-2.5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-ctl bg-mist px-3.5 py-2.5 text-sm">
             <span className="font-semibold">
               {t(
                 `Выбрано: ${selectedItems.length}`,
@@ -1088,7 +1088,7 @@ export default function GoogleDriveWorkspace() {
                     type="button"
                     disabled={busyAction}
                     onClick={() => void handleTrashToggle(selectedItems, false)}
-                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-line bg-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-ctl border border-line bg-white text-xs font-semibold cursor-pointer"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>{t('Восстановить', 'Restore')}</span>
@@ -1097,7 +1097,7 @@ export default function GoogleDriveWorkspace() {
                     type="button"
                     disabled={busyAction}
                     onClick={() => void handlePermanentDelete(selectedItems)}
-                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg bg-danger text-white text-xs font-semibold cursor-pointer"
+                    className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-ctl bg-danger text-white text-xs font-semibold cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                     <span>{t('Удалить навсегда', 'Delete forever')}</span>
@@ -1108,7 +1108,7 @@ export default function GoogleDriveWorkspace() {
                   type="button"
                   disabled={busyAction}
                   onClick={() => void handleTrashToggle(selectedItems, true)}
-                  className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-danger/30 bg-white text-danger text-xs font-semibold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-ctl border border-danger/30 bg-white text-danger text-xs font-semibold cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>{t('В корзину', 'Move to trash')}</span>
@@ -1199,20 +1199,20 @@ export default function GoogleDriveWorkspace() {
                           value={renameDraft}
                           onChange={(e) => setRenameDraft(e.target.value)}
                           maxLength={220}
-                          className="flex-1 min-w-44 min-h-9 rounded-lg border border-line px-2.5 text-sm"
+                          className="flex-1 min-w-44 min-h-9 rounded-ctl border border-line px-2.5 text-sm"
                           autoFocus
                         />
                         <button
                           type="submit"
                           disabled={busyAction}
-                          className="min-h-9 px-3 rounded-lg bg-brand text-white text-xs font-semibold cursor-pointer"
+                          className="min-h-9 px-3 rounded-ctl bg-brand text-white text-xs font-semibold cursor-pointer"
                         >
                           {t('Сохранить', 'Save')}
                         </button>
                         <button
                           type="button"
                           onClick={() => setRenamingId(null)}
-                          className="min-h-9 px-2.5 rounded-lg border border-line text-xs cursor-pointer"
+                          className="min-h-9 px-2.5 rounded-ctl border border-line text-xs cursor-pointer"
                         >
                           {t('Отмена', 'Cancel')}
                         </button>
@@ -1250,7 +1250,7 @@ export default function GoogleDriveWorkspace() {
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-line hover:bg-mist text-xs font-medium text-ink"
+                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-ctl border border-line hover:bg-mist text-xs font-medium text-ink"
                       >
                         <span>{t('Открыть', 'Open')}</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -1262,7 +1262,7 @@ export default function GoogleDriveWorkspace() {
                         disabled={busyAction}
                         onClick={() => void handleDownload(item)}
                         title={t('Скачать или экспортировать', 'Download / export')}
-                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-line hover:bg-mist text-xs font-medium cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-ctl border border-line hover:bg-mist text-xs font-medium cursor-pointer disabled:opacity-50"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span className="hidden md:inline">
@@ -1279,7 +1279,7 @@ export default function GoogleDriveWorkspace() {
                           replaceInputRef.current?.click();
                         }}
                         title={t('Заменить содержимое файла', 'Replace file content')}
-                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-line hover:bg-mist text-xs font-medium cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-ctl border border-line hover:bg-mist text-xs font-medium cursor-pointer disabled:opacity-50"
                       >
                         <Upload className="w-3.5 h-3.5" />
                         <span className="hidden xl:inline">
@@ -1296,7 +1296,7 @@ export default function GoogleDriveWorkspace() {
                           setRenameDraft(item.name);
                         }}
                         aria-label={t('Переименовать', 'Rename')}
-                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-lg border border-line hover:bg-mist text-ink cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-ctl border border-line hover:bg-mist text-ink cursor-pointer disabled:opacity-50"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
@@ -1307,7 +1307,7 @@ export default function GoogleDriveWorkspace() {
                           type="button"
                           disabled={busyAction}
                           onClick={() => void handleTrashToggle([item], false)}
-                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-line hover:bg-mist text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-ctl border border-line hover:bg-mist text-xs font-medium cursor-pointer"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                           <span>{t('Восстановить', 'Restore')}</span>
@@ -1316,7 +1316,7 @@ export default function GoogleDriveWorkspace() {
                           type="button"
                           disabled={busyAction}
                           onClick={() => void handlePermanentDelete([item])}
-                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-lg border border-danger/30 text-danger hover:bg-danger-50 text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-ctl border border-danger/30 text-danger hover:bg-danger-50 text-xs font-medium cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>{t('Удалить', 'Delete')}</span>
@@ -1328,7 +1328,7 @@ export default function GoogleDriveWorkspace() {
                         disabled={busyAction}
                         onClick={() => void handleTrashToggle([item], true)}
                         aria-label={t('В корзину', 'Move to trash')}
-                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-lg border border-line hover:bg-danger-50 text-muted hover:text-danger cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center justify-center min-h-9 min-w-9 rounded-ctl border border-line hover:bg-danger-50 text-muted hover:text-danger cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1346,7 +1346,7 @@ export default function GoogleDriveWorkspace() {
               type="button"
               disabled={loadingMore}
               onClick={() => void loadFiles(token, { appendPageToken: nextPageToken })}
-              className="min-h-10 px-4 rounded-xl border border-line bg-white hover:bg-mist text-sm font-semibold cursor-pointer disabled:opacity-50"
+              className="min-h-10 px-4 rounded-ctl border border-line bg-white hover:bg-mist text-sm font-semibold cursor-pointer disabled:opacity-50"
             >
               {loadingMore
                 ? t('Загружаем ещё…', 'Loading more…')
@@ -1358,7 +1358,7 @@ export default function GoogleDriveWorkspace() {
 
       {/* Recent Drive Activity Panel */}
       {showActivity && (
-        <section className="rounded-2xl border border-line bg-white p-5 space-y-3">
+        <section className="rounded-card border border-line bg-white p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold text-base text-ink">
               {t('Недавняя активность на Google Диске', 'Recent Google Drive Activity')}
@@ -1570,7 +1570,7 @@ export function DriveFilePickerModal({
         role="dialog"
         aria-modal="true"
         aria-label="Google Drive"
-        className="w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl bg-white shadow-2xl border border-line overflow-hidden text-ink"
+        className="w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-card bg-white shadow-2xl border border-line overflow-hidden text-ink"
       >
         <div className="px-5 py-4 border-b border-line flex items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 font-semibold text-base">
@@ -1583,7 +1583,7 @@ export function DriveFilePickerModal({
             type="button"
             onClick={onClose}
             aria-label={t('Закрыть', 'Close')}
-            className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-lg hover:bg-mist cursor-pointer"
+            className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-ctl hover:bg-mist cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1618,11 +1618,11 @@ export function DriveFilePickerModal({
                     }
                   }}
                   placeholder={t('Поиск таблиц и документов…', 'Search sheets and files…')}
-                  className="flex-1 min-h-10 rounded-xl border border-line px-3.5 text-sm"
+                  className="flex-1 min-h-10 rounded-ctl border border-line px-3.5 text-sm"
                 />
                 <button
                   type="submit"
-                  className="min-h-10 px-4 rounded-xl bg-mist hover:bg-line/50 text-sm font-semibold cursor-pointer"
+                  className="min-h-10 px-4 rounded-ctl bg-mist hover:bg-line/50 text-sm font-semibold cursor-pointer"
                 >
                   {t('Найти', 'Find')}
                 </button>
@@ -1638,7 +1638,7 @@ export function DriveFilePickerModal({
                         onClick={() =>
                           setBreadcrumbs((prev) => prev.slice(0, idx + 1))
                         }
-                        className={`px-2 py-1 rounded-lg hover:bg-mist cursor-pointer ${
+                        className={`px-2 py-1 rounded-ctl hover:bg-mist cursor-pointer ${
                           idx === breadcrumbs.length - 1
                             ? 'font-semibold text-ink'
                             : ''
@@ -1654,7 +1654,7 @@ export function DriveFilePickerModal({
               {notice && (
                 <div
                   role="alert"
-                  className="rounded-xl border border-danger/30 bg-danger-50 px-3.5 py-2.5 text-xs text-danger"
+                  className="rounded-ctl border border-danger/30 bg-danger-50 px-3.5 py-2.5 text-xs text-danger"
                 >
                   {notice}
                 </div>
@@ -1680,7 +1680,7 @@ export function DriveFilePickerModal({
                         type="button"
                         disabled={Boolean(downloadingId)}
                         onClick={() => void handleSelect(item)}
-                        className="w-full py-3 px-2 flex items-center justify-between gap-3 text-left hover:bg-mist/60 rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
+                        className="w-full py-3 px-2 flex items-center justify-between gap-3 text-left hover:bg-mist/60 rounded-ctl transition-colors disabled:opacity-50 cursor-pointer"
                       >
                         <div className="flex items-center gap-3 min-w-0">
                           <FileTypeIcon mimeType={item.mimeType} />

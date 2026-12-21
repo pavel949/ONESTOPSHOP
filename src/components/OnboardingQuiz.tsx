@@ -233,10 +233,10 @@ export default function OnboardingQuiz({
   return (
     <div
       id="onboarding-wizard"
-      className="bg-white border border-line rounded-xl shadow-2xl overflow-hidden max-w-2xl mx-auto text-ink"
+      className="bg-white border border-line rounded-card shadow-2xl overflow-hidden max-w-2xl mx-auto text-ink"
     >
       {/* HEADER */}
-      <div className="bg-[#F5F2EC] border-b border-line px-6 py-4 flex items-center justify-between">
+      <div className="bg-sand border-b border-line px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <Compass className="w-5 h-5 text-brand" />
           <div>
@@ -265,7 +265,7 @@ export default function OnboardingQuiz({
       {/* BODY */}
       <div className="p-6 md:p-8 min-h-[380px] flex flex-col justify-between">
         {formError && (
-          <div className="mb-4 p-3 rounded-lg bg-danger/10 border border-danger/30 text-danger text-xs flex items-center gap-2">
+          <div className="mb-4 p-3 rounded-ctl bg-danger/10 border border-danger/30 text-danger text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{formError}</span>
           </div>
@@ -290,7 +290,7 @@ export default function OnboardingQuiz({
               </div>
 
               {destinations.length > 1 && (
-                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
+                <div className="bg-mist p-4 rounded-ctl border border-ink/[0.06] space-y-2">
                   <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
                   <div className="grid grid-cols-3 gap-2">
                     {destinations.map((dest) => (
@@ -298,7 +298,7 @@ export default function OnboardingQuiz({
                         key={dest.id}
                         type="button"
                         onClick={() => onDestinationSelect(dest.id)}
-                        className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                        className={`py-2 text-xs font-medium rounded-ctl border transition-colors cursor-pointer ${
                           activeDestinationId === dest.id
                             ? 'bg-wash text-ink border-ink/25'
                             : 'bg-white text-muted border-line hover:text-ink'
@@ -345,14 +345,14 @@ export default function OnboardingQuiz({
                       key={item.id}
                       type="button"
                       onClick={() => setRole(item.id)}
-                      className={`p-3.5 text-left rounded-lg border transition-colors flex items-start gap-3 cursor-pointer ${
+                      className={`p-3.5 text-left rounded-ctl border transition-colors flex items-start gap-3 cursor-pointer ${
                         active
                           ? 'border-brand bg-brand/10 text-ink'
                           : 'border-line hover:border-ink/20 bg-mist text-muted'
                       }`}
                     >
                       <div
-                        className={`p-2 rounded-md shrink-0 ${
+                        className={`p-2 rounded-ctl shrink-0 ${
                           active ? 'bg-brand text-white' : 'bg-white text-muted'
                         }`}
                       >
@@ -391,7 +391,7 @@ export default function OnboardingQuiz({
                 </p>
               </div>
 
-              <div className="bg-mist p-5 rounded-lg border border-ink/[0.06] space-y-4">
+              <div className="bg-mist p-5 rounded-ctl border border-ink/[0.06] space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <label className="text-muted block text-xs mb-1">{t('Имя и фамилия как в паспорте', 'Full legal name')}</label>
@@ -401,7 +401,7 @@ export default function OnboardingQuiz({
                       placeholder={t('Имя и фамилия', 'Your full name')}
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
+                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand rounded-ctl"
                     />
                   </div>
                   <div>
@@ -412,7 +412,7 @@ export default function OnboardingQuiz({
                       placeholder={t('Например, Россия', 'e.g. United Kingdom')}
                       value={nationality}
                       onChange={(e) => setNationality(e.target.value)}
-                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
+                      className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand rounded-ctl"
                     />
                   </div>
                 </div>
@@ -425,11 +425,11 @@ export default function OnboardingQuiz({
                     placeholder="you@domain.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand outline-none rounded-md"
+                    className="w-full bg-white text-ink border border-ink/[0.1] p-2.5 text-sm focus:border-brand rounded-ctl"
                   />
                 </div>
 
-                <div className="bg-white p-3.5 rounded-md border border-ink/[0.06] text-xs text-muted flex gap-2.5 items-start">
+                <div className="bg-white p-3.5 rounded-ctl border border-ink/[0.06] text-xs text-muted flex gap-2.5 items-start">
                   <Info className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                   <p className="leading-relaxed">
                     {isAuthenticated
@@ -470,7 +470,7 @@ export default function OnboardingQuiz({
                       key={item.id}
                       type="button"
                       onClick={() => setCompanions(item.id)}
-                      className={`py-2.5 px-2 rounded-md border text-xs font-medium text-center transition-colors cursor-pointer ${
+                      className={`py-2.5 px-2 rounded-ctl border text-xs font-medium text-center transition-colors cursor-pointer ${
                         companions === item.id
                           ? 'bg-brand text-white border-brand font-semibold'
                           : 'bg-mist text-muted border-line hover:text-ink'
@@ -485,7 +485,7 @@ export default function OnboardingQuiz({
                   {t('Бюджет на жильё в месяц, USD (необязательно)','Monthly housing budget, USD (optional)')}
                   <input type="number" min={1} inputMode="numeric" value={budgetRange}
                     onChange={e=>setBudgetRange(e.target.value)}
-                    className="block w-full mt-2 min-h-11 rounded-xl border border-line px-3"/>
+                    className="block w-full mt-2 min-h-11 rounded-ctl border border-line px-3"/>
                 </label>}
                 <div className="space-y-2">
                   <label className="text-xs text-muted block">{t('С чем вам помочь?', 'Priority services to coordinate')}</label>
@@ -502,7 +502,7 @@ export default function OnboardingQuiz({
                           key={serv.id}
                           type="button"
                           onClick={() => handleServiceToggle(serv.id)}
-                          className={`p-3 text-left rounded-md border text-xs transition-colors flex items-center justify-between cursor-pointer ${
+                          className={`p-3 text-left rounded-ctl border text-xs transition-colors flex items-center justify-between cursor-pointer ${
                             isSelected
                               ? 'bg-brand/10 border-brand text-ink'
                               : 'bg-mist border-line text-muted hover:text-ink'
@@ -540,10 +540,10 @@ export default function OnboardingQuiz({
                 <p className="text-sm text-muted mt-1">{tourData.tagline}</p>
               </div>
 
-              <div className="space-y-3 bg-mist p-4 rounded-lg border border-ink/[0.06]">
+              <div className="space-y-3 bg-mist p-4 rounded-ctl border border-ink/[0.06]">
                 {tourData.points.map((pt, idx) => (
                   <div key={idx} className="flex gap-3 text-xs">
-                    <div className="w-5 h-5 rounded-md bg-white border border-brand/30 text-brand font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                    <div className="w-5 h-5 rounded-ctl bg-white border border-brand/30 text-brand font-mono text-xs font-semibold flex items-center justify-center shrink-0">
                       {idx + 1}
                     </div>
                     <div>
@@ -563,7 +563,7 @@ export default function OnboardingQuiz({
             <button
               type="button"
               onClick={handleBack}
-              className="px-4 py-2 hover:bg-ink/[0.04] text-muted hover:text-ink text-xs font-medium rounded-md transition-colors cursor-pointer inline-flex items-center gap-1.5"
+              className="px-4 py-2 hover:bg-ink/[0.04] text-muted hover:text-ink text-xs font-medium rounded-ctl transition-colors cursor-pointer inline-flex items-center gap-1.5"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>{step === 1 ? t('Отмена', 'Cancel') : t('Назад', 'Back')}</span>
@@ -576,7 +576,7 @@ export default function OnboardingQuiz({
             type="button"
             onClick={handleNext}
             disabled={isSubmitting || (step===3 && role==='expat' && !!budgetRange && !(Number(budgetRange)>0 && Number.isFinite(Number(budgetRange))))}
-            className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>
               {isSubmitting

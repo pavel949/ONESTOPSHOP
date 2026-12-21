@@ -78,7 +78,7 @@ export function Period86({ report, month }: { report: Report; month: string }) {
       <button
         type="button"
         onClick={download}
-        className="rounded-xl border p-3"
+        className="rounded-ctl border p-3"
       >
         Скачать расшифровку CSV · {rows.length}
       </button>

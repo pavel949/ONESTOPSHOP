@@ -53,7 +53,7 @@ export default function LaunchStatus() {
     }
   }
   return (
-    <details className="rounded-2xl border border-line p-4">
+    <details className="rounded-card border border-line p-4">
       <summary className="cursor-pointer font-semibold">
         Состояние платформы
       </summary>
@@ -66,7 +66,7 @@ export default function LaunchStatus() {
         type="button"
         disabled={busy}
         onClick={check}
-        className="rounded-xl bg-brand-hover px-4 py-3 font-medium text-white disabled:opacity-60"
+        className="rounded-ctl bg-brand-hover px-4 py-3 font-medium text-white disabled:opacity-60"
       >
         {busy
           ? 'Проверяем…'

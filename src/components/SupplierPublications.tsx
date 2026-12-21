@@ -16,8 +16,8 @@ type Props = {
   refresh: () => Promise<void>;
 };
 
-const button = 'min-h-11 max-w-full rounded-lg border border-line px-3 py-2 font-semibold disabled:opacity-50';
-const field = 'min-h-11 max-w-full rounded-lg border border-line bg-white px-3 py-2 text-base sm:text-sm min-w-0';
+const button = 'min-h-11 max-w-full rounded-ctl border border-line px-3 py-2 font-semibold disabled:opacity-50';
+const field = 'min-h-11 max-w-full rounded-ctl border border-line bg-white px-3 py-2 text-base sm:text-sm min-w-0';
 const title = (row: SupplierListing) => 'name' in row ? row.name : row.title;
 const pageSize = 15;
 
@@ -91,7 +91,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   }
 
   return (
-    <section className="lg:col-span-3 min-w-0 rounded-xl border border-line bg-white p-4 space-y-3 text-sm">
+    <section className="lg:col-span-3 min-w-0 rounded-card border border-line bg-white p-4 space-y-3 text-sm">
       <h3 className="font-semibold">{admin ? t('Услуги и программы: модерация и правка', 'Services and experiences: review and edit')
         : t('Мои услуги и программы', 'My services and experiences')} ({results.length})</h3>
       <div className="flex flex-wrap gap-2">

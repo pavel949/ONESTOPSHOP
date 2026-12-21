@@ -34,7 +34,7 @@ export default function DailyInbox({
   const items = dailyInbox(rows, destination, text, urgent);
   return (
     <section
-      className="rounded-2xl border border-line bg-white p-4 space-y-3"
+      className="rounded-card border border-line bg-white p-4 space-y-3"
       aria-label={t('Очередь ответов','Reply queue')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -54,7 +54,7 @@ export default function DailyInbox({
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
-          className="min-w-0 w-full sm:w-auto flex-auto min-h-11 rounded-xl border border-line px-3"
+          className="min-w-0 w-full sm:w-auto flex-auto min-h-11 rounded-ctl border border-line px-3"
           aria-label={t('Поиск в очереди ответов','Search reply queue')}
           placeholder={t('Клиент, телефон, тема или ID','Customer, phone, subject or ID')}
           value={text}
@@ -140,7 +140,7 @@ export default function DailyInbox({
                 }}
               >
                 <textarea
-                  className="w-full p-3 border border-line rounded-xl"
+                  className="w-full p-3 border border-line rounded-ctl"
                   rows={3}
                   maxLength={1000}
                   disabled={busy}
@@ -155,7 +155,7 @@ export default function DailyInbox({
                 <button
                   type="submit"
                   disabled={busy || !draft.trim()}
-                  className="min-h-11 bg-brand text-white rounded-xl px-4 disabled:opacity-50"
+                  className="min-h-11 bg-brand text-white rounded-ctl px-4 disabled:opacity-50"
                 >
                   {t('Ответить клиенту','Reply to customer')}
                 </button>

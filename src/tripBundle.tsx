@@ -340,7 +340,7 @@ export function AddToTrip({pillar,payload,disabled,close}:{
   if(!cart || !currentUser()?.emailVerified || !Number.isSafeInteger(grossUsd) || grossUsd<1) return null;
   const exists=cart.items.some(row=>sameOffer(row,payload));
   const review=cart.storage==='conflict' || cart.storage==='error' || exists || cart.items.length>=10 || cart.items.some(i=>i.destinationId!==o.destinationId);
-  return <button type="button" className="w-full min-h-12 rounded-xl border border-brand text-brand font-semibold disabled:opacity-50"
+  return <button type="button" className="w-full min-h-12 rounded-ctl border border-brand text-brand font-semibold disabled:opacity-50"
     disabled={disabled||cart.storage==='loading'}
     onClick={()=>{
       if(review) cart.setDrawerOpen(true);

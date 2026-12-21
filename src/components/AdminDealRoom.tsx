@@ -18,8 +18,8 @@ import { addDealEntry, deleteDealEntry, fetchDealEntries, setDealEntryStatus } f
 import { uploadFile, validateUpload } from '../services/uploads';
 import type { Deal, DealEntry, DealEntryKind } from '../types';
 
-const field = 'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
-const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
+const field = 'w-full rounded-ctl border border-line bg-white px-3 py-2 text-sm text-ink';
+const btn = 'rounded-ctl px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const blank = (kind: DealEntryKind = 'payment'): EntryInput & { amount: string } => ({
   kind, title: '', titleRu: '', body: '', bodyRu: '', date: todayLocal(), amount: '', url: '', status: defaultStatusFor(kind),
@@ -75,7 +75,7 @@ export default function AdminDealRoom({ deal, currentUid }: { deal: Deal; curren
     });
 
   return (
-    <div className="mt-3 space-y-3 rounded-lg bg-mist p-3">
+    <div className="mt-3 space-y-3 rounded-ctl bg-mist p-3">
       {error && <p role="alert" className="rounded bg-danger-50 px-2 py-1 text-xs text-danger">{error}</p>}
       {'saleCancelled' in deal && deal.saleCancelled === true && <p>{t('Договор расторгнут. Возврат подтверждён. График ниже приведён для справки.', 'Cancellation and refund confirmed. Historical schedule below.')}</p>}
       <p className="text-xs text-muted">

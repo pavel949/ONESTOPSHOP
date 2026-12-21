@@ -10,7 +10,7 @@ import {
 import { linkUnit, scanUnits, type Candidate } from '../services/legacyReview';
 import { invoiceUsd } from '../domain/financialSummary';
 
-const field = 'block w-full border rounded-xl p-3 bg-white';
+const field = 'block w-full border rounded-card p-3 bg-white';
 export function PropertyReview({ data }: { data: Results }) {
   const [owner, setOwner] = useState(''),
     [asset, setAsset] = useState(''),
@@ -31,7 +31,7 @@ export function PropertyReview({ data }: { data: Results }) {
   );
   const s = owner ? ownerStatement(data, owner, asset, period, contract) : null;
   return (
-    <details className="rounded-xl border p-4 space-y-3 [overflow-wrap:anywhere]">
+    <details className="rounded-card border p-4 space-y-3 [overflow-wrap:anywhere]">
       <summary className="cursor-pointer font-semibold text-lg">
         Отчёт по недвижимости и сверка квартир
       </summary>
@@ -229,7 +229,7 @@ function Review({ region }: { region: string }) {
       </button>
       <p role="status">{busy ? 'Проверяем…' : status}</p>
       {items.map((c) => (
-        <article className="p-3 rounded-xl bg-mist" key={c.listing.id}>
+        <article className="p-3 rounded-card bg-mist" key={c.listing.id}>
           <p>
             Корпус {c.listing.buildingId || 'не указан'} · №{' '}
             {c.listing.unitCode} · объявление {c.listing.id}

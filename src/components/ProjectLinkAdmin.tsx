@@ -81,11 +81,11 @@ export function ProjectLinkAdmin() {
       setBusy(false);
     }
   };
-  const control = 'w-full p-2 border rounded-lg min-h-11';
+  const control = 'w-full p-2 border rounded-ctl min-h-11';
   return (
     <fieldset
       disabled={busy}
-      className="p-4 bg-white border rounded-xl space-y-3 mb-4"
+      className="p-4 bg-white border rounded-card space-y-3 mb-4"
     >
       <legend>{t('Справочник комплексов и реестр квартир', 'Unit registry links')}</legend>
       <p className="text-sm">
@@ -257,7 +257,7 @@ export function ProjectLinkAdmin() {
               </label>
               <button
                 type="button"
-                className="bg-brand text-white min-h-11 p-2 rounded-xl disabled:opacity-50"
+                className="bg-brand text-white min-h-11 p-2 rounded-ctl disabled:opacity-50"
                 disabled={
                   !approved ||
                   (choice === 'new:register' && (!ownership || !mode)) ||

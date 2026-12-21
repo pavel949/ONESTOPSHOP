@@ -23,7 +23,7 @@ export default function SupplierPreferences({
   if (kind === 'service') return null;
   const vehicle = kind === 'vehicle';
   return (
-    <div className="space-y-2 rounded-xl bg-brand-50 p-3 text-xs text-ink">
+    <div className="space-y-2 rounded-card bg-brand-50 p-3 text-xs text-ink">
       <label className="block">
         {vehicle
           ? t('Желаемое время получения', 'Preferred pickup time')
@@ -33,7 +33,7 @@ export default function SupplierPreferences({
           type="time"
           value={value.time}
           onChange={(e) => onChange({ ...value, time: e.target.value })}
-          className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"
+          className="mt-1 block min-h-11 w-full min-w-0 rounded-ctl border bg-white px-3"
         />
       </label>
       {kind!=='delivery' && <label className="block">
@@ -45,22 +45,22 @@ export default function SupplierPreferences({
           maxLength={180}
           value={value.detail}
           onChange={(e) => onChange({ ...value, detail: e.target.value })}
-          className="mt-1 block min-h-11 w-full rounded-xl border bg-white px-3"
+          className="mt-1 block min-h-11 w-full rounded-ctl border bg-white px-3"
         />
       </label>}
       {vehicle && periodRental && <label className="block">
         {t('Желаемое время возврата','Preferred return time')} · {destinationZone(destinationId)}
         <input type="time" value={value.returnTime??''} onChange={e=>onChange({...value,returnTime:e.target.value})}
-          className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"/>
+          className="mt-1 block min-h-11 w-full min-w-0 rounded-ctl border bg-white px-3"/>
       </label>}
       {kind==='flowers' && <>
         <label className="block">{t('Повод','Occasion')}
           <input maxLength={80} value={value.occasion??''} onChange={e=>onChange({...value,occasion:e.target.value})}
-            className="mt-1 block min-h-11 w-full rounded-xl border bg-white px-3"/>
+            className="mt-1 block min-h-11 w-full rounded-ctl border bg-white px-3"/>
         </label>
         <label className="block">{t('Если цветов нет в наличии','If flowers are unavailable')}
           <select value={value.substitution??'contact'} onChange={e=>onChange({...value,substitution:e.target.value==='none'?'none':'contact'})}
-            className="mt-1 block min-h-11 w-full rounded-xl border bg-white px-2">
+            className="mt-1 block min-h-11 w-full rounded-ctl border bg-white px-2">
             <option value="contact">{t('Согласовать замену','Ask before substituting')}</option>
             <option value="none">{t('Без замен','No substitutions')}</option>
           </select>

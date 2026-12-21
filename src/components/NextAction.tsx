@@ -16,7 +16,7 @@ type Action = {
   action: string;
   updatedAt: { toMillis(): number };
 };
-const cls = 'p-3 rounded-lg border min-h-11 max-w-full';
+const cls = 'p-3 rounded-ctl border min-h-11 max-w-full';
 export function NextAction({
   actor,
   uid,
@@ -91,7 +91,7 @@ export function NextAction({
     }
   }
   return (
-    <section className="rounded-xl bg-mist p-3 space-y-2">
+    <section className="rounded-card bg-mist p-3 space-y-2">
       <h3 className="font-semibold">
         {uid ? 'Следующий шаг' : 'Мои ближайшие дела'}
       </h3>

@@ -998,7 +998,7 @@ export default function ExperiencesAndCatalog({
         placeholder={searchHint}
         fields={
           <div className="flex flex-wrap sm:flex-nowrap items-stretch gap-1 w-full md:w-auto">
-            <div className="flex-1 md:flex-none min-h-11 px-2.5 py-1 rounded-xl hover:bg-mist/80 inline-flex items-center gap-2 transition-colors">
+            <div className="flex-1 md:flex-none min-h-11 px-2.5 py-1 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 transition-colors">
               <Calendar className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
               <div className="min-w-0 flex-1">
                 <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1025,7 +1025,7 @@ export default function ExperiencesAndCatalog({
                 </div>
               </div>
             </div>
-            <label className="flex-1 md:flex-none min-h-11 px-3 py-1 rounded-xl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
+            <label className="flex-1 md:flex-none min-h-11 px-3 py-1 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
               <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
               <span className="min-w-0">
                 <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1038,7 +1038,7 @@ export default function ExperiencesAndCatalog({
                     setMinGuests(Number(e.target.value));
                     setCapacityFilter('all');
                   }}
-                  className="bg-transparent text-xs sm:text-sm font-medium text-ink tabular-nums outline-none cursor-pointer"
+                  className="bg-transparent text-xs sm:text-sm font-medium text-ink tabular-nums cursor-pointer"
                 >
                   <option value={0}>{t('Любая группа', 'Any group')}</option>
                   {[1, 2, 3, 4, 6, 8, 10, 12, 15, 20].map((n) => (
@@ -1054,28 +1054,28 @@ export default function ExperiencesAndCatalog({
       />
       {focused&&!restaurantNiche&&<div className="market-facets flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
         <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
-        {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-xl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
+        {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-ctl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
         {days.slice(browse.todayEnabled?0:1).map((day)=><button type="button" key={day} aria-pressed={day===dateFilter}
-          className="shrink-0 min-h-11 px-3 border rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
+          className="shrink-0 min-h-11 px-3 border rounded-ctl aria-pressed:bg-brand aria-pressed:text-white"
           onClick={()=>setDateFilter(day===dateFilter?'':day)}>{day===today?t('Сегодня','Today'):day===days[1]?t('Завтра','Tomorrow'):new Date(day+'T12:00:00').toLocaleDateString(intlLocale(locale),{weekday:'short',day:'numeric',month:'short'})}</button>)}
         {yachting&&(['crew','fuel'] as const).map(key=>localYachts.some(c=>boatTerms[c.id]?.[key])&&<button type="button" key={key}
-          aria-pressed={boatFilter[key]} className="shrink-0 min-h-11 px-3 border rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
+          aria-pressed={boatFilter[key]} className="shrink-0 min-h-11 px-3 border rounded-ctl aria-pressed:bg-brand aria-pressed:text-white"
           onClick={()=>{setIncludeFleet(true);filterBoat({...boatFilter,[key]:!boatFilter[key]})}}>
           {key==='crew'?t('С экипажем','With crew'):t('Топливо включено','Fuel included')}</button>)}
         {toursOnly&&<>
-          <button type="button" aria-pressed={withKids} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setWithKids(!withKids)}>{t('С детьми','With kids')}</button>
-          {(['short','half_day','full_day'] as const).map(v=><button type="button" key={v} aria-pressed={durationFilter===v} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setDurationFilter(durationFilter===v?'all':v)}>
+          <button type="button" aria-pressed={withKids} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setWithKids(!withKids)}>{t('С детьми','With kids')}</button>
+          {(['short','half_day','full_day'] as const).map(v=><button type="button" key={v} aria-pressed={durationFilter===v} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setDurationFilter(durationFilter===v?'all':v)}>
             {v==='short'?t('До 3 ч','≤ 3h'):v==='half_day'?t('> 3 и < 6 ч','> 3 to < 6 h'):t('От 6 ч','6+ h')}
           </button>)}
         </>}
-        {toursOnly&&<button type="button" aria-pressed={transferOnly} className="shrink-0 min-h-11 px-3 rounded-xl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
+        {toursOnly&&<button type="button" aria-pressed={transferOnly} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
       </div>}
       {restaurantNiche?<>
         <MobileFilters quick={<>
           <BookingDate type="date" aria-label={t('Выбрать дату','Choose date')} value={dateFilter} min={today} onChange={e=>setDateFilter(e.target.value)}/>
-          {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-xl border border-line bg-white" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
+          {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-ctl border border-line bg-white" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
           <select aria-label={t('Гостей за столом','Guests at the table')} value={minGuests}
-            className="min-h-11 rounded-xl border border-line bg-white px-2 text-sm font-medium"
+            className="min-h-11 rounded-ctl border border-line bg-white px-2 text-sm font-medium"
             onChange={e=>{setMinGuests(+e.target.value);setCapacityFilter('all')}}>
             <option value={0}>{t('Гости','Guests')}</option>
             {Array.from({length:100},(_,idx)=>idx+1).map(n=><option key={n} value={n}>{n} {t(n%10===1&&n%100!==11?'гость':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'гостя':'гостей',n===1?'guest':'guests')}</option>)}
@@ -1089,7 +1089,7 @@ export default function ExperiencesAndCatalog({
             return <button key={`${group}:${id}`} type="button"
               aria-label={`${t('Убрать','Remove')} ${label}`}
               onClick={()=>setDiningFilters({...diningFilters,[group]:diningFilters[group].filter(x=>x!==id)})}
-              className="min-h-9 inline-flex items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors">
+              className="min-h-9 inline-flex items-center gap-1.5 rounded-ctl border border-line bg-white px-2.5 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors">
               <span>{label}</span><span aria-hidden="true">×</span>
             </button>
           }))}
@@ -1164,10 +1164,10 @@ export default function ExperiencesAndCatalog({
         </div>}
 
         {/* Experience Catalog Filters & Sort Bar */}
-        <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
+        <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-card p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-sm">
 
-            <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-xl text-ink">
+            <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-ctl text-ink">
               <span className="text-muted">{restaurantNiche?t('Дата визита','Visit date'):t('Дата программы', 'Free on')}</span>
               <BookingDate
                 type="date"
@@ -1183,7 +1183,7 @@ export default function ExperiencesAndCatalog({
             </label>
 
             {toursOnly&&<>
-             {(guideChoices.length>0||guideLang)&&<select aria-label={t('Язык гида','Guide language')} className="min-h-11 rounded-xl border bg-mist px-3" value={guideLang} onChange={e=>setGuideLang(e.target.value)}>
+             {(guideChoices.length>0||guideLang)&&<select aria-label={t('Язык гида','Guide language')} className="min-h-11 rounded-ctl border bg-mist px-3" value={guideLang} onChange={e=>setGuideLang(e.target.value)}>
               <option value="">{t('Любой язык гида','Any guide language')}</option>
               {guideChoices.map(x=><option key={x}>{x}</option>)}
              </select>}
@@ -1191,7 +1191,7 @@ export default function ExperiencesAndCatalog({
             </>}
             {selectedVerticalId==='hub:yachts'&&<BoatFilters boats={localYachts} items={boatTerms} f={boatFilter} change={filterBoat}/>}
             {(toursOnly||restaurantNiche||selectedVerticalId==='hub:yachts') ? (
-              <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-xl text-ink">
+              <label className="flex items-center gap-2 px-3 py-2 bg-mist border border-line rounded-ctl text-ink">
                 {t('Количество гостей','Number of guests')}
                 <input type="number" inputMode="numeric" min={1} max={100} step={1}
                   className="min-w-0 w-20 ml-auto bg-transparent text-right tabular-nums"
@@ -1208,7 +1208,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Размер группы', 'Group size')}
               value={minGuests ? 'requested' : capacityFilter}
               onChange={(e) => { setMinGuests(0); setCapacityFilter(e.target.value as typeof capacityFilter); }}
-              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand cursor-pointer"
             >
               {minGuests > 0 && <option value="requested">{t('Гости', 'Guests')}: {minGuests}</option>}
               <option value="all">{t('Любая группа', 'Any group size')}</option>
@@ -1222,7 +1222,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Формат оплаты', 'Pricing format')}
               value={pricingScopeFilter}
               onChange={(e) => setPricingScopeFilter(e.target.value as typeof pricingScopeFilter)}
-              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand cursor-pointer"
             >
               <option value="all">{t('Любой способ расчёта', 'Any pricing format')}</option>
               <option value="private_group">{t('За группу или за услугу', 'Group or unit rate')}</option>
@@ -1233,7 +1233,7 @@ export default function ExperiencesAndCatalog({
               aria-label={t('Сортировка', 'Sort by')}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+              className="px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand cursor-pointer"
             >
               <option value="featured">{t('Сначала рекомендуемые', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
@@ -1261,7 +1261,7 @@ export default function ExperiencesAndCatalog({
                   aria-pressed={durationFilter===d.id}
                   type="button"
                   onClick={() => setDurationFilter(d.id)}
-                  className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-ctl border transition-colors cursor-pointer ${
                     durationFilter === d.id
                       ? 'border-brand bg-brand/10 text-brand font-semibold'
                       : 'border-ink/[0.09] text-muted hover:text-ink'
@@ -1330,7 +1330,7 @@ export default function ExperiencesAndCatalog({
                 setShowPublishModal(true);
               }
             }}
-            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-card text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{restaurantNiche?t('Добавить ресторан','Add restaurant'):t('Добавить программу / яхту', 'Add Experience / Yacht')}</span>
@@ -1342,7 +1342,7 @@ export default function ExperiencesAndCatalog({
           ? t('Не удалось проверить доступность. Выберите дату заново.', 'Availability unavailable. Select the date again.')
           : t('Проверяем доступность…', 'Checking availability…')}</p>
       ) : resultCount === 0 && (
-        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.15] rounded-card p-3 sm:p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
             {restaurantNiche&&destinationId==='phuket'?t('Ресторанов по вашему запросу не найдено. Попробуйте изменить фильтры.','No restaurants match your search. Try changing the filters.'):emptyNiche?t('В этом разделе пока нет опубликованных предложений.','There are no published listings in this section yet.'):t(
               `В регионе «${destinationName}» нет предложений по вашему запросу. Попробуйте изменить фильтры.`,
@@ -1352,7 +1352,7 @@ export default function ExperiencesAndCatalog({
           <button
             type="button"
             onClick={()=>resetAllFilters(emptyNiche)}
-            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
+            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-ctl cursor-pointer"
           >
             {emptyNiche?t('Все впечатления','All experiences'):t('Сбросить все фильтры', 'Clear all filters')}
           </button>
@@ -1384,7 +1384,7 @@ export default function ExperiencesAndCatalog({
             return (
               <article
                 data-offer-card="" data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
-                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-card overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
                 <div>
@@ -1396,7 +1396,7 @@ export default function ExperiencesAndCatalog({
                       </span>
                       <span aria-hidden="true">·</span>
                       <span>{off.area}</span>
-                      {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-lg bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно',' and older')}</span>}
+                      {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-ctl bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно',' and older')}</span>}
                       {off.managedByInHouseTeam && (
                         <>
                           <span aria-hidden="true">·</span>
@@ -1477,7 +1477,7 @@ export default function ExperiencesAndCatalog({
 
                 {sessions.length>0&&<div className="flex flex-wrap gap-2 px-5 py-3">
                   <p className="w-full text-sm">{t('Время по запросу · местное время','Request a time · local time')}</p>
-                  {sessions.map(session=><button key={session} type="button" className="min-h-11 rounded-xl px-3 text-sm border text-brand hover:bg-mist"
+                  {sessions.map(session=><button key={session} type="button" className="min-h-11 rounded-ctl px-3 text-sm border text-brand hover:bg-mist"
                     onClick={()=>chooseExperience(off,session)}>
                     {new Date(session.slice(0,10)+'T12:00:00').toLocaleDateString(lang==='ru'?'ru-RU':'en-GB',{day:'numeric',month:'short'})} · {session.slice(11)}
                   </button>)}
@@ -1516,7 +1516,7 @@ export default function ExperiencesAndCatalog({
                   {unavailable?<span role="status">{t('Нет подходящих сеансов','No matching times')}</span>:publishedPrice(off.priceAmount) ? <button
                     type="button"
                     onClick={()=>chooseExperience(off)}
-                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors cursor-pointer shrink-0"
                   >
                     {off.verticalId==='restaurants'?t('Запросить столик','Request table'):info?.departures?t('Выбрать время','Choose time'):t('Проверить даты', 'Check dates')}
                   </button> : <SearchAssistance key={JSON.stringify([dateFilter,minGuests])} initialGuests={minGuests} specific destinationId={destinationId} initialDate={dateFilter}
@@ -1560,7 +1560,7 @@ export default function ExperiencesAndCatalog({
             {boats.map((ch) => (
               <article
                 data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
-                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-2xl overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
+                className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-card overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(ch)}
                 <div>
@@ -1614,7 +1614,7 @@ export default function ExperiencesAndCatalog({
                   {publishedPrice(ch.pricePerDay) ? <button
                     type="button"
                     onClick={()=>chooseCharter(ch)}
-                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer shrink-0"
+                    className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors cursor-pointer shrink-0"
                   >
                     {t('Проверить даты', 'Check dates')}
                   </button> : <SearchAssistance key={JSON.stringify([dateFilter,minGuests])} initialGuests={minGuests} specific destinationId={destinationId} initialDate={dateFilter}
@@ -1663,7 +1663,7 @@ export default function ExperiencesAndCatalog({
                   : r.id==='hkt_trip_elephant-care'
                     ? t('за взрослого','per adult')
                     : t('за гостя','per guest');
-            return <article key={r.id} data-offer-card="" data-trip={r.id} className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all">
+            return <article key={r.id} data-offer-card="" data-trip={r.id} className="group relative flex flex-col rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all">
               <button
                 type="button"
                 aria-pressed={tripSaved}
@@ -1733,7 +1733,7 @@ export default function ExperiencesAndCatalog({
                   : r.id==='hkt_trip_elephant-care'
                     ? t('за взрослого','per adult')
                     : t('за гостя','per guest');
-            return <article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-line overflow-hidden">
+            return <article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-card bg-white border border-line overflow-hidden">
               <img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>
               <div className="flex flex-col gap-2.5 p-4 grow">
                 <h3 className="text-base sm:text-lg font-semibold text-ink">{t(r.ru,r.en)}</h3>
@@ -1768,7 +1768,7 @@ export default function ExperiencesAndCatalog({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-label={bookingOffering.title}
-              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <h3 className="text-card text-ink">
@@ -1800,7 +1800,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-ctl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1812,7 +1812,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-mist border border-line hover:border-brand text-ink font-medium rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-mist border border-line hover:border-brand text-ink font-medium rounded-ctl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
@@ -1833,7 +1833,7 @@ export default function ExperiencesAndCatalog({
                 <>
                   {((bookingOffering.highlights && bookingOffering.highlights.length > 0) ||
                     Object.keys(bookingOffering.customAttributes || {}).length > 0) && (
-                    <div className="bg-mist border border-line rounded-xl p-3 space-y-2">
+                    <div className="bg-mist border border-line rounded-card p-3 space-y-2">
                       {bookingOffering.highlights && bookingOffering.highlights.length > 0 && (
                         <div className="space-y-1">
                           <span className="text-xs font-semibold text-ink block">
@@ -1865,14 +1865,14 @@ export default function ExperiencesAndCatalog({
                   )}
 
                   {!dining && !scheduled && onCreateEnquiry && (
-                    <div className="grid grid-cols-2 gap-1 bg-wash p-1 rounded-xl border border-line">
+                    <div className="grid grid-cols-2 gap-1 bg-wash p-1 rounded-card border border-line">
                       <button
                         type="button"
                         onClick={() => {
                           setOfferingActionMode('book');
                           setBookError(null);
                         }}
-                        className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
+                        className={`py-1.5 rounded-ctl font-semibold cursor-pointer transition-colors ${
                           offeringActionMode === 'book'
                             ? 'bg-brand text-white shadow-xs'
                             : 'text-muted hover:text-ink'
@@ -1886,7 +1886,7 @@ export default function ExperiencesAndCatalog({
                           setOfferingActionMode('ask');
                           setBookError(null);
                         }}
-                        className={`py-1.5 rounded-lg font-semibold cursor-pointer transition-colors ${
+                        className={`py-1.5 rounded-ctl font-semibold cursor-pointer transition-colors ${
                           offeringActionMode === 'ask'
                             ? 'bg-brand text-white shadow-xs'
                             : 'text-muted hover:text-ink'
@@ -1898,7 +1898,7 @@ export default function ExperiencesAndCatalog({
                   )}
 
                   {bookError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-card bg-danger-50 border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bookError}</span>
                     </div>
@@ -1915,19 +1915,19 @@ export default function ExperiencesAndCatalog({
                           type="date" min={today}
                           value={scheduledDate}
                           onChange={(e) => {pickTicket('');setTripTime('');setTableTime('');setScheduledDate(e.target.value)}}
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono [color-scheme:light] focus:border-brand"
                         />
                       </div>
                       {scheduled&&<>
                         <p>{t('Организатор подтвердит время и цену. Заявка не резервирует места.','The operator will confirm the time and price. Requests do not reserve seats.')} · {destinationZone(destinationId)}</p>
                         <label>{t('Время начала','Start time')}
-                          <select required className="block w-full min-h-11 border rounded-xl" value={times.includes(tripTime)?tripTime:''} onChange={e=>{pickTicket('');setTripTime(e.target.value)}}>
+                          <select required className="block w-full min-h-11 border rounded-ctl" value={times.includes(tripTime)?tripTime:''} onChange={e=>{pickTicket('');setTripTime(e.target.value)}}>
                             <option value="">{times.length?t('Выберите время','Choose a time'):t('Нет сеансов. Измените дату','No times. Change date')}</option>
                             {times.map(time=><option key={time}>{time}</option>)}
                           </select>
                         </label>
                         {needsClass&&<label>{t('Категория билета','Ticket class')}
-                          <select required value={ticket?ticketKey:''} onChange={e=>pickTicket(e.target.value)} className="block w-full min-h-11 border rounded-xl">
+                          <select required value={ticket?ticketKey:''} onChange={e=>pickTicket(e.target.value)} className="block w-full min-h-11 border rounded-ctl">
                             <option value="">{!tripTime?t('Сначала выберите время','Select time first'):ticketOptions.length?t('Выберите категорию','Select class'):t('Нет билетов','No tickets')}</option>
                             {ticketOptions.map(c=><option key={c.name} value={JSON.stringify(c)} disabled={quantity>c.limit||!c.limit}>{c.name} · {formatPrice(c.usd)} · {c.limit?t('до ','up to ')+c.limit:t('Распродано','Sold out')}</option>)}
                           </select>
@@ -1936,30 +1936,30 @@ export default function ExperiencesAndCatalog({
                       </>}
                       {tourRequest&&<>
                         {!scheduled&&<p>{t('Без предоплаты. Организатор подтвердит наличие мест и цену.','No advance payment. The operator will confirm availability and price.')}</p>}
-                        <label>{t('Число гостей','Party size')}<input required className="block w-full min-h-11 border rounded-xl" type="number" min="1" max={Math.min(100,bookingOffering.capacity)} value={requestGuests||''} onChange={e=>{
+                        <label>{t('Число гостей','Party size')}<input required className="block w-full min-h-11 border rounded-ctl" type="number" min="1" max={Math.min(100,bookingOffering.capacity)} value={requestGuests||''} onChange={e=>{
                           const n=Number(e.target.value)
                           if(scheduled||bookingOffering.pricingUnit==='per_person')setQuantity(n)
                           else setTripGuests(n)
                           if(kids>=n){setKids(0);setChildAges('')}
                         }}/></label>
                         {(preferredGuide||!!trip?.languages.length)&&<label className="block">{t('Язык гида','Guide language')}
-                          <select className="block w-full min-h-11 border rounded-xl px-3" value={preferredGuide} onChange={e=>setPreferredGuide(e.target.value)}>
+                          <select className="block w-full min-h-11 border rounded-ctl px-3" value={preferredGuide} onChange={e=>setPreferredGuide(e.target.value)}>
                             <option value="">{t('Без предпочтений','No preference')}</option>
                             {!guideAvailable&&<option value={preferredGuide} disabled>{t('Язык недоступен. Выберите другой','Unavailable. Select another language')}</option>}
                             {trip?.languages.map(language=><option key={language}>{language}</option>)}
                           </select>
                         </label>}
                         {showPickup&&<label className="block">{t('Отель или точка встречи для трансфера','Transfer hotel or meeting point')}
-                          <input className="block w-full min-h-11 border rounded-xl px-3" value={pickupAddress} maxLength={160} onChange={e=>setPickupAddress(e.target.value)}/>
+                          <input className="block w-full min-h-11 border rounded-ctl px-3" value={pickupAddress} maxLength={160} onChange={e=>setPickupAddress(e.target.value)}/>
                         </label>}
                         {!needsClass&&<>
                           <label className="block">{t('Из них детей','Children included in party')}
-                            <input type="number" inputMode="numeric" className="block w-full min-h-11 border rounded-xl px-3" min={0}
+                            <input type="number" inputMode="numeric" className="block w-full min-h-11 border rounded-ctl px-3" min={0}
                               max={Math.max(0,requestGuests-1)} value={kids||''} placeholder="0"
                               onChange={e=>{setKids(Number(e.target.value));setChildAges('')}}/>
                           </label>
                           {kids>0&&<label className="block">{t('Возраст каждого ребёнка через запятую (необязательно)','Child ages separated by commas (optional)')}
-                            <input className="block w-full min-h-11 border rounded-xl px-3" maxLength={396} placeholder="5, 8"
+                            <input className="block w-full min-h-11 border rounded-ctl px-3" maxLength={396} placeholder="5, 8"
                               value={childAges} onChange={e=>setChildAges(e.target.value)}/>
                           </label>}
                           <p role="status" className="text-sm font-medium">{familyRequest?
@@ -1971,16 +1971,16 @@ export default function ExperiencesAndCatalog({
                       {dining&&<>
                         <p>{t('Предоплата не нужна. Дождитесь подтверждения от ресторана.','No prepayment. This request does not guarantee a table.')}</p>
                         <p>{t('Часовой пояс','Time zone')} · {destinationZone(destinationId)} · {t('Гостей до','Max guests')} {Math.min(100,bookingOffering.capacity)}</p>
-                        <label className="block">{t('Местное время','Local time')}<input required type="time" className="border rounded-xl p-3 block" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
+                        <label className="block">{t('Местное время','Local time')}<input required type="time" className="border rounded-ctl p-3 block" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
                         <label className="block">{t('Пожелание по размещению (по возможности)','Seating preference (subject to availability)')}
-                          <select value={seating} onChange={e=>setSeating(e.target.value)} className="border rounded-xl p-3 block w-full">
+                          <select value={seating} onChange={e=>setSeating(e.target.value)} className="border rounded-ctl p-3 block w-full">
                             <option value="">{t('Без предпочтений','No preference')}</option>
                             <option value="inside">{t('В помещении','Indoors')}</option>
                             <option value="outside">{t('На открытом воздухе','Outdoors')}</option>
                             <option value="accessible">{t('Без ступеней','Step-free access')}</option>
                           </select>
                         </label>
-                        <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-xl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
+                        <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-ctl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
                       </>}
                       <div>
                         <label className="text-muted font-medium block mb-1">
@@ -1995,13 +1995,13 @@ export default function ExperiencesAndCatalog({
                             'Уточните маршрут, условия трансфера, детское меню или время встречи',
                             'Ask about route options, transfers, menu, or custom timing...'
                           )}
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink placeholder:text-subtle focus:border-brand"
                         />
                       </div>
                       <button
                         type="submit"
                         disabled={submittingBook}
-                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60 transition-colors"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer disabled:opacity-60 transition-colors"
                       >
                         {submittingBook
                           ? t('Отправляем…', 'Sending...')
@@ -2020,7 +2020,7 @@ export default function ExperiencesAndCatalog({
                             type="date" min={today}
                             value={scheduledDate}
                             onChange={(e) => setScheduledDate(e.target.value)}
-                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono [color-scheme:light] focus:border-brand"
                           />
                         </div>
                         <div>
@@ -2033,13 +2033,13 @@ export default function ExperiencesAndCatalog({
                             max={limit} readOnly={wholeBoat}
                             value={quantity}
                             onChange={(e) => {const q=Math.max(1,Number(e.target.value)||1);setQuantity(q);setKids(Math.min(kids,Math.floor(q)-1))}}
-                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono focus:border-brand outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono focus:border-brand"
                           />
                         </div>
                       </div>
                       {!!tripGuests&&bookingOffering.pricingUnit==='per_trip'&&<p>{t('Гостей','Guests')} · {tripGuests}</p>}
                       {family?.childUsd!==undefined&&<label className="block">{t('Из них детей до ','Children up to ')}{family.maxAge}{t(' лет включительно',' years inclusive')} · {formatPrice(family.childUsd)}
-                        <select disabled={submittingBook} value={kids} className="block w-full min-h-11 rounded-xl border" onChange={e=>setKids(Number(e.target.value))}>
+                        <select disabled={submittingBook} value={kids} className="block w-full min-h-11 rounded-ctl border" onChange={e=>setKids(Number(e.target.value))}>
                          {Array.from({length:Math.min(60,Math.floor(quantity))},(_,i)=><option key={i}>{i}</option>)}
                         </select>
                         <span>{t('Взрослые','Adults')} · {quantity-kids} × {formatPrice(bookingOffering.priceAmount)} + {kids} × {formatPrice(family.childUsd)}</span>
@@ -2052,7 +2052,7 @@ export default function ExperiencesAndCatalog({
                           <select
                             value={activeLink||''}
                             onChange={(e) => setSelectedBookingId(e.target.value)}
-                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                            className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                           >
                             <option value="">{t('Без бронирования жилья', 'Standalone booking')}</option>
                             {personalStays.map((bk) => (
@@ -2075,7 +2075,7 @@ export default function ExperiencesAndCatalog({
                           onSelectPlace={(place) => setPickupAddress(place.formattedAddress || place.name)}
                           onCoordinatesChange={setDeliveryPoint}
                           placeholder={t('Начните вводить адрес или название отеля', 'Start typing an address or hotel')}
-                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-card text-ink placeholder:text-subtle focus:border-brand outline-none"
                         />
                       </div>
                       <div>
@@ -2090,7 +2090,7 @@ export default function ExperiencesAndCatalog({
                             'Питание, детские кресла, время',
                             'Dietary needs, child seats, timing...'
                           )}
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink placeholder:text-subtle focus:border-brand"
                         />
                       </div>
                        {seatsRemaining!==null&&<p role="status">{seatsRemaining===-1?t('Проверяем места…','Checking seats…'):seatsRemaining<0?t('Наличие не подтверждено. Повторим проверку через 30 секунд.','Availability unconfirmed. Retrying in 30 seconds.'):t('Свободных мест на дату','Seats left on this date')+' · '+seatsRemaining}</p>}
@@ -2127,7 +2127,7 @@ export default function ExperiencesAndCatalog({
                           type="button"
                           disabled={submittingBook||invalidOffer}
                           onClick={() => void handleConfirmOfferingBooking()}
-                          className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
+                          className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer transition-colors disabled:opacity-60"
                         >
                           {submittingBook
                             ? t('Проверяем оплату…', 'Processing Checkout...')
@@ -2160,7 +2160,7 @@ export default function ExperiencesAndCatalog({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-label={bookingCharter.title}
-              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain p-6 space-y-4 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-line pb-3">
                 <h3 className="text-card text-ink">
@@ -2190,7 +2190,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-ctl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -2210,7 +2210,7 @@ export default function ExperiencesAndCatalog({
               ) : (
                 <>
                   {charterError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-card bg-danger-50 border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{charterError}</span>
                     </div>
@@ -2224,7 +2224,7 @@ export default function ExperiencesAndCatalog({
                         id="charter-start" type="date" min={today}
                         value={scheduledDate}
                         onChange={(e) => setScheduledDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light] focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono [color-scheme:light] focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2237,7 +2237,7 @@ export default function ExperiencesAndCatalog({
                         onChange={(e) =>
                           setCharterDays(Math.max(1, Number(e.target.value) || 1))
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono focus:border-brand"
                       />
                     </div>
                   </div>
@@ -2245,17 +2245,17 @@ export default function ExperiencesAndCatalog({
                     <label className="block">{t('Гостей на борту','Guests aboard')}
                       <input type="number" min={1} max={partyLimit} value={party || ''}
                         onChange={e=>setParty(Number(e.target.value))}
-                        className="block w-full rounded-xl border p-3" />
+                        className="block w-full rounded-ctl border p-3" />
                     </label>
                     {!partyValid && <p role="alert">{t(`Допустимо от 1 до ${partyLimit} гостей.`,`Enter 1 to ${partyLimit} guests.`)}</p>}
                     <label className="block">{t('Желаемое время выхода','Preferred departure')} ({destinationZone(destinationId)})
                       <input type="time" value={departure} aria-invalid={!!scheduledDate&&!currentDeparture()} onChange={e=>setDeparture(e.target.value)}
-                        className="block w-full rounded-xl border p-3" />
+                        className="block w-full rounded-ctl border p-3" />
                     </label>
                     {scheduledDate&&!currentDeparture()&&<p role="alert">{t('Выберите дату и время в будущем.','Choose a future date and time.')}</p>}
                     <BoatDetail boat={bookingCharter} terms={boatTerms[bookingCharter.id]} admin={false}/>
                     {(chosenRoute||!!boatTerms[bookingCharter.id]?.routes.length)&&<label>{t('Маршрут','Route')}
-                      <select className="w-full p-2 border rounded-xl" value={chosenRoute} onChange={e=>pickRoute(e.target.value)}>
+                      <select className="w-full p-2 border rounded-ctl" value={chosenRoute} onChange={e=>pickRoute(e.target.value)}>
                        <option value="">{t('Согласовать отдельно','Discuss separately')}</option>
                        {boatTerms[bookingCharter.id]?.routes.map((x:string)=><option key={x}>{x}</option>)}
                       </select></label>}
@@ -2268,25 +2268,25 @@ export default function ExperiencesAndCatalog({
                     </fieldset>}
                     <label className="block">{t('Пожелания по маршруту','Route preferences')}
                       <textarea maxLength={600} rows={2} value={routeRequest} onChange={e=>setRouteRequest(e.target.value)}
-                        className="block w-full rounded-xl border p-3" />
+                        className="block w-full rounded-ctl border p-3" />
                     </label>
                     <p>{t('Цена указана за всю яхту. Согласуйте время выхода и маршрут с экипажем.','Price for the entire yacht. The crew will confirm the time and route.')}</p>
                   </fieldset>
                   {invalidCharterRequest&&partyValid&&<p role="status">{bookingHint}</p>}
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
-                   {routeMode==='base'&&onCreateEnquiry&&<div className="space-y-2 p-3 rounded-xl bg-mist">
+                   {routeMode==='base'&&onCreateEnquiry&&<div className="space-y-2 p-3 rounded-card bg-mist">
                     <p>{boatQuote?t('Ориентир за судно','Vessel estimate')+' · '+boatQuote.amount+' USD':t('Стоимость за весь срок уточним у оператора.','The operator will quote the full period.')}</p>
-                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить яхту без оплаты','Request charter without payment')}</button>
+                    <button type="button" className="rounded-ctl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить яхту без оплаты','Request charter without payment')}</button>
                   </div>}
-                  {routeMode==='request'&&<div className="space-y-3 p-3 rounded-xl bg-mist">
+                  {routeMode==='request'&&<div className="space-y-3 p-3 rounded-card bg-mist">
                     {routeTotal>0&&<strong>{routeDaily} ฿ × {charterDays} = {routeTotal} ฿</strong>}
                     {extras.length>0?<p role="status">{t('Стоимость дополнительных услуг и итоговую цену подтвердит менеджер.','The manager will confirm extra charges and the final price.')}</p>:routeTotal>0?<p role="status">{t('Запросите подтверждение тарифа в батах и свободной даты. Оплата сейчас не требуется.','Request confirmation of the baht fare and available date. No payment is required now.')}</p>:<p role="status">{t('Цена маршрута по запросу. Дождитесь подтверждения стоимости и даты.','Route price on request. Wait for price and date confirmation.')}</p>}
-                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{extras.length?t('Запросить общую стоимость','Request total quote'):t('Запросить стоимость маршрута','Request route price')}</button>
+                    <button type="button" className="rounded-ctl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{extras.length?t('Запросить общую стоимость','Request total quote'):t('Запросить стоимость маршрута','Request route price')}</button>
                   </div>}
-                  {routeMode==='priced'&&<div className="space-y-3 p-3 rounded-xl bg-mist">
+                  {routeMode==='priced'&&<div className="space-y-3 p-3 rounded-card bg-mist">
                     <strong>{routeDaily} ฿ × {charterDays} = {routeTotal} ฿</strong>
                     <p>{t('Расчёт в долларах США. Можно сначала запросить подтверждение без оплаты.','Platform payments are in USD. You can request confirmation first without paying.')}</p>
-                    <button type="button" className="rounded-xl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить маршрут','Request route')}</button>
+                    <button type="button" className="rounded-ctl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{t('Запросить маршрут','Request route')}</button>
                   </div>}
                   {!!yachtGross&&(routeMode==='base'||routeMode==='priced')&&<RentalCheckout platformRoute={!!routeTotal}
                     draftAction={!routeTotal&&<AddToTrip pillar="experiences" close={()=>setBookingCharter(null)} disabled={invalidYacht||submittingCharter||bookingLoading===bookingCharter.id||findDateRangeOverlap({bookings:userBookings,targetId:bookingCharter.id,startDate:scheduledDate,daysOrNights:charterDays}).hasConflict} payload={{kind:"charter",guestsCount:party,charter:bookingCharter,bookingDate:scheduledDate,durationDays:charterDays,notes:charterNotes,relatedBookingId:activeLink,deliveryPoint}}/>}
@@ -2328,7 +2328,7 @@ export default function ExperiencesAndCatalog({
                       type="button"
                       disabled={invalidYacht || submittingCharter || bookingLoading === bookingCharter.id}
                       onClick={() => void handleConfirmCharterBooking()}
-                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors disabled:opacity-60"
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer transition-colors disabled:opacity-60"
                     >
                       {submittingCharter || bookingLoading === bookingCharter.id
                         ? t('Проверяем оплату…', 'Processing Checkout...')
@@ -2358,7 +2358,7 @@ export default function ExperiencesAndCatalog({
               initial={{ scale: 0.97, y: 10 }}
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
-              role="dialog" aria-label={t('Добавить программу или яхту', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-2xl max-w-lg w-full order-sheet max-h-[90dvh] overflow-y-auto my-6 shadow-2xl"
+              role="dialog" aria-label={t('Добавить программу или яхту', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-card max-w-lg w-full order-sheet max-h-[90dvh] overflow-y-auto my-6 shadow-2xl"
             >
               <div className="px-6 py-4 border-b border-line bg-mist flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-ink inline-flex items-center gap-2">
@@ -2382,16 +2382,16 @@ export default function ExperiencesAndCatalog({
               ) : (
                 <form onSubmit={handleSubmitNewOffering} className="p-6 space-y-4 text-xs">
                   {publishError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger flex items-center gap-2 font-medium">
+                    <div className="p-2.5 rounded-card bg-danger-50 border border-danger/25 text-danger flex items-center gap-2 font-medium">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{publishError}</span>
                     </div>
                   )}
                   <div
-                    className={`p-3 rounded-xl border text-xs font-medium ${
+                    className={`p-3 rounded-card border text-xs font-medium ${
                       isAdmin
-                        ? 'bg-[#ECF7F2] border-confirmed/25 text-confirmed'
-                        : 'bg-[#FDF6E9] border-gold/35 text-[#9A6B17]'
+                        ? 'bg-confirmed-50 border-confirmed/25 text-confirmed'
+                        : 'bg-ochre-50 border-gold/35 text-ochre'
                     }`}
                   >
                     {isAdmin
@@ -2421,7 +2421,7 @@ export default function ExperiencesAndCatalog({
                             customAttributes: {},
                           });
                         }}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       >
                         <option value="" disabled>{experienceVerticals.length ? t('Выберите', 'Choose') : t('Нет направлений', 'No categories')}</option>
                         {experienceVerticals.map((v) => (
@@ -2438,7 +2438,7 @@ export default function ExperiencesAndCatalog({
                       <select
                         required value={experienceCategories(modalVertical).includes(newOff.subcategory) ? newOff.subcategory : ''}
                         onChange={(e) => setNewOff({ ...newOff, subcategory: e.target.value })}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       >
                         <option value="" disabled>{t('Выберите', 'Choose')}</option>
                         {experienceCategories(modalVertical).map((sub) => (
@@ -2463,7 +2463,7 @@ export default function ExperiencesAndCatalog({
                       )}
                       minLength={2} maxLength={160} value={newOff.title}
                       onChange={(e) => setNewOff({ ...newOff, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink placeholder:text-subtle focus:border-brand"
                     />
                   </div>
 
@@ -2478,7 +2478,7 @@ export default function ExperiencesAndCatalog({
                         ariaLabel={t('Район / марина', 'Area / Marina')} value={newOff.area}
                         onChange={(v) => setNewOff({ ...newOff, area: v })}
                         onSelectPlace={(place) => setNewOff({ ...newOff, area: place.area || place.name })}
-                        inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                        inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.14] rounded-card text-ink focus:border-brand outline-none"
                       />
                     </div>
                     <div>
@@ -2493,7 +2493,7 @@ export default function ExperiencesAndCatalog({
                         onChange={(e) =>
                           setNewOff({ ...newOff, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl font-mono text-ink focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl font-mono text-ink focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2508,7 +2508,7 @@ export default function ExperiencesAndCatalog({
                             pricingUnit: e.target.value as OfferingPricingUnit,
                           })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       >
                         <option value="" disabled>{t('Выберите', 'Choose')}</option>
                         <option value="per_trip" className="bg-white text-ink">
@@ -2531,12 +2531,12 @@ export default function ExperiencesAndCatalog({
                     <label>{t('Длительность', 'Duration')}
                       <input type="text" required maxLength={60} value={newOff.durationLabel}
                         onChange={e => setNewOff({ ...newOff, durationLabel: e.target.value })}
-                        className="block mt-1 w-full rounded-xl border bg-mist p-2" />
+                        className="block mt-1 w-full rounded-ctl border bg-mist p-2" />
                     </label>
                     <label>{t('Максимальное число гостей', 'Max guests')}
                       <input type="number" required min={1} max={500} step={1} value={newOff.capacity}
                         onChange={e => setNewOff({ ...newOff, capacity: e.target.value === '' ? '' : Number(e.target.value) })}
-                        className="block mt-1 w-full rounded-xl border bg-mist p-2" />
+                        className="block mt-1 w-full rounded-ctl border bg-mist p-2" />
                     </label>
                   </div>
 
@@ -2586,7 +2586,7 @@ export default function ExperiencesAndCatalog({
                                       },
                                     })
                                   }
-                                  className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink focus:border-brand outline-none"
+                                  className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                                 />
                               </>
                             )}
@@ -2609,7 +2609,7 @@ export default function ExperiencesAndCatalog({
                         'Укажите маршрут, что входит в стоимость, есть ли трансфер и на каких языках говорит команда',
                         'Itinerary highlights, included transfers, crew languages...'
                       )}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink placeholder:text-subtle focus:border-brand"
                     />
                   </div>
 
@@ -2617,14 +2617,14 @@ export default function ExperiencesAndCatalog({
                     <button
                       type="button"
                       disabled={publishing} onClick={() => setShowPublishModal(false)}
-                      className="px-4 py-2 border border-ink/[0.14] hover:border-brand rounded-xl text-ink cursor-pointer font-medium transition-colors"
+                      className="px-4 py-2 border border-ink/[0.14] hover:border-brand rounded-ctl text-ink cursor-pointer font-medium transition-colors"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={publishing || !experienceVerticals.length}
-                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer transition-colors"
+                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer transition-colors"
                     >
                       {publishing
                         ? t('Сохраняем…', 'Saving...')

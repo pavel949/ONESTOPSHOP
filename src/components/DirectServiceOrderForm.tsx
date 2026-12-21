@@ -136,7 +136,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
         event.preventDefault();
         if (!lock.current) onClose();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] order-sheet max-h-[90dvh] overflow-y-auto rounded-2xl p-5 text-sm text-ink shadow-2xl backdrop:bg-black/50"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] order-sheet max-h-[90dvh] overflow-y-auto rounded-card p-5 text-sm text-ink shadow-2xl backdrop:bg-black/50"
     >
       <header className="flex items-center justify-between gap-2">
         <h2 id="direct-service-title" className="font-semibold text-base">
@@ -146,7 +146,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
           <X size={18} />
         </button>
       </header>
-      <div className="my-3 rounded-xl bg-mist p-3 break-words">
+      <div className="my-3 rounded-card bg-mist p-3 break-words">
         <h3>{title}</h3>
         <p>
           {unitPrice.toFixed(2)} USD {unit}
@@ -193,7 +193,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 min={destinationDay(destinationId)}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="mt-1 block w-full min-w-0 rounded-xl border border-line p-3"
+                className="mt-1 block w-full min-w-0 rounded-card border border-line p-3"
               />
             </label>
             <label className="block">
@@ -206,13 +206,13 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 step={1}
                 value={count}
                 onChange={(e) => setCount(e.target.value)}
-                className="mt-1 block w-full rounded-xl border border-line p-3"
+                className="mt-1 block w-full rounded-ctl border border-line p-3"
               />
             </label>
             <AddressPresets destinationId={destinationId} onChoose={(address,point)=>{setAddress(address);setPoint(point)}}/>
             <label className="block">
               {kind==='flowers'?t('Адрес доставки','Delivery address'):kind==='vehicle'?t('Место получения','Pickup location'):t('Адрес оказания услуги','Service address')}
-              <input type="text" maxLength={250} value={address} onChange={e=>{setAddress(e.target.value);setPoint(undefined)}} className="mt-1 block w-full rounded-xl border border-line p-3"/>
+              <input type="text" maxLength={250} value={address} onChange={e=>{setAddress(e.target.value);setPoint(undefined)}} className="mt-1 block w-full rounded-ctl border border-line p-3"/>
             </label>
             {kind==='flowers'&&<p>{t('Укажите адрес или точку на карте.', 'Enter an address or choose a map pin.')}</p>}
             {address.trim() && address.trim().length < 3 && <p role="alert">{t('Уточните адрес (минимум 3 символа).','Enter at least 3 characters for the address.')}</p>}
@@ -228,18 +228,18 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={t('Без платёжных данных и кодов доступа', 'Omit payment details and access codes')}
-                className="mt-1 block w-full rounded-xl border border-line p-3"
+                className="mt-1 block w-full rounded-ctl border border-line p-3"
               />
             </label>
             {error && (
-              <p role="alert" className="text-[#A61B1B]">
+              <p role="alert" className="text-danger">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={closed || busy || !date || !valid}
-              className="w-full rounded-xl bg-brand p-3 font-semibold text-white disabled:opacity-60"
+              className="w-full rounded-ctl bg-brand p-3 font-semibold text-white disabled:opacity-60"
             >
               {busy ? t('Отправляем…', 'Submitting…') : t('Отправить заявку', 'Submit request')}
             </button>
@@ -249,7 +249,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
       {(order || error) && onGoToMyHub && (
         <button
           type="button"
-          className="mt-3 w-full rounded-xl border border-brand p-3 font-semibold text-brand"
+          className="mt-3 w-full rounded-ctl border border-brand p-3 font-semibold text-brand"
           onClick={() => {
             onClose();
             onGoToMyHub();

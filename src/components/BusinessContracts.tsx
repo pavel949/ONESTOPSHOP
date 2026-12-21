@@ -12,9 +12,9 @@ import {
 } from '../domain/businessContracts';
 import { phuketDay } from '../domain/guides';
 
-const control = 'min-h-11 p-2 rounded-lg border bg-white w-full min-w-0';
+const control = 'min-h-11 p-2 rounded-ctl border bg-white w-full min-w-0';
 const button =
-  'rounded-xl border border-line p-3 min-h-11 disabled:opacity-60 hover:bg-mist';
+  'rounded-ctl border border-line p-3 min-h-11 disabled:opacity-60 hover:bg-mist';
 class AccessDenied extends Error {}
 async function request<T>(body: object): Promise<T> {
   const response = await fetch('/api/admin/contracts', {
@@ -363,7 +363,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
           )}
           <div className="flex flex-wrap gap-2">
             <button
-              className="p-3 rounded-xl bg-brand text-white disabled:opacity-50"
+              className="p-3 rounded-ctl bg-brand text-white disabled:opacity-50"
               disabled={!draft.assetId}
             >
               {voiding ? 'Аннулировать запись' : 'Сохранить договор'}
@@ -386,7 +386,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
         <>
           <div className="flex flex-wrap gap-2">
             <button
-              className="p-3 rounded-xl bg-brand text-white"
+              className="p-3 rounded-ctl bg-brand text-white"
               onClick={() => open(null)}
             >
               Добавить договор
@@ -427,7 +427,7 @@ function Registry({ destination }: { destination: string; key?: string }) {
             {rows.length}.
           </p>
           {visible.map((c) => (
-            <article className="rounded-xl border p-4 space-y-2" key={c.id}>
+            <article className="rounded-card border p-4 space-y-2" key={c.id}>
               <p className="font-semibold text-brand">
                 {periodStatus(c, today)} · {contractModes[c.mode]}
               </p>

@@ -55,7 +55,7 @@ export function AddressPresets({
     <label className="block text-xs font-semibold">
       {t('Выбрать адрес комплекса', 'Use a residence address')}
       <select
-        className="block my-1 rounded-xl border border-line w-full min-h-11 px-2 bg-white"
+        className="block my-1 rounded-ctl border border-line w-full min-h-11 px-2 bg-white"
         value=""
         onChange={(e) => {
           const r = homes.find((x) => x.id === e.target.value);
@@ -115,7 +115,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
     <dialog
       ref={ref}
       aria-label={item.name}
-      className="m-auto w-[94vw] max-w-2xl max-h-[90dvh] rounded-3xl bg-white text-ink backdrop:bg-black/60 overscroll-contain"
+      className="m-auto w-[94vw] max-w-2xl max-h-[90dvh] rounded-sheet bg-white text-ink backdrop:bg-black/60 overscroll-contain"
       onCancel={close}
       onClick={(e) => {
         if (e.target === ref.current) close();
@@ -220,7 +220,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <ul className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
-                className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-ink"
+                className="rounded-ctl bg-brand-50 px-3 py-2 text-sm text-ink"
                 key={tag}
               >
                 {tag}
@@ -232,7 +232,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           {!item.productType && (
             <div className="flex flex-wrap gap-2 text-sm">
               <a
-                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
+                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-ctl"
                 href={directions(item)}
                 target="_blank"
                 rel="noreferrer"
@@ -242,7 +242,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
               </a>
               <button
                 type="button"
-                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-xl"
+                className="min-h-11 inline-flex gap-2 items-center px-3 border rounded-ctl"
                 onClick={async () => {
                   try {
                     await navigator.clipboard.writeText(addressOf(item));
@@ -271,7 +271,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           {item.project && (
             <button
               type="button"
-              className="min-h-12 w-full rounded-xl bg-brand text-white"
+              className="min-h-12 w-full rounded-ctl bg-brand text-white"
               onClick={() => {
                 close();
                 contact?.openProject?.(linked?.propertyId??item.id);
@@ -285,7 +285,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <GuideRequest item={item} diningPrefs={diningPrefs}/>
           {item.project && item.source && (
             <a
-              className="min-h-12 flex items-center justify-center gap-2 rounded-xl bg-brand text-white font-semibold"
+              className="min-h-12 flex items-center justify-center gap-2 rounded-ctl bg-brand text-white font-semibold"
               rel="noreferrer"
               target="_blank"
               href={item.source}
@@ -352,7 +352,7 @@ export function BangGuide({
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
       {rows.slice(0,3).map(row=><button type="button" key={row.id} onClick={()=>select(row)}
-        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-line bg-white hover:border-brand hover:shadow-sm transition-all cursor-pointer">
+        className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-ctl border border-line bg-white hover:border-brand hover:shadow-sm transition-all cursor-pointer">
         <img loading="lazy" alt="" {...responsive(row.images[0], '(min-width: 640px) 33vw, 96px')} className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[3/2] object-cover shrink-0"/>
         <span className="p-3.5 min-w-0 flex-1 flex flex-col gap-1"><strong className="block text-sm sm:text-base font-semibold text-ink break-words">{row.name}</strong>
           <span className="block text-xs font-semibold text-brand mt-auto pt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Открыть карточку','View card')} →</span></span>
@@ -404,7 +404,7 @@ export function BangGuide({
           <button
             key={row.id}
             type="button"
-            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-3xl bg-white overflow-hidden border border-line hover:shadow-md focus-visible:outline-brand"
+            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-sheet bg-white overflow-hidden border border-line hover:shadow-md focus-visible:outline-brand"
             onClick={() => row.project && contact?.openProject?contact.openProject(row.id):select(row)}
           >
             <div
@@ -475,7 +475,7 @@ export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onReso
     <div className="space-y-3 text-sm">
       {p && (
         <>
-          <dl className="grid grid-cols-3 gap-2 rounded-xl bg-wash p-3">
+          <dl className="grid grid-cols-3 gap-2 rounded-card bg-wash p-3">
             {[
               p.propertyClass === 'villa'
                 ? [t('Спальни', 'Bedrooms'), p.bedroomRange.join('–')]
@@ -516,10 +516,10 @@ export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onReso
               <li key={a}>{a}</li>
             ))}
           </ul>
-          {item.development&&<img loading="lazy" className="w-full rounded-2xl aspect-[5/2] object-cover" src={item.development.clubImage} alt={item.name+' · The Pavilion'}/>}
+          {item.development&&<img loading="lazy" className="w-full rounded-card aspect-[5/2] object-cover" src={item.development.clubImage} alt={item.name+' · The Pavilion'}/>}
           <h4 className="font-semibold">{t('Рядом', 'Nearby')}</h4>
           {item.development&&<a className="block" href={directions(item)} target="_blank" rel="noreferrer">
-            <img className="w-full rounded-xl" loading="lazy" src={item.development.areaMap} alt={t('Карта района','Area map')}/>
+            <img className="w-full rounded-card" loading="lazy" src={item.development.areaMap} alt={t('Карта района','Area map')}/>
             <span className="block py-3 text-brand font-semibold">Google Maps ↗</span>
           </a>}
           <p>{(lang === 'ru' ? p.nearby : p.nearbyEn.map(x=>t(x,x))).join(' · ')}</p>
@@ -612,7 +612,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
   // is not signed in it is the main way to reach the team; signing in to send a tracked request
   // stays available as the second option.
   const wa=(
-      <a className={"flex min-h-12 items-center justify-center gap-2 rounded-xl text-center font-semibold py-2 "+(contact.authenticated?"border border-brand/30 bg-white text-brand":"bg-confirmed text-white")}
+      <a className={"flex min-h-12 items-center justify-center gap-2 rounded-ctl text-center font-semibold py-2 "+(contact.authenticated?"border border-brand/30 bg-white text-brand":"bg-confirmed text-white")}
         target="_blank" rel="noopener noreferrer" data-request-whatsapp=""
         onClick={()=>track('contact_click',{channel:'whatsapp',project:item.id,kind:intent||'request'})}
         href={buildAdminWhatsAppUrl([t('Здравствуйте. Прошу уточнить наличие и условия','Hello! Please check availability and terms'),subjectTitle,invalid?'':summary,selection,note.trim()].filter(Boolean).join('\n'))}>
@@ -620,7 +620,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
         {contact.authenticated?t('Написать в WhatsApp','Message via WhatsApp'):t('WhatsApp — без регистрации','WhatsApp — no sign-up')}
       </a>)
   return (
-    <div className="space-y-3 rounded-xl bg-brand-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
+    <div className="space-y-3 rounded-card bg-brand-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
       {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
         data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day,...(dining?{start:timeWindow,adults:String(party)}:{})}}
         apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'');if(dining)setWindow(d.start||'')}
@@ -634,21 +634,21 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
        <legend className="font-semibold">{t('Запросить столик','Request a table')}</legend>
        <label>{t('Дата визита','Visit date')}<BookingDate value={day} min={today} onChange={e=>setDay(e.target.value)}/></label>
        <div className="grid grid-cols-2 gap-3">
-        <label>{t('Время','Time')}<input type="time" className="w-full min-h-11 rounded-xl border p-2" value={timeWindow} onChange={e=>setWindow(e.target.value)}/></label>
-        <label>{t('Гости','Guests')}<input type="number" min={1} className="w-full min-h-11 rounded-xl border p-2" value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
+        <label>{t('Время','Time')}<input type="time" className="w-full min-h-11 rounded-ctl border p-2" value={timeWindow} onChange={e=>setWindow(e.target.value)}/></label>
+        <label>{t('Гости','Guests')}<input type="number" min={1} className="w-full min-h-11 rounded-ctl border p-2" value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
        </div>
        <p>{t('Столик закрепят после подтверждения ресторана.','Your table requires restaurant confirmation.')}</p>
       </fieldset>}
       {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
         <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>
         <label>{t('Дата доставки на Пхукете','Delivery date in Phuket')}
-          <BookingDate type="date" required min={today} className="block w-full min-w-0 rounded-xl border bg-white p-3" value={day} onChange={e=>setDay(e.target.value)}/>
+          <BookingDate type="date" required min={today} className="block w-full min-w-0 rounded-card border bg-white p-3" value={day} onChange={e=>setDay(e.target.value)}/>
         </label>
         <label>{t('Район или отель','District or hotel')}
-          <input required maxLength={120} className="block w-full rounded-xl border bg-white p-3" value={area} onChange={e=>setArea(e.target.value)}/>
+          <input required maxLength={120} className="block w-full rounded-ctl border bg-white p-3" value={area} onChange={e=>setArea(e.target.value)}/>
         </label>
         <label>{t('Желаемое время, необязательно','Preferred time, optional')}
-          <input maxLength={50} className="block w-full rounded-xl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
+          <input maxLength={50} className="block w-full rounded-ctl border bg-white p-3" value={timeWindow} onChange={e=>setWindow(e.target.value)}/>
         </label>
         <p>{t('Флорист проверит наличие и доставку. После согласования итоговой цены консьерж пришлёт инструкции по оплате.','The florist will confirm timing and price. No payment is due now.')}</p>
       <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={photoApproval} onChange={e=>askPhoto(e.target.checked)}/>{t('Запросить фото перед отправкой','Request a photo before dispatch')}</label>
@@ -659,7 +659,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
           ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')
           : t('Что вы хотели бы уточнить?', 'Ask our team about availability and terms')}
         <textarea
-          className="mt-2 w-full rounded-xl border bg-white p-3"
+          className="mt-2 w-full rounded-ctl border bg-white p-3"
           value={note}
           disabled={status === 'busy'}
           maxLength={1200}
@@ -674,7 +674,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       <button
         type="button"
         disabled={(contact.authenticated&&invalid)||status === 'busy'}
-        className={"w-full min-h-12 rounded-xl "+(contact.authenticated?"bg-brand text-white":"border border-line bg-white text-ink")}
+        className={"w-full min-h-12 rounded-ctl "+(contact.authenticated?"bg-brand text-white":"border border-line bg-white text-ink")}
         onClick={async () => {
           if (lock.current) return;
           lock.current = true;

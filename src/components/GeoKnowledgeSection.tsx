@@ -92,7 +92,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
   return (
     <section
       aria-label={t(`Жильё и местные правила · ${name}`, `${name} Local Living & Legal Guide`)}
-      className="bg-white border border-line rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
+      className="bg-white border border-line rounded-card p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
     >
       <div className="border-b border-line pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -117,7 +117,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         {faqs.map((item, idx) => (
           <article
             key={idx}
-            className="bg-mist border border-ink/[0.06] rounded-xl p-5 space-y-2"
+            className="bg-mist border border-ink/[0.06] rounded-card p-5 space-y-2"
           >
             <h3 className="text-subhead text-ink">
               {item.q}

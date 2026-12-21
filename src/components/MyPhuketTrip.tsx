@@ -33,7 +33,7 @@ export function MyPhuketTrip({
   const item = (id: string, title: string, day: string|undefined, status: string, transfer: boolean, button: string, onOpen: () => void) => {
     const Icon=transfer?PlaneLanding:BedDouble;
     return <li key={id} className="flex min-w-0 items-start gap-3">
-      <span className="mt-0.5 shrink-0 rounded-xl bg-mist p-2.5 text-brand"><Icon size={18} aria-hidden/></span>
+      <span className="mt-0.5 shrink-0 rounded-card bg-mist p-2.5 text-brand"><Icon size={18} aria-hidden/></span>
       <div className="min-w-0 break-words">
         <p className="font-semibold">{title}</p>
         <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -52,9 +52,9 @@ export function MyPhuketTrip({
       const linkedRequests=trip.transfers.filter(row=>row.relatedBookingId===stay.id);
       const linkedTickets=trip.tickets.filter(row=>row.relatedBookingId===stay.id);
       const activeTransfer=linkedRequests.some(row=>row.status!=='closed')||linkedTickets.some(row=>row.status!=='cancelled');
-      return <article key={stay.id} data-trip-stay="" className="space-y-2 rounded-2xl border border-line bg-white p-3.5 sm:p-5">
+      return <article key={stay.id} data-trip-stay="" className="space-y-2 rounded-card border border-line bg-white p-3.5 sm:p-5">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 shrink-0 rounded-xl bg-mist p-2.5 text-brand"><BedDouble size={20} aria-hidden/></span>
+          <span className="mt-0.5 shrink-0 rounded-card bg-mist p-2.5 text-brand"><BedDouble size={20} aria-hidden/></span>
           <div className="min-w-0 break-words">
             <h2 className="text-base font-bold sm:text-lg">{stay.stayTitle}</h2>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -71,12 +71,12 @@ export function MyPhuketTrip({
           {requestRows(linkedRequests,true)}{ticketRows(linkedTickets)}
         </ul>}
         {!activeTransfer&&layantaraArrival(stay,uid,destinationId)&&
-          <button type="button" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-3 text-sm font-semibold text-white sm:w-auto" onClick={()=>addTransfer(stay.id)}>
+          <button type="button" className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-ctl bg-brand px-3 text-sm font-semibold text-white sm:w-auto" onClick={()=>addTransfer(stay.id)}>
             <PlaneLanding size={17} aria-hidden/>{t('Добавить трансфер','Add transfer')}
           </button>}
       </article>;
     })}
-    {(stayRequests.length>0||separateTransfers.length>0||separateTickets.length>0)&&<ul data-trip-requests="" className="space-y-2 rounded-xl border border-line bg-white p-3 sm:p-4">
+    {(stayRequests.length>0||separateTransfers.length>0||separateTickets.length>0)&&<ul data-trip-requests="" className="space-y-2 rounded-card border border-line bg-white p-3 sm:p-4">
       {requestRows(stayRequests,false)}{requestRows(separateTransfers,true)}{ticketRows(separateTickets)}
     </ul>}
     {stays.length===0&&<>

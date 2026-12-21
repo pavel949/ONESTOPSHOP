@@ -36,8 +36,8 @@ function Terms({row,role}:Props & {key?:string}) {
   const expired = offer && !validProposalWindow(row,offer.expires)
   const canAccept = role === 'guest' && active && offer && !expired
   const zone = destinationZone(row.destinationId)
-  const field = 'block bg-white border border-line rounded-lg p-2 text-base min-h-11 w-full min-w-0'
-  const button = 'px-3 py-2 min-h-11 rounded-lg bg-brand text-white font-semibold disabled:opacity-50'
+  const field = 'block bg-white border border-line rounded-ctl p-2 text-base min-h-11 w-full min-w-0'
+  const button = 'px-3 py-2 min-h-11 rounded-ctl bg-brand text-white font-semibold disabled:opacity-50'
   if (!offer && !canPropose) return null
 
   async function submit(rates?:ExperienceRates) {
@@ -65,7 +65,7 @@ function Terms({row,role}:Props & {key?:string}) {
     }
   }
 
-  return <section className="min-w-0 rounded-xl bg-white border border-line p-3 space-y-2 text-sm text-ink">
+  return <section className="min-w-0 rounded-card bg-white border border-line p-3 space-y-2 text-sm text-ink">
     {offer && <div aria-live="polite" className="space-y-1">
       <strong className="text-brand">
         {offer.acceptedAt ? t('Гость согласовал условия','Guest accepted the terms')

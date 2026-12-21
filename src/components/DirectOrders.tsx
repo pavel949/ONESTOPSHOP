@@ -18,8 +18,8 @@ const cents = (value: number) => Math.round(value * 100);
 const balance = (row: DirectOrder) => (cents(row.commissionUsd) - cents(row.collectedUsd)) / 100;
 const money = (amount: number) => (Number.isFinite(amount) ? amount.toFixed(2) + ' USD' : '—');
 const button =
-  'min-h-11 rounded-lg border border-brand px-3 py-2 font-semibold text-brand disabled:opacity-50';
-const field = 'block mt-1 w-full rounded-lg border border-field-line bg-white p-2 text-base';
+  'min-h-11 rounded-ctl border border-brand px-3 py-2 font-semibold text-brand disabled:opacity-50';
+const field = 'block mt-1 w-full rounded-ctl border border-field-line bg-white p-2 text-base';
 
 function actions(role: DirectRole, row: DirectOrder): DirectAction[] {
   const { status, dispute, claim } = row;
@@ -70,7 +70,7 @@ function CommissionBank({ order }: { order: DirectOrder }) {
   const { t } = useLanguage();
   const { bankWire: bank, demo } = usePaymentRails();
   return (
-    <details className="rounded-lg bg-brand-50 px-3">
+    <details className="rounded-ctl bg-brand-50 px-3">
       <summary className="cursor-pointer py-3 font-medium">
         {t('Банковские реквизиты для комиссии', 'Bank details for commission payments')}
       </summary>
@@ -115,7 +115,7 @@ function OrderMessages({ row, run }: Pick<Props, 'run'> & { row: DirectOrder }) 
   const open = !['approved', 'cancelled', 'refunded'].includes(row.status) && messages.length < 100;
   if (!open && !messages.length) return null;
   return (
-    <details className="p-2 bg-mist rounded-lg">
+    <details className="p-2 bg-mist rounded-ctl">
       <summary className="cursor-pointer py-2">
         {t('Переписка по заказу', 'Order messages')} · {messages.length}
       </summary>
@@ -347,7 +347,7 @@ function OrderCard({
   }
 
   return (
-    <article id={'direct-'+row.id} tabIndex={-1} className="min-w-0 space-y-3 rounded-xl border border-line bg-white p-4 text-sm [overflow-wrap:anywhere]">
+    <article id={'direct-'+row.id} tabIndex={-1} className="min-w-0 space-y-3 rounded-card border border-line bg-white p-4 text-sm [overflow-wrap:anywhere]">
       {row.rentalTerms && <p className="text-sm text-body">{savedCancellation(row.rentalTerms, lang === 'ru')}</p>}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="font-semibold">{row.title}</h4>
@@ -362,7 +362,7 @@ function OrderCard({
       )}
       {row.expiredAt && <p>{t('Поставщик не принял заказ вовремя. Резерв снят.', 'Acceptance expired and the hold was released.')}</p>}
       {row.rental && row.depositUsd !== undefined && (
-        <section className="space-y-1 rounded-lg bg-brand-50 p-3 text-ink">
+        <section className="space-y-1 rounded-ctl bg-brand-50 p-3 text-ink">
           <p>{t('Аренда', 'Rent')} · {money(row.amountUsd)}</p>
           <p>{t('Возвратный залог', 'Refundable deposit')} · {money(deposit)}</p>
           {row.depositAgreedAt && <p>{t('Залог согласован', 'Deposit agreed')} · {when(row.depositAgreedAt)}</p>}
@@ -375,7 +375,7 @@ function OrderCard({
             </p>
           )}
           {row.receivedTotalUsd !== undefined && <p>{t('Поставщик получил', 'Supplier received')} · {money(row.receivedTotalUsd)}</p>}
-          {row.deduction && <div className="rounded-lg bg-white p-3">
+          {row.deduction && <div className="rounded-ctl bg-white p-3">
             <p>{t('Предложенное удержание','Proposed deduction')} · {money(row.deduction.cents/100)}</p>
             <p>{row.deduction.reason}</p>
             <p>{row.deduction.declinedAt ? t('Отклонено клиентом','Declined by guest') :
@@ -421,7 +421,7 @@ function OrderCard({
         </p>
       )}
       {row.dispute && (
-        <div className="rounded-lg bg-ochre-50 p-3 text-ochre">
+        <div className="rounded-ctl bg-ochre-50 p-3 text-ochre">
           <strong>{t('Заказ приостановлен до решения по спору.', 'Dispute open. Order on hold.')}</strong>
           {row.incident && (
             <p>{descriptions[row.incident.kind]} · {new Date(row.incident.openedAt).toLocaleString()}
@@ -433,7 +433,7 @@ function OrderCard({
         </div>
       )}
       {role !== 'buyer' && row.status === 'approved' && (
-        <div className="space-y-2 rounded-lg bg-mist p-3 tabular-nums">
+        <div className="space-y-2 rounded-ctl bg-mist p-3 tabular-nums">
           <p>
             {t('Комиссия', 'Commission')} · {money(row.commissionUsd)}
           </p>
@@ -498,7 +498,7 @@ function OrderCard({
         </div>
       )}
       {action && allowed.includes(action) && (
-        <form key={action} className="space-y-3 rounded-xl bg-mist p-3" onSubmit={submit}>
+        <form key={action} className="space-y-3 rounded-card bg-mist p-3" onSubmit={submit}>
           <h5 className="font-semibold">{labels[action]}</h5>
           {action === 'incident' && (
             <label className="block">
@@ -646,7 +646,7 @@ function OrderCard({
             <button
               type="submit"
               disabled={busy}
-              className="min-h-11 rounded-lg bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50"
+              className="min-h-11 rounded-ctl bg-brand px-3 py-2 font-semibold text-white disabled:opacity-50"
             >
               {busy ? t('Сохранение…', 'Saving…') : t('Подтвердить', 'Confirm')}
             </button>

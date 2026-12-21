@@ -18,9 +18,9 @@ export default function SupplierMetrics(props: SupplierData) {
     [t('В эскроу', 'In escrow'), invoiceUsd(m.escrow)], [t('К оплате клиентом', 'Unpaid invoices'), invoiceUsd(m.unpaid)],
     [t('Возвращено', 'Refunded'), invoiceUsd(m.refunded)],
   ];
-  return <details className="col-span-full min-w-0 rounded-xl border border-line bg-white p-4 text-ink">
+  return <details className="col-span-full min-w-0 rounded-card border border-line bg-white p-4 text-ink">
     <summary className="cursor-pointer font-semibold">{t('Мои предложения и расчёты', 'My listings and earnings')} · {props.destinationId}</summary>
-    <select aria-label={t('Выбор предложения', 'Select listing')} className="my-3 w-full rounded-lg border p-2" value={m.active} onChange={e => setSelection(e.target.value)}>
+    <select aria-label={t('Выбор предложения', 'Select listing')} className="my-3 w-full rounded-ctl border p-2" value={m.active} onChange={e => setSelection(e.target.value)}>
       <option value="">{t('Все мои предложения', 'All my listings')}</option>
       {m.listings.map(l => <option key={l.key} value={l.key}>{l.title} · {l.key}</option>)}
     </select>

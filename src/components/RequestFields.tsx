@@ -40,7 +40,7 @@ export function RequestFields({kind,data,change,min}:{kind:Kind,data:Answers,cha
  const label=t(labels[k][0],labels[k][1])
  const count=k==='children'||k==='adults'
  const type=count?'number':k==='returnDate'?'date':['start','end','alternative'].includes(k)?'time':'text'
- const props={value:data[k]||'',className:'block w-full min-w-0 min-h-11 rounded-xl border bg-white px-2 text-base mt-1',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>change({...data,[k]:e.target.value})}
+ const props={value:data[k]||'',className:'block w-full min-w-0 min-h-11 rounded-ctl border bg-white px-2 text-base mt-1',onChange:(e:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>change({...data,[k]:e.target.value})}
  return <label key={k} className={count?'min-w-0':'col-span-2 min-w-0'}>{label}
  {k==='direction'?<select {...props}><option value="">—</option><option value="in">{t('Прилёт','Arrival')}</option><option value="out">{t('Вылет','Departure')}</option></select>:
  type==='date'?<BookingDate {...props} min={min}/>:<input {...props} type={type} min={count?(k==='adults'?1:0):undefined} maxLength={120}/>}
@@ -53,9 +53,9 @@ export function RequestFields({kind,data,change,min}:{kind:Kind,data:Answers,cha
 export function BookingDate(props:React.InputHTMLAttributes<HTMLInputElement>){
  const {locale,t}=useLanguage()
  const date=props.value?new Date(String(props.value)+'T12:00:00'):null
- return <span className="relative flex flex-1 min-w-0 rounded-xl focus-within:ring-2 focus-within:ring-brand">
+ return <span className="relative flex flex-1 min-w-0 rounded-card focus-within:ring-2 focus-within:ring-brand">
   <input {...props} type="date" className="absolute inset-0 w-full h-full opacity-0 text-base"/>
-  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-xl border bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
+  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-ctl border bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
  </span>
 }
 
@@ -66,7 +66,7 @@ export function RequestReceipt({id,title,detail,onClose,trips,destinationId}:{de
  return <span data-request-receipt="" className="block space-y-2 text-center text-sm normal-case tracking-normal">
    {title&&<strong className="block break-words text-ink">{title}</strong>}
    {detail&&<span className="block text-muted">{detail}</span>}
-   <a className="flex w-full items-center justify-center min-h-12 rounded-xl bg-brand px-3 font-semibold text-white hover:brightness-95 focus-visible:outline-offset-2" href={'/?'+query}>{id?t('Открыть переписку','Open conversation'):t('Мои поездки','My trips')} →</a>
+   <a className="flex w-full items-center justify-center min-h-12 rounded-ctl bg-brand px-3 font-semibold text-white hover:brightness-95 focus-visible:outline-offset-2" href={'/?'+query}>{id?t('Открыть переписку','Open conversation'):t('Мои поездки','My trips')} →</a>
    {onClose&&<button type="button" className="min-h-11 text-brand" onClick={onClose}>{t('Продолжить просмотр','Continue browsing')}</button>}
  </span>
 }

@@ -10,7 +10,7 @@ export function ListingSteps({
   const { t } = useLanguage();
   const missing = steps.filter((s) => !s.done);
   return (
-    <section className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-ink">
+    <section className="rounded-ctl bg-brand-50 px-3 py-2 text-sm text-ink">
       <p role="status" className="font-semibold">
         {t('Заполнено', 'Completed')} · {steps.length - missing.length} /{' '}
         {steps.length}
@@ -28,7 +28,7 @@ export function ListingSteps({
               <button
                 type="button"
                 key={s.id}
-                className="rounded-lg bg-white px-2 min-h-11 border border-brand/30 text-left focus-visible:ring-2 focus-visible:ring-brand"
+                className="rounded-ctl bg-white px-2 min-h-11 border border-brand/30 text-left focus-visible:ring-2 focus-visible:ring-brand"
                 onClick={(event) => {
                   const field = event.currentTarget.form?.querySelector(
                     '#' + s.target,

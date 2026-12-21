@@ -56,7 +56,7 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
  return <article className="mx-auto max-w-3xl space-y-6 text-base leading-relaxed">
    <h2 className="text-section font-semibold">{p.title[i]}</h2>
    {cover&&<figure>
-     <img src={cover} alt={card?.alt || ''} className="w-full aspect-[5/2] rounded-2xl object-cover"/>
+     <img src={cover} alt={card?.alt || ''} className="w-full aspect-[5/2] rounded-card object-cover"/>
      {credit&&<figcaption className="mt-2 text-xs text-muted">
        {i?'Photo':'Фото'} · <a className="underline" href={'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(credit[3])}>{i ? credit[4].replace(' (предположительно)', ' (attributed)') : credit[4]}</a>
        {' · '}{credit[5]?<a className="underline" href={'https://creativecommons.org/licenses/'+credit[5]+'/'}>CC {credit[5].toUpperCase()}</a>:i?'Public domain':'Общественное достояние'}
@@ -65,7 +65,7 @@ export function FieldGuide({article:p,i,image,go}:{article:typeof articles[numbe
    </figure>}
    <p className="text-lg">{p.intro[i]}</p>
    {p.sections.map(s=><section key={s.heading[0]}><h3 className="font-semibold text-xl mb-2">{s.heading[i]}</h3><p>{s.body[i]}</p></section>)}
-   <section className="bg-white rounded-2xl p-4 border border-line">
+   <section className="bg-white rounded-card p-4 border border-line">
      <h3 className="font-semibold text-xl" aria-live="polite">{i?'Checklist':'Чек-лист'} · {done.length}/{p.checklist.length}</h3>
      {p.checklist.map((item,n)=><label key={n} className="flex items-center gap-3 min-h-12 py-2 cursor-pointer">
        <input className="size-5 shrink-0 accent-brand" type="checkbox" checked={done.includes(n)} onChange={e=>save(e.target.checked?[...done,n]:done.filter(x=>x!==n))}/>{item[i]}

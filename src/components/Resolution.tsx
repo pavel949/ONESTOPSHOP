@@ -284,8 +284,8 @@ function Panel({
     }
   }
   const button =
-    'border border-line rounded-xl px-4 min-h-11 hover:bg-brand-50 text-brand font-semibold';
-  const primary = 'rounded-xl px-4 min-h-11 bg-brand text-white font-semibold';
+    'border border-line rounded-card px-4 min-h-11 hover:bg-brand-50 text-brand font-semibold';
+  const primary = 'rounded-card px-4 min-h-11 bg-brand text-white font-semibold';
   const options = c ? allowed(c, uid!, admin) : [];
   const format = (time: number) =>
     new Date(time).toLocaleString(locale);
@@ -298,7 +298,7 @@ function Panel({
         if (mayLeave()) close();
       }}
       aria-label={t('Центр урегулирования', 'Resolution center')}
-      className="m-auto bg-white text-ink w-full max-w-2xl h-[92dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
+      className="m-auto bg-white text-ink w-full max-w-2xl h-[92dvh] rounded-card backdrop:bg-black/50 overflow-y-auto"
     >
       <header className="sticky top-0 z-10 bg-white flex items-center justify-between p-4 border-b border-line">
         <h2 className="text-lg font-semibold">
@@ -316,7 +316,7 @@ function Panel({
       </header>
       <fieldset
         disabled={busy}
-        className="p-4 sm:p-6 min-w-0 space-y-4 text-sm break-words [&_select]:w-full [&_select]:border [&_select]:rounded-xl [&_select]:p-3 [&_select]:bg-white [&_label]:block [&_label]:space-y-1"
+        className="p-4 sm:p-6 min-w-0 space-y-4 text-sm break-words [&_select]:w-full [&_select]:border [&_select]:rounded-card [&_select]:p-3 [&_select]:bg-white [&_label]:block [&_label]:space-y-1"
       >
         {uid && (
           <div className="flex gap-2 flex-wrap">
@@ -345,7 +345,7 @@ function Panel({
                 ))}
               </select>
             </label>
-            <div className="rounded-xl p-4 bg-brand-50 leading-relaxed">
+            <div className="rounded-card p-4 bg-brand-50 leading-relaxed">
               {t(advice[2], advice[3])}
               {urgent && destination === 'phuket' && (
                 <div className="flex gap-4 underline mt-3">
@@ -383,7 +383,7 @@ function Panel({
                 </h3>
                 {rows.length > 0 && (
                   <input
-                    className="w-full rounded-xl border p-3"
+                    className="w-full rounded-ctl border p-3"
                     placeholder={t(
                       'Поиск по теме, статусу или номеру',
                       'Search by topic, status or ID',
@@ -425,7 +425,7 @@ function Panel({
                 )}
                 {matching.map((r) => (
                   <button
-                    className="block p-4 text-left rounded-xl border border-line w-full space-y-1"
+                    className="block p-4 text-left rounded-ctl border border-line w-full space-y-1"
                     key={r.id}
                     onClick={() => load(r.id)}
                   >
@@ -532,7 +532,7 @@ function Panel({
               <article
                 key={e.id}
                 className={
-                  'p-3 rounded-xl whitespace-pre-wrap ' +
+                  'p-3 rounded-card whitespace-pre-wrap ' +
                   (e.action === 'note'
                     ? 'bg-ochre-50'
                     : e.by === uid
@@ -577,7 +577,7 @@ function Panel({
             ))}
             {photo && <img src={photo} alt={t('Приложение', 'Evidence')} />}
             {['offer', 'agreed'].includes(c.stage) && (
-              <div className="border border-brand rounded-xl p-4">
+              <div className="border border-brand rounded-card p-4">
                 <strong>
                   {l(stages[c.stage])} {c.amount && c.amount + ' ' + c.currency}
                 </strong>
@@ -636,10 +636,10 @@ function Panel({
             </p>
             {action==='schedule' && <label className="block">
               {t('Через сколько часов вы сообщите о ходе дела? (1–720)','Hours until your next case update (1–720)')}
-              <input type="number" min="1" max="720" step="1" required value={hours} onChange={e=>setHours(e.target.value)} className="block rounded-xl border p-3"/>
+              <input type="number" min="1" max="720" step="1" required value={hours} onChange={e=>setHours(e.target.value)} className="block rounded-ctl border p-3"/>
             </label>}
             <textarea
-              className="w-full border rounded-xl p-3"
+              className="w-full border rounded-ctl p-3"
               maxLength={2500}
               rows={4}
               required={
@@ -663,7 +663,7 @@ function Panel({
                   value={amount}
                   onChange={(e) => price(e.target.value)}
                   placeholder={t('Сумма, если нужна', 'Optional amount')}
-                  className="min-w-0 flex-1 border rounded-xl p-3"
+                  className="min-w-0 flex-1 border rounded-ctl p-3"
                 />
                 <label>
                   <select

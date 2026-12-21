@@ -21,8 +21,8 @@ type Props = {
   edit: (row: CustomerEnquiry) => void;
 };
 
-const field = 'block w-full min-h-11 rounded-xl border border-line bg-white px-3 py-2 mt-1';
-const button = 'min-h-11 rounded-xl border border-line px-3 bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
+const field = 'block w-full min-h-11 rounded-ctl border border-line bg-white px-3 py-2 mt-1';
+const button = 'min-h-11 rounded-ctl border border-line px-3 bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
 
 export function CrmShift({ actor, today, rows, deals, team, open, edit }: Props) {
   const { t } = useLanguage();
@@ -116,7 +116,7 @@ export function CrmShift({ actor, today, rows, deals, team, open, edit }: Props)
     {saved && <p role="status" className="text-brand">{saved}</p>}
     {!visible.length && <p>{t('По этим условиям задач нет.', 'No matching tasks.')}</p>}
     {visible.slice(0,limit).map(({row,deal,flags,reply,late}) => (
-      <article key={row.id+'_'+deal.rev} className="rounded-xl border border-line p-4 space-y-2">
+      <article key={row.id+'_'+deal.rev} className="rounded-card border border-line p-4 space-y-2">
         <h3 className="font-semibold">{row.subjectTitle} · {row.clientName}</h3>
         <p className="text-muted">{row.id} · {team[deal.assigned] || deal.assigned || t('Без менеджера','Unassigned')}</p>
         <p className={late?'text-danger font-medium':''}>{deal.due || '—'} · {deal.action || '—'}</p>

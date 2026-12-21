@@ -86,7 +86,7 @@ export default function WeekBookingBars({
       })}
       {current && (
         <p
-          className="col-span-full text-xs p-2 rounded-xl bg-white text-ink break-words"
+          className="col-span-full text-xs p-2 rounded-card bg-white text-ink break-words"
           aria-live="polite"
         >
           {details(current)}

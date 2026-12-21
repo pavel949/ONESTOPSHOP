@@ -22,7 +22,7 @@ function TeamContactDialog({
   const { t } = useLanguage();
   if (!open) return null;
   const btn =
-    'min-h-11 w-full px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center justify-between gap-3 transition-colors';
+    'min-h-11 w-full px-4 py-2.5 rounded-card text-sm font-semibold inline-flex items-center justify-between gap-3 transition-colors';
   return (
     <dialog
       ref={dialogRef}
@@ -35,7 +35,7 @@ function TeamContactDialog({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 m-auto w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-line bg-white p-0 text-ink shadow-[0_24px_60px_rgba(20,23,26,0.22)] backdrop:bg-ink/45 backdrop:backdrop-blur-xs"
+      className="fixed inset-0 z-50 m-auto w-[min(420px,calc(100vw-2rem))] rounded-card border border-line bg-white p-0 text-ink shadow-[0_24px_60px_rgba(20,23,26,0.22)] backdrop:bg-ink/45 backdrop:backdrop-blur-xs"
     >
       <div className="p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
@@ -154,7 +154,7 @@ export default function MarketplacePageHeader({
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h1 className="text-2xl sm:text-[26px] font-semibold tracking-tight text-ink leading-tight">
+          <h1 className="text-page text-ink">
             {title}
           </h1>
           {locationNode && (
@@ -244,7 +244,7 @@ export function TeamHelperStrip({
   const ctaText = buttonLabel || t('Спросить команду на Пхукете', 'Ask our Phuket team');
 
   return (
-    <aside className="rounded-2xl border border-line bg-mist/70 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <aside className="rounded-card border border-line bg-mist/70 px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div className="space-y-0.5 min-w-0">
         <strong className="block text-sm font-semibold text-ink">{title}</strong>
         <p className="text-xs sm:text-sm text-muted leading-relaxed">{description}</p>

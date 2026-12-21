@@ -39,7 +39,7 @@ function Importer({overrides,unitId,capacity,onChange}: Props) {
     } finally {setBusy(false)}
   }
   const existing=overrides.filter(o=>o.unitId===unitId&&o.id.startsWith('ical_'+source+'_'));
-  return <details className="text-sm rounded-xl border p-3 space-y-3">
+  return <details className="text-sm rounded-card border p-3 space-y-3">
     <summary className="cursor-pointer font-semibold">{t('Импорт занятых дат из .ics','Import unavailable dates from .ics')}</summary>
     <p>{t('Загружайте полный календарь вручную после каждого изменения. Он заменит прежние блокировки выбранного канала для этой квартиры. Проверьте пересечения с бронями.','Upload a complete calendar manually after each change. It replaces prior blocks for this channel and apartment. Check for booking conflicts.')}</p>
     <label>{t('Канал','Channel')} <select className="border rounded p-2" disabled={busy} value={source} onChange={e=>{
@@ -55,7 +55,7 @@ function Importer({overrides,unitId,capacity,onChange}: Props) {
       <p>{t('Закрытые ночи включительно','Blocked nights inclusive')}</p>
       <ul className="max-h-36 overflow-auto">{snapshot.map(b=><li key={b.startDate}>{b.startDate} — {b.endDate}</li>)}</ul>
       {!snapshot.length&&<p className="text-danger">{t('Нет занятых ночей. Все прежние блокировки этого канала будут сняты.','No busy nights. All prior blocks for this channel will be removed.')}</p>}
-      <button type="button" className="rounded-lg bg-brand text-white p-3" onClick={async ()=>{
+      <button type="button" className="rounded-ctl bg-brand text-white p-3" onClick={async ()=>{
         if(existing.length&&!(await askConfirm(t('Заменить закрытые даты этого канала?','Replace blocked dates for this channel?'))))return;
         try{
           onChange(replaceSnapshot(overrides,unitId,source,snapshot,capacity).next);

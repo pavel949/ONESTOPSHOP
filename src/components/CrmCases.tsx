@@ -65,11 +65,11 @@ export default function CrmCases({
       ].some((v) => v?.toLowerCase().includes(term)),
   );
   const pill =
-    'min-h-11 px-3 rounded-xl border border-line text-sm aria-pressed:bg-brand-hover aria-pressed:text-white';
+    'min-h-11 px-3 rounded-ctl border border-line text-sm aria-pressed:bg-brand-hover aria-pressed:text-white';
   const card = (r: CustomerEnquiry, stay = staySummary(r,t)) => (
     <article
       key={r.id}
-      className="rounded-xl border border-line bg-white p-3 space-y-2 text-sm [overflow-wrap:anywhere]"
+      className="rounded-card border border-line bg-white p-3 space-y-2 text-sm [overflow-wrap:anywhere]"
     >
       <ResortRequest row={r} admin t={t}/>
       <div className="flex flex-wrap justify-between gap-2 text-xs text-muted">
@@ -81,14 +81,14 @@ export default function CrmCases({
       )}
       <h4 className="font-semibold">{r.subjectTitle}</h4>
       <p>{r.clientName}</p>
-      {deal && saved[r.id] && <p className="rounded-lg bg-mist p-2">
+      {deal && saved[r.id] && <p className="rounded-ctl bg-mist p-2">
         {t('Администратор сделки','Deal administrator')} · {team[saved[r.id].assigned] || t('Проверить назначение','Check assignment')}
         <span className="block">{saved[r.id].action || '—'} · {saved[r.id].due || '—'}</span>
       </p>}
       {deal && (
         <button
           type="button"
-          className="min-h-11 w-full rounded-xl border border-line"
+          className="min-h-11 w-full rounded-ctl border border-line"
           onClick={() => deal(r)}
         >
           {saved[r.id] ? t('Открыть сделку','Open deal') : t('Создать сделку','Create deal')}
@@ -120,7 +120,7 @@ export default function CrmCases({
         ))}
       <button
         type="button"
-        className="min-h-11 text-brand font-medium w-full rounded-xl bg-brand-50"
+        className="min-h-11 text-brand font-medium w-full rounded-ctl bg-brand-50"
         onClick={() => open(r.id)}
       >
         {needsAnswer(r)
@@ -146,7 +146,7 @@ export default function CrmCases({
             'Клиент, обращение или заказ',
             'Customer, enquiry or order',
           )}
-          className="min-h-11 min-w-0 flex-1 basis-60 rounded-xl border border-line px-3 text-sm"
+          className="min-h-11 min-w-0 flex-1 basis-60 rounded-ctl border border-line px-3 text-sm"
         />
         <button
           type="button"
@@ -232,7 +232,7 @@ export default function CrmCases({
             return (
               <div
                 key={stage}
-                className="min-w-0 bg-mist rounded-2xl p-3 space-y-3"
+                className="min-w-0 bg-mist rounded-card p-3 space-y-3"
               >
                 <h3 className="flex justify-between text-sm font-semibold gap-1">
                   {stages[stage]}

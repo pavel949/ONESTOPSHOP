@@ -57,9 +57,9 @@ export interface PlatformIconSpec {
 
 const EXACT_TOKEN_MAP: Record<string, PlatformIconSpec> = {
   // Surroundings & Location
-  beach: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
-  sea: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
-  coast: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
+  beach: { icon: 'Waves', toneClass: 'text-info' },
+  sea: { icon: 'Waves', toneClass: 'text-info' },
+  coast: { icon: 'Waves', toneClass: 'text-info' },
   airport: { icon: 'Plane', toneClass: 'text-info' },
   flight: { icon: 'Plane', toneClass: 'text-info' },
   school: { icon: 'GraduationCap', toneClass: 'text-confirmed' },
@@ -203,7 +203,7 @@ export function inferSurroundingMeta(
   lang: AppLang
 ): { label: string; color: string; iconKey: string } {
   const labels: Record<string, { ru: string; en: string; color: string }> = {
-    beach: { ru: 'Пляж и море', en: 'Beach & Coast', color: 'text-[#1D5FA8]' },
+    beach: { ru: 'Пляж и море', en: 'Beach & Coast', color: 'text-info' },
     airport: { ru: 'Аэропорт', en: 'Airport', color: 'text-info' },
     school: { ru: 'Международная школа', en: 'International School', color: 'text-confirmed' },
     shopping: { ru: 'Торговые центры и супермаркеты', en: 'Shopping & Groceries', color: 'text-ochre' },

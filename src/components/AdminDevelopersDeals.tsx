@@ -37,8 +37,8 @@ const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: st
   foundedYear: new Date().getFullYear(),
 });
 
-const field = 'min-h-11 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
-const btn = 'min-h-11 rounded-lg px-3 py-2 text-sm font-semibold';
+const field = 'min-h-11 w-full rounded-ctl border border-line bg-white px-3 py-2 text-sm text-ink';
+const btn = 'min-h-11 rounded-ctl px-3 py-2 text-sm font-semibold';
 
 /** Admin workspace for the chain developer → project → deal: developers, the deal pipeline, project progress feed. */
 export default function AdminDevelopersDeals({ propertyComplexes, activeDestinationId, currentUid }: Props) {
@@ -112,7 +112,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </button>
         ))}
       </div>
-      {error && <p role="alert" className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="rounded-ctl bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
 
       {tab === 'developers' && (
         <div className="space-y-4">
@@ -136,7 +136,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </div>
 
           {draft && (
-            <div className="space-y-3 rounded-2xl border border-line bg-mist p-4">
+            <div className="space-y-3 rounded-card border border-line bg-mist p-4">
               <h3 className="text-lg font-semibold">{draftIsNew?t('Новый застройщик','New developer'):draft.name}</h3>
               <div className="grid gap-3 md:grid-cols-2">
                 <label className="block text-sm text-body">{t('Название', 'Name')}<input className={field} autoFocus value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
@@ -197,7 +197,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
             {visibleDevelopers.map((d) => {
               const linked = projects.filter((p) => (p.newDevelopmentSpecs?.developerId || p.developerId) === d.id).length;
               return (
-                <div key={d.id} className="rounded-xl border border-line bg-white p-4">
+                <div key={d.id} className="rounded-card border border-line bg-white p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p className="font-semibold">{d.name}</p>
@@ -239,7 +239,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2 md:grid-cols-8">
             {[...DEAL_STAGES, 'lost' as const].map((s) => (
-              <div key={s} data-stage={s} className="rounded-lg bg-wash p-2 text-center">
+              <div key={s} data-stage={s} className="rounded-ctl bg-wash p-2 text-center">
                 <p className="text-lg font-bold">{countByStage(s)}</p>
                 <p className="text-xs text-muted">{DEAL_STAGE_LABEL[s][lang === 'ru' ? 'ru' : 'en']}</p>
               </div>
@@ -258,7 +258,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </div>
           {shownDeals.length === 0 && <p className="text-sm text-muted">{t('Сделок пока нет.', 'No deals yet.')}</p>}
           {shownDeals.map((d) => (
-            <div key={d.id} className="space-y-2 rounded-xl border border-line bg-white p-4">
+            <div key={d.id} className="space-y-2 rounded-card border border-line bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">

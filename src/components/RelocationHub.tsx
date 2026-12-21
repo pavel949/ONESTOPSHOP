@@ -249,7 +249,7 @@ export default function RelocationHub({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-white rounded-2xl border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-white rounded-card border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
           <div>
             <div className="p-6 space-y-4 border-b border-line bg-mist">
               <div className="flex justify-between items-center text-xs">
@@ -272,7 +272,7 @@ export default function RelocationHub({
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-1 bg-wash p-1 border border-line rounded-xl">
+              <div className="grid grid-cols-3 gap-1 bg-wash p-1 border border-line rounded-card">
                 {[
                   { id: 'nomad' as const, ru: 'Удалённая работа', en: 'Digital Nomad' },
                   { id: 'family' as const, ru: 'Семья с детьми', en: 'Expat Family' },
@@ -283,7 +283,7 @@ export default function RelocationHub({
                     type="button"
                     aria-pressed={visaType === item.id}
                     onClick={() => onChangeVisaType(item.id)}
-                    className={`py-2 px-2 rounded-lg text-xs font-medium transition-colors break-words cursor-pointer ${
+                    className={`py-2 px-2 rounded-ctl text-xs font-medium transition-colors break-words cursor-pointer ${
                       visaType === item.id
                         ? 'bg-brand text-white font-semibold shadow-xs'
                         : 'text-muted hover:text-ink'
@@ -330,7 +330,7 @@ export default function RelocationHub({
               {showAddTask && (
                 <form
                   onSubmit={handleCreateTask}
-                  className="bg-mist border border-ink/[0.1] rounded-xl p-3 space-y-2 text-xs"
+                  className="bg-mist border border-ink/[0.1] rounded-card p-3 space-y-2 text-xs"
                 >
                   <input
                     type="text"
@@ -342,7 +342,7 @@ export default function RelocationHub({
                     )}
                     value={newTaskTitle}
                     onChange={(e) => setNewTaskTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-line rounded-lg text-ink outline-none focus:border-brand"
+                    className="w-full px-3 py-2 bg-white border border-line rounded-ctl text-ink focus:border-brand"
                   />
                   <div className="flex gap-2">
                     <select
@@ -350,7 +350,7 @@ export default function RelocationHub({
                       onChange={(e) =>
                         setNewTaskCategory(e.target.value as RelocationTask['category'])
                       }
-                      className="flex-1 px-2.5 py-1.5 bg-white border border-line rounded-lg text-ink outline-none"
+                      className="flex-1 px-2.5 py-1.5 bg-white border border-line rounded-ctl text-ink"
                     >
                       <option value="visa">{t('Визы и вид на жительство', 'Visa')}</option>
                       <option value="housing">{t('Жильё и регистрация', 'Housing')}</option>
@@ -362,7 +362,7 @@ export default function RelocationHub({
                     <button
                       type="submit"
                       disabled={addingTask}
-                      className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg cursor-pointer"
+                      className="px-4 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
                       {addingTask ? t('Сохраняем…', 'Saving...') : t('Сохранить', 'Save')}
                     </button>
@@ -377,7 +377,7 @@ export default function RelocationHub({
                   return (
                     <div
                       key={task.id}
-                      className={`p-3.5 rounded-xl border text-left transition-colors flex items-start gap-3 ${
+                      className={`p-3.5 rounded-card border text-left transition-colors flex items-start gap-3 ${
                         isCompleted
                           ? 'bg-mist border-ink/[0.06] text-subtle'
                           : 'bg-white border-ink/[0.1] text-ink hover:border-brand/35'
@@ -457,7 +457,7 @@ export default function RelocationHub({
           </div>
         </div>
 
-        <div className="lg:col-span-7 bg-white rounded-2xl border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] flex flex-col min-h-[560px] max-h-[680px] overflow-hidden">
+        <div className="lg:col-span-7 bg-white rounded-card border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] flex flex-col min-h-[560px] max-h-[680px] overflow-hidden">
           <div className="bg-mist px-6 py-4 border-b border-line flex items-center justify-between gap-4">
             <div>
               <h3 className="text-subhead text-ink">
@@ -483,7 +483,7 @@ export default function RelocationHub({
                 className={`flex gap-3 max-w-[88%] ${msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''}`}
               >
                 <div
-                  className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center text-xs font-mono font-semibold ${
+                  className={`w-7 h-7 rounded-ctl shrink-0 flex items-center justify-center text-xs font-mono font-semibold ${
                     msg.sender === 'user'
                       ? 'bg-brand text-white'
                       : 'bg-wash text-ink border border-line'
@@ -494,7 +494,7 @@ export default function RelocationHub({
 
                 <div className="space-y-2 min-w-0">
                   <div
-                    className={`p-4 rounded-2xl text-sm leading-relaxed border ${
+                    className={`p-4 rounded-card text-sm leading-relaxed border ${
                       msg.sender === 'user'
                         ? 'bg-brand border-brand text-white'
                         : 'bg-mist border-line text-ink'
@@ -526,10 +526,10 @@ export default function RelocationHub({
 
             {chatLoading && (
               <div className="flex gap-3 max-w-[80%]">
-                <div className="w-7 h-7 rounded-lg bg-wash text-ink border border-line flex items-center justify-center text-xs font-mono font-semibold">
+                <div className="w-7 h-7 rounded-ctl bg-wash text-ink border border-line flex items-center justify-center text-xs font-mono font-semibold">
                   AI
                 </div>
-                <div className="bg-mist border border-line px-4 py-3 rounded-2xl text-xs text-muted">
+                <div className="bg-mist border border-line px-4 py-3 rounded-card text-xs text-muted">
                   {t(
                     'Готовим ответ…',
                     'Checking immigration rules and local sources...'
@@ -539,7 +539,7 @@ export default function RelocationHub({
             )}
 
             {checklist.length > 0 && (
-              <details className="rounded-xl border p-3 text-sm">
+              <details className="rounded-card border p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">{t('Что проверить перед оформлением маршрута', 'Before booking your trip')}</summary>
                 <ul className="mt-2 list-disc space-y-2 pl-5">
                   {checklist.map(line => <li key={line}>{line}</li>)}
@@ -552,7 +552,7 @@ export default function RelocationHub({
 
           <div className="bg-mist px-5 py-3 border-t border-line flex gap-2 overflow-x-auto shrink-0">
             {question && <>
-              <button type="button" className="rounded-lg shrink-0 bg-brand text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
+              <button type="button" className="rounded-ctl shrink-0 bg-brand text-white px-3 text-xs" disabled={chatLoading||!!chatInput} onClick={()=>setChatInput(question)}>{t('Подготовить вопрос по маршруту','Draft trip question')}</button>
               <button type="button" className="shrink-0 text-xs underline" onClick={()=>setDrawerOpen(true)}>{t('Проверить маршрут','Review trip')}</button>
             </>}
             {quickQuestions.map((qq, idx) => (
@@ -560,7 +560,7 @@ export default function RelocationHub({
                 key={idx}
                 type="button"
                 onClick={() => handleSendMessage(qq.question)}
-                className="px-3 py-1.5 bg-white hover:bg-wash text-ink rounded-lg border border-ink/[0.1] text-xs shrink-0 transition-colors cursor-pointer whitespace-nowrap font-medium"
+                className="px-3 py-1.5 bg-white hover:bg-wash text-ink rounded-ctl border border-ink/[0.1] text-xs shrink-0 transition-colors cursor-pointer whitespace-nowrap font-medium"
               >
                 {qq.question}
               </button>
@@ -578,14 +578,14 @@ export default function RelocationHub({
               onChange={(e) => setChatInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSendMessage(chatInput)}
               disabled={chatLoading}
-              className="flex-1 px-4 py-2.5 border border-ink/[0.14] bg-mist text-ink placeholder-subtle rounded-xl text-sm focus:outline-none focus:border-brand transition-colors"
+              className="flex-1 px-4 py-2.5 border border-ink/[0.14] bg-mist text-ink placeholder-subtle rounded-ctl text-sm focus:border-brand transition-colors"
             />
             <button
               type="button"
               onClick={() => handleSendMessage(chatInput)}
               disabled={chatLoading || !chatInput.trim()}
               aria-label={t('Отправить', 'Send message')}
-              className="px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:bg-[#E7E2D8] text-white disabled:text-subtle rounded-xl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
+              className="px-4 py-2.5 bg-brand hover:bg-brand-hover disabled:bg-sand text-white disabled:text-subtle rounded-ctl transition-colors flex items-center justify-center shrink-0 cursor-pointer"
             >
               <Send className="w-4 h-4" />
             </button>

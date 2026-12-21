@@ -61,7 +61,7 @@ export function ManagedResaleCard({
       : '';
 
   return (
-    <article data-offer-card="" className="group relative flex flex-col rounded-2xl border border-line bg-white hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all overflow-hidden w-full min-w-0">
+    <article data-offer-card="" className="group relative flex flex-col rounded-card border border-line bg-white hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all overflow-hidden w-full min-w-0">
       <div className="relative aspect-[4/3] w-full bg-mist overflow-hidden">
         <button
           type="button"
@@ -167,11 +167,11 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
   return (
     <section
       data-managed-viewing={unit.id}
-      className="rounded-2xl border border-brand/25 bg-white p-4 sm:p-5 shadow-[0_6px_24px_rgba(7,94,89,0.06)] min-w-0"
+      className="rounded-card border border-brand/25 bg-white p-4 sm:p-5 shadow-[0_6px_24px_rgba(7,94,89,0.06)] min-w-0"
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
         {photos.length > 0 && (
-          <div className="relative overflow-hidden bg-mist rounded-xl border border-line/70 min-w-0">
+          <div className="relative overflow-hidden bg-mist rounded-card border border-line/70 min-w-0">
             <img
               className={'w-full aspect-[4/3] ' + (unit.label ? 'object-contain' : 'object-cover')}
               src={photos[image]}
@@ -250,7 +250,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
                   type="button"
                   onClick={request}
                   disabled={sending}
-                  className="min-h-12 px-4 rounded-xl font-semibold text-white bg-brand w-full hover:brightness-95 disabled:opacity-60 cursor-pointer transition"
+                  className="min-h-12 px-4 rounded-ctl font-semibold text-white bg-brand w-full hover:brightness-95 disabled:opacity-60 cursor-pointer transition"
                 >
                   {sending
                     ? t('Отправляем…', 'Sending…')

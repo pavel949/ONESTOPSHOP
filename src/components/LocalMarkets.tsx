@@ -20,7 +20,7 @@ export function LocalMarkets({
         .map((v) => (
           <form
             key={v.id}
-            className="rounded-xl border p-3 grid gap-2"
+            className="rounded-card border p-3 grid gap-2"
             onSubmit={async (e) => {
               e.preventDefault();
               const commissionRate =
@@ -68,7 +68,7 @@ export function LocalMarkets({
             )}
             <button
               disabled={busy}
-              className="rounded-xl p-3 bg-brand text-white"
+              className="rounded-ctl p-3 bg-brand text-white"
             >
               {t('Подключить', 'Enable')} · {t(v.titleRu!, v.title)}
             </button>
@@ -133,7 +133,7 @@ export function TableDecision({
       {!scheduled && (
         <button
           type="button"
-          className="rounded-xl p-3 bg-brand text-white"
+          className="rounded-ctl p-3 bg-brand text-white"
           disabled={busy}
           onClick={() => decide(true)}
         >
@@ -142,7 +142,7 @@ export function TableDecision({
       )}
       <button
         type="button"
-        className="rounded-xl p-3 border text-danger"
+        className="rounded-ctl p-3 border text-danger"
         disabled={busy}
         onClick={() => decide(false)}
       >

@@ -7,7 +7,7 @@ export function FlowerSelection({value, change, count, candidates}:{
   value:typeof defaultFlowers; change:(value:typeof defaultFlowers)=>void; count:number; candidates:BangCard[];
 }) {
   const {t}=useLanguage();
-  const field='mt-1 w-full rounded-xl border bg-white px-3 min-h-11';
+  const field='mt-1 w-full rounded-ctl border bg-white px-3 min-h-11';
   return <div className="mb-4 text-sm">
     <label className="block mb-2">{t('Размер букета','Bouquet size')}
       <select className={field+' text-base'} value={value.facets.find(v=>v.startsWith('size-'))||''}

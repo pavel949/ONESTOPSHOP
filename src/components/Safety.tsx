@@ -63,10 +63,10 @@ export function emergencyMatches(query:string){
 export function UrgentCalls({query,locale}:{query:string;locale:Locale}){
  const matches=emergencyMatches(query)
  if(!matches.length)return null
- return <aside data-urgent-calls="" className="border border-danger/30 rounded-2xl p-3 text-danger bg-white space-y-2">
+ return <aside data-urgent-calls="" className="border border-danger/30 rounded-card p-3 text-danger bg-white space-y-2">
    <p role="status" className="font-semibold text-sm">{safetyCopy(locale,'urgent')}</p>
    <div className="flex flex-wrap gap-2">{matches.map(([number,key])=>
-     <a key={number} href={'tel:'+number} className="inline-flex gap-2 items-center min-h-12 rounded-xl text-white bg-danger px-3">
+     <a key={number} href={'tel:'+number} className="inline-flex gap-2 items-center min-h-12 rounded-ctl text-white bg-danger px-3">
        <strong>{number}</strong>{safetyCopy(locale,key)}
      </a>)}</div>
  </aside>
@@ -88,16 +88,16 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
     const text=[topic.terms,topic.phone,topic.name[i],topic.body[i]].join(' ').toLowerCase()
     return words.some(word=>text.includes(word)||word.length>=4&&text.includes(word.slice(0,4)))
   })
-  return <section className="text-left text-ink text-sm space-y-4 bg-white rounded-2xl p-4 border border-line">
+  return <section className="text-left text-ink text-sm space-y-4 bg-white rounded-card p-4 border border-line">
     <p className="font-semibold text-danger">{t('urgent')}</p>
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {emergencyPhones.map(([phone,key])=><a key={phone} href={'tel:'+phone} className="block p-2 bg-danger-50 text-danger rounded-xl last:col-span-2 last:flex last:gap-3 last:items-center break-words">
+      {emergencyPhones.map(([phone,key])=><a key={phone} href={'tel:'+phone} className="block p-2 bg-danger-50 text-danger rounded-ctl last:col-span-2 last:flex last:gap-3 last:items-center break-words">
         <strong className="text-xl block">{phone}</strong>{t(key)}
       </a>)}
     </div>
     <label className="block font-semibold">{t('find')}
       <input type="search" autoComplete="off" value={query} onChange={e=>setQuery(e.target.value)} placeholder={t('hint')}
-        className="block w-full mt-2 min-h-12 rounded-xl border border-line bg-mist px-3 text-base font-normal"/>
+        className="block w-full mt-2 min-h-12 rounded-ctl border border-line bg-mist px-3 text-base font-normal"/>
     </label>
     <UrgentCalls query={query} locale={locale}/>
     {words.length>0&&!matches.length&&!emergencyMatches(query).length&&<p role="status">{t('empty')}</p>}
@@ -107,7 +107,7 @@ export function Safety({locale,compact=false}:{locale:Locale;compact?:boolean}){
     </article>)}
     <EmergencySource locale={locale}/>
     <TeamContact locale={locale}/>
-    <a href={'/?tab=situations&sit=emergency_24_7&dest=phuket&lang='+locale} className="block rounded-xl bg-brand text-white font-semibold p-3">{t('support')} →</a>
+    <a href={'/?tab=situations&sit=emergency_24_7&dest=phuket&lang='+locale} className="block rounded-ctl bg-brand text-white font-semibold p-3">{t('support')} →</a>
     {compact&&<a className="block text-brand underline" href={safetyUrl(locale)}>{t('full')} →</a>}
 
   </section>

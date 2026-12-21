@@ -63,7 +63,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           if (event.key === 'Escape' && open && trigger.current?.offsetWidth) close();
         }}>
         {children}
-        <button type="button" className={"hidden sm:block min-h-11 w-full rounded-xl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
+        <button type="button" className={"hidden sm:block min-h-11 w-full rounded-ctl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
           {t('К результатам', 'View results')} ({resultCount})
         </button>
       </div>

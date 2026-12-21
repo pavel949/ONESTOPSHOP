@@ -19,7 +19,7 @@ export function SlotInvoice({
   const [busy, lock] = useState(false);
   if (row.invoiceId)
     return (
-      <div className="rounded-xl bg-white p-3 break-all">
+      <div className="rounded-card bg-white p-3 break-all">
         <strong>
           {t('Счёт', 'Invoice')} · {row.invoiceId}
         </strong>
@@ -104,7 +104,7 @@ export function SlotInvoice({
         </p>
       )}
       {matches?.map((m) => (
-        <div key={m.id} className="p-2 border rounded-xl break-all">
+        <div key={m.id} className="p-2 border rounded-card break-all">
           <p>
             {t('Заказ', 'Order')} · {m.order}
           </p>
@@ -113,7 +113,7 @@ export function SlotInvoice({
           </p>
           <button
             type="button"
-            className="min-h-11 p-2 bg-brand text-white rounded-xl"
+            className="min-h-11 p-2 bg-brand text-white rounded-ctl"
             onClick={() => send(m.id)}
           >
             {t('Привязать счёт', 'Link invoice')} · {m.amount.toFixed(2)} USD

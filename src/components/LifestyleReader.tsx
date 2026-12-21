@@ -174,7 +174,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     const current=filters.get(k)||'';
     const choices=Array.from(new Set([...values,current].filter(Boolean)));
     return choices.length>0&&<label className="flex flex-col gap-1 min-w-0 flex-1 text-sm font-medium">{title}
-      <select name={k} className="rounded-xl bg-white border border-line p-2 min-h-11" defaultValue={current}>
+      <select name={k} className="rounded-ctl bg-white border border-line p-2 min-h-11" defaultValue={current}>
         <option value="">{t('Все','All')}</option>{choices.map(v=><option key={v} value={v}>{display(v)}</option>)}
       </select>
     </label>;
@@ -207,7 +207,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       <button className="ed-icon" aria-label={t('Фильтры','Filters')} aria-expanded={showFilters}
         onClick={()=>setShowFilters(!showFilters)}><SlidersHorizontal size={19}/></button>
     </nav>
-    {showFilters&&<form className="mt-4 rounded-2xl bg-mist p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+    {showFilters&&<form className="mt-4 rounded-card bg-mist p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
       <input type="hidden" name="lang" value={locale}/>
       {Array.from(trip).map(([k,v])=><input key={k} type="hidden" name={k} value={v}/>)}
       {['q','saved'].map(k=>filters.has(k)&&<input key={k} type="hidden" name={k} value={filters.get(k)!}/>)}
@@ -215,7 +215,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       {option('kind',t('Формат','Format'),items.map(i=>i.article?.kind||'guide'),v=>formats[v]?.[idx]||v)}
       {option('when',t('Планы','Plans'),quick,v=>timings[v]||v)}
       {option('audience',t('Для кого','Audience'),items.flatMap(i=>i.article?.audience||[]),v=>audienceNames[v]||v)}
-      <button className="min-h-11 rounded-xl bg-brand text-white font-semibold">{t('Применить','Apply')}</button>
+      <button className="min-h-11 rounded-ctl bg-brand text-white font-semibold">{t('Применить','Apply')}</button>
     </form>}
     {list&&<div className="flex flex-wrap gap-x-4 items-center my-3 text-sm text-body">
       {status==='ready'&&!query&&<span>{t('Показано','Showing')} · {visible.length}</span>}
@@ -241,7 +241,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
           {briefs.map(i=>card(i,'brief'))}
         </aside>}
       </div>}
-    {status==='failed'?<div role="status" className="flex justify-between items-center gap-3 mt-5 bg-mist px-4 py-1.5 rounded-xl text-sm text-body">
+    {status==='failed'?<div role="status" className="flex justify-between items-center gap-3 mt-5 bg-mist px-4 py-1.5 rounded-card text-sm text-body">
       <span>{t('Не удалось загрузить свежие публикации.','Latest stories could not be loaded.')}</span>
       <button className="ed-link" onClick={()=>setRequest({...request})}>{t('Повторить','Retry')}</button>
     </div>:status==='loading'?<p className="py-4 text-muted" role="status">{t('Загружаем публикации…','Loading stories…')}</p>:

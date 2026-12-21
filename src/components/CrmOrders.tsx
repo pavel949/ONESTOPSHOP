@@ -142,7 +142,7 @@ export function CrmOrders({
       <p>Привязка сохраняется сразу. Отвязка не отменяет заказ.</p>
       <p role="status">{problem}</p>
       {orders.map((o) => (
-        <div className="bg-white p-3 rounded-xl" key={o.key}>
+        <div className="bg-white p-3 rounded-card" key={o.key}>
           <strong>
             {o.label} · {displayStatus(o.status)}
           </strong>

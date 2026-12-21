@@ -99,7 +99,7 @@ export function PrivateServiceSources() {
     }
   }
   return (
-    <details className="space-y-3 rounded-xl border p-4 bg-white mb-4">
+    <details className="space-y-3 rounded-card border p-4 bg-white mb-4">
       <summary className="font-semibold cursor-pointer">
         {t(
           'Контакты поставщиков Пхукета · для администрации',
@@ -129,7 +129,7 @@ export function PrivateServiceSources() {
       <button
         type="button"
         disabled={busy}
-        className="rounded-xl bg-brand text-white px-4 min-h-11"
+        className="rounded-ctl bg-brand text-white px-4 min-h-11"
         onClick={() => load()}
       >
         {t('Открыть справочник', 'Load directory')}
@@ -139,7 +139,7 @@ export function PrivateServiceSources() {
         <input
           aria-label={t('Поиск поставщика', 'Search supplier')}
           placeholder={t('ID, услуга или поставщик', 'ID, service or supplier')}
-          className="border w-full p-2 rounded-xl"
+          className="border w-full p-2 rounded-ctl"
           value={search}
           onChange={(e) => query(e.target.value)}
         />

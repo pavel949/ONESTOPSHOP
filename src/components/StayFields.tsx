@@ -56,7 +56,7 @@ export function StayFields({
     : "";
   const valid = validStart && nights > 0 && (!maxNights || nights <= maxNights);
   const input =
-    "w-full min-w-0 max-w-full bg-white border border-line rounded-xl min-h-11 px-2 text-sm text-ink focus:ring-2 focus:ring-brand";
+    "w-full min-w-0 max-w-full bg-white border border-line rounded-ctl min-h-11 px-2 text-sm text-ink focus:ring-2 focus:ring-brand";
   const label = "min-w-0 grid gap-1 text-xs font-medium text-muted";
   const attrs = { form, disabled: busy, required: true };
   function count(
@@ -167,8 +167,8 @@ export function StayFields({
         aria-live="polite"
         className={
           (hero
-            ? "self-end rounded-xl bg-mist text-sm px-2 py-3 " + (issue || invalidParty ? "xl:col-span-full" : "xl:hidden ")
-            : "self-end rounded-xl bg-mist text-sm px-2 py-3 ") +
+            ? "self-end rounded-ctl bg-mist text-sm px-2 py-3 " + (issue || invalidParty ? "xl:col-span-full" : "xl:hidden ")
+            : "self-end rounded-ctl bg-mist text-sm px-2 py-3 ") +
           (onChildren ? "col-span-full" : "")
         }
       >
@@ -257,7 +257,7 @@ export function BookingAction({
         type={onClick ? "button" : "submit"}
         disabled={disabled || busy}
         onClick={onClick}
-        className="w-full min-h-11 px-4 py-3 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-xl disabled:opacity-50"
+        className="w-full min-h-11 px-4 py-3 bg-brand hover:bg-brand-hover text-white font-semibold text-sm rounded-ctl disabled:opacity-50"
       >
         {label}
       </button>

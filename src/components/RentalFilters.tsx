@@ -19,7 +19,7 @@ export function RentalFilters({value,change,areas,extra=[]}:{
       values={areaChoices(value.areas).map(([id])=>id)} change={areas=>change({...value,areas})}/>
     <Facet title={t('Тип жилья','Property type')} items={types}
       values={value.classes} change={classes=>change({...value,classes})}/>
-    <select className="min-h-11 px-3 rounded-xl text-sm font-semibold border border-line bg-white text-ink"
+    <select className="min-h-11 px-3 rounded-ctl text-sm font-semibold border border-line bg-white text-ink"
       aria-label={t('Минимум спален','Minimum bedrooms')} value={value.bedrooms}
       onChange={e=>change({...value,bedrooms:Number(e.target.value)})}>
       {[0,1,2,3,4].map(n=><option key={n} value={n}>{t('Спальни','Bedrooms')}{n?' · '+n+'+':''}</option>)}

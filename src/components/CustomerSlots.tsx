@@ -53,7 +53,7 @@ type Reservation = IncidentRow & BillRow & {
 };
 const clock = (hour: number) => String(hour).padStart(2, '0') + ':00';
 const field =
-  'block mt-1 p-2 min-h-11 rounded-xl bg-white border w-full min-w-0';
+  'block mt-1 p-2 min-h-11 rounded-ctl bg-white border w-full min-w-0';
 
 export default function CustomerSlots(props: Props) {
   const { t } = useLanguage();
@@ -67,7 +67,7 @@ export default function CustomerSlots(props: Props) {
     <>
       <button
         type="button"
-        className="min-h-11 px-3 py-2 rounded-xl text-xs font-medium text-brand bg-brand-50 hover:bg-brand-50"
+        className="min-h-11 px-3 py-2 rounded-ctl text-xs font-medium text-brand bg-brand-50 hover:bg-brand-50"
         onClick={() => (props.buyer?.userId ? setOpen(true) : props.onSignIn())}
       >
         {t('Расписание и мои брони', 'Schedule & my reservations')}{props.kind==='restaurant'&&t(' · Выбрать столик',' · Choose a table')}
@@ -317,7 +317,7 @@ function Picker({
         e.preventDefault();
         if (!lock.current) close();
       }}
-      className="m-auto w-[94vw] max-w-md max-h-[90dvh] rounded-2xl p-4 text-sm text-ink space-y-3 overflow-auto backdrop:bg-black/50"
+      className="m-auto w-[94vw] max-w-md max-h-[90dvh] rounded-card p-4 text-sm text-ink space-y-3 overflow-auto backdrop:bg-black/50"
     >
       <div className="flex items-center justify-between gap-2">
         <h3 className="font-semibold break-words min-w-0">{title}</h3>
@@ -337,7 +337,7 @@ function Picker({
         )}
       </p>
       {message && (
-        <p role="status" className="p-3 bg-ochre-50 rounded-xl">
+        <p role="status" className="p-3 bg-ochre-50 rounded-card">
           {message}
         </p>
       )}
@@ -396,7 +396,7 @@ function Picker({
             {rows.map((row) => (
               <div
                 key={row.id}
-                className="p-2 bg-mist rounded-xl break-words"
+                className="p-2 bg-mist rounded-card break-words"
               >
                 {row.date} · {clock(row.hour)} ·{' '}
                 {row.resourceName || resource(row.resourceId)} × {row.quantity}
@@ -469,17 +469,17 @@ function Picker({
             {availableHours.length>0&&<div role="group" aria-label={t('Свободное время','Available times')} className="flex flex-wrap gap-2">
               <p className="w-full text-sm">{t('Свободное время','Available times')} · {data.zone}</p>
               {availableHours.map(h=><button key={h} type="button" aria-pressed={String(h)===hour}
-                className="rounded-xl min-h-11 px-3 border aria-pressed:bg-brand aria-pressed:text-white"
+                className="rounded-ctl min-h-11 px-3 border aria-pressed:bg-brand aria-pressed:text-white"
                 onClick={()=>{setChoice(undefined);selectHour(hour===String(h)?'':String(h))}}>
                 {clock(h)}
               </button>)}
             </div>}
-            {waiting.length>0&&<details className="rounded-xl bg-mist p-3">
+            {waiting.length>0&&<details className="rounded-card bg-mist p-3">
               <summary className="min-h-11 cursor-pointer font-semibold">{t('Лист ожидания на занятое время','Waitlist for unavailable times')}</summary>
               <p>{t('Ресторан получит запрос. Это не бронь и не гарантия места.','The restaurant will receive your request. No table is held or guaranteed.')} · {data.zone}</p>
               {waiting.map(h=>{
                 const done=sent.includes([date,h,quantity].join('_'))
-                return <button key={h} type="button" className="min-h-11 px-3 mt-2 rounded-xl bg-brand text-white disabled:opacity-50"
+                return <button key={h} type="button" className="min-h-11 px-3 mt-2 rounded-ctl bg-brand text-white disabled:opacity-50"
                   disabled={done} onClick={()=>void askWaitlist(h)}>
                   {clock(h)} · {done?t('Запрос отправлен','Request sent'):t('Отправить запрос','Request waitlist')}
                 </button>
@@ -511,7 +511,7 @@ function Picker({
                           key={i}
                           aria-pressed={choice === i}
                           onClick={() => setChoice(i)}
-                          className="min-h-11 border rounded-xl p-2 break-words aria-pressed:bg-brand aria-pressed:text-white"
+                          className="min-h-11 border rounded-ctl p-2 break-words aria-pressed:bg-brand aria-pressed:text-white"
                         >
                           {resource(s.resourceId)} · {clock(s.hour)} ·{' '}
                           {t('до', 'up to')} {s.remaining}
@@ -577,7 +577,7 @@ function Picker({
                     <button
                       type="button"
                       disabled={!valid}
-                      className="w-full min-h-11 rounded-xl bg-brand text-white disabled:opacity-50"
+                      className="w-full min-h-11 rounded-ctl bg-brand text-white disabled:opacity-50"
                       onClick={() => void submit()}
                     >
                       {t('Забронировать время', 'Reserve time')} ·{' '}

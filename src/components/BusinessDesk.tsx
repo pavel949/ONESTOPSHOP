@@ -46,7 +46,7 @@ import {
 } from 'lucide-react';
 
 const button =
-  'rounded-xl border border-line bg-white min-h-11 p-3 text-left hover:border-brand text-sm font-medium';
+  'rounded-ctl border border-line bg-white min-h-11 p-3 text-left hover:border-brand text-sm font-medium';
 type Target =
   | 'tasks'
   | 'contracts'
@@ -200,7 +200,7 @@ export function Portfolio({
         type="search"
         aria-label="Найти объект"
         placeholder="Название или ID"
-        className="w-full p-3 border rounded-xl"
+        className="w-full p-3 border rounded-ctl"
         value={term}
         onChange={(e) => search(e.target.value)}
       />
@@ -350,11 +350,11 @@ export function Operations({
     <section data-desk className="space-y-6 text-sm">
       {owner && <LaunchStatus/>}
       {!ready && (
-        <p role="status" className="bg-ochre-50 p-3 rounded-xl">
+        <p role="status" className="bg-ochre-50 p-3 rounded-card">
           {t('Данные ещё не подтверждены сервером. Итоги временно скрыты.','Waiting for server confirmation. Totals are temporarily hidden.')}
         </p>
       )}
-      <div className="rounded-2xl bg-ink text-white p-4">
+      <div className="rounded-card bg-ink text-white p-4">
         <h3 className="text-lg font-semibold flex gap-2 items-center">
           <Inbox size={20} /> {t('Требуют внимания','Needs attention')}
         </h3>
@@ -367,7 +367,7 @@ export function Operations({
             >
               <span
                 className={
-                  'rounded-lg min-w-8 p-1 text-center font-semibold ' +
+                  'rounded-ctl min-w-8 p-1 text-center font-semibold ' +
                   (ready && i === 0 && count
                     ? 'bg-danger-50 text-danger'
                     : 'bg-white/10')
@@ -452,7 +452,7 @@ export function Operations({
             </button>
           ))
         ))}
-      <div className="rounded-2xl border p-4 space-y-3">
+      <div className="rounded-card border p-4 space-y-3">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <Wallet size={20} />
           Оплаченные счета
@@ -559,7 +559,7 @@ function Connections() {
     }
   }
   return (
-    <details className="border rounded-xl p-3">
+    <details className="border rounded-card p-3">
       <summary className="font-semibold cursor-pointer">
         Подключения и ключи
       </summary>

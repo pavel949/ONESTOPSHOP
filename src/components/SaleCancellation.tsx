@@ -94,7 +94,7 @@ export function SaleCancellation86({
     }
   }
   return (
-    <details className="border rounded-xl p-3 text-sm">
+    <details className="border rounded-card p-3 text-sm">
       <summary className="cursor-pointer font-semibold">
         {t('Расторжение договора', 'Contract cancellation')}
       </summary>

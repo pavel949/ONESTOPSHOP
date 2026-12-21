@@ -89,7 +89,7 @@ export function PhuketServiceCards({
         key={row.id}
         data-offer-card=""
         data-service-reference={row.id}
-        className="flex flex-col rounded-2xl border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
+        className="flex flex-col rounded-card border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-wash">
           {row.image || photoCode ? (
@@ -143,7 +143,7 @@ export function PhuketServiceCards({
               data-offer-action=""
               aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
               onClick={() => ask(title, row.id, askCategory)}
-              className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-xl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-ctl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{t('Проверить даты', 'Check dates')}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

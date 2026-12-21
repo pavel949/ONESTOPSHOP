@@ -64,7 +64,7 @@ export function useRequestSignIn(
 export function RequestSignInNote({ authenticated, review }: { authenticated: boolean; review: boolean }) {
   const { t } = useLanguage();
   if (authenticated && !review) return null;
-  return <p role="status" className="rounded-xl bg-mist p-3 text-sm text-ink">
+  return <p role="status" className="rounded-card bg-mist p-3 text-sm text-ink">
     {review
       ? t('Вы вошли. Проверьте данные перед отправкой. Заявка пока в черновике.', 'Signed in. Check the details below before sending. Your request is still a draft.')
       : t('Войдите, чтобы проверить заявку. Отправим её только после вашего подтверждения.', 'Sign in to review your request. Nothing is sent until you confirm.')}

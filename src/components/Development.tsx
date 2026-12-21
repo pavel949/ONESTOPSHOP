@@ -11,9 +11,9 @@ import {useLanguage} from '../i18n'
 import {buildAdminWhatsAppUrl,buildAdminMailtoUrl} from '../utils/contactRouting'
 
 const file=(id:string)=>'https://drive.google.com/file/d/'+id+'/view'
-const link='inline-flex items-center min-h-11 px-3 rounded-xl text-brand border border-line bg-white font-semibold hover:bg-mist'
+const link='inline-flex items-center min-h-11 px-3 rounded-ctl text-brand border border-line bg-white font-semibold hover:bg-mist'
 const chip=link+' aria-pressed:bg-brand aria-pressed:text-white'
-const box='rounded-2xl border border-line p-4 space-y-3 min-w-0'
+const box='rounded-card border border-line p-4 space-y-3 min-w-0'
 const heading='text-lg font-semibold'
 export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?:React.ReactNode;onChoice?:(s:string)=>void}){
  const [choice,setChoice]=useState('')
@@ -60,7 +60,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
  ]
  return <section className="space-y-4 text-sm min-w-0" data-development={item.id}>
   <div id="progress" className="grid grid-cols-2 gap-3 scroll-mt-36">
-   {[[t('Очередь','Phase'),kit.phase],[t('Участок','Site'),kit.siteSqm.toLocaleString(locale)+' '+area],[t('Окончание строительства','Construction target'),new Date(kit.completionMonth+'-01T12:00:00').toLocaleDateString(locale,{month:'long',year:'numeric',calendar:'gregory'})],[t('Передача ключей','Target handover'),kit.handoverQuarter.replace(/(\d+)-Q(\d)/,ru?'$2 кв. $1':'Q$2 $1')]].map(([title,value])=><div key={title} className="bg-mist rounded-xl p-3"><span className="block text-xs text-muted">{title}</span><strong>{value}</strong></div>)}
+   {[[t('Очередь','Phase'),kit.phase],[t('Участок','Site'),kit.siteSqm.toLocaleString(locale)+' '+area],[t('Окончание строительства','Construction target'),new Date(kit.completionMonth+'-01T12:00:00').toLocaleDateString(locale,{month:'long',year:'numeric',calendar:'gregory'})],[t('Передача ключей','Target handover'),kit.handoverQuarter.replace(/(\d+)-Q(\d)/,ru?'$2 кв. $1':'Q$2 $1')]].map(([title,value])=><div key={title} className="bg-mist rounded-card p-3"><span className="block text-xs text-muted">{title}</span><strong>{value}</strong></div>)}
   </div>
   {item.sourceDefaults?.construction&&<a href={item.sourceDefaults.construction} className={link} target="_blank" rel="noreferrer">{t('Ход строительства','Construction progress')} ↗</a>}
   {!linked?.completed&&<a href="#broker" className={link}>{t('От застройщика','From developer')} · {t('Переуступки','Assignments')} ↓</a>}
@@ -71,14 +71,14 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    </details>
    <div className="flex flex-wrap gap-2">{blocks.map(b=><button type="button" key={b} className={chip} aria-pressed={b===block} onClick={()=>{select(b);onChoice?.("");show('')}}>{t('Корпус','Block')} {b}</button>)}</div>
    <div className="flex items-center flex-wrap gap-2">{t('Спальни','Bedrooms')}{[0,1,2,3].map(n=><button type="button" key={n} className={chip+' min-w-11 justify-center'} aria-pressed={n===beds} onClick={()=>{filter(n);onChoice?.("");show('')}}>{n||t('Все','All')}</button>)}</div>
-   {plan?<><select aria-label={t('Планировка','Layout')} className="w-full bg-mist rounded-xl min-h-12 px-2 text-base" value={plan.id} onChange={e=>{
+   {plan?<><select aria-label={t('Планировка','Layout')} className="w-full bg-mist rounded-ctl min-h-12 px-2 text-base" value={plan.id} onChange={e=>{
      show(e.target.value)
      const p=plans.find(x=>x.id===e.target.value)
      if(p)onChoice?.([block,name(p.name),p.area+' '+area].join(' · '))
    }}>
      {plans.map(p=><option key={p.id} value={p.id}>{p.area} {area} · {name(p.name)}</option>)}
    </select>
-   <a href={file(plan.id)} target="_blank" rel="noreferrer" className="block text-brand"><img className="w-full rounded-xl mb-2" loading="lazy" src={plan.image} alt={block+' · '+name(plan.name)+' · '+plan.area+' '+area}/>{t('Увеличить планировку','Enlarge floor plan')} · PDF ↗</a>
+   <a href={file(plan.id)} target="_blank" rel="noreferrer" className="block text-brand"><img className="w-full rounded-card mb-2" loading="lazy" src={plan.image} alt={block+' · '+name(plan.name)+' · '+plan.area+' '+area}/>{t('Увеличить планировку','Enlarge floor plan')} · PDF ↗</a>
    <div className="flex flex-wrap gap-2">
     <a className={link} href={file(docs[block])} target="_blank" rel="noreferrer">{t('Этажи корпуса','Floor maps')} {block} ↗</a>
     <a className={link} href={ask(block+' · '+plan.name+' · '+plan.area+' m²')} target="_blank" rel="noreferrer">{t('Уточнить цену','Check price')} · WhatsApp</a>
@@ -106,9 +106,9 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
     }}>{t('Рассчитать бюджет покупки','Estimate purchase costs')}</button>
    </div>)}</details>
    {!cost&&<p>{t('Нет подтверждённых данных для расчёта. Запросите смету.', 'Budget details are incomplete. Request a quote.')}</p>}
-   {cost&&<details className="scroll-mt-36 bg-mist rounded-xl p-3">
+   {cost&&<details className="scroll-mt-36 bg-mist rounded-card p-3">
     <summary className="font-semibold cursor-pointer py-2">{t('Рассчитать бюджет покупки','Estimate purchase costs')}</summary>
-    <select aria-label={t('Квартира','Unit')} className="w-full rounded-xl p-3 bg-white my-2" value={code} onChange={e=>chooseUnit(e.target.value)}>
+    <select aria-label={t('Квартира','Unit')} className="w-full rounded-ctl p-3 bg-white my-2" value={code} onChange={e=>chooseUnit(e.target.value)}>
      {kit.units.map(u=><option key={u.code} value={u.code}>{u.code} · {u.sqm} {area} · {money(u.price)}</option>)}
     </select>
     {kit.units.filter(u=>u.code===code).map(u=><p key={u.code} className="font-semibold">{money(Math.round(u.price/u.sqm))} / {area}</p>)}
@@ -137,7 +137,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
   </details>
   <div className={box+' scroll-mt-36'} id="media">
    <h3 className={heading}>{t('Виртуальные туры','Virtual tours')} · 360°</h3>
-   <div className="grid grid-cols-2 gap-2">{kit.interiors.map((src,i)=><img key={src} src={src} loading="lazy" className="rounded-xl w-full aspect-[3/2] object-cover" alt={item.name+' · '+t('Интерьер','Interior')+' '+(i+1)}/>)}</div>
+   <div className="grid grid-cols-2 gap-2">{kit.interiors.map((src,i)=><img key={src} src={src} loading="lazy" className="rounded-card w-full aspect-[3/2] object-cover" alt={item.name+' · '+t('Интерьер','Interior')+' '+(i+1)}/>)}</div>
    <div className="flex flex-wrap gap-2">{kit.tours.map(v=><a key={v.url} href={v.url} target="_blank" rel="noreferrer" className={link}>{name(v.name)} ↗</a>)}</div>
    <h4 className="font-semibold">{t('Видеообзоры квартир','Video walkthroughs')}</h4>
    <div className="flex flex-wrap gap-2">{kit.videos.map(v=><a key={v.id} href={file(v.id)} target="_blank" rel="noreferrer" className={link}>▷ {v.name}</a>)}</div>
@@ -165,7 +165,7 @@ export function DevelopmentSummary({item}:{item:BangCard}) {
  if(!kit?.ranges.length)return null
  const min=Math.min(...kit.ranges.map(r=>r.price))
  const span=(values:number[])=>[...new Set([Math.min(...values),Math.max(...values)])].join('–')
- return <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-2xl bg-mist text-sm">
+ return <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-card bg-mist text-sm">
    <div><dt>{t('По прайсу от','Indicative price from')}</dt>
      <dd className="text-brand font-semibold text-lg">{min.toLocaleString(locale)} ฿</dd>
      {currency!=='THB'&&ratesPerUsd.THB>0&&<dd>≈ {formatPrice(min/ratesPerUsd.THB)}</dd>}

@@ -30,7 +30,7 @@ const channels = {
   direct: 'Оплата поставщику',
   sale: 'Продажа недвижимости',
 };
-const field = 'p-3 rounded-xl bg-white border text-sm max-w-full min-h-11';
+const field = 'p-3 rounded-ctl bg-white border text-sm max-w-full min-h-11';
 type Go = (page: 'customers' | 'crm' | 'finance' | 'contracts' | 'costs' | 'developers') => void;
 export default function BusinessResults({
   destination,
@@ -103,7 +103,7 @@ function OwnerRegion({
         </button>
       </div>
       {state === 'empty' && (
-        <p role="status" className="rounded-xl bg-mist p-4">
+        <p role="status" className="rounded-card bg-mist p-4">
           В выбранном регионе пока нет финансовых операций и расходов. Данные
           появятся после регистрации первых документов.
         </p>
@@ -161,7 +161,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         {cash.map(([k, v]) => (
           <div
             key={k}
-            className="flex flex-col justify-between gap-3 p-4 rounded-2xl bg-mist border border-line text-muted"
+            className="flex flex-col justify-between gap-3 p-4 rounded-card bg-mist border border-line text-muted"
           >
             <dt>{k}</dt>
             <dd className="text-xl font-bold text-ink break-words tabular-nums">
@@ -176,7 +176,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         рассчитывается.
       </p>
       {view.excluded > 0 && (
-        <details className="bg-ochre-50 rounded-xl p-3">
+        <details className="bg-ochre-50 rounded-card p-3">
           <summary>Требуется сверка · {view.excluded}</summary>
           <p>
             Без подтверждённого региона во всей базе —{' '}
@@ -231,7 +231,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
           Сбросить
         </button>
       </div>
-      <section className="space-y-2 rounded-2xl border border-line p-4">
+      <section className="space-y-2 rounded-card border border-line p-4">
         <h4 className="text-lg font-semibold">Движение по заказам · {month||'всё время'} · UTC</h4>
         <p>По дате операции. Включены подтверждённые ручные платежи, сборы комиссий и расчёты по сделкам. Платежи картой и расходы бизнеса сюда не входят.</p>
         {view.excluded>0&&<p role="status">Есть записи для сверки. Итог может быть неполным.</p>}
@@ -253,7 +253,7 @@ function Summary({ data, go }: { data: Results; go: Go }) {
         </details>
       </section>
       <UnitEconomics key={month+model+data.report.asOf} data={data} month={month} model={model} go={go}/>
-      <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-2xl p-5">
+      <dl className="grid gap-4 sm:grid-cols-2 bg-brand text-white rounded-card p-5">
         {(
           [
             ['Комиссии по заказам периода с учётом всех сторно', view.income],

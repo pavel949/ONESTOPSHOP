@@ -41,8 +41,8 @@ const STAGE_NAME: Record<ConstructionStage, { ru: string; en: string }> = {
   handover_ready: { ru: 'Готов к сдаче', en: 'Ready' },
 };
 
-const field = 'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
-const btn = 'rounded-lg px-3 py-2 text-sm font-semibold';
+const field = 'w-full rounded-ctl border border-line bg-white px-3 py-2 text-sm text-ink';
+const btn = 'rounded-ctl px-3 py-2 text-sm font-semibold';
 
 const blankPost = () => ({
   kind: 'progress' as ProjectPostKind,
@@ -135,8 +135,8 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
 
   return (
     <div className="space-y-8 text-ink">
-      {error && <p className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
-      {notice && <p className="rounded-lg bg-confirmed-50 px-3 py-2 text-sm text-confirmed">{notice}</p>}
+      {error && <p className="rounded-ctl bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
+      {notice && <p className="rounded-ctl bg-confirmed-50 px-3 py-2 text-sm text-confirmed">{notice}</p>}
 
       <section className="space-y-3">
         <h3 className="text-base font-semibold">{t('1. Проекты', '1. Projects')}</h3>
@@ -145,7 +145,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
         </p>
         <div className="grid gap-2 md:grid-cols-2">
           {projects.map((p) => (
-            <label key={p.id} className="flex items-center gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
+            <label key={p.id} className="flex items-center gap-2 rounded-ctl border border-line bg-white px-3 py-2 text-sm">
               <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggle(p.id)} />
               <span>
                 {p.propertyCode ? `[${p.propertyCode}] ` : ''}
@@ -156,7 +156,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
         </div>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-line bg-mist p-4">
+      <section className="space-y-3 rounded-card border border-line bg-mist p-4">
         <h3 className="text-base font-semibold">{t('2. Быстрый пост', '2. Quick post')}</h3>
         <div className="grid gap-3 md:grid-cols-4">
           <select className={field} value={post.kind} onChange={(e) => setPost({ ...post, kind: e.target.value as ProjectPostKind })}>
@@ -290,7 +290,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
             <h3 className="text-base font-semibold">{t('Лента проекта', 'Project feed')}</h3>
             {feed.length === 0 && <p className="text-sm text-muted">{t('Лента пуста.', 'The feed is empty.')}</p>}
             {visibleUpdates(feed, { seesOwnersContent: true, seesExpired: true }).map((u) => (
-              <div key={u.id} className="flex items-start justify-between gap-2 rounded-xl border border-line bg-white p-3">
+              <div key={u.id} className="flex items-start justify-between gap-2 rounded-card border border-line bg-white p-3">
                 <div className="text-sm">
                   <p className="text-xs text-muted">
                     {u.date} · {POST_KIND_LABEL[u.kind][L]} · {u.audience === 'owners' ? t('владельцам', 'owners') : t('всем', 'public')}
@@ -307,7 +307,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
             ))}
           </section>
 
-          <section className="space-y-3 rounded-xl border border-line bg-mist p-4">
+          <section className="space-y-3 rounded-card border border-line bg-mist p-4">
             <h3 className="text-base font-semibold">{t('Документы проекта', 'Project documents')}</h3>
             <div className="grid gap-3 md:grid-cols-3">
               <input className={field} placeholder={t('Название', 'Title')} value={doc.title} onChange={(e) => setDoc({ ...doc, title: e.target.value })} />
@@ -356,7 +356,7 @@ export default function AdminProjectPosts({ projects }: { projects: PropertyComp
               />
             </label>
             {docs.map((d) => (
-              <div key={d.id} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-white px-3 py-2 text-sm">
+              <div key={d.id} className="flex items-center justify-between gap-2 rounded-ctl border border-line bg-white px-3 py-2 text-sm">
                 <a href={d.url} target="_blank" rel="noopener noreferrer" className="text-confirmed hover:underline">
                   {DOC_TYPE_LABEL[d.docType][L]} · {d.title}
                 </a>

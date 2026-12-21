@@ -85,7 +85,7 @@ export function Discover({
                 type="button"
                 key={o.id}
                 onClick={open}
-                className="flex lg:flex-col text-left overflow-hidden rounded-xl border bg-white"
+                className="flex lg:flex-col text-left overflow-hidden rounded-ctl border bg-white"
               >
                 <img
                   src={o.image}
@@ -161,7 +161,7 @@ export function Discover({
                 <img
                   src={'/demo/' + h.photo + '.webp'}
                   alt=""
-                  className="aspect-square object-cover rounded-xl mb-2"
+                  className="aspect-square object-cover rounded-card mb-2"
                 />
                 {t(h.ru, h.en)}
               </button>

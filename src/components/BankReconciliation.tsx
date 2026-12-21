@@ -53,7 +53,7 @@ export default function BankReconciliation({ rows, month }: { rows: DirectOrder[
   };
   return (
     <details
-      className="border rounded-lg p-3 space-y-3"
+      className="border rounded-ctl p-3 space-y-3"
       onToggle={(e) => {
         if (!e.currentTarget.open) reset();
       }}

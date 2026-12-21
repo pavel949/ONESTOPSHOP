@@ -76,11 +76,11 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
           {Array.from(trip).map(([k,v])=><input type="hidden" key={k} name={k} value={v}/>)}
           {!slug&&Array.from(editionFilters(params)).filter(([k])=>k!=='q').map(([k,v])=><input type="hidden" key={k} name={k} value={v}/>)}
           <input ref={searchField} type="search" name="q" maxLength={100} aria-label={searchName} defaultValue={params.get('q')||''}
-            placeholder={t('Район, тема или место','Area, subject or place')} className="min-w-0 flex-1 p-3 rounded-xl border border-line bg-mist"/>
-          <button className="px-5 min-h-12 rounded-xl bg-brand text-white font-semibold">{t('Найти','Search')}</button>
+            placeholder={t('Район, тема или место','Area, subject or place')} className="min-w-0 flex-1 p-3 rounded-ctl border border-line bg-mist"/>
+          <button className="px-5 min-h-12 rounded-ctl bg-brand text-white font-semibold">{t('Найти','Search')}</button>
         </div>
       </form>
-      <dialog ref={menu} className="m-auto rounded-3xl p-6 backdrop:bg-black/40 bg-white text-ink w-[min(26rem,95vw)] max-h-[88dvh]" aria-label={t('Меню','Menu')}>
+      <dialog ref={menu} className="m-auto rounded-sheet p-6 backdrop:bg-black/40 bg-white text-ink w-[min(26rem,95vw)] max-h-[88dvh]" aria-label={t('Меню','Menu')}>
         <div className="flex items-center justify-between text-lg text-brand font-bold"><Brand/>
           <button type="button" className="ed-icon" onClick={()=>menu.current?.close()} aria-label={t('Закрыть','Close')}><X size={20}/></button>
         </div>

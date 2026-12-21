@@ -343,11 +343,11 @@ export default function DestinationConfigLayer({
 
         <div className="flex flex-wrap items-center gap-3">
           {registries && onSaveCurrencies && onSaveTaxonomies && onSaveCommissions && (
-            <div className="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-line">
+            <div className="inline-flex items-center gap-1 bg-white p-1 rounded-ctl border border-line">
               <button
                 type="button"
                 onClick={() => setLayerMode('geography')}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-medium transition-colors cursor-pointer ${
                   layerMode === 'geography'
                     ? 'bg-wash text-ink'
                     : 'text-muted hover:text-ink'
@@ -358,7 +358,7 @@ export default function DestinationConfigLayer({
               <button
                 type="button"
                 onClick={() => setLayerMode('registries')}
-                className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-medium transition-colors cursor-pointer ${
                   layerMode === 'registries'
                     ? 'bg-wash text-brand'
                     : 'text-muted hover:text-ink'
@@ -376,7 +376,7 @@ export default function DestinationConfigLayer({
                   key={dest.id}
                   type="button"
                   onClick={() => handleSelectToInspect(dest.id)}
-                  className={`px-3.5 py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                  className={`px-3.5 py-2 text-xs font-medium rounded-ctl border transition-colors cursor-pointer ${
                     selectedDestId === dest.id && !isCreatingNew
                       ? 'bg-wash text-ink border-ink/25'
                       : 'bg-white text-muted border-line hover:text-ink'
@@ -389,7 +389,7 @@ export default function DestinationConfigLayer({
                 <button
                   type="button"
                   onClick={handleStartCreate}
-                  className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 rounded-md transition-colors cursor-pointer"
+                  className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold inline-flex items-center gap-1.5 rounded-ctl transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{t('Добавить территорию', 'Add Territory')}</span>
@@ -415,7 +415,7 @@ export default function DestinationConfigLayer({
       ) : (
         <>
       {!isAdmin && (
-        <div className="bg-white border border-line p-4 rounded-xl flex items-center justify-between gap-4 text-xs text-muted">
+        <div className="bg-white border border-line p-4 rounded-card flex items-center justify-between gap-4 text-xs text-muted">
           <div className="flex items-center gap-2.5">
             <Lock className="w-4 h-4 text-brand shrink-0" />
             <span>
@@ -428,7 +428,7 @@ export default function DestinationConfigLayer({
             <button
               type="button"
               onClick={onRequireAuth}
-              className="px-3 py-1.5 bg-brand text-white font-semibold rounded-md shrink-0 cursor-pointer"
+              className="px-3 py-1.5 bg-brand text-white font-semibold rounded-ctl shrink-0 cursor-pointer"
             >
               {t('Войти','Sign in')}
             </button>
@@ -441,7 +441,7 @@ export default function DestinationConfigLayer({
         <div className="lg:col-span-8">
           <form
             onSubmit={handleSaveDestination}
-            className="space-y-6 bg-white border border-line p-6 rounded-xl"
+            className="space-y-6 bg-white border border-line p-6 rounded-card"
           >
             <div className="border-b border-line pb-4 flex justify-between items-center">
               <div>
@@ -463,7 +463,7 @@ export default function DestinationConfigLayer({
                   initial={{ opacity: 0, y: -4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
-                  className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
+                  className={`p-3.5 rounded-ctl border text-xs flex items-center gap-2 ${
                     saveStatus.type === 'success'
                       ? 'bg-confirmed/10 border-confirmed/30 text-confirmed'
                       : 'bg-danger/10 border-danger/30 text-danger'
@@ -489,7 +489,7 @@ export default function DestinationConfigLayer({
                     placeholder={t('напр. koh-samui', 'e.g. koh-samui')}
                     value={newDestId}
                     onChange={(e) => setNewDestId(e.target.value.toLowerCase())}
-                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md font-mono"
+                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl font-mono"
                   />
                 </div>
                 <div>
@@ -500,7 +500,7 @@ export default function DestinationConfigLayer({
                     placeholder={t('напр. Самуи', 'e.g. Koh Samui')}
                     value={newDestName}
                     onChange={(e) => setNewDestName(e.target.value)}
-                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                   />
                 </div>
                 <div>
@@ -510,12 +510,12 @@ export default function DestinationConfigLayer({
                     required
                     value={newCountry}
                     onChange={(e) => setNewCountry(e.target.value)}
-                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                    className="w-full bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                   />
                 </div>
               </div>
             ) : (
-              <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-xs flex justify-between items-center">
+              <div className="bg-mist p-4 rounded-ctl border border-ink/[0.06] text-xs flex justify-between items-center">
                 <div>
                   <span className="text-muted block">{t('Ключ реестра', 'Registry key')}</span>
                   <span className="font-medium text-ink mt-0.5 block">
@@ -564,7 +564,7 @@ export default function DestinationConfigLayer({
 
               <div className="space-y-3">
                 {visas.map((rule, idx) => (
-                  <div key={idx} className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-xs space-y-2.5">
+                  <div key={idx} className="bg-mist p-4 rounded-ctl border border-ink/[0.06] text-xs space-y-2.5">
                     <div className="flex justify-between items-center">
                       <span className="font-medium text-brand">
                         {rule.label} ({rule.type})
@@ -606,7 +606,7 @@ export default function DestinationConfigLayer({
                 ))}
 
                 {isAdmin && (
-                  <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-xs space-y-3">
+                  <div className="bg-mist p-4 rounded-ctl border border-ink/[0.06] text-xs space-y-3">
                     <span className="font-medium text-muted block">{t('Добавить визу', 'Add visa definition')}</span>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <label>{t('Сбор, USD','Fee in USD')}
@@ -620,21 +620,21 @@ export default function DestinationConfigLayer({
                         placeholder={t('Название визы (напр. Non-O пенсионная)', 'Visa label (e.g. Non-O Retiree)')}
                         value={newVisa.label}
                         onChange={(e) => setNewVisa({ ...newVisa, label: e.target.value })}
-                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                       />
                       <input
                         type="text"
                         placeholder={t('Срок (напр. 1 год)', 'Duration (e.g. 1 Year)')}
                         value={newVisa.duration}
                         onChange={(e) => setNewVisa({ ...newVisa, duration: e.target.value })}
-                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                       />
                       <input
                         type="text"
                         placeholder={t('Ключевое требование', 'Key requirement')}
                         value={newVisa.requirementText}
                         onChange={(e) => setNewVisa({ ...newVisa, requirementText: e.target.value })}
-                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                        className="bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                       />
                     </div>
 
@@ -642,7 +642,7 @@ export default function DestinationConfigLayer({
                       <button
                         type="button"
                         onClick={addVisaItem}
-                        className="px-3.5 py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink font-medium text-xs rounded-md cursor-pointer transition-colors"
+                        className="px-3.5 py-1.5 bg-wash hover:bg-sand text-ink font-medium text-xs rounded-ctl cursor-pointer transition-colors"
                       >
                         Add Visa Stream
                       </button>
@@ -663,7 +663,7 @@ export default function DestinationConfigLayer({
                 {ownershipRules.map((rule, idx) => (
                   <div
                     key={idx}
-                    className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-xs grid grid-cols-1 md:grid-cols-4 gap-4 items-center"
+                    className="bg-mist p-4 rounded-ctl border border-ink/[0.06] text-xs grid grid-cols-1 md:grid-cols-4 gap-4 items-center"
                   >
                     <div className="capitalize font-medium text-brand">{rule.assetType}</div>
                     <div>
@@ -677,7 +677,7 @@ export default function DestinationConfigLayer({
                           updated[idx] = { ...updated[idx], quotaPercent: Number(e.target.value) };
                           setOwnershipRules(updated);
                         }}
-                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-md font-mono tabular-nums text-xs disabled:opacity-70"
+                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-ctl font-mono tabular-nums text-xs disabled:opacity-70"
                       />
                     </div>
                     <div>
@@ -691,7 +691,7 @@ export default function DestinationConfigLayer({
                           updated[idx] = { ...updated[idx], leaseLimitYears: Number(e.target.value) };
                           setOwnershipRules(updated);
                         }}
-                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-md font-mono tabular-nums text-xs disabled:opacity-70"
+                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-ctl font-mono tabular-nums text-xs disabled:opacity-70"
                       />
                     </div>
                     <div>
@@ -705,7 +705,7 @@ export default function DestinationConfigLayer({
                           updated[idx] = { ...updated[idx], legalMechanism: e.target.value };
                           setOwnershipRules(updated);
                         }}
-                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-md text-xs disabled:opacity-70"
+                        className="w-full bg-white text-ink border border-ink/[0.1] p-1.5 rounded-ctl text-xs disabled:opacity-70"
                       />
                     </div>
                   </div>
@@ -721,7 +721,7 @@ export default function DestinationConfigLayer({
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-3">
+                <div className="bg-mist p-4 rounded-ctl border border-ink/[0.06] space-y-3">
                   <span className="text-xs font-medium text-muted block">{t('Районы', 'Neighborhood districts')}</span>
 
                   {isAdmin && (
@@ -731,7 +731,7 @@ export default function DestinationConfigLayer({
                         placeholder={t('Название района', 'District name')}
                         value={newNeighbourhood.name}
                         onChange={(e) => setNewNeighbourhood({ ...newNeighbourhood, name: e.target.value })}
-                        className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-md text-xs focus:border-brand outline-none"
+                        className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-ctl text-xs focus:border-brand"
                       />
                       <input
                         type="text"
@@ -740,7 +740,7 @@ export default function DestinationConfigLayer({
                         onChange={(e) =>
                           setNewNeighbourhood({ ...newNeighbourhood, description: e.target.value })
                         }
-                        className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-md text-xs focus:border-brand outline-none"
+                        className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-ctl text-xs focus:border-brand"
                       />
                       <div className="grid grid-cols-2 gap-2">
                         <input
@@ -753,12 +753,12 @@ export default function DestinationConfigLayer({
                               averagePricePerMonth: Number(e.target.value),
                             })
                           }
-                          className="bg-white text-ink border border-ink/[0.1] p-2 rounded-md text-xs font-mono tabular-nums focus:border-brand outline-none"
+                          className="bg-white text-ink border border-ink/[0.1] p-2 rounded-ctl text-xs font-mono tabular-nums focus:border-brand"
                         />
                         <button
                           type="button"
                           onClick={addNeighbourhoodItem}
-                          className="bg-wash hover:bg-[#E9E4DA] text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
+                          className="bg-wash hover:bg-sand text-ink text-xs font-medium rounded-ctl cursor-pointer transition-colors"
                         >
                           Add District
                         </button>
@@ -793,7 +793,7 @@ export default function DestinationConfigLayer({
                   </div>
                 </div>
 
-                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-3">
+                <div className="bg-mist p-4 rounded-ctl border border-ink/[0.06] space-y-3">
                   <span className="text-xs font-medium text-muted block">{t('Точки интереса', 'Points of interest')}</span>
 
                   {isAdmin && (
@@ -803,12 +803,12 @@ export default function DestinationConfigLayer({
                         placeholder={t('напр. British International School', 'e.g. British International School')}
                         value={tempPoi}
                         onChange={(e) => setTempPoi(e.target.value)}
-                        className="flex-1 bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                        className="flex-1 bg-white text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                       />
                       <button
                         type="button"
                         onClick={addPoi}
-                        className="px-3 bg-wash hover:bg-[#E9E4DA] text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
+                        className="px-3 bg-wash hover:bg-sand text-ink text-xs font-medium rounded-ctl cursor-pointer transition-colors"
                       >
                         Add
                       </button>
@@ -845,7 +845,7 @@ export default function DestinationConfigLayer({
                   <button
                     type="button"
                     onClick={() => handleSelectToInspect(destinations[0].id)}
-                    className="px-4 py-2 border border-line hover:border-ink/25 text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
+                    className="px-4 py-2 border border-line hover:border-ink/25 text-ink text-xs font-medium rounded-ctl cursor-pointer transition-colors"
                   >
                     {t('Отменить черновик','Cancel draft')}
                   </button>
@@ -854,7 +854,7 @@ export default function DestinationConfigLayer({
                 <button
                   type="submit"
                   disabled={saving}
-                  className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-md inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-ctl inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>
@@ -872,20 +872,20 @@ export default function DestinationConfigLayer({
 
         {/* RIGHT COLUMN */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-white border border-line p-6 rounded-xl space-y-4">
+          <div className="bg-white border border-line p-6 rounded-card space-y-4">
             <div>
               <h4 className="text-subhead text-ink">{t('04. Способы оплаты', '04. Payment Methods')}</h4>
               <p className="text-xs text-muted mt-0.5">{t('Способы оплаты аренды и расчётов через эскроу в этом регионе.', 'Local settlement rails for leases and escrow.')}</p>
             </div>
 
             {isAdmin && (
-              <div className="bg-mist p-3.5 rounded-lg border border-ink/[0.06] space-y-2 text-xs">
+              <div className="bg-mist p-3.5 rounded-ctl border border-ink/[0.06] space-y-2 text-xs">
                 <input
                   type="text"
                   placeholder={t('Название способа оплаты', 'Payment method name')}
                   value={newPayment.name}
                   onChange={(e) => setNewPayment({ ...newPayment, name: e.target.value })}
-                  className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-md"
+                  className="w-full bg-white text-ink border border-ink/[0.1] p-2 rounded-ctl"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
@@ -893,12 +893,12 @@ export default function DestinationConfigLayer({
                     placeholder={t('Зачисление (напр. мгновенно)', 'Settlement (e.g. Instant)')}
                     value={newPayment.settlementTime}
                     onChange={(e) => setNewPayment({ ...newPayment, settlementTime: e.target.value })}
-                    className="bg-white text-ink border border-ink/[0.1] p-2 rounded-md"
+                    className="bg-white text-ink border border-ink/[0.1] p-2 rounded-ctl"
                   />
                   <button
                     type="button"
                     onClick={addPaymentItem}
-                    className="bg-wash hover:bg-[#E9E4DA] text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
+                    className="bg-wash hover:bg-sand text-ink text-xs font-medium rounded-ctl cursor-pointer transition-colors"
                   >
                     Add Gateway
                   </button>
@@ -910,7 +910,7 @@ export default function DestinationConfigLayer({
               {paymentMethods.map((method) => (
                 <div
                   key={method.id}
-                  className="bg-mist px-3 py-2 rounded-md border border-ink/[0.06] flex items-center justify-between text-xs"
+                  className="bg-mist px-3 py-2 rounded-ctl border border-ink/[0.06] flex items-center justify-between text-xs"
                 >
                   <span className="text-ink">
                     {method.name} · <span className="text-muted">{method.settlementTime}</span>
@@ -930,7 +930,7 @@ export default function DestinationConfigLayer({
             </div>
           </div>
 
-          <div className="bg-white border border-line p-6 rounded-xl space-y-4">
+          <div className="bg-white border border-line p-6 rounded-card space-y-4">
             <div>
               <h4 className="text-subhead text-ink">{t('05. Поддерживаемые языки', '05. Supported Languages')}</h4>
               <p className="text-xs text-muted mt-0.5">{t('На этих языках можно оформить договор и обратиться к консьержу.', 'Contract and concierge localization options.')}</p>
@@ -943,12 +943,12 @@ export default function DestinationConfigLayer({
                   placeholder={t('напр. Китайский', 'e.g. Chinese')}
                   value={tempLang}
                   onChange={(e) => setTempLang(e.target.value)}
-                  className="flex-1 bg-mist text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand outline-none rounded-md"
+                  className="flex-1 bg-mist text-ink border border-ink/[0.1] p-2 text-xs focus:border-brand rounded-ctl"
                 />
                 <button
                   type="button"
                   onClick={addLang}
-                  className="px-3 bg-wash hover:bg-[#E9E4DA] text-ink text-xs font-medium rounded-md cursor-pointer transition-colors"
+                  className="px-3 bg-wash hover:bg-sand text-ink text-xs font-medium rounded-ctl cursor-pointer transition-colors"
                 >
                   Add
                 </button>
@@ -959,7 +959,7 @@ export default function DestinationConfigLayer({
               {languages.map((lang) => (
                 <div
                   key={lang}
-                  className="bg-mist px-3 py-2 rounded-md border border-ink/[0.06] flex items-center justify-between text-xs"
+                  className="bg-mist px-3 py-2 rounded-ctl border border-ink/[0.06] flex items-center justify-between text-xs"
                 >
                   <span className="text-ink">{lang}</span>
                   {isAdmin && (

@@ -68,7 +68,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
     }
   }
 
-  const input = 'w-full rounded-lg border border-line px-3 py-2 text-sm min-h-[40px]';
+  const input = 'w-full rounded-ctl border border-line px-3 py-2 text-sm min-h-[40px]';
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -87,7 +87,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
         {shown.map((r) => {
           const d = draft[r.id] ?? { title: r.titleRu ?? '', description: r.descriptionRu ?? '' };
           return (
-            <li key={r.id} className="rounded-xl border border-line p-3 space-y-2">
+            <li key={r.id} className="rounded-card border border-line p-3 space-y-2">
               <p className="text-xs text-muted">{r.id}</p>
               <p className="text-sm font-medium">{r.title}</p>
               <input
@@ -112,7 +112,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
                 type="button"
                 disabled={savingId === r.id || !d.title.trim() || !d.description.trim()}
                 onClick={() => void save(r)}
-                className="min-h-[40px] rounded-lg bg-ink px-4 text-sm text-white disabled:opacity-40"
+                className="min-h-[40px] rounded-ctl bg-ink px-4 text-sm text-white disabled:opacity-40"
               >
                 {savingId === r.id ? t('Сохраняю…', 'Saving…') : t('Сохранить перевод', 'Save translation')}
               </button>

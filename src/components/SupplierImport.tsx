@@ -22,7 +22,7 @@ interface Props {
   refresh: () => Promise<void>;
 }
 
-const button = 'min-h-11 rounded-xl border border-line px-4 py-2 font-medium disabled:opacity-50';
+const button = 'min-h-11 rounded-card border border-line px-4 py-2 font-medium disabled:opacity-50';
 
 export default function SupplierImport(props: Props) {
   return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
@@ -94,22 +94,22 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         'Import not confirmed. Refresh and check the data before retrying.'));
     } finally { setBusy(false); }
   }
-  return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-line px-4 py-2 text-sm">
+  return <details className="lg:col-span-3 min-w-0 rounded-card bg-white border border-line px-4 py-2 text-sm">
     <summary className="cursor-pointer py-3 font-semibold text-brand">
       {thai?'นำเข้าบริการและกิจกรรมจากตาราง':t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
     </summary>
     <fieldset disabled={busy} className="space-y-3 min-w-0 pb-3">
       <p>{destinationId} · {t('CSV или вставка из таблицы.','CSV or paste from spreadsheet.')} {errors.limits}</p>
-      <p className="rounded-lg bg-ochre-50 p-3 text-sm">{thai
+      <p className="rounded-ctl bg-ochre-50 p-3 text-sm">{thai
         ? 'เลือกไฟล์ CSV แบบ UTF-8 หรือวางข้อมูลจาก Google Sheets ใช้ราคาเป็นจำนวนเต็ม USD เท่านั้น (ไม่ใช่บาท) ใช้เลขไทยได้ ห้ามเปลี่ยนหัวตาราง ตรวจสอบข้อมูลก่อนยืนยัน'
         : t('Цены в таблице — целые USD, не баты. Не меняйте заголовки.','Use whole USD amounts, not THB. Keep column headers unchanged.')}</p>
-      <details className="rounded-lg bg-mist px-3">
+      <details className="rounded-ctl bg-mist px-3">
         <summary className="min-h-11 cursor-pointer py-3 font-medium">{t('Что можно импортировать','What you can import')}</summary>
         <p className="pb-3">{t('Предпросмотр ничего не сохраняет. Добавляйте данные для гостя и подтверждённую розничную цену. Нетто-тариф, SLA, источник и разрешения держите отдельно.',
           'Preview does not save. Include guest-facing information and a confirmed retail price. Keep net rates, SLA, source and permissions separate.')}</p>
       </details>
       <label className="block">{thai?'เลือกการทำรายการ':t('Операция','Action')}
-        <select value={mode} className="block w-full mt-1 rounded-lg border bg-white px-3 min-h-11"
+        <select value={mode} className="block w-full mt-1 rounded-ctl border bg-white px-3 min-h-11"
           onChange={e=>{setMode(e.target.value as ImportMode);reset('');}}>
           {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select>
@@ -162,7 +162,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       </div>
       {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}
       <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={header}
-        onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
+        onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-ctl border p-3 text-base font-mono"/>
       <button type="button" className={button} onClick={()=>preview()} disabled={!raw.trim()}>{thai?'ตรวจสอบข้อมูลก่อนบันทึก':t('Проверить таблицу','Preview changes')}</button>
       <button type="button" className={button} onClick={()=>preview(true)} disabled={!raw.trim()}>
         {thai?'นำเข้าต่อจากครั้งก่อน':t('Продолжить прерванный импорт','Resume interrupted import')}

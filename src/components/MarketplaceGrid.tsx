@@ -69,7 +69,7 @@ export function NicheLinks({
               key={n[1]}
               aria-pressed={isSelected}
               onClick={() => open(n)}
-              className={`group/item w-full min-h-11 px-3 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer ${
+              className={`group/item w-full min-h-11 px-3 py-2 rounded-ctl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer ${
                 isSelected
                   ? 'bg-brand-50 text-brand font-semibold'
                   : 'text-ink font-medium hover:bg-brand-50/70 hover:text-brand'
@@ -95,7 +95,7 @@ export function NicheLinks({
             aria-pressed={isSelected}
             onClick={() => open(n)}
             className={
-              'min-h-11 text-xs sm:text-sm font-semibold rounded-xl overflow-hidden transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ' +
+              'min-h-11 text-xs sm:text-sm font-semibold rounded-ctl overflow-hidden transition-colors cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ' +
               (hub
                 ? 'flex flex-col items-center gap-1.5 p-1 pb-2 border shrink-0 snap-start w-28 sm:w-32 text-center '
                 : 'py-2 px-2 border flex flex-wrap gap-1 justify-center items-center text-center ') +
@@ -109,7 +109,7 @@ export function NicheLinks({
                 src={'/demo/' + n[6] + '.webp'}
                 alt=""
                 referrerPolicy="no-referrer"
-                className="w-full aspect-[3/2] rounded-lg object-cover shrink-0"
+                className="w-full aspect-[3/2] rounded-ctl object-cover shrink-0"
               />
             )}
             <span>{label}</span>

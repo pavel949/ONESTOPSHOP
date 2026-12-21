@@ -10,8 +10,8 @@ import {
 } from '../domain/supplyEvidence'
 import {loadEvidence, recentEvidence, saveEvidence} from '../services/supplyEvidence'
 
-const inputClass='mt-1 min-w-0 w-full min-h-11 rounded-lg bg-white border p-2'
-const buttonClass='min-h-11 rounded-lg border px-3 py-2 font-medium disabled:opacity-50'
+const inputClass='mt-1 min-w-0 w-full min-h-11 rounded-ctl bg-white border p-2'
+const buttonClass='min-h-11 rounded-ctl border px-3 py-2 font-medium disabled:opacity-50'
 
 type ReviewAction=ReturnType<typeof offerReviewAction>
 
@@ -27,7 +27,7 @@ export function SupplyEvidence(props:Props){
   const {t}=useLanguage()
   const [open,setOpen]=useState(false)
   const uid=auth.currentUser?.uid
-  return <details className="border rounded-xl p-3 my-2" onToggle={e=>setOpen(e.currentTarget.open)}>
+  return <details className="border rounded-card p-3 my-2" onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary className="min-h-11 font-semibold cursor-pointer text-brand py-2">
       {t('Предложения поставщиков','Supplier offers')}
     </summary>
@@ -110,7 +110,7 @@ function EvidenceQueue({listings,region,labels,problemLabels,uid}:Props&{uid:str
         <button type="button" className={buttonClass} onClick={refresh}>{t('Обновить','Refresh')}</button>
       </div>
       {!visible.length&&<p role="status">{t('Нет карточек по этим условиям.','No matching listings.')}</p>}
-      {visible.length>0&&<ul className="max-h-[min(62vh,36rem)] divide-y overflow-y-auto rounded-xl border border-line">{visible.map(({row,id,record,problems,category,action})=>{
+      {visible.length>0&&<ul className="max-h-[min(62vh,36rem)] divide-y overflow-y-auto rounded-card border border-line">{visible.map(({row,id,record,problems,category,action})=>{
         const blockers=[
           ...(row.link?[t('Сверить партнёра','Check partner link')]:[]),
           ...row.problems.filter(p=>p!=='onRequest'||action==='draft').map(p=>problemLabels[p]),
@@ -134,7 +134,7 @@ function EvidenceQueue({listings,region,labels,problemLabels,uid}:Props&{uid:str
             </button>}
         </li>
       })}</ul>}
-      <details className="rounded-lg bg-mist px-3">
+      <details className="rounded-ctl bg-mist px-3">
         <summary className="min-h-11 cursor-pointer py-3 font-medium">{t('Как проверять предложения','How to review offers')}</summary>
         <div className="space-y-2 pb-3 text-xs">
           <p><strong>{t('Для гостя','Guest-facing')}:</strong> {t('описание, фото с разрешением, розничная цена и условия.','description, approved photos, retail price and terms.')}</p>

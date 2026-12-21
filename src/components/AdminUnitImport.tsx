@@ -34,8 +34,8 @@ import {
 import type { PropertyStructure } from '../domain/propertyBodies';
 import type { ImportJournalEntry, PropertyComplex } from '../types';
 
-const field = 'w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink';
-const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
+const field = 'w-full rounded-ctl border border-line bg-white px-3 py-2 text-sm text-ink';
+const btn = 'rounded-ctl px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
   paste_too_large: { ru: 'Слишком большой текст. Загрузите таблицу файлом.', en: 'Text is too large. Upload a spreadsheet instead.' },
@@ -246,8 +246,8 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   return (
     <div className="space-y-6 text-ink">
-      {error && <p className="rounded-lg bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
-      {notice && <p className="rounded-lg bg-confirmed-50 px-3 py-2 text-sm text-confirmed">{notice}</p>}
+      {error && <p className="rounded-ctl bg-danger-50 px-3 py-2 text-sm text-danger">{error}</p>}
+      {notice && <p className="rounded-ctl bg-confirmed-50 px-3 py-2 text-sm text-confirmed">{notice}</p>}
 
       <section className="space-y-2">
         <h3 className="text-base font-semibold">{t('1. Проект', '1. Project')}</h3>
@@ -324,7 +324,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
             </div>
           </div>
-          <details className="rounded-xl border p-3 text-sm">
+          <details className="rounded-card border p-3 text-sm">
             <summary className="cursor-pointer font-semibold">{t('Вставить таблицу из сообщения', 'Paste a table from a message')}</summary>
             <p className="my-2 text-xs text-muted">{t('Скопируйте строки с заголовками из Telegram, WhatsApp, письма или таблицы. Сначала проверьте предпросмотр; ничего не публикуется автоматически.', 'Copy rows with headers from Telegram, WhatsApp, email or a spreadsheet. Review the preview first; nothing is published automatically.')}</p>
             <textarea className={field} rows={4} maxLength={IMPORT_PASTE_MAX_CHARS}
@@ -397,7 +397,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, число спален и вид из окон', 'Update floor, area, bedrooms, view')}</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Пропускать изменения цены более чем на 25 %', 'Skip price jumps over 25%')}</label>
             </div>
-            <details className="rounded-xl border p-3 text-sm">
+            <details className="rounded-card border p-3 text-sm">
               <summary className="cursor-pointer font-semibold">{t('Исправить строку перед импортом','Edit a row before importing')}</summary>
               <p className="my-2">{t('Счёт с первой строки данных после заголовка. Изменения только в предпросмотре.', 'Row 1 follows the header. Changes affect this preview only.')}</p>
               <label>{t('Строка данных','Data row')}
@@ -415,7 +415,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               </div>}
             </details>
             {parsed.errors.length > 0 && (
-              <details className="rounded-lg bg-ochre-50 px-3 py-2 text-xs text-ochre">
+              <details className="rounded-ctl bg-ochre-50 px-3 py-2 text-xs text-ochre">
                 <summary className="cursor-pointer font-semibold">{t(`Ошибок в файле — ${parsed.errors.length}. Перед сохранением исправьте их.`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
                 <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'duplicate_mapping' ? t('Для каждого поля выберите отдельный столбец.', 'Choose a different column for each field.') : er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
@@ -424,7 +424,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
           <section className="space-y-3">
             <h3 className="text-base font-semibold">{t('4. Что изменится', '4. What will change')}</h3>
-            {batches.length > 1 && <p role="status" className="rounded-lg bg-info-50 p-3 text-sm">
+            {batches.length > 1 && <p role="status" className="rounded-ctl bg-info-50 p-3 text-sm">
               {t(`Часть ${batchIndex + 1} из ${batches.length}. Строк в файле — ${parsed.rows.length}. Каждая часть сохраняется отдельно. При отмене уже сохранённые изменения останутся в базе.`,
                 `Batch ${batchIndex + 1} of ${batches.length}. File rows: ${parsed.rows.length}. Each batch commits separately. Cancel does not roll back previous batches.`)}
             </p>}
@@ -435,7 +435,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               )}
             </p>
             {changes.length > 0 && (
-              <div className="max-h-80 overflow-auto rounded-lg border border-line">
+              <div className="max-h-80 overflow-auto rounded-ctl border border-line">
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 bg-wash text-muted">
                     <tr><th className="px-2 py-1">{t('Объект', 'Unit')}</th><th className="px-2 py-1">{t('Изменение', 'What')}</th><th className="px-2 py-1">{t('Было → стало', 'From → to')}</th><th className="px-2 py-1">{t('Примечание', 'Note')}</th></tr>
@@ -486,7 +486,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
           <h3 className="text-base font-semibold">{t('Журнал загрузок', 'Import journal')}</h3>
           <ul className="space-y-2 text-xs">
             {journal.map((j) => (
-              <li key={j.id} className="rounded-lg border border-line p-2">
+              <li key={j.id} className="rounded-ctl border border-line p-2">
                 <p className="font-medium">
                   {j.sourceLabel} {j.counts.total != null && (
                     <span>{j.id.split('_')[1]?.slice(0, 8)} · {j.counts.done}/{j.counts.total}</span>

@@ -21,13 +21,13 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
   assignment:t('Проверить стадию строительства','Check construction stage')
  }
  const list=rows.filter(r=>!risk||quality.has(r.key)||review.has(r.key)||r.owners<2||r.unassigned)
- return <details className="min-w-0 lg:col-span-3 rounded-2xl border bg-white p-4">
+ return <details className="min-w-0 lg:col-span-3 rounded-card border bg-white p-4">
   <summary className="cursor-pointer font-semibold">{t('Ассортимент и партнёры','Catalogue coverage')} · {enumLabel(data.destinationId,t)}{area&&' · '+enumLabel(area,t)}</summary>
   <SupplyEvidence region={data.destinationId} {...{listings,labels,problemLabels}}/>
   <section aria-label={t('Покрытие каталога','Coverage metrics')} className="mt-3 space-y-2 border-t border-line pt-3">
   <h3 className="text-sm font-semibold">{t('Покрытие каталога','Coverage metrics')}</h3>
   <div className="flex flex-wrap items-center gap-3">
-   <select className="border rounded-lg min-h-11 max-w-full px-2" value={area} aria-label={t('Район','Area')} onChange={e=>setArea(e.target.value)}>
+   <select className="border rounded-ctl min-h-11 max-w-full px-2" value={area} aria-label={t('Район','Area')} onChange={e=>setArea(e.target.value)}>
     <option value="">{t('Все районы','All areas')}</option>
     {areas.map(a=><option key={a} value={a}>{enumLabel(a,t)}</option>)}
    </select>
@@ -44,7 +44,7 @@ export function SupplyAudit({openPartners,...data}:SupplyInput & {openPartners:(
    <strong>{labels[r.key]||enumLabel(r.key.slice(8),t)}</strong> · {t('Одобрено','Approved')} {r.approved} · {t('На проверке','Pending')} {r.pending} · {t('Аккаунты','Accounts')} {r.owners}
    {quality.has(r.key)&&<details className="my-1">
      <summary className="min-h-11 py-3 font-semibold text-brand cursor-pointer">{t('Проверка карточек','Listing checks')} · {quality.get(r.key)?.length}</summary>
-     {quality.get(r.key)?.map(x=><div key={x.id} className="my-2 p-3 rounded-xl bg-mist break-words">
+     {quality.get(r.key)?.map(x=><div key={x.id} className="my-2 p-3 rounded-card bg-mist break-words">
        <strong>{x.title}</strong>
        <p className="text-xs text-muted break-all">{x.source}/{x.id}</p>
        <ul>{x.problems.map(problem=><li key={problem} className={problem==='onRequest'?'text-muted':'text-ochre'}>{problemLabels[problem]}</li>)}</ul>

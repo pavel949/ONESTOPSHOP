@@ -81,13 +81,13 @@ function AssistanceForm({
     return (
       <p
         role="status"
-        className="rounded-xl bg-brand-50 p-4 text-sm text-ink"
+        className="rounded-card bg-brand-50 p-4 text-sm text-ink"
       >
         {t(
           'Заявка на подбор отправлена. Ответ появится в личном кабинете. Бронирование не оформлено.',
           'Request sent. Check your account for a reply. No booking has been made.',
         )}
-        <a data-request-receipt="" className="mt-2 flex items-center justify-center min-h-12 rounded-xl bg-brand px-3 text-white font-semibold" href={hub}>
+        <a data-request-receipt="" className="mt-2 flex items-center justify-center min-h-12 rounded-ctl bg-brand px-3 text-white font-semibold" href={hub}>
           {t('Открыть личный кабинет','Open my account')}
         </a>
       </p>
@@ -95,9 +95,9 @@ function AssistanceForm({
   return (
     <details
       open={expanded} onToggle={e=>expand(e.currentTarget.open)} data-assistance
-      className={specific?'w-full space-y-2 text-sm text-left text-ink':'rounded-xl border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
+      className={specific?'w-full space-y-2 text-sm text-left text-ink':'rounded-card border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
     >
-      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-brand hover:bg-brand-hover text-white rounded-xl text-center':'cursor-pointer font-semibold py-3'}>
+      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-brand hover:bg-brand-hover text-white rounded-ctl text-center':'cursor-pointer font-semibold py-3'}>
         {kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
       {!specific && <p>{topic}</p>}
@@ -108,7 +108,7 @@ function AssistanceForm({
         <RequestFields kind={kind} data={answers} change={change} min={today}/>
       </>}
       {invalid?<p role="alert">{t('Проверьте дату, число гостей и длину сообщения.','Check date, party size and message length.')}</p>:<a href={buildAdminWhatsAppUrl([topic,body].join('\n'))}
-        className="flex items-center justify-center min-h-11 rounded-xl bg-brand text-white font-semibold px-3 my-2"
+        className="flex items-center justify-center min-h-11 rounded-ctl bg-brand text-white font-semibold px-3 my-2"
         target="_blank" rel="noopener noreferrer">
         {t('Спросить в WhatsApp', 'Ask on WhatsApp')}
       </a>}
@@ -143,7 +143,7 @@ function AssistanceForm({
           <label>
             {t('Что важно учесть?', 'What matters to you?')}
             <textarea
-              className="block text-base mt-1 p-3 rounded-xl border w-full bg-white"
+              className="block text-base mt-1 p-3 rounded-ctl border w-full bg-white"
               disabled={state === 'sending'}
               value={message}
               onChange={(e) => edit(e.target.value)}
@@ -169,14 +169,14 @@ function AssistanceForm({
             </p>
           )}
           {!authenticated ? (
-            <button key="login" className="w-full min-h-11 px-4 rounded-xl border border-brand font-semibold text-brand disabled:opacity-50"
+            <button key="login" className="w-full min-h-11 px-4 rounded-ctl border border-brand font-semibold text-brand disabled:opacity-50"
               type="button" disabled={signIn.busy} onClick={signIn.signIn}>
               {signIn.busy ? t('Входим…','Signing in…') : t('Войти, чтобы оставить заявку', 'Sign in to request help')}
             </button>
           ) : <button
             key="send" type="submit"
             disabled={invalid||(!kind&&message.trim().length < 2) || state === 'sending'}
-            className="w-full rounded-xl bg-brand text-white px-4 mt-2 min-h-11 disabled:opacity-50"
+            className="w-full rounded-ctl bg-brand text-white px-4 mt-2 min-h-11 disabled:opacity-50"
           >
             {state === 'sending'
               ? t('Отправляем…', 'Sending…')

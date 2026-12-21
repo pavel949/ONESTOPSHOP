@@ -41,7 +41,7 @@ export function SharedCalendarAdmin() {
     required: true,
     pattern: '[A-Za-z0-9_\\-]{1,128}',
     maxLength: 128,
-    className: 'block min-h-11 w-full border rounded-lg p-2',
+    className: 'block min-h-11 w-full border rounded-ctl p-2',
   };
   async function lookup() {
     if (busy) return;
@@ -143,7 +143,7 @@ export function SharedCalendarAdmin() {
     }
   }
   return (
-    <details className="bg-white border rounded-xl p-4 mb-4 text-sm">
+    <details className="bg-white border rounded-card p-4 mb-4 text-sm">
       <summary className="cursor-pointer font-semibold">
         {t('Общий календарь посредников', 'Shared agent calendar')}
       </summary>
@@ -219,7 +219,7 @@ export function SharedCalendarAdmin() {
             return (
               <fieldset
                 key={i}
-                className="grid sm:grid-cols-3 gap-2 border rounded-xl p-3 min-w-0"
+                className="grid sm:grid-cols-3 gap-2 border rounded-card p-3 min-w-0"
               >
                 <legend>
                   {t('Предложение', 'Offer')} {i + 1}
@@ -300,7 +300,7 @@ export function SharedCalendarAdmin() {
         </label>
         <button
           disabled={busy || !confirmed}
-          className="min-h-11 bg-brand text-white px-4 rounded-xl disabled:opacity-50"
+          className="min-h-11 bg-brand text-white px-4 rounded-ctl disabled:opacity-50"
         >
           {t('Объединить календари', 'Link calendars')}
         </button>

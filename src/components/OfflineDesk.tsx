@@ -5,8 +5,8 @@ import { offlineSummary, offlineCsv } from '../domain/offlineReport';
 import { authHeaders } from '../services/ledgerClient';
 
 const usd = (v: number) => (v < 0 ? '—' : (v / 100).toFixed(2) + ' USD');
-const button = 'rounded-lg px-3 py-2 bg-brand text-white disabled:opacity-50';
-const input = 'rounded-lg border border-line p-2 max-w-full';
+const button = 'rounded-ctl px-3 py-2 bg-brand text-white disabled:opacity-50';
+const input = 'rounded-ctl border border-line p-2 max-w-full';
 type Props = { account: string; t: (ru: string, en: string) => string; onRefresh: () => Promise<void> };
 export default function OfflineDesk({ t, onRefresh, account }: Props) {
   const [rows, setRows] = useState<OfflineRow[]>();
@@ -229,7 +229,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
   const found = (rows ?? []).filter(r => matchesEntry(r, states[r.state], query));
   const visible = queue === 'all' ? found : found.filter(r => workQueue(r) === queue);
   return (
-    <section className="rounded-xl border bg-white p-4 space-y-3 text-sm text-ink">
+    <section className="rounded-card border bg-white p-4 space-y-3 text-sm text-ink">
       <div className="flex gap-2 flex-wrap items-center">
         <h2 className="text-lg font-semibold mr-auto">
           {t('Расчёты платформы через банк и кассу', 'Offline settlement')}
@@ -281,7 +281,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
           )}
           <dl className="grid grid-cols-2 md:grid-cols-4 gap-2">
             {Object.entries(labels).map(([key, label]) => (
-              <div key={key} className="bg-mist p-2 rounded-lg">
+              <div key={key} className="bg-mist p-2 rounded-ctl">
                 <dt>{label}</dt>
                 <dd className="font-semibold break-words">{usd(total[key])}</dd>
               </div>
@@ -302,7 +302,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
             {Object.entries(queues).map(([key, label]) => (
               <button key={key} type="button" aria-pressed={queue === key}
                 disabled={busy || !!active || !!rows?.some(r => editing?.id === r.id && editing?.version === r.payoutVersion)}
-                className={queue === key ? button : 'rounded-lg border px-3 py-2'}
+                className={queue === key ? button : 'rounded-ctl border px-3 py-2'}
                 onClick={() => setQueue(key)}>
                 {label} · {key === 'all' ? found.length : found.filter(r => workQueue(r) === key).length}
               </button>
@@ -319,7 +319,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
             </p>
           )}
           {active && (
-            <form key={active.id} onSubmit={submit} className="space-y-3 bg-brand-50 p-4 rounded-lg break-all">
+            <form key={active.id} onSubmit={submit} className="space-y-3 bg-brand-50 p-4 rounded-ctl break-all">
               <p>
                 {active.state === 'queued'
                   ? t('Выплата поставщику', 'Supplier disbursement') + ' ' + active.payee

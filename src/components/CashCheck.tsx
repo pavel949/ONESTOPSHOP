@@ -103,7 +103,7 @@ export function CashCheck({
     }
   }
   return (
-    <details className="rounded-2xl border p-4 space-y-3 [overflow-wrap:anywhere]">
+    <details className="rounded-card border p-4 space-y-3 [overflow-wrap:anywhere]">
       <summary className="text-lg font-semibold cursor-pointer">
         Сверка с выпиской и кассой
       </summary>
@@ -116,7 +116,7 @@ export function CashCheck({
         Только четыре поля. Дата документа по UTC, расход со знаком минус. Один
         платёж по нескольким счетам укажите одной строкой.
       </p>
-      <code className="block whitespace-pre-wrap bg-mist rounded-xl p-3">
+      <code className="block whitespace-pre-wrap bg-mist rounded-card p-3">
         reference,date,currency,amount{'\n'}DEMO-101,2026-01-15,USD,190.00{'\n'}
         DEMO-102,2026-01-16,USD,-20.00
       </code>
@@ -128,7 +128,7 @@ export function CashCheck({
         <label>
           Месяц сверки{' '}
           <input
-            className="p-2 border rounded-xl"
+            className="p-2 border rounded-ctl"
             type="month"
             value={month}
             onChange={(e) => {
@@ -150,7 +150,7 @@ export function CashCheck({
         <label>
           На начало, USD{' '}
           <input
-            className="border p-2 rounded-xl w-32"
+            className="border p-2 rounded-ctl w-32"
             inputMode="decimal"
             value={opening}
             onChange={(e) => {
@@ -162,7 +162,7 @@ export function CashCheck({
         <label>
           На конец, USD{' '}
           <input
-            className="border p-2 rounded-xl w-32"
+            className="border p-2 rounded-ctl w-32"
             inputMode="decimal"
             value={closing}
             onChange={(e) => {
@@ -174,7 +174,7 @@ export function CashCheck({
         <button
           type="button"
           disabled={!month}
-          className="border rounded-xl p-2"
+          className="border rounded-ctl p-2"
           onClick={() => void check(undefined, true)}
         >
           Отчёт без выписки
@@ -208,7 +208,7 @@ export function CashCheck({
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {Object.entries(report.categories).map(([k, v]) => (
-                  <div key={k} className="p-3 bg-mist rounded-xl">
+                  <div key={k} className="p-3 bg-mist rounded-card">
                     {names[k]} · {money(Number(v))}
                   </div>
                 ))}
@@ -222,7 +222,7 @@ export function CashCheck({
                 {report.differences.length}.
               </p>
               {report.differences.map((d) => (
-                <div className="p-3 bg-ochre-50 rounded-xl" key={d.ref}>
+                <div className="p-3 bg-ochre-50 rounded-card" key={d.ref}>
                   {names[d.issue]} · {d.ref}
                   <p>
                     Строки CSV · {d.lines.join(', ') || '—'} · {money(d.actual)}
@@ -249,7 +249,7 @@ export function CashCheck({
                         <label>
                           Причина корректировки{' '}
                           <input
-                            className="border p-2 rounded-xl max-w-full"
+                            className="border p-2 rounded-ctl max-w-full"
                             maxLength={250}
                             value={reason}
                             onChange={(e) => explain(e.target.value)}
@@ -261,7 +261,7 @@ export function CashCheck({
                           report.version > 0 && reason.trim().length < 5
                         }
                         type="button"
-                        className="rounded-xl bg-brand text-white p-3"
+                        className="rounded-card bg-brand text-white p-3"
                         onClick={() => void check()}
                       >
                         Зафиксировать сверку за {month}

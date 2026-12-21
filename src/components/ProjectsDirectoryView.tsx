@@ -224,7 +224,7 @@ export default function ProjectsDirectoryView({
         onMouseEnter={() => setHoveredProjectId(proj.id)}
         onMouseLeave={() => setHoveredProjectId((curr) => (curr === proj.id ? null : curr))}
         onClick={() => onOpenProject(proj.id)}
-        className={`group cursor-pointer rounded-2xl bg-white border transition-all flex flex-col justify-between overflow-visible ${
+        className={`group cursor-pointer rounded-card bg-white border transition-all flex flex-col justify-between overflow-visible ${
           isHighlighted
             ? 'border-brand shadow-[0_10px_28px_rgba(15,76,76,0.14)]'
             : 'border-line shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:border-brand/35 hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)]'
@@ -245,7 +245,7 @@ export default function ProjectsDirectoryView({
 
             {/* Top Left: Single Architectural Tag */}
             <div className="absolute top-3 left-3 flex items-center gap-1.5">
-              <span className="px-2.5 py-1 rounded-lg bg-white/92 backdrop-blur-sm border border-white/60 text-xs font-semibold text-ink shadow-xs">
+              <span className="px-2.5 py-1 rounded-ctl bg-white/92 backdrop-blur-sm border border-white/60 text-xs font-semibold text-ink shadow-xs">
                 {getProjectClassLabel(proj.propertyClass, lang)}
               </span>
             </div>
@@ -255,7 +255,7 @@ export default function ProjectsDirectoryView({
               {proj.videoTours && proj.videoTours.length > 0 && (
                 <span
                   title={t('Есть видеообзор', 'Includes video walkthrough')}
-                  className="px-2 py-1 rounded-lg bg-white/92 border border-white/60 text-xs font-semibold text-brand inline-flex items-center gap-1 shadow-xs"
+                  className="px-2 py-1 rounded-ctl bg-white/92 border border-white/60 text-xs font-semibold text-brand inline-flex items-center gap-1 shadow-xs"
                 >
                   <Video className="w-3 h-3" />
                   <span>{proj.videoTours.length}</span>
@@ -269,7 +269,7 @@ export default function ProjectsDirectoryView({
                     e.stopPropagation();
                     onEditProject(proj);
                   }}
-                  className="px-2 py-1 rounded-lg bg-white/92 hover:bg-brand text-ink hover:text-white border border-white/60 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
+                  className="px-2 py-1 rounded-ctl bg-white/92 hover:bg-brand text-ink hover:text-white border border-white/60 text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer shadow-xs"
                 >
                   <Edit3 className="w-3 h-3" />
                   <span>{t('Изменить', 'Edit')}</span>
@@ -298,7 +298,7 @@ export default function ProjectsDirectoryView({
             {/* Bottom Media Overlay: Live Available Units */}
             <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-xs">
               <span className="text-white font-medium inline-flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#E5B84B]" />
+                <Layers className="w-3.5 h-3.5 text-gold" />
                 <span className="font-mono tabular-nums">
                   {t(
                     `В подборке — ${availableCount} · Планировок — ${proj.unitSummaries.length}`,
@@ -342,7 +342,7 @@ export default function ProjectsDirectoryView({
             {/* Key Distance Strip */}
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
               {beachDist ? (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
+                <div className="bg-mist border border-line rounded-ctl px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <PlatformIcon iconKey="beach" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {beachDist.distanceKm} {t('км', 'km')} ·{' '}
@@ -352,7 +352,7 @@ export default function ProjectsDirectoryView({
                   </span>
                 </div>
               ) : (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
+                <div className="bg-mist border border-line rounded-ctl px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="font-mono tabular-nums truncate">
                     {proj.projectSpecs?.totalUnits ? t(`Всего квартир — ${proj.projectSpecs.totalUnits}`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
@@ -361,14 +361,14 @@ export default function ProjectsDirectoryView({
               )}
 
               {airportDist ? (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
+                <div className="bg-mist border border-line rounded-ctl px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <PlatformIcon iconKey="airport" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {airportDist.driveMinutes} {t('мин до аэропорта', 'min airport')}
                   </span>
                 </div>
               ) : (
-                <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
+                <div className="bg-mist border border-line rounded-ctl px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="truncate">{proj.area}</span>
                 </div>
@@ -385,7 +385,7 @@ export default function ProjectsDirectoryView({
               e.stopPropagation();
               onOpenProject(proj.id);
             }}
-            className="px-3 py-1.5 rounded-xl bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/25 text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
+            className="px-3 py-1.5 rounded-ctl bg-brand/10 hover:bg-brand text-brand hover:text-white border border-brand/25 text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
           >
             <span>{t('Проект и квартиры', 'Explore Units')}</span>
             <ArrowRight className="w-3.5 h-3.5" />
@@ -398,7 +398,7 @@ export default function ProjectsDirectoryView({
   return (
     <div className="space-y-6">
       {/* Directory Filter Bar */}
-      <div className="bg-white border border-line rounded-2xl p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
+      <div className="bg-white border border-line rounded-card p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           {/* Search with Google Places */}
           <div className="md:col-span-4">
@@ -414,7 +414,7 @@ export default function ProjectsDirectoryView({
                 'Название комплекса, район, адрес или номер объекта',
                 'Project, district, address, or ID...'
               )}
-              inputClassName="w-full pl-8 pr-8 py-2.5 bg-mist border border-line focus:border-brand rounded-xl text-xs text-ink placeholder-subtle outline-none"
+              inputClassName="w-full pl-8 pr-8 py-2.5 bg-mist border border-line focus:border-brand rounded-card text-xs text-ink placeholder-subtle outline-none"
             />
           </div>
 
@@ -423,7 +423,7 @@ export default function ProjectsDirectoryView({
             <select
               value={districtFilter}
               onChange={(e) => setDistrictFilter(e.target.value)}
-              className="w-full px-3 py-2.5 bg-mist border border-line rounded-xl text-xs text-ink"
+              className="w-full px-3 py-2.5 bg-mist border border-line rounded-ctl text-xs text-ink"
             >
               <option value="all">{t('Все районы', 'All districts')}</option>
               {districts.map((d) => (
@@ -439,7 +439,7 @@ export default function ProjectsDirectoryView({
             <select
               value={dealFilter}
               onChange={(e) => setDealFilter(e.target.value as 'all' | DealMode)}
-              className="w-full px-3 py-2.5 bg-mist border border-line rounded-xl text-xs text-ink"
+              className="w-full px-3 py-2.5 bg-mist border border-line rounded-ctl text-xs text-ink"
             >
               <option value="all">{t('Любой тип сделки', 'Any deal mode')}</option>
               <option value="rent_long">{t('Долгосрочная аренда', 'Monthly Lease')}</option>
@@ -454,7 +454,7 @@ export default function ProjectsDirectoryView({
             <select
               value={maxMonthlyUsd}
               onChange={(e) => setMaxMonthlyUsd(Number(e.target.value))}
-              className="w-full px-3 py-2.5 bg-mist border border-line rounded-xl text-xs text-ink"
+              className="w-full px-3 py-2.5 bg-mist border border-line rounded-ctl text-xs text-ink"
             >
               <option value={0}>
                 {t(`Бюджет в месяц (${currency})`, `Monthly budget (${currency})`)}
@@ -470,7 +470,7 @@ export default function ProjectsDirectoryView({
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ink/[0.06] text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {/* Bedrooms */}
-            <div className="inline-flex items-center bg-wash border border-line rounded-xl p-0.5">
+            <div className="inline-flex items-center bg-wash border border-line rounded-card p-0.5">
               {(
                 [
                   { id: 'any', label: t('Любая планировка', 'All BR') },
@@ -484,7 +484,7 @@ export default function ProjectsDirectoryView({
                   key={String(b.id)}
                   type="button"
                   onClick={() => setMinBeds(b.id)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-ctl text-xs font-medium transition-colors cursor-pointer ${
                     minBeds === b.id
                       ? 'bg-brand text-white font-semibold shadow-xs'
                       : 'text-muted hover:text-ink'
@@ -498,7 +498,7 @@ export default function ProjectsDirectoryView({
             <button
               type="button"
               onClick={() => setWalkToBeachOnly((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-ctl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 walkToBeachOnly
                   ? 'border-brand bg-brand/10 text-brand font-semibold'
                   : 'border-ink/[0.1] bg-mist text-muted hover:text-ink'
@@ -511,7 +511,7 @@ export default function ProjectsDirectoryView({
             <button
               type="button"
               onClick={() => setPetFriendlyOnly((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-ctl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 petFriendlyOnly
                   ? 'border-brand bg-brand/10 text-brand font-semibold'
                   : 'border-ink/[0.1] bg-mist text-muted hover:text-ink'
@@ -524,7 +524,7 @@ export default function ProjectsDirectoryView({
             <button
               type="button"
               onClick={() => setHasVideoOnly((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 rounded-ctl border text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 hasVideoOnly
                   ? 'border-brand bg-brand/10 text-brand font-semibold'
                   : 'border-ink/[0.1] bg-mist text-muted hover:text-ink'
@@ -546,11 +546,11 @@ export default function ProjectsDirectoryView({
           </div>
 
           <div className="flex items-center gap-2.5">
-            <div className="inline-flex bg-wash border border-line rounded-xl p-0.5">
+            <div className="inline-flex bg-wash border border-line rounded-card p-0.5">
               <button
                 type="button"
                 onClick={() => setLayoutMode('split')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                   layoutMode === 'split'
                     ? 'bg-brand text-white font-semibold shadow-xs'
                     : 'text-muted hover:text-ink'
@@ -562,7 +562,7 @@ export default function ProjectsDirectoryView({
               <button
                 type="button"
                 onClick={() => setLayoutMode('grid')}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer ${
                   layoutMode === 'grid'
                     ? 'bg-brand text-white font-semibold shadow-xs'
                     : 'text-muted hover:text-ink'
@@ -599,7 +599,7 @@ export default function ProjectsDirectoryView({
         <BangGuide destinationId={destinationId} section="homes" query={query} district={districtFilter} kind={classFilter}/>}
       {/* Empty State */}
       {filteredProjects.length === 0 ? directoryRows.length ? null : (
-        <div className="bg-white border border-dashed border-ink/[0.15] rounded-2xl p-3 sm:p-8 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.15] rounded-card p-3 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-subtle mx-auto" />
           <p className="text-sm font-medium text-ink">
             {t(
@@ -610,7 +610,7 @@ export default function ProjectsDirectoryView({
           <button
             type="button"
             onClick={resetFilters}
-            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-xl cursor-pointer"
+            className="px-4 py-2 bg-brand hover:bg-brand-hover text-white text-xs font-semibold rounded-ctl cursor-pointer"
           >
             {t('Показать все проекты', 'Show All Projects')}
           </button>

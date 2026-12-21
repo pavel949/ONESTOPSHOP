@@ -24,8 +24,8 @@ export default function InviteLinks({ destination }: { destination: string }) {
   const path = partner ? supplierHref(destination,lang,supply)
     : customerHref(destination,lang,options.find(o => o.id === market)!.route);
   const url = new URL(path,window.location.origin).href;
-  const control = 'w-full mt-1 rounded-xl bg-white border border-line px-3 min-h-11 font-normal text-ink';
-  return <details data-invite className="mb-4 rounded-2xl border border-line bg-mist p-3 text-sm">
+  const control = 'w-full mt-1 rounded-ctl bg-white border border-line px-3 min-h-11 font-normal text-ink';
+  return <details data-invite className="mb-4 rounded-card border border-line bg-mist p-3 text-sm">
     <summary className="cursor-pointer text-brand font-bold min-h-11 py-3"><Link2 className="inline mx-2" size={18}/>
       {t('Создать ссылку для партнёра или гостя','Create a partner or guest link')}
     </summary>
@@ -46,8 +46,8 @@ export default function InviteLinks({ destination }: { destination: string }) {
     </div>
     <p>{t('Ссылка открывает этот сайт. Для закрытой версии нужен доступ. Права партнёра выдаются после проверки.','The link opens this site. Private previews require access. Partner access requires approval.')}</p>
     <div className="flex flex-wrap gap-2 mt-3">
-      <input aria-label={t('Ссылка','Link')} readOnly value={url} onFocus={e=>e.target.select()} className="flex-auto min-w-0 w-full sm:w-52 min-h-11 rounded-xl bg-white px-3 border border-line"/>
-      <button type="button" className="inline-flex items-center gap-2 px-4 min-h-11 bg-brand text-white font-semibold rounded-xl" onClick={async()=>{
+      <input aria-label={t('Ссылка','Link')} readOnly value={url} onFocus={e=>e.target.select()} className="flex-auto min-w-0 w-full sm:w-52 min-h-11 rounded-ctl bg-white px-3 border border-line"/>
+      <button type="button" className="inline-flex items-center gap-2 px-4 min-h-11 bg-brand text-white font-semibold rounded-ctl" onClick={async()=>{
         try { await navigator.clipboard.writeText(url); setFeedback({url,copied:true}); }
         catch { setFeedback({url,copied:false}); }
       }}><Copy size={16}/>{t('Скопировать','Copy link')}</button>

@@ -36,9 +36,9 @@ import {
 } from '../domain/ownerCustomers';
 
 const field =
-  'rounded-xl border border-line bg-white px-3 py-2 min-h-11 min-w-0 max-w-full';
+  'rounded-ctl border border-line bg-white px-3 py-2 min-h-11 min-w-0 max-w-full';
 const action =
-  'rounded-xl px-4 min-h-11 bg-brand text-white disabled:opacity-50';
+  'rounded-card px-4 min-h-11 bg-brand text-white disabled:opacity-50';
 const indexes = {
   users: 'Пользователи',
   enquiries: sources.enquiries,
@@ -172,7 +172,7 @@ function Workspace({ actor,initialUid }: { initialUid:string;actor: string; key?
             <Customer key={uid + ':' + refresh} uid={uid} />
           </div>
         ) : (
-          <p className="hidden lg:block p-6 rounded-xl border bg-mist">
+          <p className="hidden lg:block p-6 rounded-card border bg-mist">
             Выберите клиента, чтобы открыть контакты, переписку и заказы.
           </p>
         )}
@@ -258,7 +258,7 @@ function Directory({
             key={r.id}
             disabled={!validId(clientKey(r))}
             aria-pressed={uid === clientKey(r)}
-            className="w-full text-left p-3 rounded-xl border bg-white aria-pressed:bg-brand-50"
+            className="w-full text-left p-3 rounded-ctl border bg-white aria-pressed:bg-brand-50"
             onClick={() => open(clientKey(r))}
           >
             <strong className="block">{name(r)}</strong>
@@ -334,7 +334,7 @@ function Customer({ uid }: { uid: string; key?: string }) {
   const events = timeline(rows, filter);
   return (
     <div className="space-y-3">
-      <div className="rounded-xl p-4 bg-ink text-white space-y-1">
+      <div className="rounded-card p-4 bg-ink text-white space-y-1">
         <h3 className="font-semibold text-lg">
           {profile
             ? name(profile)
@@ -509,7 +509,7 @@ function EventCard({
     .map(str)
     .filter(Boolean);
   return (
-    <article className="p-4 rounded-xl bg-white border space-y-2 min-w-0">
+    <article className="p-4 rounded-card bg-white border space-y-2 min-w-0">
       <p className="text-xs text-muted">
         {sources[source]} ·{' '}
         {time

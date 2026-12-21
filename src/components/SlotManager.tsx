@@ -38,7 +38,7 @@ interface Props {
   vertical: string;
 }
 const clock = (h: number) => String(h).padStart(2, '0') + ':00';
-const control = 'w-full min-w-0 p-2 rounded-lg border bg-white';
+const control = 'w-full min-w-0 p-2 rounded-ctl border bg-white';
 export function SlotManager({
   source,
   listingId,
@@ -219,7 +219,7 @@ export function SlotManager({
               {rows.map((b) => (
                 <article
                   key={b.id}
-                  className="p-3 bg-mist rounded-lg break-words"
+                  className="p-3 bg-mist rounded-ctl break-words"
                 >
                   <strong>
                     {clock(b.hour)}–{clock(b.hour + 1)} ·{' '}
@@ -276,7 +276,7 @@ export function SlotManager({
                   <fieldset
                     key={i}
                     disabled={busy}
-                    className="border p-3 rounded-lg grid grid-cols-1 gap-2 min-w-0"
+                    className="border p-3 rounded-ctl grid grid-cols-1 gap-2 min-w-0"
                   >
                     <legend>
                       {label} {i + 1}
@@ -351,7 +351,7 @@ export function SlotManager({
                       <div className="flex flex-wrap gap-2 mt-2">
                         {r.hours.map(h=>{
                           const closed=!acceptsShift(r,date,h)
-                          return <button key={h} type="button" className="min-h-11 px-3 border rounded-xl aria-pressed:bg-danger-50"
+                          return <button key={h} type="button" className="min-h-11 px-3 border rounded-ctl aria-pressed:bg-danger-50"
                             aria-pressed={closed} disabled={date===today&&h<=currentHour}
                             onClick={()=>update(i,{closedShifts:toggleShift(r,date,h)})}>
                             {clock(h)} · {closed?t('Закрыто','Closed'):t('Открыто','Open')}
@@ -401,7 +401,7 @@ export function SlotManager({
                 {dirty && (
                   <button
                     disabled={!valid || busy}
-                    className="w-full rounded-lg bg-brand text-white p-3 disabled:opacity-50"
+                    className="w-full rounded-ctl bg-brand text-white p-3 disabled:opacity-50"
                   >
                     {t('Сохранить расписание', 'Save schedule')}
                   </button>

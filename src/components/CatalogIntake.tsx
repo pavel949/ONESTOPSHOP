@@ -147,7 +147,7 @@ export function CatalogIntake({
     }
   }
   return (
-    <details className="border p-3 rounded-xl text-sm space-y-3">
+    <details className="border p-3 rounded-card text-sm space-y-3">
       <summary className="font-bold cursor-pointer">
         {t('Разобрать каталог', 'Import catalogue')} {admin && '· AI Intake'}
       </summary>
@@ -183,7 +183,7 @@ export function CatalogIntake({
         type="button"
         disabled={busy}
         onClick={() => setDriveOpen(true)}
-        className="border px-3.5 py-2 rounded-xl font-semibold hover:bg-mist cursor-pointer disabled:opacity-50"
+        className="border px-3.5 py-2 rounded-ctl font-semibold hover:bg-mist cursor-pointer disabled:opacity-50"
       >
         {t('Выбрать из Google Диска', 'Pick from Google Drive')}
       </button>
@@ -225,7 +225,7 @@ export function CatalogIntake({
         {(admin ? [false, true] : [false]).map((ai) => (
           <button
             key={String(ai)}
-            className="border p-3 rounded-xl"
+            className="border p-3 rounded-ctl"
             type="button"
             disabled={busy || !source.trim()}
             onClick={() => parse(ai)}
@@ -271,7 +271,7 @@ export function CatalogIntake({
       {batch && !!rows.length && (
         <button
           type="button"
-          className="p-3 bg-brand text-white rounded-xl"
+          className="p-3 bg-brand text-white rounded-ctl"
           onClick={() => {
             batch(rows);
             report(

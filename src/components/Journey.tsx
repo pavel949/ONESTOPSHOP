@@ -22,7 +22,7 @@ const types: Record<string, string> = {
 };
 const money = (v: number) =>
   (v / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'USD' });
-const field = 'w-full min-w-0 border rounded-xl p-3 bg-white text-sm';
+const field = 'w-full min-w-0 border rounded-card p-3 bg-white text-sm';
 async function api(body: object) {
   const res = await fetch('/api/owner/journey', {
     method: 'POST',
@@ -95,7 +95,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
   return (
     <section
       style={{ overflowWrap: 'anywhere', minWidth: 0 }}
-      className="bg-mist p-4 rounded-2xl space-y-3 break-words"
+      className="bg-mist p-4 rounded-card space-y-3 break-words"
     >
       <h3 className="text-lg font-semibold">От обращения до расчёта</h3>
       <p>
@@ -107,7 +107,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
           <button
             key={k}
             type="button"
-            className="border p-2 rounded-xl aria-pressed:bg-brand aria-pressed:text-white"
+            className="border p-2 rounded-ctl aria-pressed:bg-brand aria-pressed:text-white"
             aria-pressed={phase === k}
             onClick={() => selectPhase(k)}
           >
@@ -120,7 +120,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
         <summary className="cursor-pointer font-semibold py-2">
           Кампании за всё время
         </summary>
-        <div className="rounded-xl bg-white p-3 space-y-2">
+        <div className="rounded-card bg-white p-3 space-y-2">
           <h4 className="font-semibold">Привлечение клиентов в регионе</h4>
           <p>
             Расходы на продвижение · {money(stats.spend)}. Из них без связи с
@@ -168,7 +168,7 @@ export function JourneyDesk({ data }: { data: Results; key?: string }) {
           учитывается один раз, в разных каналах может повторяться.
         </p>
         {marketing.map(([k, t]) => (
-          <article key={k} className="bg-white rounded-xl p-3 my-2">
+          <article key={k} className="bg-white rounded-card p-3 my-2">
             <b>{k === '- / -' ? 'Без метки' : k}</b>
             <p>
               Заказов с начислением · {t.orders} · клиентов с поступлением ·{' '}
@@ -339,7 +339,7 @@ function Editor({
         }
       }}
     >
-      <div className="bg-white rounded-xl p-3 space-y-2">
+      <div className="bg-white rounded-card p-3 space-y-2">
         <p>
           Клиент · {r.name} {r.client}
         </p>
@@ -533,7 +533,7 @@ function Editor({
           />
         </label>
       </div>
-      <button className="rounded-xl p-3 bg-brand text-white" disabled={busy}>
+      <button className="rounded-ctl p-3 bg-brand text-white" disabled={busy}>
         Сохранить условия
       </button>
       <p role="status">
@@ -547,7 +547,7 @@ function Editor({
       ) : !f ? (
         <p>Нет однозначной финансовой записи. Поступление не подтверждено.</p>
       ) : (
-        <div className="bg-white rounded-xl p-3 space-y-1">
+        <div className="bg-white rounded-card p-3 space-y-1">
           <p>
             {r.source === 'directOrders'
               ? 'Получено комиссии от поставщика'

@@ -433,7 +433,7 @@ function GooglePlacesSearchInputInner({
             inputClassName ||
             `w-full ${leadingIcon !== 'none' ? 'pl-8' : 'pl-3'} ${
               enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
-            } py-2 rounded-xl border text-xs outline-none transition-colors ${
+            } py-2 rounded-card border text-xs outline-none transition-colors ${
               isDark
                 ? 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
                 : 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
@@ -499,7 +499,7 @@ function GooglePlacesSearchInputInner({
           id={dropdownId}
           role="group"
           aria-label={t('Подсказки поиска', 'Search suggestions')}
-          className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-2xl border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
+          className={`absolute left-0 right-0 top-full mt-1.5 z-50 rounded-card border shadow-[0_18px_42px_rgba(20,23,26,0.18)] overflow-hidden max-h-72 overflow-y-auto ${
             isDark
               ? 'bg-white border-ink/[0.14] text-ink'
               : 'bg-white border-line text-ink'
@@ -607,7 +607,7 @@ function GooglePlacesSearchInputInner({
 
       {/* Optional Inline Pin Dropper Map */}
       {enableMiniMap && showMiniMap && canUsePlacesApi && (
-        <div className="mt-2 rounded-xl overflow-hidden border border-line h-44 relative">
+        <div className="mt-2 rounded-card overflow-hidden border border-line h-44 relative">
           <GoogleMap
             mapId="DEMO_MAP_ID"
             internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
@@ -645,7 +645,7 @@ function GooglePlacesSearchInputInner({
                 }
               }}
             >
-              <div className="px-2 py-1 rounded-lg bg-brand text-white border-2 border-white shadow-lg text-xs font-bold flex items-center gap-1">
+              <div className="px-2 py-1 rounded-ctl bg-brand text-white border-2 border-white shadow-lg text-xs font-bold flex items-center gap-1">
                 <MapPin className="w-3 h-3" />
                 <span>{t('Точка', 'Pin')}</span>
               </div>

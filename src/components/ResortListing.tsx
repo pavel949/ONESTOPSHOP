@@ -120,7 +120,7 @@ export function ResortListing({
     return (
       <article
         data-offer-card=""
-        className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all"
+        className="group relative flex flex-col rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all"
       >
         {onToggleSave && (
           <button
@@ -186,7 +186,7 @@ export function ResortListing({
       type="button"
       data-offer-card=""
       onClick={open}
-      className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-2xl overflow-hidden hover:shadow-md"
+      className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-ctl overflow-hidden hover:shadow-md"
     >
       <img
         className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"

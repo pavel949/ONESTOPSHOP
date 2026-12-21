@@ -27,6 +27,10 @@
   --color-info: #1D5FA8;
   --color-info-50: #EEF4FC;
   --color-sand: #E9E4DA; /* editorial and photo backdrops */
+  --color-confirmed-hover: #116847;
+  /* Contact channels. Telegram is darkened from #229ED9 so white text keeps 4.5:1. */
+  --color-telegram: #1A7DB0;
+  --color-telegram-hover: #166A96;
   --color-gold: #C89B3C;
   --color-body: #424950;
   --color-subtle: #6B7680; /* 4.6:1 on white (was #8A929A, 3.2:1) */

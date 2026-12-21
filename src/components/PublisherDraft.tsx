@@ -35,7 +35,7 @@ export function PublisherTools<T extends {image:string}>({draft,scope,summary}:{
   const {t}=useLanguage();
   const [error,fail]=useState(false);
   const {image}=draft.value;
-  return <section className="space-y-2 rounded-lg bg-mist p-3">
+  return <section className="space-y-2 rounded-ctl bg-mist p-3">
     <strong>{draft.review?t('2. Проверьте предложение','2. Review listing'):t('1. Данные предложения','1. Listing details')}</strong>
     {draft.review ? <p className="whitespace-pre-wrap break-words">{summary}</p> : <>
       <p role="status">{draft.warning?t('Черновик не сохранён','Draft storage unavailable'):t('Черновик сохраняется в этой вкладке до отправки','Draft saved in this tab until submission')}</p>

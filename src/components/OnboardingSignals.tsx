@@ -36,7 +36,7 @@ export function OnboardingSignals({ data }: { data: Report }) {
         {(['demand', 'supply'] as const).map((side) => {
           const row = data[side];
           return (
-            <article className="min-w-0 border rounded-xl p-3 space-y-2" key={side}>
+            <article className="min-w-0 border rounded-card p-3 space-y-2" key={side}>
               <h4 className="font-semibold">
                 {side === 'demand' ? t('Клиенты', 'Customers') : t('Партнёры', 'Partners')}
               </h4>

@@ -64,7 +64,7 @@ export default function DeliveryPointPicker({
     'Coordinates or Google Maps link',
   );
   const button =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand/20 bg-white px-3 font-medium text-brand disabled:opacity-60';
+    'inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-brand/20 bg-white px-3 font-medium text-brand disabled:opacity-60';
   useEffect(() => {
     setPending(false);
     setGpsError(false);
@@ -125,7 +125,7 @@ export default function DeliveryPointPicker({
 
   return (
     <section
-      className="delivery-pin min-w-0 space-y-3 rounded-2xl border border-line bg-mist p-4 text-sm text-ink"
+      className="delivery-pin min-w-0 space-y-3 rounded-card border border-line bg-mist p-4 text-sm text-ink"
       aria-labelledby={id + '-title'}
     >
       <h4
@@ -190,7 +190,7 @@ export default function DeliveryPointPicker({
               'Tap the map or drag the pin to your meeting point.',
             )}
           </p>
-          <div className="h-56 w-full overflow-hidden rounded-xl">
+          <div className="h-56 w-full overflow-hidden rounded-card">
             <APIProvider
               apiKey={key}
               libraries={['places', 'marker']}
@@ -236,7 +236,7 @@ export default function DeliveryPointPicker({
         autoComplete="off"
         spellCheck={false}
         maxLength={2048}
-        className="min-h-11 w-full min-w-0 rounded-xl border border-line bg-white px-3 text-base"
+        className="min-h-11 w-full min-w-0 rounded-ctl border border-line bg-white px-3 text-base"
         placeholder="7.951900, 98.338100"
         aria-invalid={invalid}
         aria-describedby={invalid ? id + '-error' : undefined}

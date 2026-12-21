@@ -16,7 +16,7 @@ export function DevelopmentOffers({title,propertyId,selection,offers=[],verified
         const heading=assignment?t('Переуступка договора','Contract assignment'):t('От застройщика','From the developer')
         const items=offers.filter(o=>o.kind===kind)
         const find=assignment?t('Найти переуступку','Find an assignment'):t('Запросить варианты у застройщика','Ask for developer inventory')
-        return <div key={kind} className="min-w-0 rounded-2xl border border-line bg-white p-4 space-y-3 text-sm">
+        return <div key={kind} className="min-w-0 rounded-card border border-line bg-white p-4 space-y-3 text-sm">
           <h4 className="text-base font-semibold">{heading}</h4>
           <p>{assignment?t('Вы принимаете права и обязательства первого покупателя до передачи квартиры. Уточните, что включено в цену, остаток и график платежей, согласие застройщика и сбор за переуступку.','You take over the original buyer’s rights and obligations before handover. Verify what the price includes, remaining instalments, developer consent and transfer fees.'):t('Вы заключаете договор напрямую с застройщиком. Перед резервом проверьте комплектацию, сроки передачи и график платежей.','You contract directly with the developer. Check inclusions, handover dates and the payment schedule before reserving.')}</p>
           <p role="status" className="font-semibold text-brand">

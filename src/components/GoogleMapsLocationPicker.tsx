@@ -408,7 +408,7 @@ function PlacesAutocompleteAndMapInner({
             'Найти жилой комплекс, отель, виллу или улицу в Google Maps...',
             'Search residential complex, resort, hotel, or address on Google Maps...'
           )}
-          className="w-full pl-9 pr-24 py-2.5 bg-white border border-brand/35 focus:border-brand rounded-lg text-xs text-ink placeholder-subtle outline-none"
+          className="w-full pl-9 pr-24 py-2.5 bg-white border border-brand/35 focus:border-brand rounded-ctl text-xs text-ink placeholder-subtle"
         />
         {(loadingSuggestions || fetchingDetails) && (
           <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-mono text-brand">
@@ -418,7 +418,7 @@ function PlacesAutocompleteAndMapInner({
 
         {/* Autocomplete Suggestions Dropdown */}
         {suggestions.length > 0 && (
-          <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-ink/[0.16] rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
+          <div className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-ink/[0.16] rounded-card shadow-2xl overflow-hidden max-h-60 overflow-y-auto">
             {suggestions.map((sug, idx) => {
               const pred = sug.placePrediction;
               if (!pred) return null;
@@ -449,7 +449,7 @@ function PlacesAutocompleteAndMapInner({
 
       {/* Error Bar with Retry */}
       {searchError && (
-        <div className="px-3 py-2 rounded-lg bg-danger/10 border border-danger/30 text-xs text-danger flex items-center justify-between gap-2">
+        <div className="px-3 py-2 rounded-ctl bg-danger/10 border border-danger/30 text-xs text-danger flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
             {searchError}
@@ -470,7 +470,7 @@ function PlacesAutocompleteAndMapInner({
 
       {/* Selected Google Place Preview & One-Click Import Card */}
       {pendingPlace && (
-        <div className="p-3.5 rounded-xl bg-confirmed/10 border border-confirmed/35 space-y-2.5">
+        <div className="p-3.5 rounded-card bg-confirmed/10 border border-confirmed/35 space-y-2.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-confirmed">
@@ -491,7 +491,7 @@ function PlacesAutocompleteAndMapInner({
                 href={pendingPlace.googleMapsUri}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-2.5 py-1 rounded-md bg-white border border-line text-xs text-brand hover:border-brand inline-flex items-center gap-1 shrink-0"
+                className="px-2.5 py-1 rounded-ctl bg-white border border-line text-xs text-brand hover:border-brand inline-flex items-center gap-1 shrink-0"
               >
                 <ExternalLink className="w-3 h-3" />
                 <span>Google Maps</span>
@@ -506,7 +506,7 @@ function PlacesAutocompleteAndMapInner({
                 onImportPlace(pendingPlace, true);
                 setPendingPlace(null);
               }}
-              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>
@@ -522,7 +522,7 @@ function PlacesAutocompleteAndMapInner({
                 onImportPlace(pendingPlace, false);
                 setPendingPlace(null);
               }}
-              className="px-3 py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink font-medium rounded-lg text-xs cursor-pointer"
+              className="px-3 py-1.5 bg-wash hover:bg-sand text-ink font-medium rounded-ctl text-xs cursor-pointer"
             >
               {t('Только адрес, пин и расстояния', 'Location, Pin & Distances Only')}
             </button>
@@ -532,7 +532,7 @@ function PlacesAutocompleteAndMapInner({
 
       {/* Synced Status Strip */}
       {!pendingPlace && (googlePlaceId || googleMapsUri) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white border border-confirmed/25 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-ctl bg-white border border-confirmed/25 text-xs">
           <span className="inline-flex items-center gap-1.5 text-confirmed">
             <CheckCircle className="w-3.5 h-3.5" />
             <span>{t('Локация синхронизирована с Google Maps', 'Synced with Google Maps')}</span>
@@ -562,7 +562,7 @@ function PlacesAutocompleteAndMapInner({
       )}
 
       {/* Interactive Pin Map */}
-      <div className="relative h-56 w-full rounded-xl overflow-hidden border border-line bg-mist">
+      <div className="relative h-56 w-full rounded-card overflow-hidden border border-line bg-mist">
         <GoogleMap
           mapId="DEMO_MAP_ID"
           internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
@@ -599,14 +599,14 @@ function PlacesAutocompleteAndMapInner({
               }
             }}
           >
-            <div className="px-2.5 py-1 rounded-lg bg-brand text-white border-2 border-white shadow-xl text-xs font-bold flex items-center gap-1 cursor-grab">
+            <div className="px-2.5 py-1 rounded-ctl bg-brand text-white border-2 border-white shadow-xl text-xs font-bold flex items-center gap-1 cursor-grab">
               <MapPin className="w-3.5 h-3.5" />
               <span>{t('Точка объекта', 'Property Pin')}</span>
             </div>
           </AdvancedMarker>
         </GoogleMap>
 
-        <div className="pointer-events-none absolute bottom-2 left-2 px-2.5 py-1 rounded-md bg-mist/85 border border-line text-xs text-body">
+        <div className="pointer-events-none absolute bottom-2 left-2 px-2.5 py-1 rounded-ctl bg-mist/85 border border-line text-xs text-body">
           {t(
             'Нажмите на карту или перетащите маркер для точной посадки комплекса',
             'Click map or drag pin to set exact entrance / villa gate'
@@ -644,7 +644,7 @@ export default function GoogleMapsLocationPicker({
   }, [coordinates.lat, coordinates.lng, destinationId]);
 
   return (
-    <div className="bg-mist border border-ink/[0.1] p-4 rounded-xl space-y-3.5">
+    <div className="bg-mist border border-ink/[0.1] p-4 rounded-card space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Compass className="w-4 h-4 text-brand" />
@@ -665,7 +665,7 @@ export default function GoogleMapsLocationPicker({
           type="button"
           disabled={!validPoint(coordinates)}
           onClick={() => onAutoFillDistances(computeNearbyDistances(coordinates, destinationId))}
-          className="px-2.5 py-1.5 rounded-lg bg-white hover:bg-wash border border-line text-xs text-brand font-medium inline-flex items-center gap-1.5 cursor-pointer"
+          className="px-2.5 py-1.5 rounded-ctl bg-white hover:bg-wash border border-line text-xs text-brand font-medium inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Navigation className="w-3.5 h-3.5" />
           <span>{t('Авто-расчёт расстояний', 'Auto-fill Nearby Distances')}</span>
@@ -692,7 +692,7 @@ export default function GoogleMapsLocationPicker({
           />
         </APIProvider>
       ) : (
-        <div className="p-3 rounded-lg bg-white border border-line text-xs text-muted">
+        <div className="p-3 rounded-ctl bg-white border border-line text-xs text-muted">
           {t(
             'Введите точный адрес и координаты вручную ниже, затем нажмите «Авто-расчёт расстояний».',
             'Enter exact street address and coordinates below, then click "Auto-fill Nearby Distances".'
@@ -713,7 +713,7 @@ export default function GoogleMapsLocationPicker({
             placeholder={t('88/12 Bangtao Beach Rd, Phuket', '88/12 Bangtao Beach Rd, Phuket')}
             value={address}
             onChange={(e) => onChangeAddress(e.target.value)}
-            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-md text-xs text-ink"
+            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl text-xs text-ink"
           />
         </div>
         <div className="sm:col-span-3">
@@ -731,7 +731,7 @@ export default function GoogleMapsLocationPicker({
                 lng: coordinates.lng,
               })
             }
-            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-md font-mono text-xs text-ink"
+            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-xs text-ink"
           />
         </div>
         <div className="sm:col-span-3">
@@ -749,7 +749,7 @@ export default function GoogleMapsLocationPicker({
                 lng: e.currentTarget.valueAsNumber,
               })
             }
-            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-md font-mono text-xs text-ink"
+            className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-xs text-ink"
           />
         </div>
       </div>

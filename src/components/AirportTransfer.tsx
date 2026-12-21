@@ -82,7 +82,7 @@ export function AirportTransfer({today,request,submitted,searchDate=''}:{searchD
      ?t('Вместимость багажника подтвердит перевозчик.','The operator will confirm luggage space.'):''
  const bagInfo=t('Мест багажа','Bags')+' · '+(bags||t('Уточнить','To be confirmed'))
  const returnInfo=round?[back?airport+' → '+area:area+' → '+airport,returnDate+' '+returnTime+' (UTC+7)',legPrice(second),second?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Итого за обе поездки','Round-trip estimate')+' · '+total].filter(Boolean).join(' · '):''
- const field='block w-full min-w-0 rounded-xl border border-line px-3 min-h-11 mt-1 bg-white text-base'
+ const field='block w-full min-w-0 rounded-ctl border border-line px-3 min-h-11 mt-1 bg-white text-base'
  const opts=(n:number,start:number)=>Array.from({length:n},(_,i)=><option key={i} value={i+start}>{i+start}</option>)
  const [checking,check]=useState(false)
  const [changed,notify]=useState(false)
@@ -91,7 +91,7 @@ export function AirportTransfer({today,request,submitted,searchDate=''}:{searchD
    go(next);warn(false)
    requestAnimationFrame(()=>form.querySelector<HTMLElement>('[data-step]')?.focus())
  }
- return <form data-transfer="" className="rounded-2xl border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={async e=>{
+ return <form data-transfer="" className="rounded-card border border-line bg-mist p-4 space-y-4 text-sm" onSubmit={async e=>{
    e.preventDefault()
    if(checking)return
    const form=e.currentTarget
@@ -173,7 +173,7 @@ export function AirportTransfer({today,request,submitted,searchDate=''}:{searchD
  {error&&<p role="alert">{t('Проверьте адрес и время. Обратная поездка должна быть позже первой.','Check the address and future pickup time. Return must follow pickup.')}</p>}
  {(q===null||second===null)&&<button type="button" className="min-h-11 underline" onClick={()=>again(i=>i+1)}>{t('Повторить расчёт','Retry quote')}</button>}
  {step>1&&<button type="button" className="min-h-12 px-3 underline" onClick={e=>move(e.currentTarget.form!,step-1)}>{t('Назад','Back')}</button>}
- <button disabled={pending&&step===3} type="submit"   className="bg-brand text-white font-semibold rounded-xl px-5 min-h-12">{step===1?t('Выбрать автомобиль','Choose vehicle'):step===2?t('Указать место встречи','Add meeting details'):t('Перейти к заявке','Continue to request')} →</button>
+ <button disabled={pending&&step===3} type="submit"   className="bg-brand text-white font-semibold rounded-ctl px-5 min-h-12">{step===1?t('Выбрать автомобиль','Choose vehicle'):step===2?t('Указать место встречи','Add meeting details'):t('Перейти к заявке','Continue to request')} →</button>
  {step===3&&<p>{t('На следующем шаге проверьте контакты и отправьте заявку. Поездку подтвердит менеджер.','Review contact details and send your request next. A manager will confirm the trip.')}</p>}
  </fieldset>
  {checking&&<p role="status">{t('Проверяем тариф…','Checking fare…')}</p>}

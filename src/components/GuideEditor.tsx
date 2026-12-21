@@ -176,7 +176,7 @@ export function GuideEditor({
   }
   return (
     <details
-      className="bg-white rounded-xl border p-4 mb-4"
+      className="bg-white rounded-card border p-4 mb-4"
       onToggle={(e) => {
         if (e.currentTarget.open) void load();
       }}
@@ -189,14 +189,14 @@ export function GuideEditor({
           <>
             <button type="button"
               onClick={() => choose({ ...blankGuide, id: crypto.randomUUID() })}
-              className="bg-brand text-white rounded-xl p-3"
+              className="bg-brand text-white rounded-ctl p-3"
             >
               Новый материал
             </button>
             <button type="button" className="p-3 underline" onClick={load}>
               Обновить черновики
             </button>
-            <label className="flex items-center gap-2 rounded-xl bg-wash p-3">
+            <label className="flex items-center gap-2 rounded-ctl bg-wash p-3">
               <input
                 type="checkbox"
                 checked={reviewOnly}
@@ -235,7 +235,7 @@ export function GuideEditor({
           <>
             {(Object.keys(fields) as (keyof typeof fields)[]).map((k) => {
               const props = {
-                className: 'block w-full p-2 border rounded-lg',
+                className: 'block w-full p-2 border rounded-ctl',
                 value: value[k],
                 onChange: (
                   e: React.ChangeEvent<
@@ -326,7 +326,7 @@ export function GuideEditor({
             </button>
             {!draftsOnly && (
               <button type="button"
-                className="p-3 bg-brand text-white rounded-lg"
+                className="p-3 bg-brand text-white rounded-ctl"
                 onClick={() => save(value, 'publish')}
               >
                 Опубликовать

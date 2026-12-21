@@ -90,7 +90,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
  const filtered=rows.filter(r=>(!category||r.category===category)&&(!project||r.project===project)&&[r.code,r.category,names.get(r.project)].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
  const indexes=days.map(day=>board?.dates.indexOf(day)??-1)
  return <section className="min-w-0 space-y-3 border-t border-line pt-4">
-  {forSale.length>0&&!category&&<details className="rounded-xl border border-line px-3">
+  {forSale.length>0&&!category&&<details className="rounded-ctl border border-line px-3">
     <summary className="cursor-pointer py-3 font-semibold text-brand">{t('Вторичное жильё','Secondary market')} · {forSale.length}</summary>
     <p className="mb-2 text-sm text-muted">{t('Цена за квартиру. Тарифы и блокировки календаря относятся только к аренде.','Asking prices per home. Rates and calendar blocks apply to rentals only.')}</p>
     {forSale.map(u=><a key={u.id} className="flex flex-wrap gap-2 items-center justify-between py-3 min-h-12 border-t border-line text-sm hover:underline"
@@ -101,11 +101,11 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
   </details>}
   <h4 className="font-semibold">{t('Квартиры по запросу и виллы Layantara','On-request apartments and Layantara villas')} · {filtered.length}</h4>
   <div className="flex flex-wrap gap-2">
-   <select aria-label={t('Комплекс','Residence')} className="min-w-0 max-w-full rounded-xl border p-2 min-h-11" value={project} onChange={e=>{select(e.target.value);setCategory("");setNight("");pick([])}}>
+   <select aria-label={t('Комплекс','Residence')} className="min-w-0 max-w-full rounded-ctl border p-2 min-h-11" value={project} onChange={e=>{select(e.target.value);setCategory("");setNight("");pick([])}}>
     <option value="">{t('Все комплексы','All residences')}</option>
     {[...new Set(rows.map(r=>r.project))].map(id=><option key={id} value={id}>{names.get(id)} · {rows.filter(r=>r.project===id).length}</option>)}
    </select>
-   {project===resortKey&&<select aria-label={t('Категория вилл','Villa category')} className="rounded-xl border min-h-11 p-2 max-w-full" value={category} onChange={e=>{setCategory(e.target.value);pick([]);setNight('')}}>
+   {project===resortKey&&<select aria-label={t('Категория вилл','Villa category')} className="rounded-ctl border min-h-11 p-2 max-w-full" value={category} onChange={e=>{setCategory(e.target.value);pick([]);setNight('')}}>
     <option value="">{t('Все категории','All categories')}</option>
     {villas.map(v=><option key={v.id} value={v.name}>{v.name} · {v.units.length}</option>)}
    </select>}
@@ -119,7 +119,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
   <a className="inline-flex items-center min-h-11 text-brand underline" target="_blank" rel="noopener noreferrer" href="https://www.tmd.go.th/en/weather/province/phuket">{t('Погода на Пхукете · метеослужба Таиланда ↗','Phuket weather · Thai Meteorological Department ↗')}</a>
   {data?.scope&&<StockTools scope={data.scope} revision={data.revision} reload={async()=>{await reload();pick([]);set(undefined);refresh(n=>n+1)}} days={days} units={filtered.map(r=>r.id)}/>}
   <WeekSummary week={week} days={days} ids={filtered.filter(r=>r.project===resortKey).map(r=>r.id)}/>
-  <div ref={editor} tabIndex={-1} className="scroll-mt-28 focus:outline-none">
+  <div ref={editor} tabIndex={-1} className="scroll-mt-28">
   <div key={stay?.id||selected.join(',')+'|'+(night||days[0])}>
   {stay?<StayInfo update={data?.scope?.admin?()=>refresh(n=>n+1):undefined} stay={stay} orders={orders} openBooking={openBooking} close={()=>inspect('')}/>:<StockEditor ids={selected} start={night||days[0]} data={data} reload={reload} saved={next=>{store(next);setNight("");pick([]);tell(t('Изменения сохранены','Changes saved'));set(undefined);refresh(n=>n+1)}}/>}
   </div></div>
@@ -159,8 +159,8 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
         const local=external||onDay(config?.blocks,days[i])
         const price=local?-1:row.project===resortKey?unit?.nights[idx]:onDay(config?.rates,days[i])??null
         const priced=typeof price==='number'&&Number.isSafeInteger(price)&&price>0
-        return <td key={days[i]} className={'min-w-16 rounded-lg h-12 '+(priced?'bg-brand-50 text-brand':price===-1?'bg-line-soft':'bg-ochre-50')}>
-          <button type="button" className="w-full min-h-11 hover:ring-2 ring-brand rounded-lg aria-pressed:ring-2" aria-pressed={selected.includes(row.id)&&days[i]===(night||days[0])} disabled={days[i]<today} aria-label={row.code+' · '+days[i]+' · '+(priced?price/100+' THB':price===-1?t('Закрыто','Closed'):t('По запросу','On request'))} onClick={()=>open([row.id],days[i])}>
+        return <td key={days[i]} className={'min-w-16 rounded-ctl h-12 '+(priced?'bg-brand-50 text-brand':price===-1?'bg-line-soft':'bg-ochre-50')}>
+          <button type="button" className="w-full min-h-11 hover:ring-2 ring-brand rounded-ctl aria-pressed:ring-2" aria-pressed={selected.includes(row.id)&&days[i]===(night||days[0])} disabled={days[i]<today} aria-label={row.code+' · '+days[i]+' · '+(priced?price/100+' THB':price===-1?t('Закрыто','Closed'):t('По запросу','On request'))} onClick={()=>open([row.id],days[i])}>
           {priced?(price/100).toLocaleString(locale):price===-1?(external?'× EXT':local?'× OSS':'×'):price===null?'?':'—'}
           {onDay(config?.minimums,days[i])&&<small className="block">{t('мин. ','min. ')}{onDay(config?.minimums,days[i])}</small>}
           </button>

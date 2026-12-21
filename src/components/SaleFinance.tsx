@@ -12,9 +12,9 @@ import type { Deal } from '../types';
 
 const endpoint = '/api/admin/sale-finance';
 const field =
-  'block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm';
+  'block w-full rounded-ctl border border-line bg-white px-3 py-2 text-sm';
 const button =
-  'rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
+  'rounded-ctl bg-brand px-3 py-2 text-sm font-semibold text-white disabled:opacity-50';
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -151,7 +151,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-line bg-white p-4 text-sm text-ink">
+    <section className="space-y-3 rounded-card border border-line bg-white p-4 text-sm text-ink">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-semibold">
           {t('Комиссии от продажи недвижимости', 'Property sale commissions')}
@@ -193,7 +193,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
                   [t('Сторнировано', 'Reversed'), report.reversedUsd],
                   [t('Итого', 'Net'), report.netUsd],
                 ].map(([label, n]) => (
-                  <div key={label} className="rounded-lg bg-mist p-3">
+                  <div key={label} className="rounded-ctl bg-mist p-3">
                     {label}
                     <strong className="block">{usd.format(Number(n))}</strong>
                   </div>
@@ -229,7 +229,7 @@ export default function SaleFinance({ deal }: { deal?: Deal }) {
           {rows.map((row) => (
             <article
               key={row.dealId}
-              className="rounded-lg bg-mist p-3 break-words"
+              className="rounded-ctl bg-mist p-3 break-words"
             >
               <strong>
                 {row.projectTitle} · {row.dealId}

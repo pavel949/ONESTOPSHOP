@@ -128,7 +128,7 @@ function Action({
           {admin ? t('Итог', 'Outcome') : t('Причина', 'Reason')}
           <select
             name="reason"
-            className="border w-full p-2 rounded-lg bg-white"
+            className="border w-full p-2 rounded-ctl bg-white"
             required
             defaultValue=""
           >
@@ -146,7 +146,7 @@ function Action({
             : t('Комментарий администратору', 'Comment for the administrator')}
           <textarea
             name="note"
-            className="border rounded-lg p-2 w-full"
+            className="border rounded-ctl p-2 w-full"
             required
             minLength={5}
             maxLength={500}
@@ -161,7 +161,7 @@ function Action({
         <button
           type="submit"
           disabled={busy || disabled}
-          className="p-3 rounded-xl text-white bg-brand"
+          className="p-3 rounded-ctl text-white bg-brand"
         >
           {admin
             ? t('Закрыть обращение', 'Close case')
@@ -254,7 +254,7 @@ export function SlotIncidents({
     };
   }, [destination, key]);
   return (
-    <section className="space-y-2 p-3 rounded-xl border text-sm">
+    <section className="space-y-2 p-3 rounded-card border text-sm">
       <h3 className="font-semibold text-lg">
         {t('Спорные бронирования', 'Reservation issues')}
       </h3>
@@ -281,7 +281,7 @@ export function SlotIncidents({
           )}
           {page.cases.map((c) => (
             <article
-              className="border rounded-xl p-3 [overflow-wrap:anywhere]"
+              className="border rounded-card p-3 [overflow-wrap:anywhere]"
               key={c.id}
             >
               <strong>
@@ -398,7 +398,7 @@ export function BouquetChange({
               <textarea
                 value={note}
                 maxLength={300}
-                className="w-full p-2 border rounded-xl"
+                className="w-full p-2 border rounded-ctl"
                 onChange={(e) => write(e.target.value)}
               />
             </label>
@@ -422,7 +422,7 @@ export function BouquetChange({
           </p>
           <button
             type="button"
-            className="rounded-xl p-3 bg-brand text-white"
+            className="rounded-ctl p-3 bg-brand text-white"
             onClick={() => send('accepted')}
           >
             {t('Согласовать замену', 'Accept substitution')}

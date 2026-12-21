@@ -760,7 +760,7 @@ export default function FirstScreenConcierge({
     >
       <div className="space-y-3">
         <div className={showcase
-          ? 'relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-3xl bg-[#103b36] px-4 py-4 text-white sm:min-h-[222px] sm:px-7 sm:py-6'
+          ? 'relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-sheet bg-ink px-4 py-4 text-white sm:min-h-[222px] sm:px-7 sm:py-6'
           : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1'}>
           {showcase && (
             <>
@@ -774,7 +774,7 @@ export default function FirstScreenConcierge({
                 decoding="async"
                 className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_62%]"
               />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#082a25]/85 via-[#082a25]/30 to-transparent sm:bg-gradient-to-r" />
+              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent sm:bg-gradient-to-r" />
               <a
                 href={HERO_PHOTO_CREDIT.url}
                 target="_blank"
@@ -786,8 +786,8 @@ export default function FirstScreenConcierge({
             </>
           )}
           <h1 className={showcase
-            ? 'max-w-[15em] text-[25px] leading-tight font-bold tracking-tight text-balance sm:text-4xl'
-            : 'text-[22px] leading-tight font-bold tracking-tight text-ink text-balance sm:text-2xl lg:text-[30px]'}>
+            ? 'max-w-[15em] text-page text-balance'
+            : 'text-page text-ink text-balance'}>
             {phuketHome
               ? t('Ваше проживание на Пхукете', 'Your stay in Phuket')
               : t('Отдых и жизнь · ', 'Explore ') + destName}
@@ -919,7 +919,7 @@ export default function FirstScreenConcierge({
           className={`intro-search relative bg-white border border-line shadow-[0_6px_22px_rgba(23,35,33,0.07)] ${
             compact
               ? 'rounded-full p-1 sm:p-1.5'
-              : 'rounded-2xl p-2 sm:p-2.5 space-y-2'
+              : 'rounded-card p-2 sm:p-2.5 space-y-2'
           }`}
           data-compact={compact}
         >
@@ -944,7 +944,7 @@ export default function FirstScreenConcierge({
               className={
                 compact
                   ? 'size-11 rounded-full bg-mist hover:bg-brand-50 text-brand grid place-items-center transition-colors cursor-pointer shrink-0'
-                  : 'min-w-0 inline-flex items-center gap-1.5 bg-brand-50/90 hover:bg-brand-50 rounded-xl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
+                  : 'min-w-0 inline-flex items-center gap-1.5 bg-brand-50/90 hover:bg-brand-50 rounded-ctl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
               }
             >
               <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
@@ -993,7 +993,7 @@ export default function FirstScreenConcierge({
             {/* 3a. Live Search Input */}
             <div
               className={`${querySpan} flex items-center gap-2 px-2.5 ${
-                compact ? 'py-1' : 'py-1.5 rounded-xl hover:bg-mist/80'
+                compact ? 'py-1' : 'py-1.5 rounded-ctl hover:bg-mist/80'
               } transition-colors min-w-0`}
             >
               <Search
@@ -1138,7 +1138,7 @@ export default function FirstScreenConcierge({
             </>
 
             {ui.date && (
-              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-1.5 rounded-ctl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Calendar
                   className="w-4 h-4 text-brand shrink-0"
                   strokeWidth={1.75}
@@ -1169,7 +1169,7 @@ export default function FirstScreenConcierge({
             )}
 
             {ui.guests && !ui.dates && (
-              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-1.5 rounded-xl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-1.5 rounded-ctl hover:bg-mist transition-colors xl:border-l xl:border-line">
                 <Users
                   className="w-4 h-4 text-brand shrink-0"
                   strokeWidth={1.75}
@@ -1209,7 +1209,7 @@ export default function FirstScreenConcierge({
                 className={`w-full ${showcase ? 'bg-brand-50 hover:bg-mist text-brand' : 'bg-brand hover:bg-brand-hover text-white'} active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                   compact
                     ? 'min-h-11 px-5 rounded-full'
-                    : 'px-3.5 py-3 rounded-xl'
+                    : 'px-3.5 py-3 rounded-ctl'
                 }`}
               >
                 <Search className="w-4 h-4" strokeWidth={2} />
@@ -1489,7 +1489,7 @@ export default function FirstScreenConcierge({
                   className={`min-h-10 sm:min-h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     sosTrayOpen
                       ? 'bg-danger border-danger text-white'
-                      : 'bg-white hover:bg-[#FDECEC]/60 border-line hover:border-danger/35 text-ink'
+                      : 'bg-white hover:bg-danger-50/60 border-line hover:border-danger/35 text-ink'
                   }`}
                 >
                   <LifeBuoy
@@ -1516,7 +1516,7 @@ export default function FirstScreenConcierge({
               'Быстрый выбор экстренной ситуации',
               'Quick emergency category picker'
             )}
-            className="rounded-2xl bg-mist border border-line p-3.5 sm:p-4 space-y-3"
+            className="rounded-card bg-mist border border-line p-3.5 sm:p-4 space-y-3"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="space-y-0.5">
@@ -1551,7 +1551,7 @@ export default function FirstScreenConcierge({
                 type="button"
                 onClick={() => setSosTrayOpen(false)}
                 aria-label={t('Свернуть панель SOS', 'Collapse SOS panel')}
-                className="min-w-10 min-h-10 rounded-xl hover:bg-white grid place-items-center text-muted hover:text-ink cursor-pointer shrink-0"
+                className="min-w-10 min-h-10 rounded-ctl hover:bg-white grid place-items-center text-muted hover:text-ink cursor-pointer shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1568,7 +1568,7 @@ export default function FirstScreenConcierge({
                     if (onOpenSosRoute) onOpenSosRoute(topic.id);
                     else onOpenSos();
                   }}
-                  className="min-h-12 px-3 py-2 rounded-xl bg-white border border-line hover:border-danger/50 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
+                  className="min-h-12 px-3 py-2 rounded-ctl bg-white border border-line hover:border-danger/50 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
                 >
                   <span className="min-w-0">
                     <span className="block text-xs sm:text-sm font-semibold text-ink leading-snug">
@@ -1588,7 +1588,7 @@ export default function FirstScreenConcierge({
                 href={emergencyTeamWhatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-12 px-3 py-2 rounded-xl bg-confirmed hover:opacity-95 text-white flex items-center justify-between gap-2 transition-opacity"
+                className="min-h-12 px-3 py-2 rounded-ctl bg-confirmed hover:opacity-95 text-white flex items-center justify-between gap-2 transition-opacity"
               >
                 <span className="min-w-0">
                   <span className="block text-xs sm:text-sm font-bold leading-snug">
@@ -1629,7 +1629,7 @@ export default function FirstScreenConcierge({
           <div
             role="status"
             aria-busy="true"
-            className="mt-1 h-10 rounded-xl bg-mist animate-pulse"
+            className="mt-1 h-10 rounded-card bg-mist animate-pulse"
           >
             <span className="sr-only">
               {t('Обновляем каталог…', 'Updating the catalogue…')}
@@ -1640,7 +1640,7 @@ export default function FirstScreenConcierge({
         {catalogState === 'error' && (
           <p
             role="status"
-            className="mt-1 flex items-center gap-2 px-3 sm:px-4 bg-white border border-line rounded-xl text-[13px] leading-snug sm:text-sm"
+            className="mt-1 flex items-center gap-2 px-3 sm:px-4 bg-white border border-line rounded-card text-sm leading-snug sm:text-sm"
           >
             <span>
               {t(
@@ -1666,7 +1666,7 @@ export default function FirstScreenConcierge({
           query.trim().length < 2 && (
             <p
               role="status"
-              className="mt-1 p-3 bg-white border border-line rounded-xl text-sm"
+              className="mt-1 p-3 bg-white border border-line rounded-card text-sm"
             >
               {emptyAll
                 ? t(
@@ -1713,7 +1713,7 @@ export default function FirstScreenConcierge({
             <section
               data-sos-search-hit
               aria-label={t('Экстренная помощь SOS', 'Emergency SOS assistance')}
-              className="mt-2 rounded-2xl bg-[#FDECEC]/80 border border-danger/35 p-4 space-y-3"
+              className="mt-2 rounded-card bg-danger-50/80 border border-danger/35 p-4 space-y-3"
             >
               {matchedSosTopics.slice(0, 2).map((sosTopic) => {
                 const topicWa = buildAdminWhatsAppUrl(
@@ -1744,7 +1744,7 @@ export default function FirstScreenConcierge({
                     {sosTopic.thaiPhrase && (
                       <p
                         lang="th"
-                        className="rounded-xl bg-white px-3 py-2 text-base font-semibold text-ink border border-line"
+                        className="rounded-ctl bg-white px-3 py-2 text-base font-semibold text-ink border border-line"
                       >
                         {sosTopic.thaiPhrase.th}
                       </p>
@@ -1752,7 +1752,7 @@ export default function FirstScreenConcierge({
                     <div className="flex flex-wrap items-center gap-2">
                       <a
                         href={`tel:${sosTopic.hotline}`}
-                        className="min-h-11 px-3.5 py-2 rounded-xl bg-danger text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
+                        className="min-h-11 px-3.5 py-2 rounded-ctl bg-danger text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
                       >
                         <PhoneCall className="w-4 h-4 shrink-0" />
                         <span>
@@ -1770,7 +1770,7 @@ export default function FirstScreenConcierge({
                         href={topicWa}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="min-h-11 px-3.5 py-2 rounded-xl bg-confirmed text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
+                        className="min-h-11 px-3.5 py-2 rounded-ctl bg-confirmed text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>
@@ -1786,7 +1786,7 @@ export default function FirstScreenConcierge({
                           if (onOpenSosRoute) onOpenSosRoute(sosTopic.id);
                           else onOpenSos();
                         }}
-                        className="min-h-11 px-3.5 py-2 rounded-xl bg-white border border-danger/30 text-danger text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                        className="min-h-11 px-3.5 py-2 rounded-ctl bg-white border border-danger/30 text-danger text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>
                           {t(
@@ -1806,7 +1806,7 @@ export default function FirstScreenConcierge({
           {correction && (
             <button
               type="button"
-              className="mt-2 min-h-12 bg-white border border-line rounded-xl p-3 font-semibold text-brand cursor-pointer"
+              className="mt-2 min-h-12 bg-white border border-line rounded-ctl p-3 font-semibold text-brand cursor-pointer"
               onClick={() => setQuery(correction)}
             >
               {t('Возможно, вы искали', 'Did you mean')} {correction}?
@@ -1814,7 +1814,7 @@ export default function FirstScreenConcierge({
           )}
 
           {!!categories.length && (
-            <section className="mt-2 rounded-2xl bg-white p-3 border border-line">
+            <section className="mt-2 rounded-card bg-white p-3 border border-line">
               <h2 className="font-semibold">{t('Разделы', 'Categories')}</h2>
               <div className="flex flex-wrap gap-2 mt-1">
                 {categories.map((n) => (
@@ -1831,7 +1831,7 @@ export default function FirstScreenConcierge({
           )}
 
           {districts.length > 0 && (
-            <section className="mt-2 rounded-2xl bg-white p-3 border border-line">
+            <section className="mt-2 rounded-card bg-white p-3 border border-line">
               <h2 className="font-semibold">
                 {t('Жильё по районам', 'Stays by district')}
               </h2>
@@ -1861,7 +1861,7 @@ export default function FirstScreenConcierge({
           )}
 
           {!!resaleMatches.length && (
-            <section className="mt-2 rounded-2xl bg-white border border-line p-3">
+            <section className="mt-2 rounded-card bg-white border border-line p-3">
               <h2 className="font-semibold">
                 {t('Вторичное жильё', 'Secondary market')}
               </h2>
@@ -1888,7 +1888,7 @@ export default function FirstScreenConcierge({
           )}
 
           {profiles.length > 0 && (
-            <section className="mt-2 rounded-2xl bg-white border border-line p-3">
+            <section className="mt-2 rounded-card bg-white border border-line p-3">
               <h2 className="font-semibold">
                 {t('Проекты Пхукета', 'Phuket projects')}
               </h2>

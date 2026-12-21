@@ -28,8 +28,8 @@ const fromForm=(f:Form)=>readTransferTerms({
  childSeatNet:f.seatMin.trim()===''&&f.seatMax.trim()===''?null:{min:num(f.seatMin),max:num(f.seatMax)},
  tariffs:f.tariffs,
 })
-const cell='w-24 min-h-11 rounded-xl border bg-white px-2 text-sm'
-const wide='w-full min-h-11 rounded-xl border bg-white px-2 text-sm'
+const cell='w-24 min-h-11 rounded-ctl border bg-white px-2 text-sm'
+const wide='w-full min-h-11 rounded-ctl border bg-white px-2 text-sm'
 
 export default function TransferTermsEditor(){
  const {t,lang}=useLanguage()
@@ -93,7 +93,7 @@ export default function TransferTermsEditor(){
   try{setForm(toForm(readTransferTerms(JSON.parse(paste))));setPaste('');setMessage(t('Данные подставлены в форму. Проверьте и сохраните.','Loaded into the form. Review and save.'))}
   catch(e){setMessage(t('Файл не подошёл: ','File rejected: ')+(e as Error).message)}
  }
- return <details data-transfer-terms className="mt-4 rounded-2xl border bg-mist p-4">
+ return <details data-transfer-terms className="mt-4 rounded-card border bg-mist p-4">
   <summary className="cursor-pointer font-semibold">{t('Тарифы трансфера (только для команды)','Transfer tariffs (staff only)')}</summary>
   <fieldset disabled={busy} className="min-w-0">
   <p className="mt-2 text-sm text-muted">{t('Нетто поставщика, наша наценка и доплаты. Гость видит только итоговую цену. Пустое поле означает «цена по запросу».','Supplier nets, our markup and supplements. Guests see only the final price. An empty field means price on request.')}</p>
@@ -118,11 +118,11 @@ export default function TransferTermsEditor(){
   </div>
   {form.tariffs.length>0&&<p className="mt-2 text-sm text-ochre">{t(`Действует реестр по датам (${form.tariffs.length} строк). Он заменяет таблицу зон и сохраняется без изменений.`,`A dated register is active (${form.tariffs.length} rows). It replaces the zone table and is kept as is.`)}</p>}
   <details className="mt-3"><summary className="cursor-pointer text-sm">{t('Загрузить из файла JSON','Load from a JSON file')}</summary>
-   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-xl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
-   <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
+   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-ctl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
+   <button type="button" className="min-h-11 rounded-ctl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
   </details>
   <div className="mt-3 flex items-center gap-3">
-   <button type="button" className="min-h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
+   <button type="button" className="min-h-11 rounded-ctl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
    {message&&<p role="status" className="text-sm">{message}</p>}
   </div>
   </fieldset>

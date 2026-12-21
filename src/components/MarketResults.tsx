@@ -72,7 +72,7 @@ export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void
   function more(group:string,total:number){
     const count=pages[group]??size;
     if(total<=count)return null;
-    return <button type="button" className="w-full min-h-12 rounded-xl border border-line text-sm font-semibold text-brand hover:bg-brand-50"
+    return <button type="button" className="w-full min-h-12 rounded-ctl border border-line text-sm font-semibold text-brand hover:bg-brand-50"
       onClick={()=>set({criteria,pages:{...pages,[group]:count+6}})}>
       {t('Показать ещё','Show more')} · {t('Осталось','Remaining')} {total-count}
     </button>;

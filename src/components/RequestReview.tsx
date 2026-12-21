@@ -4,7 +4,7 @@ import {readSchedule,storeSchedule,forgetSchedule,type Schedule} from '../domain
 
 export function RequestReview({title,body,notice,children}:{title:string;body:string;notice?:string;children?:React.ReactNode}){
  const {t}=useLanguage()
- return <section className="my-3 rounded-xl border border-brand/20 bg-mist p-3 text-sm text-ink [overflow-wrap:anywhere]">
+ return <section className="my-3 rounded-card border border-brand/20 bg-mist p-3 text-sm text-ink [overflow-wrap:anywhere]">
  <h4 className="font-semibold">{t('Проверьте заявку','Review request')}</h4>
  <p className="font-medium">{title}</p>
  <p className="whitespace-pre-line">{body}</p>
