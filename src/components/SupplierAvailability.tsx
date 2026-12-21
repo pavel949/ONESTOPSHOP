@@ -1,8 +1,8 @@
 import {isDemoDocument} from '../data/demoIds';
 import { SlotManager } from './SlotManager';
 import { useEffect, useState } from 'react';
-import { collection, documentId, endAt, onSnapshot, orderBy, query, startAt } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth } from '../firebase';
+import { rangeAvailability, watchInventory } from '../services/inventoryAvailability';
 import { useLanguage } from '../i18n';
 import type { CatalogVertical, CatalogOffering, CharterListing, ServiceProvider } from '../types';
 
@@ -61,10 +61,14 @@ function Schedule({uid,source,resourceId,capacity}: {capacity?:number;uid:string
   const [failed,setFailed] = useState(false);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState('');
-  useEffect(() => onSnapshot(query(collection(db,'inventoryLocks'), orderBy(documentId()),
-    startAt(resourceId + '__' + today),endAt(resourceId + '__' + max)), snap => {
-    setDays(snap.docs.filter(d => d.data().supplierBlock && d.data().source === source).map(d => d.data().slot));
-  }, () => setFailed(true)),[source,resourceId,today,max]);
+  const [refresh,setRefresh] = useState(0);
+  useEffect(() => watchInventory(
+    signal => rangeAvailability(resourceId, today, max, signal),
+    rows => {
+      setFailed(rows === null);
+      if (rows) setDays(rows.filter(row => row.supplierBlock && row.source === source).map(row => row.slot));
+    },
+  ), [source,resourceId,today,max,refresh]);
   const valid = from >= today && through >= from && through <= max && Date.parse(through)-Date.parse(from)<90*86400000;
   const [quota,setQuota]=useState('');
   async function save(blocked:boolean|undefined, seats?:number|null) {
@@ -80,6 +84,7 @@ function Schedule({uid,source,resourceId,capacity}: {capacity?:number;uid:string
       if (response.status === 409) return setMessage(t('Есть занятые даты. Выберите другой период.',
         'Dates already reserved. Choose a different period.'));
       if (!response.ok || !(await response.json()).updated) throw new Error();
+      setRefresh(n => n + 1);
       setMessage(t('Доступность обновлена.', 'Availability updated.'));
     } catch {
       setMessage(t('Изменение не подтверждено. Проверьте доступ и обновите страницу.',

@@ -1,9 +1,12 @@
 import React, { useRef, useState } from 'react';
 import type { CustomerEnquiry } from '../types';
 import { dailyInbox } from '../domain/dailyInbox';
+import { askConfirm } from './ConfirmDialog';
+import { useLanguage } from '../i18n';
 
 export type QuickReply = (input: {
   enquiryId: string;
+  reviewed: CustomerEnquiry;
   text: string;
   nextStatus: 'scheduled' | 'replied';
 }) => Promise<void>;
@@ -20,6 +23,7 @@ export default function DailyInbox({
   open: () => void;
   key?: string;
 }) {
+  const { t } = useLanguage();
   const [text, setText] = useState('');
   const [urgent, filter] = useState(false);
   const [limit, more] = useState(5);
@@ -31,28 +35,28 @@ export default function DailyInbox({
   return (
     <section
       className="rounded-2xl border border-stone-200 bg-white p-4 space-y-3"
-      aria-label="Очередь ответов"
+      aria-label={t('Очередь ответов','Reply queue')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-lg">Ждут ответа · {items.length}</h3>
+        <h3 className="font-semibold text-lg">{t('Ждут ответа','Awaiting reply')} · {items.length}</h3>
         <button
           type="button"
           className="min-h-11 underline text-teal-900"
           onClick={open}
         >
-          Все обращения
+          {t('Все обращения','All enquiries')}
         </button>
       </div>
       <p className="text-stone-600">
-        Сначала срочные обращения, затем самые ранние. Здесь же появятся вопросы
-        клиентов после согласования даты.
+        {t('Сначала срочные обращения, затем самые ранние. Здесь же появятся вопросы клиентов после согласования даты.',
+          'Urgent enquiries come first, followed by the oldest. Follow-up questions after a date is agreed also appear here.')}
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           className="min-w-0 w-full sm:w-auto flex-auto min-h-11 rounded-xl border border-stone-300 px-3"
-          aria-label="Поиск в очереди ответов"
-          placeholder="Клиент, телефон, тема или ID"
+          aria-label={t('Поиск в очереди ответов','Search reply queue')}
+          placeholder={t('Клиент, телефон, тема или ID','Customer, phone, subject or ID')}
           value={text}
           onChange={(e) => {
             setText(e.target.value);
@@ -68,7 +72,7 @@ export default function DailyInbox({
               more(5);
             }}
           />
-          Только срочные
+          {t('Только срочные','Urgent only')}
         </label>
       </div>
       <p role="status" className="font-medium">
@@ -77,8 +81,8 @@ export default function DailyInbox({
       {!items.length && (
         <p>
           {urgent || text
-            ? 'По этим условиям обращений нет.'
-            : 'Сейчас в очереди нет обращений.'}
+            ? t('По этим условиям обращений нет.','No matching enquiries.')
+            : t('Сейчас в очереди нет обращений.','The reply queue is empty.')}
         </p>
       )}
       {items.slice(0, limit).map(({ row, day }) => {
@@ -90,12 +94,12 @@ export default function DailyInbox({
           >
             <summary className="cursor-pointer min-h-11">
               {row.urgency === 'urgent' && (
-                <strong className="text-red-800">Срочно · </strong>
+                <strong className="text-red-800">{t('Срочно','Urgent')} · </strong>
               )}
               {row.subjectTitle} · {row.clientName}
               <span className="block mt-1 text-stone-600">
-                {day || 'Дата не указана'}
-                {row.status === 'scheduled' ? ' · Дата согласована' : ''} ·{' '}
+                {day || t('Дата не указана','No date')}
+                {row.status === 'scheduled' ? ' · '+t('Дата согласована','Date agreed') : ''} ·{' '}
                 {row.id}
               </span>
             </summary>
@@ -112,8 +116,10 @@ export default function DailyInbox({
                   setBusy(true);
                   say('');
                   try {
+                    if (!await askConfirm(t('Отправить ответ гостю?', 'Send this reply to the guest?')+'\n' + row.clientName + ' · ' + row.subjectTitle)) return;
                     await reply({
                       enquiryId: row.id,
+                      reviewed: row,
                       text: draft.trim(),
                       nextStatus:
                         row.status === 'scheduled' &&
@@ -122,10 +128,10 @@ export default function DailyInbox({
                           : 'replied',
                     });
                     edit((prev) => ({ ...prev, [row.id]: '' }));
-                    say('Ответ отправлен. Переписка сохранена в обращениях.');
+                    say(t('Ответ отправлен. Переписка сохранена в обращениях.','Reply sent. The conversation is saved in Enquiries.'));
                   } catch {
                     say(
-                      'Ответ не подтверждён. Проверьте переписку перед повторной отправкой.',
+                      t('Ответ не подтверждён. Проверьте переписку перед повторной отправкой.','Reply unconfirmed. Check the conversation before sending again.'),
                     );
                   } finally {
                     sending.current = false;
@@ -138,8 +144,8 @@ export default function DailyInbox({
                   rows={3}
                   maxLength={1000}
                   disabled={busy}
-                  aria-label={'Ответ по обращению ' + row.id}
-                  placeholder="Ваш ответ клиенту"
+                  aria-label={t('Ответ по обращению','Reply to enquiry')+' '+row.id}
+                  placeholder={t('Ваш ответ клиенту','Your reply to the customer')}
                   value={draft}
                   onChange={(e) => {
                     const value = e.target.value;
@@ -151,7 +157,7 @@ export default function DailyInbox({
                   disabled={busy || !draft.trim()}
                   className="min-h-11 bg-teal-900 text-white rounded-xl px-4 disabled:opacity-50"
                 >
-                  Ответить клиенту
+                  {t('Ответить клиенту','Reply to customer')}
                 </button>
               </form>
             )}
@@ -164,7 +170,7 @@ export default function DailyInbox({
           className="min-h-11 underline"
           onClick={() => more(limit + 5)}
         >
-          Показать ещё
+          {t('Показать ещё','Show more')}
         </button>
       )}
     </section>

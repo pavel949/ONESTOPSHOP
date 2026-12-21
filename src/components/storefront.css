@@ -103,3 +103,70 @@
   }
   .market-photos.market-strip > button > span:first-child { aspect-ratio: 1.3 }
 }
+
+/* Keep quick filters and category-specific choices aligned without shrinking hit targets. */
+.market-quick,
+.market-facets,
+[data-guide=flowers] [role=group]:has(> button[aria-pressed]) {
+  gap: 6px;
+  min-width: 0;
+}
+.market-facets,
+[data-guide=flowers] [role=group]:has(> button[aria-pressed]) {
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
+  padding-block: 4px;
+}
+.market-quick > button,
+.market-facets > button,
+[data-guide=flowers] [role=group] > button[aria-pressed] {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.3;
+  min-height: 44px;
+  min-width: 44px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  scroll-snap-align: start;
+}
+.market-quick > button[aria-controls] { border-color: #075e59 }
+.market-quick > button[aria-expanded=true],
+.market-facets > button[aria-pressed=true],
+[data-guide=flowers] [role=group] > button[aria-pressed=true] {
+  color: white;
+  background: #075e59;
+  border-color: #075e59;
+}
+.market-vehicle-filter :is(select,input) { min-width:0; max-width:100%; font-size:16px }
+:is(.market-quick,.market-facets,[data-guide=flowers],.experience-result,.service-result) :is(button,summary):focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px white;
+}
+:is(.experience-result,.service-result,[data-layout=vehicle]) > button:first-child {
+  min-width:44px;
+  min-height:44px;
+  display:grid;
+  place-items:center;
+}
+:is(.experience-result,.service-result) :is(h3,summary),
+[data-guide=flowers] button[data-offer-card] { overflow-wrap:anywhere }
+:is(.experience-result,.service-result) summary { min-height:44px }
+[data-guide=flowers] button[data-offer-card] > div:last-child > span:last-child {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  min-height:44px;
+  border-radius:12px;
+  padding:4px 6px;
+  background:#eaf5f2;
+}
+@media(max-width:639px) {
+  .market-quick > button { padding-inline:10px; font-size:13px }
+  .market-quick > span[role=status] { font-size:13px }
+  .experience-result > div:last-child > button.bg-brand,
+  .service-result > div:last-child > button.bg-brand { width:100%; min-height:46px; font-size:15px }
+  [data-guide=flowers] button[data-offer-card] { border-radius:16px }
+  [data-guide=flowers] button[data-offer-card] > div:last-child { padding:9px }
+}

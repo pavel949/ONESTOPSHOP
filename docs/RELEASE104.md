@@ -1,5 +1,9 @@
 # Общий выпуск OneStopShop
 
+> **Решение владельца, 18.12.2026: единственный канал выпуска — AI Studio.** Код и документация на `main` должны быть готовы к слиянию и выпуску из AI Studio; workflow «OneStopShop release» на GitHub не используется (не включать `OSS_AUTO_RELEASE`, не запускать вручную). Ниже описание оставлено как резервный путь и как описание того, что публикует AI Studio (Cloud Run + правила именованной базы).
+>
+> Перед первым выпуском из AI Studio: сохранить коммерческие термины (CRM → Layantara → наценка и периоды; Сервисы → Трансферы → тарифы), иначе все цены Layantara и трансфера будут «по запросу». Проверить: Подключения (`/api/admin/readiness`), `scripts/cloud-access-check.sh` для P0-01, статусы P0 в `OneStopShop-AI-Studio-Implementation.md`.
+
 GitHub Actions → OneStopShop release. Обновляется существующий публичный сервис Cloud Run, связанный с приложением, и действующий набор правил именованной базы Firestore. Рабочая область AI Studio обновляется отдельно. Чтение main без нового коммита не вызывает push. Повторная публикация из AI Studio или другого CI может перезаписать результат. Оставьте один канал выпуска.
 
 ## Подключение один раз
@@ -8,6 +12,10 @@ GitHub Actions → OneStopShop release. Обновляется существу�
 2. Включите Cloud Run, Cloud Build, Artifact Registry, Firebase Rules API, IAM Credentials и STS. Настройте GitHub OIDC через Workload Identity Federation. Ограничьте доверие репозиторием pavel949/ONESTOPSHOP, его числовым ID, веткой refs/heads/main и окружением production. Разрешите этой идентичности Workload Identity User на отдельном аккаунте выпуска. Нужны права Cloud Run Source Developer, Service Usage Consumer, Service Account User на аккаунте запуска и чтение, создание наборов и обновление релизов Firebase Rules. Сборочному аккаунту нужен Cloud Run Builder. Не добавляйте ключи в репозиторий.
 3. В GitHub Settings → Environments создайте production только для main. В Variables задайте GCP_WIF_PROVIDER (полный путь providers), GCP_DEPLOY_ACCOUNT (email), GCP_PROJECT (ID проекта), RUN_REGION и RUN_SERVICE. Секреты приложения остаются в Cloud Run. Защитите main и изменения workflows.
 4. В Actions запустите OneStopShop release → Run workflow для main. Это реальная публикация. После успешной проверки для автоматических выпусков добавьте переменную **репозитория** OSS_AUTO_RELEASE со значением true. Чтобы остановить новые автовыпуски, удалите переменную. Статус Skipped не означает публикацию.
+
+## Перед первым выпуском с ценами
+
+Сохраните термины, иначе все цены Layantara и трансфера будут «по запросу»: CRM → Layantara → наценка и периоды; Сервисы → Трансферы → тарифы. Проверка: админка → Подключения (`/api/admin/readiness`) — обе строки «Наценка и периоды Layantara» и «Тарифы трансфера (Пхукет)» должны быть в порядке. Сценарий `scripts/seedCommercialTerms.ts` — только для Cloud Shell.
 
 ## Контроль
 

@@ -88,7 +88,11 @@ test('supplier edits, moderation, public search, withdrawal and resubmission', a
       assert.equal(withdrawn.approvalStatus, 'rejected');
       if ('name' in withdrawn) assert.equal(withdrawn.verifiedBadge, false);
       await changePublication(owner, withdrawn, { ...edit, priceAmount: 140 });
-      await changePublication(admin, await get(admin), { type: 'resubmit' });
+      const corrected = await get(owner);
+      await assert.rejects(changePublication(stranger, corrected, { type: 'resubmit' }));
+      await assertFails(updateDoc(doc(owner, col, id), { approvalStatus: 'pending', priceAmount: 1, updatedAt: serverTimestamp() }));
+      await changePublication(owner, corrected, { type: 'resubmit' });
+      await assert.rejects(changePublication(owner, corrected, { type: 'resubmit' }), /stale/);
       assert.equal((await get(owner)).approvalStatus, 'pending');
       assert.equal(await observable(), undefined);
       await changePublication(admin, await get(admin), { type: 'approve' });

@@ -1,3 +1,10 @@
+import { StayHost } from './StayHost'
+import {OwnHere} from './OwnHere'
+import {resortKey} from '../domain/residenceOffers'
+import LayantaraTermsEditor from "./LayantaraTermsEditor";
+import {validLookup,freshLookup,lookupLifetime,selectionStillQuoted,resortEnquiry,type ResortEnquiry} from '../domain/resortLookup'
+import {RequestReceipt} from './RequestFields'
+import { useCurrency } from "../currency";
 import {loadDraft,saveDraft,clearDraft,type VillaOption} from '../domain/resortDraft'
 import {ResortCapacityEditor} from './ResortCapacityEditor'
 import {allocationFor} from '../domain/resortCapacity'
@@ -18,7 +25,7 @@ const button =
   "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
 type Option = VillaOption;
 type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
-async function call(action: string, body: unknown = {}) {
+async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
   const headers =
     action === "search" || action === "calendar"
       ? {}
@@ -26,13 +33,15 @@ async function call(action: string, body: unknown = {}) {
   const r = await fetch("/api/layantara/" + action, {
     method: "POST",
     cache: "no-store",
+    signal,
     headers: { ...headers, "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if(action==='request'&&r.status===410)return r.json()
   if (!r.ok) throw Error(String(r.status));
   return r.json();
 }
-export function Layantara() {
+export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined)=>void}={}) {
   const { t, locale } = useLanguage();
   const contact = useContext(GuideContact);
   const [mount, setMount] = useState<HTMLElement | null>(null);
@@ -58,7 +67,7 @@ export function Layantara() {
     [selection, choose] = useState<Option[]>([]);
   const [note, say] = useState(""),
     [busy, lock] = useState(false),
-    [sent, done] = useState(false);
+    [sent, done] = useState<{id:string;summary:string}|null>(null);
   const [preferred, prefer] = useState("");
   const [beds, filter] = useState(stay?.bedrooms===3?3:0);
   const [split,setSplit]=useState<Record<string,{adults?:string;children?:string}>>({})
@@ -69,12 +78,25 @@ export function Layantara() {
     timeZone: "Asia/Bangkok",
   }).format(new Date());
   const [resume,setResume]=useState(()=>loadDraft(min))
+  const [closedRequest,setClosedRequest]=useState<{key:string;id:string}>()
   const [recheck,setRecheck]=useState(0)
-  const money = (v: number) =>
+  const checkedAt=React.useRef(0)
+  const [lookupFailed,failLookup]=useState(false)
+  const retryLookup=()=>{
+    failLookup(false);show(undefined);say("");warn("");setRecheck(n=>n+1)
+  }
+  const { currency, ratesPerUsd, formatPrice } = useCurrency();
+  const baht = (v: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "THB",
+      minimumFractionDigits: 0,
     }).format(v / 100);
+  const money = (v: number) => {
+    if (currency === "THB" || !(ratesPerUsd.THB > 0)) return baht(v);
+    const estimate = formatPrice(v / 100 / ratesPerUsd.THB, currency, { exact: true });
+    return `≈ ${estimate} · ${baht(v)}`;
+  };
   const duration = (Date.parse(until) - Date.parse(from)) / 86400000;
   const dates = from >= min && duration > 0;
   const nights =
@@ -86,12 +108,12 @@ export function Layantara() {
   const full = nights.some((md) => md >= "12-17" || md <= "01-10");
   const flexible = nights.every((md) => md >= "05-01" && md < "10-01");
   const reset = () => {
-    setResume(null);clearDraft();setSplit({});setShare("");
+    setClosedRequest(undefined);failLookup(false);setResume(null);clearDraft();setSplit({});setShare("");
     warn("");
     show(undefined);
     choose([]);
     say("");
-    done(false);
+    done(null);
   };
   const unavailable = t(
     "Расписание недоступно для этих дат. Уточните наличие у команды курорта.",
@@ -105,22 +127,27 @@ export function Layantara() {
     if (!dates || sent || busy) return;
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
+    let expiry: ReturnType<typeof setTimeout>;
+    let request: AbortController;
     async function load() {
+      request = new AbortController();
+      const deadline = setTimeout(() => request.abort(), 15000);
       try {
-        const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) });
+        const next: Search = await call("search", { from, until, nearby:true, bedrooms:beds, adults:Number(adults), children:Number(children) },request.signal);
         if (!live) return;
+        if(!validLookup(next)||request.signal.aborted)throw Error('calendar')
+        checkedAt.current=Date.now()
+        failLookup(false)
+        clearTimeout(expiry)
+        expiry=setTimeout(()=>{
+          if(live&&!freshLookup(checkedAt.current)){show(undefined);say(unavailable);failLookup(true)}
+        },lookupLifetime)
         show(next);
-        if (
-          current.current.some(
-            (s) =>
-              !next.options.some(
-                (o) => s.code === o.code && s.total === o.total && s.fit===o.fit,
-              ),
-          )
-        ) {
+        if (current.current.length && !selectionStillQuoted(current.current,next,duration)) {
           choose([]);
           warn(changed);
-        } else if (next.minimum > duration)
+        }
+        if (next.minimum > duration)
           say(t("Минимум ночей", "Minimum nights") + " · " + next.minimum);
         else if (!next.options.length)
           say(
@@ -130,29 +157,79 @@ export function Layantara() {
             ),
           );
         else say("");
-      } catch {
+      } catch (error) {
         if (live) {
           show(undefined);
-          choose([]);
-          say(unavailable);
+          failLookup(true)
+          say(error instanceof Error && error.message === "422"
+            ? t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability")
+            : unavailable);
         }
+      } finally {
+        clearTimeout(deadline);
       }
       if (live) timer = setTimeout(load, 60000);
     }
     void load();
     return () => {
       live = false;
-      clearTimeout(timer);
+      request.abort();
+      clearTimeout(timer);clearTimeout(expiry);
     };
   }, [from, until, sent, busy, locale, adults, children, beds,recheck,contact?.authenticated]);
-  const selected = selection.filter((s) =>
-    result?.options.some((o) => s.code === o.code && s.total === o.total && s.fit===o.fit),
-  );
+  const selected = dates && result && selectionStillQuoted(selection,result,duration) ? selection : [];
+  useEffect(()=>{
+    const codes=selection.length ? selection.map(v=>v.code) : [preferred]
+    onEnquiry?.(dates && !sent
+      ? resortEnquiry(from,until,Number(adults),Number(children),beds,codes,t)
+      : undefined)
+  },[onEnquiry,dates,from,until,adults,children,beds,selection,preferred,sent,locale])
   const available = result?.options.filter(
     (o) =>
       !beds ||
       villas.some((c) => c.bedrooms === beds && c.units.includes(o.code)),
   );
+  const counts = (available ?? []).reduce((acc, option) => {
+    acc[option.fit ?? "review"]++;
+    return acc;
+  }, { fits: 0, review: 0, exceeds: 0 });
+  const capacitySummary = [
+    t("По календарю · до подтверждения курортом", "Calendar openings · subject to resort confirmation") + " · " + (available?.length ?? 0),
+    counts.fits && t("Подходят по вместимости", "Fit your party") + " · " + counts.fits,
+    counts.review && t("Вместимость уточнит курорт", "Capacity to be confirmed") + " · " + counts.review,
+    counts.exceeds && t("Для части группы", "Part of group only") + " · " + counts.exceeds,
+  ].filter(Boolean).join(" / ");
+  const total = selected.some(o => o.total === null)
+    ? null : selected.reduce((sum, o) => sum + (o.total ?? 0), 0);
+  const displayPrice = (value: number | null) =>
+    value === null ? t("По запросу", "On request") : money(value);
+  const priceDetail = (value: number | null) => (
+    <span className="block text-sm font-normal mt-1">
+      {t("Ночей", "Nights")} · {duration}
+      {value !== null && duration > 1 && (
+        <span className="block">{t("В среднем за ночь", "Nightly average")} · {money(value / duration)}</span>
+      )}
+    </span>
+  );
+  const requestPanel = React.useRef<HTMLElement>(null);
+  const [reviewVisible, setReviewVisible] = useState(false);
+  const reviewing = selected.length > 0 && !sent;
+  useEffect(() => {
+    if (!reviewing || !requestPanel.current) return;
+    const target=requestPanel.current.querySelector('[data-request-actions]')??requestPanel.current
+    const observer = new IntersectionObserver(([entry]) => setReviewVisible(entry.intersectionRatio>=0.98),
+      { rootMargin: "-90px 0px -24px", threshold:[0,0.98,1] });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [reviewing]);
+  const goToRequest = () => {
+    requestPanel.current?.focus({ preventScroll: true });
+    const panel=requestPanel.current
+    const target=panel?.querySelector('[data-request-actions]')
+    if(panel&&target&&target.getBoundingClientRect().bottom-panel.getBoundingClientRect().top>window.innerHeight-180)
+      target.scrollIntoView({block:'center'})
+    else panel?.scrollIntoView({ block: "start" });
+  };
   const featured = available?.find((o) => o.code === preferred);
   const validParty =
     /^[0-9]+$/.test(adults) &&
@@ -189,9 +266,12 @@ export function Layantara() {
       "Please confirm availability and terms.",
     ),
   ].join("\n");
+  const selectionKey=JSON.stringify([from,until,selected,allocation,adults,children])
+  const repeatOf=closedRequest?.key===selectionKey?closedRequest.id:undefined
   async function request(e: React.FormEvent) {
     e.preventDefault();
     if (!contact || !selected.length || busy || invalidSplit || (selected.length===1&&selected[0].fit==="exceeds")) return;
+    if(!freshLookup(checkedAt.current)){retryLookup();return}
     lock(true);
     try {
       if (!contact.authenticated) {
@@ -201,6 +281,7 @@ export function Layantara() {
         return;
       }
       const receipt = await call("request", {
+        repeatOf,
         from,
         until,
         selected,
@@ -208,13 +289,18 @@ export function Layantara() {
         adults: Number(adults),
         children: Number(children),
       });
+      if(receipt?.closedId){
+        setClosedRequest({key:selectionKey,id:receipt.closedId})
+        warn(t('Предыдущая заявка закрыта. Для новой заявки подтвердите отправку ещё раз.','Your earlier request is closed. Confirm again to send a new request.'))
+        return
+      }
       if (!receipt?.id) throw Error("missing confirmation");
-      clearDraft();setResume(null);done(true);
+      clearDraft();setResume(null);done({id:receipt.id,summary:quoteText});
       say(
-        t(
+        (receipt.existing?t('Такая заявка уже есть. Проверьте её статус в переписке.','You already have this request. Open it to check the current status.'):t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
           "Request sent. Please wait for confirmation from the resort before paying.",
-        ) +
+        )) +
           " · " +
           selected.map((o) => o.code).join(", ") +
           " · " +
@@ -292,21 +378,22 @@ export function Layantara() {
             document.querySelectorAll<HTMLInputElement>("#villa-dates input"),
           );
           if (!inputs.every((i) => i.reportValidity())) return;
+          if (dates && !sent) {
+            retryLookup();
+          }
           document
             .getElementById("villa-results")
             ?.scrollIntoView({ block: "start" });
         }}
       >
-        {t("Проверить наличие", "Check availability")}
+        {t("Проверить даты", "Check dates")}
       </button>
       {dates && (
         <div className="col-span-full flex flex-wrap gap-2 items-center justify-between">
           <span role="status">
             {note ||
               (result
-                ? t("Подходят по вместимости", "Fit your party") +
-                  " · " +
-                  (available?.filter(o=>o.fit==='fits').length ?? 0)
+                ? capacitySummary
                 : t("Проверяем наличие…", "Checking availability…"))}
           </span>
           <button
@@ -357,6 +444,7 @@ export function Layantara() {
             "39 villas with private pools and kitchens. Allow about 7 minutes by shuttle to Layan Beach and 25 minutes by car to the airport. The concierge is available around the clock.",
           )}
         </p>
+        <StayHost compact/>
         {mount ? createPortal(picker, mount) : picker}
         <NightBoard
           beds={beds}
@@ -385,8 +473,8 @@ export function Layantara() {
           </summary>
           <p>
             {t(
-              "До 29 ночей включены завтрак, ежедневная уборка, вода и электричество. От 30 ночей условия согласуются отдельно. Дополнительная кровать — 1 000 THB за ночь по согласованию.",
-              "For up to 29 nights, breakfast, daily housekeeping, water and electricity are included. Longer stays are quoted separately. An extra bed costs THB 1,000 per night, subject to approval.",
+              "До 29 ночей включены завтрак, ежедневная уборка, вода и электричество. От 30 ночей показываем тариф для длительного проживания, если он есть. Иначе цену уточнит курорт. Дополнительная кровать — 1 000 THB за ночь по согласованию.",
+              "For up to 29 nights, breakfast, daily housekeeping, water and electricity are included. For 30 nights or more, we show long-stay rates where available. Otherwise, request a quote. An extra bed costs THB 1,000 per night, subject to approval.",
             )}
           </p>
           <p>
@@ -424,9 +512,6 @@ export function Layantara() {
         {from && until && !dates && (
           <p role="alert">{t("Проверьте даты", "Check your dates")}</p>
         )}
-        {dates && !result && !note && (
-          <p>{t("Проверяем наличие…", "Checking availability…")}</p>
-        )}
         {preferred && !until && (
           <p role="status">
             {preferred} ·{" "}
@@ -446,8 +531,8 @@ export function Layantara() {
             <p>
               {duration >= 30
                 ? t(
-                    "Длительное проживание — индивидуальный расчёт. Откройте условия выше.",
-                    "Long stays require a quote. See the terms above.",
+                    "От 30 ночей показываем цену при наличии тарифа на весь срок. В остальных случаях запросите расчёт у курорта.",
+                    "For 30 nights or more, we show a price when a long-stay rate covers your dates. Otherwise, ask the resort for a quote.",
                   )
                 : full
                   ? t(
@@ -479,16 +564,26 @@ export function Layantara() {
           </div>
         )}
         {problem && <p role="alert">{problem}</p>}
+        {lookupFailed && !sent && <button type="button" className={button} disabled={busy} onClick={retryLookup}>
+          {t("Повторить проверку","Retry availability check")}
+        </button>}
         {note && !sent && (
           <button
             type="button"
             className="text-brand underline min-h-11"
             onClick={() => document.getElementById("consult")?.scrollIntoView()}
           >
-            {t("Уточнить даты у курорта", "Ask about dates")}
+            {t("Проверить даты", "Check dates")}
           </button>
         )}
-        {note && (
+        {sent && <div className="grid gap-2">
+          <RequestReceipt id={sent.id} title="Layantara Villa Resort" detail={note}/>
+          <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
+            href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+sent.id,sent.summary].join("\n"))}>
+            {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
+          </a>
+        </div>}
+        {note && !sent && (
           <p role="status" className="font-semibold text-brand">
             {note}
           </p>
@@ -506,11 +601,7 @@ export function Layantara() {
         )}
         {available && !sent && !note && (
           <div className="rounded-xl bg-mist p-3 space-y-2">
-            <p role="status">
-              {t("Подходят по вместимости", "Fit your party")} ·{" "}
-              {available.filter(o=>o.fit==='fits').length}
-            </p>
-            {available.some(o=>o.fit!=='fits')&&<p>{t('Остальные виллы требуют проверки вместимости или подойдут для части группы.','Other villas need a capacity check or can host part of your party.')}</p>}
+            <p role="status">{capacitySummary}</p>
             {!available.length && (
               <button
                 type="button"
@@ -546,11 +637,7 @@ export function Layantara() {
               <button
                 type="button"
                 className={button}
-                onClick={() =>
-                  document
-                    .getElementById("villa-request")
-                    ?.scrollIntoView({ block: "center" })
-                }
+                onClick={goToRequest}
               >
                 {t("К заявке", "Review request")} · {selected.length}
               </button>
@@ -577,7 +664,7 @@ export function Layantara() {
               return (
                 <div className="pt-3 border-t border-line" key={c.id}>
                   <VillaPhotos index={index} />
-                  <div className="flex flex-wrap gap-2 mt-2">
+                  <div className="grid gap-2 mt-2">
                     {rows?.map((o) => {
                       const active = selected.some((s) => s.code === o.code);
                       return (
@@ -586,7 +673,7 @@ export function Layantara() {
                           key={o.code}
                           disabled={busy}
                           aria-pressed={active}
-                          className="rounded-xl min-h-11 border border-line px-3 aria-pressed:bg-brand aria-pressed:text-white"
+                          className="rounded-xl min-h-11 border border-line p-3 text-left hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
                           onClick={() => {
                             warn("");
                             choose(
@@ -596,11 +683,16 @@ export function Layantara() {
                             );
                           }}
                         >
-                          {o.code} ·{" "}
-                          {o.total === null
-                            ? t("По запросу", "On request")
-                            : money(o.total)}
-                          {o.fit==='exceeds'?t(' · Для части группы',' · Part of group only'):o.fit!=='fits'?t(' · Вместимость по запросу',' · Check capacity'):null}
+                          <span className="flex justify-between gap-2 font-semibold">
+                            <span>{o.code} · {displayPrice(o.total)}</span>
+                            <span aria-hidden="true">{active ? "✓" : "+"}</span>
+                          </span>
+                          {priceDetail(o.total)}
+                          <span className="block text-sm font-medium mt-1">
+                            {o.fit === "exceeds" ? t("Для части группы", "Part of group only")
+                              : o.fit === "fits" ? t("Подходит по вместимости", "Fits your party")
+                              : t("Вместимость уточнит курорт", "Capacity to be confirmed")}
+                          </span>
                         </button>
                       );
                     })}
@@ -614,9 +706,22 @@ export function Layantara() {
               );
             })}
         </div>
-        {selected.length > 0 && !sent && (
-          <>
-            <p id="villa-request" className="font-semibold">
+        {reviewing && !reviewVisible && createPortal(
+          <div className="lg:hidden fixed inset-x-0 z-30 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] bg-white border-t border-line shadow-lg p-3 flex items-center justify-between gap-2">
+            <div role="status" className="min-w-0 text-sm">
+              <span className="block truncate">{t("Выбрано", "Selected")} · {selected.map(o => o.code).join(", ")}</span>
+              <strong>{displayPrice(total)}</strong>
+            </div>
+            <button type="button" className={button + " shrink-0 text-sm"} onClick={goToRequest}>
+              {t("Продолжить", "Continue")}
+            </button>
+          </div>, document.body
+        )}
+        {reviewing && (
+          <section ref={requestPanel} id="villa-request" tabIndex={-1} className="scroll-mt-36 space-y-3">
+            <h3 className="text-lg font-semibold">{t("Ваша заявка", "Your request")}</h3>
+            <StayHost compact/>
+            <p className="font-semibold">
               {from} – {until} · {t("Гостей", "Guests")}{" "}
               {Number(adults) + Number(children)}
               <br />
@@ -634,12 +739,13 @@ export function Layantara() {
                   {s.code} ·{" "}
                   {villas.find((c) => c.units.includes(s.code))?.name} ×
                 </button>
-              ))}{" "}
-              ·{" "}
-              {selected.some((o) => o.total === null)
-                ? t("По запросу", "On request")
-                : money(selected.reduce((n, o) => n + o.total!, 0))}
+              ))}
+              <span className="block mt-2">{t("Итого за проживание", "Stay total")} · {displayPrice(total)}</span>
+              {priceDetail(total)}
             </p>
+            {selected.some(o => !o.fit || o.fit === "review") && (
+              <p>{t("Курорт проверит вместимость перед подтверждением.", "The resort will check capacity before confirming your stay.")}</p>
+            )}
             {selected.length>1&&<fieldset className="space-y-2" disabled={busy}>
               <legend>{t('Распределите гостей по виллам','Assign guests to each villa')}</legend>
               {selected.map(({code})=><div key={code} className="grid grid-cols-[auto_1fr_1fr] items-center gap-2">
@@ -653,7 +759,9 @@ export function Layantara() {
               </div>)}
               <p role="status">{invalidSplit?t('Распределите всех гостей, минимум один взрослый на виллу.','Assign all guests with at least one adult per villa.'):t('Распределение должен подтвердить курорт.','The resort must confirm the allocation.')}</p>
             </fieldset>}
+            <div data-request-actions="" className="space-y-2">
             {selected.length===1&&selected[0].fit==='exceeds'?<p role="alert">{t('Нужна ещё одна вилла или меньшая группа','Select another villa or reduce the group')}</p>:
+            repeatOf?<button type="submit" className={button} disabled={busy||!contact||!validParty||invalidSplit}>{t("Отправить новую заявку","Send a new request")}</button>:
             <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty||invalidSplit} mode="request"/>}
             {!validParty && (
               <p role="alert">
@@ -681,10 +789,12 @@ export function Layantara() {
                 </p>
               </div>
             )}
-          </>
+            </div>
+          </section>
         )}
       </form>
       <ResortGroups dates={dates ? from + " — " + until : ""} />
+      <OwnHere project={resortKey} name="Layantara Villa Resort" villas />
     </>
   );
 }
@@ -788,12 +898,17 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
             {t("Обновить бронирования","Refresh bookings")}
           </button>
           <ResortCapacityEditor csv={policy} saved={data.capacityCsv} busy={busy} change={changePolicy} save={()=>run("capacity")}/>
+          <LayantaraTermsEditor/>
           <details>
             <summary className="cursor-pointer">
               {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}
             </summary>
             <p>
-              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,20. От 30 ночей — только по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.20. Stays of 30 nights or more require a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
+              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто плюс наценка платформы из условий Layantara выше. От 30 ночей нужен отдельный тариф на весь срок, иначе цена по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is the net plus the platform markup from the Layantara terms above. For 30 nights or more, add a long-stay rate covering the entire stay. Otherwise guests must request a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
+            </p>
+            <p className="break-words">
+              {t("Пример для 30–365 ночей", "Example for 30–365 nights")} ·{" "}
+              <code>V1,2027-01-01,2028-01-01,5000,30,365</code>
             </p>
             {villas.map((c) => (
               <p key={c.id}>

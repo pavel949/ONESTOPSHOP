@@ -8,10 +8,10 @@ interface GeoKnowledgeSectionProps {
 }
 
 export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSectionProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const destId = destination?.id || 'phuket';
-  const name = localizeDestinationName(destId, destination?.name || 'Phuket', lang);
-  const country = localizeDestinationCountry(destId, destination?.country || 'Thailand', lang);
+  const name = localizeDestinationName(destId, destination?.name || 'Phuket', locale);
+  const country = localizeDestinationCountry(destId, destination?.country || 'Thailand', locale);
   const policy = destination && policyFor(destination);
   const rental = policy?.str;
   const topVisa = destination?.visas?.[0];

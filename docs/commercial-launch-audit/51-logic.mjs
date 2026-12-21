@@ -1,10 +1,11 @@
+import { commissionLedger } from '../../src/domain/commissionLedger.ts';
 import { experienceCollection } from '../../src/domain/marketHubs.ts';
 // Execute the original expressions with explicit inputs. This is not a DOM test.
 import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { needsCalendarReview, financialSummary, invoicePeriod, reportableInvoice, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
+import { needsCalendarReview, invoicePeriod, canDownloadBookingReceipt, invoiceUsd } from '../../src/domain/financialSummary.ts';
 
 function extract(file, names, scope) {
   const path = 'src/' + (file === 'App' ? '' : 'components/') + file + '.tsx';
@@ -21,13 +22,15 @@ function extract(file, names, scope) {
   return Function(...Object.keys(scope), js+'\nreturn '+names.at(-1))( ...Object.values(scope) );
 }
 
-test('OSS-02 empty, spaces and one letter trigger hint and focus',()=>{
+test('OSS-02 empty search opens categories and one letter triggers hint and focus',()=>{
   for (const query of ['', '  ', 'a', ' я ']) {
-    let hint, focused;
+    let hint, focused, menu;
     extract('FirstScreenConcierge',['handleSubmitSearch'],{
-      marketMode:'all',multi:false,query,setHint:v=>hint=v,
+      marketMode:'all',multi:false,query,showMenu:v=>menu=v,setHint:v=>hint=v,
       document:{getElementById:id=>({focus:()=>focused=id})},
     })({preventDefault(){}});
+    assert.equal(menu,query.trim()?undefined:true);
+    if(!query.trim()){assert.equal(hint,undefined);continue}
     assert.equal(hint,true);
     assert.equal(focused,'hero-search-query');
   }
@@ -36,11 +39,14 @@ test('OSS-03 route payload holds dates and capacity',()=>{
   const captures={};
   const nextSearch={};
   const route = extract('App',['routeHeroSearch'],{nextSearch,experienceCollection,window:{scrollTo(){}},
+    activeDestinationId:'phuket',track:(name,payload)=>{captures.signal={name,payload}},
     ...Object.fromEntries(['setRealEstateView','setRealEstateDealIntent','setActiveProjectId','setHeroSearchRequest','setActiveTab','setHeroExpSearch','setExperienceVerticalFilter'].map(k=>[k,v=>captures[k]=v]))});
   const rent={marketMode:'rent',query:'Yachts',guests:4,checkInDate:'2030-03-21',checkOutDate:'2030-03-27'};
   route(rent);
+  assert.deepEqual(captures.signal,{name:'onboarding',payload:{kind:'stays',value:'intent',destination:'phuket'}});
   assert.deepEqual(captures.setHeroSearchRequest,rent);
   route({...rent,marketMode:'experiences'});
+  assert.deepEqual(captures.signal,{name:'onboarding',payload:{kind:'experiences',value:'intent',destination:'phuket'}});
   assert.equal(captures.setHeroExpSearch.date,rent.checkInDate);
   assert.equal(captures.setHeroExpSearch.guests,4);
   assert.equal(captures.setExperienceVerticalFilter,'hub:yachts');
@@ -48,10 +54,17 @@ test('OSS-03 route payload holds dates and capacity',()=>{
   route({...rent,marketMode:'experiences',query:'Lagoon 42',vertical:'hub:yachts'});
   assert.equal(captures.setHeroExpSearch.query,'Lagoon 42');
 });
+function invoiceReport(invoices,monthBasis,invoiceMonth) {
+  const ledger=extract('AdminPlatformGrowthPanels',['ledger'],{
+    useMemo:read=>read(),mode:'commissions',synced:true,invoices,monthBasis,invoiceMonth,commissionLedger
+  });
+  return ledger.totals ?? {refunded:ledger.refunded};
+}
+
 test('OSS-07 invoice creation period and status each affect totals',()=>{
   const invoices=Array.from({length:101},(_,i)=>({dateCreated:i===100?'2030-02-01':'2030-01-31',
     status:['paid','escrow','unpaid','refunded'][i%4],amount:10.25,providerPayout:9,platformCommission:1.25}));
-  const summary=invoiceMonth=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],{invoiceMonth,invoices,reportableInvoice,invoicePeriod,monthBasis:'dateCreated'}));
+  const summary=invoiceMonth=>invoiceReport(invoices,'dateCreated',invoiceMonth);
   assert.deepEqual(summary('2030-01'), {paid:256.25,escrow:256.25,unpaid:256.25,refunded:256.25,commission:31.25,payable:225});
   assert.equal(summary('2030-02').paid,10.25);
   assert.equal(summary('').commission,32.5);
@@ -107,7 +120,7 @@ test('HIST-27-P1 receipt action requires matching customer, booking and paid inv
 });
 test('OSS-04 six draft payloads and history restoration for each routed marketplace',()=>{
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
-  const controls=['setSituationQuery','setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
+  const controls=['setSituationQuery','setSituationCategoryFilter','setSosTopic','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
   for(const [i, marketMode] of ['rent','buy','experiences','services','situations','all'].entries()) {
     const rental={areas:['Kata'],classes:['villa'],bedrooms:3};
     const draft=extract('FirstScreenConcierge',['filteredRent','criteria'],{multi:false,rental,query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'rent_short',buy:{areas:['Kata']}})();
@@ -123,11 +136,12 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     assert.deepEqual(draft.rental,marketMode==='rent'?rental:undefined);
     const values={};
     const history={state:{search:structuredClone(draft)}};
-    extract('App',['onPop'],{history,
+    extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history,scrollTo(){}},
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
+    assert.equal(values.shopId,'local58');
     assert.equal(values.dest,'bangkok');
     assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
     assert.equal(values.setSituationQuery,marketMode==='situations'?'Test':'');
@@ -145,8 +159,7 @@ test('OSS-07 invoice issue month, release and refund dates are distinct, foreign
   const example={status:'paid',amount:23.57,platformCommission:3.12,providerPayout:20.45,dateCreated:'2030-01-31',paidAtText:'2030-02-01'};
   const invoices=[example,{...example,status:'refunded',refundedAtText:'2030-03-01'},{...example,currencyCode:'EUR'},
     {...example,currency:'THB'},{...example,amount:NaN},{...example,amount:"23.57"},{...example,providerPayout:10},{...example,status:'unpaid',cancelledAt:true}];
-  const report=(monthBasis,invoiceMonth)=>financialSummary(extract('AdminPlatformGrowthPanels',['eligibleInvoices','periodInvoices'],
-    {monthBasis,invoiceMonth,invoices,reportableInvoice,invoicePeriod}));
+  const report=(monthBasis,invoiceMonth)=>invoiceReport(invoices,monthBasis,invoiceMonth);
   assert.deepEqual(report('dateCreated','2030-01'), {paid:23.57,commission:3.12,payable:20.45,unpaid:0,refunded:23.57,escrow:0});
   assert.equal(report('paidAtText','2030-01').paid,0);
   assert.equal(report('paidAtText','2030-02').paid,23.57);

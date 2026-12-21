@@ -51,7 +51,7 @@ async function client(prod=false, key='') {
     banner:{js:'const fetch = globalThis.client51.fetch;'},platform:'node',bundle:true,format:'esm',packages:'external',
     define:{'import.meta.env':JSON.stringify({PROD:prod,VITE_GOOGLE_MAPS_API_KEY:key})},
     outfile:fileURLToPath(file),plugins:[{name:'emulators',setup(b){
-      b.onResolve({filter:/^\.\.\/firebase$/},()=>({path:'client',namespace:'local'}));
+      b.onResolve({filter:/^\.\.?\/firebase$/},()=>({path:'client',namespace:'local'}));
       b.onLoad({filter:/.*/,namespace:'local'},()=>({contents:
         'export const {db,auth,app}=globalThis.client51;export const OperationType={};export function handleFirestoreError(e){throw e}'}));
     }}]});
@@ -182,11 +182,13 @@ test('143 migration of stay and investment with protected replay',async()=>{
   const pending=async(path,prefix)=>(await getDocsFromServer(collection(db,path))).docs.filter(row=>!projects.has(prefix+row.id)).length;
   const count=await pending('stays','mig_stay_')+await pending('investmentProperties','mig_inv_');
   assert.ok(count>=2);
-  const first=await api.migrateLegacyListings();
+  await assert.rejects(api.migrateLegacyListings('http://example.test'),/HTTPS cover required/);
+  const first=await api.migrateLegacyListings('https://example.test');
   assert.equal(first.migrated,count);
   for(const [kind,price] of [['stay',1800],['inv',300000]]){
     const pid='mig_'+kind+'_'+id;
     const p=await read('properties/'+pid);
+    assert.equal(p.image,'https://example.test/fixture.jpg');
     assert.equal(kind==='stay'?p.minPricePerMonth:p.minSalePrice,price);
     assert.equal(p.minPricePerNight,0);
     assert.equal((await getDocsFromServer(collection(db,'properties/'+pid+'/unitTypes'))).size,1);

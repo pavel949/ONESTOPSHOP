@@ -1,15 +1,17 @@
 import {CategoryArt,artwork} from './CategoryArt';
 import {branch,primaryServices} from '../domain/marketTree';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
-import {runTransaction,doc,onSnapshot,serverTimestamp,setDoc} from 'firebase/firestore';
-import {db} from '../firebase';
+import {firebase,live,type FirestoreSdk,type Sdk} from '../firebaseLazy';
+// SDK bindings, filled before use so this module stays out of the first-paint bundle.
+let runTransaction!:FirestoreSdk['runTransaction'],doc!:FirestoreSdk['doc'],onSnapshot!:FirestoreSdk['onSnapshot'],serverTimestamp!:FirestoreSdk['serverTimestamp'],setDoc!:FirestoreSdk['setDoc'],db!:Sdk['db'];
+const bind=(s:Sdk)=>{({runTransaction,doc,onSnapshot,serverTimestamp,setDoc}=s.fs);db=s.db};
 import {useLanguage} from '../i18n';
 import {services,tourRoots,formats,type Path,type Branch,label} from '../domain/marketTree';
 import type {CatalogVertical} from '../types';
 
 const propertyMenus={
   stays:[branch('all','Все','All'),branch('rent_short','Посуточно','Nightly'),branch('rent_long','Помесячно','Monthly'),branch('buy','Купить','Buy')],
-  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('assignments','Переуступки','Assignments'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
+  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
 };
 type Scope='services'|'experiences'|keyof typeof propertyMenus;
 
@@ -19,6 +21,7 @@ const ref=()=>doc(db,'platformRegistries','storefrontLabels');
 const key=(scope:Scope,level:number,id:string)=>JSON.stringify([scope,level,id]);
 // Only fill missing presentation records. Never create offers or rewrite commercial IDs.
 async function publishMissing(){
+  bind(await firebase());
   const defaults:Store={};
   const add=(scope:Scope,level:number,n:Branch,rank:number)=>{
     const k=key(scope,level,n.id);
@@ -39,10 +42,10 @@ async function publishMissing(){
 const Context=createContext<Store>({});
 export function ShelfProvider({children}:{children:ReactNode}){
   const [store,set]=useState<Store>({});
-  useEffect(()=>onSnapshot(ref(),snap=>{
+  useEffect(()=>live(s=>{bind(s);return onSnapshot(ref(),snap=>{
     const rows=snap.data()?.payload?.labels??{};
     set(Object.fromEntries(Object.entries(rows as Store).filter(([,v])=>typeof v?.en==='string'&&typeof v.ru==='string'&&Number.isFinite(v.rank)&&(!v.art||typeof v.art==='string'))));
-  },()=>set({})),[]);
+  },()=>set({}))}),[]);
   return <Context.Provider value={store}>{children}</Context.Provider>
 }
 export function useShelf(){
@@ -54,15 +57,21 @@ export function useShelf(){
   }).join(' ')};
 }
 export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof propertyMenus;active:string;select:(id:string)=>void;counts?:Record<string,number>}){
-  const {lang,t}=useLanguage();
+  const {t}=useLanguage();
   const shelf=useShelf();
   const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
-  return <nav aria-label={t('Категории недвижимости','Property categories')} className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 w-full min-w-0">
-    {options.map(n=><button key={n.id} type="button" aria-pressed={n.id===active} onClick={()=>select(n.id)}
-      className={'min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 min-h-11 overflow-hidden rounded-xl max-sm:px-1 sm:pb-2 text-xs font-semibold border transition-colors '+(n.id===active?'bg-teal-900 text-white border-teal-900':'bg-white border-stone-200 hover:border-teal-700')}>
-      <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span><span className="min-w-0 break-words text-xs sm:text-sm">{t(n.ru,n.en)}</span>
-      {counts[n.id]!=null&&<span className="text-xs opacity-80">{counts[n.id]}</span>}
-    </button>)}
+  return <nav aria-label={t('Категории недвижимости','Property categories')} className="flex overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 w-full min-w-0 max-sm:[&>button]:shrink-0 max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:justify-center">
+    {options.map(n=>{
+      const isSelected=n.id===active;
+      return <button key={n.id} type="button" aria-pressed={isSelected} onClick={()=>select(n.id)}
+        className={'min-w-0 flex flex-col justify-between min-h-11 overflow-hidden rounded-xl border text-xs font-semibold transition-colors cursor-pointer '+(isSelected?'bg-brand text-white border-brand shadow-xs':'bg-white text-ink border-line hover:border-brand/60 hover:bg-teal-50/40')}>
+        <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span>
+        <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2 py-2.5 sm:py-2 w-full min-w-0 text-center">
+          <span className="min-w-0 break-words text-xs sm:text-sm">{t(n.ru,n.en)}</span>
+          {counts[n.id]!=null&&<span className={'text-xs tabular-nums '+(isSelected?'text-white/85':'text-muted')}>· {counts[n.id]}</span>}
+        </span>
+      </button>;
+    })}
   </nav>
 }
 export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
@@ -108,6 +117,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
       if(!ru||!en)return set(t('Укажите оба названия','Enter both names'));
       wait(true);
       try{
+        bind(await firebase());
         await setDoc(ref(),{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:{[key(scope,level,item.id)]:{ru,en,rank,art:String(data.get('art')||'')}}}},{merge:true});
         set(t('Витрина обновлена','Storefront updated'));
       }catch{set(t('Не удалось сохранить изменения в каталоге','Catalog write failed'))}finally{wait(false)}

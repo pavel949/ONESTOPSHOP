@@ -1,3 +1,4 @@
+import { CurrencyProvider } from '../src/currency';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -64,7 +65,7 @@ function render(
       { value: { authenticated, signIn: fail, send: fail } },
       h(ResidenceLanding, { item, back: () => {} }),
     );
-    return renderToStaticMarkup(h(LanguageProvider, { children }))
+    return renderToStaticMarkup(h(LanguageProvider, { children:h(CurrencyProvider,{children}) }))
       .replaceAll('&amp;', '&')
       .replaceAll('&#x27;', "'");
   } finally {
@@ -151,24 +152,26 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
         const html = render(card, lang, authenticated);
         for (const value of [
           ...values,
+          ru ? 'Ваш хост' : 'Your host', 'myUNO',
           ...(p.details ?? []).map((d) => (ru ? d.ru : d.en)),
           card.address,
           directions(card),
           p.developerWebsite,
           ...card.images.slice(0, 5),
-          ...(prefix==='layantara'?['/bang/layantara/pool.mp4','/bang/layantara/hero.jpg','id="villa-terms"','id="mice"','id="villa-types"',ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с курортом':'Contact the resort']:[
+          ...(prefix==='layantara'?['/bang/layantara/pool.mp4','/bang/layantara/hero.jpg','id="villa-terms"','id="mice"','id="villa-types"',ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с хостом':'Contact your host']:[
           ru ? 'Правила проживания' : 'House rules',
-          ru
-            ? 'Пока нет опубликованных вариантов аренды'
-            : 'No rentals listed yet',
+          prefix==='capri' ? (ru?'Пока нет опубликованных вариантов аренды':'No rentals listed yet') :
+            (ru?'Цена по запросу':'Price on request'),
           ru ? '>Покупка<' : '>Buy<']),
           authenticated
             ? ru
               ? 'Отправить запрос'
               : 'Send enquiry'
             : ru
-              ? 'Войти для отправки запроса'
-              : 'Sign in to enquire',
+              ? 'Или войти и отправить заявку на сайте'
+              : 'Or sign in to send it here',
+          // WhatsApp needs no account and is the main channel for guests who are not signed in.
+          ...(authenticated?[]:[ru?'WhatsApp — без регистрации':'WhatsApp — no sign-up']),
         ])
           assert.ok(value.trim() && html.includes(value), value);
         assert.ok(!html.includes(ru ? card.en : card.description));
@@ -182,10 +185,16 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
   });
   test(name + ' / local WebP container and individual provenance', () => {
     const card = homes.find((c) => c.name === name)!;
-    assert.equal(new Set(card.images).size, n);
+    const counts:Record<string,number> = {heritage:81,legendary:42,base:35,capri:19,serenity:22,oceanstone:18};
+    assert.equal(new Set(card.images).size, counts[prefix] ?? n);
     for (const [i, path] of card.images.entries()) {
-      assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
-      https(originals[basename(path)]);
+      if (prefix in counts) {
+        assert.ok(path.startsWith('/bang/common/'+card.id+'/'));
+        assert.match(basename(path), /^\d+\.webp$/);
+      } else {
+        assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
+        https(originals[basename(path)]);
+      }
       const b = readFileSync('public' + path);
       assert.equal(b.toString('ascii', 0, 4), 'RIFF');
       assert.equal(b.readUInt32LE(4) + 8, b.length);
@@ -193,11 +202,11 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
     }
   });
 }
-test('46 unique gallery files and 6 distinct reference pins', () => {
+test('unique gallery files and distinct reference pins', () => {
   const cards = homes.filter((h) => checks.some(([name]) => name === h.name));
   assert.equal(new Set(cards.map(directions)).size, 6);
   const paths = cards.flatMap((c) => c.images);
-  assert.equal(paths.length, 46);
+  assert.equal(paths.length, 203);
   assert.equal(
     new Set(
       paths.map((path) =>
@@ -206,7 +215,7 @@ test('46 unique gallery files and 6 distinct reference pins', () => {
           .digest('hex'),
       ),
     ).size,
-    46,
+    paths.length,
   );
 });
 
@@ -259,3 +268,70 @@ test('Layantara is selectable from both districts without duplicating or relocat
     [id],
   );
 });
+
+import {showcase} from '../src/domain/projectShowcase'
+test('six managed residences show common spaces with no invented inventory',()=>{
+  const ids = ['the-title-legendary-bang-tao','the-title-heritage-bang-tao','the-title-serenity-naiyang','the-base-cherngtalay','oceanstone-laguna','capri-residence-bang-tao']
+  const rows=showcase('phuket',[],()=>undefined,{}).filter(r=>ids.includes(r.id))
+  assert.deepEqual(rows.map(r=>r.id).sort(),ids.sort())
+  const hashes=new Set<string>()
+  for(const row of rows){
+    assert.ok(row.visible && row.operating && !row.rental && !row.sale && !row.offPlan)
+    assert.equal(row.image,row.h!.images[0])
+    for(const path of row.h!.images){
+      assert.ok(path.startsWith('/bang/common/'+row.id+'/'))
+      const file=readFileSync('public'+path)
+      assert.equal(file.toString('ascii',8,12),'WEBP')
+      hashes.add(createHash('sha256').update(file).digest('hex'))
+    }
+  }
+  assert.equal(hashes.size,217)
+})
+
+import {groupHomes,managedMatches,managed} from '../src/components/ManagedHomes'
+test('managed apartments preserve capacities, filters and isolated photo sets without opening calendars',()=>{
+  assert.equal(managed.length,15)
+  assert.equal(managedMatches('B245',[],1,2)[0]?.id,'B245')
+  assert.equal(managedMatches('B245',[],1,3).length,0)
+  assert.equal(managedMatches('Ocean Stone',[],2,2)[0]?.bathrooms,2)
+  assert.equal(managedMatches('H408',[],0,2)[0]?.sqm,null)
+  assert.equal(managedMatches('',['Nai Yang'],0,2).length,2)
+  assert.equal(managedMatches('',['Bangtao'],0,2).length,13)
+  const photos=new Set<string>()
+  for(const u of managed){
+    assert.ok(u.item && u.images.length && u.availability==='request' && u.nightlyTHB===0 && !u.instantBook)
+    assert.notEqual(u.project,'capri-residence-bang-tao')
+    for(const image of u.images){
+      const b=readFileSync('public/bang/apartments/'+image+'.webp')
+      assert.equal(b.toString('ascii',8,12),'WEBP')
+      photos.add(createHash('sha256').update(b).digest('hex'))
+    }
+  }
+  assert.equal(photos.size,213)
+})
+
+test('rental groups keep canonical ids and narrow to the selected apartments',()=>{
+  const groups=groupHomes(managed)
+  assert.equal(new Set(groups.flat().map(u=>u.id)).size,managed.length)
+  assert.ok(groups.every(group=>group.every(u=>u.project===group[0].project)))
+  assert.equal(groupHomes(managedMatches('Херитейдж',[],0,2))[0].length,4)
+  assert.equal(groupHomes(managedMatches('Legendary',[],0,2))[0].length,6)
+  assert.deepEqual(groupHomes(managedMatches('F705',[],0,2)).flat().map(u=>u.id),['F705'])
+})
+
+import {matchesStayType,residenceOffers} from '../src/domain/residenceOffers'
+test('multi-select treats Layantara as a villa resort and hotel exactly once',()=>{
+  for(const kind of ['villa','hotel','villa,hotel','condo,hotel']){
+    assert.equal(findCards('homes','','all',kind).filter(r=>r.id==='layantara-villa-resort').length,1)
+  }
+  assert.ok(matchesStayType(['condo','villa'],'serviced_apartment','apt'))
+  assert.ok(matchesStayType(['serviced_apartment'],'condo','apt'))
+  assert.equal(residenceOffers('layantara-villa-resort').rent,39)
+  assert.equal(residenceOffers('the-base-cherngtalay').rent,2)
+})
+test('residence counts deduplicate rental periods and linked codes while allowing a parallel sale',()=>{
+  const unit={unitId:'db123',unitCode:'D-201',name:'D201',availableCount:1,pricePerMonth:10,pricePerNight:1,salePrice:20}
+  const project={dealModes:['rent_short','rent_long','buy_resale'],unitSummaries:[unit,unit,{...unit,unitId:'gone',availableCount:0}]} as any
+  assert.deepEqual(residenceOffers('the-title-legendary-bang-tao',project),{rent:6,sale:1})
+  assert.deepEqual(residenceOffers('other',{...project,dealModes:['rent_short']}),{rent:1,sale:0})
+})

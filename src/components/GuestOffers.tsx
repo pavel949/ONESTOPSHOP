@@ -1,15 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import {
-  collection,
-  doc,
-  onSnapshot,
-  query,
-  where,
-  setDoc,
-  serverTimestamp,
-  type Timestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import type { Timestamp } from 'firebase/firestore';
+import { firebase, live, type Sdk } from '../firebaseLazy';
 import { useLanguage } from '../i18n';
 export function GuestOffers({ uid }: { uid: string; key?: string }) {
   return <GuestSubscription key={uid} uid={uid}/>;
@@ -20,11 +11,11 @@ function GuestSubscription({uid}:{uid:string;key?:string}){
     [offers, show] = useState<any[]>([]),
     [error, fail] = useState(false),
     [pending, wait] = useState<boolean | null>(null);
-  const ref = doc(db, 'crmSubscriptions', uid);
+  const ref = ({ fs, db }: Sdk) => fs.doc(db, 'crmSubscriptions', uid);
   useEffect(
     () =>
-      onSnapshot(
-        ref,
+      live(sdk => sdk.fs.onSnapshot(
+        ref(sdk),
         { includeMetadataChanges: true },
         (s) => {
           if (s.metadata.fromCache || s.metadata.hasPendingWrites) {
@@ -36,17 +27,17 @@ function GuestSubscription({uid}:{uid:string;key?:string}){
           }
         },
         () => { show([]); set(null); fail(true); },
-      ),
+      )),
     [uid],
   );
   useEffect(() => {
     if (sub)
-      return onSnapshot(
-        query(collection(ref, 'offers'), where('consent', '==', sub)),
+      return live(sdk => sdk.fs.onSnapshot(
+        sdk.fs.query(sdk.fs.collection(ref(sdk), 'offers'), sdk.fs.where('consent', '==', sub)),
         { includeMetadataChanges:true },
         (s) => show(s.metadata.fromCache ? [] : s.docs.map((d) => ({ ...d.data(), code: d.id }))),
         () => show([]),
-      );
+      ));
   }, [sub, uid]);
   if (sub === undefined) return null;
   return (
@@ -59,10 +50,11 @@ function GuestSubscription({uid}:{uid:string;key?:string}){
           onChange={(e) => {
             wait(e.target.checked);
             fail(false);
-            setDoc(ref, {
-              enabled: e.target.checked,
-              updated: serverTimestamp(),
-            })
+            const enabled = e.target.checked;
+            firebase().then(sdk => sdk.fs.setDoc(ref(sdk), {
+              enabled,
+              updated: sdk.fs.serverTimestamp(),
+            }))
               .catch(() => fail(true))
               .finally(() => wait(null));
           }}

@@ -1,5 +1,7 @@
+import { aboutPaths, aboutHref, type AboutId } from '../src/domain/about';
 import { developments } from '../src/data/developments';
 import { languages } from '../src/locales';
+import { marketPath } from '../src/domain/marketHubs';
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
@@ -31,23 +33,40 @@ export function buildRobots(origin: string): string {
     'Disallow: /*?*tab=consoles',
     'Disallow: /*?*tab=crm-profile',
     'Disallow: /*?*tab=destination-config',
+    'Disallow: /*?*tab=drive',
     `Sitemap: ${origin}/sitemap.xml`,
     '',
   ].join('\n');
 }
 
 type GuideMap = { id: string; updated: number }[];
+type LifestyleMap = {loc:string; lastmod:string; archive?:boolean}[];
 export function buildSitemap(
   origin: string,
   projectIds: string[],
   lastmod?: string,
   guides?: GuideMap,
+  lifestyleEntries: LifestyleMap = [],
 ): string {
+  // Discover only editions with a public story in this language. Preserve the legacy guide index.
+  const editions = new Set<string>();
+  for (const entry of lifestyleEntries) {
+    if (!entry.loc.startsWith(origin + '/lifestyle/')) continue;
+    const match = entry.loc.slice(origin.length).match(/^\/lifestyle\/(phuket|bali)\/articles\/[a-z0-9-]+\?lang=(ru|en)$/);
+    if (match) editions.add(origin + '/lifestyle/' + match[1] + (entry.archive ? '/archive' : '') + '?lang=' + match[2]);
+  }
   const urls = [
+    ...editions,
     `${origin}/`,
+    ...(Object.keys(aboutPaths) as AboutId[]).flatMap(page =>
+      (['en','ru'] as const).map(lang => origin + aboutHref(page, lang))),
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
+    ...['ru','en'].map(lang=>origin+'/phuket/sos?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
-    ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
+    ...PUBLIC_TABS.map(tab => {
+      const path = marketPath(new URLSearchParams({ tab }));
+      return origin + (path === '/' ? '/?tab=' + tab : path);
+    }),
     ...developments.flatMap(item => Object.keys(languages).map(lang =>
       origin+'/?tab=stays&project='+encodeURIComponent(item.id)+'&lang='+lang)),
     ...projectIds
@@ -67,6 +86,7 @@ export function buildSitemap(
             `  <url><loc>${xmlEscape(origin)}/phuket/guides/${g.id}</loc><lastmod>${new Date(g.updated).toISOString()}</lastmod></url>`,
         ),
     )
+    .concat(lifestyleEntries.map(e=>`  <url><loc>${xmlEscape(e.loc)}</loc><lastmod>${xmlEscape(e.lastmod)}</lastmod></url>`))
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 }
@@ -95,17 +115,27 @@ export function registerSeoRoutes(
   listProjectIds: () => Promise<string[]>,
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
+  listLifestyle?:(origin:string)=>Promise<LifestyleMap>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
       .type('text/plain')
       .send(buildRobots(publicOrigin(appUrl, req.get('host'), req.protocol)));
   });
+  const sitemapCache = new Map<string, { at: number; xml: string }>();
+  const SITEMAP_TTL_MS = 5 * 60 * 1000;
   app.get('/sitemap.xml', async (req, res) => {
+    const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
+    const cached = sitemapCache.get(origin);
+    if (cached && Date.now() - cached.at < SITEMAP_TTL_MS) {
+      res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(cached.xml);
+      return;
+    }
     let ids: string[] = [];
     let guides: GuideMap | undefined;
+    let lifestyleEntries: LifestyleMap = [];
     try {
-      [ids, guides] = await Promise.all([listProjectIds(), listGuides?.()]);
+      [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([])]);
     } catch {
       res
         .status(503)
@@ -114,16 +144,9 @@ export function registerSeoRoutes(
         .end();
       return;
     }
-    res
-      .type('application/xml')
-      .set('Cache-Control', 'public, max-age=0, must-revalidate')
-      .send(
-        buildSitemap(
-          publicOrigin(appUrl, req.get('host'), req.protocol),
-          ids,
-          undefined,
-          guides,
-        ),
-      );
+    const xml = buildSitemap(origin, ids, undefined, guides, lifestyleEntries);
+    if (sitemapCache.size >= 4) sitemapCache.clear();
+    sitemapCache.set(origin, { at: Date.now(), xml });
+    res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(xml);
   });
 }

@@ -1,3 +1,7 @@
+import {offerDeposit,sameQuote,reviewPrice} from './layantaraGuard'
+import { shiftPlan } from '../src/domain/crmQueue';
+import { resortThread } from '../src/domain/guestThread';
+import {localRules} from './managedStock'
 import {retryWindow} from './resortDeliveryReceipt';
 import {allocationFit,parseCapacity,type Allocation} from '../src/domain/resortCapacity'
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -10,15 +14,18 @@ import {
   today,
 } from "./layantaraModel";
 import { guestRecord, readSource, loadPartnerRates } from "./layantaraSync";
+import { loadLayantaraTerms } from "./layantaraTerms";
+import { guestNight } from "../src/domain/layantaraTerms";
 import { alertOwner, ownerUid, drainInbox } from "./resortInbox";
 import villas from "../src/data/layantara.json";
-import { THB_PER_USD } from "../src/domain/seasonRules";
+import { resolveServerThbPerUsd } from "./paymentConfig";
 const next: Record<string, string[]> = {
   claim: ["requested"],
   check: ["working", "review"],
   revise: ["working", "review"],
   review: ["working"],
   offer: ["review"],
+  reprice: ["review"],
   accept: ["offered"],
   withdraw: ["requested", "working", "review", "offered", "accepted", "payment", "confirmed"],
   cancel: ["cancelling"],
@@ -30,6 +37,7 @@ const stages: Record<string, string> = {
   claim: "working",
   review: "review",
   offer: "offered",
+  reprice: "review",
   accept: "accepted",
   withdraw: "cancelling",
   cancel: "cancelled",
@@ -67,6 +75,8 @@ export async function resortStep(
     until: q.until,
     price: q.quote?.grossSatang ?? null,
     deposit: q.deposit,
+    agreedDeposit:q.agreedDeposit,
+    longStay:serial(q.until)-serial(q.from)>=30,
     terms: q.terms,
     voucher: q.state === "confirmed" ? q.voucher : undefined,
     guests: row.guests,
@@ -96,6 +106,7 @@ export async function resortStep(
       ...view,
       quote: q.quote,
       manager: q.manager,
+      managedByOther: Boolean(q.manager && q.manager !== uid),
       ref: q.reference,
       adults: q.adults,
       children: q.children,
@@ -109,6 +120,45 @@ export async function resortStep(
       email: delivery.length > 0 && delivery.every((r) => r.email),
       bell: delivery.length > 0 && delivery.every((r) => r.bell),
     };
+  }
+  if (step === 'handover') {
+    if (!admin || row.userId === uid || !resortThread({id, propertyId:row.propertyId, enquiryType:row.enquiryType}) ||
+        !['requested','working','review','offered','accepted','payment','confirmed','cancelling'].includes(q.state)) throw Error();
+    const plan = shiftPlan(input.manager, input.action, input.due, today());
+    if (plan.assigned === row.userId) throw Error();
+    const other = q.manager && q.manager !== uid;
+    const owner = other ? await ownerUid() : '';
+    await db.runTransaction(async tx => {
+      const deal = db.doc('crmOpportunities/' + id);
+      const [current, e, d, target, actor] = await tx.getAll(
+        ref, thread, deal, db.doc('admins/' + plan.assigned), db.doc('admins/' + uid),
+      );
+      // Every quote step also increments the CRM revision. Compare both
+      // records before moving the reservation and its follow-up together.
+      if (!snap.updateTime?.isEqual(current.updateTime!) || !caseSnap.updateTime?.isEqual(e.updateTime!) ||
+          !d.exists || !Number.isSafeInteger(input.dealRev) || d.get('rev') !== input.dealRev ||
+          e.get('status') === 'closed' || d.get('userId') !== row.userId ||
+          d.get('destinationId') !== row.destinationId || actor.get('active') === false ||
+          target.get('active') === false || (!target.exists && uid !== plan.assigned)) throw Error();
+      // Another administrator may recover a disabled manager's work. Otherwise
+      // only the active reservation manager or verified platform owner may move it.
+      if (other && owner !== uid && (await tx.get(db.doc('admins/' + q.manager))).get('active') !== false) throw Error();
+      const stamp = FieldValue.serverTimestamp();
+      const event = 'handover_' + (rev + 1);
+      const value = {...d.data(), ...plan, editor:uid, event, updated:stamp, rev:input.dealRev + 1};
+      tx.update(ref, {manager:plan.assigned, rev:rev+1, updatedAt:stamp});
+      tx.set(deal, value);
+      tx.create(deal.collection('history').doc(event), value);
+      if (plan.assigned !== uid) {
+        const key = 'stay_' + id + '_' + event;
+        tx.create(db.doc('users/' + plan.assigned + '/notifications/' + key), {
+          id:key, referenceId:id, createdAt:stamp, kind:'enquiry_new', read:false,
+          titleRu:'Вам передали бронирование', titleEn:'Reservation assigned to you',
+          bodyRu:'Откройте CRM', bodyEn:'Open CRM',
+        });
+      }
+    });
+    return {ok:true};
   }
   if (
     !Object.hasOwn(next, step) ||
@@ -128,6 +178,9 @@ export async function resortStep(
   const changes: any = {};
   const units: string[] = q.units.split(", ");
   const todayIso = today();
+  // Guest markup and rate windows are operator data; without valid terms prices are on request.
+  const terms = await loadLayantaraTerms(db);
+  const markup = terms?.markupPercent ?? null;
   const stamp = FieldValue.serverTimestamp();
   const nights = serial(q.until) - serial(q.from);
   let message = "";
@@ -137,19 +190,20 @@ export async function resortStep(
     .trim()
     .slice(0, 500);
   if (step === "check" || step === "revise" || step === "review") {
-    const [{ inventory }, base, config] = await Promise.all([
+    const [{ inventory:sourceInventory }, base, config] = await Promise.all([
       readSource(),
-      loadPartnerRates(),
+      loadPartnerRates(terms?.ratePeriods),
       db.doc("layantaraConfig/rates").get(),
     ]);
     const csv = config.get("csv");
-    const rates = [...(csv ? parseRates(csv) : []), ...base];
+    const {inventory,rates}=localRules(sourceInventory,[...(csv ? parseRates(csv) : []), ...base],config.get("managed"));
     tariffRevision = config.get("revision") ?? 0;
     const { options, minimum } = availability(
       inventory,
       rates,
       q.from,
       q.until,
+      markup,
     );
     if (step === "check") return { options, minimum };
     const codes =
@@ -171,13 +225,22 @@ export async function resortStep(
     if(allocation)patch.allocation=allocation
     patch.capacityStatus=allocationFit(parseCapacity(config.get('capacityCsv')??''),codes,q.from,q.until,q.adults,q.children,allocation)
     if(patch.capacityStatus==='exceeds')throw Error()
-    const quote = settlement(rates, codes, q.from, q.until);
+    const quote = settlement(rates, codes, q.from, q.until, markup);
     if (step === "review" && quote?.grossSatang !== q.quote?.grossSatang)
       throw Error();
     patch.quote = quote;
     patch.units = codes.join(", ");
     changes.unitName = patch.units;
     changes.subjectTitle = "Layantara Villa Resort · " + patch.units;
+  }
+  if(step==="reprice"){
+    const [{inventory},base,limits]=await Promise.all([readSource(),loadPartnerRates(terms?.ratePeriods),db.doc("layantaraConfig/rates").get()])
+    if(q.from<todayIso)throw Error()
+    const csv=limits.get("csv")
+    const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],limits.get("managed"))
+    tariffRevision=limits.get("revision")??0
+    patch.quote=reviewPrice(live.inventory,live.rates,units,q.from,q.until,markup)
+    patch.priceRevision=tariffRevision
   }
   if (["offer", "accept", "deposit", "confirm"].includes(step)) {
     reference =
@@ -219,6 +282,8 @@ export async function resortStep(
     )
       throw Error();
     const limits=await db.doc("layantaraConfig/rates").get()
+    const managed=limits.get('managed')
+    if(units.some(code=>managed?.[code]?.blocks?.some((span:{from:string;until:string})=>span.from<q.until&&span.until>q.from)))throw Error()
     tariffRevision=limits.get("revision")??0
     const fit=allocationFit(parseCapacity(limits.get('capacityCsv')??''),units,q.from,q.until,q.adults,q.children,q.allocation)
     const guest = guestRecord(found, values);
@@ -239,21 +304,31 @@ export async function resortStep(
       throw Error();
     if (step === "offer") {
       if (!note) throw Error();
+      // Freeze the offered financial terms through acceptance and fulfilment.
+      // Before issue, reject even an equal gross if the cost split changed.
+      const base=await loadPartnerRates(terms?.ratePeriods)
+      const csv=limits.get("csv")
+      const live=localRules(inventory,[...(csv?parseRates(csv):[]),...base],managed)
+      const price=reviewPrice(live.inventory,live.rates,units,q.from,q.until,markup)
+      if(!sameQuote(price,q.quote))throw Error("quote_changed")
+      patch.priceRevision=tariffRevision
       patch.reference = reference;
       patch.terms = note;
       if (!q.quote) {
         const net = Number(input.net);
         if (!Number.isSafeInteger(net) || net <= 0 || net > 800000000000)
           throw Error();
-        const gross = Math.round(net * 1.2);
+        const gross = guestNight(markup, net);
+        if (gross === null) throw Error("missing_terms");
         patch.quote = {
           netSatang: net,
           grossSatang: gross,
           commissionSatang: gross - net,
           currency: "THB",
-          markupPercent: 20,
+          markupPercent: markup!,
         };
       }
+      patch.agreedDeposit=offerDeposit(q.from,q.until,(patch.quote??q.quote).grossSatang,input.deposit)
       message =
         "Предложение / Offer · " +
         q.units +
@@ -263,7 +338,7 @@ export async function resortStep(
         q.until +
         " · " +
         ((patch.quote ?? q.quote).grossSatang / 100).toFixed(2) +
-        " THB\n" +
+        " THB\nПредоплата / Deposit · " + (patch.agreedDeposit/100).toFixed(2) + " THB\n" +
         note;
     }
     if (step === "accept")
@@ -273,6 +348,7 @@ export async function resortStep(
         !Number.isSafeInteger(input.deposit) ||
         input.deposit <= 0 ||
         input.deposit > q.quote.grossSatang ||
+        (q.agreedDeposit!=null&&input.deposit!==q.agreedDeposit) ||
         !note
       )
         throw Error();
@@ -288,7 +364,7 @@ export async function resortStep(
         found.status !== "Confirmed" ||
         !note ||
         input.verified !== true ||
-        !q.deposit
+        !q.deposit || (q.agreedDeposit!=null&&q.deposit!==q.agreedDeposit)
       )
         throw Error();
       patch.paymentRef = note;
@@ -340,6 +416,7 @@ export async function resortStep(
     changes.status = "closed";
   }
   const owner = await ownerUid();
+  const liveThbPerUsd = step === "confirm" ? await resolveServerThbPerUsd(db) : 0;
   await db.runTransaction(async (tx) => {
     const deal = db.doc("crmOpportunities/" + id);
     const [current, e, d] = await tx.getAll(ref, thread, deal);
@@ -408,7 +485,7 @@ export async function resortStep(
         ...(e.get("messages") || []),
         {
           senderRole: accepting ? "client" : "admin",
-          senderName: accepting ? row.clientName : "OneStopShop",
+          senderName: accepting ? row.clientName : "myUNO",
           sentAtText: todayIso,
           text: message,
         },
@@ -433,7 +510,7 @@ export async function resortStep(
     alertOwner(db,tx,id,owner,event);
     if (step === "confirm") {
       const totalAmount = Number(
-        (q.quote.grossSatang / 100 / THB_PER_USD).toFixed(2),
+        (q.quote.grossSatang / 100 / liveThbPerUsd).toFixed(2),
       );
       tx.create(db.doc("bookings/" + changes.relatedBookingId), {
         id: changes.relatedBookingId,

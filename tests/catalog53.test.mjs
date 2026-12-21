@@ -1,4 +1,6 @@
-import { observeListenRecovery } from './firestoreBackoff';
+import {matchesStayType} from '../src/domain/residenceOffers';
+import { EMPTY_BUY_CRITERIA, isForSale, isBuyCriteriaEmpty } from '../src/domain/buySearch';
+import {areaKey} from '../src/domain/areaNames';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
@@ -6,10 +8,14 @@ import ts from 'typescript';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, writeBatch, disableNetwork, enableNetwork } from 'firebase/firestore';
+import { doc, setDoc, writeBatch } from 'firebase/firestore';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { inventoryAvailabilityHarness } from './inventoryAvailabilityHarness';
 
 // Real client functions, different SDK contexts, local rules. No Firebase project config.
-let env, admin, user, guest, db, inputs, userDb, guestDb;
+let env, admin, user, guest, db, inputs, userDb, availabilityServer, adminApp;
+let offline = false;
 const adminId = 'admin53',
   userId = 'buyer53';
 async function bundle(enable) {
@@ -27,6 +33,7 @@ async function bundle(enable) {
     loader: { '.webp': 'file', '.jpg': 'file', '.png': 'file' },
     outdir: 'out',
     bundle: true,
+    banner: { js: 'const fetch=(path,init)=>globalThis.fetch(new URL(path,' + JSON.stringify(availabilityServer.origin) + '),init);' },
     format: 'esm',
     platform: 'node',
     write: false,
@@ -38,9 +45,9 @@ async function bundle(enable) {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          b.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents:
-              'export let db; export function bind(v){db=v}; export const auth=null, OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
+              'export let db, auth; export function bind(v,uid){db=v;auth={currentUser:uid?{uid}:null}}; export const OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
           }));
         },
       },
@@ -69,6 +76,8 @@ before(async () => {
     const store = ctx.firestore();
     await setDoc(doc(store, 'admins', adminId), { active: true });
   });
+  adminApp = initializeApp({ projectId: 'demo-catalog53' }, 'inventory-catalog53');
+  availabilityServer = await inventoryAvailabilityHarness(getFirestore(adminApp));
   const url = await bundle(true);
   const client = async (uid, source = url) => {
     const api = await import(source + '#' + uid);
@@ -76,9 +85,8 @@ before(async () => {
       ? env.authenticatedContext(uid, { email_verified: true, email: uid + '@example.test' })
       : env.unauthenticatedContext();
     const store = ctx.firestore();
-    api.bind(store);
+    api.bind(store, uid);
     if (uid === userId) userDb = store;
-    if (!uid) guestDb = store;
     if (uid === adminId && source === url) db = store;
     return api;
   };
@@ -97,14 +105,18 @@ before(async () => {
   };
 });
 after(async () => {
+  await availabilityServer?.close();
+  if (adminApp) await deleteApp(adminApp);
   await env?.cleanup();
 });
 import * as storefront from '../src/domain/storefrontSearch';
-import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
+import {showcase,saleSlice,eligibleSales} from '../src/domain/projectShowcase'
 import {vehicleInventory} from '../src/domain/vehicleInventory'
 import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
 import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
-import {departureTimes} from '../src/domain/tourPrograms'
+import {anyDining,fitsDining,liveVenue} from '../src/domain/diningDiscovery'
+import {getThbPerUsd} from '../src/domain/seasonRules'
+import {departureTimes,requestSessions,offersChildFare} from '../src/domain/tourPrograms'
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
 import {projectForMarket} from '../src/domain/projectInventory.ts';
@@ -113,6 +125,7 @@ import { getPropertyDisplayCode } from '../src/utils/contactRouting.ts';
 import { matchesBilingualQuery } from '../src/i18n.tsx';
 import { enumLabel } from '../src/utils/enumLabels.ts';
 import { federatedSearch } from '../src/utils/federatedSearch.ts';
+import {guestCatalogOfferings} from '../src/domain/guestCatalog.ts';
 
 // Run the application's selectors verbatim over known records read as a guest.
 function extract(file, names) {
@@ -134,12 +147,14 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
-      saleSlice,eligibleSales,settings:new Map(),vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
+      isForSale,isBuyCriteriaEmpty,areaKey,saleSlice,eligibleSales,vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
       boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
       useMemo: (fn) => fn(),
+      guestCatalogOfferings,
+      preview: false,
       getPropertyDisplayCode,
       matchesBilingualQuery,
       enumLabel,
@@ -151,16 +166,25 @@ function extract(file, names) {
     )(...Object.values(context));
   };
 }
-const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
+const app = extract('App', ['guestOfferings', 'market', 'marketplaceStats', 'searchSources']);
+test('production guest search drops showcase entries but preserves the original offer', () => {
+  const original = inputs.catalogOfferings.find(row => row.approvalStatus === 'approved' && row.sample !== true);
+  assert.ok(original);
+  const sample = {...original, id: 'sample-acceptance53', sample: true};
+  const result = app({...inputs, activeDestinationId: original.destinationId, catalogOfferings: [original, sample]});
+  assert.deepEqual(result.guestOfferings, [original]);
+  assert.ok(result.searchSources.offerings.some(row => row.id === original.id));
+  assert.ok(!result.searchSources.offerings.some(row => row.id === sample.id));
+});
 const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
-const buy = extract('InvestmentRealEstate', ['saleComplexes','eligibleProjects','saleRows','filteredProperties']);
+const buy = extract('InvestmentRealEstate', ['saleComplexes','settings','eligibleProjects','saleRows','filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
   'hasIncludedTransfer',
   'experienceVerticals','verticalById','SUBCATEGORY_RU_TITLES','getSubcategoryLabel','guests','tourPath','fleetPath',
   'scopedOfferings',
   'nicheOfferings',
-  'fleetNiche','localYachts','toursOnly','boatOnly',
+  'fleetNiche','localYachts','toursOnly','boatOnly','restaurantNiche',
   'filteredOfferings',
   'scopedCharters',
   'showChartersSection',
@@ -171,6 +195,7 @@ const service = extract('ServicesMarketplace', [
   'matchesOfferingFilter','matchesProviderFilter','nicheProviders','nicheOffers','nicheCars',
   'q',
   'effectiveAreaFilter',
+  'areaMatchesText',
   'filteredOfferings',
   'filteredProviders',
   'scopedCars',
@@ -190,7 +215,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     t: (ru, en) => (lang === 'ru' ? ru : en),
   };
   const homes = rentals({
-    shortStayMatch,hasPool,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+    shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
     ...base,
     resolvePropertyGallery: guest.resolvePropertyGallery,
     marketMode: 'all',
@@ -205,14 +230,19 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
   });
   const sales = buy({
     ...base,
+    rows: showcase(destinationId,base.complexes,()=>undefined,{}),
+    criteria: EMPTY_BUY_CRITERIA,
     searchIdOrTitle: '',
     criteriaActive: false,
     activeSection: 'all',
     selectedDeveloperFilter: 'All',
     effectiveSelectedArea: 'All',
+    savedOnly: false, savedHomeIds: [], minBedCount: 0,
   });
   const marine = trips({
     ...base,
+    withKids:false, diningFilters:anyDining, diningCount:0, ratesPerUsd:{THB:getThbPerUsd()},
+    fitsDining,liveVenue,requestSessions,offersChildFare,
     offerings: market.tours,
     verticals: inputs.catalogVerticals,
     charters: market.yachts,
@@ -238,7 +268,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     selectedCategory: 'All',
     teamFilter: 'all',
     billingFilter: 'all',
-    areaFilter: 'All',
+    areaFilter: 'All', serviceArea: '',
     carCapacityFilter: 'all',
     canonicalServiceCategories: [],
   });
@@ -324,23 +354,28 @@ for (const lang of ['ru', 'en']) {
   }
 }
 
-test('OSS-20 open catalog reacts to locks and release only on June 2', async () => {
+test('OSS-20 open catalog reacts to locks and release only on June 2', async t => {
   const dateFilter = '2031-06-02',
     resources = [cat, yacht];
   const reference = 'audit53_lock';
   await admin.releaseInventoryLocks(reference);
   let latest;
-  const recovery = observeListenRecovery();
+  const realFetch = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url, args) => {
+    if (offline && String(url) === availabilityServer.origin + '/api/inventory/availability')
+      return Promise.reject(new Error('Offline'));
+    return realFetch(url, args);
+  });
   const stop = guest.watchResourcesLockedOn(dateFilter, (set) => {
     latest = set;
-  });
+  }, 80);
   const matching = (busyOnDate) =>
     ids(view('phuket', '', 'ru', { dateFilter, busyOnDate }).experiences).filter((id) =>
       resources.includes(id),
     );
   async function waitFor(count) {
     const end = Date.now() + 8000;
-    while (latest?.size !== count && Date.now() < recovery.deadline(end))
+    while (latest?.size !== count && Date.now() < end)
       await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(latest?.size, count);
   }
@@ -348,11 +383,11 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async () 
     assert.deepEqual(matching(null), []);
     await waitFor(0);
     assert.deepEqual(matching(latest), resources.slice().sort());
-    await disableNetwork(guestDb);
+    offline = true;
     const deadline = Date.now() + 5000;
     while (latest !== null && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 30));
     assert.equal(latest, null);
-    await enableNetwork(guestDb);
+    offline = false;
     await waitFor(0);
     const batch = writeBatch(db);
     for (const base of resources)
@@ -389,7 +424,7 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async () 
     await waitFor(0);
     assert.deepEqual(matching(latest), resources.slice().sort());
   } finally {
-    recovery.stop();
+    offline = false;
     stop();
     await admin.releaseInventoryLocks(reference);
   }

@@ -62,7 +62,7 @@ try {
     const nav = p.getByRole('navigation', { name: 'Разделы кабинета' });
     await nav.waitFor();
     for (const w of [360, 390, 768, 1440]) await shot('account', w);
-    for (const name of [/Профиль/, /Избранное/, /Сообщения/, /Заказы/]) {
+    for (const name of [/Профиль/, /Избранное/, /Сообщения/, /Моя поездка/]) {
       const button = nav.getByRole('button', { name });
       await button.click();
       assert.equal(await button.getAttribute('aria-pressed'), 'true');

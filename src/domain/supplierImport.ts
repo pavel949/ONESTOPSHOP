@@ -61,6 +61,8 @@ async function uniqueId(scope: SupplierScope, key: string) {
   return 'bulk_' + Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Preserve original Thai copy and identifiers. Normalize numeric inputs only.
+const thaiDigits = (text:string) => text.replace(/[๐-๙]/g,d=>String(d.charCodeAt(0)-0x0e50));
 const amount = (text: string) => /^\d{1,7}$/.test(text) ? Number(text) : NaN;
 
 export async function planSupplierImport(mode: ImportMode, raw: string, scope: SupplierScope, multiBatch = false, resume = false): Promise<SupplierPlan> {
@@ -86,6 +88,8 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
   for (const [index, cells] of table.entries()) {
     const line = index + 2;
     if (cells.length !== header.length) { fail(line,'format'); continue; }
+    const numeric = mode==='prices'?[2,3]:mode==='service'?[2]:[4,7];
+    for(const i of numeric)cells[i]=thaiDigits(cells[i]);
     const key = mode === 'prices' ? cells[0]+':'+cells[1] : identity(mode,cells[0]);
     if (seen.has(key)) { fail(line,'duplicate'); continue; }
     seen.add(key);
@@ -113,7 +117,7 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
       continue;
     }
     const visible = mode === 'service' ? [cells[0],cells[4],cells[5] || ''] : [cells[0],cells[2],cells[3],cells[6],cells[8]];
-    if (visible.some(privateCatalogText)) { fail(line,'private'); continue; }
+    if (visible.some(value=>privateCatalogText(thaiDigits(value)))) { fail(line,'private'); continue; }
     if (catalogIdentity(cells[0]).length < 2 || /^[=+@-]/.test(catalogIdentity(cells[0]))) {
       fail(line,mode); continue;
     }

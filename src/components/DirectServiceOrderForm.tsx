@@ -1,3 +1,4 @@
+import {BookingDate} from './RequestFields'
 import {AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
@@ -18,6 +19,8 @@ export interface DirectServiceSelection {
   unit: string;
   unitPrice: number;
   limit: number;
+  terms:string;
+  initialDate:string;
 }
 
 interface Props {
@@ -38,7 +41,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
   const dialog = useRef<HTMLDialogElement>(null);
   const lock = useRef(false);
   const retry = useRef<{ key: string; id: string } | null>(null);
-  const [date, setDate] = useState('');
+  const [date, setDate] = useState(selection.initialDate);
   const closed = useListingClosed(listingId, date);
   const [notes, setNotes] = useState('');
   const [point,setPoint]=useState<DeliveryPoint>();
@@ -184,7 +187,7 @@ export function DirectServiceOrderForm({ destinationId, kind='service', selectio
             <label className="block">
               {closed && <span role="alert" className="block text-red-700">{t('Дата недоступна. Выберите другую.', 'Date unavailable. Choose another date.')}</span>}
               {t('Дата услуги', 'Service date')}
-              <input
+              <BookingDate
                 required
                 type="date"
                 min={destinationDay(destinationId)}

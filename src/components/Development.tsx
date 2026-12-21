@@ -1,4 +1,6 @@
+import {DevelopmentOffers} from './DevelopmentOffers'
 import {BuyerService} from './BrokerRequest'
+import {CatalogState} from '../domain/catalogState'
 import {GuideContact} from './GuideContact'
 import React,{useContext} from 'react'
 import {developmentCosts,sourceReview} from '../domain/developmentCosts'
@@ -15,7 +17,9 @@ const box='rounded-2xl border border-line p-4 space-y-3 min-w-0'
 const heading='text-lg font-semibold'
 export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?:React.ReactNode;onChoice?:(s:string)=>void}){
  const [choice,setChoice]=useState('')
- const propertyId=useContext(GuideContact)?.linkedProject?.(item.id)?.propertyId??item.id
+ const linked=useContext(GuideContact)?.linkedProject?.(item.id)
+ const propertyId=linked?.propertyId??item.id
+ const catalog=useContext(CatalogState)
  const onChoice=(s:string)=>{setChoice(s);notify?.(s)}
  const {locale,t}=useLanguage()
  const kit=item.development!
@@ -46,7 +50,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
  }
  const cost=developmentCosts(kit,code,furnished,house)
  const name=(s:string)=>s.replace(/(\d) Bedroom/,(_,n)=>n+' '+(n==='1'?t('спальня','bedroom'):t('спальни','bedrooms'))+' ·').replace('Standard',t('стандарт','Standard')).replace('Garden',t('с садом','Garden')).replace('Pool',t('с бассейном','Pool')).replace('End Corner',t('угловая','End Corner')).replace('Special',t('особая','Special')).replace('Type',t('тип','Type'))
- const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте! Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
+ const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте. Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
  const resources=[
   [ru?docs.overviewRu:docs.overview,t('Обзор проекта','Project overview')],
   [docs.brochure,'Brochure · EN · 2026'],[docs.brochureRu,'Брошюра · RU · 2025'],
@@ -59,6 +63,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    {[[t('Очередь','Phase'),kit.phase],[t('Участок','Site'),kit.siteSqm.toLocaleString(locale)+' '+area],[t('Окончание строительства','Construction target'),new Date(kit.completionMonth+'-01T12:00:00').toLocaleDateString(locale,{month:'long',year:'numeric',calendar:'gregory'})],[t('Передача ключей','Target handover'),kit.handoverQuarter.replace(/(\d+)-Q(\d)/,ru?'$2 кв. $1':'Q$2 $1')]].map(([title,value])=><div key={title} className="bg-mist rounded-xl p-3"><span className="block text-xs text-muted">{title}</span><strong>{value}</strong></div>)}
   </div>
   {item.sourceDefaults?.construction&&<a href={item.sourceDefaults.construction} className={link} target="_blank" rel="noreferrer">{t('Ход строительства','Construction progress')} ↗</a>}
+  {!linked?.completed&&<a href="#broker" className={link}>{t('От застройщика','From developer')} · {t('Переуступки','Assignments')} ↓</a>}
   <div id="plans"  className={box+' scroll-mt-36'}>
    <h3 className={heading}>{t('Планировки','Floor plans')} · {kit.plans.length}</h3>
    <details><summary className="cursor-pointer text-brand py-2 font-semibold">{t('Генплан','Master plan')}</summary>
@@ -93,7 +98,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    {listed.map(u=><div key={u.code}><a key={u.code} className="block py-3 border-b border-line" href={ask(u.code)} target="_blank" rel="noreferrer">
     <strong>{u.code} · {u.beds} {u.beds===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {u.sqm} {area} · {money(u.price)}</strong>
     <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
-    <span className="text-brand">{t('Проверить наличие','Check availability')} · WhatsApp ↗</span></a>
+    <span className="text-brand">{t('Проверить даты','Check dates')} · WhatsApp ↗</span></a>
     <button type="button" className={link} onClick={e=>{
       chooseUnit(u.code)
       const calc=e.currentTarget.closest('details')?.nextElementSibling
@@ -118,8 +123,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    <a className={link} href={kit.pricing} target="_blank" rel="noreferrer">{t('Прайс застройщика','Developer price list')} ↗</a>
   </div>
   <div id="broker" className="scroll-mt-36 space-y-4">
-    {offers}
-    {!offers&&<p className="text-muted">{t('Запросите проверку переуступок и вторичного жилья для выбранной планировки.', 'Ask about assignments and resales for your chosen layout.')}</p>}
+    {offers??(!linked?.completed&&<DevelopmentOffers title={item.name} propertyId={propertyId} selection={choice} verified={catalog==='ready'&&!linked}/>)}
     <BuyerService title={item.name} propertyId={propertyId} selection={choice} website={item.sourceDefaults?.website} salesKit={item.sourceDefaults?.salesKit}/>
   </div>
   <details className={box+" scroll-mt-36"} id="terms"><summary className="cursor-pointer py-2 font-semibold">{t('Как купить · Оплата и расходы','Buying process · Payments and fees')}</summary>
@@ -146,7 +150,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
 
 export function DevelopmentContact({item,selection}:{item:BangCard;selection?:string}){
  const {t}=useLanguage()
- const message=t('Здравствуйте! Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name+(selection?' · '+selection:'')
+ const message=t('Здравствуйте. Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name+(selection?' · '+selection:'')
  return <div className="space-y-3">
   <h2 className={heading}>{t('Консультация и просмотр','Consultation and viewing')}</h2>
   {selection&&<p aria-live="polite" className="text-sm text-brand">{selection}</p>}

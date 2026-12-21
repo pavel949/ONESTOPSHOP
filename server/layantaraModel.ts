@@ -1,3 +1,4 @@
+import {guestNight,type Markup,type RateWindow} from "../src/domain/layantaraTerms";
 import categories from "../src/data/layantara.json";
 export const codes = categories.flatMap((c) => c.units);
 const day = 86400000;
@@ -101,7 +102,7 @@ export function parseInventory(s: Sheet) {
   if (!bookings.length) throw Error("empty register");
   return { bookings, start, end, active, blocked };
 }
-export type Inventory = ReturnType<typeof parseInventory>;
+export type Inventory = ReturnType<typeof parseInventory> & {arrivalMinimum?: (code:string,date:string)=>number};
 // Monetary inputs and results are integer satang. Round each nightly price to satang, then sum.
 export type Rate = {
   target: string;
@@ -161,20 +162,8 @@ export function season(md: string) {
   if (md >= "12-22" || md <= "01-10") return "peak";
   return "high";
 }
-export function availability(
-  inv: Inventory,
-  rates: Rate[],
-  from: string,
-  until: string,
-) {
-  const a = serial(from),
-    b = serial(until),
-    length = b - a;
-  if (a < inv.start || b > inv.end || length < 1)
-    throw Error("outside calendar");
-  const nights = Array.from({ length }, (_, i) => a + i);
-  const minimum =
-    length >= 30
+export function minimumStay(nights:number[]){
+  return nights.length >= 30
       ? 30
       : Math.max(
           ...nights.map((n) => {
@@ -186,16 +175,31 @@ export function availability(
                 : 5;
           }),
         );
+}
+export function availability(
+  inv: Inventory,
+  rates: Rate[],
+  from: string,
+  until: string,
+  markup: Markup,
+) {
+  const a = serial(from),
+    b = serial(until),
+    length = b - a;
+  if (a < inv.start || b > inv.end || length < 1)
+    throw Error("outside calendar");
+  const nights = Array.from({ length }, (_, i) => a + i);
+  const minimum = minimumStay(nights);
   const options = categories.flatMap((cat) =>
     cat.units
       .filter(
         (c) =>
-          inv.active.has(c) && !nights.some((n) => inv.blocked.get(c)!.has(n)),
+          length >= (inv.arrivalMinimum?.(c,from)??1) && inv.active.has(c) && !nights.some((n) => inv.blocked.get(c)!.has(n)),
       )
       .map((code) => {
         let total = 0;
         for (const n of nights) {
-          const price = nightly(rates, cat.id, code, iso(n), length);
+          const price = nightly(rates, cat.id, code, iso(n), length, markup);
           if (price === null) return { code, total: null };
           total += price;
         }
@@ -219,7 +223,7 @@ export function matchesSelection(
 }
 
 // Daily Net Rates!B5:I13. Validate labels as well as numbers to catch shifted columns.
-export function partnerRates(grid: unknown[][]): Rate[] {
+export function partnerRates(grid: unknown[][], periods?: RateWindow[] | null): Rate[] {
   const [header, ...rows] = grid;
   const labels = [
     "Villa type",
@@ -237,7 +241,7 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     rows.length !== categories.length
   )
     throw Error("invalid net header");
-  const windows = [
+  const verified = [
     ["2026-11-01", "2026-12-01", 1],
     ["2026-12-01", "2026-12-17", 2],
     ["2026-12-17", "2026-12-22", 4],
@@ -249,6 +253,10 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     ["2027-05-01", "2027-10-01", 7],
     ["2027-10-01", "2027-11-01", 6],
   ] as const;
+  // Explicit dates replace the entire schedule. Never fill gaps from another year.
+  const windows = periods == null
+    ? verified
+    : configuredPeriods(periods, labels);
   return categories.flatMap((cat, i) => {
     const row = rows[i];
     if (row[0] !== cat.name.split(" · ")[0]) throw Error("unmatched category");
@@ -273,6 +281,26 @@ export function partnerRates(grid: unknown[][]): Rate[] {
     });
   });
 }
+function configuredPeriods(periods: RateWindow[], labels: string[]) {
+  if (!Array.isArray(periods) || !periods.length)
+    throw Error("invalid rate periods");
+  const windows = periods.map((period): [string, string, number] => {
+    if (!period || typeof period !== "object" || Array.isArray(period) ||
+        Object.keys(period).sort().join() !== "column,from,until")
+      throw Error("invalid rate period");
+    const { from, until, column: label } = period;
+    const column = typeof label === "string" ? labels.indexOf(label) : -1;
+    if (column < 1 || typeof from !== "string" || typeof until !== "string" ||
+        serial(from) >= serial(until))
+      throw Error("invalid rate period");
+    return [from, until, column];
+  });
+  windows.sort(([a], [b]) => a.localeCompare(b));
+  if (windows.some(([from], i) => i > 0 && windows[i - 1][1] > from))
+    throw Error("overlapping rate periods");
+  return windows;
+}
+
 function netNight(
   rates: Rate[],
   category: string,
@@ -280,8 +308,9 @@ function netNight(
   d: string,
   length: number,
 ) {
-  if (length >= 30) return null;
   const fits = (r: Rate) =>
+    // Legacy broad nightly tariffs must not silently become monthly quotes.
+    (length < 30 || r.min >= 30) &&
     r.from <= d && d < r.until && r.min <= length && length <= r.max;
   const r =
     rates.find((r) => r.target === code && fits(r)) ??
@@ -294,16 +323,19 @@ function nightly(
   code: string,
   d: string,
   length: number,
+  markup: Markup,
 ) {
   const net = netNight(rates, category, code, d, length);
-  return net === null ? null : Math.round((net * 120) / 100);
+  return net === null ? null : guestNight(markup, net);
 }
 export function settlement(
   rates: Rate[],
   units: string[],
   from: string,
   until: string,
+  markup: Markup,
 ) {
+  if (markup === null) return null;
   const a = serial(from),
     b = serial(until);
   let net = 0,
@@ -315,7 +347,7 @@ export function settlement(
       const price = netNight(rates, cat.id, code, iso(d), b - a);
       if (price === null) return null;
       net += price;
-      gross += Math.round((price * 120) / 100);
+      gross += guestNight(markup, price)!;
     }
   }
   return {
@@ -323,10 +355,10 @@ export function settlement(
     commissionSatang: gross - net,
     grossSatang: gross,
     currency: "THB",
-    markupPercent: 20,
+    markupPercent: markup,
   };
 }
-export function calendar(inv: Inventory, rates: Rate[], current: string) {
+export function calendar(inv: Inventory, rates: Rate[], current: string, markup: Markup) {
   const start = Math.max(inv.start, serial(current));
   if (start >= inv.end) throw Error("expired calendar");
   const dates = Array.from({ length: inv.end - start }, (_, i) =>
@@ -340,7 +372,7 @@ export function calendar(inv: Inventory, rates: Rate[], current: string) {
         nights: dates.map((date, i) =>
           !inv.active.has(code) || inv.blocked.get(code)!.has(start + i)
             ? -1
-            : nightly(rates, cat.id, code, date, 1),
+            : nightly(rates, cat.id, code, date, 1, markup),
         ),
       })),
     ),

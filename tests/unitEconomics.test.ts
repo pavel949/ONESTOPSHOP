@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {economics,summarize,breakdown} from '../src/domain/unitEconomics'
+import {customerContribution,economics,summarize,breakdown} from '../src/domain/unitEconomics'
 import {nightlyPerformance} from '../src/domain/nightlyPerformance'
 import type {Results} from '../src/domain/businessResults'
 import type {BookingRecord,Invoice} from '../src/types'
@@ -33,4 +33,65 @@ test('arrival cohort excludes other markets, unpaid commissions and duplicate re
  assert.equal(view.nights,3)
  assert.equal(nightlyPerformance([b],[i,i],'phuket','').commission,0)
  assert.equal(nightlyPerformance([b],[{...i,status:'escrow'}],'phuket','').commission,0)
+})
+
+test('repeat customers require distinct recognized positive orders with known identity',()=>{
+ const row=economics(data,'','').rows[0]
+ const a={...row,customer:'a',recognized:true,earned:200}
+ const snapshot=customerContribution([a,{...a,id:'second'},{...a,customer:'b',earned:400},
+  {...a,customer:'b',recognized:false},{...a,customer:''},{...a,customer:'b',earned:0}])
+ assert.deepEqual([...snapshot.repeat],['a'])
+ assert.equal(snapshot.average,400)
+ assert.equal(customerContribution([]).average,null)
+})
+
+import {financialCoverage} from '../src/domain/unitEconomics'
+test('supplier drilldown distinguishes received cash from accrued fee and missing expenses',()=>{
+ const rows=economics({...data,report:{...data.report,rows:data.report.rows.map(r=>({...r,partnerId:'supplier1',receivedUsd:r.source==='direct'?10:0}))}},'','').rows
+ const group=breakdown(rows,'supplier').find(g=>g.id==='supplier1')!
+ assert.equal(group.orders,4)
+ assert.equal(group.earned,4000)
+ assert.deepEqual(financialCoverage(rows),{received:1000,unknownReceipts:2,missing:4})
+ assert.equal(financialCoverage(rows.filter(r=>r.id==='bookings:a')).received,0)
+ assert.equal(financialCoverage(rows.filter(r=>r.review)).received,null)
+})
+test('a duplicate in another month cannot be hidden by filtering before recognition',()=>{
+ const rows=economics({...data,report:{...data.report,rows:[...data.report.rows,{...data.report.rows[0],date:'2030-02-01'}]}},'2030-01','').rows
+ const first=rows.find(r=>r.id==='bookings:a')!
+ assert.equal(first.review,true)
+ assert.equal(first.received,null)
+ assert.equal(first.earned,0)
+})
+
+import {settlement} from '../src/domain/unitEconomics'
+test('O02 settlement excludes missing receipts, separates supplier debt and deducts refunds exactly once',()=>{
+ const rows=economics({...data,report:{...data.report,rows:data.report.rows.map(r=>({...r,
+   receivedUsd:r.source==='sale'?20:r.source==='direct'?10:100,
+   payableUsd:0,heldUsd:0,
+ }))}},'','').rows
+ assert.deepEqual(settlement(rows),{netReceipts:10500,paidOut:7500,payable:0,held:0,retained:3000,excluded:2})
+ const offline=rows.find(r=>r.channel==='offline'&&r.posted)!
+ assert.equal(settlement([{...offline,paidOut:0,payable:7500}])?.retained,2000)
+ assert.equal(settlement([{...offline,paidOut:0,held:9500}])?.retained,0)
+ assert.equal(settlement([{...offline,received:null}]),null)
+})
+
+import {results} from '../src/domain/businessResults'
+test('cash months reflect actual receipts, refunds, collections and recoveries, independent of accrual',()=>{
+ const jan='2030-01-21',feb='2030-02-03'
+ const events=(day:string,amount:number,category:string)=>({day,amount,category})
+ const report={...data.report,rows:[
+   {...base,state:'refunded',date:undefined,feeUsd:0,movements:[events(jan,10000,'receipt'),events(feb,-10000,'refund')]},
+   {...base,orderId:'b',source:'direct',state:'approved',movements:[events(jan,1200,'collection'),events(feb,800,'collection')]},
+   {...base,orderId:'c',movements:[events(jan,10000,'receipt'),events(jan,-8000,'payout'),events(feb,-2000,'refund'),events(feb,1600,'recovery')]},
+   {...base,orderId:'d',review:true,movements:[events(jan,99999,'receipt')]},
+ ]}
+ const input={...data,report} as unknown as Results
+ const first=results(input,'2030-01',''), second=results(input,'2030-02','')
+ assert.equal(first.cashByDate.inflow,21200)
+ assert.equal(first.cashByDate.outflow,8000)
+ assert.equal(second.cashByDate.net,-9600)
+ assert.equal(second.income,0)
+ assert.equal(results(input,'','').cashByDate.net,3600)
+ assert.equal(results(input,'','managed').cashByDate.net,0)
 })

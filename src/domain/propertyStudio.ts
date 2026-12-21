@@ -28,13 +28,25 @@ export function isListingPhoto(url: string) {
   }
 }
 
+// Deleting a row leaves gaps in the original numbering. Never reuse a surviving
+// home's code, including the 32-character limit applied by propertyBodies.
+export function nextStudioCode(units: Pick<StudioUnitDraft,'unitCode'>[], source?: string) {
+  const used = new Set(units.map(unit=>unit.unitCode?.trim().toLowerCase()));
+  for (let n = units.length + 1; ; n++) {
+    const suffix = '-' + n;
+    const code = (source?.trim() || 'U').slice(0, 32 - suffix.length) + suffix;
+    if (!used.has(code.toLowerCase())) return code;
+  }
+}
+
 export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, monthly: boolean, sale: boolean, allowRentalOnly = false) {
   const seen = new Set<string>();
   const validPrice = (n: number) => Number.isFinite(n) && n > 0;
   return units.findIndex(u => {
+    if ((u.unitCode?.length ?? 0)>32 || (u.building?.length ?? 0)>64) return true;
     const code = u.unitCode?.trim().toLowerCase();
     if (code) {
-      const key = JSON.stringify([u.building?.trim().toLowerCase(), code]);
+      const key = JSON.stringify([u.building?.trim().toLowerCase() || '', code]);
       if (seen.has(key)) return true;
       seen.add(key);
     }

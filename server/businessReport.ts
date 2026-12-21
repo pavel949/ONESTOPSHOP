@@ -1,3 +1,4 @@
+import {commissionUsd} from '../src/domain/commissionMoney';
 import {agentBooks,type Share87} from './agentBooks';
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction, DocumentData } from 'firebase-admin/firestore';
@@ -5,7 +6,13 @@ import { paymentReference } from '../src/domain/paymentReference';
 import { readOfflineRows } from './offline';
 import { readSaleRows } from './saleFinance';
 
+export type CashEvent = {
+  day:string;
+  amount:number; // signed USD cents
+  category:'receipt'|'refund'|'payout'|'recovery'|'collection'|'sale'|'reversal';
+}
 export type BusinessRow = {
+  movements?:CashEvent[];
   source: 'offline' | 'direct' | 'sale';
   id: string;
   orderId: string;
@@ -115,7 +122,7 @@ function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData
         proof.amountUsd !== r.amountUsd || proof.commissionUsd !== r.commissionUsd ||
         proof.originalAmountUsd !== r.originalAmountUsd || created?.amountUsd !== r.originalAmountUsd ||
         r.commissionRatePct !== created?.commissionRatePct ||
-        Math.round(r.amountUsd * (r.commissionRatePct/100)) !== r.commissionUsd) return false;
+        commissionUsd(r.amountUsd,r.commissionRatePct,r.commissionPrecision) !== r.commissionUsd) return false;
   }
   if (
     !directAsset(r) ||
@@ -131,6 +138,7 @@ function directValid(id: string, r: DocumentData, refs: Map<string, DocumentData
     !Array.isArray(r.payments) ||
     created?.action !== 'direct_order_created' ||
     created.by !== r.buyerId ||
+    r.commissionPrecision !== created.commissionPrecision ||
     ['supplierId', ...(amended ? [] : ['amountUsd','commissionUsd']), 'listingId', 'source', 'destinationId'].some(
       (k) => created[k] !== r[k],
     ) ||
@@ -189,11 +197,14 @@ export async function businessReport(db: Firestore, destination: string): Promis
 export type Movement={hash:string;day:string;amount:number;category:string;document:string;session?:string};
 export async function readBooks(db:Firestore,destination:string,tx:Transaction,movements?:Movement[]):Promise<BusinessReport>{
       if(!valid(destination))throw Error('destination');
-      function add(reference:unknown,date:unknown,amount:number,category:string,document:string,session?:string){
+      function add(row:BusinessRow,reference:unknown,date:unknown,amount:number,category:CashEvent['category'],document:string,session?:string){
+        // Return only day and signed cents to the owner UI. Proof identifiers stay server-side.
+        const at=day(date);
+        if(!at||!Number.isSafeInteger(amount)||!amount)throw Error('Invalid movement');
+        (row.movements??=[]).push({day:at,amount,category});
         if(!movements)return;
         const hash=category==='payout'?String(reference):proofPath(reference).split('offline_')[1];
-        const at=day(date);
-        if(!at||!hash||!/^[a-f0-9]{64}$/.test(hash)||!Number.isSafeInteger(amount)||!amount)throw Error('Invalid movement');
+        if(!hash||!/^[a-f0-9]{64}$/.test(hash)||!Number.isSafeInteger(amount)||!amount)throw Error('Invalid movement');
         movements.push({hash,day:at,amount,category,document,...(session?{session}:{})})
       }
 
@@ -286,10 +297,10 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
         };
         if (!invalid) {
           row.grossUsd = line.amount / 100;
-          if(line.received)add(line.receiptRef,line.received,line.amount,'receipt',line.id,line.session);
-          if(line.returned)add(line.refundRef,line.returned,-(line.refundAmount ?? line.amount),'refund',line.id);
-          if(line.sent)add(line.disbursementId,line.sent,-(line.net+line.recoveryAmount),'payout',line.id);
-          if(line.recoveryAmount)add(line.recoveryRef,line.returned,line.recoveryAmount,'recovery',line.id);
+          if(line.received)add(row,line.receiptRef,line.received,line.amount,'receipt',line.id,line.session);
+          if(line.returned)add(row,line.refundRef,line.returned,-(line.refundAmount ?? line.amount),'refund',line.id);
+          if(line.sent)add(row,line.disbursementId,line.sent,-(line.net+line.recoveryAmount),'payout',line.id);
+          if(line.recoveryAmount)add(row,line.recoveryRef,line.returned,line.recoveryAmount,'recovery',line.id);
           if (line.received) { row.receivedUsd = row.grossUsd; row.firstReceiptAt = line.received; }
           if (line.returned) row.refundedUsd = (line.refundAmount ?? line.amount) / 100;
           if (line.originalFee !== undefined) row.originalFeeCents = line.originalFee;
@@ -328,7 +339,7 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
           row.grossUsd = r.amountUsd;
           Object.assign(row, directReportFlags(r));
           if (r.status === 'approved') {
-            for(const p of r.payments)add(p.reference,p.at,Math.round(p.amountUsd*100),'collection',d.id);
+            for(const p of r.payments)add(row,p.reference,p.at,Math.round(p.amountUsd*100),'collection',d.id);
             if (r.payments.length) row.firstReceiptAt = r.payments.map((p:{at:string})=>new Date(p.at).toISOString()).sort()[0];
             row.date = day(r.approvedAt);
             row.feeUsd = r.commissionUsd;
@@ -358,8 +369,8 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
           state: line.needsReview ? 'review' : line.status,
         };
         if (!line.needsReview) {
-          add(line.reference,line.receivedAt,Math.round(line.commissionUsd*100),'sale',line.dealId);
-          if(line.status==='reversed')add(line.reversalReference,line.reversedAt,-Math.round(line.commissionUsd*100),'reversal',line.dealId);
+          add(row,line.reference,line.receivedAt,Math.round(line.commissionUsd*100),'sale',line.dealId);
+          if(line.status==='reversed')add(row,line.reversalReference,line.reversedAt,-Math.round(line.commissionUsd*100),'reversal',line.dealId);
           row.firstReceiptAt = line.receivedAt;
           row.date = day(line.receivedAt);
           row.grossUsd = line.agreedPriceUsd;

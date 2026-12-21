@@ -1,3 +1,4 @@
+import {type CommissionPrecision} from './commissionMoney';
 import type { DeliveryPoint } from './deliveryPoint';
 export type DirectRole = 'buyer' | 'supplier' | 'admin';
 export const incidentKinds = {
@@ -91,6 +92,7 @@ export interface DirectOrder {
   deliveryAddress?: string;
   deliveryPoint?: DeliveryPoint;
   amountUsd: number;
+  commissionPrecision?: CommissionPrecision;
   commissionUsd: number;
   collectedUsd: number;
   createdAt: string;

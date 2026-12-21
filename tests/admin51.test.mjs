@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { getDocFromServer, getDocs, doc, collection, setDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { getDocFromServer, getDocs, doc, collection, setDoc, deleteDoc, updateDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
 // Real client functions, different SDK contexts, local rules. No Firebase project config.
 const tag = randomUUID().slice(0, 8);
@@ -21,6 +21,7 @@ async function bundle(enable) {
       resolveDir: process.cwd(),
       contents: [
         "export * from './src/services/firestoreService'",
+        "export {reviewRevision} from './src/domain/partnerQueue'",
         "export {purgeDemoCatalog} from './src/services/demoPurge'",
         "export {seedDocumentPaths} from './src/data/seedPaths'",
         "export {bind} from './src/firebase'",
@@ -39,7 +40,7 @@ async function bundle(enable) {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          b.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents:
               'export let db; export function bind(v){db=v}; export const auth=null, OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
           }));
@@ -256,6 +257,7 @@ test('92 destination admin write only', async () => {
 test('96,97 property create and edit', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
@@ -383,6 +385,7 @@ test('73 zero occupancy and ADR survive saving', async () => {
 test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
@@ -433,6 +436,7 @@ test('96,97 zero stock and a studio do not turn into a one-bedroom unit in stock
 test('96,97 invalid property fields are rejected even from admin', async () => {
   const complex = {
     ...listing,
+    galleryImages: ['https://example.test/condo.webp'],
     propertyClass: 'condo',
     dealModes: ['rent_long'],
     ownershipType: 'freehold',
@@ -453,6 +457,21 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
     { rating: -1 },
     { dealModes: [] },
     { coordinates: { lat: 3 } },
+    { propertyCode: 'x' },
+    { developerId: '' },
+    { partnerId: 'not/valid' },
+    { address: null },
+    { galleryImages: 'wrong type' },
+    { highlights: Array(11).fill('overflow') },
+    { houseRules: Array(15).fill('overflow') },
+    { listingScope: 'other' },
+    { calendarOwnership: 'other' },
+    { otaSync: [] },
+    { legal: {} },
+    { legal: { rentalLicense: 'unknown', landTitle: 'other_invalid' } },
+    { legal: { rentalLicense: 'unknown', condoRegistrationNo: 'a'.repeat(61) } },
+    { legal: { rentalLicense: 'unknown', reviewedAt: null } },
+    { legal: { rentalLicense: 'unknown', notes: 'я'.repeat(401) } },
   ]) {
     await denied(setDoc(ref, { ...original, ...patch, updatedAt: serverTimestamp() }));
   }
@@ -464,27 +483,137 @@ test('96,97 invalid property fields are rejected even from admin', async () => {
   assert.equal((await read('properties', propertyId)).title, listing.title);
 });
 
+test('fleet activation binds approved cars and yachts once, keeps history and stops stale or suspended routing', async () => {
+  const apply = track => user.submitPartnerApplication({
+    userId, companyName:'Fixture fleet', contactName:'QA', email:profile.email, phone:'+12025550123',
+    destinationId, districtsServed:[], track, calendarPreference:'platform_owned',
+    portfolioSummary:'Charter fleet', unitOrServiceCount:1,
+  });
+  const carAccount=await apply('service_provider');
+  const yachtAccount=await apply('experience_operator');
+  const charter=(category,zone=destinationId) => ({
+    ...listing, destinationId:zone, category, pricePerDay:100, pricePerWeek:650, capacity:4, specs:'Fixture',
+  });
+  const car=await admin.createCharterListing(charter('car'),adminId,true);
+  const boat=await admin.createCharterListing(charter('yacht'),adminId,true);
+  const remote=await admin.createCharterListing(charter('car','other'),adminId,true);
+  const pending=await user.createCharterListing(charter('car'),userId,false);
+  const history={status:'completed',userId,stayOwnerId:adminId,stayId:boat};
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(),'bookings',boat),history);
+  });
+  const item=(id,expectedOwnerId=adminId)=>({collection:'charters',id,expectedOwnerId});
+  const link=async (partnerId,assignListings)=>admin.updatePartnerAccountAdmin({
+    partnerId, assignListings, expectedRevision:admin.reviewRevision(await read('partnerAccounts',partnerId)),
+    status:'approved', verificationTier:'verified_partner',
+  });
+  await assert.rejects(link(carAccount,[item(car),item(boat)]),/wrong market/);
+  await assert.rejects(link(carAccount,[item(car),item(car)]),/duplicate charter/);
+  await assert.rejects(link(carAccount,[item(car),item(remote)]),/stale listing/);
+  await assert.rejects(link(carAccount,[item(car,userId)]),/stale listing/);
+  await assert.rejects(link(carAccount,[item(pending,userId)]),/stale listing/);
+  assert.equal((await read('charters',car)).partnerId,undefined);
+  assert.equal((await read('partnerAccounts',carAccount)).status,'pending');
+  await link(carAccount,[item(car)]);
+  // Even a direct client batch cannot pair a boat with a car agreement.
+  const mismatch=writeBatch(db);
+  mismatch.update(doc(db,'partnerAccounts',carAccount),{updatedAt:serverTimestamp()});
+  mismatch.update(doc(db,'charters',boat),{ownerId:userId,partnerId:carAccount,updatedAt:serverTimestamp()});
+  await denied(mismatch.commit());
+  await link(yachtAccount,[item(boat)]);
+  await assert.rejects(link(yachtAccount,[item(boat,userId)]),/stale listing/);
+  for(const [id,partnerId] of [[car,carAccount],[boat,yachtAccount]]){
+    const row=await read('charters',id);
+    assert.equal(row.partnerId,partnerId);
+    assert.equal(row.ownerId,userId);
+  }
+  const owner=env.authenticatedContext(userId,{email_verified:true}).firestore();
+  const ref=doc(owner,'charters',boat);
+  await denied(deleteDoc(ref));
+  await denied(updateDoc(doc(db,'charters',boat),{ownerId:adminId,updatedAt:serverTimestamp()}));
+  const enquiry={
+    userId:adminId,destinationId,enquiryType:'experience_enquiry',serviceId:boat,
+    subjectTitle:'Charter',message:'Please check a date',clientName:'QA',clientEmail:profile.email,
+  };
+  await denied(admin.createCustomerEnquiry({...enquiry,targetOwnerId:adminId}));
+  const id=await admin.createCustomerEnquiry({...enquiry,targetOwnerId:userId});
+  assert.equal((await read('enquiries',id)).targetOwnerId,userId);
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await updateDoc(doc(ctx.firestore(),'partnerAccounts',yachtAccount),{status:'suspended'});
+  });
+  await denied(admin.createCustomerEnquiry({...enquiry,targetOwnerId:userId,message:'Another date'}));
+  await updateDoc(ref,{approvalStatus:'rejected',updatedAt:serverTimestamp()});
+  await denied(updateDoc(ref,{category:'car',updatedAt:serverTimestamp()}));
+  await denied(updateDoc(doc(db,'charters',boat),{approvalStatus:'approved',updatedAt:serverTimestamp()}));
+  assert.deepEqual(await read('bookings',boat),history);
+  assert.equal((await read('enquiries',id)).targetOwnerId,userId);
+});
+
 test('partner link is atomic, scoped to the destination, track and reviewed owner', async () => {
-  const partnerId = await user.submitPartnerApplication({
+  const application = {
     userId, companyName:'Fixture', contactName:'QA', email:profile.email, phone:'+12025550123',
     destinationId, districtsServed:[], track:'service_provider', calendarPreference:'platform_owned',
     portfolioSummary:'Test service', unitOrServiceCount:1,
-  });
+  };
+  const [partnerId,replayed]=await Promise.all([user.submitPartnerApplication(application),user.submitPartnerApplication(application)]);
+  assert.equal(replayed,partnerId);
+  assert.equal(await user.submitPartnerApplication(application),partnerId);
+  await assert.rejects(user.submitPartnerApplication({...application,companyName:'FIXTURE',phone:'+12025550125'}));
+  const enquiry=await read('enquiries','enq_'+partnerId);
+  assert.equal(enquiry.partnerId,partnerId);
+  assert.equal(enquiry.enquiryType,'partner_application');
+  assert.equal(enquiry.clientPhone,application.phone);
   const create = destinationId => user.createServiceProviderListing({
     destinationId, name:'Test desk', category:'legal', priceRate:'$90 / visit', priceAmount:90, description:'Test service',
   },userId,false);
   const local = await create(destinationId);
   const other = await create('other');
   const item = {collection:'serviceProviders',id:local,expectedOwnerId:userId};
+  const expectedRevision=admin.reviewRevision(await read('partnerAccounts',partnerId));
   const link = assignListings => admin.updatePartnerAccountAdmin({
+    expectedRevision,adminNotes:'Visible to applicant',staffNote:'Operator only',
     partnerId, status:'approved', verificationTier:'verified_partner', commissionOverridePct:12.5, assignListings,
   });
   await assert.rejects(link([item,{...item,id:other}]),/stale listing/);
   await assert.rejects(link([{...item,expectedOwnerId:adminId}]),/stale listing/);
   await assert.rejects(link([{...item,collection:'properties'}]),/wrong market/);
+  const catalogId='other_track_'+tag;
+  await env.withSecurityRulesDisabled(async ctx=>{
+    await setDoc(doc(ctx.firestore(),'catalogVerticals',catalogId),{isActive:true,group:'experiences'});
+    await setDoc(doc(ctx.firestore(),'catalogOfferings',catalogId),{
+      id:catalogId,approvalStatus:'approved',ownerId:userId,destinationId,verticalId:catalogId,
+    });
+  });
+  await assert.rejects(link([{...item,collection:'catalogOfferings',id:catalogId}]),/wrong market/);
+  assert.equal((await read('catalogOfferings',catalogId)).partnerId,undefined);
   assert.equal((await read('serviceProviders',local)).partnerId,undefined);
   assert.equal((await read('partnerAccounts',partnerId)).status,'pending');
   await link([item]);
+  assert.equal(await admin.partnerStaffNote(partnerId),'Operator only');
+  await denied(user.partnerStaffNote(partnerId));
+  const account=await read('partnerAccounts',partnerId);
+  assert.equal(account.adminNotes,'Visible to applicant');
+  assert.equal(account.staffNote,undefined);
+  assert.equal((await read('enquiries','enq_'+partnerId)).status,'closed');
+  await assert.rejects(link([item]));
+  assert.equal((await read('partnerAccounts',partnerId)).commissionOverridePct,12.5);
   assert.equal((await read('serviceProviders',local)).partnerId,partnerId);
   assert.equal((await read('serviceProviders',other)).partnerId,undefined);
 });
+
+test('private buyer brief is one staff-only purchase thread and cannot be routed to a supplier',async()=>{
+  const buyerBrief={purpose:'off_market',area:'Kamala',maxThb:12000000,contactAllowed:true}
+  const input={userId,destinationId,enquiryType:'purchase_inquiry',buyerBrief,
+    subjectTitle:'Private property search',message:'Find a home near Kamala',
+    clientName:'Guest',clientEmail:'buyer@example.test',clientPhone:''}
+  const id=await user.createCustomerEnquiry(input)
+  const row=await read('enquiries',id)
+  assert.deepEqual(row.buyerBrief,buyerBrief)
+  assert.equal(row.enquiryType,'purchase_inquiry')
+  assert.equal(await user.createCustomerEnquiry(input),id)
+  const other=env.authenticatedContext('unrelatedSupplier',{email_verified:true}).firestore()
+  await denied(getDocFromServer(doc(other,'enquiries',id)))
+  await denied(user.createCustomerEnquiry({...input,targetOwnerId:'unrelatedSupplier'}))
+  await denied(user.createCustomerEnquiry({...input,buyerBrief:{...buyerBrief,contactAllowed:false}}))
+  await denied(user.createCustomerEnquiry({...input,buyerBrief:{...buyerBrief,maxThb:-1}}))
+})

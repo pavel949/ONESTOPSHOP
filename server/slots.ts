@@ -1,3 +1,5 @@
+import {quoteOnlyService} from '../src/domain/serviceCheckout';
+import {canCommitPartner} from './partnerCommitment';
 import {afterFlowerCutoff,validCutoff} from './flowerCutoff';
 import {acceptsShift,validShifts,type DiningShifts} from '../src/domain/diningShifts';
 import {slotInvoice} from './slotInvoice';
@@ -473,6 +475,7 @@ export async function slotCommand(
     const catalog = source === 'catalogOfferings';
     const title = catalog ? listing.title : listing.name;
     check(text(title, 200, 1), 409);
+    if (action === 'reserve' && listing.verticalId !== 'restaurants') check(!quoteOnlyService(listing), 409);
     const table = catalog && listing.verticalId === 'restaurants';
     const flower = catalog
       ? listing.verticalId === 'flowers'
@@ -606,6 +609,7 @@ export async function slotCommand(
         ? resources.map(({closedShifts,...row})=>row) : resources;
       return { resources:visibleResources, slots, zone, version: revision,
         ...(table?{tableWindows:entries.map(({r,h})=>({hour:h,capacity:r.capacity}))}:{}),
+        ...(flower?{stockManaged:inventory!==undefined}:{}),
         ...(flower&&inventory?.cutoff?{cutoff:inventory.cutoff,pastCutoff}:{}),
         ...(manageStock?{stock:{...(inventory?.cutoff?{cutoff:inventory.cutoff}:{}),available:inventory?.available??null,version:inventory?.version??0,...(parts.length?{parts}:{})}}:{}) };
     }
@@ -672,6 +676,7 @@ export async function slotCommand(
         units + occupied.reduce((n,row)=>n+(row.data()?.used??0),0) <= r.capacity,
       409,
     );
+    let linkedStatus:unknown;
     if (body.orderId !== undefined) {
       check(valid(body.orderId));
       const order = (
@@ -687,7 +692,9 @@ export async function slotCommand(
           ['requested', 'accepted'].includes(order.status),
         409,
       );
+      linkedStatus=order.status;
     }
+    check(await canCommitPartner(db,listing,tx,linkedStatus,table?'experience_operator':'service_provider'),409);
     const enquiryId = body.enquiryId ?? id;
     check(valid(enquiryId));
     const thread = threads.doc(enquiryId);

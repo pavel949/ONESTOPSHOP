@@ -1,29 +1,29 @@
-import {TeamContact} from './TeamContact';
+import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
+import {RequestReceipt} from './RequestFields'
+import {BookingDate} from './RequestFields'
 import {usePage} from './Storefront'
+import {emergencyPhones,UrgentCalls,safetyCopy,emergencyMatches} from './Safety';
 import {PhuketHelp} from './PhuketHelp';
-import {CategoryArt} from './CategoryArt';
+
 import {destinationDay} from '../domain/destinationClock';
 import { matchesSituation } from '../domain/arrivalSituations';
 import React, { useEffect, useMemo, useState } from 'react';
-import MarketplacePageHeader from './MarketplacePageHeader';
+import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader';
+import { StorefrontQuery } from './StorefrontQuery';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   AlertTriangle,
   ArrowRight,
-  Baby,
-  Briefcase,
+  Calendar,
   CheckCircle,
   Clock,
   Compass,
-  HeartPulse,
-  Home,
+  HelpCircle,
   Mail,
   MessageCircle,
-  PartyPopper,
-  Scale,
-  Search,
+  Phone,
   Send,
-  ShieldCheck,
+  SlidersHorizontal,
   Sparkles,
   X,
   AlertCircle,
@@ -72,6 +72,7 @@ interface LifeSituationsHubProps {
     staysDealIntent?: 'rent_short' | 'rent_long';
   }) => void;
   onCreateEnquiry: (params: {
+    onCreated?:(id:string)=>void;
     enquiryType: EnquiryType;
     subjectTitle: string;
     situationCategory?: LifeSituationCategoryId;
@@ -101,18 +102,20 @@ export default function LifeSituationsHub({
 }: LifeSituationsHubProps) {
   const { lang, t, locale } = useLanguage();
   const quickIds=usePage('situations').enabled;
-  const userBookings = bookings.filter(b => b.userId === profile?.userId && b.status !== 'cancelled'
+  const userBookings = bookings.filter(b => isAuthenticated && !!profile?.userId && b.userId === profile.userId && b.status !== 'cancelled'
     && b.status !== 'completed' && b.verticalKey !== 'experience_charter'
     && (!destinationId || b.destinationId === destinationId));
   const [selectedCategory, selectCategory] = useState<LifeSituationCategoryId | 'all'>(
     initialCategory
   );
+  const [showAll,setShowAll]=useState(false);
   const [topics,setTopics]=useState<LifeSituationCategoryId[]>([]);
   function setSelectedCategory(id:LifeSituationCategoryId|'all'){
-    setTopics([]);selectCategory(id);
+    setShowAll(false);setTopics([]);selectCategory(id);
     onCategoryChange?.(id);
   }
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | SituationUrgency>('all');
+  const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   useEffect(()=>setSearchQuery(initialQuery),[initialQuery]);
 
@@ -122,25 +125,39 @@ export default function LifeSituationsHub({
 
   // Situation Request Modal
   const [activeSituation, setActiveSituation] = useState<LifeSituationItem | null>(null);
-  const [reqName, setReqName] = useState(profile?.name || '');
-  const [reqEmail, setReqEmail] = useState(profile?.email || '');
-  const [reqPhone, setReqPhone] = useState(profile?.phone || '');
+  const signIn = useRequestSignIn(!!activeSituation, isAuthenticated, onRequireAuth, 'situations', destinationId);
+  const requestProfile = signIn.acceptsProfile(profile?.userId) ? profile : null;
+  const [reqName, setReqName] = useState(requestProfile?.name || '');
+  const [reqEmail, setReqEmail] = useState(requestProfile?.email || '');
+  const [reqPhone, setReqPhone] = useState(requestProfile?.phone || '');
   const today=destinationDay(destinationId);
   const [reqDate, setReqDate] = useState(today);
   const [reqDetails, setReqDetails] = useState('');
   const [selectedBookingId, setSelectedBookingId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [receiptId,setReceiptId]=useState('')
   const [sentSuccess, setSentSuccess] = useState(false);
   const [reqError, setReqError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (profile) {
-      setReqName((prev) => prev || profile.name || '');
-      setReqEmail((prev) => prev || profile.email || '');
-      setReqPhone((prev) => prev || profile.phone || '');
+    if (requestProfile) {
+      setReqName((prev) => prev || requestProfile.name || '');
+      setReqEmail((prev) => prev || requestProfile.email || '');
+      setReqPhone((prev) => prev || requestProfile.phone || '');
     }
-  }, [profile]);
+  }, [requestProfile]);
 
+  const previousOwner = React.useRef(signIn.generation);
+  React.useLayoutEffect(() => {
+    if (previousOwner.current !== signIn.generation) {
+      setActiveSituation(null);setReqDetails('');setSelectedBookingId('');setReceiptId('');
+      setReqName(requestProfile?.name || '');
+      setReqPhone(requestProfile?.phone || '');
+      setReqEmail(requestProfile?.email || '');
+      setSubmitting(false);setSentSuccess(false);setReqError(null);
+    }
+    previousOwner.current = signIn.generation;
+  }, [requestProfile, signIn.generation]);
   const matchingSituations = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return LIFE_SITUATIONS_CATALOG.filter((item) => {
@@ -148,6 +165,8 @@ export default function LifeSituationsHub({
       if (urgencyFilter !== 'all' && item.urgency !== urgencyFilter) return false;
       if (!q) return true;
       const haystack = [
+        t(item.titleRu,item.titleEn),
+        t(LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelRu,LIFE_SITUATIONS_CATEGORY_LOOKUP[item.category].labelEn),
         item.titleRu,
         item.titleEn,
         item.problemRu,
@@ -161,10 +180,15 @@ export default function LifeSituationsHub({
         .toLowerCase();
       return matchesSituation(haystack, q);
     });
-  }, [urgencyFilter, searchQuery]);
+  }, [urgencyFilter, searchQuery,t]);
   const filteredSituations=matchingSituations.filter(item=>topics.length?topics.includes(item.category):selectedCategory==='all'||item.category===selectedCategory);
 
+  const filtered = topics.length > 0 || selectedCategory !== 'all' || urgencyFilter !== 'all' || !!searchQuery.trim();
+  const showing = filtered || showAll;
+  useEffect(() => { if (filtered) setShowAll(false); }, [filtered]);
+
   const openRequestModal = (item: LifeSituationItem) => {
+    setReceiptId('');
     setActiveSituation(item);
     setReqDate(today);
     setReqDetails('');
@@ -187,26 +211,28 @@ export default function LifeSituationsHub({
       return;
     }
     if (!isAuthenticated) {
-      onRequireAuth();
+      void signIn.signIn();
       return;
     }
     setSubmitting(true);
     try {
-      const catMeta = LIFE_SITUATIONS_CATALOG.find((s) => s.id === activeSituation.id);
+
       await onCreateEnquiry({
+        onCreated:id=>{if(signIn.isCurrent())setReceiptId(id)},
         enquiryType: 'life_situation',
-        subjectTitle: `[Жизненная ситуация] ${catMeta?.titleRu || activeSituation.titleRu}`,
+        subjectTitle: '[' + t('Помощь и безопасность','Help & Safety') + '] ' + t(activeSituation.titleRu, activeSituation.titleEn),
         situationCategory: activeSituation.category,
         urgency: activeSituation.urgency,
         ...(userBookings.some(b=>b.id===selectedBookingId) ? { relatedBookingId: selectedBookingId } : {}),
-        clientName: reqName.trim() || profile?.name || 'Guest',
-        clientEmail: reqEmail.trim() || profile?.email || '',
-        clientPhone: reqPhone.trim() || profile?.phone || '',
+        clientName: reqName.trim() || requestProfile?.name || 'Guest',
+        clientEmail: reqEmail.trim() || requestProfile?.email || '',
+        clientPhone: reqPhone.trim() || requestProfile?.phone || '',
         ...(reqDate ? {checkInDate: reqDate} : {}),
         message: activeSituation.id.startsWith('sit_entry_') ? t(activeSituation.titleRu, activeSituation.titleEn) : reqDetails.trim(),
       });
-      setSentSuccess(true);
+      if (signIn.isCurrent()) setSentSuccess(true);
     } catch (err) {
+      if (!signIn.isCurrent()) return;
       console.error('LifeSituationsHub operation failed');
       setReqError(
         t(
@@ -215,12 +241,15 @@ export default function LifeSituationsHub({
         )
       );
     } finally {
-      setSubmitting(false);
+      if (signIn.isCurrent()) setSubmitting(false);
     }
   };
 
   const emergencyContext = topics.includes('emergency_24_7') || selectedCategory==='emergency_24_7' ||
     urgencyFilter==='urgent' || !!searchQuery.trim() && filteredSituations.some(item=>item.actionType==='sos');
+  const urgentMatch=destinationId==='phuket'&&emergencyMatches(searchQuery).length>0
+  const customCategory=topics.length===1?topics[0]:selectedCategory==='all'?'arrival_everyday':selectedCategory
+  const customUrgency=emergencyContext||urgentMatch?'urgent':urgencyFilter==='all'?'planned':urgencyFilter
   const activeCategoryMeta = LIFE_SITUATION_CATEGORIES.find((c) => c.id === selectedCategory);
 
   // Never include enquiry details or client contact information in third-party URLs.
@@ -232,98 +261,170 @@ export default function LifeSituationsHub({
   </a>;
 
   return (
-    <section className="space-y-4 text-ink" aria-label={t('Особенные ситуации', 'Life situations')}>
-      {destinationId==='phuket'&&emergencyContext&&<PhuketHelp/>}
-      {destinationId!=='phuket' && emergencyContext && <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
-        {t('При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger contact local emergency services now. Do not wait for our team.')}
-      </p>}
+    <section className="space-y-4 text-ink" aria-label={t('Помощь и безопасность', 'Help & Safety')}>
       <MarketplacePageHeader
-        eyebrow={<>{destinationName}{activeCategoryMeta&&' · '}
-            {t(
-              activeCategoryMeta?'Особенные ситуации':'',
-              activeCategoryMeta?'Special situations':''
-            )}</>}
-        title={<>{activeCategoryMeta
-              ? lang === 'ru'
-                ? activeCategoryMeta.labelRu
-                : activeCategoryMeta.labelEn
-              : t(
-                  'Особенные ситуации',
-                  'Planning, local services and urgent help'
-                )}</>}
-        description={<>{activeCategoryMeta
-              ? lang === 'ru'
-                ? activeCategoryMeta.subtitleRu
-                : activeCategoryMeta.subtitleEn
-              : t(
-                  'Выберите тему или свяжитесь с координатором. Уточните стоимость и сроки до заказа.',
-                  'Browse offers or contact a coordinator. Confirm availability, timing and prices before ordering.'
-                )}</>}
-        actions={<><button
-            type="button"
-            onClick={onOpenSos}
-            className="px-4 py-2.5 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-          >
-            <AlertTriangle className="w-3.5 h-3.5" />
-            <span>{t('Срочная помощь', 'Urgent help')}</span>
-          </button>
-</>}
+        title={
+          activeCategoryMeta
+            ? t(activeCategoryMeta.labelRu, activeCategoryMeta.labelEn)
+            : t('Помощь и безопасность', 'Help & Safety')
+        }
+        destinationLabel={destinationName}
+        backAction={
+          selectedCategory !== 'all' || topics.length > 0
+            ? {
+                label: t('Все темы', 'All topics'),
+                onClick: () => setSelectedCategory('all'),
+              }
+            : undefined
+        }
+        askTeam={{
+          message: contactText,
+        }}
       />
 
-      {!(destinationId==='phuket'&&emergencyContext)&&<TeamContact locale={locale}/>}
-      {/* Search & Urgency Filter Bar */}
-      <div className="bg-white border border-line p-3.5 rounded-2xl shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-subtle absolute left-3 top-1/2 -translate-y-1/2" />
-          <input
-            type="search"
-            aria-label={t('Поиск по ситуациям', 'Find a situation')}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t(
-              'Школа, няня, день рождения, TM30, кондиционер, залог…',
-              'Search situation: school, nanny, birthday, TM30, AC leak, deposit...'
+      {destinationId === 'phuket' && !emergencyContext && (
+        <aside
+          className="rounded-2xl bg-[#FDF2F2] border border-[#F5CACA] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-sm text-[#8B2323]"
+          aria-label={t('Экстренные службы', 'Emergency services')}
+        >
+          <span className="font-semibold">
+            {t('В экстренной ситуации', 'In an emergency')}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {emergencyPhones.map(([number, key]) =>
+              key === 'ambulance' || key === 'police' ? (
+                <a
+                  key={number}
+                  href={`tel:${number}`}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white border border-[#EBC0C0] px-3.5 text-xs sm:text-sm font-semibold text-[#8B2323] hover:bg-[#FFF9F9] transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {safetyCopy(locale, key)} {number}
+                  </span>
+                </a>
+              ) : null
             )}
-            className="w-full min-h-12 pl-9 pr-3 py-2 bg-mist border border-line rounded-xl text-base text-ink placeholder-muted focus:outline-none focus:border-brand"
-          />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex flex-wrap bg-wash p-1 rounded-xl border border-line text-xs">
-            {(
-              [
-                { id: 'all', ru: 'Все ситуации', en: 'All Situations' },
-                { id: 'urgent', ru: 'Срочно или сегодня', en: 'Urgent / Today' },
-                { id: 'planned', ru: 'По плану', en: 'Planned / Event' },
-                { id: 'relocation', ru: 'Переезд', en: 'Relocation / Long' },
-              ] as const
-            ).filter(opt=>opt.id==="all"||quickIds.includes(opt.id)||urgencyFilter===opt.id).map((opt) => (
-              <button
-                key={opt.id}
-                aria-pressed={urgencyFilter===opt.id}
-                type="button"
-                onClick={() => setUrgencyFilter(opt.id)}
-                className={`px-3 min-h-11 rounded-lg font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  urgencyFilter === opt.id
-                    ? 'bg-brand text-white font-semibold shadow-xs'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                {t(opt.ru, opt.en)}
-              </button>
-            ))}
-          </div>
-
-          {(topics.length>0||selectedCategory !== 'all') && (
             <button
               type="button"
-              onClick={() => setSelectedCategory('all')}
-              className="px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2]"
+              onClick={onOpenSos}
+              className="min-h-11 px-2 text-xs sm:text-sm font-semibold text-[#8B2323] underline cursor-pointer"
             >
-              {t('Все темы', 'All topics')}
+              {t('Все номера SOS', 'All SOS numbers')}
             </button>
+          </div>
+        </aside>
+      )}
+      {destinationId === 'phuket' && emergencyContext && <PhuketHelp />}
+      {destinationId !== 'phuket' && emergencyContext && (
+        <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
+          {t(
+            'При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.',
+            'In immediate danger contact local emergency services now. Do not wait for our team.'
           )}
+        </p>
+      )}
+
+      <StorefrontQuery
+        value={searchQuery}
+        setValue={setSearchQuery}
+        label={t('Поиск по ситуациям', 'Find a situation')}
+        fieldLabel={t('Что произошло?', 'What happened?')}
+        leadingIcon={<HelpCircle className="w-4 h-4" strokeWidth={1.9} />}
+        placeholder={t('Здоровье, поездки или документы', 'Health, travel or documents')}
+      />
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={t('Срок и тип задачи', 'Timing and request type')}
+            className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
+          >
+            {(
+              [
+                { id: 'urgent', ru: 'Срочно', en: 'Urgent', icon: Clock },
+                { id: 'planned', ru: 'По плану', en: 'Planning', icon: Calendar },
+                { id: 'relocation', ru: 'Переезд', en: 'Relocation', icon: Compass },
+              ] as const
+            )
+              .filter((opt) => quickIds.includes(opt.id) || urgencyFilter === opt.id)
+              .map((opt) => {
+                const Icon = opt.icon;
+                const active = urgencyFilter === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    aria-pressed={active}
+                    type="button"
+                    onClick={() => setUrgencyFilter(active ? 'all' : opt.id)}
+                    className={`shrink-0 inline-flex items-center gap-1.5 px-3.5 min-h-11 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-brand border-brand text-white'
+                        : 'bg-white border-line text-ink hover:border-brand/50'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{t(opt.ru, opt.en)}</span>
+                  </button>
+                );
+              })}
+
+            {(topics.length > 0 || selectedCategory !== 'all') && (
+              <button
+                type="button"
+                onClick={() => setSelectedCategory('all')}
+                className="shrink-0 min-h-11 px-3.5 rounded-full bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2] whitespace-nowrap"
+              >
+                {t('Все темы', 'All topics')} ×
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showFiltersDrawer}
+            onClick={() => setShowFiltersDrawer((v) => !v)}
+            className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border border-line bg-white hover:border-brand/50 text-xs sm:text-sm font-semibold text-ink cursor-pointer"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
+            <span>{t('Фильтры', 'Filters')}</span>
+          </button>
         </div>
+
+        {showFiltersDrawer && (
+          <div className="rounded-2xl border border-line bg-white p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="text-muted">
+              {t(
+                'При угрозе жизни сначала позвоните в экстренные службы выше.',
+                'In immediate danger, call local emergency services above first.'
+              )}
+            </span>
+            <div className="flex items-center gap-2">
+              {filtered && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setUrgencyFilter('all');
+                    setSelectedCategory('all');
+                    setShowFiltersDrawer(false);
+                  }}
+                  className="min-h-10 px-3 rounded-xl border border-line font-semibold text-brand hover:bg-mist cursor-pointer"
+                >
+                  {t('Сбросить', 'Reset filters')}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={onOpenSos}
+                className="min-h-10 px-3 rounded-xl bg-danger/10 text-danger font-semibold hover:bg-danger/15 cursor-pointer"
+              >
+                {t('Срочная помощь SOS', 'Emergency SOS guide')}
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {(urgencyFilter==='relocation'||selectedCategory==='relocation_pmzh'||topics.includes('relocation_pmzh')) && (
@@ -336,12 +437,9 @@ export default function LifeSituationsHub({
             <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
           </button>
       )}
+      {urgentMatch&&<UrgentCalls query={searchQuery} locale={locale}/>}
       {/* Situations Cards Grid */}
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>
-        {filteredSituations.length>0&&(topics.length>0||selectedCategory!=='all'||urgencyFilter!=='all'||searchQuery.trim()) && <button type="button" className="min-h-11 text-brand underline" onClick={()=>{setSearchQuery('');setUrgencyFilter('all');setSelectedCategory('all')}}>{t('Сбросить поиск и фильтры','Clear search and filters')}</button>}
-      </div>
-      {((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && (urgencyFilter==='all'||urgencyFilter==='urgent'))) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
           <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
@@ -351,16 +449,27 @@ export default function LifeSituationsHub({
           <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
-      <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {renderCategories()}
-      </div>
+      {filteredSituations.length > 0 && <div className="space-y-3">
+        <h2 className="text-lg font-semibold text-ink">{t('Выберите тему','Choose a topic')}</h2>
+        <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {renderCategories()}
+        </div>
+        {!filtered && <button type="button" aria-expanded={showAll} className="min-h-11 text-sm text-brand font-semibold underline cursor-pointer" onClick={()=>setShowAll(v=>!v)}>
+          {showAll ? t('Назад к темам','Back to topics') : t('Все ситуации','See all situations')}
+        </button>}
+      </div>}
 
-      {filteredSituations.length === 0 ? (
-        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-10 text-center space-y-3">
+      {showing && <div className="flex items-center justify-between gap-2 text-sm">
+        <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>
+        {filteredSituations.length>0&&(topics.length>0||selectedCategory!=='all'||urgencyFilter!=='all'||searchQuery.trim()) && <button type="button" className="min-h-11 text-brand underline" onClick={()=>{setSearchQuery('');setUrgencyFilter('all');setSelectedCategory('all')}}>{t('Сбросить поиск и фильтры','Clear search and filters')}</button>}
+      </div>}
+
+      {!showing ? null : filteredSituations.length === 0 ? (
+        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-4 sm:p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
             {t(
               'По вашему запросу ничего не нашли. Измените фильтры или опишите задачу координатору.',
-              'No exact preset matched — you can send a custom request.'
+              'No matches. Clear the filters or describe what you need to our team.'
             )}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
@@ -371,39 +480,39 @@ export default function LifeSituationsHub({
                 setUrgencyFilter('all');
                 setSearchQuery('');
               }}
-              className="px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
             >
-              {t('Сбросить фильтры', 'Reset Filters')}
+              {t('Сбросить фильтры', 'Reset filters')}
             </button>
             <button
               type="button"
               onClick={() =>
                 openRequestModal({
                   id: 'sit_custom',
-                  category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
-                  urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
+                  category: customCategory,
+                  urgency: customUrgency,
                   titleRu: 'Другой вопрос',
-                  titleEn: 'Custom Situation Request',
+                  titleEn: 'Other question',
                   problemRu: 'Расскажите, что нужно организовать и где.',
                   problemEn: 'Custom on-site coordination request.',
                   deliverablesRu: ['Личный координатор на русском языке', 'План решения'],
                   deliverablesEn: ['Dedicated bilingual coordinator', 'Action plan'],
-                  responseTimeRu: 'Ответ примерно за 30 мин',
-                  responseTimeEn: '30 min response',
+                  responseTimeRu: 'Уточним после обращения',
+                  responseTimeEn: 'To be agreed',
                   priceGuideRu: 'Стоимость по запросу',
                   priceGuideEn: 'Custom quote',
                   actionType: 'enquiry',
                 })
               }
-              className="px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
             >
-              {t('Описать ситуацию', 'Send Custom Situation')}
+              {t('Описать ситуацию', 'Describe your situation')}
             </button>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredSituations.map((sit) => {
+          {filteredSituations.slice().sort((a,b)=>Number(b.actionType==='sos')-Number(a.actionType==='sos')).map((sit) => {
             const catMeta = LIFE_SITUATIONS_CATEGORY_LOOKUP[sit.category];
             const CatIcon = catMeta.icon;
             const isEmergency = sit.actionType === 'sos';
@@ -425,7 +534,7 @@ export default function LifeSituationsHub({
                       }`}
                     >
                       <CatIcon className="w-3.5 h-3.5" />
-                      <span>{lang === 'ru' ? catMeta.labelRu : catMeta.labelEn}</span>
+                      <span>{t(catMeta.labelRu, catMeta.labelEn)}</span>
                     </span>
                     <span className="inline-flex items-center gap-1 text-xs font-medium text-brand">
                       <Clock className="w-3.5 h-3.5" />
@@ -494,7 +603,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         onClick={() => openRequestModal(sit)}
-                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{t('Запросить помощь', 'Request Help')}</span>
@@ -509,63 +618,41 @@ export default function LifeSituationsHub({
       )}
 
       {/* Trust & Custom Situation CTA Strip */}
-      <div className="bg-wash border border-line rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-start gap-3.5 max-w-2xl">
-          <div className="w-10 h-10 rounded-xl bg-white border border-line flex items-center justify-center shrink-0 text-brand">
-            <ShieldCheck className="w-5 h-5" />
-          </div>
-          <div className="space-y-1">
-            <h3 className="text-card text-ink">
-              {t(
-                `Не нашли подходящую услугу?`,
-                `Need help with a unique situation in ${destinationName}?`
-              )}
-            </h3>
-            <p className="text-xs text-muted leading-relaxed">
-              {t(
-                'Опишите задачу координатору. Например, вам нужно найти лекарство, перевести документы, проверить сделку или организовать праздник.',
-                'Message our local team directly — from sourcing specific medications and document translations to event staging or urgent legal support.'
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-4 py-2.5 bg-confirmed hover:bg-[#116846] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
-          </a>
+      <TeamHelperStrip
+        title={t('Связаться с командой на Пхукете', 'Talk to our Phuket team')}
+        description={t(
+          'Для неэкстренных вопросов выберите WhatsApp, Telegram или звонок.',
+          'For non-emergency support, choose WhatsApp, Telegram or a call.'
+        )}
+        message={contactText}
+        secondaryAction={
           <button
             type="button"
             onClick={() =>
               openRequestModal({
                 id: 'sit_custom_desk',
-                category: selectedCategory === 'all' ? 'arrival_everyday' : selectedCategory,
-                urgency: urgencyFilter === 'all' ? 'planned' : urgencyFilter,
-                titleRu: `Другой вопрос · ${destinationName}`,
-                titleEn: `Custom Expat Request in ${destinationName}`,
+                category: customCategory,
+                urgency: customUrgency,
+                titleRu: 'Другой вопрос',
+                titleEn: 'Other question',
                 problemRu: 'Расскажите, с чем нужна помощь.',
                 problemEn: 'Tell us what you need arranged on the ground.',
                 deliverablesRu: ['Личный русскоязычный координатор', 'Смета до начала работы'],
                 deliverablesEn: ['Bilingual coordinator', 'Clear upfront quote'],
-                responseTimeRu: 'Ответ примерно за 30 мин',
-                responseTimeEn: 'Within 30 min',
+                responseTimeRu: 'Уточним после обращения',
+                responseTimeEn: 'To be agreed',
                 priceGuideRu: 'Стоимость по запросу',
                 priceGuideEn: 'Custom quote',
                 actionType: 'enquiry',
               })
             }
-            className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-11 px-4 rounded-xl bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('Оставить заявку', 'Send enquiry')}</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Modal: Request Help for Life Situation */}
       <AnimatePresence>
@@ -590,9 +677,9 @@ export default function LifeSituationsHub({
                 </span>
                 <button
                   type="button"
-                  aria-label={t('Закрыть','Close')} disabled={submitting}
+                  autoFocus aria-label={t('Закрыть','Close')} disabled={submitting}
                   onClick={() => setActiveSituation(null)}
-                  className="text-muted hover:text-ink cursor-pointer shrink-0"
+                  className="text-muted hover:text-ink cursor-pointer shrink-0 min-h-11 min-w-11 grid place-items-center"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -612,6 +699,7 @@ export default function LifeSituationsHub({
                       )}
                     </p>
                   </div>
+                  <RequestReceipt destinationId={destinationId} id={receiptId}/>
                   <div className="flex flex-col gap-2">
                     <a
                       href={whatsappUrl}
@@ -643,6 +731,7 @@ export default function LifeSituationsHub({
                 </div>
               ) : (
                 <form onSubmit={handleSubmitSituationRequest} className="p-6 space-y-3.5 text-xs">
+                  <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   {reqError && (
                     <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
@@ -661,7 +750,7 @@ export default function LifeSituationsHub({
                       </label>
                       <input
                         type="text"
-                        required
+                        required={isAuthenticated}
                         id="situationName" value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
@@ -671,7 +760,7 @@ export default function LifeSituationsHub({
                       <label htmlFor="situationDate" className="text-muted block mb-1">
                         {t('Когда нужна помощь', 'Target date')}
                       </label>
-                      <input
+                      <BookingDate
                         type="date" min={today}
                         id="situationDate" value={reqDate}
                         onChange={(e) => setReqDate(e.target.value)}
@@ -685,7 +774,7 @@ export default function LifeSituationsHub({
                       <label htmlFor="situationEmail" className="text-muted block mb-1">{t('Электронная почта', 'Email')}</label>
                       <input
                         type="email"
-                        required
+                        required={isAuthenticated}
                         id="situationEmail" value={reqEmail}
                         onChange={(e) => setReqEmail(e.target.value)}
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
@@ -737,8 +826,8 @@ export default function LifeSituationsHub({
                       id="situationDetails" value={reqDetails}
                       onChange={(e) => setReqDetails(e.target.value)}
                       placeholder={t(
-                        'Укажите район, опишите задачу и напишите, насколько срочно нужна помощь.',
-                        'Specify area, ages/guests, or details of what you need resolved...'
+                        'Укажите район, задачу и срочность. Не указывайте паспортные данные и сведения из медицинских документов.',
+                        'Give the area, what you need and how urgent it is. Omit passport numbers and medical records.'
                       )}
                       className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
                     />
@@ -746,15 +835,31 @@ export default function LifeSituationsHub({
 
                   <button
                     type="submit"
-                    disabled={submitting}
+                    disabled={submitting || signIn.busy}
                     className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
                   >
-                    {submitting
+                    {signIn.busy ? t('Входим…','Signing in…') : submitting
                       ? t('Отправляем…', 'Submitting...')
                       : isAuthenticated
                         ? t('Отправить заявку', 'Send Request to Coordinator')
                         : t('Войти и продолжить', 'Sign in to continue')}
                   </button>
+                  <div className="pt-1 text-center">
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center justify-center gap-1.5 text-confirmed font-semibold hover:underline"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>
+                        {t(
+                          `Написать координатору в WhatsApp (${ADMIN_WHATSAPP_DISPLAY})`,
+                          `Message coordinator on WhatsApp (${ADMIN_WHATSAPP_DISPLAY})`
+                        )}
+                      </span>
+                    </a>
+                  </div>
                 </form>
               )}
             </motion.div>
@@ -767,8 +872,9 @@ export default function LifeSituationsHub({
   function renderCategories() {
     return LIFE_SITUATIONS_CATEGORY_ORDER.map((cat) => {
       const Icon = cat.icon;
-      const isActive = topics.includes(cat.id)||selectedCategory === cat.id;
+      const isActive = topics.includes(cat.id) || selectedCategory === cat.id;
       const count = matchingSituations.filter((s) => s.category === cat.id).length;
+      if (!count) return null;
       const isSosCat = cat.id === 'emergency_24_7';
       return (
         <button
@@ -776,50 +882,53 @@ export default function LifeSituationsHub({
           aria-pressed={isActive}
           type="button"
           onClick={() => {
-            const current=selectedCategory==='all'?topics:[selectedCategory];
-            const next=isActive?current.filter(v=>v!==cat.id):[...current,cat.id];
-            setSelectedCategory(next.length===1?next[0]:'all');
-            if(next.length>1)setTopics(next);
+            const current = selectedCategory === 'all' ? topics : [selectedCategory];
+            const next = isActive ? current.filter((v) => v !== cat.id) : [...current, cat.id];
+            setSelectedCategory(next.length === 1 ? next[0] : 'all');
+            if (next.length > 1) setTopics(next);
           }}
-          className={`p-4 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+          className={`px-4 py-3.5 min-h-[72px] rounded-2xl border text-left transition-colors cursor-pointer flex items-start gap-3 ${
             isActive
               ? isSosCat
                 ? 'bg-danger border-danger text-white shadow-sm'
                 : 'bg-brand border-brand text-white shadow-sm'
               : isSosCat
-                ? 'bg-[#FDECEC]/60 border-danger/25 hover:border-danger/55 text-ink'
-                : 'bg-white border-line hover:border-brand/40 text-ink'
+                ? 'bg-[#FDF2F2]/70 border-[#F2C7C7] hover:border-danger/55 text-ink'
+                : 'bg-white border-line hover:border-brand/45 text-ink'
           }`}
         >
-          <div className="flex items-center justify-between">
-            <CategoryArt id={cat.id} small/>
-            <span
-              className={`text-xs font-mono font-semibold ${
-                isActive ? 'text-white/80' : 'text-[#7C848D]'
-              }`}
-            >
-              {count}
+          <span
+            className={`mt-0.5 grid place-items-center w-9 h-9 rounded-xl shrink-0 ${
+              isActive
+                ? 'bg-white/15 text-white'
+                : isSosCat
+                  ? 'bg-white text-danger'
+                  : 'bg-mist text-brand'
+            }`}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 space-y-0.5">
+            <span className="block text-sm font-semibold leading-snug break-words">
+              {t(cat.labelRu, cat.labelEn)}
             </span>
-          </div>
-          <div>
-            <div className="font-display font-bold text-sm leading-snug">
-              {lang === 'ru' ? cat.labelRu : cat.labelEn}
-            </div>
-            <div
-              className={`text-xs mt-0.5 line-clamp-2 leading-snug ${
-                isActive ? 'text-white/80' : 'text-muted'
+            <span
+              className={`block text-xs leading-relaxed line-clamp-2 ${
+                isActive ? 'text-white/85' : 'text-muted'
               }`}
             >
-              {lang === 'ru' ? cat.subtitleRu : cat.subtitleEn}
-            </div>
-          </div>
+              {t(cat.subtitleRu, cat.subtitleEn)}
+            </span>
+          </span>
         </button>
       );
     });
   }
 }
 
-const LIFE_SITUATIONS_CATEGORY_ORDER = LIFE_SITUATION_CATEGORIES;
+const LIFE_SITUATIONS_CATEGORY_ORDER = [...LIFE_SITUATION_CATEGORIES].sort(
+  (a,b) => Number(b.id === 'emergency_24_7') - Number(a.id === 'emergency_24_7')
+);
 const LIFE_SITUATIONS_CATEGORY_LOOKUP = Object.fromEntries(
   LIFE_SITUATION_CATEGORIES.map((c) => [c.id, c])
 ) as Record<LifeSituationCategoryId, LifeSituationCategoryMeta>;

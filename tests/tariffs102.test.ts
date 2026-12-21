@@ -27,7 +27,10 @@ test('annual cross-year THB mixed with ordinary weekdays, discounted in satang',
   const q = calculateAirbnbStayQuote(params);
   assert.equal(q.totalThb, 34651.57);
   assert.equal(q.nightlyBreakdown[6].priceThb, 5500.25);
-  assert.equal(q.totalUsd, Math.round((q.totalThb! * 100) / 34.5) / 100);
+  assert.equal(q.totalUsd, Math.round((q.totalThb! * 100) / 32) / 100);
+  const qCustom = calculateAirbnbStayQuote({ ...params, thbPerUsd: 35 });
+  assert.equal(qCustom.totalThb, 34651.57);
+  assert.equal(qCustom.totalUsd, Math.round((qCustom.totalThb! * 100) / 35) / 100);
   assert.equal(
     calculateAirbnbStayQuote({ ...params, unitId: 'twin' }).totalThb,
     undefined,

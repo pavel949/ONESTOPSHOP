@@ -13,12 +13,16 @@ import {
 } from 'lucide-react';
 import { EmergencyRequest, EmergencyCategory, StaffMember } from '../types';
 import { useLanguage, AppLang } from '../i18n';
-import GooglePlacesSearchInput from './GooglePlacesSearchInput';
+const GooglePlacesSearchInput=React.lazy(()=>import('./GooglePlacesSearchInput'));
 import { ADMIN_WHATSAPP_DISPLAY, buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { enumLabel } from '../utils/enumLabels';
+import { SOS_TOPICS, type SosTopicId } from '../domain/sosTopics';
 
 interface EmergencySosModalProps {
+  userId?: string;
   isOpen: boolean;
+  onGuide?:()=>void;
+  onOpenSosRoute?: (topic?: SosTopicId) => void;
   onClose: () => void;
   destinationId: string;
   destinationName: string;
@@ -64,20 +68,24 @@ function getCategoryLabel(cat: EmergencyCategory, lang: AppLang): string {
   return map[cat][lang];
 }
 
-export default function EmergencySosModal({
+export default function EmergencySosModal(props:EmergencySosModalProps){
+ return <EmergencySession key={JSON.stringify([props.destinationId,props.isAuthenticated,props.userId])} {...props}/>
+}
+function EmergencySession({
   isOpen,
+  onGuide,
+  onOpenSosRoute,
   onClose,
   destinationId,
   destinationName,
   isAuthenticated,
   userName,
   userPhone,
-  staffRoster,
   myRequests,
   onRequireAuth,
   onSubmitEmergency,
   onCancelRequest,
-}: EmergencySosModalProps) {
+}: EmergencySosModalProps & {key?:string}) {
   const { lang, t } = useLanguage();
   const [category, setCategory] = useState<EmergencyCategory>('medical');
   const [urgency, setUrgency] = useState<EmergencyRequest['urgency']>('critical');
@@ -88,47 +96,53 @@ export default function EmergencySosModal({
   const [submittedOk, setSubmittedOk] = useState(false);
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (userPhone) {
-      setContactPhone((prev) => prev || userPhone);
-    }
-  }, [userPhone, isOpen]);
-
-  const activeOnDutyCount = staffRoster.filter(
-    (s) => s.destinationId === destinationId && s.shiftStatus === 'on_duty'
-  ).length;
-
-  const activeUserTickets = myRequests.filter(
-    (r) => r.status !== 'cancelled' && r.status !== 'resolved'
-  );
+  const [cancelling,cancel]=useState('')
+  const [cancelError,showCancelError]=useState('')
+  const activeUserTickets = isAuthenticated?myRequests.filter(
+    r=>r.destinationId===destinationId&&r.status!=='cancelled'&&r.status!=='resolved'
+  ):[]
+  const feedback=React.useRef<HTMLDivElement>(null)
+  useEffect(()=>{
+    if(isOpen&&(submittedOk||submitErr))feedback.current?.focus()
+  },[submittedOk,submitErr,isOpen])
+  async function cancelTicket(id:string){
+    if(cancelling)return
+    cancel(id);showCancelError('')
+    try {await onCancelRequest(id)}
+    catch {showCancelError(t('Не удалось подтвердить отмену. Напишите нам в WhatsApp.', 'Cancellation not confirmed. Message us on WhatsApp.'))}
+    finally {cancel('')}
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(submitting||submittedOk)return;
     setSubmitErr(null);
     if (!isAuthenticated) {
       onRequireAuth();
       return;
     }
-    if (!locationText.trim() || !description.trim()) return;
+    if (!contactPhone.trim() || !locationText.trim() || !description.trim()) {
+      setSubmitErr(t('Укажите телефон, место и краткое описание.', 'Enter your contact number, location and a brief description.'))
+      return
+    }
+    if(locationText.trim().length>240){
+      setSubmitErr(t('Сократите адрес до 240 символов.', 'Shorten the address to 240 characters.'))
+      return
+    }
     setSubmitting(true);
     try {
       await onSubmitEmergency({
         category,
         urgency,
-        contactPhone: contactPhone.trim() || userPhone || 'Account Contact',
+        contactPhone: contactPhone.trim(),
         locationText: locationText.trim(),
         description: description.trim(),
       });
       setSubmittedOk(true);
       setLocationText('');
       setDescription('');
-      setTimeout(() => setSubmittedOk(false), 3000);
-    } catch (err: unknown) {
-      setSubmitErr(
-        err instanceof Error
-          ? err.message
-          : t('Не удалось отправить запрос. Позвоните или напишите нам в WhatsApp.', 'Failed to send SOS request.')
-      );
+    } catch {
+      setSubmitErr(t('Отправка не подтверждена. Проверьте активные обращения или позвоните команде.', 'Delivery not confirmed. Check your active requests or call the team.'))
     } finally {
       setSubmitting(false);
     }
@@ -149,6 +163,8 @@ export default function EmergencySosModal({
             animate={{ scale: 1, y: 0 }}
             exit={{ scale: 0.97, y: 10 }}
             transition={{ duration: 0.16 }}
+            role="dialog" aria-modal="true" aria-labelledby="sos-heading"
+            onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()}}
             className="bg-white border border-rose-500/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
           >
             {/* Header */}
@@ -156,7 +172,7 @@ export default function EmergencySosModal({
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
                 <div>
-                  <h2 className="text-panel text-ink">
+                  <h2 id="sos-heading" className="text-panel text-ink">
                     {t(
                       `Срочная помощь · ${destinationName}`,
                       `Urgent help · ${destinationName}`
@@ -166,8 +182,8 @@ export default function EmergencySosModal({
               </div>
               <button
                 type="button"
-                onClick={onClose}
-                className="text-muted hover:text-ink cursor-pointer"
+                autoFocus onClick={onClose}
+                className="text-muted hover:text-ink cursor-pointer min-w-11 min-h-11 grid place-items-center"
                 aria-label={t('Закрыть окно SOS', 'Close SOS Dialog')}
               >
                 <X className="w-5 h-5" />
@@ -175,12 +191,36 @@ export default function EmergencySosModal({
             </div>
 
             <div className="p-6 space-y-5">
-              {destinationId==='phuket'&&<PhuketHelp/>}
+              {destinationId==='phuket'&&<>
+                <PhuketHelp/>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {onGuide&&<button type="button" className="text-brand font-semibold underline min-h-11 text-left cursor-pointer" onClick={onGuide}>{t('Инструкции при ДТП, болезни и других происшествиях','Guides for accidents, illness and other emergencies')} →</button>}
+                  {onOpenSosRoute&&<button type="button" onClick={()=>onOpenSosRoute()} className="min-h-11 px-3.5 py-2 rounded-xl bg-[#FDECEC] text-danger font-semibold hover:bg-[#FDECEC]/80 transition-colors cursor-pointer">{t('Открыть экран SOS (/phuket/sos)','Open full SOS hub (/phuket/sos)')} →</button>}
+                </div>
+                {onOpenSosRoute&&(
+                  <div className="space-y-2 pt-1 border-t border-line">
+                    <span className="text-xs font-semibold text-muted block">{t('Быстрый выбор ситуации:', 'Choose your situation:')}</span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {SOS_TOPICS.map((topic) => (
+                        <button
+                          key={topic.id}
+                          type="button"
+                          onClick={() => onOpenSosRoute(topic.id)}
+                          className="min-h-11 px-3 py-1.5 rounded-xl border border-line bg-mist hover:border-danger/45 hover:bg-[#FDECEC]/50 text-ink font-semibold text-xs transition-colors cursor-pointer"
+                        >
+                          {t(topic.titleRu, topic.titleEn)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>}
+              {destinationId!=='phuket'&&<p role="alert" className="text-danger font-semibold">{t('При угрозе жизни звоните в местные экстренные службы. Не ждите ответа команды.', 'In immediate danger call local emergency services. Do not wait for our team.')}</p>}
               {/* Active SOS Tickets for Current User */}
               {activeUserTickets.length > 0 && (
                 <div className="space-y-2.5">
                   <span className="text-xs font-semibold text-brand block">
-                    {t('Ваши активные обращения', 'Your Active Dispatch Requests')}
+                    {t('Ваши активные обращения', 'Your active team requests')}
                   </span>
                   {activeUserTickets.map((req) => (
                     <div
@@ -199,16 +239,16 @@ export default function EmergencySosModal({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1 border-t border-ink/[0.06]">
                         <span>
                           {req.assignedStaffName
-                            ? t(`Ваш координатор: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
+                            ? t(`Отвечает: ${req.assignedStaffName}`, `Handled by: ${req.assignedStaffName}`)
                             : t(
-                                `Обращение принято. Ориентировочное время ответа — ${req.slaTargetMinutes} мин`,
-                                `Routing to ${destinationName} Duty Lead (${req.slaTargetMinutes}m SLA)`
+                                'Ждём ответа команды',
+                                'Waiting for our team to reply'
                               )}
                         </span>
                         {req.status === 'new' && (
                           <button
                             type="button"
-                            onClick={() => void onCancelRequest(req.id)}
+                            disabled={!!cancelling} onClick={() => void cancelTicket(req.id)}
                             className="text-danger hover:underline cursor-pointer"
                           >
                             {t('Отменить', 'Cancel Request')}
@@ -217,7 +257,7 @@ export default function EmergencySosModal({
                       </div>
                       {req.dispatchNotes && (
                         <p className="text-xs text-confirmed">
-                          {t('Комментарий координатора:', 'Dispatcher note:')} {req.dispatchNotes}
+                          {t('Комментарий команды:', 'Team note:')} {req.dispatchNotes}
                         </p>
                       )}
                     </div>
@@ -225,8 +265,9 @@ export default function EmergencySosModal({
                 </div>
               )}
 
+              {cancelError&&<p role="alert" className="text-danger">{cancelError}</p>}
               {submittedOk && (
-                <div className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-confirmed">
+                <div role="status" tabIndex={-1} ref={feedback} className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-confirmed">
                   <CheckCircle className="w-5 h-5 text-confirmed shrink-0" />
                   <span>
                     {t(
@@ -237,8 +278,9 @@ export default function EmergencySosModal({
                 </div>
               )}
 
+              {submittedOk&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>setSubmittedOk(false)}>{t('Новое обращение','New request')}</button>}
               {submitErr && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
+                <div role="alert" ref={feedback} tabIndex={-1} className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
                   {submitErr}
                 </div>
               )}
@@ -278,16 +320,16 @@ export default function EmergencySosModal({
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
+                !submittedOk&&<form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-muted block mb-1">
+                      <label htmlFor="sos-category" className="text-muted block mb-1">
                         {t('Какая помощь нужна?', 'Incident Type')}
                       </label>
-                      <select
+                      <select id="sos-category"
                         value={category}
                         onChange={(e) => setCategory(e.target.value as EmergencyCategory)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       >
                         {(
                           ['medical', 'legal', 'property_emergency', 'airport_crisis', 'general_sos'] as EmergencyCategory[]
@@ -299,24 +341,24 @@ export default function EmergencySosModal({
                       </select>
                     </div>
                     <div>
-                      <label className="text-muted block mb-1">
-                        {t('Насколько срочно?', 'Urgency & Response SLA')}
+                      <label htmlFor="sos-urgency" className="text-muted block mb-1">
+                        {t('Насколько срочно?', 'Urgency')}
                       </label>
-                      <select
+                      <select id="sos-urgency"
                         value={urgency}
                         onChange={(e) =>
                           setUrgency(e.target.value as EmergencyRequest['urgency'])
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       >
                         <option value="critical">
-                          {t('Очень срочно · желательно в течение 10 минут', 'Critical (10-min callback)')}
+                          {t('Очень срочно', 'Critical')}
                         </option>
                         <option value="high">
-                          {t('Срочно · желательно в течение 15 минут', 'High (15-min callback)')}
+                          {t('Срочно', 'Urgent')}
                         </option>
                         <option value="standard">
-                          {t('Могу подождать до 30 минут', 'Standard (30-min callback)')}
+                          {t('Могу подождать', 'Can wait')}
                         </option>
                       </select>
                     </div>
@@ -324,25 +366,25 @@ export default function EmergencySosModal({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-muted block mb-1 flex items-center gap-1">
+                      <label htmlFor="sos-phone" className="text-muted block mb-1 flex items-center gap-1">
                         <PhoneCall className="w-3.5 h-3.5" />{' '}
                         {t('WhatsApp, Telegram или телефон *', 'WhatsApp / Direct Phone *')}
                       </label>
-                      <input
-                        type="text"
+                      <input id="sos-phone"
+                        type="text" maxLength={60} autoComplete="tel"
                         required
                         placeholder="+66 8X XXX XXXX"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink font-mono"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink font-mono"
                       />
                     </div>
                     <div>
-                      <label className="text-muted block mb-1 flex items-center gap-1">
+                      <label htmlFor="sos-location" className="text-muted block mb-1 flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" />{' '}
                         {t('Где вы находитесь? *', 'Exact Location / Villa *')}
                       </label>
-                      <GooglePlacesSearchInput
+                      <React.Suspense fallback={<input id="sos-location" required maxLength={240} value={locationText} onChange={e=>setLocationText(e.target.value)} className="w-full min-h-11 text-base border rounded-md px-3"/>}><GooglePlacesSearchInput id="sos-location"
                         destinationId={destinationId}
                         required
                         enableGps
@@ -350,19 +392,19 @@ export default function EmergencySosModal({
                         value={locationText}
                         onChange={setLocationText}
                         onSelectPlace={(place) => setLocationText(place.formattedAddress || place.name)}
-                        inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-md text-ink"
-                      />
+                        inputClassName="w-full min-h-11 text-base px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      /></React.Suspense>
                     </div>
                   </div>
 
                   <div>
-                    <label className="text-muted block mb-1">
+                    <label htmlFor="sos-description" className="text-muted block mb-1">
                       {t(
                         'Что произошло и какая помощь нужна? *',
                         'What happened & immediate assistance needed *'
                       )}
                     </label>
-                    <textarea
+                    <textarea id="sos-description"
                       required
                       rows={3}
                       maxLength={1400}
@@ -372,7 +414,7 @@ export default function EmergencySosModal({
                       )}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                     />
                   </div>
 
@@ -380,7 +422,7 @@ export default function EmergencySosModal({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-muted inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-danger" />
-                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Requests do not dispatch emergency services')}
+                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Goes to our team only. Call emergency services directly.')}
                       </span>
                       <a
                         href={buildAdminWhatsAppUrl(
@@ -400,7 +442,7 @@ export default function EmergencySosModal({
                       className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer disabled:opacity-60"
                     >
                       {submitting
-                        ? t('Отправляем…', 'Dispatching...')
+                        ? t('Отправляем…', 'Sending...')
                         : t('Отправить заявку команде', 'Send team request')}
                     </button>
                   </div>

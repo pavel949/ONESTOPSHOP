@@ -1,10 +1,11 @@
+import { useLanguage } from '../i18n';
 import React, { useEffect, useState } from 'react';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '../firebase';
-import { active, type Opportunity } from '../domain/crm';
+import { followUpFilters, inFollowUp, type FollowUp } from '../domain/crmQueue';
+import { type Opportunity } from '../domain/crm';
 import type { CustomerEnquiry } from '../types';
-export type CrmEntry =
-  'Новые' | 'Все' | 'Просрочены' | 'На сегодня' | 'Без следующего шага';
+export type CrmEntry = 'Новые' | 'Все' | FollowUp;
 export function CrmOverview({
   destination,
   rows,
@@ -16,6 +17,13 @@ export function CrmOverview({
   today: string;
   open: (entry: CrmEntry) => void;
 }) {
+  const { t } = useLanguage();
+  const labels: Record<FollowUp,string> = {
+    'На сегодня': t('На сегодня','Due today'), 'Просрочены': t('Просрочены','Overdue'),
+    'Без следующего шага': t('Без следующего шага','No next step'),
+    'Без менеджера': t('Без менеджера','Unassigned'), 'Шаг без срока': t('Шаг без срока','No due date'),
+    'Истёк срок поставщика': t('Истёк срок поставщика','Supplier overdue')
+  };
   const [deals, set] = useState<{
     region: string;
     items: Array<Opportunity & { id: string }>;
@@ -48,31 +56,22 @@ export function CrmOverview({
     );
   }, [destination]);
   if (error)
-    return <p role="alert">Сделки CRM недоступны. Проверьте доступ.</p>;
+    return <p role="alert">{t('Сделки CRM недоступны. Проверьте доступ.','CRM deals unavailable. Check access.')}</p>;
   if (deals?.region !== destination)
-    return <p role="status">Сверяем сделки с сервером…</p>;
+    return <p role="status">{t('Сверяем сделки с сервером…','Checking deals with the server…')}</p>;
   const ids = new Set(
     rows.filter((r) => r.destinationId === destination).map((r) => r.id),
   );
   const items = deals.items.filter((d) => d.contactId || ids.has(d.id));
-  const working = items.filter((d) => active(d.stage));
   const cards: Array<[CrmEntry, string, number]> = [
-    ['Все', 'Все сделки', items.length],
-    ['На сегодня', 'На сегодня', working.filter((d) => d.due === today).length],
-    [
-      'Просрочены',
-      'Просрочены',
-      working.filter((d) => d.due && d.due < today).length,
-    ],
-    [
-      'Без следующего шага',
-      'Без следующего шага',
-      working.filter((d) => !d.action.trim()).length,
-    ],
+    ['Все', t('Все сделки','All deals'), items.length],
+    ...followUpFilters.map((filter): [FollowUp, string, number] => [
+      filter, labels[filter], items.filter(d => inFollowUp(d, filter, today)).length,
+    ]),
   ];
   return (
-    <section aria-label="Сводка CRM">
-      <h3 className="font-semibold mb-2">Сделки CRM</h3>
+    <section aria-label={t('Сводка CRM','CRM overview')}>
+      <h3 className="font-semibold mb-2">{t('Сделки CRM','CRM deals')}</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
         {cards.map(([filter, title, count]) => (
           <button type="button"

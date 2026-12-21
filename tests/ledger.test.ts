@@ -54,8 +54,9 @@ async function reserve(amountUsd: number, invoiceAmount: number) {
   assert.equal(session.status, 200, JSON.stringify(session.json));
   const sessionId = session.json.sessionId as string;
   const bookingId = `bk_${sessionId.slice(-8)}`;
-  await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 1000, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
-  await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount: invoiceAmount, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
+  const fee = Math.round(invoiceAmount * 8) / 100;
+  await db.doc(`bookings/${bookingId}`).set({ id: bookingId, userId: uid, stayId: 'stay_1', stayOwnerId: 'owner_1', destinationId: 'phuket', durationMonths: 1, durationUnit: 'months', monthlyRate: 1000, totalAmount: invoiceAmount, verticalKey: 'long_term_rental', platformCommission: fee, providerPayout: invoiceAmount - fee, status: 'pending', paymentMethod: 'card', paymentReference: sessionId, createdAt: new Date() });
+  await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', destinationId: 'phuket', amount: invoiceAmount, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentMethod: 'card', verticalKey: 'long_term_rental', platformCommission: fee, providerPayout: invoiceAmount - fee, paymentReference: sessionId });
   return { sessionId, bookingId };
 }
 
@@ -74,7 +75,7 @@ before(async () => {
     body: JSON.stringify({ email, password: 'secret123', returnSecureToken: true }),
   }).then((r) => r.json() as Promise<{ idToken: string }>);
   idToken = signIn.idToken;
-  await db.doc('stays/stay_1').set({ id: 'stay_1', pricePerMonth: 1000, pricePerNight: 60 });
+  await db.doc('stays/stay_1').set({ id: 'stay_1', pricePerMonth: 1000, pricePerNight: 60, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
 
   server = spawn('npx', ['tsx', 'server.ts'], {
     env: {
@@ -158,6 +159,30 @@ describe('server ledger', () => {
     assert.equal(inv?.reviewRequired, true);
   });
 
+  it('holds forged payee, owner, destination or reference bindings for review instead of escrow', async () => {
+    const forgeries: Array<[string, (booking: FirebaseFirestore.DocumentReference, invoice: FirebaseFirestore.DocumentReference) => Promise<unknown>]> = [
+      ['invoice payee redirected', (_b, inv) => inv.update({ payeeId: 'attacker' })],
+      ['booking owner forged', (b) => b.update({ stayOwnerId: 'attacker' })],
+      ['booking destination forged', (b) => b.update({ destinationId: 'balmora' })],
+      ['invoice destination forged', (_b, inv) => inv.update({ destinationId: 'balmora' })],
+      ['listing unapproved', () => db.doc('stays/stay_1').update({ approvalStatus: 'pending' })],
+      ['unknown order reference', (_b, inv) => inv.update({ referenceId: 'bk_missing' })],
+      ['another session reference', (b) => b.update({ paymentReference: 'chk_other' })],
+      ['forged payment method', (b) => b.update({ paymentMethod: 'bank_wire' })],
+    ];
+    for (const [label, forge] of forgeries) {
+      await db.doc('stays/stay_1').set({ id: 'stay_1', pricePerMonth: 1000, pricePerNight: 60, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
+      const { sessionId, bookingId } = await reserve(1000, 1000);
+      const booking = db.doc(`bookings/${bookingId}`);
+      const invoice = db.doc(`invoices/inv_${bookingId}`);
+      await forge(booking, invoice);
+      const settled = await post('/api/ledger/settle', { sessionId });
+      assert.equal(settled.json.state, 'review', label + ': ' + JSON.stringify(settled.json));
+      assert.equal((await invoice.get()).get('status'), 'unpaid', label);
+      assert.equal((await db.doc(`paymentSessions/${sessionId}`).get()).get('status') !== 'paid', true, label);
+    }
+  });
+
   it('does not settle invoices that do not add up to the quoted amount', async () => {
     const { sessionId, bookingId } = await reserve(1000, 400);
     const settled = await post('/api/ledger/settle', { sessionId });
@@ -184,17 +209,19 @@ describe('server ledger', () => {
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${opts.id}`;
     await db.doc(`bookings/${bookingId}`).set({
-      id: bookingId, userId: uid, stayId: opts.stayId, unitId: opts.unitId, durationMonths: opts.days, durationUnit: 'days',
-      monthlyRate: 200, status: 'pending', paymentMethod: 'card', checkInDate: opts.checkInDate, createdAt: new Date(),
+      id: bookingId, userId: uid, stayId: opts.stayId, stayOwnerId: 'owner_1', destinationId: 'phuket', unitId: opts.unitId, durationMonths: opts.days, durationUnit: 'days',
+      monthlyRate: 200, totalAmount: 600, verticalKey: 'short_term_rental', platformCommission: 90, providerPayout: 510,
+      status: 'pending', paymentMethod: 'card', paymentReference: sessionId, checkInDate: opts.checkInDate, createdAt: new Date(),
     });
     await db.doc(`invoices/inv_${bookingId}`).set({
-      id: `inv_${bookingId}`, userId: uid, amount: 600, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId,
+      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', destinationId: 'phuket', amount: 600, platformCommission: 90, providerPayout: 510,
+      verticalKey: 'short_term_rental', paymentMethod: 'card', status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId,
     });
     return { sessionId, bookingId };
   }
 
   it('refuses a 3-night stay in a project without a verified hotel licence', async () => {
-    await db.doc('properties/prop_res').set({ id: 'prop_res', legal: { rentalLicense: 'residential_only' } });
+    await db.doc('properties/prop_res').set({ id: 'prop_res', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', legal: { rentalLicense: 'residential_only' } });
     await db.doc('properties/prop_res/unitTypes/ut_res').set({ id: 'ut_res', availableCount: 2 });
     const { sessionId, bookingId } = await reserveUnit({ id: 'res3', stayId: 'prop_res', unitId: 'ut_res', checkInDate: '2027-03-01', days: 3 });
     const settled = await post('/api/ledger/settle', { sessionId });
@@ -204,7 +231,7 @@ describe('server ledger', () => {
   });
 
   it('never upgrades explicit zero inventory to one unit at settlement', async () => {
-    await db.doc('properties/prop_zero').set({id:'prop_zero',legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-12-11'}});
+    await db.doc('properties/prop_zero').set({id:'prop_zero',ownerId:'owner_1',destinationId:'phuket',approvalStatus:'approved',legal:{rentalLicense:'hotel_licensed',reviewedAt:'2026-12-11'}});
     await db.doc('properties/prop_zero/unitTypes/empty').set({id:'empty',availableCount:0});
     const {sessionId,bookingId}=await reserveUnit({id:'emptyStock',stayId:'prop_zero',unitId:'empty',checkInDate:'2027-04-03',days:3});
     const result=await post('/api/ledger/settle',{sessionId});
@@ -214,7 +241,7 @@ describe('server ledger', () => {
   });
 
   it('refuses a booking when every unit is already taken for those dates', async () => {
-    await db.doc('properties/prop_lic').set({ id: 'prop_lic', legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_lic').set({ id: 'prop_lic', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
     await db.doc('properties/prop_lic/unitTypes/ut_one').set({ id: 'ut_one', availableCount: 1 });
     await db.doc('bookings/bk_taken').set({
       id: 'bk_taken', userId: 'someoneElse', stayId: 'prop_lic', unitId: 'ut_one', durationMonths: 5, durationUnit: 'days',
@@ -240,18 +267,22 @@ describe('server pricing checks', () => {
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${o.id}`;
     await db.doc(`bookings/${bookingId}`).set({
-      id: bookingId, userId: uid, stayId: 'prop_px', ...(o.unitId ? { unitId: o.unitId } : {}), durationMonths: o.count, durationUnit: o.unit,
-      monthlyRate: 1, status: 'pending', paymentMethod: 'card', checkInDate: o.checkInDate, createdAt: new Date(),
+      id: bookingId, userId: uid, stayId: 'prop_px', stayOwnerId: 'owner_1', destinationId: 'phuket', ...(o.unitId ? { unitId: o.unitId } : {}), durationMonths: o.count, durationUnit: o.unit,
+      monthlyRate: 1, totalAmount: o.amount, verticalKey: o.unit === 'months' || o.count >= 28 ? 'long_term_rental' : 'short_term_rental',
+      status: 'pending', paymentMethod: 'card', paymentReference: sessionId, checkInDate: o.checkInDate, createdAt: new Date(),
     });
+    const fee = Math.round(o.amount * (o.unit === 'months' || o.count >= 28 ? 8 : 15)) / 100;
     await db.doc(`invoices/inv_${bookingId}`).set({
-      id: `inv_${bookingId}`, userId: uid, amount: o.amount, ...(o.discount ? { discountAmount: o.discount } : {}), ...(o.split || {}),
+      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', destinationId: 'phuket', amount: o.amount,
+      platformCommission: fee, providerPayout: o.amount - fee, verticalKey: o.unit === 'months' || o.count >= 28 ? 'long_term_rental' : 'short_term_rental',
+      ...(o.discount ? { discountAmount: o.discount } : {}), ...(o.split || {}), paymentMethod: 'card',
       status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId,
     });
     return sessionId;
   }
 
   before(async () => {
-    await db.doc('properties/prop_px').set({ id: 'prop_px', minPricePerMonth: 1800, minPricePerNight: 90, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_px').set({ id: 'prop_px', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', minPricePerMonth: 1800, minPricePerNight: 90, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
     await db.doc('properties/prop_px/unitTypes/ut_a').set({ id: 'ut_a', availableCount: 5, pricePerMonth: 2000, pricePerNight: 100 });
   });
 
@@ -271,8 +302,8 @@ describe('server pricing checks', () => {
     const ok = await reserveProject({ id: 'short_ok', unitId: 'ut_a', count: 5, unit: 'days', checkInDate: '2027-06-07', amount: 700.25 });
     const row=await db.doc('paymentSessions/'+ok).get();
     assert.equal(row.get('settlementCurrency'),'USD');
-    assert.equal(row.get('thbAmount'),24158.63);
-    assert.equal(row.get('thbPerUsd'),34.5);
+    assert.equal(row.get('thbAmount'),22408);
+    assert.equal(row.get('thbPerUsd'),32);
     const r = await post('/api/ledger/settle', { sessionId: ok });
     assert.equal(r.json.state, 'escrow', JSON.stringify(r.json));
   });
@@ -316,8 +347,9 @@ describe('stripe webhook', () => {
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${id}`;
     await db.doc(`paymentSessions/${sessionId}`).update({ stripeSessionId: 'cs_' + sessionId, stripeInvoiceIds: ['inv_' + bookingId] });
-    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, paymentReference: sessionId, userId: uid, stayId: 'stay_1', durationMonths: 1, monthlyRate: 1000, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
-    await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
+    const fee = Math.round(amount * 8) / 100;
+    await db.doc(`bookings/${bookingId}`).set({ id: bookingId, paymentReference: sessionId, userId: uid, stayId: 'stay_1', stayOwnerId: 'owner_1', destinationId: 'phuket', durationMonths: 1, durationUnit: 'months', monthlyRate: 1000, totalAmount: amount, verticalKey: 'long_term_rental', platformCommission: fee, providerPayout: amount - fee, status: 'pending', paymentMethod: 'card', createdAt: new Date() });
+    await db.doc(`invoices/inv_${bookingId}`).set({ id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', destinationId: 'phuket', amount, platformCommission: fee, providerPayout: amount - fee, verticalKey: 'long_term_rental', paymentMethod: 'card', status: 'unpaid', referenceId: bookingId, billingType: 'rental', paymentReference: sessionId });
     return { sessionId, bookingId };
   }
 
@@ -468,12 +500,12 @@ describe('commission authority', () => {
     const sessionId = session.json.sessionId as string;
     const bookingId = `bk_${id}`;
     await db.doc(`bookings/${bookingId}`).set({
-      id: bookingId, userId: uid, stayId: o.stayId || 'prop_cm', unitId: 'ut_cm', durationMonths: 2, durationUnit: 'months',
-      monthlyRate: 1, status: 'pending', paymentMethod: 'card', checkInDate: '2027-05-01', createdAt: new Date(),
+      id: bookingId, userId: uid, stayId: o.stayId || 'prop_cm', stayOwnerId: 'owner_1', destinationId: 'phuket', unitId: 'ut_cm', durationMonths: 2, durationUnit: 'months',
+      monthlyRate: 1, totalAmount: o.amount, verticalKey: o.verticalKey || 'long_term_rental', status: 'pending', paymentMethod: 'card', paymentReference: sessionId, checkInDate: '2027-05-01', createdAt: new Date(),
     });
     await db.doc(`invoices/inv_${bookingId}`).set({
-      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', amount: o.amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental',
-      paymentReference: sessionId, verticalKey: o.verticalKey || 'long_term_rental',
+      id: `inv_${bookingId}`, userId: uid, payeeId: 'owner_1', destinationId: 'phuket', amount: o.amount, status: 'unpaid', referenceId: bookingId, billingType: 'rental',
+      paymentMethod: 'card', paymentReference: sessionId, verticalKey: o.verticalKey || 'long_term_rental',
       ...(o.platformCommission !== undefined ? { platformCommission: o.platformCommission, providerPayout: o.providerPayout } : {}),
       ...(o.partnerId ? { partnerId: o.partnerId } : {}),
     });
@@ -481,10 +513,10 @@ describe('commission authority', () => {
   }
 
   before(async () => {
-    await db.doc('properties/prop_cm').set({ id: 'prop_cm', minPricePerMonth: 1000, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
+    await db.doc('properties/prop_cm').set({ id: 'prop_cm', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', minPricePerMonth: 1000, legal: { rentalLicense: 'hotel_licensed', reviewedAt: '2026-12-11' } });
     await db.doc('properties/prop_cm/unitTypes/ut_cm').set({ id: 'ut_cm', availableCount: 5, pricePerMonth: 2000 });
-    await db.doc('partnerAccounts/pa_low').set({ id: 'pa_low', status: 'approved', commissionOverridePct: 2 });
-    await db.doc('partnerAccounts/pa_pending').set({ id: 'pa_pending', status: 'pending', commissionOverridePct: 0 });
+    await db.doc('partnerAccounts/pa_low').set({ id: 'pa_low', status: 'approved', track: 'property_owner', userId: 'owner_1', destinationId: 'phuket', commissionOverridePct: 2 });
+    await db.doc('partnerAccounts/pa_pending').set({ id: 'pa_pending', status: 'pending', track: 'property_owner', userId: 'owner_1', destinationId: 'phuket', commissionOverridePct: 0 });
   });
 
   it('settles when the platform takes the registry rate (8% for a long stay)', async () => {
@@ -500,6 +532,7 @@ describe('commission authority', () => {
   });
 
   it('honours an approved partner override, but not one from a pending partner', async () => {
+    await db.doc('properties/prop_cm').update({ partnerId: 'pa_low' });
     const ok = await reserve('c_partner', { amount: 4000, platformCommission: 80, providerPayout: 3920, partnerId: 'pa_low' });
     assert.equal((await post('/api/ledger/settle', { sessionId: ok })).json.state, 'escrow');
     const bad = await reserve('c_pending', { amount: 4000, platformCommission: 0, providerPayout: 4000, partnerId: 'pa_pending' });
@@ -1009,7 +1042,7 @@ describe('R16 mixed basket receipts', () => {
           ? { dateScheduled: "2026-12-01", providerId: id, providerOwnerId: payeeId, quantity: 1, price: 95 }
           : { stayId: id, stayOwnerId: payeeId, durationMonths: 1, totalAmount: 95 }),
       });
-      const platformCommission = service ? 11 : 8;
+      const platformCommission = service ? 11.40 : 7.60; // 95 × 12% and 95 × 8%
       batch.set(invoice, {
         ...common,
         id: invoice.id,
@@ -1019,7 +1052,7 @@ describe('R16 mixed basket receipts', () => {
         referenceId: order.id,
         payeeId,
         platformCommission,
-        providerPayout: 95 - platformCommission,
+        providerPayout: service ? 83.60 : 87.40,
         appliedCommissionPct: service ? 12 : 8,
         billingType: service ? 'service' : 'rental',
         verticalKey: service ? 'local_service' : 'long_term_rental',
@@ -1053,6 +1086,15 @@ describe('R16 mixed basket receipts', () => {
     await account(confirm, proof, 409);
     for (const entry of entries) assert.equal((await entry.invoice.get()).get('status'), 'unpaid');
     assert.equal((await session.get()).get('status'), 'open');
+  });
+
+  it('requires review without repricing an unpaid legacy split', async () => {
+    const { proof, entries } = await basket(true);
+    await entries[0].invoice.update({platformCommission:11,providerPayout:84});
+    await account(confirm, proof, 409);
+    const old = await entries[0].invoice.get();
+    assert.deepEqual([old.get('status'),old.get('platformCommission'),old.get('providerPayout')],['unpaid',11,84]);
+    assert.equal((await entries[1].invoice.get()).get('status'),'unpaid');
   });
 
   it('recovers after an interrupted receipt upload before the transaction', async () => {
@@ -1135,9 +1177,9 @@ describe('R16 mixed basket receipts', () => {
       other = await rental.invoice.get();
     assert.deepEqual(
       [adjusted.get('partialRefundUsd'), adjusted.get('platformCommission'), adjusted.get('providerPayout')],
-      [20, 8.6, 66.4],
+      [20, 9, 66],
     );
-    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('amountUsd'), 66.4);
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('amountUsd'), 66);
     assert.equal((await db.doc('auditLog/partial_' + invoiceId).get()).get('amountUsd'), 20);
     assert.deepEqual(
       [other.get('status'), other.get('amount'), other.get('partialRefundUsd')],
@@ -1156,7 +1198,7 @@ describe('R16 mixed basket receipts', () => {
     );
     assert.deepEqual(
       [totals.paid, totals.escrow, totals.refunded, totals.commission, totals.payable],
-      [75, 95, 20, 8.6, 66.4],
+      [75, 95, 20, 9, 66],
     );
   });
 });

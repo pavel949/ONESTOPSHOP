@@ -6,14 +6,19 @@ import { build } from 'esbuild';
 import { initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, updateDoc, type Firestore } from 'firebase/firestore';
 import { buildListingBody, type ListingBody } from '../src/domain/unitListing';
+import type { BulkWriteResult } from '../src/services/propertyStructure';
 
 type Api = typeof import('../src/services/unitListings') &
-  typeof import('../src/services/propertyStructure') & typeof import('../src/services/unitImport') & { bindDb(store: Firestore, uid?:string): void };
+  typeof import('../src/services/propertyStructure') & typeof import('../src/services/unitImport') & {
+    bindDb(store: Firestore, uid?: string): void;
+    pauseNextWrite(wait: () => Promise<void>): void;
+  };
 const propertyId = 'property_' + randomUUID();
 const sellerId = 'seller_' + randomUUID();
 const operatorId = 'operator_' + randomUUID();
 let env: RulesTestEnvironment;
 let other: Api, seller: Api, second: Api, operator: Api, visitor: Api;
+let context: (uid?: string) => Promise<Api>;
 
 // Bind the singleton imported by the real service to separate Firestore SDK
 // clients. Only the project fixture bypasses the deployed rules under test.
@@ -47,6 +52,7 @@ before(async () => {
       export { writeBulkUnits, fetchPropertyStructure } from './src/services/propertyStructure';
       export { applyUnitImport } from './src/services/unitImport';
       export { bindDb } from './src/firebase';
+      export { pauseNextWrite } from 'firebase/firestore';
     `,
     },
     write: false,
@@ -57,11 +63,40 @@ before(async () => {
       {
         name: 'unit-test-db',
         setup(builder) {
+          const sdk = import.meta.resolve('firebase/firestore');
           builder.onResolve({ filter: /^firebase\/firestore$/ }, () => ({
-            path: import.meta.resolve('firebase/firestore'),
-            external: true,
+            path: 'test-firestore', namespace: 'test-transport',
           }));
-          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          builder.onResolve({ filter: /^real-firestore$/ }, () => ({
+            path: sdk, external: true,
+          }));
+          builder.onLoad({ filter: /^test-firestore$/, namespace: 'test-transport' }, () => ({
+            contents: `
+            export * from 'real-firestore';
+            import { runTransaction as transaction, writeBatch as batch } from 'real-firestore';
+            let pause;
+            export function pauseNextWrite(wait) { pause = wait; }
+            async function beforeWrite() {
+              const wait = pause;
+              pause = undefined;
+              await wait?.();
+            }
+            export async function runTransaction(...args) {
+              await beforeWrite();
+              return transaction(...args);
+            }
+            export function writeBatch(...args) {
+              const writer = batch(...args);
+              const commit = writer.commit.bind(writer);
+              writer.commit = async () => {
+                await beforeWrite();
+                return commit();
+              };
+              return writer;
+            }
+            `,
+          }));
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents: `
         export let db;
         export function bindDb(v,uid){db=v;auth.currentUser=uid?{uid}:null}
@@ -77,14 +112,14 @@ before(async () => {
   const moduleUrl =
     'data:text/javascript;base64,' +
     Buffer.from(result.outputFiles[0].text + '\n//# sourceURL=unit-sdk.mjs').toString('base64');
-  async function context(uid?: string) {
+  context = async (uid?: string) => {
     const module: Api = await import(moduleUrl + '#' + randomUUID());
     const client = uid
       ? env.authenticatedContext(uid, { email_verified: true, email: uid + '@example.test' })
       : env.unauthenticatedContext();
     module.bindDb(client.firestore() as unknown as Firestore,uid);
     return module;
-  }
+  };
   [other, seller, second, operator, visitor] = await Promise.all([
     context("secondAgent"),
     context(sellerId),
@@ -329,22 +364,77 @@ it('an imported directory creates a registry with real buildings and no availabl
 
 
 import { diffUnits, prepareImportRows, parseDelimited } from '../src/domain/unitImport';
-it('a concurrent bulk import and moderation cannot register the same unit twice',async()=>{
-  for (const code of [505,506,507,508,509]) {
-    const entry = listing('Q '+code);
+// Stop each real SDK client after it has read the current inventory, but
+// before it can write. Choose both commit orders without racing unrelated
+// gRPC Listen streams (firebase-tools#8654) or retrying failed assertions.
+function deferred() {
+  let resolve!: () => void;
+  let reject!: (reason: Error) => void;
+  const promise = new Promise<void>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
+function stageWrite<T>(client: Api, write: () => Promise<T>) {
+  const ready = deferred();
+  const gate = deferred();
+  void gate.promise.catch(() => {});
+  client.pauseNextWrite(() => {
+    ready.resolve();
+    return gate.promise;
+  });
+  const result = write();
+  return {
+    ready: Promise.race([ready.promise, result.then(() => {
+      throw new Error('Expected the operation to reach a write');
+    })]),
+    result,
+    resume: () => gate.resolve(),
+    cancel: () => gate.reject(new Error('Test ended before the write was released')),
+  };
+}
+
+it('a concurrent bulk import and moderation cannot register the same unit twice', async () => {
+  for (const [code, first] of [[505, 'approval'], [506, 'import']] as const) {
+    const moderator = await context(operatorId);
+    const bulkClient = await context(operatorId);
+    const entry = listing('Q ' + code);
     await seller.saveUnitListing(entry);
     const submission = await forReview(entry.id);
-    const draft = {id:'u_import_'+code,unitCode:'q'+code,floor:5,name:'Q '+code,bedrooms:1,bathrooms:1,areaSqm:42,offers:[]};
-    const [approval,bulk] = await Promise.allSettled([
-      operator.moderateListing(propertyId,entry.id,'approved',submission),
-      operator.writeBulkUnits(propertyId,operatorId,[draft])
-    ]);
-    if(approval.status==='rejected') throw approval.reason;
-    if(bulk.status==='rejected') assert.equal(bulk.reason.code,'permission-denied');
-    const matches=(await operator.fetchPropertyStructure(propertyId)).units.filter(u=>u.unitCode==='Q '+code||u.unitCode==='q'+code);
-    assert.equal(matches.length,1);
-    assert.equal((await published(entry.id))?.physicalUnitId,matches[0].id);
-    assert.deepEqual(await operator.writeBulkUnits(propertyId,operatorId,[draft]),{created:0,skipped:1});
+    const draft = { id: 'u_import_' + code, unitCode: 'q' + code, floor: 5, name: 'Q ' + code,
+      bedrooms: 1, bathrooms: 1, areaSqm: 42, offers: [] };
+    const approval = stageWrite(moderator, () => moderator.moderateListing(propertyId, entry.id, 'approved', submission));
+    let bulk: ReturnType<typeof stageWrite<BulkWriteResult>> | undefined;
+    try {
+      await approval.ready;
+      bulk = stageWrite(bulkClient, () => bulkClient.writeBulkUnits(propertyId, operatorId, [draft]));
+      await bulk.ready;
+      if (first === 'approval') {
+        approval.resume();
+        await approval.result;
+        bulk.resume();
+        await assert.rejects(bulk.result, { code: 'permission-denied' });
+      } else {
+        bulk.resume();
+        assert.deepEqual(await bulk.result, { created: 1, skipped: 0 });
+        approval.resume();
+        await approval.result;
+      }
+    } finally {
+      // Never allow a paused operation to perform a write after a failed check.
+      // All successful paths have already opened both gates.
+      approval.cancel();
+      bulk?.cancel();
+      await Promise.allSettled([approval.result, bulk?.result]);
+    }
+    const matches = (await moderator.fetchPropertyStructure(propertyId)).units
+      .filter(u => u.unitCode === 'Q ' + code || u.unitCode === 'q' + code);
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].id === draft.id, first === 'import');
+    assert.equal((await published(entry.id))?.physicalUnitId, matches[0].id);
+    assert.deepEqual(await bulkClient.writeBulkUnits(propertyId, operatorId, [draft]), { created: 0, skipped: 1 });
   }
 });
 

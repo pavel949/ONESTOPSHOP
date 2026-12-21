@@ -120,6 +120,7 @@ export interface ServiceTicket {
 }
 
 export interface BookingRecord {
+  createdAt?: { toMillis(): number };
   deliveryPoint?: DeliveryPoint;
   arrivedAt?: {toMillis():number};
   departedAt?: {toMillis():number};
@@ -186,6 +187,7 @@ export interface CharterListing {
   specsRu?: string;
   descriptionRu?: string;
   ownerId: string;
+  partnerId?: string;
   approvalStatus: ApprovalStatus;
 }
 
@@ -251,6 +253,7 @@ export interface CrmLead {
 }
 
 export interface Invoice {
+  partialRefundAt?: { toMillis(): number };
   partialRefundUsd?: number;
   payoutBlocked?: boolean;
   payoutSentAt?: unknown;
@@ -437,6 +440,10 @@ export interface DestinationConfig {
   currencyCode: string;
   currencySymbol: string;
   flagUrl: string;
+  /** Listed in the public destination selector. Phuket stays public for legacy documents without the field. */
+  public?: boolean;
+  /** IANA timezone of the destination; unset falls back to the registered clock for known ids, then UTC. */
+  timeZone?: string;
   visas: DestinationVisaConfig[];
   ownershipRules: PropertyOwnershipRule[];
   paymentMethods: PaymentMethodConfig[];
@@ -1077,6 +1084,8 @@ export type OfferingPricingUnit =
   | 'monthly';
 
 export interface CatalogOffering {
+  /** Synthetic showcase data, not a supplier offer. */
+  sample?: boolean;
   offerType?: string;
   id: string;
   destinationId: string;
@@ -1169,6 +1178,9 @@ export interface EnquiryMessage {
 }
 
 export interface CustomerEnquiry {
+  experienceParty?: { children: number; departure: string };
+  experienceProposal?: import('./domain/experienceProposal').ExperienceProposal;
+  buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
   id: string;
   userId: string;
   destinationId: string;

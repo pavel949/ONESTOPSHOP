@@ -1,3 +1,4 @@
+import {splitUsd} from '../src/domain/commissionMoney';
 import { createHash } from 'node:crypto';
 import { FieldValue } from 'firebase-admin/firestore';
 import type { Express } from 'express';
@@ -76,9 +77,9 @@ export function registerCancelBundleItem(app: Express) {
             typeof i.appliedCommissionPct !== 'number' ||
             !Number.isFinite(i.appliedCommissionPct) ||
             i.appliedCommissionPct < 0 ||
-            i.appliedCommissionPct > 100 ||
-            i.platformCommission !== Math.round(i.amount * (i.appliedCommissionPct / 100)) ||
-            i.providerPayout !== i.amount - i.platformCommission
+            i.appliedCommissionPct > 50 ||
+            i.platformCommission !== splitUsd(i.amount,i.appliedCommissionPct).platformCommission ||
+            i.providerPayout !== splitUsd(i.amount,i.appliedCommissionPct).providerPayout
           )
             return null;
           seen.add(i.referenceId);
@@ -166,8 +167,7 @@ export function registerCancelBundleItem(app: Express) {
         for (const lock of locks) tx.delete(lock.ref);
         for (const [k, r] of retained.entries()) {
           const amount = preview.items[k].amount;
-          const platformCommission = Math.round(amount * (r.i.appliedCommissionPct / 100));
-          const split = { platformCommission, providerPayout: amount - platformCommission };
+          const split = splitUsd(amount,r.i.appliedCommissionPct);
           const common = { updatedAt: at, promoCode: promo };
           const d = shares[k] || FieldValue.delete();
           tx.update(r.doc.ref, { ...common, ...split, amount, discountAmount: d });

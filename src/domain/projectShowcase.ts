@@ -1,10 +1,16 @@
 import type {PropertyComplex} from '../types'
+import {commonAreas} from '../data/commonAreas'
 import {homes} from '../data/bangGuide'
 
-export type Placement={beach?:string;operating?:boolean;offPlan?:boolean;rent?:boolean;directory?:boolean;featuredSale?:boolean;role?:'developer'|'operator'|'brand'|'manager';saleKinds?:Record<string,string>}
+export type Placement={withdrawnResales?:string[];beach?:string;operating?:boolean;offPlan?:boolean;rent?:boolean;directory?:boolean;featuredSale?:boolean;role?:'developer'|'operator'|'brand'|'manager';saleKinds?:Record<string,string>}
 export type Placements=Record<string,Placement>
 export const partners=['the-title-heritage-bang-tao','the-title-legendary-bang-tao','oceanstone-laguna','layantara-villa-resort']
 type Link={propertyId:string;completed:boolean}
+// A channel flag alone is not proof that a project is still being built.
+export function projectUnderConstruction(p?:PropertyComplex){
+ const stage=p?.newDevelopmentSpecs?.constructionStage
+ return !!p&&!p.handoverConfirmed&&!!stage&&['presale','foundation','structure','finishing'].includes(stage)
+}
 export function showcase(region:string,projects:PropertyComplex[],link:(id:string)=>Link|undefined,config:Placements){
  const records=region==='phuket'?homes:[]
  const byId=new Map(projects.filter(p=>p.destinationId===region&&p.approvalStatus==='approved'&&p.listingScope!=='standalone').map(p=>[p.id,p]))
@@ -16,19 +22,20 @@ export function showcase(region:string,projects:PropertyComplex[],link:(id:strin
    seen.add(key)
    const setting:Placement=config[id]??config[key]??{}
    const stage=p?.newDevelopmentSpecs?.constructionStage
-   const operating=setting.operating??(id==='layantara-villa-resort')
+   const operating=setting.operating??(id==='layantara-villa-resort'||commonAreas(id).length>0)
    const beach=setting.beach?.trim()||h?.project?.nearbyEn?.find(v=>/ Beach( —|$)/i.test(v))?.split(' —')[0]||''
    const available=(p?.unitSummaries||[]).filter(u=>u.availableCount>0)
    const rental=available.some(u=>(u.pricePerNight>0||u.pricePerMonth>0)&&p?.dealModes.some(m=>m.startsWith('rent_')))
    const sale=available.some(u=>u.salePrice>0)&&!!p?.dealModes.some(m=>m.startsWith('buy_'))
-   const assignment=!!p&&!!saleSlice(p,'buy_assignment',setting)?.unitSummaries?.length
    const completed=!!(l?.completed||p?.handoverConfirmed||stage==='handover_ready')
-   const eligible=!operating&&!completed && !!(h?.development || (p?.dealModes.includes('buy_new')&&stage&&['presale','foundation','structure','finishing'].includes(stage)))
+   const eligible=!operating&&!completed && !!(h?.development || (projectUnderConstruction(p)&&p?.dealModes.some(m=>m==='buy_new'||m==='buy_assignment')))
+   const offPlan=eligible&&setting.offPlan!==false
+   const assignment=offPlan&&!!p&&!!saleSlice(p,'buy_assignment',setting)?.unitSummaries?.length
    const rentEligible=partners.includes(id)||!!p?.dealModes.some(m=>m.startsWith('rent_'))
    const role=setting.role??h?.project?.developerRole??(h?.project?.developerId||p?.developerId||p?.newDevelopmentSpecs?.developerId?'developer':'brand')
    const developerId=role==='developer'?(h?.project?.developerId||p?.developerId||p?.newDevelopmentSpecs?.developerId):undefined
    return {operating,beach,rental,sale,assignment,id,p,h,key,setting,eligible,completed,rentEligible,role,developerId,
-    visible:setting.directory!==false,offPlan:eligible&&(setting.offPlan??!!h?.development),
+    visible:setting.directory!==false,offPlan,
     rent:rentEligible&&(setting.rent??partners.includes(id)),
     title:h?.name||p?.title||id,area:h?.area||p?.area||'',image:h?.images[0]||p?.galleryImages?.[0]||p?.image,
     developer:h?.project?.developerOrBrand||p?.developerOrBrand||''}
@@ -38,8 +45,9 @@ export function showcase(region:string,projects:PropertyComplex[],link:(id:strin
 export type ProjectRow=ReturnType<typeof showcase>[number]
 export function saleSlice(p:PropertyComplex,mode:'buy_new'|'buy_resale'|'buy_assignment',setting?:Placement){
  if(!p.dealModes.includes(mode))return
+ if(mode==='buy_assignment'&&(!p.unitSummaries?.length||p.handoverConfirmed||p.newDevelopmentSpecs?.constructionStage==='handover_ready'||setting?.operating||setting?.offPlan===false))return
  const mixed=p.dealModes.filter(m=>m.startsWith('buy_')).length>1
- const units=(p.unitSummaries||[]).filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&u.availableCount>0&&(!mixed||setting?.saleKinds?.[u.unitId]===mode))
+ const units=(p.unitSummaries||[]).filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&Number.isSafeInteger(u.availableCount)&&u.availableCount>0&&(!mixed||setting?.saleKinds?.[u.unitId]===mode))
  if(!units.length && (mixed||p.unitSummaries?.length||!p.minSalePrice))return
  return {...p,dealModes:[mode],unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):p.minSalePrice}
 }
@@ -51,7 +59,7 @@ export function unitSaleMode(p:PropertyComplex,unitId?:string,setting?:Placement
  return modes.length===1?modes[0]:modes.find(m=>!!unitId&&setting?.saleKinds?.[unitId]===m)
 }
 export function eligibleSales(p:PropertyComplex,setting?:Placement){
- if(!p.unitSummaries?.length)return p
+ if(!p.unitSummaries?.length)return p.dealModes.includes('buy_assignment')?{...p,minSalePrice:0}:p
  const units=p.unitSummaries.filter(u=>Number.isFinite(u.salePrice)&&u.salePrice>0&&u.availableCount>0&&unitSaleMode(p,u.unitId,setting))
  return {...p,unitSummaries:units,minSalePrice:units.length?Math.min(...units.map(u=>u.salePrice)):0}
 }

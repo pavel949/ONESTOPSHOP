@@ -1,12 +1,14 @@
 # OneStopShop | Marketplace implementation and launch acceptance
 
+[План запуска и реестр исполнения](launch-plan.md) · UX, привлечение партнёров, публикация и коммерческий старт.
+
 **Working instructions for Google AI Studio • 14 December 2026 • internal engineering document**
 
 Repository [pavel949/ONESTOPSHOP](https://github.com/pavel949/ONESTOPSHOP) · [reviewed snapshot](https://github.com/pavel949/ONESTOPSHOP/tree/fdee0437fd71418b5378c18f9a94c8b2d3d673d7) · branch `main`
 
 ## 1. Instructions to the implementing agent
 
-Work in the existing application. Implement, test and document the outstanding work below. Start with the first executable P0. Make repository changes where needed. A restatement of this specification is insufficient.
+Use the [active AI Studio register](marketplace-acceptance.md#active-scope--ai-studio-concierge-assisted-operation) as the scope authority. Implement A0-1 through A0-6 and A1-1 through A1-5. The original P0/P1 sections below are reference specifications. Apply only their in-scope portions. Preserve existing features and safeguards. Manual supplier coordination must leave an auditable record.
 
 1. Read repository instructions, package scripts, Firebase configuration, current deployment workflows and outstanding local changes. Record the actual starting commit and diff against the snapshot above. Preserve later work. If the AI Studio import lacks Git metadata, report that fact and compare the named files. Do not overwrite the repository with an older export.
 2. For each ID, trace the actual UI → domain calculation → API or Firestore write → rules → admin/CRM → guest readback. If already correct, add missing regression coverage or reference existing proof. Fix defects at the owning layer. Preserve existing URLs, saved records, identifiers, customer history, visual style and design primitives.
@@ -273,7 +275,7 @@ Keep one canonical project and link buildings, phases, layouts, physical units a
 |---|---|---|
 | Off-plan projects | Verified qualifying off-plan projects only | new-developments |
 | Secondary market | Completed properties offered for resale | resale |
-| Assignments | Pre-completion contract assignments with explicit rights and terms | assignments |
+| Off-plan projects → Assignments | Approved pre-handover offers from previous buyers, shown alongside the developer's offer on one project. Do not assert savings, remaining debt or consent without supporting terms. The legacy /assignments route is an alias. | new-developments?inv=assignments |
 | All projects | Published project profiles, including those without available listings | projects |
 | Developers | Verified developer portfolios with linked projects | developers |
 
@@ -404,13 +406,10 @@ The brace expansion above requires Bash. Check exact test inclusion in package.j
 
 ### Delivery sequence
 
-1. **Release 1** — P0 diagnostics, security, release integrity and observability. Resolve external configuration separately. Start independent local fixes in parallel.
-2. **Release 2** — P1-01 to P1-03 and resort CRM, notifications and cancellation dependencies. Run A01–A17 and P0-04 through P0-12 again on the candidate.
-3. **Release 3** — P1-04 through P1-10. Enable each specialist transaction mode only after supplier and fulfillment evidence. Keep unsupported offers on request.
-4. **Release 4** — P1-11 and P1-12. Verify developer sources and separate commercial inventory. Obtain editorial review.
-5. **Release 5** — finish P1-13 through P1-20 across all verticals. Apply privacy, accessibility, language and money safeguards in every release.
-
-Defer AI personalization, competitor pricing, split stays, unattended supplier write-back, loyalty, dynamic packaging, deep property-management operations and geographic expansion until the core flows have measurable acceptance. Record remaining gaps without calling them implemented.
+1. Verify catalogue identity, access boundaries, price and availability on isolated data.
+2. Exercise one complete stay and one service from discovery through CRM, supplier response, guest confirmation, fulfilment and financial reconciliation. Repeat for cancellation and stale quotes.
+3. Repeat across all active verticals using the register. Fix mobile and desktop journeys and operator reporting. Document gaps per scenario.
+4. Reserve production infrastructure, external transactions and live acceptance for Stage B. Keep advanced supplier automation in the backlog.
 
 ### Required AI Studio handoff
 
@@ -436,3 +435,26 @@ Defer AI personalization, competitor pricing, split stays, unattended supplier w
 
 A release can be approved for one capability while another remains blocked. Never describe the whole marketplace as live because the frontend renders. The decisive evidence is a traceable customer journey with verified commercial data, working operator actions and recoverable failure paths.
 
+
+## P0 register recheck — 18 December 2026
+
+Read-only review of `main` (`129d178` plus PR #62) from the sandbox. No production access, no production writes, no deploy. Status words: LOCAL PASS (code + isolated tests on this SHA), BLOCKED (needs the live project or the owner), NOT RUN. A LOCAL PASS never proves the deployed behaviour.
+
+| ID | Status | Evidence / what is still needed |
+|---|---|---|
+| P0-01 Anonymous 403 | BLOCKED | `scripts/cloud-access-check.sh` probes `/`, `/api/release`, `/healthz/`, `/readyz`, `/api/admin/readiness`; run it from an authorised Cloud Shell. Cause (IAM, ingress or default-URL policy) is not visible from the sandbox |
+| P0-02 Source fingerprint | LOCAL PASS | release job downloads the CI artifact and verifies it matches source; `scripts/require-ci.sh`, `scripts/publish104.mjs --check`, `tests/release.test.mjs`. Live traffic split BLOCKED |
+| P0-03 Rules | LOCAL PASS / BLOCKED | compiled size now ~241,500 bytes (limit 256,000, budget 245,000 → 6% free; `npm run check:rules-size`). Earlier 277,746 byte failure cannot recur while the size check passes. Deployed versions and runtime evaluation limits need the live console |
+| P0-04 Sheets reader | PARTIAL | read-only source check on 18-12-2026 (see `destination-in-a-box/2.1-start.md`, R1.4): headers, 8 categories, 39 codes, 60-day window and the public/net relation (net = 90% of public) matched. Sampled night-by-night comparison and scheduler executions BLOCKED |
+| P0-05 Controlled request | BLOCKED | needs an authorised test guest and production inventory |
+| P0-06 Request → contact → case → deal | LOCAL PASS | `tests/crmRequests`, `crmThread`, `crmConcurrency`, `crmOwnership`, `resortHandoff`, `resortInbox` paths |
+| P0-07 Mail / Telegram outbox | LOCAL PASS (code) / BLOCKED (presence) | retry and no-duplicate case logic covered by `tests/resolutionReminders`, `resortDelivery*`; secret presence only visible on the live service |
+| P0-08 Race for the last unit / replay | LOCAL PASS | `tests/unitConcurrency`, `bookings51`, `crmConcurrency`, `resortCapacity`, `slots71`, `physicalCalendar78`, ledger replay tests. Known gap: two conflicting offers on one physical unit (T09) |
+| P0-09 Revalidate after search | LOCAL PASS | `tests/stayAvailability`, `layantaraTerms` (quote changed → `quote_changed`), `supplierAvailability` |
+| P0-10 Demo / reference listings | LOCAL PASS | seeds load only with `import.meta.env.DEV && VITE_CATALOG_PREVIEW`; demo flags behind `?demo`; `tests/demoIds`, `catalogAccess`; withdrawn items rejected in rules (`supplierPublication`) |
+| P0-11 Payments | LOCAL PASS / BLOCKED (live) | demo payments need `ALLOW_SIMULATED_PAYMENTS=true` and are off by default (`server/cardConfig.ts`); `tests/stripe*`, `checkStripe`, `probeStripeSandbox`; live approval is separate |
+| P0-12 Reconcile offers | LOCAL PASS (fixtures) / BLOCKED (real data) | `supplyAudit`, `supplierAcceptance`, `catalog85`; real coverage report needs the operator data |
+| P0-13 Role matrix | LOCAL PASS | `tests/rules.test.ts`, `storage.test.ts`, `roles84`, `adminOrderScope`, `crmOwnership`, `supplierAvailability`, `sessionAccess` |
+| P0-14 Alerts / backups / restore | NOT RUN | `scripts/firestore-restore-drill.sh` (isolated restore) and `npm run check:readiness` exist; the drill needs an authorised project copy |
+
+**Operational readiness on this SHA:** rules size under budget; commercial terms status is now shown in the admin Connections panel (`/api/admin/readiness`: «Наценка и периоды Layantara», «Тарифы трансфера (Пхукет)»). Open before any release: P0-01, P0-03 (deployed versions), P0-04 (sampled nights), P0-07 (secret presence), P0-11 (live), P0-12 (real data), P0-14.

@@ -71,17 +71,23 @@ try {
     await overview.getByRole('button',{name:/Без следующего шага.*4/}).waitFor();
     console.log('PASS CRM',sales.size);
     await choose.selectOption('dispatch');
-    await p.getByText(/Экстренные обращения \(3\)/).waitFor();
+    await p.getByText(/Активные обращения \(2\)/).waitFor();
     assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);
-    console.log('PASS dispatch 2 active / 3 total');
+    // Closed cases live in History, not under the active heading.
+    await p.getByRole('tab',{name:'История (1)'}).click();
+    await p.getByText(/История SOS \(1\)/).waitFor();
+    console.log('PASS dispatch 2 active / 1 closed in history');
     await choose.selectOption('commissions');
     await check('Эффективная ставка','12.0%');
     await check('Комиссия платформы','USD 12.00');
     await p.getByLabel('Событие').selectOption('paidAtText');
     await check('Оплачено','USD 100.00');
     await p.getByLabel('Событие').selectOption('refundedAtText');
-    await check('Комиссия платформы','USD 0.00');
-    await p.getByText(/Возвращено USD 101.00/).waitFor();
+    // Refunds have their own period and amount, with no earnings summary.
+    await check('Возвращено','USD 101.00');
+    assert.equal(await p.getByText('Комиссия платформы',{exact:true}).count(),0);
+    await p.getByLabel('Месяц',{exact:true}).selectOption('2028-02');
+    await check('Возвращено','USD 101.00');
     console.log('PASS commissions and refund periods');
     await choose.selectOption('provider');
     await check('Всего заказов','3');

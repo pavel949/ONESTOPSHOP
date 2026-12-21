@@ -1,4 +1,5 @@
 import { askConfirm } from './ConfirmDialog';
+import { resortThread } from '../domain/guestThread';
 import {arrivalDraft,prepareArrival} from '../domain/arrivalTransfer'
 import { useState } from "react";
 import type { CustomerEnquiry } from "../types";
@@ -18,27 +19,26 @@ const money = (n: number) => (n == null ? "—" : (n / 100).toFixed(2) + " THB")
 export function ResortRequest({
   row,
   admin = false,
+  hasTransfer = false,
   t,
 }: {
   row: CustomerEnquiry;
   admin?: boolean;
+  hasTransfer?: boolean;
   t: (a: string, b: string) => string;
 }) {
   const [data, set] = useState<any>(),
     [busy, lock] = useState(false),
+    [priceChanged, setPriceChanged]=useState(false),
     [error, warn] = useState(false),
     [options, list] = useState<any[]>(),
     [fields, change] = useState<Record<string, string>>({});
-  if (
-    row.propertyId !== "layantara-villa-resort" ||
-    row.enquiryType !== "booking_inquiry"
-  )
-    return null;
+  if (!resortThread(row)) return null;
   async function run(step: string) {
     if (busy) return;
     if(step==="withdraw"&&!(await askConfirm(t("Запросить отмену? Если заявка уже в работе, дождитесь ответа курорта. Возврат средств рассматривается отдельно.","Request cancellation? If already in progress, wait for the resort to confirm. Refunds are handled separately."))))return;
     lock(true);
-    warn(false);
+    warn(false);setPriceChanged(false);
     try {
       const headers = await (
         await import("../services/ledgerClient")
@@ -55,10 +55,13 @@ export function ResortRequest({
             note: step === "reject" ? fields.reason : fields.note,
             verified: fields.verified === "yes",
             net: Math.round(Number(fields.net) * 100),
-            deposit: Math.round(Number(fields.deposit) * 100),
+            deposit: step==='deposit'&&data?.agreedDeposit ? data.agreedDeposit : Math.round(Number((fields.deposit||'').replace(',','.')) * 100),
           }),
         });
-        if (!r.ok) throw Error();
+        if (!r.ok) {
+          if(step==='offer'&&r.status===409&&(await r.json().catch(()=>null))?.error==='quote_changed')setPriceChanged(true)
+          throw Error()
+        }
         return r.json();
       }
       if (step === "check") {
@@ -123,7 +126,8 @@ export function ResortRequest({
         {t("Управление заявкой", "Booking request")} · Layantara
       </summary>
       {busy && <p>…</p>}
-      {error && (
+      {priceChanged&&<p role="alert">{t("Тариф изменился. Пересчитайте стоимость и проверьте условия перед отправкой.", "Rates changed. Recalculate and review the terms before sending.")}</p>}
+      {error && !priceChanged && (
         <p role="alert">
           {t(
             "Не удалось выполнить действие. Обновите статус, проверьте данные и подтверждение курорта.",
@@ -136,6 +140,7 @@ export function ResortRequest({
         <>
           <h4 className="font-bold">{l ? t(l[0], l[1]) : s}</h4>
           <p className="whitespace-pre-line">{summary}</p>
+          {data.agreedDeposit>0&&!data.deposit&&<p>{t("Предоплата по предложению","Deposit in offer")} · {money(data.agreedDeposit)}</p>}
           {data.deposit > 0 && (
             <p>
               {t("Предоплата", "Deposit")} · {money(data.deposit)}
@@ -148,7 +153,7 @@ export function ResortRequest({
               href={
                 "data:text/plain;charset=utf-8," +
                 encodeURIComponent(
-                  "OneStopShop · " +
+                  "myUNO · " +
                     data.voucher +
                     "\n" +
                     row.clientName +
@@ -166,8 +171,8 @@ export function ResortRequest({
               "accept",
               t("Принимаю предложение и условия", "Accept offer and terms"),
             )}
-          {!admin && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
-            <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests)}>
+          {!admin && !hasTransfer && !busy && !error && arrivalDraft(s,data.from,data.guests) && (
+            <a href="/phuket/services/transfers" className="block py-3 font-semibold text-brand" onClick={()=>prepareArrival(data.from,data.guests,row.relatedBookingId||`stay_${row.id}`)}>
               {t("Подобрать трансфер из аэропорта к заезду","Plan an airport transfer for check-in")} →
             </a>
           )}
@@ -176,6 +181,8 @@ export function ResortRequest({
           {s==="cancelling"&&<p>{t("Ждём подтверждения курорта. Возврат средств рассматривается отдельно.","Awaiting resort confirmation. Refunds are handled separately.")}</p>}
           {admin && (
             <div className="space-y-2">
+              {data.manager && <p>{t("Ответственный за бронирование","Reservation manager")} · {data.manager}</p>}
+              {data.managedByOther && <p>{t("Для смены ответственного откройте «Передача смены» в CRM.","Use Shift handover in CRM to change the reservation manager.")}</p>}
               <p>
                 Нетто {money(data.quote?.netSatang)} · Комиссия{" "}
                 {money(data.quote?.commissionSatang)}
@@ -193,6 +200,7 @@ export function ResortRequest({
                 {data.canRetry ? action("retryDelivery",t("Повторить отправку","Retry notifications"))
                   : action("view",t("Обновить статус","Refresh status"))}
               </>}
+              {!data.managedByOther && <>
               {s === "requested" && action("claim", "Принять в работу")}
               {["working", "review"].includes(s) && (
                 <>
@@ -230,6 +238,9 @@ export function ResortRequest({
                       ].join(" · ")}
                     />
                   </label>
+                  {action("reprice", "Пересчитать тариф перед предложением")}
+                  <p>{data.longStay?"Укажите согласованную предоплату за весь срок.":"Предоплата составит 50%, с 17 декабря по 10 января — 100%. Точная сумма войдёт в предложение."}</p>
+                  {data.longStay&&field("deposit","Согласованная предоплата в THB")}
                   {field("reference", "Номер Reyaa RES-…")}
                   {!data.price && field("net", "Нетто за весь период в THB")}
                   {field("note", "Условия оплаты и отмены для гостя")}
@@ -238,7 +249,7 @@ export function ResortRequest({
               )}
               {s === "accepted" && (
                 <>
-                  {field("deposit", "Предоплата в THB")}
+                  {!data.agreedDeposit&&field("deposit", "Предоплата в THB")}
                   {field("note", "Инструкция по оплате")}
                   {action("deposit", "Запросить предоплату")}
                 </>
@@ -275,6 +286,7 @@ export function ResortRequest({
                   {action("reject", "Подтвердить отказ")}
                 </details>
               )}
+              </>}
             </div>
           )}
         </>

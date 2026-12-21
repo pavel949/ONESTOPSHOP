@@ -502,9 +502,9 @@ for (const [source, kind, quantity, durationUnit, amountUsd, expectedFee] of [
   ['properties', 'monthly unit', 1, 'months', 1000, 80],
   ['stays', 'nightly stay', 2, 'days', 100, 15],
   ['stays', 'monthly stay', 1, 'months', 1000, 80],
-  ['charters', 'weekly car', 7, 'days', 280, 50],
+  ['charters', 'weekly car', 7, 'days', 280, 50.4],
   ['charters', 'daily charter', 2, 'days', 100, 18],
-  ['charters', 'weekly charter', 7, 'days', 280, 50],
+  ['charters', 'weekly charter', 7, 'days', 280, 50.4],
   ['mobility', 'mobility', 2, 'days', 100, 10],
 ] as const) {
   it(
@@ -908,11 +908,17 @@ it('linked supplier terms price a new service order and preserve the original sn
   const id = await create({...input(),listingId:listing.id,amountUsd:135});
   const snapshot = await order(id,'admin');
   assert.equal((await db.doc('directOrders/' + id).get()).get('commissionRatePct'),12.5);
-  assert.equal(snapshot.commissionUsd,17); // existing whole-USD commission policy
+  assert.equal(snapshot.commissionUsd,16.88);
   assert.equal(snapshot.collectedUsd,0);
-  await contract.update({commissionOverridePct:10});
-  assert.equal((await order(id,'admin')).commissionUsd,17);
-  await command('buyer',{id,action:'cancel',reason:'End test'});
+  await contract.update({commissionOverridePct:10,status:'suspended'});
+  await command('supplier',{id,action:'accept'},409);
+  assert.equal((await order(id,'admin')).status,'requested');
+  await contract.update({status:'approved'});
+  await command('supplier',{id,action:'accept'});
+  await contract.update({status:'suspended'});
+  await command('supplier',{id,action:'accept'});
+  assert.equal((await order(id,'admin')).commissionUsd,16.88);
+  await command('supplier',{id,action:'cancel',reason:'End test'});
 });
 
 it('delivery point is private, validated and bound to direct order retries', async () => {
@@ -1167,3 +1173,18 @@ for (const choice of ['acceptDeduction','declineDeduction'] as const) it('87 veh
     assert.equal(directTotals([await raw()]).volume,10000);
   }
 });
+
+it('legacy vehicle providers and service-category bikes cannot be charged as a generic visit',async()=>{
+  for(const source of ['serviceProviders','catalogOfferings'] as const){
+    const doc=db.collection(source).doc();
+    const active=db.collection('catalogVerticals').doc();
+    if(source==='catalogOfferings')await active.create({id:active.id,group:'services',isActive:true,commissionRate:0.15});
+    await doc.create({id:doc.id,ownerId:users.supplier.uid,approvalStatus:'approved',priceAmount:100,destinationId:'phuket',
+      ...(source==='serviceProviders'?{name:'Rental',category:'auto_rental'}:
+        {title:'Bike',verticalId:active.id,subcategory:'Scooter rental',pricingUnit:'per_day',capacity:5,managedByInHouseTeam:false})});
+    try{
+      await call('buyer','/create',{...input(),source,listingId:doc.id},409);
+      assert.equal((await db.collection('directOrders').where('listingId','==',doc.id).get()).size,0);
+    }finally{await doc.delete();if(source==='catalogOfferings')await active.delete()}
+  }
+})

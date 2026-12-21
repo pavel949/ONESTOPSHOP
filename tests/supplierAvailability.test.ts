@@ -39,7 +39,7 @@ test('supplier date closures, reopening, atomic conflicts and service checkout',
         });
     const request = { source, resourceId, from, through, blocked: true };
     const change = (patch = {}) => setSupplierAvailability(db, 'owner', { ...request, ...patch });
-    await item.set({ ownerId: 'owner', approvalStatus: 'approved', name: 'Demo', priceAmount: 100, verticalId:'experience62' });
+    await item.set({ ownerId: 'owner', destinationId: 'phuket', approvalStatus: 'approved', name: 'Demo', title: 'Demo', priceAmount: 100, verticalId:'experience62' });
     assert.equal(await setSupplierAvailability(db,'other',request),403);
     assert.equal(await change({through:'2030-02-30'}),400);
     assert.equal(await change({from:through,through:from}),400);
@@ -75,7 +75,7 @@ test('linked calendars remain server-only if a recipient is changed back to plat
   const client = env.authenticatedContext('buyer',{email_verified:true,email:'buyer@example.test'}).firestore();
   const stayId = crypto.randomUUID();
   const ownerId='owner';
-  await db.doc('properties/'+stayId).set({ownerId,approvalStatus:'approved'});
+  await db.doc('properties/'+stayId).set({ownerId,destinationId:'phuket',approvalStatus:'approved'});
   await db.doc('paymentPolicies/properties/items/'+stayId).set({ownerId,recipient:'both'});
   const create=(unitId?:string)=>{
     const id=crypto.randomUUID();

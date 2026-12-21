@@ -38,20 +38,20 @@ test('fractional THB quote, seasonal discount, promo, USD commission and refund 
     },
   });
   assert.equal(stay.totalThb, 34651.57);
-  assert.equal(stay.totalUsd, 1004.39);
+  assert.equal(stay.totalUsd, 1082.86);
   const quote = checkoutTotals(stay.totalUsd, promoForDisplay('phuket12'));
-  assert.deepEqual(quote, { discountUsd: 120.53, netAmountUsd: 883.86 });
+  assert.deepEqual(quote, { discountUsd: 129.94, netAmountUsd: 952.92 });
   assert.deepEqual(checkoutFx(quote.netAmountUsd, true), {
-    thbPerUsd: 34.5,
-    thbAmount: 30493.17,
+    thbPerUsd: 32,
+    thbAmount: 30493.44,
   });
   const split = resolveCommission({
     grossAmount: quote.netAmountUsd,
     verticalKey: 'short_term_rental',
     listingOverridePct: 15,
   });
-  assert.equal(split.platformCommissionAmount, 133);
-  assert.equal(split.providerPayoutAmount, 750.86);
+  assert.equal(split.platformCommissionAmount, 142.94);
+  assert.equal(split.providerPayoutAmount, 809.98);
   assert.ok(
     splitIsConsistent({
       amount: quote.netAmountUsd,
@@ -60,7 +60,7 @@ test('fractional THB quote, seasonal discount, promo, USD commission and refund 
     }),
   );
   const amount = stripeAmountCents(quote.netAmountUsd);
-  assert.equal(amount, 88386);
+  assert.equal(amount, 95292);
   const proof = {
     id: 're_trial',
     currency: 'usd',
@@ -134,8 +134,8 @@ test('whole-dollar bundle, exact discount sum and one-line refund in cents', () 
 test('split must be exact to cents, both components required for modern invoices', () => {
   const inv = {
     amount: 700.25,
-    platformCommission: 105,
-    providerPayout: 595.25,
+    platformCommission: 105.04,
+    providerPayout: 595.21,
   };
   assert.ok(splitIsConsistent(inv));
   assert.ok(!splitIsConsistent({ ...inv, providerPayout: 595.24 }));
@@ -188,9 +188,27 @@ test('only a single manual promotion and one distinct bundle marker are permitte
 
 test('THB estimates use the settlement rounding order at half satang', () => {
   assert.equal(checkoutBaht(1.15, 34.5), 39.68);
-  for (let cents = 100; cents < 10000; cents++)
-    assert.equal(
-      checkoutBaht(cents / 100, 34.5),
-      checkoutFx(cents / 100, true).thbAmount,
-    );
+  for (const rate of [32, 34.5]) {
+    for (let cents = 100; cents < 10000; cents++)
+      assert.equal(
+        checkoutBaht(cents / 100, rate),
+        checkoutFx(cents / 100, true, rate).thbAmount,
+      );
+  }
 });
+
+import {CENT_PRECISION,commissionUsd,splitUsd} from '../src/domain/commissionMoney'
+test('cent fees round half-up once and keep legacy direct contract arithmetic',()=>{
+ assert.deepEqual(splitUsd(12.35,20),{platformCommission:2.47,providerPayout:9.88})
+ assert.equal(commissionUsd(135,12.5,CENT_PRECISION),16.88)
+ assert.equal(commissionUsd(135,12.5),17)
+ assert.equal(commissionUsd(280,18,CENT_PRECISION),50.4)
+ assert.equal(commissionUsd(280,18),50)
+ for(const rate of [0,1.25,12.5,29.97,50]){
+  for(const gross of [1,1.01,1.05,23.99,110.75,913.11]){
+   const split=splitUsd(gross,rate)
+   assert.ok(splitIsConsistent({amount:gross,...split}))
+   assert.ok(commissionIsSufficient({amount:gross,...split,ratePct:rate}))
+  }
+ }
+})

@@ -2,11 +2,16 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5385';
-export async function mobileRun(check, localPort, {desktop=false}={}){
-if(localPort!==undefined)assert.ok(Number.isInteger(localPort)&&localPort>0&&localPort<65536);
+export async function mobileRun(check, localPort, {desktop=false, inventoryPort}={}){
+const proxy={};
+for(const [path,port] of [['/api/admin/sale-finance',localPort],['/api/inventory/availability',inventoryPort]]){
+  if(port===undefined)continue;
+  assert.ok(Number.isInteger(port)&&port>0&&port<65536);
+  proxy[path]='http://127.0.0.1:'+port;
+}
 const vite=await createServer({
   cacheDir:(process.env.TMPDIR||'/tmp')+'/oss-mobile55',
-  server:{proxy:localPort?{"/api/admin/sale-finance":"http://127.0.0.1:"+localPort}:undefined,host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
+  server:{proxy,host:'127.0.0.1',port:5385,strictPort:true,hmr:false,watch:null},
     plugins: [
       {
         name: 'local-sdk',

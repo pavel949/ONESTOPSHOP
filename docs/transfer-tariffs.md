@@ -1,26 +1,26 @@
-# Phuket transfer estimate configuration
+# Phuket transfer terms
 
-P1-09 supports one operator tariff register per service revision. Supply a JSON array through the server-only environment variable `TRANSFER_TARIFFS_JSON` backed by Secret Manager. Keep the file outside the checkout. Never put it in a VITE variable, browser payload or log. No live register was installed in this change.
+Transfer prices are operator data, not code. Staff edit them in the admin: Services → Transfers → "Transfer tariffs (staff only)". The editor writes one document, `commercialTerms/transfers_phuket`, with fields `terms` and `updatedAt`. Firestore rules let only admins read or write it. The server reads it with the admin SDK through `loadTransferTerms` (cached for 60 seconds) and validates it with `readTransferTerms` in `src/domain/transferTerms.ts` before every quote.
 
-Each row must include every field below.
-
-| Field | Required value |
+| Field | Meaning |
 |---|---|
-| zone | Integer 0–12 in the existing order in src/domain/airportTransfer.ts |
-| van | Boolean. False selects a sedan |
-| from, through | Inclusive Phuket pickup dates in YYYY-MM-DD form |
-| net | Positive integer THB for a single trip, or null for manual quotation |
-| nightNet | Positive integer THB for trips to HKT from 22:00 through 05:59, or null for manual quotation |
-| maxBags | Nonnegative integer confirmed for the vehicle, or null for unknown capacity |
+| supplier, source, verifiedAt | Who supplies the service, where the nets come from, and the date they were last confirmed (YYYY-MM-DD) |
+| markupPercent | Whole-percent platform markup on the net. Guest price = ceil(net × (100 + markup) / 100) |
+| zones | 13 rows in the order of `routes` in `src/domain/airportTransfer.ts`, each `{sedan, van}`; null = price on request |
+| nightNet | `{sedan, van}` for returns to HKT from 22:00 through 05:59; null = on request |
+| childSeatNet | `{min, max}` net per seat, or null (a quote with seats then shows "on request") |
+| tariffs | Optional dated register with rows `{zone, van, from, through, net, nightNet, maxBags}`. When present it replaces the zone table in full; dates it does not cover are quoted on request |
 
-Validate the private file before binding a revision. Run for each applicable date boundary, substituting a real calendar date.
+Guests receive only the final price. The net, the markup and the supplier never leave the server.
+
+**Missing or invalid terms mean every transfer is quoted on request.** There are no built-in fares any more. Before deploying this change, fill the terms in the admin (or load a reviewed JSON file through the editor's "Load from a JSON file"), save, and check one quote in each direction.
+
+Check a file before loading it. The command prints counts only:
 
 ```sh
-node --import tsx scripts/check-transfer-tariffs.ts YYYY-MM-DD < "$PRIVATE_TARIFF_FILE"
+node --import tsx scripts/check-transfer-tariffs.ts YYYY-MM-DD < terms.json
 ```
 
-The command reports counts only. Compare daytime, overnight and luggage coverage with the supplier contract. Zero active prices returns a failing status. An incomplete register may be intentional for a request-only service.
+`TRANSFER_TARIFFS_JSON` is no longer read. Remove it from the service configuration after the terms are saved in the admin.
 
-When the variable is absent, existing fixed estimates continue. When present, it replaces the fixed table completely. Invalid rows or overlapping intervals for a vehicle and zone disable automatic estimates. Missing dates, uncovered routes, unavailable prices and excess luggage require manual quotes. The 16+ selection always needs manual review. Unknown capacity with declared bags displays an operator confirmation notice.
-
-Each leg uses its own local date and direction. The 50% markup (rounded up to a whole baht) applies once to the net fare and the existing child-seat supplement range. An estimate never authorizes charging, supplier confirmation or dispatch. To roll back, restore the prior reviewed revision and verify both directions. Removing the binding reactivates fixed estimates.
+An estimate never authorizes charging, supplier confirmation or dispatch.

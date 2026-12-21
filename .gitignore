@@ -10,3 +10,4 @@ coverage/
 # Local agent tooling state
 .claude-flow/
 .swarm/
+.media-out/

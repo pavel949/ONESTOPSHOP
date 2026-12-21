@@ -105,7 +105,7 @@ test(
         {
           name: 'emulator-only',
           setup(b) {
-            b.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+            b.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
               contents: `
    import {initializeApp} from 'firebase/app';
    import {getFirestore,connectFirestoreEmulator} from 'firebase/firestore';
@@ -170,7 +170,8 @@ test(
         .waitFor();
       assert.deepEqual(
         await overview.locator('strong').allTextContents(),
-        [n, Math.ceil(n / 2), Math.floor(n / 2), Math.ceil(n / 2)].map(String),
+        // All fixtures are unassigned, with dated actions and no supplier expiry.
+        [n, Math.ceil(n / 2), Math.floor(n / 2), Math.ceil(n / 2), n, 0, 0].map(String),
       );
     }
     const offline = async () => {

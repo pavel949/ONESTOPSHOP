@@ -1,3 +1,4 @@
+import {canonicalArea} from '../domain/areaNames';
 import {saleProject} from '../domain/market';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {publishedPrice} from '../domain/catalogPresentation';
@@ -51,12 +52,14 @@ export interface SearchSources {
 
 export const GROUP_ORDER: MarketGroup[] = ['rentals', 'experiences', 'services', 'situations', 'buy'];
 
-function score(query: string, title: string, rest: string): number {
+function score(query: string, rawTitle: string, rest: string): number {
+  const title = rawTitle || '';
   const q = query.trim().toLowerCase();
-  const tl = title.toLowerCase();
+  const tl = canonicalArea(title).toLowerCase();
+  if (tl === q) return 4;
   if (tl.startsWith(q)) return 3;
   if (tl.includes(q) || matchesBilingualQuery(title, q)) return 2;
-  if (matchesBilingualQuery(`${title} ${rest}`, q)) return 1;
+  if (matchesBilingualQuery(canonicalArea(`${title} ${rest}`), q)) return 1;
   return 0;
 }
 
@@ -82,57 +85,94 @@ export function federatedSearch(
   src: SearchSources,
   opts: { destinationId?: string; isRu: boolean; browse?: boolean; perGroup?: number; guests?: number; buy?: BuyCriteria }
 ): { groups: Record<MarketGroup, SearchHit[]>; totals: Record<MarketGroup, number> } {
-  const q = query.trim();
+  const q = canonicalArea(query);
   const groups: Record<MarketGroup, SearchHit[]> = { rentals: [], experiences: [], services: [], situations: [], buy: [] };
   if (q.length < 2 && !(opts.browse&&!q)) return { groups, totals: { rentals: 0, experiences: 0, services: 0, situations: 0, buy: 0 } };
   const inDest = (d?: string) => !opts.destinationId || !d || d === opts.destinationId;
+  // Legacy public snapshots may omit moderation fields. Explicit restrictions always win.
+  const visible = (row: object) =>
+    (!('destinationId' in row) || row.destinationId === undefined || typeof row.destinationId === 'string' && inDest(row.destinationId)) &&
+    (!('approvalStatus' in row) || row.approvalStatus === undefined || row.approvalStatus === 'approved') &&
+    (!('isActive' in row) || row.isActive !== false) &&
+    (!('status' in row) || !['draft','inactive','archived','rejected','pending','unpublished'].includes(String(row.status)));
+  const codeKey = (code?: string) => code?.replace(/[\s-]/g, '').toLowerCase();
+  const wanted = codeKey(q);
   const verticals=new Map(src.verticals?.map(v=>[v.id,v]));
   const labels=(scope:'services'|'experiences',path:Path)=>[pathText(path),src.shelfText?.(scope,path)].join(' ');
-  const push = (hit: Omit<SearchHit, 'score'>, rest: string) => {
-    const s = opts.browse&&!q ? 1 : score(q, hit.title, rest) ||
+  const push = (hit: Omit<SearchHit, 'score'>, rest: string, exactCode = false) => {
+    const s = opts.browse&&!q ? 1 : exactCode ? 5 : score(q, hit.title, rest) ||
       ((hit.group==='services'||hit.group==='experiences') && matchesStorefront(hit.title+' '+rest,q)?1:0);
     if(s>0)groups[hit.group].push({...hit,priceUsd:publishedPrice(hit.priceUsd)?hit.priceUsd:undefined,score:s});
   };
 
-  const resortScore = opts.destinationId==='phuket' ? resortMatch(q) : 0;
+  const resortScore = opts.destinationId==='phuket' && !src.complexes.some(c=>c.id===resortId && !visible(c)) ? resortMatch(q) : 0;
   if(resortScore)groups.rentals.push({id:resortId,group:'rentals',title:'Layantara Villa Resort',
     subtitle:opts.isRu?'Лаян · Проверить свободные виллы':'Layan · Check villa availability',
     image:'/bang/layantara/hero.jpg',score:resortScore,priceUnit:'night'});
-  for (const c of src.complexes) {
-    if (!inDest(c.destinationId)) continue;
+  for (let c of src.complexes) {
+    if (!visible(c)) continue;
+    const projectMatch = !!wanted && codeKey(c.propertyCode) === wanted;
+    const unitMatch = !projectMatch && !!wanted && c.unitSummaries?.some(u => codeKey(u.unitCode) === wanted);
+    if (unitMatch) {
+      // Exact lookup must not borrow another unit's price, capacity or availability.
+      c = {...c, unitSummaries: c.unitSummaries?.filter(u => codeKey(u.unitCode) === wanted && visible(u))};
+      if (!c.unitSummaries?.length) continue;
+    }
     if (src.saleIds?.has(c.id) && saleProject(c)) {
       const price = publishedSalePrice(c);
       // A project without a published price cannot be promised to fit a budget.
-      if (!opts.buy || matchesSaleSearch(c, opts.buy)) {
+      if ((!unitMatch || price > 0) && (!opts.buy || matchesSaleSearch(c, opts.buy))) {
         push(
           { group: 'buy', id: c.id, title: c.title, subtitle: c.area, priceUsd: price, priceUnit: 'total' },
-          [c.area, c.developerOrBrand].join(' ')
+          [c.area, c.developerOrBrand, c.propertyCode].join(' '), projectMatch || unitMatch
         );
       }
     }
     if(resortScore && c.id===resortId)continue;
-    const nightly = publishedPrice(c.minPricePerNight) && (!c.dealModes || c.dealModes.includes('rent_short'));
-    const monthly = publishedPrice(c.minPricePerMonth) && (!c.dealModes || c.dealModes.includes('rent_long'));
-    if (!nightly && !monthly) continue;
-    const maxGuests = c.maxGuests ?? Math.max(2, (c.bedrooms ?? c.unitSummaries?.[0]?.bedrooms ?? 2) * 2);
-    if (opts.guests && maxGuests < opts.guests) continue;
+    // Match price, capacity and stock on the same unit. A sale-only penthouse
+    // cannot make a smaller rental appear suitable for a larger party.
+    let enquire=false;
+    const rentalPrice = (mode:'rent_short'|'rent_long') => {
+      if(c.dealModes && !c.dealModes.includes(mode))return;
+      const nightly=mode==='rent_short';
+      if(!c.unitSummaries?.length){
+        const capacity=c.maxGuests ?? Math.max(2,(c.bedrooms ?? 2)*2);
+        if(opts.guests && capacity<opts.guests)return;
+        const amount=nightly?c.minPricePerNight:c.minPricePerMonth;
+        if(nightly && c.managedByTeam && c.dealModes?.includes(mode) && amount===0 && !publishedPrice(c.minSalePrice))enquire=true;
+        return publishedPrice(amount)?amount:undefined;
+      }
+      let best:number|undefined;
+      for(const unit of c.unitSummaries){
+        if(unit.availableCount!==undefined && (!Number.isInteger(unit.availableCount)||unit.availableCount<1))continue;
+        const capacity=unit.maxGuests??c.maxGuests??Math.max(2,(unit.bedrooms||1)*2);
+        if(opts.guests && capacity<opts.guests)continue;
+        const amount=nightly?unit.pricePerNight:unit.pricePerMonth;
+        if(nightly && c.managedByTeam && c.dealModes?.includes(mode) && amount===0 && !publishedPrice(unit.salePrice))enquire=true;
+        if(publishedPrice(amount)&&(best===undefined||amount<best))best=amount;
+      }
+      return best;
+    };
+    const nightly=rentalPrice('rent_short');
+    const monthly=nightly===undefined?rentalPrice('rent_long'):undefined;
+    if(!nightly&&!monthly&&!enquire)continue;
     push(
       { group: 'rentals', id: c.id, title: c.title, subtitle: String(c.area), image: c.galleryImages?.[0],
-        priceUsd: nightly ? c.minPricePerNight : c.minPricePerMonth, priceUnit: nightly ? 'night' : 'month' },
-      [c.area, c.developerOrBrand, c.propertyClass, c.propertyCode, c.address, c.ownershipType, c.description, c.amenities?.join(' ')].join(' ')
+        priceUsd: nightly ?? monthly, priceUnit: monthly ? 'month' : 'night' },
+      [c.area, c.developerOrBrand, c.propertyClass, c.propertyCode, c.address, c.ownershipType, c.description, c.amenities?.join(' ')].join(' '), projectMatch || unitMatch
     );
   }
   for (const s of src.stays) {
-    if (!inDest(s.destinationId)) continue;
+    if (!visible(s)) continue;
     push(
       { group: 'rentals', id: s.id, title: s.title, subtitle: `${s.area} · ${s.type}`, image: s.image, priceUsd: s.pricePerMonth || undefined, priceUnit: 'month' },
       `${s.area} ${s.type} ${s.description}`
     );
   }
   for (const o of src.offerings) {
-    if (!inDest(o.destinationId)) continue;
+    if (!visible(o)) continue;
     const v=verticals.get(o.verticalId);
-    if(src.verticals && !v?.isActive)continue;
+    if(src.verticals && (!v?.isActive || !visible(v)))continue;
     const service = v?.group==='mobility'||(src.serviceIds?.has(o.id)??v?.group==='services');
     const caption=service?labels('services',catalogServicePath(o,v)):v?
       labels('experiences',[catalogTourRoot(o,v),branch(o.subcategory,o.subcategory,o.subcategory),experienceFormat(o)]):'';
@@ -148,7 +188,7 @@ export function federatedSearch(
     );
   }
   for (const ch of src.charters) {
-    if (!inDest(ch.destinationId)) continue;
+    if (!visible(ch)) continue;
     if (ch.category === 'yacht' && !matchesVesselType(q, ch)) continue;
     if (ch.category === 'yacht' && opts.guests && ch.capacity < opts.guests) continue;
     push(
@@ -157,13 +197,14 @@ export function federatedSearch(
     );
   }
   for (const p of src.providers) {
-    if (!inDest(p.destinationId)) continue;
+    if (!visible(p)) continue;
     push(
       { group: 'services', id: p.id, title: opts.isRu && p.nameRu || p.name, subtitle: p.category, priceUsd: p.priceAmount || undefined, priceUnit: 'item' },
       `${labels('services',servicePath(p))} ${p.area||''} ${p.category} ${p.name} ${p.nameRu || ''} ${p.descriptionRu || ''} ${p.description}`
     );
   }
   for (const s of src.situations) {
+    if (!visible(s)) continue;
     const title = opts.isRu ? s.titleRu : s.titleEn;
     push(
       { group: 'situations', id: s.id, title, subtitle: (opts.isRu ? s.problemRu : s.problemEn).slice(0, 90) },
@@ -171,7 +212,8 @@ export function federatedSearch(
     );
   }
   for (const i of src.investments) {
-    if (!inDest(i.destinationId)) continue;
+    if (i.status !== undefined && i.status !== 'available') continue;
+    if (!visible(i)) continue;
     push(
       { group: 'buy', id: i.id, title: i.title, subtitle: String(i.area), image: i.image, priceUsd: i.purchasePrice || undefined, priceUnit: 'total' },
       `${i.area} ${i.description}`

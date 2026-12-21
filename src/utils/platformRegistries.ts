@@ -1,3 +1,4 @@
+import {splitUsd} from '../domain/commissionMoney';
 import {
   CalendarOwnership,
   CanonicalCommissionsRegistry,
@@ -10,6 +11,7 @@ import {
   PlatformRegistriesState,
 } from '../types';
 import { DEFAULT_CANONICAL_CURRENCIES } from '../currency';
+import { getThbPerUsd } from '../domain/seasonRules';
 
 export const DEFAULT_TAXONOMIES_REGISTRY: CanonicalTaxonomiesRegistry = {
   propertyClasses: [
@@ -97,8 +99,11 @@ export const DEFAULT_COMMISSIONS_REGISTRY: CanonicalCommissionsRegistry = {
 };
 
 export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
+  const liveThb = getThbPerUsd();
   return {
-    currencies: DEFAULT_CANONICAL_CURRENCIES.map((c) => ({ ...c })),
+    currencies: DEFAULT_CANONICAL_CURRENCIES.map((c) =>
+      c.code === 'THB' ? { ...c, ratePerUsd: liveThb } : { ...c },
+    ),
     taxonomies: {
       propertyClasses: DEFAULT_TAXONOMIES_REGISTRY.propertyClasses.map((x) => ({ ...x })),
       projectAmenities: [...DEFAULT_TAXONOMIES_REGISTRY.projectAmenities],
@@ -221,8 +226,7 @@ export function resolveCommission(params: {
   const clampedPct = Math.min(50, Math.max(0, Number(ratePct.toFixed(2))));
   const rateDecimal = clampedPct / 100;
   const gross = Math.max(0, params.grossAmount);
-  const platformCommissionAmount = Math.round(gross * rateDecimal);
-  const providerPayoutAmount = Math.max(0, Math.round(gross * 100) - platformCommissionAmount * 100) / 100;
+  const {platformCommission:platformCommissionAmount,providerPayout:providerPayoutAmount}=splitUsd(gross,clampedPct);
 
   return {
     ratePct: clampedPct,

@@ -1,10 +1,13 @@
+import {samePublicationScope} from '../domain/partnerJourney'
 import { doc, runTransaction, serverTimestamp, type Firestore, type Timestamp } from 'firebase/firestore';
 import type { CatalogOffering, ServiceProvider } from '../types';
 
 export type SupplierListing = (CatalogOffering | ServiceProvider) & { updatedAt?: Timestamp };
 export type PublicationAction =
   | { type: 'approve' | 'withdraw' | 'reject' | 'resubmit' }
-  | { type: 'edit'; title: string; description: string; priceAmount: number };
+  | { type: 'edit'; title: string; description: string; priceAmount: number;
+      /** Admin only: may correct a live listing and set the Russian text and photo. */
+      admin?: { titleRu: string; descriptionRu: string; image: string } };
 
 export function supplierCollection(row: SupplierListing) {
   return 'verticalId' in row ? 'catalogOfferings' : 'serviceProviders';
@@ -16,7 +19,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
   await runTransaction(db, async tx => {
     const snap = await tx.get(ref);
     const current = snap.data() as SupplierListing | undefined;
-    if (!current || current.id !== row.id || current.ownerId !== row.ownerId ||
+    if (!current || current.id !== row.id || !samePublicationScope(row,current) ||
         current.approvalStatus !== row.approvalStatus || !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt)) {
       throw new Error('stale');
     }
@@ -27,11 +30,24 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
       const title = action.title.trim();
       const description = action.description.trim();
       const priceAmount = action.priceAmount;
-      if (status === 'approved' || title.length < 2 || title.length > 160 || !description ||
-          description.length > (provider ? 1500 : 2000) || !Number.isSafeInteger(priceAmount) ||
+      const textMax = provider ? 1500 : 2000;
+      const extra: Record<string, string> = {};
+      if (action.admin) {
+        const titleRu = action.admin.titleRu.trim();
+        const descriptionRu = action.admin.descriptionRu.trim();
+        const image = action.admin.image.trim();
+        if (titleRu.length > 160 || descriptionRu.length > textMax || image.length > 500 ||
+            (image && !/^https:\/\/[^\s"'<>]+$/.test(image))) throw new Error('invalid');
+        extra[provider ? 'nameRu' : 'titleRu'] = titleRu;
+        extra.descriptionRu = descriptionRu;
+        // A partner service may carry no photo; an empty field keeps the stored one.
+        if (image || !provider) extra.image = image;
+      }
+      if ((status === 'approved' && !action.admin) || title.length < 2 || title.length > 160 || !description ||
+          description.length > textMax || !Number.isSafeInteger(priceAmount) ||
           priceAmount < 1 || priceAmount > (provider ? 100000 : 1000000)) throw new Error('invalid');
       if (provider) {
-        const patch = { name: title, description, priceAmount, updatedAt };
+        const patch = { name: title, description, priceAmount, ...extra, updatedAt };
         if (priceAmount === current.priceAmount) tx.update(ref, patch);
         else {
           const priceRate = current.priceRate.replace(/^\$\s*\d[\d,]*(?:\.\d+)?(?=\s*(?:\/|$))/, () => '$' + priceAmount);
@@ -40,7 +56,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
           }
           tx.update(ref, { ...patch, priceRate });
         }
-      } else tx.update(ref, { title, description, priceAmount, updatedAt });
+      } else tx.update(ref, { title, description, priceAmount, ...extra, updatedAt });
       return;
     }
     const from = { approve: 'pending', reject: 'pending', withdraw: 'approved', resubmit: 'rejected' } as const;
@@ -51,7 +67,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
     }
     // The existing schema supports a reversible unpublished state, not physical deletion.
     const approvalStatus = action.type === 'approve' ? 'approved' : action.type === 'resubmit' ? 'pending' : 'rejected';
-    tx.update(ref, { approvalStatus, updatedAt, ...(provider ? { verifiedBadge: approvalStatus === 'approved' } : {}) });
+    tx.update(ref, { approvalStatus, updatedAt, ...(provider && action.type !== 'resubmit' ? { verifiedBadge: approvalStatus === 'approved' } : {}) });
   });
 }
 
@@ -75,8 +91,7 @@ export async function archivePublications(db: Firestore, rows: SupplierListing[]
     const snapshots = await Promise.all(refs.map(ref=>tx.get(ref)));
     for (const [i,snap] of snapshots.entries()) {
       const row=rows[i], current=snap.data() as SupplierListing | undefined;
-      if (!current || !row.ownerId || !row.destinationId || row.ownerId!==rows[0].ownerId ||
-        row.destinationId!==rows[0].destinationId || row.approvalStatus!=='approved' ||
+      if (!current || !samePublicationScope(rows[0],row) || !samePublicationScope(row,current) || row.approvalStatus!=='approved' ||
         current.approvalStatus!=='approved' || current.id!==row.id || current.ownerId!==row.ownerId ||
         current.destinationId!==row.destinationId || supplierCollection(current)!==supplierCollection(row) ||
         !row.updatedAt || !current.updatedAt?.isEqual(row.updatedAt)) throw Error('stale');

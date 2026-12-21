@@ -26,6 +26,13 @@ try {
       approvalStatus: 'approved',
       description: 'Synthetic',
     };
+    const assignmentUnit = {
+      name:'Tower 58', unitCode:'A58', bedrooms:1, bathrooms:1, areaSqm:45,
+      salePrice:175000, availableCount:1, pricePerNight:0, pricePerMonth:0,
+    };
+    batch.set(db.doc('properties/project58/unitTypes/unit58'), {
+      ...assignmentUnit, id:'unit58', propertyId:'project58', ownerId:common.ownerId, availabilityStatus:'available',
+    });
     batch.set(db.doc('properties/project58'), {
       ...common,
       id: 'project58',
@@ -42,7 +49,11 @@ try {
       adr: 0,
       rating: 0,
       amenities: [],
-      unitSummaries: [],
+      newDevelopmentSpecs:{
+      constructionStage:'structure',handoverQuarter:'2030-Q4',eiaStatus:'pending',
+      foreignFreeholdQuotaPct:49,downPaymentPct:20,paymentPlanSteps:[],
+    },
+    unitSummaries:[{...assignmentUnit, unitId:'unit58'}],
       managedByTeam: false,
     });
     batch.set(db.doc('catalogVerticals/tours58'), {

@@ -1,3 +1,4 @@
+import { commercial } from './salesDesk';
 import {deliveryReceipt,retryWindow} from './resortDeliveryReceipt';
 import { getAuth } from "firebase-admin/auth";
 import {
@@ -6,7 +7,7 @@ import {
   type Transaction,
   type DocumentData,
 } from "firebase-admin/firestore";
-import { initial, draft } from "../src/domain/crm";
+import { initial, draft, campaign } from "../src/domain/crm";
 import { createHash, randomUUID } from "node:crypto";
 import { getApps } from "firebase-admin/app";
 export const recipient = "pavel@ignatevestate.com";
@@ -25,6 +26,12 @@ export async function ownerUid() {
   } catch {
     return "";
   }
+}
+export async function propertyOperator(db: Firestore, guest?: string, lookup = ownerUid) {
+  const uid = await lookup();
+  if (!uid || uid === guest || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid)) return;
+  if ((await db.doc('admins/' + uid).get()).get('active') === false) return;
+  return uid;
 }
 export function alertOwner(
   db: Firestore,
@@ -119,10 +126,12 @@ export async function intake(
     const data = {
       ...draft(row as any, (pipe.data() as typeof initial) || initial),
       ...stamp,
-      source: "OneStopShop",
+      source: campaign(row as any) || "OneStopShop",
       assigned: owner,
       amount,
-      action: "Проверить наличие и ответить гостю",
+      action: row.enquiryType==="purchase_inquiry" ? "Уточнить условия покупки и связаться с клиентом"
+        : row.enquiryType==="service_enquiry" ? "Проверить условия услуги и связаться с клиентом"
+        : "Проверить наличие и ответить гостю",
       note: clean(row.message, 1500),
       event: "intake",
     };
@@ -132,21 +141,45 @@ export async function intake(
   tx.create(marker, { at: now() });
   alertOwner(db,tx,id,owner,"new");
 }
+export function eligibleIntake(row: DocumentData) {
+  return commercial(row) && row.status === "new" &&
+    (!(row.enquiryType === "booking_inquiry" && row.propertyId === "layantara-villa-resort") ||
+      /^enq_[a-f0-9]{64}$/.test(row.id)) &&
+    [row.userId,row.destinationId].every(value => typeof value === "string" && /^[\w-]{1,128}$/.test(value))
+}
+
 export async function registerIncoming(db: Firestore, id: string, uid: string) {
-  if (!/^[\w-]{1,128}$/.test(id)) return;
-  await db.runTransaction(async (tx) => {
-    const r = (await tx.get(db.doc("enquiries/" + id))).data();
-    if (
-      !r ||
-      !["booking_inquiry", "rental_booking", "property_question"].includes(
-        r.enquiryType,
-      ) ||
-      !r.userId ||
-      !r.destinationId
-    )
-      return;
-    await intake(db, tx, id, r, uid);
-  });
+  if (!/^[\w-]{1,128}$/.test(id)) return
+  await db.runTransaction(async tx => {
+    const row = (await tx.get(db.doc("enquiries/" + id))).data()
+    if (row && eligibleIntake(row)) await intake(db, tx, id, row, uid)
+  })
+}
+
+// Replay only missed intake, never historical replies or supplier confirmations.
+export async function recoverIncoming(db: Firestore, until: Date, resolveOwner = ownerUid) {
+  const query = db.collection("enquiries")
+    .where("createdAt", ">=", new Date(until.getTime() - 86400000))
+    .where("createdAt", "<", until).orderBy("createdAt").limit(100)
+  let page = await query.get()
+  let uid: string | undefined
+  let failures = 0
+  while (page.size) {
+    const candidates = page.docs.filter(doc => eligibleIntake(doc.data()))
+    if (candidates.length) {
+      const markers = await db.getAll(...candidates.map(doc => db.doc("resortIntake/" + doc.id)))
+      for (const marker of markers) {
+        if (marker.exists) continue
+        try {
+          uid ??= await resolveOwner()
+          await registerIncoming(db, marker.id, uid)
+        } catch { failures++ }
+      }
+    }
+    if (page.size < 100) break
+    page = await query.startAfter(page.docs[page.size-1]).get()
+  }
+  if (failures) throw new Error("CRM intake recovery incomplete")
 }
 // Recovery may happen long after the original transaction. Revalidate against
 // the actual enquiry, not the editable notification or a contact identifier.
@@ -257,7 +290,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         body: JSON.stringify({
           sender: { email: RESORT_MAIL_FROM },
           to: [{ email: recipient }],
-          subject: r.isNew?"OneStopShop · Новая заявка":"OneStopShop · Обновление заявки",
+          subject: r.isNew?"myUNO · Новая заявка":"myUNO · Обновление заявки",
           textContent: "Откройте заявку в CRM / Open in CRM: " + r.id,
           headers: { idempotencyKey: task.id },
         }),
@@ -283,7 +316,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             chat_id: RESORT_TELEGRAM_CHAT,
-            text: "OneStopShop · CRM " + r.id,
+            text: "myUNO · CRM " + r.id,
           }),
           signal: AbortSignal.timeout(8000),
         },

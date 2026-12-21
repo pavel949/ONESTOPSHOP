@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { DriveFilePickerModal } from './GoogleDriveWorkspace';
 import { fingerprint } from '../domain/intent';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import {
-  IMPORT_FIELDS,
+  IMPORT_FIELDS,editImportCell,
   IMPORT_FIELD_LABEL,
   applicableChanges,
   autoMapColumns,
@@ -13,6 +14,8 @@ import {
   diffUnits,
   importBatches,
   prepareImportRows,
+  parsePastedUnitTable,
+  IMPORT_PASTE_MAX_CHARS,
   type ColumnMapping,
   type ImportDiff,
   type ImportField,
@@ -35,6 +38,9 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
+  paste_too_large: { ru: 'Слишком большой текст. Загрузите таблицу файлом.', en: 'Text is too large. Upload a spreadsheet instead.' },
+  paste_table_required: { ru: 'Вставьте таблицу с заголовками и номером юнита. Свободный текст внесите вручную.', en: 'Paste a table with headers and a unit code. Enter unstructured text manually.' },
+  file_row_limit: { ru: 'Больше 10 000 строк данных.', en: 'More than 10,000 data rows.' },
   unterminated_quote: { ru: 'В файле CSV не закрыты кавычки. Исправьте файл и загрузите его ещё раз.', en: 'Unclosed quote in CSV. Check the file.' },
   holds_changed: { ru: 'Появилась новая сделка. Выберите проект заново и сверьте изменения.', en: 'A new deal holds a unit. Reload the project and check again.' },
   bad_link: { ru: 'Вставьте ссылку на Google Таблицу или файл на Google Диске.', en: 'This is not a Google Sheet or Drive link.' },
@@ -58,6 +64,7 @@ const NOTE_TEXT: Record<string, { ru: string; en: string }> = {
   price_jump: { ru: 'цена изменилась более чем на 25 %', en: 'price moved by more than 25%' },
   ambiguous: { ru: 'номер встречается несколько раз, уточните корпус', en: 'several units share this code: pick a building' },
   no_building: { ru: 'корпус из файла не найден в проекте', en: 'building from the file not found' },
+  missing_status: { ru: 'для нового юнита укажите подтверждённый статус наличия', en: 'new unit needs an explicit availability status' },
 };
 
 /** Availability import: sheet or file in, readable "what will change" out, applied only after the admin agrees. */
@@ -72,9 +79,11 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [url, setUrl] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [sheetPerUsd, setSheetPerUsd] = useState('1');
+  const [pastedTable, setPastedTable] = useState('');
   const [table, setTable] = useState<string[][] | null>(null);
   const [batchIndex, setBatchIndex] = useState(0);
   const [sourceLabel, setSourceLabel] = useState('');
+  const [editLine,setEditLine]=useState(1);
   const [headerRow, setHeaderRow] = useState(0);
   const [mapping, setMapping] = useState<ColumnMapping>({});
   const [allowNew, setAllowNew] = useState(false);
@@ -83,6 +92,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [driveOpen, setDriveOpen] = useState(false);
 
   const project = projects.find((p) => p.id === projectId);
 
@@ -126,6 +136,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   useEffect(() => {
     setTable(null);
+    setPastedTable('');
     setBatchIndex(0);
     setAllowNew(false);
     setSkipJumps(true);
@@ -143,7 +154,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
     if (!rows.length) throw new Error(t('В файле нет данных.', 'The file is empty'));
     const h = detectHeaderRow(rows);
     setBatchIndex(0);
-    setTable(rows);
+    setEditLine(1);setTable(rows);
     setSourceLabel(label);
     setHeaderRow(h);
     setMapping(autoMapColumns(rows[h]));
@@ -290,6 +301,14 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                   e.target.value = '';
                 }}
               />
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setDriveOpen(true)}
+                className={`${btn} border border-slate-300 bg-white text-slate-900 hover:bg-slate-50`}
+              >
+                {t('Выбрать из Google Диска', 'Pick from Google Drive')}
+              </button>
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-slate-600">{t('Выберите корпус, если все объекты относятся к нему', 'Building (if the file covers one building)')}</label>
@@ -305,8 +324,31 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
             </div>
           </div>
+          <details className="rounded-xl border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">{t('Вставить таблицу из сообщения', 'Paste a table from a message')}</summary>
+            <p className="my-2 text-xs text-slate-600">{t('Скопируйте строки с заголовками из Telegram, WhatsApp, письма или таблицы. Сначала проверьте предпросмотр; ничего не публикуется автоматически.', 'Copy rows with headers from Telegram, WhatsApp, email or a spreadsheet. Review the preview first; nothing is published automatically.')}</p>
+            <textarea className={field} rows={4} maxLength={IMPORT_PASTE_MAX_CHARS}
+              aria-label={t('Таблица из сообщения', 'Table from a message')}
+              value={pastedTable} onChange={e=>setPastedTable(e.target.value)}
+              placeholder={'unit,status,price\nA101,available,120000'} />
+            <button type="button" className={`${btn} bg-slate-900 text-white mt-2`}
+              disabled={busy || !pastedTable.trim()}
+              onClick={()=>guard(async()=>{
+                acceptTable(parsePastedUnitTable(pastedTable), 'Pasted availability table');
+                setPastedTable('');
+              })}>{t('Проверить строки', 'Preview rows')}</button>
+          </details>
         </fieldset>
       )}
+      <DriveFilePickerModal
+        open={driveOpen}
+        onClose={() => setDriveOpen(false)}
+        filter="spreadsheets"
+        exportMode="spreadsheet"
+        onPickFile={(file, item) =>
+          guard(async () => acceptTable(await tableFromFile(file), `Google Drive: ${item.name}`))
+        }
+      />
 
       {table && parsed && diff && (
         <>
@@ -322,7 +364,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                 value={headerRow + 1}
                 onChange={(e) => {
                   const h = Math.max(0, Math.min(9, table.length - 1, Math.floor(Number(e.target.value)) - 1));
-                  setHeaderRow(h);
+                  setEditLine(1);setHeaderRow(h);
                   setMapping(autoMapColumns(table[h]));
                 }}
               />
@@ -355,10 +397,27 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <label className="flex items-center gap-2"><input type="checkbox" checked={updateDetails} onChange={(e) => setUpdateDetails(e.target.checked)} />{t('Обновлять этаж, площадь, число спален и вид из окон', 'Update floor, area, bedrooms, view')}</label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={skipJumps} onChange={(e) => setSkipJumps(e.target.checked)} />{t('Пропускать изменения цены более чем на 25 %', 'Skip price jumps over 25%')}</label>
             </div>
+            <details className="rounded-xl border p-3 text-sm">
+              <summary className="cursor-pointer font-semibold">{t('Исправить строку перед импортом','Edit a row before importing')}</summary>
+              <p className="my-2">{t('Счёт с первой строки данных после заголовка. Изменения только в предпросмотре.', 'Row 1 follows the header. Changes affect this preview only.')}</p>
+              <label>{t('Строка данных','Data row')}
+                <input type="number" min={1} max={table.length-headerRow-1} className={field} value={editLine||''} onChange={e=>setEditLine(Number(e.target.value))}/>
+              </label>
+              {Number.isInteger(editLine)&&editLine>0&&table[headerRow+editLine]&&<div className="grid gap-2 sm:grid-cols-3">
+                {IMPORT_FIELDS.map(f=>{
+                  const col=mapping[f]
+                  if(col===undefined||col<0||col>=headers.length)return null
+                  return <label key={f}>{headers[col]||f}
+                    <input className={field} value={table[headerRow+editLine][col]??''}
+                      onChange={e=>setTable(editImportCell(table,headerRow,editLine,col,e.target.value))}/>
+                  </label>
+                })}
+              </div>}
+            </details>
             {parsed.errors.length > 0 && (
               <details className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
                 <summary className="cursor-pointer font-semibold">{t(`Ошибок в файле — ${parsed.errors.length}. Перед сохранением исправьте их.`, `Errors: ${parsed.errors.length}. Fix before applying`)}</summary>
-                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
+                <ul className="mt-1 list-disc pl-4">{parsed.errors.slice(0, 40).map((er) => <li key={er}>{er === 'duplicate_mapping' ? t('Для каждого поля выберите отдельный столбец.', 'Choose a different column for each field.') : er === 'file_row_limit' ? t('В файле больше 10 000 строк данных.', 'More than 10,000 data rows.') : er === 'invalid_exchange_rate' ? t('Укажите курс больше нуля.', 'Enter a positive exchange rate.') : er}</li>)}</ul>
               </details>
             )}
           </fieldset>
@@ -384,7 +443,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
                   <tbody>
                     {changes.map((c) => (
                       <tr key={`${c.code}-${c.line}`} className="border-t border-slate-100">
-                        <td className="px-2 py-1 font-medium">{c.code}</td>
+                        <td className="px-2 py-1 font-medium">#{c.line} · {c.code}</td>
                         <td className="px-2 py-1">{KIND_LABEL[c.kind][L]}</td>
                         <td className="px-2 py-1">
                           {c.statusTo && <span>{c.statusFrom ?? '—'} → {c.statusTo} </span>}

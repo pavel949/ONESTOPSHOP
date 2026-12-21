@@ -1,3 +1,5 @@
+import {filterSignal} from '../domain/filterSignal'
+import {track} from '../utils/analytics'
 import { useEffect, useRef } from 'react';
 
 /**
@@ -16,6 +18,8 @@ export function useUrlFilters(
 ): void {
   const applyRef = useRef(apply);
   applyRef.current = apply;
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(()=>()=>window.clearTimeout(timer.current),[])
   const wroteOnce = useRef(false);
 
   useEffect(() => {
@@ -24,7 +28,7 @@ export function useUrlFilters(
       applyRef.current((k) => p.get(k), initial);
     };
     run(true);
-    const onPop = () => run(false);
+    const onPop = () => {window.clearTimeout(timer.current);run(false)};
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -43,7 +47,14 @@ export function useUrlFilters(
     }
     const next = `${window.location.pathname}${p.toString() ? `?${p}` : ''}`;
     if (next !== `${window.location.pathname}${window.location.search}`) {
+      const signal=filterSignal(new URLSearchParams(location.search),p,ALL_FILTER_KEYS)
       window.history.replaceState(window.history.state, '', next);
+      if(signal){
+        window.clearTimeout(timer.current)
+        timer.current=window.setTimeout(()=>{
+          if(location.pathname+location.search===next)track('filter_apply',signal)
+        },450)
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [signature]);
@@ -54,10 +65,12 @@ const SEARCH_CONTEXT_KEYS = ['q', 'date', 'guests'];
 
 /** Every filter key any page may put in the URL. */
 const ALL_FILTER_KEYS = [
+  'diningFilters','party','marina','boatRoute','crew','fuel','guideLanguage','withKids','freeCancel','rentalDays','gear','pickupClock','returnClock',
+  'districts','branches','kinds','pathFilter','budget','savedOnly','serviceDay',
   // experiences
   'cat', 'cap', 'scope', 'dur', 'sort', 'q', 'date', 'transfer', 'inhouse',
   // rentals
-  'type', 'beds', 'own', 'instant', 'guests',
+  'stayAreas', 'stayTypes', 'type', 'beds', 'own', 'instant', 'pool', 'guests',
   // services
   'team', 'bill', 'area', 'carcap',
   // real estate

@@ -1,26 +1,36 @@
+import {RequestReceipt} from './RequestFields'
 import {useContext,useRef,useState} from 'react'
 import {GuideContact} from './GuideContact'
 import {useLanguage} from '../i18n'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 
-export function BrokerRequest({title,propertyId,selection}:{title:string;propertyId:string;selection:string}){
+export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{title:string;propertyId:string;selection:string;unitName?:string;assignment?:boolean}){
   const {t}=useLanguage()
   const contact=useContext(GuideContact)
   const [state,set]=useState<'ready'|'busy'|'sent'|'error'>('ready')
   const lock=useRef(false)
+  const [threadId,thread]=useState('')
+  const [goal,choose]=useState('')
   const subjectTitle=title+' · '+selection
-  const message=t('Прошу проверить цену, наличие и условия сделки.','Please check the price, availability and transaction terms.')+' '+subjectTitle
+  const message=t('Прошу проверить цену, наличие и условия сделки.','Please check the price, availability and transaction terms.')+' '+subjectTitle+' '+goal
   async function request(){
     if(!contact||lock.current)return
     lock.current=true
     set('busy')
     try{
       if(!contact.authenticated){await contact.signIn();set('ready');return}
-      await contact.send({subjectTitle,propertyId,message,enquiryType:'property_question'})
+      await contact.send({onCreated:thread,subjectTitle,propertyId,message,...(unitName?{unitName}:{}),enquiryType:assignment===undefined?'property_question':'purchase_inquiry'})
       set('sent')
     }catch{set('error')}finally{lock.current=false}
   }
   return <div className="flex flex-wrap gap-2 items-center text-sm">
+    <label className="w-full">{t('Что вас интересует?','How can we help?')}
+     <select className="w-full min-h-11 p-2 rounded-xl border text-base" disabled={state==='busy'||state==='sent'} value={goal} onChange={e=>choose(e.target.value)}>
+      <option value="">{t('Цена и наличие','Price and availability')}</option>
+      {[t('Бесплатная консультация','Free consultation'),t('Запись на просмотр','Schedule a viewing'),assignment?t('Проверить остаток платежей и сборы','Check outstanding payments and fees'):t('Сравнить с ресейлом','Compare resale options')].map(v=><option key={v}>{v}</option>)}
+     </select>
+    </label>
+    <RequestReceipt id={threadId}/>
     <a href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">WhatsApp</a>
     {contact&&<button type="button" className="min-h-11 text-brand px-3 font-semibold" disabled={state==='busy'||state==='sent'} onClick={request}>
       {state==='sent'?t('Заявка отправлена','Request sent'):state==='busy'?'…':contact.authenticated?t('Отправить заявку','Send request'):t('Войти и оставить заявку','Sign in to enquire')}

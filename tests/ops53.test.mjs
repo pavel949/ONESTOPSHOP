@@ -73,7 +73,7 @@ before(async () => {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents: `
         export let db;
         export function bindDb(value,uid) {db=value;auth.currentUser={uid}}
@@ -160,6 +160,8 @@ const panel = (mode, props) =>
       null,
       createElement(desk.Panel, {
         mode,
+        synced: true,
+        activeDestinationId: destinationId,
         destinations: [],
         propertyComplexes: [],
         catalogOfferings: [],

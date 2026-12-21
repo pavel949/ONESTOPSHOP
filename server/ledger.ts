@@ -1,8 +1,10 @@
+import {commissionUsd,CENT_PRECISION} from '../src/domain/commissionMoney';
 import {poolUsage} from './marketPool'
-import {routeUsd} from '../src/domain/yachtOptions'
+import {exactRouteUsd} from '../src/domain/yachtOptions'
 import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
-import {registerIncoming,ownerUid,drainInbox} from "./resortInbox";
+import {propertyConversation} from '../src/domain/guestThread';
+import {propertyOperator,eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -30,6 +32,7 @@ import { fetchImportSource, ImportFetchError } from './importFetch';
 import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
+import { verifyOrderBinding, dbReader } from './orderBindings';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -128,8 +131,9 @@ export async function requireUser(req: Request): Promise<{ uid: string; email?: 
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!token || !adminApp) return null;
   try {
-    const decoded = await getAuth(adminApp).verifyIdToken(token);
-    if (!decoded.email_verified) return null;
+    // Check revocation and disabled accounts even when the signed token has not expired.
+    const decoded = await getAuth(adminApp).verifyIdToken(token, true);
+    if (decoded.email_verified !== true) return null;
     return { uid: decoded.uid, email: decoded.email };
   } catch {
     return null;
@@ -203,7 +207,7 @@ async function projectPriceFloor(b: {
   durationMonths: number;
   durationUnit?: string;
   checkInDate?: string;
-}): Promise<number | undefined> {
+}, thbPerUsd?: unknown): Promise<number | undefined> {
   const db = adminDb!;
   const projectSnap = await db.collection('properties').doc(b.stayId).get();
   if (!projectSnap.exists) return undefined;
@@ -217,6 +221,7 @@ async function projectPriceFloor(b: {
       baseNightlyRate: Number(unit?.pricePerNight) || Number(project.minPricePerNight) || 0,
       rateCard: project.rateCard,
       unitId: b.unitId,
+      thbPerUsd: typeof thbPerUsd === 'number' ? thbPerUsd : undefined,
     });
   }
   return minimumLongStayTotal(Number(unit?.pricePerMonth) || Number(project.minPricePerMonth) || 0, count);
@@ -226,7 +231,7 @@ async function projectPriceFloor(b: {
  * Recomputes a price floor from the listing itself. A client can choose dates and quantities,
  * but cannot pay less than the listed rate minus the maximum promo allowance.
  */
-async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
+async function priceFloorFor(inv: InvoiceDoc,rate:unknown): Promise<number | null | 'route-review'> {
   if (!adminDb) return null;
   const db = adminDb;
   const bookingSnap = await db.collection('bookings').doc(inv.referenceId).get();
@@ -240,8 +245,11 @@ async function priceFloorFor(inv: InvoiceDoc): Promise<number | null> {
       monthlyRate: number;
     };
     const route=bookingSnap.get('yachtRoute')
-    if(route&&bookingSnap.id.startsWith('chbk_')&&(await db.collection('charters').doc(b.stayId).get()).exists)return routeUsd(route)||null
-    const exact = await projectPriceFloor(b);
+    if(route&&bookingSnap.id.startsWith('chbk_')&&(await db.collection('charters').doc(b.stayId).get()).exists){
+      const exactRoute=exactRouteUsd(route,rate)
+      return exactRoute && cents(inv.amount)+cents(inv.discountAmount??0)===cents(exactRoute)?exactRoute:'route-review'
+    }
+    const exact = await projectPriceFloor(b, rate);
     if (exact !== undefined) return exact > 0 ? exact : null;
     const units = Math.max(1, Number(b.durationMonths) || 1);
     const lookups: Array<[string, (d: FirebaseFirestore.DocumentData) => number | null]> = [
@@ -420,6 +428,7 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
   const sessionSnap = await db.collection('paymentSessions').doc(sessionId).get();
   if (!sessionSnap.exists) return { state: 'not_found' };
   const session = sessionSnap.data() as {
+    thbPerUsd?: number;
     uid: string | null;
     grossAmountUsd?: number;
     promoCode?:string;
@@ -493,7 +502,11 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
     }
   }
   for (const inv of invoices) {
-    const floor = await priceFloorFor(inv);
+    const floor = await priceFloorFor(inv,session.thbPerUsd);
+    if(floor==='route-review'){
+      await flagForReview([inv])
+      return {state:'review',message:'Route requires THB price confirmation'}
+    }
     const gross = (Number(inv.amount) || 0) + (Number(inv.discountAmount) || 0);
     if (floor !== null && gross < floor) {
       await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
@@ -506,6 +519,14 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
       await db.collection('invoices').doc(inv.id).update({ reviewRequired: true, updatedAt: FieldValue.serverTimestamp() });
       return { state: 'review', message: violation };
     }
+  }
+  // Canonical binding: the invoice must point at this session's pending order and at the listing
+  // that really owns the payee, destination, rate and commission. Anything else is held for review.
+  try {
+    for (const inv of invoices) await verifyOrderBinding(db, inv, { ...session, sessionId }, dbReader(db), { requirePending: false });
+  } catch {
+    await flagForReview(invoices);
+    return { state: 'review', message: 'Order, counterparty or payment binding requires manual review' };
   }
   if (!ONLINE_METHODS.includes(session.paymentMethod)) return { state: 'awaiting_transfer' };
   if (stripeKey()) return { state: 'awaiting_payment' };
@@ -714,7 +735,7 @@ async function confirmTransfer(req: Request, res: Response) {
           checkTransfer(rate > 0 && (!order.unitId || unit), 'Unverified accommodation rate');
           if (col === 'properties' && nightly) {
             const floor = minimumShortStayTotal({ checkInDate: order.checkInDate, nights: qty, baseNightlyRate: rate,
-              rateCard: listing.rateCard, unitId: order.unitId });
+              rateCard: listing.rateCard, unitId: order.unitId, thbPerUsd: session.thbPerUsd });
             checkTransfer(floor > 0 && base >= cents(floor), 'Stay below server price floor');
           } else {
             checkTransfer(base === cents(Math.round(rate * qty)), 'Accommodation price changed');
@@ -736,13 +757,13 @@ async function confirmTransfer(req: Request, res: Response) {
             const config=(await tx.get(db.collection('platformRegistries').doc('tour_programs_'+listing.destinationId))).data()?.payload?.programs?.[listingId]
             const total=childTotal(listing,qty,order.childrenCount,config)
             checkTransfer(total&&config.childUsd===order.childUsd&&config.maxAge===order.childMaxAge&&base===cents(total),'Child tariff changed')
-          }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?routeUsd(order.yachtRoute):Math.round(price * qty)), 'Listing price changed');
+          }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?exactRouteUsd(order.yachtRoute,session.thbPerUsd):Math.round(price * qty)), 'Listing price changed');
         }
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
         const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
           partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
         pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
-        checkTransfer(i.verticalKey === vertical && i.platformCommission === Math.round(i.amount * (Number(rate.toFixed(2)) / 100)),
+        checkTransfer(i.verticalKey === vertical && i.platformCommission === commissionUsd(i.amount,rate,CENT_PRECISION),
           'Commission mismatch');
         checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Availability requires review');
         if (!service) {
@@ -1213,10 +1234,14 @@ export async function isLedgerAdmin(user: { uid: string; email?: string }, tx?: 
 /** Writes one in-app notification; deterministic ids make retries idempotent. */
 async function notify(uid: string | undefined, id: string, note: Record<string, unknown>): Promise<void> {
   if (!adminDb || !uid) return;
-  await adminDb.collection('users').doc(uid).collection('notifications').doc(id).set(
-    { id, read: false, createdAt: FieldValue.serverTimestamp(), ...note },
-    { merge: true }
-  );
+  // Replaying a snapshot must not reopen an already-read alert.
+  try {
+    await adminDb.collection('users').doc(uid).collection('notifications').doc(id).create(
+      { id, read: false, createdAt: FieldValue.serverTimestamp(), ...note }
+    );
+  } catch (error) {
+    if ((error as {code?:number}).code !== 6) throw error;
+  }
 }
 
 /**
@@ -1226,6 +1251,9 @@ async function notify(uid: string | undefined, id: string, note: Record<string, 
 function startNotifier(): void {
   if (!adminDb) return;
   const since = new Date();
+  void recoverIncoming(adminDb, since)
+    .then(() => drainInbox(adminDb!))
+    .catch(() => console.warn('[ledger] CRM recovery pending'));
   adminDb.collection('bookings').where('createdAt', '>=', since).onSnapshot(
     (snap) => {
       for (const ch of snap.docChanges()) {
@@ -1254,17 +1282,20 @@ function startNotifier(): void {
         const count = e.messages?.length || 0;
         const prev = seenCounts.get(ch.doc.id);
         seenCounts.set(ch.doc.id, count);
-        const subject = e.subjectTitle || '';
+        // A fast follow-up can arrive before the first snapshot. Intake is
+        // keyed by enquiry ID, independent of the number of messages.
+        const resort = ch.doc.get('enquiryType')==='booking_inquiry' &&
+          ch.doc.get('propertyId')==='layantara-villa-resort';
+        if (prev === undefined && eligibleIntake(e)) {
+          const db=adminDb!;
+          void ownerUid().then(owner=>registerIncoming(db,ch.doc.id,owner))
+            .then(()=>drainInbox(db,ch.doc.id)).catch(()=>console.warn('CRM intake pending'));
+        }
         if (prev === undefined && count <= 1) {
-          const db=adminDb!
-          const kind=ch.doc.get('enquiryType')
-          if(kind==='booking_inquiry' && ch.doc.get('propertyId')==='layantara-villa-resort') continue;
-          if(['booking_inquiry','rental_booking','property_question'].includes(kind)){
-            void ownerUid().then(owner=>registerIncoming(db,ch.doc.id,owner)).then(()=>drainInbox(db,ch.doc.id)).catch(()=>console.warn("CRM intake pending"))
-          }
+          if(resort) continue;
           notify(e.targetOwnerId, `enq_${ch.doc.id}`, {
             kind: 'enquiry_new', referenceId: ch.doc.id,
-            titleRu: 'Новая заявка', titleEn: 'New request', bodyRu: subject, bodyEn: subject,
+            titleRu: 'Новая заявка', titleEn: 'New request', bodyRu: 'Откройте обращение', bodyEn: 'Open request',
           }).catch(() => undefined);
           continue;
         }
@@ -1273,11 +1304,16 @@ function startNotifier(): void {
         // A case first seen after startup: only a message sent today is news, not a status edit.
         if (prev === undefined && last?.sentAtText !== new Date().toISOString().slice(0, 10)) continue;
         const recipient = last?.senderRole === 'client' ? e.targetOwnerId : e.userId;
-        notify(recipient, `msg_${ch.doc.id}_${count}`, {
+        // Initial intake already creates the operator bell. Follow-ups on host
+        // threads have no supplier recipient and need the verified CRM operator.
+        const followUp = !recipient && last?.senderRole === 'client' && propertyConversation(ch.doc.get('enquiryType'))
+          ? propertyOperator(adminDb!, e.userId)
+          : Promise.resolve(recipient);
+        void followUp.then(uid => notify(uid, `msg_${ch.doc.id}_${count}`, {
           kind: 'enquiry_message', referenceId: ch.doc.id,
-          titleRu: `Новое сообщение: ${subject}`, titleEn: `New message: ${subject}`,
-          bodyRu: (last?.text || '').slice(0, 140), bodyEn: (last?.text || '').slice(0, 140),
-        }).catch(() => undefined);
+          titleRu: 'Новое сообщение', titleEn: 'New message',
+          bodyRu: 'Откройте переписку', bodyEn: 'Open conversation',
+        })).catch(() => undefined);
       }
     },
     (err) => console.warn('[ledger] enquiry notifier stopped:')

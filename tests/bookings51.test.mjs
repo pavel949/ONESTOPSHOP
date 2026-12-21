@@ -49,7 +49,7 @@ before(async () => {
     banner: { js: 'const fetch=(path, init)=>globalThis.fetch(new URL(path, "' + origin + '"),init);' },
     plugins:[{name:'emulators',setup(builder) {
       builder.onResolve({filter:/^firebase\/firestore$/},()=>({path:import.meta.resolve('firebase/firestore'),external:true}));
-      builder.onLoad({filter:/\/src\/firebase\.ts$/},()=>({contents:`
+      builder.onLoad({filter:/\/src\/firebase(Errors)?\.ts$/},()=>({contents:`
         export let db,auth;
         export function bind(store,session){db=store;auth=session}
         export const OperationType={};
@@ -173,6 +173,26 @@ test('65 + 66 + 68 service cannot be paid by client, admin confirms, owner deliv
   assert.equal((await lookup('payouts/'+invoice.id)).amountUsd,88);
   await assert.rejects(buyer.completeServiceOrderAndReleaseEscrow({ticket,invoice:paid,actingUid:buyer.uid}));
 });
+test('assigned fleet checkout requires the current owner and an open agreement',async()=>{
+  const partnerId='partner_'+suffix;
+  const account=db.doc('partnerAccounts/'+partnerId);
+  await account.set({id:partnerId,status:'approved',track:'experience_operator',userId:owner.uid,destinationId:'phuket'});
+  const boat=listing('partnerBoat',{category:'yacht',pricePerDay:100,pricePerWeek:630,partnerId});
+  const book=(p,charter)=>buyer.createCharterBooking({...p,charter,startDate:date,durationDays:1});
+  const {booking,invoice,confirm,params}=await reserve('charters',boat,100,p=>book(p,boat));
+  assert.equal(booking.stayOwnerId,owner.uid);
+  const paid=await confirm();
+  assert.equal(paid.platformCommission,18);
+  assert.equal(paid.providerPayout,82);
+  const next={...boat,id:'partnerNext'+suffix};
+  await db.doc('charters/'+next.id).set(next);
+  await assert.rejects(book(params,{...next,ownerId:admin.uid}),{code:'permission-denied'});
+  await account.update({status:'suspended'});
+  await assert.rejects(book(params,next),{code:'permission-denied'});
+  assert.equal((await db.collection('bookings').where('stayId','==',next.id).get()).size,0);
+  assert.deepEqual(await lookup('invoices/'+invoice.id),paid);
+  assert.equal(await locks(booking.id),1);
+});
 test('67 charter releases only after owner completion',async()=>{
   const {invoice,booking,confirm}=await charter();
   const paid=await confirm();
@@ -250,6 +270,25 @@ test('130 leap February, month clamping, invalid dates and 480-night boundary',(
   for (const [start,count] of [['2032-02-30',1],[date,481],[date,0],[date,1.5]]) {
     assert.throws(()=>buyer.nightsFor(start,count,'days'),RangeError);
   }
+});
+test('availability exposes an occupied date without exposing the private lock', async () => {
+  const resourceId = 'privateCalendar' + suffix;
+  const id = resourceId + '__' + date;
+  await db.doc('inventoryLocks/' + id).create({
+    resourceId, slot: date, bookingId: 'private-booking', userId: owner.uid,
+  });
+  await assert.rejects(getDocFromServer(doc(buyer.store, 'inventoryLocks', id)), { code: 'permission-denied' });
+  assert.equal((await getDocFromServer(doc(owner.store, 'inventoryLocks', id))).get('bookingId'), 'private-booking');
+  const response = await fetch(origin + '/api/inventory/availability', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'range', resource: resourceId, from: date, through: date }),
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { rows: [{ resourceId, slot: date }] });
+  assert.deepEqual([...await buyer.fetchFullyBookedNights(resourceId)], [date]);
+  await db.doc('inventoryLocks/' + id).delete();
+  assert.deepEqual([...await buyer.fetchFullyBookedNights(resourceId)], []);
 });
 test('131 the 801st occupied date remains visible in a long calendar',async()=>{
   const resourceId='long'+suffix;
@@ -333,6 +372,10 @@ test('managed rental visits require paid dates, separate host from guest and pre
 test('intake restricted to admins and unavailable without key',async()=>{
   await call(buyer,'gemini/rental-intake',{source:'Demo'},403);
   await call(admin,'gemini/rental-intake',{source:'Demo'},503);
+  for(const source of ['qa@example.test','โทร ๐๘๑-๒๓๔-๕๖๗๘','Phone ٠٨١٢٣٤٥٦٧٨']) {
+    await call(admin,'gemini/rental-intake',{source},400);
+    await call(admin,'gemini/catalog-intake',{source},400);
+  }
   await call(buyer,'gemini/catalog-intake',{source:'Demo'},403);
   await call(admin,'gemini/catalog-intake',{source:'qa@example.test'},400);
   await call(admin,'gemini/catalog-intake',{source:'Demo'},503);

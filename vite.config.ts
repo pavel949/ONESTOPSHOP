@@ -1,4 +1,5 @@
 import {localizedJsx} from './scripts/localizeJsx';
+import {mediaOriginPlugin} from './scripts/mediaOrigin';
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
@@ -8,7 +9,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [localizedJsx(), react(), tailwindcss(), {
+    plugins: [mediaOriginPlugin(), localizedJsx(), react(), tailwindcss(), {
       name: 'precompress-static',
       apply: 'build',
       writeBundle(options, bundle) {
@@ -28,13 +29,32 @@ export default defineConfig(() => {
         '@': path.resolve(__dirname, '.'),
       },
     },
+    optimizeDeps: {
+      include: [
+        'react',
+        'react-dom',
+        'react-dom/client',
+        'firebase/app',
+        'firebase/auth',
+        'firebase/firestore',
+        'lucide-react',
+        'motion/react',
+      ],
+    },
     build: {
       rollupOptions: {
         output: {
           // Vendor code changes rarely, so it is cached across deploys instead of re-downloaded with the app.
           manualChunks(id: string) {
             if (!id.includes('node_modules')) return undefined;
-            if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase';
+            // Firebase loads after first paint (src/firebaseLazy.ts). The first-paint graph uses only
+            // Sha1 from @firebase/util, so util gets its own small chunk instead of pulling in the SDK.
+            if (/\/node_modules\/@firebase\/util\//.test(id)) return 'vendor-firebase-util';
+            // The thin firebase/<product> entry files belong with their product, or chunks import each other.
+            if (/\/(@firebase|firebase)\/(firestore|webchannel-wrapper)\/|\/re2js\//.test(id)) return 'vendor-firestore';
+            if (/\/(@firebase|firebase)\/auth\//.test(id)) return 'vendor-auth';
+            if (/\/(@firebase|firebase)\/storage\//.test(id)) return 'vendor-storage';
+            if (/\/(@firebase\/(app|component|logger)|firebase|idb)\//.test(id)) return 'vendor-firebase';
             if (id.includes('/motion/') || id.includes('/framer-motion/') || id.includes('/motion-dom/')) return 'vendor-motion';
             if (id.includes('/lucide-react/')) return 'vendor-icons';
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) return 'vendor-react';
@@ -44,11 +64,11 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      allowedHosts: true,
+      // Studio disables live updates during edits. Native file events must still
+      // invalidate Vite's transformed modules for the next explicit refresh.
       hmr: process.env.DISABLE_HMR !== 'true',
-      // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      watch: process.env.DISABLE_HMR === 'true' ? { usePolling: false } : {},
     },
   };
 });

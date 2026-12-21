@@ -1,3 +1,10 @@
+import {MyPhuketTrip} from './MyPhuketTrip';
+import {prepareArrival} from '../domain/arrivalTransfer';
+import {isAirportRequest} from '../domain/tripContinuity';
+import {ExperienceTerms} from './ExperienceTerms'
+import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
+import {hasStayTransfer} from '../domain/arrivalTransfer'
+import {OrderIndex} from './OrderIndex'
 import {GuestVoucher} from './GuestVoucher'
 import {ResortRequest} from './ResortRequest'
 import {LocalTranslation} from './LocalTranslation';
@@ -70,7 +77,7 @@ import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { formatSize, uploadFile as uploadToStorage, validateUpload } from '../services/uploads';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
-  ADMIN_CONTACT_EMAIL,
+  ADMIN_CONTACT_EMAIL, HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -82,6 +89,8 @@ interface QuickNavTarget {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
   serviceCategory?: string;
   relatedBookingId?: string;
+  /** Open the services/experiences catalog pre-filtered to this saved offer title. */
+  search?: string;
 }
 
 interface CrmProfileHubProps {
@@ -92,6 +101,7 @@ interface CrmProfileHubProps {
   activeRole: PlatformRole;
   isAdmin: boolean;
   destinationName?: string;
+  destinationId?: string;
   bookings?: BookingRecord[];
   serviceTickets?: ServiceTicket[];
   inquiries?: InvestmentInquiry[];
@@ -104,6 +114,7 @@ interface CrmProfileHubProps {
   savedStays?: StayListing[];
   onToggleSave?: (id: string) => void;
   onOpenProject?: (projectId: string) => void;
+  onOpenBuyerProject: (projectId: string) => void;
   onNavigateAction?: (target: QuickNavTarget) => void;
   onCompleteTicket?: (ticket: ServiceTicket) => Promise<void>;
   onToggleTask?: (task: RelocationTask) => Promise<void>;
@@ -194,6 +205,7 @@ export default function CrmProfileHub({
   activeRole,
   isAdmin,
   destinationName = 'Phuket',
+  destinationId = 'phuket',
   bookings = [],
   serviceTickets = [],
   inquiries = [],
@@ -206,6 +218,7 @@ export default function CrmProfileHub({
   savedStays = [],
   onToggleSave,
   onOpenProject,
+  onOpenBuyerProject,
   onNavigateAction,
   onCompleteTicket,
   onToggleTask,
@@ -226,18 +239,43 @@ export default function CrmProfileHub({
   const { t, lang } = useLanguage();
   const availableRails = usePaymentRails();
   type Section='trips'|'enquiries'|'saved'|'documents'|'purchase';
+  const [tripNavOpen,setTripNavOpen] = useState(false);
   const [selection,select] = useState<Section>(()=>{
     const section=new URLSearchParams(window.location.search).get('section');
     return section==='enquiries'||section==='documents'||section==='saved'||section==='purchase'?section:'trips';
   });
   const [threadId,focusThread]=useState(()=>new URLSearchParams(window.location.search).get('thread'));
-  function setHubTab(section:Section) {
+  // Follow external navigations (bottom nav, header, notifications) that rewrite ?section/&thread.
+  React.useEffect(()=>{
+    const sync=()=>{
+      const params=new URLSearchParams(window.location.search);
+      const p=params.get('section');
+      const s:Section=p==='enquiries'||p==='documents'||p==='saved'||p==='purchase'?p:'trips';
+      const th=s==='enquiries'?params.get('thread'):null;
+      select(prev=>prev===s?prev:s);
+      focusThread(prev=>prev===th?prev:th);
+    };
+    window.addEventListener('popstate',sync);
+    window.addEventListener('hub:navigate',sync);
+    return ()=>{window.removeEventListener('popstate',sync);window.removeEventListener('hub:navigate',sync);};
+  },[]);
+
+  function setHubTab(section:Section, requestId?: string) {
     const url=new URL(window.location.href);
     url.searchParams.set('section',section);
-    url.searchParams.delete('thread');
+    if(section==='enquiries'&&requestId)url.searchParams.set('thread',requestId);
+    else url.searchParams.delete('thread');
     window.history.replaceState(window.history.state,'',url);
-    focusThread(null);
+    focusThread(section==='enquiries'&&requestId?requestId:null);
     select(section);
+  }
+
+  function showOrder(id: string) {
+    requestAnimationFrame(()=>{
+      const node=document.getElementById(id);
+      node?.focus({preventScroll:true});
+      node?.scrollIntoView({block:'center'});
+    });
   }
 
   const [isEditing, setIsEditing] = useState(false);
@@ -443,7 +481,8 @@ export default function CrmProfileHub({
   const myTickets = serviceTickets.filter((tk) => tk.userId === profile.userId);
   const myInquiries = inquiries.filter((i) => i.userId === profile.userId);
   const myEnquiries = enquiries.filter((e) => e.userId === profile.userId);
-  const hubTab=selection==='purchase' && !myInquiries.length?'trips':selection;
+  const [requestedPurchase,showPurchase]=useState<{inquiryId:string}>()
+  const hubTab=selection;
   const target=hubTab==='enquiries' && myEnquiries.some(e=>e.id===threadId)?threadId:null;
   React.useEffect(()=>{
     if(!target)return;
@@ -470,7 +509,7 @@ export default function CrmProfileHub({
     if (!canDownloadBookingReceipt(bk, inv, profile.userId)) return;
     const lines = [
       '=============================================',
-      '        ONE-STOP ABROAD PLATFORM',
+      '        myUNO',
       '        BOOKING PAYMENT RECORD',
       'Internal payment record. Not a tax receipt.',
       '=============================================',
@@ -529,11 +568,11 @@ export default function CrmProfileHub({
     .forEach((r) => myReviewByRef.set(r.referenceType+':'+r.referenceId, r));
 
   return (
-    <div id="my-abroad-hub" className="space-y-6 text-ink">
+    <div id="my-abroad-hub" className={hubTab==='trips'?'space-y-4 text-ink sm:space-y-6':'space-y-6 text-ink'}>
       <header className="flex items-center justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-brand">{destinationName}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{t('Личный кабинет','My account')}</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
         </div>
         {onOpenSos && <button type="button" onClick={onOpenSos}
           className="inline-flex items-center gap-2 min-h-11 px-3 rounded-xl bg-[#FFEDEA] text-[#891D0F] font-semibold text-sm">
@@ -541,17 +580,20 @@ export default function CrmProfileHub({
           <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Срочная помощь','SOS Help')}</span>
         </button>}
       </header>
-      <nav aria-label={t('Разделы кабинета','Account sections')} className="grid grid-cols-2 gap-1 rounded-2xl bg-mist p-1 sm:flex sm:flex-wrap">
+      {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand sm:hidden"
+        aria-expanded={tripNavOpen} aria-controls="crm-account-sections" onClick={()=>setTripNavOpen(open=>!open)}>
+        {t('Разделы кабинета','Account sections')} <span aria-hidden className={tripNavOpen?'rotate-180':''}>⌄</span>
+      </button>}
+      <nav id="crm-account-sections" aria-label={t('Разделы кабинета','Account sections')}
+        className={(hubTab==='trips'&&!tripNavOpen?'hidden ':'grid ')+'grid-cols-2 gap-1 rounded-2xl bg-mist p-1 sm:flex sm:flex-wrap'}>
         {[
           {
-            id:'trips' as const,label:t('Заказы','Orders'),
+            id:'trips' as const,label:t('Моя поездка','My trip'),
           },
           {
             id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
           },
-          ...(myInquiries.length > 0
-            ? [{ id: 'purchase' as const, label: t('Моя покупка', 'My purchase') }]
-            : []),
+          {id:'purchase' as const,label:t('Моя покупка','My purchase')},
           {
             id:'saved' as const,label:t('Избранное','Saved')+' ('+(savedTotal+otherSaved.length)+')',
           },
@@ -568,6 +610,15 @@ export default function CrmProfileHub({
       </nav>
 
       {hubTab==='trips' && <>
+        <MyPhuketTrip uid={profile.userId} destinationId={destinationId} bookings={myBookings}
+          enquiries={myEnquiries} tickets={myTickets} bookingStatus={humanizeStatus}
+          openBooking={id=>showOrder('booking-'+id)} openTicket={id=>showOrder('ticket-'+id)}
+          openThread={id=>setHubTab('enquiries',id)}
+          addTransfer={id=>{
+            const stay=id?myBookings.find(b=>b.id===id):undefined;
+            if(stay&&stay.checkInDate&&stay.guestsCount)prepareArrival(stay.checkInDate,stay.guestsCount,stay.id);
+            onNavigateAction?.({tab:'services',serviceCategory:'transfer',relatedBookingId:id});
+          }}/>
         {/* One-Stop Quick Shortcuts */}
         <div className="flex flex-wrap gap-2">
           <button
@@ -584,7 +635,7 @@ export default function CrmProfileHub({
             className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-xl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
             <Wrench className="w-3.5 h-3.5 text-brand" />
-            <span>{t('Заказать услугу', 'Book Home Care')}</span>
+            <span>{t('Уборка и уход за домом', 'Cleaning & home care')}</span>
           </button>
           <button
             type="button"
@@ -597,7 +648,19 @@ export default function CrmProfileHub({
         </div>
         {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-teal-900 font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
-        <DirectDesk role="buyer" account={profile.userId} />
+        <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[
+          ...myBookings.map(b=>({key:'booking-'+b.id,group:t('Бронирования','Bookings'),title:b.stayTitle,date:b.checkInDate,status:humanizeStatus(b.status)})),
+          ...myTickets.map(b=>({key:'ticket-'+b.id,group:t('Услуги','Services'),title:b.providerName,date:b.dateScheduled,status:humanizeStatus(b.status)})),
+          ...direct.filter(b=>b.buyerId===profile.userId).map(b=>({key:'direct-'+b.id,group:t('Прямые заказы','Direct orders'),title:b.title,date:b.date,status:enumLabel(b.status,t)})),
+          ...myEnquiries.map(b=>({key:'thread-'+b.id,group:t('Обращения','Enquiries'),title:guestSubject(b.subjectTitle,t),date:b.checkInDate,status:threadState(b,t)})),
+          ...myInquiries.map(b=>({key:'purchase-'+b.id,group:t('Покупка недвижимости','Property purchase'),title:b.propertyTitle,status:humanizeStatus(b.status)})),
+          ...activeSos.map(b=>({key:'help-'+b.id,group:t('Помощь','Assistance'),title:enumLabel(b.category,t),status:humanizeStatus(b.status)}))
+        ]} open={key=>{
+          if(key.startsWith('thread-')){setHubTab('enquiries',key.slice(7));return}
+          if(key.startsWith('purchase-'))setHubTab('purchase')
+          if(key.startsWith('direct-'))reset()
+          showOrder(key)
+        }}/>}/>
       </>}
       {/* TAB 1: TRIPS, STAYS & SERVICES */}
       {hubTab === 'trips' && (
@@ -678,9 +741,7 @@ export default function CrmProfileHub({
                       (!offlineOrder || cancelCheckout || isAdmin) &&
                       (bk.status === 'pending' || bk.status === 'escrow');
                     const linkedTickets = myTickets.filter((tk) => tk.relatedBookingId === bk.id);
-                    const hasTransferBooked = linkedTickets.some((tk) =>
-                      tk.category.toLowerCase().includes('transfer')
-                    );
+                    const hasTransferBooked = hasStayTransfer(linkedTickets, bk.id);
                     const hasCleaningBooked = linkedTickets.some((tk) =>
                       tk.category.toLowerCase().includes('clean')
                     );
@@ -690,7 +751,7 @@ export default function CrmProfileHub({
 
                     return (
                       <div
-                        key={bk.id}
+                        key={bk.id} id={'booking-'+bk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-3 text-xs"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
@@ -1124,7 +1185,7 @@ export default function CrmProfileHub({
                               onClick={onOpenSos}
                               className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-danger font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                             >
-                              {t('Помощь на месте 24/7', '24/7 Local Support')}
+                              {t('Экстренная помощь', 'Emergency help')}
                             </button>
                           )}
                         </div>
@@ -1158,7 +1219,7 @@ export default function CrmProfileHub({
                 <div className="space-y-2.5">
                   {activeSos.map((req) => (
                     <div
-                      key={req.id}
+                      key={req.id} id={'help-'+req.id} tabIndex={-1}
                       className="bg-mist border border-line rounded-xl p-3.5 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                     >
                       <div>
@@ -1222,7 +1283,7 @@ export default function CrmProfileHub({
                     const isTicketReviewOpen = reviewFormTargetId === 'service_ticket:'+tk.id;
                     return (
                       <div
-                        key={tk.id}
+                        key={tk.id} id={'ticket-'+tk.id} tabIndex={-1}
                         className="bg-mist border border-line rounded-xl p-4 space-y-2.5 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -1395,7 +1456,7 @@ export default function CrmProfileHub({
                 <p className="text-xs text-muted mt-0.5">
                   {t(
                     `По вопросам о заказах напишите консьержу здесь или в WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`,
-                    `All enquiries are handled by our concierge team (${ADMIN_CONTACT_EMAIL} · WA ${ADMIN_WHATSAPP_DISPLAY}).`
+                    `Message our concierge here or on WhatsApp ${ADMIN_WHATSAPP_DISPLAY} about your order.`
                   )}
                 </p>
               </div>
@@ -1409,7 +1470,7 @@ export default function CrmProfileHub({
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
-                <a
+                {HAS_PUBLIC_CONTACT_EMAIL && <a
                   href={buildAdminMailtoUrl(`Client Follow-Up (${profile.name})`, `Hello,\n\nClient: ${profile.name} (${profile.email})`)}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -1417,7 +1478,7 @@ export default function CrmProfileHub({
                 >
                   <Mail className="w-3.5 h-3.5 text-brand" />
                   <span>{ADMIN_CONTACT_EMAIL}</span>
-                </a>
+                </a>}
               </div>
             </div>
 
@@ -1448,8 +1509,11 @@ export default function CrmProfileHub({
                 </div>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 items-start gap-4 text-sm">
                 {myEnquiries.map((enq) => {
+                  const booking=myBookings.find(b=>b.id===enq.relatedBookingId)
+                  const locked=protectedThread(enq)
+                  const label=guestSubject(enq.subjectTitle,t)
                   const thread =
                     Array.isArray(enq.messages) && enq.messages.length > 0
                       ? enq.messages
@@ -1503,23 +1567,41 @@ export default function CrmProfileHub({
                             )}
                           </div>
                           <span className="font-semibold text-sm text-ink block">
-                            {enq.subjectTitle}
+                            {label}
                           </span>
                         </div>
                         <span
-                          className={`text-xs capitalize font-semibold shrink-0 ${
-                            enq.status === 'replied'
+                          className={`text-xs font-semibold max-w-[45%] ${
+                            (enq.status === 'replied' || locked)
                               ? 'text-confirmed'
                               : enq.status === 'closed'
                                 ? 'text-muted'
                                 : 'text-ochre'
                           }`}
                         >
-                          {enumLabel(enq.status, t)}
+                          {threadState(enq,t)}
                         </span>
                       </div>
 
-                      <ResortRequest row={enq} t={t}/>
+                      <div className="rounded-xl bg-white p-3 text-sm space-y-1">
+                        <p className="text-xs text-muted">{t('Номер обращения','Enquiry ID')} · <span title={enq.id}>{enq.id.length>20?enq.id.slice(-10):enq.id}</span></p>
+                        {booking && <button type="button" className="text-brand min-h-11 underline font-semibold text-left" onClick={()=>{
+                          setHubTab('trips')
+                          requestAnimationFrame(()=>{
+                            const node=document.getElementById('booking-'+booking.id)
+                            node?.focus({preventScroll:true})
+                            node?.scrollIntoView({block:'center'})
+                          })
+                        }}>{t('Связанная бронь','Linked booking')} · {booking.stayTitle} · {humanizeStatus(booking.status)} →</button>}
+                        {locked ? <p>{t('Чтобы изменить или отменить бронь, напишите консьержу. Сообщение само по себе не отменяет бронь.','Message the concierge to request changes or cancellation. Sending a message does not cancel your booking.')}</p>
+                        : enq.status==='closed'?<p>{t('Переписка завершена. Статус брони проверяйте отдельно.','Conversation closed. Check booking status separately.')}</p>
+                        : ['rental_booking','booking_inquiry','experience_enquiry','service_enquiry'].includes(enq.enquiryType)&&<p>{t('Статус обращения не подтверждает бронь. Проверьте ответ и условия заказа.','Enquiry status does not confirm a booking. Check the reply and order terms.')}</p>}
+                      </div>
+                      <ExperienceTerms row={enq} role="guest"/>
+                      <ResortRequest row={enq} t={t}
+                        hasTransfer={hasStayTransfer(myTickets, enq.relatedBookingId || `stay_${enq.id}`) ||
+                          myEnquiries.some(other=>other.relatedBookingId===(enq.relatedBookingId || `stay_${enq.id}`)&&
+                            other.status!=='closed'&&isAirportRequest(other))}/>
                       {(enq.unitName || enq.checkInDate || enq.relatedBookingId) && (
                         <p className="font-mono text-xs text-muted">
                           {enq.unitName ? `${enq.unitName}` : ''}
@@ -1533,7 +1615,7 @@ export default function CrmProfileHub({
                         </p>
                       )}
 
-                      <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+                      <div role="log" aria-label={label} tabIndex={0} className="space-y-2 max-h-80 overflow-y-auto pr-1 focus-visible:ring-2 focus-visible:ring-brand">
                         {thread.map((msg, idx) => (
                           <div
                             key={`${enq.id}_m_${idx}`}
@@ -1549,13 +1631,13 @@ export default function CrmProfileHub({
                                   msg.senderRole === 'client' ? 'text-muted' : 'text-confirmed'
                                 }
                               >
-                                {msg.senderName}
+                                {msg.senderRole==='client'?t('Вы','You'):msg.senderRole==='partner'?t('Партнёр','Partner'):'myUNO · '+t('Консьерж','Concierge')}
                               </span>
                               {msg.sentAtText && (
-                                <span className="font-mono text-subtle">{msg.sentAtText}</span>
+                                <span className="whitespace-nowrap tabular-nums text-subtle">{msg.sentAtText}</span>
                               )}
                             </div>
-                            <p className="mt-0.5 leading-relaxed text-body">{msg.text}<LocalTranslation text={msg.text}/></p>
+                            <p className="mt-0.5 leading-relaxed text-body whitespace-pre-wrap">{guestTableText(enq,msg.text,t)}<LocalTranslation text={msg.text}/></p>
                             <MessageAttachments items={msg.attachments} />
                           </div>
                         ))}
@@ -1575,8 +1657,8 @@ export default function CrmProfileHub({
                                   [enq.id]: e.target.value,
                                 })
                               }
-                              aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответить консьержу', 'Add a follow-up message...')}
-                              className="w-full min-w-0 min-h-11 text-base px-3 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-ink outline-none focus:border-brand"
+                              aria-label={t('Ваш ответ','Your reply')} placeholder={t('Ответ…', 'Reply…')}
+                              className="w-full min-w-0 min-h-11 text-base px-2 py-1.5 bg-white border border-ink/[0.14] rounded-lg text-ink outline-none focus:border-brand"
                             />
                             <AttachToCaseButton
                               enquiryId={enq.id}
@@ -1608,7 +1690,7 @@ export default function CrmProfileHub({
                               <span className="sr-only sm:not-sr-only">{t('Отправить', 'Send')}</span>
                             </button>
                           </div>
-                          <div className="flex justify-end">
+                          {!locked&&<div className="flex justify-end">
                             <button
                               type="button"
                               disabled={sendingReplyEnqId !== null}
@@ -1631,7 +1713,7 @@ export default function CrmProfileHub({
                             >
                               {t('Закрыть запрос', 'Mark Resolved & Close')}
                             </button>
-                          </div>
+                          </div>}
                         </div>
                       )}
                     </div>
@@ -1643,7 +1725,9 @@ export default function CrmProfileHub({
         </div>
       )}
 
-      {hubTab === 'purchase' && <div className="space-y-6"><BuyerDealRoom onOpenProject={onOpenProject} />
+      {hubTab === 'purchase' && <div className="space-y-6"><div id="my-purchase-detail" tabIndex={-1} className="scroll-mt-32">
+        <BuyerDealRoom requested={requestedPurchase} onOpenProject={onOpenBuyerProject} />
+      </div>
           {/* Active Property Acquisition Inquiries */}
           <div className="bg-white border border-line rounded-2xl p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
             <div className="flex items-center justify-between">
@@ -1675,7 +1759,7 @@ export default function CrmProfileHub({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                 {myInquiries.map((inq) => (
                   <div
-                    key={inq.id}
+                    key={inq.id} id={'purchase-'+inq.id} tabIndex={-1}
                     className="bg-mist border border-line rounded-xl p-4 space-y-1.5"
                   >
                     <div className="flex items-start justify-between gap-2">
@@ -1689,6 +1773,12 @@ export default function CrmProfileHub({
                     <p className="font-mono text-muted tabular-nums">
                       {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                     </p>
+                    <button type="button" className="min-h-11 text-brand font-semibold underline" onClick={()=>{
+                      showPurchase({inquiryId:inq.id})
+                      const room=document.getElementById('my-purchase-detail')
+                      room?.focus({preventScroll:true})
+                      room?.scrollIntoView({block:'start'})
+                    }}>{t('Проверить связанную сделку','View linked purchase')}</button>
                     {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
                   </div>
                 ))}
@@ -1703,7 +1793,7 @@ export default function CrmProfileHub({
           {otherSaved.map(item=><div key={item.kind+item.id} className="rounded-xl bg-white p-4 border border-stone-200">
             <p className="font-semibold break-words">{item.title||t('Предложение недоступно','Listing unavailable')}</p>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind})}>
+              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind,search:item.title||undefined})}>
                 {item.kind==='services'?t('Перейти к услугам','Browse services'):t('Перейти к впечатлениям','Browse experiences')}
               </button>
               <button type="button" className="min-h-11 underline" onClick={item.remove}>{t('Убрать из избранного','Remove from saved')}</button>
@@ -2211,7 +2301,7 @@ export default function CrmProfileHub({
                   },
                   {
                     id: 'owner' as PlatformRole,
-                    label: t('Собственник', 'Property Host / Owner'),
+                    label: t('Собственник', 'Property owner'),
                     desc: t('Размещение вилл, сезонные тарифы и заявки', 'List villas, seasonal rates & track bookings'),
                   },
                   {
@@ -2589,6 +2679,11 @@ export default function CrmProfileHub({
               </div>
 
               <div className="space-y-3">
+                {!profile.kycDocuments?.length && (
+                  <p className="rounded-xl border border-dashed border-line p-4 text-xs text-muted">
+                    {t('Документов пока нет. Загрузите паспорт, визу или договор — их будут использовать для заселения и TM30.','No documents yet. Upload a passport, visa or lease — they are used for check-in and TM30 filing.')}
+                  </p>
+                )}
                 {profile.kycDocuments?.map((doc) => (
                   <div
                     key={doc.id}

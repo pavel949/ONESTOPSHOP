@@ -1,6 +1,6 @@
 import type {BookingRecord, PropertyComplex, StayListing} from '../types';
 import {stayRange} from './realEstate';
-import {addDaysToIso, findOverrideForDate} from '../utils/pricingCalendar';
+import {addDaysToIso, findOverrideForDate, getCanonicalDayInfo} from '../utils/pricingCalendar';
 
 export type HostProperty = PropertyComplex | StayListing;
 export type HostEvent = 'arrival'|'departure'|'night';
@@ -33,7 +33,7 @@ export function hostEvent(b: BookingRecord, day:string, event:HostEvent) {
 export function hostBookings(bookings:BookingRecord[],properties:HostProperty[],destination:string,admin:boolean,uid?:string|null) {
   const ids=new Set(properties.map(p=>p.id));
   return bookings.filter(b=>b.destinationId===destination && (admin||Boolean(uid&&b.stayOwnerId===uid)) &&
-    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&ids.has(b.stayId))))
+    (b.verticalKey==='short_term_rental'||b.verticalKey==='long_term_rental'||(!b.verticalKey&&(ids.has(b.stayId)||b.stayId==='layantara-villa-resort'))))
     .sort((a,b)=>(a.checkInDate||'').localeCompare(b.checkInDate||''));
 }
 
@@ -61,6 +61,7 @@ export function hostWeek(properties:HostProperty[],bookings:BookingRecord[],star
     return [...groups].map(([id,records])=>{
       const unit=units.find(u=>u.unitId===id);
       const capacity=unit?.availableCount??(units.length?null:1);
+      const baseRate=unit?unit.pricePerNight:units.length?0:'minPricePerNight' in p?p.minPricePerNight:p.pricePerNight
       const cells=days.map(day=>{
         const occupied=records.filter(b=>hostEvent(b,day,'night'));
         const held=occupied.filter(b=>b.status==='pending').length;
@@ -73,7 +74,12 @@ export function hostWeek(properties:HostProperty[],bookings:BookingRecord[],star
         const closed=capacity===0 || (capacity!==null&&!occupied.length&&prep>=capacity) || !!findOverrideForDate(overrides,day,id||undefined)?.blocked ||
           (!!unit?.availableFrom && /^\d{4}-\d{2}-\d{2}$/.test(unit.availableFrom) && day<unit.availableFrom);
         const conflict=occupied.length>0&&(closed||capacity===null||occupied.length>capacity);
-        return {day,total:occupied.length,held,closed,conflict,...(prep?{prep}:{})};
+        // Never use the calculator's sample fallback for an unpriced listing.
+        const quote=!closed&&Number.isFinite(baseRate)&&baseRate>=1&&(!('dealModes' in p)||p.dealModes?.includes('rent_short'))
+          ?getCanonicalDayInfo(day,{baseNightlyRate:baseRate,rateCard:'rateCard' in p?p.rateCard:undefined,unitId:id||undefined})
+          :undefined
+        const rate=quote&&quote.status!=='blocked'?{value:quote.priceThb??quote.priceUsd,currency:quote.priceThb!=null?'THB':'USD'}:undefined
+        return {day,...(rate?{rate}:{}),total:occupied.length,held,closed,conflict,...(prep?{prep}:{})};
       });
       return {property:p.id,title:p.title,id,unit:unit?.name,capacity,cells};
     });

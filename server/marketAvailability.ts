@@ -1,4 +1,7 @@
-import {afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
+import {quoteOnlyService} from '../src/domain/serviceCheckout';
+import {catalogTrack,charterTrack} from '../src/domain/partnerScope';
+import {canCommitPartner} from './partnerCommitment';
+import {enoughFlowerStock,afterFlowerCutoff,flowerStockKey} from './flowerCutoff';
 import {stayAvailability} from './stayAvailability'
 import {childTotal} from '../src/domain/tourPrograms'
 import {parseTerms,validateRoute} from '../src/domain/yachtOptions'
@@ -16,17 +19,25 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
  const id=order.get(service?'providerId':'stayId')
  if(!id)return service?'Missing provider':null
  const read=(ref:FirebaseFirestore.DocumentReference)=>tx?tx.get(ref):ref.get()
+ // Property reservations are unambiguous. A same-ID catalogue or charter
+ // document must never bypass property withdrawal, capacity or hold checks.
+ if(!service&&order.id.startsWith('prbk_')){
+   const property=await read(db.collection('properties').doc(id))
+   return property.exists?stayAvailability(db,order,property,tx):'Property withdrawn'
+ }
  const [direct,catalog]=await Promise.all([service?'serviceProviders':'charters','catalogOfferings'].map(c=>read(db.collection(c).doc(id))))
  if(!direct.exists&&!catalog.exists){
    if(!service){
      const property=await read(db.collection('properties').doc(id))
      if(property.exists)return stayAvailability(db,order,property,tx)
-     if(order.id.startsWith('prbk_'))return 'Property withdrawn'
    }
    return service||order.get('verticalKey')==='experience_charter'?'Listing withdrawn':null
  }
  const listing=direct.exists?direct:catalog
  if((direct.exists&&catalog.exists)||listing.get('approvalStatus')!=='approved'||order.get('calendarDecision')==='unavailable') return 'Listing unavailable'
+ if(service && order.get('status')==='pending' && quoteOnlyService(listing.data()!))return 'Vehicle rental requires a quote'
+ if(direct.exists && order.get('status')==='pending' &&
+   !await canCommitPartner(db,listing.data()!,tx,'pending',service?'service_provider':charterTrack(listing.get('category'))))return 'Partner unavailable'
  const start=order.get(service?'dateScheduled':'checkInDate')
  const qty=order.get(service?'quantity':'durationMonths')??1
  if(!Number.isSafeInteger(qty)||qty<1||typeof start!=='string')return 'Invalid reservation'
@@ -34,6 +45,9 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    const destination=listing.get('destinationId')
    const stock=await read(db.collection('slotFlowerStock').doc(flowerStockKey(listing.get('ownerId'),destination,listing.ref.parent.id,id)))
    if(afterFlowerCutoff(destination,start,stock.get('cutoff')))return 'Same-day delivery cutoff passed'
+   if(!enoughFlowerStock(stock.data(),qty))return 'Insufficient flower stock'
+   // Only the slot transaction holds both ingredients and delivery capacity.
+   if(stock.exists)return 'Choose a delivery slot to reserve flower stock'
  }
  const route=order.get('yachtRoute')
  if(route){
@@ -63,6 +77,7 @@ export async function marketAvailability(db:Firestore, order:FirebaseFirestore.D
    if(!vertical||vertical==='restaurants')return 'Invalid booking category'
    const category=await read(db.collection('catalogVerticals').doc(vertical))
    if(!category.get('isActive')||(category.get('group')==='services')!==service)return 'Category unavailable'
+   if(order.get('status')==='pending' && !await canCommitPartner(db,listing.data()!,tx,'pending',catalogTrack(category.get('group'))))return 'Partner unavailable'
    exclusive=category.get('group')==='mobility'||(vertical==='sea_programs'&&unit==='per_trip')
    if(unit==='per_person'&&qty>listing.get('capacity'))return 'Capacity reduced'
  }

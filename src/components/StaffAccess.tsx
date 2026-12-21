@@ -303,6 +303,10 @@ function EmployeeSession({ uid }: { uid: string; key?: string }) {
           <p>
             {roles[grant.role!]} · до {format(grant.expiresAt)} по Пхукету
           </p>
+          <a href="/lifestyle/editorial?destination=phuket&lang=ru" className="inline-flex items-center min-h-11 rounded-xl bg-brand px-4 font-semibold text-white">
+            Открыть редакцию Lifestyle
+          </a>
+          <h3 className="text-card">Библиотека гидов</h3>
           <EditorialWorkspace
             key={grant.eventId}
             draftsOnly={grant.role === 'author'}

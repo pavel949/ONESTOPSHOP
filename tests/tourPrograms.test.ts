@@ -52,3 +52,16 @@ test('ticket requests bind class, price, party limit and performance, including 
  for(const rows of [[row,row.toLowerCase()],[row.replace('45','-1')],[row+'0.5'],['bad']])assert.equal(parseTickets(rows,departures),undefined)
  assert.equal(parseTickets([row],[later]),undefined)
 })
+
+import {requestSessions} from '../src/domain/tourPrograms'
+test('showtimes use local cutoff and require a published class for the whole party',()=>{
+ const now=new Date('2030-06-04T05:00:00Z')
+ const departures=['2030-06-04 11:30','2030-06-04 12:00','2030-06-04 15:00','2030-06-05 09:00']
+ const plan=tourInfo({departures})
+ assert.deepEqual(requestSessions(plan,'phuket','',2,now),departures.slice(2))
+ assert.deepEqual(requestSessions(plan,'phuket','2030-06-05',2,now),departures.slice(3))
+ const tickets=departures.map((d,i)=>d+'|Seat|20|'+(i===2?0:4))
+ assert.deepEqual(requestSessions({...plan,tickets},'phuket','',3,now),departures.slice(3))
+ assert.deepEqual(requestSessions({...plan,tickets},'phuket','',5,now),[])
+ assert.deepEqual(requestSessions(undefined,'phuket','',2,now),[])
+})

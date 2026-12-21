@@ -72,7 +72,7 @@ before(async () => {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents: `
         export let db;
         export function bindDb(value) {db=value}
@@ -369,15 +369,25 @@ it('113 admin reply appears in thread', async () => {
     intentId: crypto.randomUUID(),
     enquiryType: 'property_question',
   });
+  const thread = 'enquiries/' + enquiryId;
+  const reviewed = await read(thread, desk);
   const reply = { enquiryId, status: 'replied', adminReply: 'Details' };
   await denied(other.replyToCustomerEnquiry(reply));
-  await desk.replyToCustomerEnquiry(reply);
-  const r = await read('enquiries/' + enquiryId);
+  await desk.replyToCustomerEnquiry({ ...reply, reviewed });
+  const r = await read(thread);
   assert.equal(r.status, 'replied');
   assert.equal(r.adminReply, 'Details');
   assert.equal(r.messages.at(-1).text, 'Details');
-  await desk.replyToCustomerEnquiry({ enquiryId, status: 'closed' });
-  assert.equal((await read('enquiries/' + enquiryId)).adminReply, 'Details');
+  const close = { enquiryId, status: 'closed' };
+  await assert.rejects(desk.replyToCustomerEnquiry(close), /Review the enquiry first/);
+  await assert.rejects(desk.replyToCustomerEnquiry({ ...close, reviewed }), /Enquiry changed/);
+  const latest = await read(thread, desk);
+  assert.equal(latest.status, 'replied');
+  await desk.replyToCustomerEnquiry({ ...close, reviewed: latest });
+  const closed = await read(thread);
+  assert.equal(closed.status, 'closed');
+  assert.equal(closed.adminReply, 'Details');
+  assert.deepEqual(closed.messages, r.messages);
   await assert.rejects(desk.replyToCustomerEnquiry(reply), /closed/);
 });
 it('168 read receipt, ownership and retries', async () => {

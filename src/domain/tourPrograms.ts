@@ -72,3 +72,19 @@ export function ticketQuote(info:TourInfo|undefined,performance:string,selection
  if(!ticket||!Number.isInteger(quantity)||quantity<1||quantity>ticket.limit)return
  return {...ticket,total:ticket.usd*quantity}
 }
+
+/** Local published sessions eligible for a request, not live stock. */
+export function requestSessions(plan:TourInfo|undefined,dest:string,date:string,party:number,now=new Date()){
+ if(!plan?.departures?.length||!Number.isInteger(party)||party<1||party>100)return []
+ const today=destinationDay(dest,now)
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:destinationZone(dest),hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now)
+ const cutoff=today+' '+clock
+ const eligible=plan.tickets?new Set(parseTickets(plan.tickets,plan.departures)?.filter(c=>c.limit>=party).map(c=>c.performance)):null
+ return plan.departures.filter(x=>x>cutoff&&(!date||x.startsWith(date+' '))&&(!eligible||eligible.has(x))).sort()
+}
+
+// A listed child rate can be zero. It is not evidence of safety or a minimum age.
+export function offersChildFare(pricingUnit:string,info?:TourInfo){
+ return pricingUnit==='per_person' && Number.isSafeInteger(info?.childUsd) && (info?.childUsd??-1)>=0 &&
+   Number.isInteger(info?.maxAge) && (info?.maxAge??0)>=1 && (info?.maxAge??18)<18
+}

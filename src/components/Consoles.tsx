@@ -1,3 +1,9 @@
+import type { ModerationCollection, ModerationSnapshot } from '../services/firestoreService';
+import {partnerWorkspace} from '../domain/partnerWorkspace';
+import {partnerLanes} from './PartnerLanes';
+import { adminOrderScope } from '../domain/adminOrderScope';
+import { manualConversation, resortThread } from '../domain/guestThread';
+import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
 import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
@@ -17,6 +23,7 @@ import {listingSteps} from '../domain/listingSteps';
 import {SlotIncidents} from './SlotIncidents';
 import { purchaseNotes } from '../domain/purchaseNotes';
 import { DeliveryPointLink } from './DeliveryPointLink';
+import {ExperienceTerms} from './ExperienceTerms';
 import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
@@ -77,6 +84,7 @@ import {
   Send,
   Copy,
 } from 'lucide-react';
+import InviteLinks from './InviteLinks';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import type { ListingAssignment } from '../services/firestoreService';
@@ -119,7 +127,7 @@ import {
   PlatformRegistriesState,
   AdminKycReviewItem,
 } from '../types';
-import { enumLabel } from '../utils/enumLabels';
+import { enumLabel, humanDate } from '../utils/enumLabels';
 
 const BusinessTasks=React.lazy(()=>import('./BusinessTasks'))
 const BusinessContracts=React.lazy(()=>import('./BusinessContracts'))
@@ -187,6 +195,7 @@ interface ConsolesProps {
   ) => Promise<void>;
   onReplyEnquiry?: (params: {
     enquiryId: string;
+    reviewed?: CustomerEnquiry;
     status: CustomerEnquiry['status'];
     adminReply?: string;
   }) => Promise<void>;
@@ -205,17 +214,7 @@ interface ConsolesProps {
     stay: StayListing,
     channel: 'airbnb' | 'booking' | 'expedia'
   ) => Promise<void>;
-  onModerateListing: (
-    collectionName:
-      | 'stays'
-      | 'serviceProviders'
-      | 'investmentProperties'
-      | 'charters'
-      | 'properties'
-      | 'catalogOfferings',
-    docId: string,
-    status: ApprovalStatus
-  ) => Promise<void>;
+  onModerateListing: (collection: ModerationCollection, reviewed: ModerationSnapshot, status: 'approved' | 'rejected') => Promise<void>;
   onUpdateInquiryStatus: (
     inquiryId: string,
     status: InvestmentInquiry['status'],
@@ -239,6 +238,7 @@ interface ConsolesProps {
   destinations?: DestinationConfig[];
   registries?: PlatformRegistriesState;
   partnerAccounts?: PartnerAccount[];
+  activeAgreementId?: string;
   promotions?: PlatformPromotion[];
   onUpdatePartner?: (params: {
     partnerId: string;
@@ -321,6 +321,7 @@ export default function Consoles({
   destinations = [],
   registries,
   partnerAccounts = [],
+  activeAgreementId,
   promotions = [],
   onUpdatePartner,
   onUpsertPromotion,
@@ -335,8 +336,10 @@ export default function Consoles({
   const { formatPrice, currency } = useCurrency();
   const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
+  const [focusedOrder, focusOrder] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
   const [newWoText, setNewWoText] = useState('');
@@ -352,14 +355,15 @@ export default function Consoles({
   const [serviceError, setServiceError] = useState('');
   const [savingService, setSavingService] = useState(false);
   const [serviceFormMsg, setServiceFormMsg] = useState<string | null>(null);
-  const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],{
+  const emptyService = {
     offerType:'',image:'',area:'',
     name: '',
     category: 'fast_track' as ServiceProvider['category'],
     priceAmount: 120,
     priceUnit: 'Package',
     description: '',
-  });
+  };
+  const serviceDraft = usePublisherDraft([currentUid,activeDestinationId,'service'],emptyService);
 
   const [expModalOpen, setExpModalOpen] = useState(false);
   const [savingExp, setSavingExp] = useState(false);
@@ -385,6 +389,28 @@ export default function Consoles({
   const [replyDraftByEnq, setReplyDraftByEnq] = useState<Record<string, string>>({});
   const [replyErrorId, setReplyErrorId] = useState<string | null>(null);
   const [replyingEnqId, setReplyingEnqId] = useState<string | null>(null);
+
+  const [replyNotice, setReplyNotice] = useState<{id:string; text:string}>();
+  async function changeConversation(row: CustomerEnquiry) {
+    if (!onReplyEnquiry || replyingEnqId || !manualConversation(row)) return;
+    const reopen = row.status === 'closed';
+    if (!reopen && replyDraftByEnq[row.id]?.trim()) return;
+    const question = reopen
+      ? t('Вернуть обращение в очередь ответов?', 'Return this enquiry to the reply queue?')
+      : t('Закрыть переписку без нового сообщения? Сделка и заказы сохранятся.', 'Close the conversation without sending another message? The deal and orders will remain unchanged.');
+    if (!await askConfirm(question + '\n' + row.clientName + ' · ' + row.subjectTitle)) return;
+    setReplyingEnqId(row.id);
+    setReplyErrorId(null);
+    setReplyNotice(undefined);
+    try {
+      await onReplyEnquiry({ enquiryId:row.id, status:reopen ? 'new' : 'closed', reviewed:row });
+      setReplyNotice({id:row.id, text:reopen ? t('Обращение снова в очереди.', 'Enquiry returned to the queue.') : t('Переписка закрыта.', 'Conversation closed.')});
+    } catch {
+      setReplyErrorId(row.id);
+    } finally {
+      setReplyingEnqId(null);
+    }
+  }
 
   // Dispatch notes & staff selection per SOS ID
   const [dispatchStaffBySos, setDispatchStaffBySos] = useState<Record<string, string>>({});
@@ -412,6 +438,48 @@ export default function Consoles({
   }
   const [requested,requestSection] = useState<string|null>(()=>new URLSearchParams(location.search).get('desk'))
   const consoleView = resolveSection(requested)
+  const ownerOnlyView=(['results','signals','customers'] as string[]).includes(consoleView)
+  const deniedKind=(ownerOnlyView&&!platformOwner)?'owner'
+    :(consoleView==='developers'&&!(isAdmin&&currentUid))?'admin'
+    :(consoleView==='content'&&activeDestinationId!=='phuket')?'destination':null
+  const viewDenied=deniedKind!==null
+  const [consoleNotice, setConsoleNotice] = React.useState<{kind:'error'|'success'; text:string}|null>(null);
+  const notify = React.useCallback((text:string, kind:'error'|'success'='error')=>setConsoleNotice({kind,text}),[]);
+  React.useEffect(()=>{ if(!consoleNotice) return; const id=window.setTimeout(()=>setConsoleNotice(null),9000); return ()=>window.clearTimeout(id) },[consoleNotice]);
+  const launch = isAdmin ? undefined : partnerWorkspace(partnerAccounts,activeAgreementId,currentUid,activeDestinationId,consoleView,catalogVerticals)
+  // A destination switch must not keep a desk that belonged to the previous box.
+  const deskDest = React.useRef(activeDestinationId);
+  React.useEffect(()=>{
+    if(deskDest.current===activeDestinationId) return
+    deskDest.current=activeDestinationId
+    requestSection(resolveSection(requested))
+    setLocalInvoices(false)
+  },[activeDestinationId,requested])
+  const propertyWorkspace = !isAdmin && consoleView==='owner' && (!launch || launch.target==='property')
+  const SupplierTools = propertyWorkspace ? 'details' : 'div'
+  const guidance = launch ? partnerLanes(t)[launch.lane] : undefined
+  function openSupplierForm(catalog: boolean) {
+    const draft = catalog ? catalogDraft : tourDraft
+    if (launch?.target===(catalog?'catalog':'experience') && launch.verticalId && Object.values(draft.value).every(value=>value==='')) {
+      const verticalId=launch.verticalId
+      draft.update({...draft.value,verticalId,pricingUnit:verticalId==='flowers'?'per_visit':verticalId==='restaurants'?'per_person':''})
+    }
+    setCatalogService(catalog)
+    setExpFormMsg(null)
+    setExpError('')
+    setExpModalOpen(true)
+  }
+  function openServiceForm() {
+    if (launch?.serviceCategory && (Object.keys(emptyService) as (keyof typeof emptyService)[])
+      .every(key=>serviceForm[key]===emptyService[key])) {
+      setServiceForm({...serviceForm,category:launch.serviceCategory})
+    }
+    setServiceFormMsg(null)
+    setServiceError('')
+    setServiceModalOpen(true)
+  }
+  const fleetForm = currentUid && <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+
   const previousRole=React.useRef(activeRole)
   React.useEffect(()=>{
     if(previousRole.current!==activeRole){
@@ -456,7 +524,13 @@ export default function Consoles({
   const [hostStatus,setHostStatus]=useState('');
   const [tiles,setTiles]=useState(false);
   const statusNames:Record<string,string>={approved:t('Одобрено','Approved'),pending:t('На проверке','Pending'),rejected:t('Нужны исправления','Changes requested')};
-  const portfolio=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||currentUid&&p.ownerId===currentUid));
+  const inPublicationWorkspace = (row: { destinationId: string; ownerId?: string; partnerId?: string }) =>
+    row.destinationId === activeDestinationId && (isAdmin || (
+      !!currentUid && row.ownerId === currentUid && (!launch || !row.partnerId || row.partnerId === launch.account.id)
+    ));
+  const workspaceProviders = providers.filter(inPublicationWorkspace);
+  const workspaceOfferings = catalogOfferings.filter(inPublicationWorkspace);
+  const portfolio = propertyComplexes.filter(inPublicationWorkspace);
   const visiblePortfolio=portfolio.filter(p=>(!hostStatus||p.approvalStatus===hostStatus)&&
     [p.title,p.area,p.id,getPropertyDisplayCode(p)].join(' ').toLowerCase().includes(hostSearch.trim().toLowerCase()));
   const questions=enquiries.filter(e=>currentUid&&e.targetOwnerId===currentUid);
@@ -464,6 +538,7 @@ export default function Consoles({
   const rentals=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||p.ownerId===currentUid)&&p.dealModes?.some(mode=>mode.startsWith('rent_')));
   const hostProperties=[...new Map<string,HostProperty>([...ownerStays,...rentals].map(p=>[p.id,p])).values()];
   React.useEffect(()=>{if(consoleView!=='crm')enterCrm(undefined)},[consoleView]);
+  React.useEffect(() => { focusOrder(''); }, [consoleView, activeDestinationId, synced, currentUid]);
   const journal=hostBookings(bookings,hostProperties,activeDestinationId,isAdmin,currentUid);
   const ownerBookings=journal.filter(b=>!b.directOrderId);
   const [event,setEvent]=useState<HostEvent>('arrival');
@@ -501,23 +576,38 @@ export default function Consoles({
     ? tickets
     : tickets.filter((t) => Boolean(currentUid && t.providerOwnerId === currentUid));
 
-  // Pending moderation items (real records from Firestore)
-  const pendingStays = stays.filter((s) => s.approvalStatus === 'pending');
-  const pendingProviders = providers.filter((p) => p.approvalStatus === 'pending');
-  const pendingProperties = properties.filter((p) => p.approvalStatus === 'pending');
-  const pendingCharters = charters.filter((c) => c.approvalStatus === 'pending');
-  const pendingComplexes = propertyComplexes.filter((p) => p.approvalStatus === 'pending');
-  const pendingOfferings = catalogOfferings.filter((o) => o.approvalStatus === 'pending');
-  const pendingTotal =
-    pendingStays.length +
-    pendingProviders.length +
-    pendingProperties.length +
-    pendingCharters.length +
-    pendingComplexes.length +
-    pendingOfferings.length;
-  const pendingOther = pendingTotal - pendingProviders.length - pendingOfferings.length;
+  async function reviewListing(collection: ModerationCollection, reviewed: ModerationSnapshot, status: 'approved' | 'rejected') {
+    if (moderationBusy) return;
+    setModerationBusy(true);
+    try {
+      await onModerateListing(collection, reviewed, status);
+      notify(t('Решение сохранено.', 'Decision saved.'), 'success');
+    } catch (error) {
+      notify(error instanceof Error && error.message === 'stale-publication'
+        ? t('Публикация изменилась. Обновите список и проверьте новую версию.', 'Listing changed. Refresh and review the latest version.')
+        : t('Не удалось подтвердить решение. Обновите список перед повторной попыткой.', 'Decision not confirmed. Refresh the list before retrying.'));
+    } finally {
+      setModerationBusy(false);
+    }
+  }
+
+  const awaitsReview = (row: { approvalStatus: ApprovalStatus; destinationId: string }) =>
+    row.approvalStatus === 'pending' && row.destinationId === activeDestinationId;
+  const pendingStays = stays.filter(awaitsReview);
+  const pendingProviders = providers.filter(awaitsReview);
+  const pendingProperties = properties.filter(awaitsReview);
+  const pendingCharters = charters.filter(awaitsReview);
+  const pendingComplexes = propertyComplexes.filter(awaitsReview);
+  const pendingOfferings = catalogOfferings.filter(awaitsReview);
+  const pendingOther = pendingStays.length + pendingProperties.length + pendingComplexes.length + pendingCharters.length;
+  const pendingTotal = pendingOther + pendingProviders.length + pendingOfferings.length;
   const openEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
 
+  const isOpenSos = (st: string) => st === 'new' || st === 'dispatched' || st === 'on_site';
+  const openSos = emergencyRequests.filter((e) => isOpenSos(e.status));
+  const closedSos = emergencyRequests.filter((e) => !isOpenSos(e.status));
+  const [showSosHistory, setShowSosHistory] = useState(false);
+  const sosQueue = showSosHistory ? closedSos : openSos;
   const openSosCount = emergencyRequests.filter(
     (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
   ).length;
@@ -550,14 +640,14 @@ export default function Consoles({
 
   const handleDownloadInvoice = (inv: Invoice) => {
     const printContent = `
-      ONE-STOP ABROAD PLATFORM
+      myUNO
           ACCOUNT STATEMENT
-Invoice ID: ${inv.id}
-Reference: ${inv.referenceId}
-Client: ${inv.clientName}
-Billing Type: ${enumLabel(inv.billingType, t).toUpperCase()}
-Date Issued: ${inv.dateCreated}
-Due Date: ${inv.dueDate}
+${t('Номер счёта','Invoice ID')}: ${inv.id}
+${t('Ссылка','Reference')}: ${inv.referenceId}
+${t('Клиент','Client')}: ${inv.clientName}
+${t('Тип','Billing type')}: ${enumLabel(inv.billingType, t)}
+${t('Дата','Issued')}: ${humanDate(inv.dateCreated, lang)}
+${t('Срок оплаты','Due')}: ${humanDate(inv.dueDate, lang)}
 Status: ${enumLabel(invoiceReportingStatus(inv), t).toUpperCase()}
 
 -----------------------------------------
@@ -614,7 +704,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   const pendingPartnersCount = partnerAccounts.filter((p) => p.status === 'pending').length;
   const activePromosCount = promotions.filter(p => isPromoActiveNow(p)).length;
-  const pendingBookingsCount = bookings.filter(needsCalendarReview).length;
+  const {regionalBookings,pendingBookingsCount} = adminOrderScope(bookings,activeDestinationId,synced);
+  const order = isAdmin && synced && consoleView==='crm' && focusedOrder
+    ? regionalBookings.find(b=>b.id===focusedOrder) : undefined;
 
   type ConsoleNavItem = {
     id: typeof consoleView;
@@ -633,7 +725,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
       ...(platformOwner?[{id:'results' as const,label:t('Результат бизнеса','Business results'),icon:Percent},{id:'signals' as const,label:t('Спрос и предложение','Marketplace signals'),icon:Layers}]:[]),
       {id:'portfolio' as const,label:t('Портфель объектов','Portfolio'),icon:Building2},
       {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
-      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Гиды и новости','Guides and news'),icon:Megaphone}]:[])
+      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Библиотека гидов','Guide library'),icon:Megaphone}]:[])
     ]}]:[]),
     {
       title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
@@ -689,6 +781,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
   return (
     <div className="bg-white text-ink min-w-0 rounded-2xl sm:p-4 sm:border sm:border-line">
       <button className="mb-3 rounded-xl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{isAdmin?t('Центр урегулирования · Очередь','Resolution center · Queue'):t('Мои обращения','My cases')}</button>
+      {isAdmin && (activeDestinationId==='phuket'||activeDestinationId==='bali') && (
+        <a className="ml-2 inline-flex gap-2 items-center min-h-11 mb-3 px-4 rounded-xl bg-brand text-white font-semibold"
+          href={'/lifestyle/editorial?destination='+activeDestinationId+'&lang='+(lang==='ru'?'ru':'en')}>
+          <Megaphone className="size-4" aria-hidden/>{t('Редакция Lifestyle','Lifestyle editorial desk')}
+        </a>
+      )}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
         <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
@@ -780,6 +878,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
         {/* MAIN WORKSPACE CONTENT */}
         <div className="flex-1 min-w-0 w-full space-y-6">
+          {consoleNotice && (
+            <div role={consoleNotice.kind==='error'?'alert':'status'} data-console-notice={consoleNotice.kind}
+              className={`flex items-start justify-between gap-3 rounded-card border p-3 text-sm ${consoleNotice.kind==='error'?'border-danger/40 bg-danger/5 text-ink':'border-confirmed/40 bg-confirmed/5 text-ink'}`}>
+              <span className="[overflow-wrap:anywhere]">{consoleNotice.text}</span>
+              <button type="button" className="min-h-8 shrink-0 font-semibold text-brand underline" onClick={()=>setConsoleNotice(null)}>{t('Скрыть','Dismiss')}</button>
+            </div>
+          )}
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
             <p className="text-xs font-medium text-brand">
@@ -791,7 +896,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
           {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
-              {consoleView==='content'&&t('Гиды и новости','Guides and news')}
+              {consoleView==='content'&&t('Библиотека гидов','Guide library')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service Partner Workspace')}
               {consoleView === 'dispatch' && t('Экстренные обращения и дежурная команда', 'Emergency response team')}
@@ -861,9 +966,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
           {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
-          {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid} reply={onAppendEnquiryMessage} ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
-            pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
-            bookings={journal} openStay={b=>{
+          {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}
+            reply={onReplyEnquiry ? ({enquiryId, reviewed, text, nextStatus}) =>
+              onReplyEnquiry({enquiryId, reviewed, adminReply:text, status:nextStatus}) : onAppendEnquiryMessage}
+            ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
+            pending={pendingTotal}
+            bookings={journal} reviewCount={pendingBookingsCount} openStay={b=>{
               setConsoleView('owner');
               showBookings('','arrival');
               setBookingFilter(b.id);
@@ -881,70 +989,85 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
           {consoleView==='content'&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
         </React.Suspense>}
+        {viewDenied&&(
+          <section role="status" className="rounded-card bg-white border border-line p-4 text-sm text-ink" data-console-denied="">
+            <p className="font-medium">
+              {deniedKind==='owner'&&t('Раздел доступен только владельцу платформы.','This section is available to the platform owner only.')}
+              {deniedKind==='admin'&&t('Раздел доступен только администратору.','This section is available to administrators only.')}
+              {deniedKind==='destination'&&t('Библиотека гидов настроена для Пхукета.','The guide library is set up for Phuket.')}
+            </p>
+            <p className="text-muted mt-1">{t('Другие разделы — в меню.','Other sections are in the menu.')}</p>
+          </section>
+        )}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
           <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
+              {!isAdmin && (launch ? (
+                <div className="rounded-card border border-brand/30 bg-brand/5 p-3 [overflow-wrap:anywhere]" data-agreement-context="">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t('Согласование партнёра', 'Approved agreement')}</p>
+                  <p className="mt-1 font-semibold text-ink">{launch.account.companyName}{guidance ? ` · ${guidance.title}` : ''}</p>
+                  <p className="mt-1 text-muted">{t('Привязанные публикации показаны для этого согласования. Предложения без договора также доступны для проверки.','Linked listings are shown for this agreement. Unlinked listings remain available for review.')}</p>
+                </div>
+              ) : (
+                <div className="rounded-card border border-dashed border-line p-3" data-agreement-none="">
+                  <p className="font-semibold text-ink">{t('Личный кабинет без выбранного согласования', 'Personal desk without a selected agreement')}</p>
+                  <p className="mt-1 text-muted">{t('Вы видите только собственные записи. Заказы и выплаты по согласованным партнёрам появятся после одобрения заявки.','You see your own records only. Orders and payouts for approved partners appear once an application is approved.')}</p>
+                  <a href="?tab=become-partner" className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">{t('Стать партнёром','Become a partner')}</a>
+                </div>
+              ))}
               <div>
                 <h3 className="text-card text-ink">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
-                <p className="text-muted mt-1 leading-relaxed">
+                {launch && guidance ? <div className="mt-2 space-y-2 rounded-xl bg-mist p-3 [overflow-wrap:anywhere]">
+                  <strong>{launch.account.companyName} · {guidance.title}</strong>
+                  <ul className="list-disc pl-5">{guidance.prompts.map(prompt=><li key={prompt}>{prompt}</li>)}</ul>
+                  <p>{t('Отправьте карточку на проверку. Команда отдельно проверит её привязку к договору.',
+                    'Submit the listing for review. Our team checks its agreement separately.')}</p>
+                </div> : <p className="text-muted mt-1 leading-relaxed">
                   {t(
                     'Разместите жильё, предложите услугу или организуйте экскурсию. Перед публикацией мы проверим заявку.',
                     'Apply to list your property, island service, or tour experience. Submissions enter the Admin approval queue before public launch.'
                   )}
-                </p>
+                </p>}
+                {propertyWorkspace && <p className="mt-3 text-sm leading-relaxed text-body" data-property-host="myUNO">
+                  {t('Объединяйте жильё в одном комплексе в одно объявление. Для каждой квартиры или виллы, которую можно снять отдельно, добавляйте свой юнит. Гостей принимает myUNO.',
+                    'Group homes in the same development in one listing. Add a separate unit for each home you rent individually. myUNO is the host for guests.')}
+                </p>}
+                {launch?.target==='fleet' && fleetForm}
                 <div className="grid sm:grid-cols-3 gap-2 mt-3">
-                  {onCreateComplex && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingComplex(null);
-                        setStudioOpen(true);
-                      }}
-                      className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Building2 className="w-3.5 h-3.5" />
-                      <span>{t('Добавить объект недвижимости', 'Apply to List Property')}</span>
-                    </button>
-                  )}
-                  {onCreateProvider && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setServiceFormMsg(null);
-                        setServiceError('');
-                        setServiceModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Briefcase className="w-3.5 h-3.5 text-brand" />
-                      <span>{t('Добавить сервис / услугу', 'Apply to List Service')}</span>
-                    </button>
-                  )}
-                  {onCreateOffering && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCatalogService(false);
-                        setExpFormMsg(null);
-                        setExpError('');
-                        setExpModalOpen(true);
-                      }}
-                      className="min-h-11 w-full py-2 px-3 bg-wash hover:bg-[#E9E4DA] text-ink font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 text-brand" />
-                      <span>{t('Добавить впечатление / тур', 'Apply to List Experience')}</span>
-                    </button>
-                  )}
+                  {[
+                    {key:'property', enabled:!!onCreateComplex, Icon:Building2, label:t('Добавить объект недвижимости', 'Apply to List Property'),
+                      open:()=>{setEditingComplex(null);setStudioOpen(true)}},
+                    {key:'service', enabled:!!onCreateProvider, Icon:Briefcase, label:t('Добавить сервис / услугу', 'Apply to List Service'), open:openServiceForm},
+                    {key:'experience', enabled:!!onCreateOffering, Icon:Sparkles, label:t('Добавить впечатление / тур', 'Apply to List Experience'), open:()=>openSupplierForm(false)},
+                    {key:'catalog', enabled:!!onCreateOffering && launch?.target==='catalog', Icon:Briefcase, label:t('Добавить букет','List a bouquet'), open:()=>openSupplierForm(true)},
+                  ].filter(action=>action.enabled && (!propertyWorkspace || action.key==='property')).sort((a,b)=>Number(b.key===launch?.target)-Number(a.key===launch?.target))
+                    .map(({key,Icon,label,open})=><button key={key} type="button" onClick={open}
+                      className={'min-h-11 w-full py-2 px-3 font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer '+
+                        ((launch?.target??'property')===key?'bg-brand hover:bg-brand-hover text-white':'bg-wash hover:bg-mist text-ink')}>
+                      <Icon className="w-3.5 h-3.5 shrink-0"/><span>{label}</span>
+                    </button>)}
+                  {propertyWorkspace && onCreateComplex && portfolio.length>0 &&
+                    <button type="button" className="min-h-11 rounded-md bg-wash text-ink font-semibold hover:bg-mist" onClick={()=>jumpTo('host-listings')}>
+                      {t('Ваши объявления','Your listings')} · {portfolio.length}
+                    </button>}
                 </div>
               </div>
 
-
-            {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
-              <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
-            <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+            {consoleView==='owner' && !!(workspaceProviders.length || workspaceOfferings.length) &&
+              <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh}/>}
+            <SupplierTools className="space-y-3">
+              {propertyWorkspace && <>
+                <summary className="min-h-11 cursor-pointer py-3 text-brand font-semibold">{t('Другие инструменты поставщика','Other supplier tools')}</summary>
+                <div className="flex flex-wrap gap-2">
+                  {onCreateProvider && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={openServiceForm}>{t('Добавить сервис / услугу', 'Apply to List Service')}</button>}
+                  {onCreateOffering && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={()=>openSupplierForm(false)}>{t('Добавить впечатление / тур', 'Apply to List Experience')}</button>}
+                </div>
+              </>}
+            {launch?.target!=='fleet' && fleetForm}
             <SupplierAvailability verticals={catalogVerticals} admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
             <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
+            </SupplierTools>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
         )}
@@ -972,7 +1095,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
-            <nav aria-label={t('Кабинет хозяина','Host tools')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
+            <nav aria-label={t('Управление объектами','Property management')} className="lg:col-span-3 flex flex-wrap gap-2 text-sm text-brand [&_button]:rounded-full [&_button]:bg-mist [&_button]:px-3 [&_button]:py-3">
               <button type="button" onClick={()=>showBookings(destinationDay(activeDestinationId),'arrival')}>{t('Заезды сегодня','Arrivals today')}</button>
               <button type="button" onClick={()=>jumpTo('host-week')}>{t('Календарь','Calendar')}</button>
               {onCreateComplex&&<button type="button" onClick={()=>jumpTo('host-listings')}>{t('Объявления','Listings')} · {portfolio.length}</button>}
@@ -1005,7 +1128,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
-            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
+            <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
@@ -1263,7 +1386,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               await changePropertyPublication(db,prop,currentUid);
                               await onRefresh();
                             } catch {
-                              alert(t('Обновите страницу и проверьте статус объекта.', 'Reload and check the property status.'));
+                              notify(t('Обновите страницу и проверьте статус объекта.', 'Reload and check the property status.'));
                             } finally {setPropertyBusy(false)}
                           }}>{prop.approvalStatus==='rejected'?t('На повторную проверку','Resubmit property'):t('Снять объект','Withdraw property')}</button>
                         )}
@@ -1398,7 +1521,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       decision: 'available',
                                     });
                                   } catch {
-                                    window.alert(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
+                                    notify(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
                                   } finally {
                                     setBusyBookingId(null);
                                   }
@@ -1420,7 +1543,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       decision: 'unavailable',
                                     });
                                   } catch {
-                                    window.alert(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
+                                    notify(t('Не удалось сохранить решение. Обновите календарь.', 'Decision not saved. Refresh the calendar.'));
                                   } finally {
                                     setBusyBookingId(null);
                                   }
@@ -1441,7 +1564,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 const r=await fetch('/api/ledger/stay-visit',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id,action:bk.arrivedAt?'departure':'arrival'})});
                                 if(!r.ok)throw Error();
                                 await onRefresh();
-                              }catch{window.alert(t('Проверьте даты, оплату и права хоста','Check dates, payment and host permissions'))}
+                              }catch{notify(t('Проверьте даты, оплату и права хоста','Check dates, payment and host permissions'))}
                               finally{setBusyBookingId(null)}
                             }}>{bk.arrivedAt?t('Отметить выезд','Record departure'):t('Отметить заезд','Record arrival')}</button>
                           )}
@@ -1454,8 +1577,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   const r=await fetch('/api/ledger/complete-stay',{method:'POST',headers:{...await offlineHeaders(),'Content-Type':'application/json'},body:JSON.stringify({bookingId:bk.id})});
                                   if(!r.ok) throw Error();
                                   await onRefresh();
-                                  window.alert(t('Исполнение зарегистрировано','Completion recorded'));
-                                } catch {window.alert(t('Не удалось подтвердить исполнение','Unable to confirm completion'))}
+                                  notify(t('Исполнение зарегистрировано','Completion recorded'),'success');
+                                } catch {notify(t('Не удалось подтвердить исполнение','Unable to confirm completion'))}
                                 finally {setBusyBookingId(null)}
                               }}>{t('Подтвердить исполнение','Mark complete')}</button>
                           )}
@@ -1623,7 +1746,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
-            {currentUid && <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
+            {currentUid && <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
             <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
@@ -1779,6 +1902,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </div>
                             ))}
                           </div>
+                          <ExperienceTerms row={enq} role="supplier"/>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                           {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex flex-wrap gap-2 pt-1">
@@ -1877,7 +2001,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
+                {isAdmin&&currentUid&&<div className="contents" key={activeDestinationId}><SupplyAudit partnerAccounts={partnerAccounts} openPartners={()=>setConsoleView('partners')} destinationId={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,propertyComplexes,charters}}/></div>}
+                {currentUid && <SupplierPublications admin uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
+                <button type="button" className="lg:col-span-3 rounded-xl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
+                  {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →
+                </button>
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
                 <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-xl space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
@@ -1996,14 +2124,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('stays', s.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('stays', s, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('stays', s.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('stays', s, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2028,14 +2158,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('investmentProperties', prop.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('investmentProperties', prop, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('investmentProperties', prop.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('investmentProperties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2058,14 +2190,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('charters', ch.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('charters', ch, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('charters', ch.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('charters', ch, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2089,20 +2223,22 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </span>
                             </div>
                             <span className="text-xs text-muted capitalize block mt-1">
-                              Partner Application ({prop.propertyClass}) · {prop.area} · {prop.dealModes.join(', ')}
+                              {t('Заявка партнёра', 'Partner application')} ({enumLabel(prop.propertyClass, t)}) · {prop.area} · {prop.dealModes.map(m => enumLabel(m, t)).join(', ')}
                             </span>
                           </div>
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('properties', prop.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('properties', prop, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve &amp; Publish
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('properties', prop.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('properties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2302,7 +2438,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="min-w-0">
                                         <span className="font-medium text-ink block truncate">
-                                          {docItem.type.replace(/_/g, ' ')}: {docItem.name}
+                                          {enumLabel(docItem.type, t)}: {docItem.name}
                                         </span>
                                         <span className="text-xs text-muted font-mono">
                                           {docItem.fileSize || 'PDF'} · {docItem.uploadedAt || 'Submitted'}
@@ -2418,7 +2554,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                   </span>
                                   {enq.situationCategory && (
                                     <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
-                                      {enq.situationCategory.replace(/_/g, ' ')}
+                                      {enumLabel(enq.situationCategory, t)}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
                                   )}
@@ -2480,6 +2616,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               ))}
                             </div>
 
+                            {replyNotice?.id === enq.id && <p role="status" className="text-teal-900">{replyNotice.text}</p>}
+                            {enq.status === 'closed' && manualConversation(enq) && onReplyEnquiry && (
+                              <button type="button" disabled={replyingEnqId !== null} onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 rounded-xl border border-line">
+                                {t('Открыть снова','Reopen conversation')}
+                              </button>
+                            )}
+                            {resortThread(enq) && <p>{t('Для изменения брони откройте управление заявкой в CRM.', 'Use Booking request in CRM to manage this reservation.')}</p>}
+                            <ExperienceTerms row={enq} role="admin"/>
                             <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
                             {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
                               <div className="space-y-2 pt-2 border-t border-ink/[0.06]">
@@ -2511,23 +2655,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     disabled={replyingEnqId !== null || !(replyDraftByEnq[enq.id] || '').trim()}
                                     onClick={async () => {
                                       const text = (replyDraftByEnq[enq.id] || '').trim();
-                                      if (!text) return;
+                                      if (!text || !await askConfirm(t('Отправить ответ гостю?', 'Send this reply to the guest?') + '\n' + enq.clientName + ' · ' + enq.subjectTitle)) return;
                                       setReplyingEnqId(enq.id);
                                       setReplyErrorId(null);
+                                      setReplyNotice(undefined);
                                       try {
-                                        if (onAppendEnquiryMessage) {
-                                          await onAppendEnquiryMessage({
-                                            enquiryId: enq.id,
-                                            text,
-                                            nextStatus: 'replied',
-                                          });
-                                        } else if (onReplyEnquiry) {
-                                          await onReplyEnquiry({
-                                            enquiryId: enq.id,
-                                            status: 'replied',
-                                            adminReply: text,
-                                          });
+                                        if (onReplyEnquiry) {
+                                          await onReplyEnquiry({ enquiryId:enq.id, status:'replied', adminReply:text, reviewed:enq });
+                                        } else if (onAppendEnquiryMessage) {
+                                          await onAppendEnquiryMessage({ enquiryId:enq.id, text, nextStatus:'replied' });
                                         }
+                                        setReplyNotice({id:enq.id, text:t('Ответ сохранён в переписке.', 'Reply saved in the conversation.')});
                                         setReplyDraftByEnq(prev => ({ ...prev, [enq.id]: '' }));
                                       } catch {
                                         setReplyErrorId(enq.id);
@@ -2540,36 +2678,15 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     <Send className="w-3 h-3" />
                                     <span>{t('Отправить ответ', 'Send Reply')}</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    disabled={replyingEnqId !== null}
-                                    onClick={async () => {
-                                      setReplyingEnqId(enq.id);
-                                      setReplyErrorId(null);
-                                      try {
-                                        if (onAppendEnquiryMessage && (replyDraftByEnq[enq.id] || '').trim()) {
-                                          await onAppendEnquiryMessage({
-                                            enquiryId: enq.id,
-                                            text: (replyDraftByEnq[enq.id] || '').trim(),
-                                            nextStatus: 'closed',
-                                          });
-                                        } else if (onReplyEnquiry) {
-                                          await onReplyEnquiry({
-                                            enquiryId: enq.id,
-                                            status: 'closed',
-                                            adminReply: replyDraftByEnq[enq.id] ?? enq.adminReply,
-                                          });
-                                        }
-                                      } catch {
-                                        setReplyErrorId(enq.id);
-                                      } finally {
-                                        setReplyingEnqId(null);
-                                      }
-                                    }}
-                                    className="px-2.5 py-1.5 border border-line text-muted hover:text-ink rounded cursor-pointer"
-                                  >
-                                    Close
-                                  </button>
+                                  {manualConversation(enq) && onReplyEnquiry && (
+                                    <>
+                                      <button type="button" disabled={replyingEnqId !== null || !!replyDraftByEnq[enq.id]?.trim()}
+                                        onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 border border-line rounded disabled:opacity-50">
+                                        {t('Закрыть переписку','Close conversation')}
+                                      </button>
+                                      {replyDraftByEnq[enq.id]?.trim() && <p>{t('Перед закрытием отправьте или очистите черновик.', 'Send or clear the draft before closing.')}</p>}
+                                    </>
+                                  )}
                                   {enq.clientEmail && (
                                     <a
                                       href={`mailto:${enq.clientEmail}?subject=${encodeURIComponent(`Re: ${enq.subjectTitle}`)}`}
@@ -2679,10 +2796,23 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid+':'+(crmEntry ?? 'default')} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
-              rows={enquiries} bookings={journal} invoices={invoices} leads={leads} tickets={tickets}
+              rows={enquiries} bookings={regionalBookings} invoices={invoices} leads={leads} tickets={tickets}
               profile={platformOwner?uid=>{focusClient(uid);setConsoleView('customers')}:undefined}
               open={id=>{focusCase(id);setConsoleView('admin')}}
-              showBooking={id=>{setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)}}/>}
+              showBooking={id=>{
+                if (!journal.some(visit=>visit.id===id)) { focusOrder(id); return; }
+                setConsoleView('owner');showBookings('','arrival');setBookingFilter(id)
+              }}/>}
+            {!isAdmin && (
+              <div className="space-y-2 text-sm text-ink" data-crm-own-only="">
+                <p className="font-semibold">{t('Единая CRM-очередь доступна только администратору.','The shared CRM queue is available to administrators only.')}</p>
+                <p className="text-muted">{t('Здесь показаны ваши собственные обращения и заказы. Свои обращения и переписку смотрите в личном кабинете.','This console shows your own enquiries and orders. Your cases and conversations live in your account hub.')}</p>
+                <a href="?tab=crm-profile&section=enquiries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
+                  {t('Мои обращения и сообщения','My cases and messages')}
+                </a>
+              </div>
+            )}
+            {order&&<OrderDialog order={order} close={()=>focusOrder('')} review={()=>setConsoleView('commissions')}/>}
           </motion.div>
         )}
 
@@ -2876,7 +3006,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       if(!res.ok)throw Error();
                                       window.dispatchEvent(new Event('offline-ledger-updated'));
                                       await onRefresh();
-                                    }catch{window.alert(t('Проверьте причину и статус выплаты. Если деньги уже перечислены, обратитесь в поддержку.','Check the reason and payout status. Contact support if already sent.'))}
+                                    }catch{notify(t('Проверьте причину и статус выплаты. Если деньги уже перечислены, обратитесь в поддержку.','Check the reason and payout status. Contact support if already sent.'))}
                                     finally{setBusyInvoiceId(null)}
                                   }}>{t('Оспорить выплату','Dispute payout')}</button>}
                                 {inv.reviewRequired && <span>{t('На проверке', 'Under review')}</span>}
@@ -2896,7 +3026,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         });
                                       window.dispatchEvent(new Event('offline-ledger-updated'));
                                       } catch {
-                                        window.alert(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
+                                        notify(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
                                       } finally {
                                         setBusyInvoiceId(null);
                                       }
@@ -2923,7 +3053,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       if(!(await submit(preview.digest)).cancelled)throw Error();
                                       window.dispatchEvent(new Event('offline-ledger-updated'));
                                       await onRefresh();
-                                    }catch{window.alert(t('Обновите счета. Если условия изменились или применён отдельный промокод, обратитесь в поддержку.','Refresh invoices. Contact support for changed terms or custom promo codes.'))}
+                                    }catch{notify(t('Обновите счета. Если условия изменились или применён отдельный промокод, обратитесь в поддержку.','Refresh invoices. Contact support for changed terms or custom promo codes.'))}
                                     finally{setBusyInvoiceId(null)}
                                   }}>{t('Отменить позицию','Cancel item')}</button>}
                                 {canManageInv && canRefund && isAdmin && (inv.status === 'escrow' || inv.status === 'unpaid') && (
@@ -2942,7 +3072,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         });
                                       window.dispatchEvent(new Event('offline-ledger-updated'));
                                       } catch {
-                                        window.alert(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
+                                        notify(t('Операция не подтверждена. Обновите реестр и проверьте статус.', 'Operation unconfirmed. Refresh the ledger and check status.'));
                                       } finally {
                                         setBusyInvoiceId(null);
                                       }
@@ -2990,7 +3120,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-danger" />
-                    <span>{t('Экстренные обращения', 'Emergency SOS Queue')} ({emergencyRequests.length})</span>
+                    <span>{showSosHistory ? t('История SOS', 'SOS history') : t('Активные обращения', 'Active SOS')} ({sosQueue.length})</span>
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
                     {isAdmin
@@ -3000,13 +3130,25 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               </div>
 
+              {closedSos.length > 0 && (
+                <div className="flex gap-2" role="tablist" aria-label={t('Фильтр обращений SOS','SOS filter')}>
+                  {([[false, t('Активные','Active')],[true, t(`История (${closedSos.length})`,`History (${closedSos.length})`)]] as const).map(([h,label])=>(
+                    <button key={String(h)} type="button" role="tab" aria-selected={showSosHistory===h}
+                      onClick={()=>setShowSosHistory(h)}
+                      className={`min-h-9 px-3 rounded-full border text-xs font-semibold ${showSosHistory===h?'bg-ink text-white border-ink':'bg-white border-field-line text-ink hover:bg-mist'}`}>{label}</button>
+                  ))}
+                </div>
+              )}
+
               {emergencyRequests.length === 0 ? (
                 <div className="p-8 border border-dashed border-line rounded-lg text-center text-xs text-muted">
-                  {t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
+                  {showSosHistory
+                    ? t('Закрытых обращений пока нет.', 'No closed SOS cases yet.')
+                    : t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {emergencyRequests.map((sos) => {
+                  {sosQueue.map((sos) => {
                     const selectedStaffId =
                       dispatchStaffBySos[sos.id] ||
                       sos.assignedStaffId ||
@@ -3183,7 +3325,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               : 'bg-ink/10 text-muted'
                         }`}
                       >
-                        {st.shiftStatus.replace('_', ' ')}
+                        {enumLabel(st.shiftStatus, t)}
                       </span>
                     </div>
                     <div className="text-xs text-muted flex flex-wrap items-center justify-between gap-2">
@@ -3203,7 +3345,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 : 'bg-white text-muted hover:text-ink'
                             }`}
                           >
-                            {status.replace('_', ' ')}
+                            {enumLabel(status, t)}
                           </button>
                         ))}
                       </div>
@@ -3223,7 +3365,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-6"
+            className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-lg:[&_button]:min-h-11 max-lg:[&_summary]:min-h-11 max-lg:[&_select]:min-h-11 max-lg:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11"
           >
             <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
               <div>
@@ -3265,7 +3407,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             onClick={async () => {
                               if(v.isActive&&count&&!(await askConfirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?'))))return;
                               try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
-                              catch{window.alert(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
+                              catch{notify(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
                             }}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
@@ -3326,7 +3468,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           : [];
 
                       if(catalogVerticals.some(v=>v.id===cleanSlug||v.slug===cleanSlug)||cleanSlug.length>80||newVert.title.trim().length<2||subcategories.length>15||subcategories.some(s=>s.length>60)||new Set(subcategories.map(s=>s.toLowerCase())).size!==subcategories.length){
-                        window.alert(t('Проверьте длину названия. Код раздела и названия подкатегорий не должны повторяться.','Check slug, name length and unique subcategories.'));
+                        notify(t('Проверьте длину названия. Код раздела и названия подкатегорий не должны повторяться.','Check slug, name length and unique subcategories.'));
                         return;
                       }
                       await onUpsertVertical({
@@ -3358,7 +3500,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         attributeLabel: '',
                         attributeKey: '',
                       });
-                    } catch {window.alert(t('Не удалось сохранить раздел','Could not save vertical'))} finally {
+                    } catch {notify(t('Не удалось сохранить раздел','Could not save vertical'))} finally {
                       setSavingVert(false);
                     }
                   }}
@@ -3487,7 +3629,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
             >
+              {isAdmin && consoleView==='partners' && <InviteLinks destination={activeDestinationId}/>}
               <AdminPlatformGrowthPanels
+                charters={charters}
+                onOpenModeration={()=>setConsoleView('admin')}
+                synced={synced}
+                catalogVerticals={catalogVerticals}
                 mode={consoleView}
                 destinations={destinations}
                 activeDestinationId={activeDestinationId}
@@ -3946,4 +4093,30 @@ Internal statement only. Not a tax receipt or proof of transfer.
       </div>
     </div>
   );
+}
+
+function OrderDialog({order, close, review}: {order: BookingRecord; close:()=>void; review:()=>void}) {
+  const ref=React.useRef<HTMLDialogElement>(null);
+  const {t}=useLanguage();
+  React.useEffect(()=>{
+    const dialog=ref.current;
+    dialog?.showModal();
+    return ()=>dialog?.close();
+  },[]);
+  const states = {
+    pending:t('На рассмотрении','Pending'), active:t('Активно','Active'), escrow:t('В эскроу','In escrow'),
+    completed:t('Завершено','Completed'), cancelled:t('Отменено','Cancelled')
+  };
+  return <dialog ref={ref} aria-labelledby="order-title" onCancel={close}
+    className="fixed m-auto w-[min(92vw,30rem)] rounded-2xl p-5 text-ink backdrop:bg-black/40 space-y-3 [overflow-wrap:anywhere]">
+    <h2 className="text-lg font-semibold" id="order-title">{order.stayTitle}</h2>
+    <p>{order.id} · {states[order.status]}</p>
+    <p>{order.clientName} · {order.checkInDate}</p>
+    {!!order.guestsCount && <p>{t('Гостей','Guests')} · {order.guestsCount}</p>}
+    {Number.isFinite(order.totalAmount) && <p>{t('Сумма заказа','Order total')} · {order.totalAmount.toFixed(2)} USD</p>}
+    <div className="flex flex-wrap gap-2">
+      {needsCalendarReview(order)&&<button type="button" onClick={review} className="min-h-11 rounded-xl bg-brand text-white px-4">{t('Открыть очередь проверки дат','Open date review queue')}</button>}
+      <button type="button" onClick={close} className="border rounded-xl min-h-11 px-4">{t('Закрыть','Close')}</button>
+    </div>
+  </dialog>;
 }

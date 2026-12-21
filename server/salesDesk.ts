@@ -5,7 +5,7 @@ import {
   type Transaction,
   type DocumentData,
 } from 'firebase-admin/firestore';
-import { crmReplyPatch } from '../src/services/crmThread';
+import { crmReplyPatch } from '../src/domain/crmThread';
 import type { CustomerEnquiry } from '../src/types';
 
 export class SalesError extends Error {

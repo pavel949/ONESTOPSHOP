@@ -1,3 +1,7 @@
+import {charterTrack} from '../src/domain/partnerScope';
+import { destinationDay } from '../src/domain/destinationClock';
+import { regionalNightlyCheck } from './regionalStay';
+import {matchesAgreement} from './partnerCommitment';
 import {allocateRoom,type Occupancy} from '../src/domain/roomCapacity';
 import {bookingNotice} from '../src/domain/residenceTerms';
 import { dayGroup } from './physicalCalendar';
@@ -130,6 +134,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
       listing.ownerId !== uid,
     'Rental unavailable',
   );
+  if (accommodation) check(date >= destinationDay(listing.destinationId), 'Invalid local arrival date');
   const supplierId = listing.ownerId;
   check(
     typeof listing.title === 'string' && listing.title.trim() && listing.title.length <= 160,
@@ -240,6 +245,10 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   check(expected === amountUsd, 'Rental price changed');
   const range = stayRange(date, count, durationUnit);
   check(range && range.days <= 480 && range.end > date, 'Invalid inventory interval');
+  if (accommodation && !monthly) {
+    const problem = await regionalNightlyCheck(db, tx, listing.destinationId, range.days);
+    if (problem) throw new Error(problem);
+  }
   const dates = Array.from({ length: range.days }, (_, i) => addDaysToIso(date, i));
   if (source === 'properties') {
     check(!bookingNotice(listing.rateCard,date,unitId,listing.destinationId).closed,'Booking deadline passed');
@@ -259,7 +268,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   if (listing.partnerId != null) {
     check(validId(listing.partnerId), 'Invalid partner');
     const partner = (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data();
-    check(partner?.status === 'approved' && partner.userId === supplierId, 'Partner unavailable');
+    check(matchesAgreement(listing,partner,accommodation?'property_owner':source==='mobility'?'service_provider':charterTrack(listing.category)), 'Partner unavailable');
     partnerAccount = partner as PartnerAccount;
   }
   check(

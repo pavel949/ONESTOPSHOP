@@ -7,7 +7,7 @@ export function GuestVoucher({order,invoice,user}:{order:BookingRecord|ServiceTi
  const v=guestVoucher(order,invoice,user)
  if(!v)return null
  const note=t('Проверьте время и место встречи с исполнителем. Для входа может потребоваться билет поставщика.','Confirm the time and meeting point with the provider. A separate admission ticket may be required.')
- const text=['One Stop Shop',t('Ваучер заказа','Order voucher')+' · '+v.id,v.title,v.date,
+ const text=['myUNO',t('Ваучер заказа','Order voucher')+' · '+v.id,v.title,v.date,
    v.days&&t('Дней','Days')+' · '+v.days,
    v.guests&&t('Гостей','Guests')+' · '+v.guests,
    'USD '+v.amount.toFixed(2),v.escrow?t('Средства на эскроу','Funds in escrow'):t('Оплачено','Paid'),

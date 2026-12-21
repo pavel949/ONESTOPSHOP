@@ -12,7 +12,7 @@ import {
   Info,
   AlertCircle,
 } from 'lucide-react';
-import { PlatformRole, VisaType } from '../types';
+import { PlatformRole } from '../types';
 import { localizeDestinationName, useLanguage } from '../i18n';
 
 interface OnboardingQuizProps {
@@ -32,8 +32,7 @@ interface OnboardingQuizProps {
   }) => Promise<void>;
   onQuizComplete: (results: {
     role: PlatformRole;
-    visaType: VisaType;
-    budget: number;
+    budget?: number;
     withKids: boolean;
     servicesNeeded: string[];
   }) => void;
@@ -53,7 +52,7 @@ export default function OnboardingQuiz({
   onQuizComplete,
   onClose,
 }: OnboardingQuizProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const [step, setStep] = useState(1);
 
   const [role, setRole] = useState<PlatformRole>('expat');
@@ -61,7 +60,9 @@ export default function OnboardingQuiz({
   const [email, setEmail] = useState(initialEmail);
   const [nationality, setNationality] = useState(initialNationality);
   const [companions, setCompanions] = useState<'solo' | 'couple' | 'family'>('solo');
-  const [budgetRange, setBudgetRange] = useState<number>(3500);
+  const [budgetRange, setBudgetRange] = useState('');
+  const [saveProfile, setSaveProfile] = useState(false);
+  const includeProfile = saveProfile && isAuthenticated;
   const [services, setServices] = useState<string[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -106,7 +107,7 @@ export default function OnboardingQuiz({
   const handleNext = () => {
     setFormError(null);
     if (step === 1) {
-      setStep(2);
+      setStep(includeProfile ? 2 : 3);
     } else if (step === 2) {
       const trimmedName = name.trim();
       const trimmedEmail = email.trim();
@@ -120,25 +121,21 @@ export default function OnboardingQuiz({
       }
       setStep(3);
     } else if (step === 3) {
-      void handleSaveProfile();
+      if (includeProfile) void handleSaveProfile(); else setStep(4);
     } else if (step === 4) {
-      let calculatedVisa: VisaType = 'nomad';
-      if (role === 'expat') {
-        calculatedVisa = companions === 'family' ? 'family' : 'nomad';
-      }
       onQuizComplete({
         role,
-        visaType: calculatedVisa,
-        budget: budgetRange,
+        budget: role === 'expat' && budgetRange ? Number(budgetRange) : undefined,
         withKids: companions === 'family',
         servicesNeeded: services,
       });
     }
   };
 
+  const visibleStep = step > 1 && !includeProfile ? step - 1 : step;
   const handleBack = () => {
     if (step > 1) {
-      setStep(step - 1);
+      setStep(step === 3 && !includeProfile ? 1 : step - 1);
     } else {
       onClose();
     }
@@ -146,7 +143,7 @@ export default function OnboardingQuiz({
 
   const getDestinationName = () => {
     const dest = destinations.find((d) => d.id === activeDestinationId);
-    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', lang);
+    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', locale);
   };
 
   const getTourConfig = () => {
@@ -246,18 +243,18 @@ export default function OnboardingQuiz({
             <span className="font-display font-semibold text-sm text-ink block">
               {t('План поездки или переезда', 'Relocation & Stay Planner')}
             </span>
-            <span className="text-xs text-muted">{t('Настройте свой кабинет', 'Personalize your workspace')}</span>
+            <span className="text-xs text-muted">{t('Выберите, с чего начать','Choose where to start')}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-3 text-xs text-muted">
-          <span className="font-mono tabular-nums">{t('Шаг', 'Step')} {step} / 4</span>
+          <span className="font-mono tabular-nums">{t('Шаг', 'Step')} {visibleStep} / {includeProfile ? 4 : 3}</span>
           <div className="flex gap-1">
-            {[1, 2, 3, 4].map((s) => (
+            {(includeProfile ? [1,2,3,4]:[1,2,3]).map((s) => (
               <div
                 key={s}
                 className={`h-1 rounded-full transition-all ${
-                  s === step ? 'bg-brand w-7' : s < step ? 'bg-ink/40 w-4' : 'bg-ink/10 w-4'
+                  s === visibleStep ? 'bg-brand w-7' : s < visibleStep ? 'bg-ink/40 w-4' : 'bg-ink/10 w-4'
                 }`}
               />
             ))}
@@ -292,25 +289,27 @@ export default function OnboardingQuiz({
                 </p>
               </div>
 
-              <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
-                <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {destinations.map((dest) => (
-                    <button
-                      key={dest.id}
-                      type="button"
-                      onClick={() => onDestinationSelect(dest.id)}
-                      className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                        activeDestinationId === dest.id
-                          ? 'bg-wash text-ink border-ink/25'
-                          : 'bg-white text-muted border-line hover:text-ink'
-                      }`}
-                    >
-                      {localizeDestinationName(dest.id, dest.name, lang)}
-                    </button>
-                  ))}
+              {destinations.length > 1 && (
+                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
+                  <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {destinations.map((dest) => (
+                      <button
+                        key={dest.id}
+                        type="button"
+                        onClick={() => onDestinationSelect(dest.id)}
+                        className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                          activeDestinationId === dest.id
+                            ? 'bg-wash text-ink border-ink/25'
+                            : 'bg-white text-muted border-line hover:text-ink'
+                        }`}
+                      >
+                        {localizeDestinationName(dest.id, dest.name, locale)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[
@@ -367,6 +366,10 @@ export default function OnboardingQuiz({
                   );
                 })}
               </div>
+              {isAuthenticated && <label className="flex gap-3 items-center text-sm font-semibold min-h-11">
+                <input type="checkbox" checked={saveProfile} onChange={e=>setSaveProfile(e.target.checked)}/>
+                {t('Также обновить профиль и роль в кабинете','Also update my profile and workspace role')}
+              </label>}
             </motion.div>
           )}
 
@@ -449,10 +452,10 @@ export default function OnboardingQuiz({
             >
               <div>
                 <h3 className="text-card text-ink">
-                  {t('Кто едет и какой у вас бюджет?', 'Household, budget & priority services')}
+                  {t('Кто едет с вами?', 'Who is coming with you?')}
                 </h3>
                 <p className="text-sm text-muted mt-1">
-                  {t('Укажите бюджет на месяц и выберите нужные услуги.', 'Helps configure your monthly stay budget and recommended local partners.')}
+                  {t('Добавьте нужные услуги в свой план.','Add the services you need to your plan.')}
                 </p>
               </div>
 
@@ -478,27 +481,12 @@ export default function OnboardingQuiz({
                   ))}
                 </div>
 
-                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] text-center space-y-2">
-                  <span className="text-xs text-muted block">{t('Бюджет на жильё в месяц', 'Monthly accommodation budget')}</span>
-                  <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums block">
-                    {budgetRange.toLocaleString(lang === 'ru' ? 'ru-RU' : 'en-US')} USD
-                  </span>
-                  <input
-                    type="range"
-                    min={800}
-                    max={15000}
-                    step={250}
-                    value={budgetRange}
-                    onChange={(e) => setBudgetRange(Number(e.target.value))}
-                    className="w-full accent-brand h-1.5 bg-white cursor-pointer"
-                  />
-                  <div className="flex justify-between text-xs font-mono text-muted tabular-nums px-1">
-                    <span>{t('800 $', '$800')}</span>
-                    <span>{t('7 500 $', '$7,500')}</span>
-                    <span>{t('15 000 $+', '$15,000+')}</span>
-                  </div>
-                </div>
-
+                {role==='expat' && <label className="block text-sm">
+                  {t('Бюджет на жильё в месяц, USD (необязательно)','Monthly housing budget, USD (optional)')}
+                  <input type="number" min={1} inputMode="numeric" value={budgetRange}
+                    onChange={e=>setBudgetRange(e.target.value)}
+                    className="block w-full mt-2 min-h-11 rounded-xl border border-line px-3"/>
+                </label>}
                 <div className="space-y-2">
                   <label className="text-xs text-muted block">{t('С чем вам помочь?', 'Priority services to coordinate')}</label>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -546,7 +534,7 @@ export default function OnboardingQuiz({
             >
               <div>
                 <span className="text-xs font-medium text-confirmed block mb-1">
-                  {t('Профиль сохранён', 'Profile saved')}
+                  {includeProfile ? t('Профиль сохранён', 'Profile saved') : t('Ваш план готов','Your plan is ready')}
                 </span>
                 <h3 className="text-card text-ink">{tourData.title}</h3>
                 <p className="text-sm text-muted mt-1">{tourData.tagline}</p>
@@ -587,18 +575,16 @@ export default function OnboardingQuiz({
           <button
             type="button"
             onClick={handleNext}
-            disabled={isSubmitting}
+            disabled={isSubmitting || (step===3 && role==='expat' && !!budgetRange && !(Number(budgetRange)>0 && Number.isFinite(Number(budgetRange))))}
             className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-md transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <span>
               {isSubmitting
                 ? t('Сохраняем…', 'Saving profile...')
-                : step === 3
-                ? isAuthenticated
-                  ? t('Сохранить и открыть план', 'Save & Build Plan')
-                  : t('Войти через Google', 'Sign in with Google to Save')
+                : step === 3 && includeProfile
+                ? t('Сохранить и открыть план', 'Save & Build Plan')
                 : step === 4
-                ? t('Открыть кабинет', 'Open Workspace')
+                ? t('Открыть мой план','Open my plan')
                 : t('Далее', 'Continue')}
             </span>
             <ChevronRight className="w-4 h-4" />

@@ -1,16 +1,18 @@
-import {
-  collection,
-  doc,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  updateDoc,
-  where,
-  type Query,
-  type Unsubscribe,
-} from 'firebase/firestore';
-import { auth, db as defaultDb, isBootstrappedAdmin } from '../firebase';
+import type { Firestore, Query, Unsubscribe } from 'firebase/firestore';
+import { firebase, live, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+
+// SDK bindings, filled before any listener starts, so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let doc!: FirestoreSdk['doc'];
+let limit!: FirestoreSdk['limit'];
+let onSnapshot!: FirestoreSdk['onSnapshot'];
+let orderBy!: FirestoreSdk['orderBy'];
+let query!: FirestoreSdk['query'];
+let updateDoc!: FirestoreSdk['updateDoc'];
+let where!: FirestoreSdk['where'];
+function bind(s: Sdk) {
+  ({ collection, doc, limit, onSnapshot, orderBy, query, updateDoc, where } = s.fs);
+}
 
 /**
  * Live subscriptions for everything a signed-in person acts on: their own
@@ -60,13 +62,13 @@ function mergedListener<T extends { id?: string }>(
         }, delay);
         delay = Math.min(60000, delay * 2);
       };
-      if (sync) retry();
+      // The SDK recovers active listeners itself, including long transport backoff.
+      // Restart only after its terminal error callback, never on cache evidence.
       stop = onSnapshot(q, { includeMetadataChanges: true }, snap => {
         if (current !== generation) return;
         ready[i] = !snap.metadata.fromCache && !(sync && snap.metadata.hasPendingWrites);
         if (!ready[i]) {
           sync?.(false);
-          if (sync) retry();
           return;
         }
         clearTimeout(timer);
@@ -104,7 +106,14 @@ export interface OpsSetters {
   notifications?: Setter<AppNotification>;
 }
 
-export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters, db = defaultDb): Unsubscribe {
+export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters, db?: Firestore): Unsubscribe {
+  return live(s => {
+    bind(s);
+    return subscribeOps(uid, isAdmin, set, db ?? s.db);
+  });
+}
+
+function subscribeOps(uid: string, isAdmin: boolean, set: OpsSetters, db: Firestore): Unsubscribe {
   if (!isAdmin) return subscribeQueues(uid, false, set, db);
 
   // A query need not emit when only admins/{uid} changes. Watch the grant itself
@@ -140,11 +149,8 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
         suspend();
         return;
       }
-      // Keep precedence identical to firestore.rules: explicit deactivation
-      // overrides even the verified bootstrap email.
-      const allowed = snapshot.exists()
-        ? snapshot.get('active') !== false
-        : auth?.currentUser?.uid === uid && isBootstrappedAdmin(auth.currentUser);
+      // Follow Firestore: a missing or disabled grant does not authorize admin queues.
+      const allowed = snapshot.exists() && snapshot.get('active') !== false;
       if (!allowed) return revoke();
       queues ??= subscribeQueues(uid, true, set, db);
     },
@@ -157,7 +163,7 @@ export function subscribeUserOps(uid: string, isAdmin: boolean, set: OpsSetters,
   };
 }
 
-function subscribeQueues(uid: string, isAdmin: boolean, set: OpsSetters, db: typeof defaultDb): Unsubscribe {
+function subscribeQueues(uid: string, isAdmin: boolean, set: OpsSetters, db: Firestore): Unsubscribe {
   const c = (name: string) => collection(db, name);
   const mine = (name: string, field = 'userId') =>
     query(c(name), where(field, '==', uid));
@@ -199,5 +205,7 @@ function subscribeQueues(uid: string, isAdmin: boolean, set: OpsSetters, db: typ
 }
 
 export async function markNotificationRead(uid: string, noteId: string): Promise<void> {
-  await updateDoc(doc(defaultDb, 'users', uid, 'notifications', noteId), { read: true });
+  const s = await firebase();
+  bind(s);
+  await updateDoc(doc(s.db, 'users', uid, 'notifications', noteId), { read: true });
 }

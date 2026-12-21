@@ -1,3 +1,7 @@
+import {DevelopmentOffers,type BuildOffer} from './DevelopmentOffers'
+import {Publications,useProjects} from './ProjectDirectory'
+import {CatalogState} from '../domain/catalogState'
+import {developmentUnits} from '../domain/developmentInventory'
 import {quotedAreaRate} from '../domain/developmentCosts'
 import { BrokerRequest } from './BrokerRequest';
 import { sameUnit, unitSuggestions } from '../domain/unitRegistry';
@@ -31,6 +35,7 @@ export default function ProjectListingsPanel({
   phases,
   buildings,
   physicalUnits,
+  structureReady,
   onApproved,
   onSaleIds,
   phaseFilter,
@@ -44,6 +49,7 @@ export default function ProjectListingsPanel({
   phases: ProjectPhase[];
   buildings: ProjectBuilding[];
   physicalUnits: PhysicalUnit[];
+  structureReady:boolean;
   onApproved?: () => void;
   onSaleIds?: (ids:string[]) => void;
   phaseFilter: string;
@@ -122,7 +128,7 @@ export default function ProjectListingsPanel({
     setNotice('');
     setEditing(row);
     setShowForm(true);
-    if (!row) return setF(emptyForm);
+    if (!row) return setF(development?{...emptyForm,saleKind:'assignment'}:emptyForm);
     const sale = row.offers.find((o): o is SaleOffer => o.mode === 'sale');
     const monthly = row.offers.find((o): o is RentOffer => o.mode === 'rent' && !!o.pricePerMonth);
     const nightly = row.offers.find((o): o is RentOffer => o.mode === 'rent' && !!o.pricePerNight);
@@ -135,11 +141,13 @@ export default function ProjectListingsPanel({
     });
   };
 
+  const [refreshed,setRefreshed]=useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const scope = useMemo(() => ({ active: false, revision: 0 }), [project.id, uid, isOperator]);
   const reload = useCallback(async () => {
     if (!scope.active) return;
     const revision = ++scope.revision;
+    setRefreshed(false);
     try {
       const [publicRows, ownRows, reviewRows] = await Promise.all([
         fetchApprovedListings(project.id),
@@ -148,6 +156,7 @@ export default function ProjectListingsPanel({
       ]);
       if (!scope.active || scope.revision !== revision) return;
       setApproved(publicRows);
+      setRefreshed(true);
       setMine(ownRows);
       setAll(reviewRows);
       setLoadFailed(false);
@@ -182,6 +191,8 @@ export default function ProjectListingsPanel({
       u.offers.some(o=>o.mode==='sale' && o.price > 0)).map(u=>u.physicalUnitId!));
   },[approved,project.id,onSaleIds]);
 
+  const directory=useProjects(project.destinationId,[project]).find(r=>r.key===project.id)
+  const development=!!directory?.visible&&directory.offPlan&&!directory.completed&&!directory.operating
   const rows = useMemo<Row[]>(() => {
     const registry = new Map(physicalUnits.map(u => [u.id, u]));
     const linked = approved.filter(unit => {
@@ -191,15 +202,15 @@ export default function ProjectListingsPanel({
       return record?.status === 'available' && sameUnit(record, unit);
     });
     const list: Row[] = [
-      ...physicalUnits.map((unit) => ({ unit })),
+      ...physicalUnits.filter(unit=>!linked.some(ad=>ad.status==='available'&&ad.physicalUnitId===unit.id&&ad.offers.some(o=>o.mode==='sale'&&o.price>0))).map((unit) => ({ unit })),
       ...linked.map((unit) => ({ unit, badge: t('предложение', 'offer') })),
     ];
-    return list.filter(({ unit }) => {
+    return list.map(row=>({...row,unit:{...row.unit,offers:row.unit.offers.filter(o=>o.mode!=='sale'||o.kind!=='assignment'||development)}})).filter(({ unit }) => {
       if (phaseFilter !== 'all' && unit.phaseId !== phaseFilter) return false;
       if (buildingFilter !== 'all' && unit.buildingId !== buildingFilter) return false;
       return hasPublicOffer(project.id, unit);
     });
-  }, [physicalUnits, approved, phaseFilter, buildingFilter, t, project.id]);
+  }, [physicalUnits, approved, phaseFilter, buildingFilter, t, project.id, development]);
   const building = buildings.find((b) => b.id === f.buildingId);
   const tenureOptions = foreignTenureOptions(project.propertyClass, building?.foreignQuota, Number(f.areaSqm) || 0);
 
@@ -223,6 +234,10 @@ export default function ProjectListingsPanel({
 
   const submit = async () => {
     if (!uid || busy || !isAuthenticated || (editing && (editing.propertyId !== project.id || editing.ownerId !== uid))) return;
+    if (!development && f.saleKind==='assignment' && Number(f.salePrice)>0) {
+      setError(t('Для сданной недвижимости выберите вторичную продажу вместо переуступки.', 'For a completed property, choose resale instead of assignment.'))
+      return
+    }
     if (!editing && buildings.length > 0 && !building) {
       setError(t('Укажите корпус квартиры.', 'Select the apartment building.'));
       return;
@@ -320,7 +335,18 @@ export default function ProjectListingsPanel({
     </label>
   );
 
-  if (!loadFailed && rows.length === 0 && !isAuthenticated && pending.length === 0) return null;
+  const catalog=React.useContext(CatalogState)
+  const publications=React.useContext(Publications)
+  const live=catalog==='ready'&&project.approvalStatus==='approved'
+  const classified=project.dealModes.filter(m=>m.startsWith('buy_')).length<=1 ||
+    publications.loaded&&publications.region===project.destinationId
+  const comparison:BuildOffer[]=development&&live&&classified&&structureReady&&refreshed&&!loadFailed?
+    developmentUnits(project,directory.setting,{buildings,units:physicalUnits,listings:approved},phaseFilter,buildingFilter)
+    .map(o=>({...o,price:o.priceTHB?salePrice(o.priceTHB,true):salePrice(o.priceUsd,false)})):[]
+  const missingKind=project.dealModes.filter(m=>m.startsWith('buy_')).length>1&&
+    project.unitSummaries?.some(u=>u.availableCount>0&&u.salePrice>0&&!directory?.setting.saleKinds?.[u.unitId])
+  const verified=live&&structureReady&&!missingKind&&refreshed&&!loadFailed&&classified&&phaseFilter==='all'&&buildingFilter==='all'
+  if (!development && !loadFailed && rows.length === 0 && !isAuthenticated && pending.length === 0) return null;
 
   return (
     <section className="space-y-4 pt-6 border-t border-line" id="project-listings">
@@ -341,20 +367,21 @@ export default function ProjectListingsPanel({
         )}
       </div>
 
-      {!loadFailed && rows.some(({unit})=>unit.offers.some(o=>o.mode==='sale'&&o.kind!=='new'&&o.price>0))&&
+      {development&&<DevelopmentOffers title={project.title} propertyId={project.id}
+        offers={comparison} verified={verified} loading={catalog==='loading'||(!loadFailed&&!refreshed)}/>}
+      {!development && !loadFailed && rows.some(({unit})=>unit.offers.some(o=>o.mode==='sale'&&o.kind==='resale'&&o.price>0))&&
         <details open className="rounded-2xl bg-mist p-4">
           <summary className="cursor-pointer font-semibold">{t('Предложения собственников','Owner offers')}</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
           {rows.flatMap(({unit,badge})=>unit.offers.map((offer,i)=>{
-            if(offer.mode!=='sale'||offer.kind==='new'||!(offer.price>0))return null
+            if(offer.mode!=='sale'||offer.kind!=='resale'||!(offer.price>0))return null
             const perSqm=quotedAreaRate(offer.price,unit.areaSqm??0)
             const subtitle=[saleLabel(offer),buildings.find(b=>b.id===unit.buildingId)?.name,unit.unitCode,unit.areaSqm&&unit.areaSqm+' '+t('м²','m²')].filter(Boolean).join(' · ')
             return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-xl border border-line p-4 bg-white space-y-2">
               <h3 className="font-semibold">{subtitle}</h3>
               <p className="text-lg text-brand font-semibold">{salePrice(offer.price,!!badge)}</p>
               {!!perSqm&&<p className="text-sm">{salePrice(perSqm,!!badge)} / {t('м²','m²')}</p>}
-              {offer.kind==='assignment'&&<p className="text-sm text-muted">{t('Уточните остаток платежей, согласие застройщика и сбор за переуступку.', 'Confirm the unpaid balance, developer consent and assignment fee.')}</p>}
-              <BrokerRequest title={project.title} propertyId={project.id} selection={subtitle+' · '+salePrice(offer.price,!!badge)} />
+              <BrokerRequest title={project.title} propertyId={project.id} unitName={unit.unitCode} assignment={false} selection={subtitle+' · '+salePrice(offer.price,!!badge)} />
             </article>
           }))}</div>
         </details>}
@@ -401,8 +428,8 @@ export default function ProjectListingsPanel({
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <label className="text-xs space-y-1">{t('Тип продажи','Sale type')}
               <select className={inputCls} value={f.saleKind} onChange={e=>setF({...f,saleKind:e.target.value})}>
-                <option value="resale">{t('Перепродажа','Resale')}</option>
-                <option value="assignment">{t('Переуступка прав','Assignment of rights')}</option>
+                {(!development||!!editing)&&<option value="resale">{t('Перепродажа','Resale')}</option>}
+                {development&&<option value="assignment">{t('Переуступка прав','Assignment of rights')}</option>}
               </select>
             </label>
             {field(t('Цена продажи, ฿', 'Sale price, ฿'), 'salePrice')}
@@ -496,7 +523,7 @@ export default function ProjectListingsPanel({
             <div key={l.id} className="flex flex-wrap justify-between gap-3 text-xs">
               <span>{buildings.find(b => b.id === l.buildingId)?.name || l.buildingId || '—'} · {l.unitCode} · {l.areaSqm} {t('м²', 'sqm')} · {priceLine(l)} · {physicalUnits.some(u => sameUnit(u,l)) ? t('Существующая квартира','Existing unit') : t('Проверить новую квартиру','Verify new unit')}</span>
               <span className="space-x-3">
-                <button type="button" className="underline cursor-pointer" disabled={busy} onClick={() => void moderate(l, 'approved')}>
+                <button type="button" className="underline cursor-pointer" disabled={busy||(!development&&l.offers.some(o=>o.mode==='sale'&&o.kind==='assignment'))} onClick={() => void moderate(l, 'approved')}>
                   {t('Одобрить', 'Approve')}
                 </button>
                 <button type="button" className="underline cursor-pointer" disabled={busy} onClick={() => void moderate(l, 'rejected')}>

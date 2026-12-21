@@ -9,6 +9,8 @@ export interface ContactTopic {
   /** Current page address, so the manager can open the same page. */
   url?: string;
   lang: 'ru' | 'en';
+  /** 'buy': a guest asks about buying in the residence they stay in or look at. */
+  intent?: 'buy';
 }
 
 export interface ContactChannels {
@@ -30,9 +32,13 @@ export interface ContactLinks {
 export function buildContactMessage(topic: ContactTopic): string {
   const what = `[${topic.projectCode}] ${topic.projectTitle}${topic.unitName ? ` — ${topic.unitName}` : ''}`;
   const head =
-    topic.lang === 'ru'
-      ? `Здравствуйте! Хочу узнать подробнее: ${what}.`
-      : `Hello! I would like to know more about ${what}.`;
+    topic.intent === 'buy'
+      ? topic.lang === 'ru'
+        ? `Здравствуйте. Смотрю аренду: ${what}. Хочу узнать о покупке в этом комплексе: цены, старты продаж, скидки.`
+        : `Hello! I am looking at a stay: ${what}. I would like to know about buying in this residence: prices, sales launches, discounts.`
+      : topic.lang === 'ru'
+        ? `Здравствуйте. Хочу узнать подробнее: ${what}.`
+        : `Hello! I would like to know more about ${what}.`;
   return topic.url ? `${head}\n${topic.url}` : head;
 }
 

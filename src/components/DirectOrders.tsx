@@ -338,7 +338,7 @@ function OrderCard({
   }
 
   return (
-    <article className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm [overflow-wrap:anywhere]">
+    <article id={'direct-'+row.id} tabIndex={-1} className="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-white p-4 text-sm [overflow-wrap:anywhere]">
       {row.rentalTerms && <p className="text-sm text-slate-700">{savedCancellation(row.rentalTerms, lang === 'ru')}</p>}
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h4 className="font-semibold">{row.title}</h4>

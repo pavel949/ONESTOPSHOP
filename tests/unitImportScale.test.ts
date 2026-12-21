@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { performance } from 'node:perf_hooks';
 import {
-  applicableChanges, autoMapColumns, diffUnits, importBatches, parseDelimited,
-  prepareImportRows, rowsFromTable, IMPORT_MAX_ROWS, IMPORT_FILE_MAX_ROWS, type DiffContext,
+  applicableChanges, availabilityStamp, autoMapColumns, diffUnits, importBatches, parseDelimited,
+  prepareImportRows, parsePastedUnitTable, IMPORT_PASTE_MAX_CHARS, rowsFromTable, IMPORT_MAX_ROWS, IMPORT_FILE_MAX_ROWS, type DiffContext,
 } from '../src/domain/unitImport';
 import type { PhysicalUnit } from '../src/types';
 
@@ -73,7 +73,7 @@ test('identity collisions spanning two approvals block both rows; held units and
 });
 
 test('blank and explicit building aliases cannot create duplicate new units with different case', () => {
-  const changes = diffUnits([{line:1, code:'ABC'}, {line:2001, code:'abc', building:'Tower'}],
+  const changes = diffUnits([{line:1, code:'ABC', status:'available'}, {line:2001, code:'abc', building:'Tower', status:'available'}],
     {...ctx,buildingId:'north',buildingByLabel:{tower:'north'}});
   assert.equal(changes.counts.blocked, 2);
   assert.deepEqual(applicableChanges(changes, false), []);
@@ -83,4 +83,58 @@ test('CSV records are split only after parsing quoted newlines; broken quoting c
   const text = 'code,view\nA,"garden\nview"\nB,sea';
   assert.deepEqual(parseDelimited(text), [['code','view'],['A','garden\nview'],['B','sea']]);
   assert.throws(() => parseDelimited(text.replace('view"', 'view')), /unterminated_quote/);
+});
+
+import {editImportCell} from '../src/domain/unitImport'
+test('correction preserves source, clears conflicts and prevents reused mappings',()=>{
+ const data=[['title'],['code','status'],['A','sold'],[' a ','sold']]
+ const mapping={code:0,status:1}
+ assert.match(prepareImportRows(data.slice(2),mapping).errors[0],/row 2: duplicate.*row 1/)
+ const corrected=editImportCell(data,1,2,0,'B')
+ assert.equal(data[3][0],' a ')
+ assert.equal(prepareImportRows(corrected.slice(2),mapping).rows.length,2)
+ assert.throws(()=>editImportCell(data,1,0,0,'X'))
+ assert.deepEqual(prepareImportRows(data.slice(2),{code:0,price:0}).errors,['duplicate_mapping'])
+})
+
+test('a new unit without a supplied availability status is not treated as available', () => {
+  const diff = diffUnits([{line:1, code:'B102', priceUsd:120000}], ctx);
+  assert.equal(diff.changes[0].kind, 'blocked');
+  assert.equal(diff.changes[0].note, 'missing_status');
+  assert.deepEqual(applicableChanges(diff, false), []);
+});
+
+test('import matches the same canonical unit code as the physical registry', () => {
+  const existing = [{...existingUnit(1), unitCode:'Ａ 101'}];
+  const diff = diffUnits([{line:1, code:'a101', status:'sold'}], {...ctx,existing});
+  assert.equal(diff.counts.new, 0);
+  assert.equal(diff.changes[0].unitId, existing[0].id);
+  assert.equal(diff.changes[0].patch?.status, 'sold');
+  assert.match(prepareImportRows([['Ａ 101','sold'],['a101','available']], {code:0,status:1}).errors[0], /duplicate/);
+});
+
+test('a price-only or detail-only import never refreshes availability; explicit unchanged status does', () => {
+  const existing = [existingUnit(1)];
+  const today = '2026-12-18';
+  const price = diffUnits([{line:1, code:'C1', priceUsd:120000}], {...ctx,existing}).changes[0];
+  assert.equal(price.kind, 'price');
+  assert.deepEqual(availabilityStamp(price, today), {});
+  const details = diffUnits([{line:1, code:'C1', floor:5}], {...ctx,existing, updateDetails:true}).changes[0];
+  assert.deepEqual(availabilityStamp(details, today), {});
+  const unchanged = diffUnits([{line:1, code:'C1', status:'available'}], {...ctx,existing}).changes[0];
+  assert.equal(unchanged.kind, 'unchanged');
+  assert.deepEqual(availabilityStamp(unchanged, today), {syncedAt:today});
+  const noStatus = diffUnits([{line:1, code:'C1'}], {...ctx,existing}).changes[0];
+  assert.deepEqual(availabilityStamp(noStatus, today), {});
+});
+
+test('pasted partner tables go through the same preview without guessing status or publishing', () => {
+  const rows = parsePastedUnitTable('unit\tstatus\tprice\nA101\tavailable\t120000\nA102\t\t150000');
+  const parsed = prepareImportRows(rows.slice(1), autoMapColumns(rows[0]));
+  assert.deepEqual(parsed.errors, []);
+  const diff = diffUnits(parsed.rows, ctx);
+  assert.equal(diff.changes[0].kind, 'new');
+  assert.equal(diff.changes[1].note, 'missing_status');
+  assert.throws(() => parsePastedUnitTable('A101 is free, contact owner'), /paste_table_required/);
+  assert.throws(() => parsePastedUnitTable('a'.repeat(IMPORT_PASTE_MAX_CHARS+1)), /paste_too_large/);
 });

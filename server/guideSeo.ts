@@ -172,7 +172,7 @@ function article(g: Guide, image: string) {
 function guideHtml(origin: string, rows: Guide[], g?: Guide) {
   const url = origin + root + (g ? '/' + g.id : '');
   const heading = g?.title ?? 'Гиды по Пхукету';
-  const title = esc(heading + ' · OneStopShop');
+  const title = esc(heading + ' · myUNO');
   const description = g
     ? g.body.replace(/\s+/g, ' ').slice(0, 195)
     : 'Районы, переезд, жильё и экстренная помощь на Пхукете. Пошаговые инструкции и полезные адреса.';
@@ -198,7 +198,7 @@ function guideHtml(origin: string, rows: Guide[], g?: Guide) {
           headline: heading,
           author: {
             '@type': 'Organization',
-            name: 'OneStopShop',
+            name: 'myUNO',
             url: origin + '/',
           },
           datePublished: new Date(g.published).toISOString(),
@@ -213,7 +213,7 @@ function guideHtml(origin: string, rows: Guide[], g?: Guide) {
  <meta property="og:description" content="${esc(description)}"><meta property="og:url" content="${esc(url)}">
  ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
  <script type="application/ld+json">${JSON.stringify(metadata).replace(/</g, '\\u003c')}</script><style>${style}</style></head>
- <body><nav><a href="/?dest=phuket&amp;lang=ru">OneStopShop</a><a href="${root}">Все гиды по Пхукету</a></nav>
+ <body><nav><a href="/?dest=phuket&amp;lang=ru">myUNO</a><a href="${root}">Все гиды по Пхукету</a></nav>
  <main>${g ? article(g, image) : `<h1>${heading}</h1><p>${description}</p>${rows.map((r) => `<section><h2><a href="${root}/${r.id}">${esc(r.title)}</a></h2><small>${esc(r.topic)} · ${date(r.updated)}</small></section>`).join('')}`}</main>
  <footer><a class="action" href="/?lang=ru&amp;dest=phuket&amp;read=${g?.id ?? 'all'}">${g ? 'Подписаться или задать вопрос' : 'Поиск по гидам и подписки'}</a></footer></body></html>`;
 }

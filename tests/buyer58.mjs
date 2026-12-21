@@ -14,9 +14,20 @@ try {
   const batch=db.batch(), destinationId='phuket';
   batch.set(db.doc('appMeta/seedState'),{seeded:true});
   const common={destinationId,ownerId:'owner58',area:'Kata',image:'local://qa',approvalStatus:'approved',description:'Synthetic'};
-  batch.set(db.doc('properties/project58'),{...common,id:'project58',title:'Assignment QA',propertyCode:'TEST58',
+  const assignmentUnit = {
+      name:'Tower 58', unitCode:'A58', bedrooms:1, bathrooms:1, areaSqm:45,
+      salePrice:175000, availableCount:1, pricePerNight:0, pricePerMonth:0,
+    };
+    batch.set(db.doc('properties/project58/unitTypes/unit58'), {
+      ...assignmentUnit, id:'unit58', propertyId:'project58', ownerId:common.ownerId, availabilityStatus:'available',
+    });
+    batch.set(db.doc('properties/project58'),{...common,id:'project58',title:'Assignment QA',propertyCode:'TEST58',
     propertyClass:'condo',dealModes:['buy_assignment'],ownershipType:'freehold',minPricePerNight:0,minPricePerMonth:0,
-    minSalePrice:175000,projectedYield:0,occupancyRate:0,adr:0,rating:0,amenities:[],unitSummaries:[],managedByTeam:false});
+    minSalePrice:175000,projectedYield:0,occupancyRate:0,adr:0,rating:0,amenities:[],newDevelopmentSpecs:{
+      constructionStage:'structure',handoverQuarter:'2030-Q4',eiaStatus:'pending',
+      foreignFreeholdQuotaPct:49,downPaymentPct:20,paymentPlanSteps:[],
+    },
+    unitSummaries:[{...assignmentUnit, unitId:'unit58'}],managedByTeam:false});
   batch.set(db.doc('catalogVerticals/tours58'),{id:'tours58',slug:'tours58',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1});
   batch.set(db.doc('catalogOfferings/kayak58'),{...common,id:'kayak58',title:'Kayak QA',verticalId:'tours58',
     subcategory:'Kayak',pricingUnit:'per_person',priceAmount:45,durationLabel:'2 hours',capacity:8,highlights:[],customAttributes:{},managedByInHouseTeam:false});
@@ -56,7 +67,11 @@ try {
       await open('investments');
       await btn('Все объекты').tap();
       await btn('Условия и заявка').first().tap();
-      assert.equal(await p.getByLabel('Бюджет покупки',{exact:true}).inputValue(),'175000');
+      const unit=p.getByLabel('Планировка',{exact:true});
+      assert.match(await unit.locator('option:checked').innerText(),/Tower 58/);
+      const quoted=p.getByText('Цена выбранного объекта',{exact:true}).locator('..');
+      assert.match((await quoted.innerText()).replace(/[^0-9]/g,''),/^175000(?:00)?$/);
+      assert.equal(await p.getByLabel('Бюджет покупки',{exact:true}).count(),0);
       assert.equal(await p.getByLabel(/Загрузка в год|Средняя цена за сутки/).count(),0);
       assert.doesNotMatch(await p.locator('body').innerText(), /доходност|прогноз роста цены|\bROI\b|yield/i);
       if(ask){
@@ -72,6 +87,7 @@ try {
         assert.equal(rows.size,1);
         const deal=rows.docs[0];
         assert.equal(deal.get('dealMode'),'buy_assignment');
+        assert.equal(deal.get('unitId'),'unit58');
         assert.equal(deal.get('budgetUsd'),175000);
         assert.ok((await db.doc('investmentInquiries/'+deal.get('inquiryId')).get()).exists);
       }

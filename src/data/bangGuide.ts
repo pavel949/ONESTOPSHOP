@@ -1,3 +1,4 @@
+import {matchesStayType} from '../domain/residenceOffers'
 import { facts } from './bangFacts';
 import { homes as residences } from './bangHomes';
 import { dining } from './bangDining';
@@ -5,6 +6,7 @@ import { flowers } from './bangFlowers';
 import type { BangCard } from './bangTypes';
 import { phuketHomes } from './phuketHomes';
 import { developments } from './developments';
+import { commonAreas } from './commonAreas';
 export const homes = [
   ...residences.map((row) => ({
     ...row,
@@ -12,7 +14,10 @@ export const homes = [
   })),
   ...phuketHomes,
   ...developments,
-];
+].map(card => {
+  const images = commonAreas(card.id);
+  return images.length ? { ...card, images } : card;
+});
 export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';
@@ -42,7 +47,7 @@ export function findCards(
     .filter(Boolean);
   return bangGuide[section].filter((r) => {
     if (!includesDistrict(r, district)) return false;
-    if (kind !== 'all' && (r.project?.propertyClass ?? 'condo') !== kind)
+    if (kind !== 'all' && !matchesStayType(kind.split(','),r.project?.propertyClass ?? 'condo',r.id))
       return false;
     const content = [
       r.id,
