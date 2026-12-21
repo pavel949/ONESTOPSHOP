@@ -2616,9 +2616,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 );
               })}
             </nav>
-            <nav className="masthead-tools flex items-center text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+            <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
               <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
-              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
+              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-[#AA3524] hover:bg-red-50 rounded-xl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
               <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-xl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
