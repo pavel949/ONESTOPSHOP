@@ -139,9 +139,9 @@
 }
 .market-vehicle-filter :is(select,input) { min-width:0; max-width:100%; font-size:16px }
 :is(.market-quick,.market-facets,[data-guide=flowers],.experience-result,.service-result) :is(button,summary):focus-visible {
-  outline: 3px solid #075e59;
-  outline-offset: -3px;
-  box-shadow: inset 0 0 0 5px white;
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  box-shadow: inset 0 0 0 4px white;
 }
 :is(.experience-result,.service-result,[data-layout=vehicle]) > button:first-child {
   min-width:44px;

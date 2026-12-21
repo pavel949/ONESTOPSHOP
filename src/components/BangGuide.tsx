@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
@@ -350,7 +351,7 @@ export function BangGuide({
     <div className="grid gap-3 sm:grid-cols-3">
       {rows.slice(0,3).map(row=><button type="button" key={row.id} onClick={()=>select(row)}
         className="group flex sm:flex-col items-center sm:items-stretch text-left overflow-hidden rounded-2xl border border-line bg-white hover:border-brand hover:shadow-sm transition-all cursor-pointer">
-        <img loading="lazy" alt="" src={row.images[0]} className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[3/2] object-cover shrink-0"/>
+        <img loading="lazy" alt="" {...responsive(row.images[0], '(min-width: 640px) 33vw, 96px')} className="w-24 h-24 sm:w-full sm:h-auto sm:aspect-[3/2] object-cover shrink-0"/>
         <span className="p-3.5 min-w-0 flex-1 flex flex-col gap-1"><strong className="block text-sm sm:text-base font-semibold text-ink break-words">{row.name}</strong>
           <span className="block text-xs font-semibold text-brand mt-auto pt-1">{row.priceTHB!=null?price(row.priceTHB)+' · ':''}{t('Открыть карточку','View card')} →</span></span>
       </button>)}
@@ -411,7 +412,7 @@ export function BangGuide({
               }
             >
               <img
-                src={row.images[0]}
+                {...responsive(row.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
                 className="absolute inset-0 w-full h-full object-cover motion-safe:transition-transform group-hover:scale-105"
                 loading="lazy"
                 decoding="async"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {supplyAudit,type SupplyInput} from '../src/domain/supplyAudit'
+import {offerReviewAction,supplyAudit,type AuditedListing,type SupplyInput} from '../src/domain/supplyAudit'
 test('Coverage separates approval from inventory, scopes regions, deduplicates listings and owners',()=>{
  const base={id:'a',ownerId:'p',area:'Kata',destinationId:'phuket',approvalStatus:'approved',verticalId:'tour'}
  const data={destinationId:'phuket',catalogVerticals:[{id:'tour',isActive:true},{id:'closed',isActive:false}],
@@ -72,4 +72,21 @@ test('review dates follow local day, expiry is inclusive, owner, listing changes
  assert.deepEqual(evidenceProblems(rent,{...record,permission:'unknown',permissionRef:''},today),['unknown'])
  for(const patch of [{sourceRef:' '},{responsible:' '},{permissionRef:''},{verifiedOn:'2026-02-10'},{reviewBy:'2026-02-30'},{validUntil:'2026-02-29'}])
    assert.equal(validEvidence({...record,...patch},today),false)
+})
+
+
+test('supplier triage never treats a price or approval as verified instant booking',()=>{
+ const offer:AuditedListing={
+   key:'service:cleaning',title:'Service',approvalStatus:'pending',problems:[],
+   scope:{source:'serviceProviders',mode:'offer',listingId:'review',destinationId:'phuket',ownerId:'host',partnerId:'operator'},
+ }
+ assert.equal(offerReviewAction(offer,['missing']),'draft')
+ assert.equal(offerReviewAction(offer,['due']),'draft')
+ assert.equal(offerReviewAction({...offer,approvalStatus:'approved'},['revoked']),'draft')
+ assert.equal(offerReviewAction({...offer,link:'inactive'},[]),'draft')
+ assert.equal(offerReviewAction({...offer,problems:['amount']},[]),'draft')
+ assert.equal(offerReviewAction({...offer,problems:['onRequest','image']},[]),'draft')
+ assert.equal(offerReviewAction({...offer,problems:['onRequest']},[]),'request')
+ assert.equal(offerReviewAction(offer,[]),'verify_instant')
+ assert.equal(offerReviewAction({...offer,approvalStatus:'approved'},[]),'verify_instant')
 })

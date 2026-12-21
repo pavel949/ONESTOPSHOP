@@ -1,7 +1,8 @@
 import {useLanguage} from './i18n';
 import {intlLocale} from './locales';
-import {THB_PER_USD} from './domain/seasonRules';
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {DEFAULT_THB_PER_USD, isValidThbPerUsd, setRuntimeThbPerUsd, subscribeThbPerUsd} from './domain/seasonRules';
+import {loadPaymentRails} from './services/paymentRails';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CanonicalCurrencyEntry } from './types';
 
 export type CurrencyCode = string;
@@ -53,7 +54,7 @@ export const DEFAULT_CANONICAL_CURRENCIES: CanonicalCurrencyEntry[] = [
     symbol: '฿',
     labelRu: 'Тайский бат',
     labelEn: 'Thai Baht',
-    ratePerUsd: THB_PER_USD,
+    ratePerUsd: DEFAULT_THB_PER_USD,
     locale: 'en-US',
     roundStep: 1,
     active: true,
@@ -197,12 +198,43 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, [currency]);
 
+  const hasAdminRegistryRef = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    const applyThb = (rate: number) => {
+      if (!alive || !isValidThbPerUsd(rate)) return;
+      setCurrencies((prev) =>
+        prev.map((entry) =>
+          entry.code === 'THB' && entry.ratePerUsd !== rate ? { ...entry, ratePerUsd: rate } : entry,
+        ),
+      );
+      if (CURRENCY_META.THB) {
+        CURRENCY_META.THB = { ...CURRENCY_META.THB, ratePerUsd: rate };
+      }
+    };
+    loadPaymentRails().then((rails) => {
+      if (!hasAdminRegistryRef.current && isValidThbPerUsd(rails.thbPerUsd)) {
+        applyThb(rails.thbPerUsd);
+      }
+    });
+    const unsubscribe = subscribeThbPerUsd(applyThb);
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, []);
+
   const syncCanonicalCurrencies = useCallback((entries: CanonicalCurrencyEntry[]) => {
     if (!entries || entries.length === 0) return;
+    hasAdminRegistryRef.current = true;
     setCurrencies(entries);
-    // Keep module-level CURRENCY_META synchronized for non-hook format helpers
+    // Keep module-level CURRENCY_META and runtime THB/USD rate synchronized across the entire platform
     for (const entry of entries) {
       CURRENCY_META[entry.code] = entry;
+      if (entry.code === 'THB' && entry.active !== false && isValidThbPerUsd(entry.ratePerUsd)) {
+        setRuntimeThbPerUsd(entry.ratePerUsd);
+      }
     }
   }, []);
 

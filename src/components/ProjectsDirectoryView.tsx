@@ -12,8 +12,6 @@ import {
   Star,
   Heart,
   Video,
-  Waves,
-  Plane,
   LayoutGrid,
   Map as MapIcon,
   ArrowRight,
@@ -24,6 +22,7 @@ import {
   Film,
   Layers,
 } from 'lucide-react';
+import PlatformIcon from './PlatformIcon';
 import {
   DealMode,
   PropertyClass,
@@ -42,8 +41,6 @@ import { getPropertyDisplayCode } from '../utils/contactRouting';
 
 interface ProjectsDirectoryViewProps {
   classes?:string[];clearClasses?:()=>void;
-  /** Storefront mode: the page owns the search text; the directory hides its own search box and folds its extra filters. */
-  query?:string;setQuery?:(query:string)=>void;
   complexes: PropertyComplex[];
   destinationId: string;
   destinationName: string;
@@ -69,7 +66,7 @@ function getProjectClassLabel(cls: PropertyClass, lang: AppLang): string {
 }
 
 export default function ProjectsDirectoryView({
-  classes=[],clearClasses,complexes,query:outerQuery,setQuery:setOuterQuery,
+  classes=[],clearClasses,complexes,
   destinationId,
   destinationName,
   savedIds = [],
@@ -82,11 +79,7 @@ export default function ProjectsDirectoryView({
   const { lang, t } = useLanguage();
   const { currency, formatPrice } = useCurrency();
 
-  const [innerQuery, setInnerQuery] = useState('');
-  const storefront = outerQuery !== undefined;
-  const query = storefront ? outerQuery : innerQuery;
-  const setQuery = storefront ? (next:string)=>setOuterQuery?.(next) : setInnerQuery;
-  const [moreFilters, setMoreFilters] = useState(false);
+  const [query, setQuery] = useState('');
   const [districtFilter, setDistrictFilter] = useState('all');
   const classFilter=classes.join(',')||'all';
   const [dealFilter, setDealFilter] = useState<'all' | DealMode>('all');
@@ -350,7 +343,7 @@ export default function ProjectsDirectoryView({
             <div className="grid grid-cols-2 gap-2 pt-1 text-xs">
               {beachDist ? (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Waves className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <PlatformIcon iconKey="beach" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {beachDist.distanceKm} {t('км', 'km')} ·{' '}
                     {beachDist.walkMinutes
@@ -360,7 +353,7 @@ export default function ProjectsDirectoryView({
                 </div>
               ) : (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                  <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="font-mono tabular-nums truncate">
                     {proj.projectSpecs?.totalUnits ? t(`Всего квартир — ${proj.projectSpecs.totalUnits}`, `${proj.projectSpecs.totalUnits} units`) : t('Комплекс', 'Project')}
                   </span>
@@ -369,14 +362,14 @@ export default function ProjectsDirectoryView({
 
               {airportDist ? (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Plane className="w-3.5 h-3.5 text-brand shrink-0" />
+                  <PlatformIcon iconKey="airport" category="surrounding" size="xs" className="text-brand" />
                   <span className="font-mono tabular-nums truncate">
                     {airportDist.driveMinutes} {t('мин до аэропорта', 'min airport')}
                   </span>
                 </div>
               ) : (
                 <div className="bg-mist border border-line rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
-                  <Building2 className="w-3.5 h-3.5 text-ochre shrink-0" />
+                  <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
                   <span className="truncate">{proj.area}</span>
                 </div>
               )}
@@ -404,16 +397,11 @@ export default function ProjectsDirectoryView({
 
   return (
     <div className="space-y-6">
-      {storefront && <button type="button" aria-expanded={moreFilters} aria-controls="residence-filters"
-        className="min-h-11 px-4 rounded-xl border border-line text-sm font-semibold text-brand"
-        onClick={() => setMoreFilters(v => !v)}>
-        {moreFilters ? t('Скрыть фильтры комплексов', 'Hide residence filters') : t('Фильтры комплексов', 'Residence filters')}
-      </button>}
       {/* Directory Filter Bar */}
-      <div id="residence-filters" hidden={storefront && !moreFilters} className="bg-white border border-line rounded-2xl p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
+      <div className="bg-white border border-line rounded-2xl p-4 space-y-4 shadow-[0_2px_14px_rgba(20,23,26,0.03)]">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
           {/* Search with Google Places */}
-          <div className="md:col-span-4" hidden={storefront}>
+          <div className="md:col-span-4">
             <GooglePlacesSearchInput
               destinationId={destinationId}
               value={query}

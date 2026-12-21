@@ -45,7 +45,7 @@ try {
     });
     await p
       .locator('[data-service-reference=hkt_ref_airport]')
-      .getByText('Уточнить условия')
+      .getByText('Проверить даты')
       .tap();
     const form = p.locator('form').filter({ hasText: 'Детали запроса' });
     await form.locator('input[type=text]').nth(1).fill('Synthetic Client');

@@ -49,7 +49,7 @@ test('a published single-channel project floor has no invented availability coun
 })
 
 import {developmentUnits} from '../src/domain/developmentInventory'
-import {THB_PER_USD} from '../src/domain/seasonRules'
+import {getThbPerUsd} from '../src/domain/seasonRules'
 test('owner assignment and registry mirrors share one physical lot, price and source',()=>{
  const project:any={...mixed.p,id:'tower',unitSummaries:[
    {unitId:'A',unitCode:'A101',salePrice:100000,availableCount:1},
@@ -60,7 +60,7 @@ test('owner assignment and registry mirrors share one physical lot, price and so
  const manager={...second,id:'ad',unitCode:' b202 ',physicalUnitId:'B',approvalStatus:'approved',offers:[{mode:'sale',kind:'assignment',price:4140000}]}
  const stock:any={buildings:[],units:[primary,second],listings:[manager,{...manager,id:'duplicate'},{...manager,id:'fake',approvalStatus:'pending',unitCode:'D',physicalUnitId:undefined}]}
  const offers=buildOffers({...mixed,p:project},true,stock)
- assert.deepEqual(offers,{developer:{count:1,from:100000},assignment:{count:1,from:4140000/THB_PER_USD}})
+ assert.deepEqual(offers,{developer:{count:1,from:100000},assignment:{count:1,from:4140000/getThbPerUsd()}})
  const lots=developmentUnits(project,mixed.setting,stock)
  assert.equal(lots.length,2)
  assert.equal(lots.find(u=>u.kind==='assignment')?.priceTHB,4140000)

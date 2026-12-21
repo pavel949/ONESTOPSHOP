@@ -26,7 +26,7 @@ try {
   const cards = page.locator('[data-service-reference]');
   for (const [path, count] of [
     ['car-rental', 3],
-    ['fast-track', 1],
+    ['fast-track', 2],
     ['legal', 2],
     ['flowers', 2],
     ['visas', 2],
@@ -52,7 +52,7 @@ try {
   const row = page.locator('[data-service-reference=hkt_ref_airport]');
   await row.waitFor();
   assert.equal(await cards.count(), 1);
-  await row.getByText('Уточнить условия').click();
+  await row.getByText('Проверить даты').click();
   await page.getByText('Заявка консьержу', { exact: true }).first().waitFor();
   assert.ok(
     await page

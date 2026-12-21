@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import {lifestyleFilter,lifestyleRank,lifestyleTopic} from '../domain/lifestyle';
 import {EmergencySource, emergencyPhones, safetyCopy} from './Safety';
 import {LocalTranslation} from './LocalTranslation';
@@ -358,7 +359,7 @@ export default function IslandLibrary({
                       referrerPolicy="no-referrer"
                       alt=""
                       className="aspect-[16/9] object-cover w-full"
-                      src={g.image}
+                      {...responsive(g.image, '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
                     />
                   )}
                   <span className="p-4 space-y-2 block">

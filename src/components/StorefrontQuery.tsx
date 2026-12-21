@@ -1,93 +1,126 @@
-import {useRef, type ReactNode} from 'react'
-import {CircleHelp, Search, X} from 'lucide-react'
+import {useRef, type InputHTMLAttributes, type ReactNode} from 'react'
+import {Search, X} from 'lucide-react'
 import {useLanguage} from '../i18n'
 
-export function StorefrontQuery({value, setValue, label, placeholder}:{
-  value:string; setValue:(value:string)=>void; label:string; placeholder:string
-}){
-  const {t}=useLanguage()
-  const field=useRef<HTMLInputElement>(null)
-  function clear(){
+export function StorefrontQuery({
+  value,
+  setValue,
+  label,
+  placeholder,
+  fieldLabel,
+  leadingIcon,
+  fields,
+  onSubmit,
+  inputProps,
+}: {
+  value: string
+  setValue: (value: string) => void
+  label: string
+  placeholder: string
+  fieldLabel?: string
+  leadingIcon?: ReactNode
+  fields?: ReactNode
+  onSubmit?: () => void
+  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'placeholder' | 'aria-label' | 'type'>
+}) {
+  const {t} = useLanguage()
+  const field = useRef<HTMLInputElement>(null)
+  function clear() {
     setValue('')
-    field.current?.focus({preventScroll:true})
+    field.current?.focus({preventScroll: true})
   }
-  return <div role="search" aria-label={label} className="market-search relative text-xs">
-    <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"/>
-    <input ref={field} type="text" enterKeyHint="search" aria-label={label}
-      value={value} onChange={e=>setValue(e.target.value)} placeholder={placeholder}
-      onKeyDown={e=>{
-        if(e.nativeEvent.isComposing)return
-        if(e.key==='Escape'&&value){
-          e.preventDefault()
-          e.stopPropagation()
-          clear()
-        }else if(e.key==='Enter'){
-          e.preventDefault()
-          e.currentTarget.blur()
-        }
-      }}
-      className="w-full min-h-11 pl-8 pr-12 py-2 bg-mist border border-line rounded-xl text-ink placeholder-subtle focus-visible:ring-2 focus-visible:ring-brand"/>
-    {value&&<button type="button" aria-label={t('Очистить поисковый запрос','Clear search text')}
-      onClick={clear} className="absolute top-1/2 -translate-y-1/2 right-1 h-11 w-11 grid place-items-center rounded-full hover:bg-white focus-visible:ring-2 focus-visible:ring-brand">
-      <X aria-hidden/>
-    </button>}
-  </div>
-}
+  function submit() {
+    field.current?.blur()
+    onSubmit?.()
+  }
 
-/**
- * A context field inside the search group (dates, guests, area, budget…).
- * Give `onOpen` to open an existing picker, or `control` to overlay a native
- * input/select so the platform picker opens on tap. The value shown is always
- * the marketplace's own state; this component never owns business rules.
- */
-export type SearchField = {
-  key:string
-  icon:ReactNode
-  label:string
-  /** Current value, or empty to show the placeholder. */
-  value?:string
-  placeholder:string
-  onOpen?:()=>void
-  control?:ReactNode
-}
+  return (
+    <div
+      role="search"
+      className="market-search rounded-2xl border border-line bg-white shadow-[0_2px_10px_rgba(20,23,26,0.04)] focus-within:border-brand/70 transition-colors"
+    >
+      <div className="flex flex-col md:flex-row md:items-stretch">
+        <div className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2 min-h-12 md:min-h-[54px]">
+          <span className="shrink-0 text-brand" aria-hidden="true">
+            {leadingIcon ?? <Search className="w-4 h-4" strokeWidth={1.9} />}
+          </span>
+          <div className="min-w-0 flex-1">
+            {fieldLabel && (
+              <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
+                {fieldLabel}
+              </span>
+            )}
+            <input
+              {...inputProps}
+              ref={field}
+              type="search"
+              enterKeyHint="search"
+              aria-label={label}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+              placeholder={placeholder}
+              onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return
+                if (e.key === 'Escape' && value) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  clear()
+                } else if (e.key === 'Enter') {
+                  e.preventDefault()
+                  submit()
+                }
+              }}
+              className={`w-full min-w-0 bg-transparent text-sm sm:text-[15px] text-ink placeholder-subtle outline-none py-1 [&::-webkit-search-cancel-button]:hidden ${inputProps?.className || ''}`}
+            />
+          </div>
+          {value && (
+            <button
+              type="button"
+              aria-label={t('Очистить поисковый запрос', 'Clear search text')}
+              onClick={clear}
+              className="min-h-11 min-w-11 -mr-1.5 grid place-items-center rounded-full text-muted hover:text-ink hover:bg-mist focus-visible:ring-2 focus-visible:ring-brand cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label={t('Найти', 'Search')}
+            onClick={submit}
+            className="md:hidden min-h-10 min-w-10 -mr-1.5 grid place-items-center rounded-xl bg-brand text-white hover:bg-brand-hover cursor-pointer shrink-0"
+          >
+            <Search className="w-4 h-4" aria-hidden="true" />
+          </button>
+        </div>
 
-/**
- * The single search container shared by every marketplace:
- * task field → two context fields → Search. On phones it becomes a two-row card
- * (≈102 px tall) so the first photograph lands in the first viewport.
- */
-export function MarketplaceSearch({value, setValue, label, placeholder, fields=[], onSubmit, help=false}:{
-  value:string; setValue:(value:string)=>void; label:string; placeholder:string
-  fields?:SearchField[]; onSubmit?:()=>void; help?:boolean
-}){
-  const {t}=useLanguage()
-  const input=useRef<HTMLInputElement>(null)
-  return <form role="search" aria-label={label} className="mk-search" data-fields={fields.length} data-market-search
-    onSubmit={e=>{e.preventDefault();input.current?.blur();onSubmit?.()}}>
-    <div className="mk-task">
-      {help?<CircleHelp aria-hidden/>:<Search aria-hidden/>}
-      <label>
-        <span className="mk-cap">{label}</span>
-        <input ref={input} type="search" enterKeyHint="search" autoComplete="off" maxLength={200}
-          aria-label={label} value={value} placeholder={placeholder}
-          onChange={e=>setValue(e.target.value)}
-          onKeyDown={e=>{
-            if(e.nativeEvent.isComposing)return
-            if(e.key==='Escape'&&value){e.preventDefault();e.stopPropagation();setValue('')}
-          }}/>
-      </label>
-      {value&&<button type="button" className="mk-clear" aria-label={t('Очистить поисковый запрос','Clear search text')}
-        onClick={()=>{setValue('');input.current?.focus({preventScroll:true})}}><X aria-hidden size={18}/></button>}
+        {fields && (
+          <div className="border-t border-line/80 md:border-t-0 md:border-l flex flex-wrap sm:flex-nowrap items-stretch md:items-center gap-0 md:gap-1 px-2 py-1.5 md:px-2.5 md:py-1.5">
+            {fields}
+            <button
+              type="button"
+              onClick={submit}
+              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-11 px-5 ml-1 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <span>{t('Найти', 'Search')}</span>
+            </button>
+          </div>
+        )}
+
+        {!fields && (
+          <div className="hidden md:flex items-center pr-2">
+            <button
+              type="button"
+              onClick={submit}
+              className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              <Search className="w-4 h-4" aria-hidden="true" />
+              <span>{t('Найти', 'Search')}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
-    {fields.map(f=>f.control
-      ?<label key={f.key} className="mk-field" data-set={!!f.value}>
-        {f.icon}<span className="min-w-0"><span className="mk-cap">{f.label}</span><span className="mk-val">{f.value||f.placeholder}</span></span>
-        {f.control}
-      </label>
-      :<button key={f.key} type="button" className="mk-field" data-set={!!f.value} onClick={f.onOpen}
-        aria-label={f.label+': '+(f.value||f.placeholder)}>
-        {f.icon}<span className="min-w-0"><span className="mk-cap">{f.label}</span><span className="mk-val">{f.value||f.placeholder}</span></span>
-      </button>)}
-    <button type="submit" className="mk-go" aria-label={t('Искать','Search')}><Search aria-hidden/><span>{t('Искать','Search')}</span></button>
-  </form>
+  )
 }
+

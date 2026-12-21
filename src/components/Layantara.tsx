@@ -1,4 +1,5 @@
 import { StayHost } from './StayHost'
+import LayantaraTermsEditor from "./LayantaraTermsEditor";
 import {validLookup,freshLookup,lookupLifetime,selectionStillQuoted,resortEnquiry,type ResortEnquiry} from '../domain/resortLookup'
 import {RequestReceipt} from './RequestFields'
 import { useCurrency } from "../currency";
@@ -382,7 +383,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
             ?.scrollIntoView({ block: "start" });
         }}
       >
-        {t("Проверить наличие", "Check availability")}
+        {t("Проверить даты", "Check dates")}
       </button>
       {dates && (
         <div className="col-span-full flex flex-wrap gap-2 items-center justify-between">
@@ -569,7 +570,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
             className="text-brand underline min-h-11"
             onClick={() => document.getElementById("consult")?.scrollIntoView()}
           >
-            {t("Уточнить даты у курорта", "Ask about dates")}
+            {t("Проверить даты", "Check dates")}
           </button>
         )}
         {sent && <div className="grid gap-2">
@@ -893,12 +894,13 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
             {t("Обновить бронирования","Refresh bookings")}
           </button>
           <ResortCapacityEditor csv={policy} saved={data.capacityCsv} busy={busy} change={changePolicy} save={()=>run("capacity")}/>
+          <LayantaraTermsEditor/>
           <details>
             <summary className="cursor-pointer">
               {t("Нетто-тарифы · THB за ночь","Net rates · THB per night")}
             </summary>
             <p>
-              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто × 1,20. От 30 ночей нужен отдельный тариф на весь срок, иначе цена по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is net × 1.20. For 30 nights or more, add a long-stay rate covering the entire stay. Otherwise guests must request a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
+              {t("Каждая строка через запятую без заголовка. Код категории или виллы, начало, конец без последней даты (ГГГГ-ММ-ДД), нетто в батах, минимум и максимум ночей. Учитывайте скидки в нетто. Цена для гостя = нетто плюс наценка платформы из условий Layantara выше. От 30 ночей нужен отдельный тариф на весь срок, иначе цена по запросу. Тариф виллы важнее категории. Сохранение заменяет ручные настройки. Если их нет, используется таблица Daily Net Rates.","One comma-separated row per rate, without a header. Enter category or villa code, start, exclusive end (YYYY-MM-DD), discounted net THB, minimum and maximum nights. Guest price is the net plus the platform markup from the Layantara terms above. For 30 nights or more, add a long-stay rate covering the entire stay. Otherwise guests must request a quote. Villa rates take precedence. Saving replaces manual overrides. Daily Net Rates supplies the base rates.")}
             </p>
             <p className="break-words">
               {t("Пример для 30–365 ночей", "Example for 30–365 nights")} ·{" "}

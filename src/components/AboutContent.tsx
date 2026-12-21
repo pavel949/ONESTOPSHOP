@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, ChevronRight, MapPin, MessagesSquare, UsersRound, House, Compass, KeyRound, LifeBuoy, CalendarDays, BriefcaseBusiness, Building2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, ChevronRight, MapPin, MessagesSquare, House, Compass, KeyRound, LifeBuoy, CalendarDays, BriefcaseBusiness, Building2 } from 'lucide-react';
 import { aboutCopy, aboutHref, linkedIn, type AboutId, type AboutLang } from '../domain/about';
 import type { AboutTarget } from '../domain/aboutCopy';
 import { customerHref, supplierHref } from '../domain/invite';
@@ -16,17 +16,8 @@ const section = 'text-2xl tracking-tight font-bold text-ink sm:text-3xl';
 const reading = 'text-body leading-relaxed max-w-[69ch]';
 const icons = {stays: House, experiences:Compass, monthly:CalendarDays, services:BriefcaseBusiness, investments:KeyRound, relocation:LifeBuoy};
 
-export function HomeTrust({locale}:{locale:Locale}) {
-  const {home,links}=aboutCopy[locale==='ru'?'ru':'en'];
-  return <section data-home-trust className="flex items-center flex-wrap gap-4 sm:gap-6 border-y border-line py-6">
-    <img src="/myuno.svg" width="52" height="52" alt="" className="hidden sm:block"/>
-    <div className="flex-1 min-w-[min(100%,18rem)]">
-      <h2 className="font-display text-xl font-bold tracking-tight text-ink">{home.heading}</h2>
-      <p className="text-sm mt-1 text-body leading-relaxed max-w-[70ch]">{home.text}</p>
-    </div>
-    <a href={aboutHref('team',locale)} className={link}><UsersRound aria-hidden size={17}/>{links.team}<ArrowRight aria-hidden size={16}/></a>
-  </section>;
-}
+import { HomeTrust } from './HomeTrust';
+export { HomeTrust };
 
 // Pure markup. Both the server and the hydrated application expose the same answers and links.
 export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLang,locale?:Locale}) {
@@ -37,8 +28,8 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
   const go=(id:AboutId)=>aboutHref(id,locale);
   const browse=(target:AboutTarget)=>target==='relocation' ? '/?'+new URLSearchParams({tab:'relocation',dest:'phuket',lang:locale}) : customerHref('phuket',locale,target==='monthly'?monthly:target);
   const home='/?'+new URLSearchParams({tab:'home',dest:'phuket',lang:locale});
-  const contact=buildAdminWhatsAppUrl(ru?'Здравствуйте! Мне нужна помощь команды myUNO на Пхукете.':'Hello, I would like help from the myUNO team in Phuket.');
-  const management=buildAdminWhatsAppUrl(ru?'Здравствуйте! Хочу обсудить управление квартирой на Пхукете.':'Hello, I would like to discuss management of a condominium in Phuket.');
+  const contact=buildAdminWhatsAppUrl(ru?'Здравствуйте. Мне нужна помощь команды myUNO на Пхукете.':'Hello, I would like help from the myUNO team in Phuket.');
+  const management=buildAdminWhatsAppUrl(ru?'Здравствуйте. Хочу обсудить управление квартирой на Пхукете.':'Hello, I would like to discuss management of a condominium in Phuket.');
   const resort='/?'+new URLSearchParams({tab:'stays',dest:'phuket',view:'projects',project:resortId,lang:locale});
   const crumbs:AboutId[]=page==='founder'?['about','team']:page==='team'||page==='trust'?['about']:[];
   const profile=<a className={link} rel="me noopener noreferrer" target="_blank" href={linkedIn}>{links.linkedin}<ArrowUpRight size={16} aria-hidden/></a>;

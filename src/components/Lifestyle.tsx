@@ -85,7 +85,7 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
           <button type="button" className="ed-icon" onClick={()=>menu.current?.close()} aria-label={t('Закрыть','Close')}><X size={20}/></button>
         </div>
         <nav className="flex flex-col font-medium divide-y divide-line">
-          {[{href:edition,label:'Lifestyle'}, {href:edition+'&saved=1',label:t('Сохранено','Saved stories')},...nav,
+          {[{href:edition,label:t('Журнал','Journal')}, {href:edition+'&saved=1',label:t('Сохранено','Saved stories')},...nav,
             {href:home,label:t('На главную','Home')},
             {href:aboutHref('about',lang),label:t('О myUNO','About myUNO')},
             {href:buildAdminWhatsAppUrl('myUNO Lifestyle'),label:t('Помощь в WhatsApp','WhatsApp support')}]

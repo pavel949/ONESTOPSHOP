@@ -1,24 +1,32 @@
-import {
-  deleteDoc,
-  doc,
-  getDoc,
-  runTransaction,
-  type Transaction,
-  writeBatch,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-  where,
-} from 'firebase/firestore';
-import { db, OperationType, handleFirestoreError } from '../firebase';
-import { getAllPages } from './firestoreService';
+import type { Transaction } from 'firebase/firestore';
+import { OperationType, handleFirestoreError } from '../firebaseErrors';
+import { getAllPages } from './firestoreLazy';
 import { advanceDeal, buildDeveloperBody } from '../domain/deals';
 import { becomesOwnerAt, buildDocumentBody, buildOwnerBody, buildPostBody, todayIso, type PostInput } from '../domain/projectContent';
 import { buildEntryBody, type EntryInput } from '../domain/dealRoom';
 import type { ConstructionStage, Deal, DealEntry, DealEntryStatus, DealStage, DeveloperProfile, DocumentRecord, ProjectUpdate } from '../types';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let deleteDoc!: FirestoreSdk['deleteDoc'];
+let doc!: FirestoreSdk['doc'];
+let getDoc!: FirestoreSdk['getDoc'];
+let runTransaction!: FirestoreSdk['runTransaction'];
+let writeBatch!: FirestoreSdk['writeBatch'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let setDoc!: FirestoreSdk['setDoc'];
+let updateDoc!: FirestoreSdk['updateDoc'];
+let where!: FirestoreSdk['where'];
+let db!: Sdk['db'];
+async function sdk() {
+  const s = await firebase();
+  ({ deleteDoc, doc, getDoc, runTransaction, writeBatch, serverTimestamp, setDoc, updateDoc, where } = s.fs);
+  db = s.db;
+}
+
 
 /** Developers: visitors read published ones, admins read all. */
 export async function fetchDevelopers(isAdmin = false, destinationId?: string): Promise<DeveloperProfile[]> {
+  await sdk();
   try {
     const parts = [
       ...(isAdmin ? [] : [where('status', '==', 'published')]),
@@ -34,6 +42,7 @@ export async function saveDeveloper(
   input: Parameters<typeof buildDeveloperBody>[0],
   isNew: boolean
 ): Promise<DeveloperProfile> {
+  await sdk();
   const body = buildDeveloperBody(input);
   try {
     if (isNew) {
@@ -50,6 +59,7 @@ export async function saveDeveloper(
 }
 
 export async function deleteDeveloper(id: string): Promise<void> {
+  await sdk();
   try {
     await deleteDoc(doc(db, 'developers', id));
   } catch (err) {
@@ -62,6 +72,7 @@ export async function deleteDeveloper(id: string): Promise<void> {
  * owners and admins read everything. Sorting and expiry are applied by `visibleUpdates`.
  */
 export async function fetchProjectUpdates(propertyId: string, includeOwners = false): Promise<ProjectUpdate[]> {
+  await sdk();
   try {
     const rows = await getAllPages<ProjectUpdate>(`properties/${propertyId}/updates`,
       ...(includeOwners ? [] : [where('audience', '==', 'public')]));
@@ -78,6 +89,7 @@ export async function addProjectPost(
   /** Moves a phase forward in the same write when the post reports a further stage. */
   phaseMove?: { propertyId: string; phaseId: string; stage: ConstructionStage }
 ): Promise<ProjectUpdate[]> {
+  await sdk();
   if (!targets.length) return [];
   const batchId = targets.length > 1 ? `batch_${Date.now()}` : undefined;
   const bodies = targets.map((t, i) =>
@@ -106,6 +118,7 @@ export async function addProjectPost(
 }
 
 export async function deleteProjectUpdate(propertyId: string, id: string): Promise<void> {
+  await sdk();
   try {
     await deleteDoc(doc(db, 'properties', propertyId, 'updates', id));
   } catch (err) {
@@ -114,6 +127,7 @@ export async function deleteProjectUpdate(propertyId: string, id: string): Promi
 }
 
 export async function fetchProjectDocuments(propertyId: string, includeOwners = false): Promise<DocumentRecord[]> {
+  await sdk();
   try {
     const rows = await getAllPages<DocumentRecord>(`properties/${propertyId}/documents`,
       ...(includeOwners ? [] : [where('audience', '==', 'public')]));
@@ -128,6 +142,7 @@ export async function addProjectDocument(
   ownerId: string,
   input: Parameters<typeof buildDocumentBody>[3]
 ): Promise<DocumentRecord> {
+  await sdk();
   const body = buildDocumentBody(`doc_${Date.now()}`, propertyId, ownerId, input);
   try {
     await setDoc(doc(db, 'properties', propertyId, 'documents', body.id), {
@@ -142,6 +157,7 @@ export async function addProjectDocument(
 }
 
 export async function deleteProjectDocument(propertyId: string, id: string): Promise<void> {
+  await sdk();
   try {
     await deleteDoc(doc(db, 'properties', propertyId, 'documents', id));
   } catch (err) {
@@ -151,6 +167,7 @@ export async function deleteProjectDocument(propertyId: string, id: string): Pro
 
 /** True when this person bought in the project (an owners record exists). Never throws: a failed read means no access. */
 export async function fetchIsProjectOwner(propertyId: string, uid: string): Promise<boolean> {
+  await sdk();
   try {
     const snap = await getDoc(doc(db, 'properties', propertyId, 'owners', uid));
     return snap.exists();
@@ -161,6 +178,7 @@ export async function fetchIsProjectOwner(propertyId: string, uid: string): Prom
 
 /** Buyer's own deals for the buyer screen, all deals for the administrator. */
 export async function fetchDeals(uid: string, isAdmin: boolean): Promise<Deal[]> {
+  await sdk();
   try {
     const rows = await getAllPages<Deal>('deals',
       ...(isAdmin ? [] : [where('userId', '==', uid)]));
@@ -175,6 +193,7 @@ export async function fetchDeals(uid: string, isAdmin: boolean): Promise<Deal[]>
  * contract the buyer joins the project's owners, which opens the owners-only content for them.
  */
 export async function moveDeal(deal: Deal, to: DealStage, byUid: string, agreedPriceUsd?: number): Promise<Deal> {
+  await sdk();
   try {
     return await runTransaction(db, async tx => {
       const ref = doc(db, 'deals', deal.id);
@@ -220,6 +239,7 @@ class ProjectConflict extends Error {
 
 /** Entries of one deal. A buyer must filter by their own id (the rules check the query); admins read all. */
 export async function fetchDealEntries(dealId: string, uid: string, isAdmin: boolean): Promise<DealEntry[]> {
+  await sdk();
   try {
     const rows = await getAllPages<DealEntry>(`deals/${dealId}/entries`,
       ...(isAdmin ? [] : [where('userId', '==', uid)]));
@@ -230,6 +250,7 @@ export async function fetchDealEntries(dealId: string, uid: string, isAdmin: boo
 }
 
 export async function addDealEntry(deal: Deal, input: EntryInput): Promise<DealEntry> {
+  await sdk();
   const id = `e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const body = buildEntryBody(id, deal, input);
   try {
@@ -247,6 +268,7 @@ class ConfirmedPayment extends Error {
 }
 
 async function reviewedEntry(tx: Transaction, entry: DealEntry) {
+  await sdk();
   const ref = doc(db, 'deals', entry.dealId, 'entries', entry.id);
   const current = (await tx.get(ref)).data() as DealEntry | undefined;
   if (!current || current.status !== entry.status || current.kind !== entry.kind ||
@@ -257,6 +279,7 @@ async function reviewedEntry(tx: Transaction, entry: DealEntry) {
 }
 
 export async function setDealEntryStatus(entry: DealEntry, status: DealEntryStatus): Promise<DealEntry> {
+  await sdk();
   try {
     await runTransaction(db, async tx => {
       tx.update(await reviewedEntry(tx, entry), { status, updatedAt: serverTimestamp() });
@@ -269,6 +292,7 @@ export async function setDealEntryStatus(entry: DealEntry, status: DealEntryStat
 }
 
 export async function deleteDealEntry(entry: DealEntry): Promise<void> {
+  await sdk();
   try {
     await runTransaction(db, async tx => {
       tx.delete(await reviewedEntry(tx, entry));
@@ -281,6 +305,7 @@ export async function deleteDealEntry(entry: DealEntry): Promise<void> {
 
 /** The project document, for flows that need its class and legal profile (rental onboarding). */
 export async function fetchProjectById(propertyId: string): Promise<import('../types').PropertyComplex | null> {
+  await sdk();
   try {
     const snap = await getDoc(doc(db, 'properties', propertyId));
     return snap.exists() ? (snap.data() as import('../types').PropertyComplex) : null;

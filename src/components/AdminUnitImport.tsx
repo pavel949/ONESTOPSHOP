@@ -14,6 +14,8 @@ import {
   diffUnits,
   importBatches,
   prepareImportRows,
+  parsePastedUnitTable,
+  IMPORT_PASTE_MAX_CHARS,
   type ColumnMapping,
   type ImportDiff,
   type ImportField,
@@ -36,6 +38,9 @@ const field = 'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text
 const btn = 'rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-50';
 
 const ERROR_TEXT: Record<string, { ru: string; en: string }> = {
+  paste_too_large: { ru: 'Слишком большой текст. Загрузите таблицу файлом.', en: 'Text is too large. Upload a spreadsheet instead.' },
+  paste_table_required: { ru: 'Вставьте таблицу с заголовками и номером юнита. Свободный текст внесите вручную.', en: 'Paste a table with headers and a unit code. Enter unstructured text manually.' },
+  file_row_limit: { ru: 'Больше 10 000 строк данных.', en: 'More than 10,000 data rows.' },
   unterminated_quote: { ru: 'В файле CSV не закрыты кавычки. Исправьте файл и загрузите его ещё раз.', en: 'Unclosed quote in CSV. Check the file.' },
   holds_changed: { ru: 'Появилась новая сделка. Выберите проект заново и сверьте изменения.', en: 'A new deal holds a unit. Reload the project and check again.' },
   bad_link: { ru: 'Вставьте ссылку на Google Таблицу или файл на Google Диске.', en: 'This is not a Google Sheet or Drive link.' },
@@ -59,6 +64,7 @@ const NOTE_TEXT: Record<string, { ru: string; en: string }> = {
   price_jump: { ru: 'цена изменилась более чем на 25 %', en: 'price moved by more than 25%' },
   ambiguous: { ru: 'номер встречается несколько раз, уточните корпус', en: 'several units share this code: pick a building' },
   no_building: { ru: 'корпус из файла не найден в проекте', en: 'building from the file not found' },
+  missing_status: { ru: 'для нового юнита укажите подтверждённый статус наличия', en: 'new unit needs an explicit availability status' },
 };
 
 /** Availability import: sheet or file in, readable "what will change" out, applied only after the admin agrees. */
@@ -73,6 +79,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
   const [url, setUrl] = useState('');
   const [buildingId, setBuildingId] = useState('');
   const [sheetPerUsd, setSheetPerUsd] = useState('1');
+  const [pastedTable, setPastedTable] = useState('');
   const [table, setTable] = useState<string[][] | null>(null);
   const [batchIndex, setBatchIndex] = useState(0);
   const [sourceLabel, setSourceLabel] = useState('');
@@ -129,6 +136,7 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
 
   useEffect(() => {
     setTable(null);
+    setPastedTable('');
     setBatchIndex(0);
     setAllowNew(false);
     setSkipJumps(true);
@@ -316,6 +324,20 @@ export default function AdminUnitImport({ projects, currentUid }: { projects: Pr
               <input className={field} inputMode="decimal" value={sheetPerUsd} onChange={(e) => setSheetPerUsd(e.target.value)} />
             </div>
           </div>
+          <details className="rounded-xl border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">{t('Вставить таблицу из сообщения', 'Paste a table from a message')}</summary>
+            <p className="my-2 text-xs text-slate-600">{t('Скопируйте строки с заголовками из Telegram, WhatsApp, письма или таблицы. Сначала проверьте предпросмотр; ничего не публикуется автоматически.', 'Copy rows with headers from Telegram, WhatsApp, email or a spreadsheet. Review the preview first; nothing is published automatically.')}</p>
+            <textarea className={field} rows={4} maxLength={IMPORT_PASTE_MAX_CHARS}
+              aria-label={t('Таблица из сообщения', 'Table from a message')}
+              value={pastedTable} onChange={e=>setPastedTable(e.target.value)}
+              placeholder={'unit,status,price\nA101,available,120000'} />
+            <button type="button" className={`${btn} bg-slate-900 text-white mt-2`}
+              disabled={busy || !pastedTable.trim()}
+              onClick={()=>guard(async()=>{
+                acceptTable(parsePastedUnitTable(pastedTable), 'Pasted availability table');
+                setPastedTable('');
+              })}>{t('Проверить строки', 'Preview rows')}</button>
+          </details>
         </fieldset>
       )}
       <DriveFilePickerModal

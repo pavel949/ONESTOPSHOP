@@ -12,7 +12,8 @@ import {photoFor} from '../data/photos';
 import {CategoryArt} from './CategoryArt';
 import {useShelf} from './Shelf';
 import {useEffect,useState} from 'react';
-import {Heart,MapPin} from 'lucide-react';
+import {Heart} from 'lucide-react';
+import MarketplacePageHeader from './MarketplacePageHeader';
 import {districtFilter,primaryServices,type Branch} from '../domain/marketTree';
 import type {ServiceProvider,CatalogOffering,CharterListing,ReviewRecord} from '../types';
 import {inventoryResourceId,watchResourcesLockedOn} from '../services/inventory';
@@ -118,11 +119,26 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
   </div>;
   function header(destination:string,title?:string){
-    return <header className="space-y-1">
-      <div className="flex items-center justify-between">{route?.root||route?.slug?<button type="button" className="min-h-11 font-semibold text-brand" onClick={()=>route.enter()}>← {service?t('Все услуги','All services'):t('Все впечатления','All experiences')}</button>:<span className="inline-flex items-center gap-1 text-sm font-semibold text-teal-900"><MapPin size={17}/>{destination}</span>}
-        <button type="button" className="min-h-11 min-w-11 grid place-items-center" aria-pressed={only} aria-label={t('Только избранное','Saved only')} onClick={()=>filter(!only)}><Heart fill={only?'currentColor':'none'}/></button></div>
-      <h1 className="text-2xl font-semibold tracking-tight">{route?.root?t(route.root.ru,route.root.en):title??t('Что вы ищете?','What are you looking for?')}</h1>
-    </header>
+    const pageTitle = route?.root ? t(route.root.ru, route.root.en) : title ?? t('Что вы ищете?', 'What are you looking for?');
+    return <MarketplacePageHeader
+      title={pageTitle}
+      destinationLabel={destination}
+      backAction={route?.root || route?.slug ? {
+        label: service ? t('Все услуги', 'All services') : t('Все впечатления', 'All experiences'),
+        onClick: () => route.enter(),
+      } : undefined}
+      saved={{
+        active: only,
+        count: ids.length,
+        label: t('Только избранное', 'Saved'),
+        onToggle: () => filter(!only),
+      }}
+      askTeam={{
+        message: service
+          ? t('Здравствуйте. Подскажите, пожалуйста, по услугам на Пхукете.', 'Hello! I would like help with Phuket services.')
+          : t('Здравствуйте. Подскажите, пожалуйста, по впечатлениям на Пхукете.', 'Hello! I would like help with Phuket experiences.'),
+      }}
+    />;
   }
   function heart(row:Listing){
     const key=keyOf(row),active=ids.includes(key);
@@ -134,9 +150,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only,
-    // Additive (unified storefront shell): lets a page drive the area field and the Saved view directly.
-    areas,districts,setDistricts,setOnly:filter};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
 }
 
 // Keep only public listing identifiers in memory for the life of this tab.
@@ -223,13 +237,13 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   }
   const browse=useContext(BrowseContext)
   const landing=browse&&route&&!route.root&&!route.slug&&!trail.length
-  if(landing&&!expanded)return <section className="min-w-0 space-y-2">
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold text-base">{scope==='services'?t('Что вам нужно?','What do you need?'):t('Чем заняться?','What would you like to do?')}</h2>
-      {!!paths.length&&<button type="button" className="min-h-11 text-sm text-brand font-semibold" aria-expanded={false} onClick={()=>expand(true)}>{t('Все категории','All categories')} ›</button>}
+  if(landing&&!expanded)return paths.length ? (
+    <div className="flex justify-end">
+      <button type="button" className="min-h-10 text-xs sm:text-sm text-brand font-semibold hover:underline cursor-pointer" aria-expanded={false} onClick={()=>expand(true)}>
+        {t('Все категории','All categories')} ›
+      </button>
     </div>
-    <NicheLinks hub={scope} open={browse.open}/>
-  </section>
+  ) : null;
   const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
   return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
     {names.slice(0,trail.length+1).map((name,i)=>{

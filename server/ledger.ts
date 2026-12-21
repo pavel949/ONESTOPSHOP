@@ -32,6 +32,7 @@ import { fetchImportSource, ImportFetchError } from './importFetch';
 import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
+import { verifyOrderBinding, dbReader } from './orderBindings';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
 const ONLINE_METHODS: PaymentMethod[] = ['card', 'apple_pay'];
@@ -206,7 +207,7 @@ async function projectPriceFloor(b: {
   durationMonths: number;
   durationUnit?: string;
   checkInDate?: string;
-}): Promise<number | undefined> {
+}, thbPerUsd?: unknown): Promise<number | undefined> {
   const db = adminDb!;
   const projectSnap = await db.collection('properties').doc(b.stayId).get();
   if (!projectSnap.exists) return undefined;
@@ -220,6 +221,7 @@ async function projectPriceFloor(b: {
       baseNightlyRate: Number(unit?.pricePerNight) || Number(project.minPricePerNight) || 0,
       rateCard: project.rateCard,
       unitId: b.unitId,
+      thbPerUsd: typeof thbPerUsd === 'number' ? thbPerUsd : undefined,
     });
   }
   return minimumLongStayTotal(Number(unit?.pricePerMonth) || Number(project.minPricePerMonth) || 0, count);
@@ -247,7 +249,7 @@ async function priceFloorFor(inv: InvoiceDoc,rate:unknown): Promise<number | nul
       const exactRoute=exactRouteUsd(route,rate)
       return exactRoute && cents(inv.amount)+cents(inv.discountAmount??0)===cents(exactRoute)?exactRoute:'route-review'
     }
-    const exact = await projectPriceFloor(b);
+    const exact = await projectPriceFloor(b, rate);
     if (exact !== undefined) return exact > 0 ? exact : null;
     const units = Math.max(1, Number(b.durationMonths) || 1);
     const lookups: Array<[string, (d: FirebaseFirestore.DocumentData) => number | null]> = [
@@ -518,6 +520,14 @@ async function settle(sessionId: string, uid: string): Promise<{ state: SettleSt
       return { state: 'review', message: violation };
     }
   }
+  // Canonical binding: the invoice must point at this session's pending order and at the listing
+  // that really owns the payee, destination, rate and commission. Anything else is held for review.
+  try {
+    for (const inv of invoices) await verifyOrderBinding(db, inv, { ...session, sessionId }, dbReader(db), { requirePending: false });
+  } catch {
+    await flagForReview(invoices);
+    return { state: 'review', message: 'Order, counterparty or payment binding requires manual review' };
+  }
   if (!ONLINE_METHODS.includes(session.paymentMethod)) return { state: 'awaiting_transfer' };
   if (stripeKey()) return { state: 'awaiting_payment' };
   if (simulatedPaymentsAllowed()) {
@@ -725,7 +735,7 @@ async function confirmTransfer(req: Request, res: Response) {
           checkTransfer(rate > 0 && (!order.unitId || unit), 'Unverified accommodation rate');
           if (col === 'properties' && nightly) {
             const floor = minimumShortStayTotal({ checkInDate: order.checkInDate, nights: qty, baseNightlyRate: rate,
-              rateCard: listing.rateCard, unitId: order.unitId });
+              rateCard: listing.rateCard, unitId: order.unitId, thbPerUsd: session.thbPerUsd });
             checkTransfer(floor > 0 && base >= cents(floor), 'Stay below server price floor');
           } else {
             checkTransfer(base === cents(Math.round(rate * qty)), 'Accommodation price changed');

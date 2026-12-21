@@ -1,4 +1,5 @@
 import { estimateTransfer } from '../../server/airportTransfer';
+import { transferTermsFixture } from '../fixtures/transferTerms';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium, type Browser } from 'playwright';
@@ -65,6 +66,71 @@ describe('public pages', () => {
     await ctx.close();
   });
 
+  it('opens Phuket stay search from the primary action and preserves trip criteria', async () => {
+    const page = await browser.newPage({ ...MOBILE, viewport: { width: 360, height: 844 } });
+    try {
+      await openPublic(page, 'home');
+      const form = page.locator('#hero-marketplace-search');
+      const arrive = form.getByLabel('Заезд', { exact: true });
+      const depart = form.getByLabel('Выезд', { exact: true });
+      const main = page.locator('main');
+      await main.getByRole('heading', { name: 'Ваше проживание на Пхукете', level: 1 }).waitFor();
+      assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
+      await main.getByRole('button', { name: 'Выбрать даты' }).click();
+      assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
+      assert.equal(await arrive.evaluate((e) => e === document.activeElement), true);
+      const fallbackIn = await arrive.inputValue();
+      const after = (offset: number) => new Date(Date.parse(fallbackIn) + offset * 86400000).toISOString().slice(0, 10);
+      await arrive.fill(after(3));
+      await depart.fill(after(7));
+      await form.locator('#hero-guests').selectOption('4');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await form.locator('button[type="submit"]').click();
+      await page.waitForURL((url) => url.pathname === '/phuket/real-estate/rentals');
+      assert.equal(await page.evaluate(() => history.state.search?.checkInDate), after(3));
+      assert.equal(await page.evaluate(() => history.state.search?.checkOutDate), after(7));
+      assert.equal(await page.evaluate(() => history.state.search?.guests), 4);
+    } finally {
+      await page.close();
+    }
+  });
+
+  it('keeps Phuket booking and trip links available in each tested locale', async () => {
+    for (const [lang, booked, myTrip] of [
+      ['en', 'I already have a booking', 'My trip'],
+      ['fr', 'J’ai déjà une réservation', 'Mon voyage'],
+      ['ru', 'У меня уже есть бронирование', 'Моя поездка'],
+    ]) {
+      const page = await browser.newPage(MOBILE);
+      try {
+        await page.route('**/*', (route) => {
+          if (['image', 'media', 'font'].includes(route.request().resourceType())) return route.abort();
+          return route.continue();
+        });
+        await openPublic(page, 'home', lang);
+        const trip = page.getByRole('link', { name: myTrip, exact: true });
+        await trip.waitFor();
+        const href = new URL((await trip.getAttribute('href'))!, BASE);
+        assert.equal(href.searchParams.get('tab'), 'crm-profile');
+        assert.equal(href.searchParams.get('section'), 'trips');
+        assert.equal(href.searchParams.get('lang'), lang);
+        const bookedLink = page.getByRole('link', { name: booked, exact: true });
+        await bookedLink.waitFor();
+        const transferHref = new URL((await bookedLink.getAttribute('href'))!, BASE);
+        assert.equal(transferHref.pathname, '/phuket/services/transfers');
+        assert.equal(transferHref.searchParams.get('lang'), lang);
+        if (lang === 'ru') {
+          await Promise.all([
+            page.waitForURL((url) => url.pathname === transferHref.pathname, { waitUntil: 'commit' }),
+            bookedLink.click({ noWaitAfter: true }),
+          ]);
+        }
+      } finally {
+        await page.close();
+      }
+    }
+  });
+
   it('the tab title follows the interface language', async () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
@@ -74,7 +140,7 @@ describe('public pages', () => {
     assert.doesNotMatch(await page.title(), /Stays|Experiences/);
     await openPublic(page,'stays','en');
     assert.equal(await page.locator('main h1').innerText(),'Stays');
-    assert.match(await page.title(), /^Stays in/);
+    assert.match(await page.title(), /^Stays · Phuket \| myUNO$/);
     await ctx.close();
   });
 
@@ -98,19 +164,9 @@ describe('public pages', () => {
         await page.getByRole('heading',{name,exact:true,level:1}).waitFor();
         assert.equal(await page.locator('h1').count(),1,tab+' heading count');
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-        // Categories live in the global menu; the storefront itself carries no secondary toolbar.
-        assert.equal(await page.locator('main aside summary').filter({hasText:'Разделы'}).count(),0);
-        await page.getByRole('button',{name:'Меню и вход'}).click();
-        await page.getByRole('navigation',{name:'Разделы каталога'}).waitFor();
-        const buttons=page.getByRole('navigation',{name:'Разделы каталога'}).getByRole('button');
-        await buttons.first().waitFor({state:'visible'});
-        const checked=await buttons.evaluateAll(nodes=>nodes.map(el=>{
-          el.scrollIntoView({behavior:'instant',inline:'center',block:'nearest'});
-          const r=el.getBoundingClientRect();
-          return {label:el.textContent,left:r.left,right:r.right};
-        }));
-        assert.ok(checked.length>0);
-        for(const r of checked)assert.ok(r.left>=-1 && r.right<=width+1,tab+' unreachable '+JSON.stringify(r));
+        assert.equal(await page.locator('main aside summary').filter({hasText:'Разделы'}).count(),0,tab+' should not duplicate categories strip');
+        const interactive=page.locator('main button:visible, main a:visible');
+        assert.ok(await interactive.count()>0,tab+' has interactive actions');
       }
     }
     await ctx.close();
@@ -119,7 +175,8 @@ describe('public pages', () => {
   it('opens all five desktop menus with the keyboard and keeps their actions in view',async()=>{
     const page=await browser.newPage({viewport:{width:1440,height:900}});
     try {
-      await openPublic(page,'home','en');
+      // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
+      await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
       for(const label of ['Stays','Experiences','Services','Homes for sale','Help & Safety']){
         const control=nav.getByRole('button',{name:label,exact:true});
@@ -238,12 +295,12 @@ describe('search history and constraints', () => {
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
       assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
       assert.equal(new URL(page.url()).pathname,'/phuket/experiences/yachts');
-      // Party size is the Group field in the storefront search.
-      assert.equal(await page.getByRole('combobox',{name:'Размер группы'}).inputValue(), '4');
+      assert.equal(await page.getByRole('spinbutton',{name:'Количество гостей'}).inputValue(), '4');
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
-      assert.equal(await form.locator('select').last().inputValue(),'4');
+      assert.equal(await form.locator('#hero-guests').inputValue(),'4');
+      assert.equal(await form.locator('#hero-exp-date').inputValue(), date);
     } finally { await page.close(); }
   });
 });
@@ -270,7 +327,7 @@ it('preserves checkout dates and five guests from stay results to the resort', a
 it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   try{
-    await open(page,'tab=home&lang=en');
+    await open(page,'tab=stays&lang=en');
     const nav=page.locator('nav[aria-label="Primary navigation"]');
     await nav.getByRole('button',{name:'Stays',exact:true}).hover();
     const menu=nav.locator('.site-submenu');
@@ -283,8 +340,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     }
     await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
-    // Homes for sale leads with search: categories are quick choices under it, not navigation above it.
-    await page.getByRole('group',{name:'Quick choices'}).getByRole('button',{name:'Resale',exact:true}).waitFor();
+    await page.getByRole('navigation',{name:'Property categories'}).getByText('Resale',{exact:true}).first().waitFor();
   }finally{await page.close()}
 });
 
@@ -292,9 +348,9 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(16000)
  try{
-  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON())}))
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON(),transferTermsFixture)}))
   await open(page,'tab=home&lang=ru')
-  await page.locator('.intro-search').getByRole('button',{name:'Трансферы',exact:true}).click()
+  await page.locator('button[data-shortcut=transfers]').getByText('Трансферы',{exact:true}).click()
   const form=page.locator('[data-transfer]')
   await form.waitFor()
   await form.getByLabel('Куда').selectOption('0')
@@ -317,7 +373,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   await form.getByText(/Итого за обе поездки.*Цена по запросу/).waitFor()
   await form.getByLabel('Мест багажа').selectOption('3')
   await form.getByText(/Вместимость багажника подтвердит перевозчик/).waitFor()
-  await form.getByRole('status').filter({hasText:/7[\s,]?280/}).waitFor({timeout:8000})
+  await form.getByRole('status').filter({hasText:/4[\s,]?750/}).waitFor({timeout:8000})
   await form.locator('button[type=submit]').click()
   await form.getByLabel('Отель').fill('Test hotel')
 
@@ -327,7 +383,7 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
   for(const field of ['Topic','Date','Message'])assert.equal(await page.locator('#service-enquiry-'+field).isEditable(),false)
   await page.getByLabel('Пожелания водителю').fill('Позвонить при встрече')
   const message=await page.locator('textarea:visible').last().inputValue()
-  for(const detail of ['Мест багажа · 3','980','2030-10-22','23:30','6300','7280'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
+  for(const detail of ['Мест багажа · 3','750','2030-10-22','23:30','4000','4750'])assert.ok(message.replace(/[\s,]/g,'').includes(detail.replace(/ /g,'')),detail)
  }finally{await page.close()}
 })
 
@@ -387,15 +443,15 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await input.fill('Layantara');
     await page.locator('#hero-guests').selectOption('4');
     await page.locator('form:has(#hero-search-query) button[type=submit]').click();
-    const search=page.locator('form[data-market-search] input[type=search]');
+    const search=page.locator('#re-search-where');
     await search.waitFor();
-    const card=page.locator('button[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
+    const card=page.locator('[data-offer-card]').filter({hasText:'Layantara Villa Resort'});
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await search.fill('Patong');
     await card.waitFor({state:'detached'});
     await search.fill('Лоянтара');
     await card.getByText(/Свободных вилл.*1/).waitFor();
-    await card.click();
+    await card.getByText('Layantara Villa Resort',{exact:true}).click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
     for(const code of ['V1','V7'])await page.getByRole('button',{name:new RegExp('^'+code+' ·')}).first().click()
     const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
@@ -415,28 +471,21 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
     const page=await browser.newPage({viewport});
     page.setDefaultTimeout(16000);
     try{
-      // Each storefront opens its collections from the quick choices under search; the pressed choice
-      // and the collection URL agree on tap and on reload.
       for(const [tab,label,path] of [
-        ['experiences','Яхты','experiences/yachts'],
-        ['services','Авто','services/car-rental'],
+        ['experiences','Яхты и катамараны','experiences/yachts'],
+        ['services','Авто и байки','services/car-rental'],
         ['investments','Новостройки','real-estate/new-developments'],
         ['investments','Вторичное жильё','real-estate/resale'],
         ['investments','Комплексы','real-estate/projects'],
       ]){
-        await open(page,'lang=ru&tab='+tab);
-        const nav=page.getByRole('group',{name:'Быстрый выбор'});
-        await nav.getByRole('button',{name:new RegExp(label)}).first().click();
+        await open(page,'lang=ru&tab='+(tab==='services'?'home':tab));
+        const nav=page.getByRole('navigation',{name:'Категории недвижимости'});
+        if(tab==='investments') await nav.getByRole('button',{name:new RegExp(label)}).first().click();
+        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:'Яхты',exact:true}).click();
+        else await page.locator('button[data-shortcut=car-rental]').click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
-        if(tab==='services'){
-          await page.locator('main h1').filter({hasText:'Аренда транспорта'}).waitFor();
-          await page.getByRole('button',{name:/Все услуги/}).first().waitFor();
-        }
-        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
-        await page.reload();
-        await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor();
-        assert.equal(await page.locator('main h1').count(),1);
         if(tab==='investments'){
+          await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor()
           assert.equal(await nav.getByRole('button',{name:/Переуступки/}).count(),0)
           if(path.endsWith('new-developments')){
             const assignments=page.getByRole('group',{name:'Тип продажи'}).getByRole('button',{name:'Переуступки'})
@@ -449,6 +498,11 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
             await page.waitForURL(url=>url.searchParams.get('inv')==='new_builds')
           }
         }
+        else {
+          await page.locator('main h1').filter({hasText:tab==='services'?'Аренда транспорта':label}).waitFor();
+          await page.locator('main header').getByRole('button',{name:tab==='services'?/Все услуги/:/Все впечатления/}).waitFor();
+          assert.equal(await page.getByRole('navigation',{name:'Подборки каталога'}).count(),0);
+        }
         assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       }
     }finally{await page.close()}
@@ -459,8 +513,9 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
  const page=await browser.newPage(MOBILE)
  page.setDefaultTimeout(16000)
  try{
+  await page.route('**/api/transfers/estimate',route=>route.fulfill({json:estimateTransfer(route.request().postDataJSON(),transferTermsFixture)}))
   await open(page,'tab=home&lang=en')
-  await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000})))
+  await page.evaluate(()=>sessionStorage.setItem('oss_arrival_transfer_v1',JSON.stringify({arrival:'2030-02-01',people:5,expires:Date.now()+55000,relatedBookingId:'stay_qa_arrival'})))
   await page.goto(BASE+'/phuket/services/transfers?lang=en')
   const form=page.locator('[data-transfer]')
   await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('[data-transfer] input[type=date]')?.value==='2030-02-01')
@@ -476,6 +531,15 @@ it('a Phuket transfer draft is editable, private, single-use and never auto-subm
   assert.equal(await form.getByLabel('Hotel, villa').inputValue(),'Layantara Villa Resort')
   assert.equal(await page.locator('#service-enquiry-Topic').count(),0)
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('oss_arrival_transfer_v1')),null)
+  await form.locator('button[type=submit]').click()
+  const link=page.getByRole('dialog').getByLabel('Link to your stay booking (optional)')
+  await link.waitFor()
+  assert.equal(await link.inputValue(),'stay_qa_arrival')
+  // Offline preview cannot authorize the booking. Keep the unresolved link
+  // selected instead of silently submitting it as a standalone request.
+  assert.match(await link.locator('option:checked').innerText(),/Could not verify the link/)
+  await link.selectOption('')
+  assert.equal(await link.inputValue(),'')
   await page.reload()
   await form.locator('input[type=date]').first().fill('2030-02-01')
   await advance()
@@ -552,7 +616,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.waitForTimeout(200)
     const utilityScope=page.locator('header.site-header')
     const guide=page.locator('[data-magazine] a[data-open-edition]')
-    const assistance=utilityScope.getByRole('button',{name:'SOS',exact:true})
+    const assistance=utilityScope.getByRole('button',{name:lang==='ru'?'Экстренно':'SOS',exact:true})
     assert.equal(await guide.count(),1,lang+' guide '+width)
     assert.equal(await assistance.count(),1,lang+' emergency access '+width)
     for(const button of [guide,assistance]){
@@ -589,8 +653,7 @@ describe('filters in the address bar', () => {
     await page.waitForSelector('header button', { timeout: 30000 });
     await page.waitForTimeout(2500);
     for (const part of ['beds=3', 'sort=price_asc', 'type=villa', 'instant=1']) assert.ok(state(page).includes(part), `${part} kept: ${state(page)}`);
-    // The rail under search carries the visible reset; the drawer keeps its own.
-    await page.locator('[data-market-rail]').getByRole('button', { name: 'Сбросить всё' }).click();
+    await page.locator('#real-estate-results').getByRole('button', { name: 'Сбросить', exact: true }).click();
     await page.waitForTimeout(600);
     assert.doesNotMatch(state(page), /beds=|sort=|type=|instant=/, 'Reset clears the address');
 

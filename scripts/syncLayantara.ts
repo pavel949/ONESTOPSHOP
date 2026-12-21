@@ -1,11 +1,12 @@
 import {drainInbox} from "../server/resortInbox";
 import { initLedger, ledgerDb } from "../server/ledger";
 import { syncGuests, readSource, loadPartnerRates } from "../server/layantaraSync";
+import { loadLayantaraTerms } from "../server/layantaraTerms";
 async function run() {
   if (!process.argv.includes("--apply")) {
     const { inventory } = await readSource();
     console.log({
-      rates: (await loadPartnerRates()).length,
+      rates: (await loadPartnerRates((await loadLayantaraTerms(initLedger() ? ledgerDb() : null))?.ratePeriods)).length,
       units: inventory.active.size,
       reservations: inventory.bookings.length,
       days: inventory.end - inventory.start,

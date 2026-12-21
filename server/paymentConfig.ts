@@ -1,4 +1,9 @@
-import {THB_PER_USD} from '../src/domain/seasonRules';
+import type { Firestore } from 'firebase-admin/firestore';
+import {
+  DEFAULT_THB_PER_USD,
+  isValidThbPerUsd,
+  setRuntimeThbPerUsd,
+} from '../src/domain/seasonRules';
 /**
  * Payment rail configuration. Nothing here is a real account: production reads every value
  * from the environment, and a rail without complete settings is switched off instead of
@@ -21,11 +26,76 @@ const DEMO_BANK: BankWireDetails = {
 };
 
 const DEMO_PROMPTPAY_ID = '0000000000000';
+const FX_CACHE_TTL_MS = 30_000;
 
-/** THB per 1 USD, used for display and the PromptPay amount. Set THB_PER_USD to the rate you settle at. */
-export function thbPerUsd(): number {
+let cachedRegistryRate: { value: number | null; fetchedAt: number } | null = null;
+
+export function invalidateServerFxCache(): void {
+  cachedRegistryRate = null;
+}
+
+function envThbPerUsd(): number {
   const raw = Number(process.env.THB_PER_USD);
-  return Number.isFinite(raw) && raw >= 10 && raw <= 100 ? raw : THB_PER_USD;
+  return isValidThbPerUsd(raw) ? raw : DEFAULT_THB_PER_USD;
+}
+
+/**
+ * Synchronous server FX rate helper: uses explicit override, fresh admin registry rate
+ * (when resolved via resolveServerThbPerUsd), process.env.THB_PER_USD, or DEFAULT_THB_PER_USD.
+ */
+export function thbPerUsd(override?: unknown): number {
+  if (isValidThbPerUsd(override)) return override;
+  if (
+    cachedRegistryRate &&
+    Date.now() - cachedRegistryRate.fetchedAt < FX_CACHE_TTL_MS &&
+    isValidThbPerUsd(cachedRegistryRate.value)
+  ) {
+    return cachedRegistryRate.value;
+  }
+  return envThbPerUsd();
+}
+
+/**
+ * Authoritative async FX resolver for server routes.
+ * Priority: Firestore platformRegistries/currencies (active THB entry) -> process.env.THB_PER_USD -> DEFAULT_THB_PER_USD.
+ */
+export async function resolveServerThbPerUsd(db?: Firestore | null): Promise<number> {
+  const now = Date.now();
+  if (cachedRegistryRate && now - cachedRegistryRate.fetchedAt < FX_CACHE_TTL_MS) {
+    const rate = isValidThbPerUsd(cachedRegistryRate.value)
+      ? cachedRegistryRate.value
+      : envThbPerUsd();
+    setRuntimeThbPerUsd(rate);
+    return rate;
+  }
+  let registryRate: number | null = null;
+  if (db) {
+    try {
+      const snap = await db.collection('platformRegistries').doc('currencies').get();
+      const data = snap.data();
+      const currencies = Array.isArray(data?.items)
+        ? data.items
+        : Array.isArray(data?.payload?.currencies)
+          ? data.payload.currencies
+          : null;
+      if (currencies) {
+        const thb = currencies.find(
+          (entry: { code?: string; active?: boolean; ratePerUsd?: unknown }) =>
+            String(entry?.code || '').toUpperCase() === 'THB' && entry?.active !== false,
+        );
+        const parsed = Number(thb?.ratePerUsd);
+        if (isValidThbPerUsd(parsed)) {
+          registryRate = parsed;
+        }
+      }
+      cachedRegistryRate = { value: registryRate, fetchedAt: now };
+    } catch {
+      // Fall back to environment rate without caching transient failures
+    }
+  }
+  const resolved = isValidThbPerUsd(registryRate) ? registryRate : envThbPerUsd();
+  setRuntimeThbPerUsd(resolved);
+  return resolved;
 }
 
 export function bankWireDetails(): BankWireDetails | null {
@@ -47,18 +117,18 @@ export function promptPayId(): string | null {
   return isProduction() ? null : DEMO_PROMPTPAY_ID;
 }
 
-export function publicPaymentRails() {
+export function publicPaymentRails(rateOverride?: number) {
   return {
-    thbPerUsd: thbPerUsd(),
+    thbPerUsd: thbPerUsd(rateOverride),
     promptPay: promptPayId() !== null,
     bankWire: bankWireDetails(),
     demo: !isProduction(),
   };
 }
 
-// USD remains the settlement currency. Keep the display quote at session creation.
-export function checkoutFx(netUsd: number, shortStay: boolean) {
-  const rate = shortStay ? THB_PER_USD : thbPerUsd();
+// USD remains the settlement currency. Keep the display quote at session creation using the single live server rate.
+export function checkoutFx(netUsd: number, _shortStay = false, rateOverride?: number) {
+  const rate = thbPerUsd(rateOverride);
   const cents = Math.round(netUsd * 100);
   return { thbPerUsd: rate, thbAmount: Math.round(cents * rate) / 100 };
 }

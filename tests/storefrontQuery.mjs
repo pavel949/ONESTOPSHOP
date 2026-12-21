@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 
 await mobileRun(async(page,base)=>{
   page.setDefaultTimeout(15000)
-  for(const route of ['services/flowers','experiences/yachts']){
+  for(const [route,label] of [['services/flowers','Поиск услуг'],['experiences/yachts','Поиск впечатлений']]){
     await page.goto(base+'/phuket/'+route+'?lang=ru',{waitUntil:'domcontentloaded'})
-    const search=page.locator('form[data-market-search] input[type=search]')
+    const search=page.getByRole('searchbox',{name:label,exact:true})
     await search.fill('test123')
     const clear=page.getByRole('button',{name:'Очистить поисковый запрос'})
     assert.ok((await clear.boundingBox()).width>=44)

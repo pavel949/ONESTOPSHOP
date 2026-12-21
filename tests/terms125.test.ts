@@ -138,7 +138,7 @@ test('R19: after a policy and rate change, evidence for a manually approved full
   );
   assert.equal(original.totalThb, 154007);
   const paid = stripeAmountCents(original.totalUsd);
-  assert.equal(paid, 446397);
+  assert.equal(paid, 481272);
   rateCard.bahtRates![0].nightly = 6000;
   rateCard.bookingPolicies![0].longCancellation = 'non_refundable';
   rateCard.bookingPolicies![0].longTerms = 'No refund';

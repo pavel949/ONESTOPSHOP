@@ -2,7 +2,7 @@ import { buildWhatsAppUrl } from '../utils/contactRouting';
 import {DeveloperInventoryReview} from './DeveloperInventoryReview'
 import {SourceEditor} from './DeveloperSources'
 import {fields as sourceFields,publicLink,type DeveloperSources} from '../domain/developerSources'
-import {THB_PER_USD,validThb} from '../domain/seasonRules';
+import {getThbPerUsd,validThb} from '../domain/seasonRules';
 import RateLibrary from './RateLibrary';
 import GuestMessageSettingsEditor from './GuestMessageSettingsEditor';
 import {ArrivalEditor,StayPolicyEditor} from './ArrivalTerms';
@@ -1214,7 +1214,7 @@ export default function AdminPropertyStudioModal({
     const pricedUnits=units.map((u,index)=>{
       const id=u.id||'unit_'+index;
       const native=bahtRates.find(r=>r.unitId===id)??bahtRates.find(r=>!r.unitId);
-      return supportsNightly&&validThb(native?.nightly)?{...u,pricePerNight:native.nightly/THB_PER_USD}:u;
+      return supportsNightly&&validThb(native?.nightly)?{...u,pricePerNight:native.nightly/getThbPerUsd()}:u;
     });
     const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale, supportsNightly||supportsMonthly);
     if(supportsSale && !pricedUnits.some(u=>u.salePrice>0)){
@@ -1332,6 +1332,7 @@ export default function AdminPropertyStudioModal({
       legal,
       area: area.trim(),
       ownershipType,
+      ...(developerId ? { developerId } : {}),
       ...(developerOrBrand.trim() ? { developerOrBrand: developerOrBrand.trim() } : {}),
       ...(completionQuarter.trim() ? { completionQuarter: completionQuarter.trim() } : {}),
       ...(newDevelopmentPayload ? { newDevelopmentSpecs: newDevelopmentPayload } : {}),

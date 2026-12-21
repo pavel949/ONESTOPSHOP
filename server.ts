@@ -2,7 +2,7 @@ import {registerLifestyleMedia} from './server/lifestyleMedia';
 import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
-import {estimateTransfer} from './server/airportTransfer'
+import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {fetchImportSource} from './server/importFetch'
@@ -31,7 +31,7 @@ import {registerOwnerCrm} from './server/ownerCrm';
 import { registerSlots } from './server/slots';
 import { registerSaleFinance } from './server/saleFinance';
 import {catalogDrafts,publicCatalog} from './src/domain/catalogIntake';
-import {rentalDraft} from './src/domain/rentalIntake';
+import {publicRentalText,rentalDraft} from './src/domain/rentalIntake';
 import {requireUser,isLedgerAdmin} from './server/ledger';
 import { requestFailure } from './server/requestFailure';
 import { calendarExport } from './server/calendarExport';
@@ -65,8 +65,12 @@ import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
-import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, thbPerUsd } from './server/paymentConfig';
-import { clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
+import { apiBackstopLimiter, clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { compressText } from './server/compress';
+import { loadLayantaraTerms } from './server/layantaraTerms';
+import { registerInventoryAvailability } from './server/inventoryAvailability';
+import { MEDIA_PREFIXES, parseMediaOrigin } from './scripts/mediaOrigin';
 
 dotenv.config();
 
@@ -78,8 +82,12 @@ const PORT = Number(process.env.PORT) || 3000;
 
 initLedger();
 registerStripeWebhook(app);
+app.use(compressText());
 registerLifestyleMedia(app);
+// After the signed Stripe webhook and authenticated media upload, before any other API route.
+app.use('/api', apiBackstopLimiter());
 app.use(express.json({ limit: '512kb' }));
+registerInventoryAvailability(app, ledgerDb);
 // Keep read-only browsing available during a settlement configuration outage.
 const checkLedgerFlag = createLedgerProbe(async () => {
   const db = ledgerDb();
@@ -130,13 +138,16 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
-    'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true'
+    'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
+    // Operator data, not secrets: without valid terms every Layantara/transfer price is "по запросу".
+    'Наценка и периоды Layantara':Boolean(await loadLayantaraTerms(ledgerDb())),
+    'Тарифы трансфера (Пхукет)':Boolean(await loadTransferTerms(ledgerDb()))
   })
 })
 registerOwnerCrm(app);
-app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,key:req=>'transfer:'+clientIp(req),message:'Please retry later.'}), (req,res)=>{
+app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,key:req=>'transfer:'+clientIp(req),message:'Please retry later.'}), async (req,res)=>{
   res.set('Cache-Control','no-store')
-  const estimate=estimateTransfer(req.body)
+  const estimate=estimateTransfer(req.body,await loadTransferTerms(ledgerDb()))
   if(!estimate)return res.sendStatus(400)
   return res.json(estimate)
 })
@@ -339,11 +350,15 @@ function getGeminiClient(): GoogleGenAI | null {
 // Phase 2 Checkout Session & Multi-Rail Payment Intent
 // Public, non-secret runtime config for the browser. The Maps key must be a
 // browser key restricted by HTTP referrer in Google Cloud Console.
-app.get('/api/public-config', async (_req, res) => {
-  const ready = await paymentBackendReady();
+app.get('/api/public-config', async (req, res) => {
+  if (req.query.refresh === '1') invalidateServerFxCache();
+  const [ready, liveRate] = await Promise.all([
+    paymentBackendReady(),
+    resolveServerThbPerUsd(ledgerDb()),
+  ]);
   res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
-    ...publicPaymentRails(),
+    ...publicPaymentRails(liveRate),
     managerInvoice: ready,
     directSupplier: ready && Boolean(commissionDays()),
     bankWire: ready ? bankWireDetails() : null,
@@ -352,6 +367,7 @@ app.get('/api/public-config', async (_req, res) => {
 });
 
 declare const __OSS_SOURCE__: string;
+declare const __MEDIA_ORIGIN__: string;
 app.get('/api/release', (_req, res) => {
   res.set('Cache-Control', 'no-store');
   res.json({ revision: process.env.K_REVISION || null, sourceId: typeof __OSS_SOURCE__ === 'string' ? __OSS_SOURCE__ : null });
@@ -415,8 +431,9 @@ app.post('/api/payments/session', async (req, res) => {
   }
   const appliedDiscountPct = await resolvePromoDiscountPct(normalizedPromo);
   const { discountUsd, netAmountUsd } = checkoutTotals(grossUsd, appliedDiscountPct);
-  const fx = checkoutFx(netAmountUsd,referenceType==='booking_short_stay');
-  if(method==='promptpay_qr' && fx.thbPerUsd!==thbPerUsd())
+  const liveRate = await resolveServerThbPerUsd(ledgerDb());
+  const fx = checkoutFx(netAmountUsd, referenceType === 'booking_short_stay', liveRate);
+  if (method === 'promptpay_qr' && fx.thbPerUsd !== liveRate)
     return res.status(409).json({error:'The quoted and settlement rates differ. No payment was taken.'});
   const {thbAmount}=fx;
   const issuedAt = Date.now();
@@ -630,7 +647,7 @@ app.post('/api/gemini/rental-intake', async (req,res)=>{
     if(!user)return res.sendStatus(401);
     if(!await isLedgerAdmin(user))return res.sendStatus(403);
     const source=req.body?.source;
-    if(typeof source!=='string'||!source.trim()||source.length>4000)return res.sendStatus(400);
+    if(!publicRentalText(source))return res.sendStatus(400);
     const ai=getGeminiClient();
     if(!ai)return res.sendStatus(503);
     const response=await ai.models.generateContent({
@@ -812,18 +829,26 @@ async function startServer() {
       res.setHeader('Content-Encoding', encoding);
       res.sendFile(path.join(distPath, req.path + (encoding === 'br' ? '.br' : '.gz')), { immutable: true, maxAge: '1y' });
     });
+    // Media moved to the media origin: one permanent redirect covers paths stored in
+    // Firestore, sent in email or cached by crawlers. Built bundles already use the origin.
+    const media = parseMediaOrigin(process.env.MEDIA_ORIGIN) ?? parseMediaOrigin(typeof __MEDIA_ORIGIN__ === 'string' ? __MEDIA_ORIGIN__ : '');
+    if (media) app.get(new RegExp('^/(' + MEDIA_PREFIXES.join('|') + ')/[\\w./-]+$'), (req, res) => {
+      if (req.path.includes('..')) return notFound(req, res);
+      res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
+    });
     app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
     app.get(
-      /^\/(myuno\.svg|property-visit\.webp|(guides|bang\/(dining|homes|flowers|apartments))\/[\w-]+\.webp|bang\/common\/[\w-]+\/[\w-]+\.webp|bang\/layantara\/[\w-]+\.(jpg|mp4))$/,
+      /^\/(myuno\.svg|property-visit\.webp|guides\/[\w-]+(\.w480)?\.webp|bang\/(dining|homes|homes\/sudara|flowers|apartments)\/[\w-]+\.webp|bang\/flowers\/style-[a-z]+\.svg|bang\/common\/[\w-]+\/[\w-]+\.webp|bang\/layantara\/[\w-]+\.(jpg|mp4))$/,
       (req, res, next) => {
         const target = path.resolve(distPath, '.' + req.path);
         if (!target.startsWith(distPath + path.sep)) return next();
         res.sendFile(target, { maxAge: '1h' });
       }
     );
-    app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false }));
+    // Every file under dist/assets carries a content hash in its name, so it never changes.
+    app.use('/assets', express.static(path.join(distPath, 'assets'), { index: false, redirect: false, immutable: true, maxAge: '1y' }));
     app.use(notFound);
   }
 

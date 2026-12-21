@@ -1,11 +1,14 @@
+import { responsive } from '../utils/responsiveImage';
+import {ArrowRight, Heart} from 'lucide-react'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
 import {stayTotal,type Stock} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
-import list from '../data/managedHomes.json'
 import {homes} from '../data/bangGuide'
+import { managed, configuredHomes } from '../domain/configuredHomes'
+export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
 import {areaKey} from '../domain/areaNames'
@@ -17,15 +20,7 @@ const features:Record<string,[string,string]>={
  coffee:['Кофемашина','Coffee machine'],toaster:['Тостер','Toaster'],desk:['Рабочее место','Workspace'],
  shuttle:['Шаттл до пляжа','Beach shuttle'],linen:['Еженедельная уборка со сменой белья','Weekly cleaning and linen change']
 }
-type Unit=typeof list[number]
-export const managed=list.map(unit=>({...unit,item:homes.find(h=>h.id===unit.project)!}))
-export function configuredHomes(stock:Stock){
- return managed.map(unit=>{
-   const p=stock[unit.id]?.profile
-   if(!p)return unit
-   return {...unit,...p,images:p.cover!=null?[p.cover,...unit.images.filter(n=>n!==p.cover)]:unit.images} as typeof unit
- })
-}
+type Unit=(typeof managed)[number]
 export function managedMatches(query:string,areas:string[],beds:number,guests:number,units=managed){
  return units.filter(u=>{
   const area=u.item.area||'Bangtao'
@@ -118,7 +113,48 @@ function PurchaseLink({unit}:{unit:Home}){
  </a>
 }
 
-export function ManagedHomes({project,units=managed,open,flat=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean}){
+export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key?:string;saved?:boolean;onToggleSave?:(id:string)=>void}){
+ const {t}=useLanguage()
+ const title=[u.item.name,u.label].filter(Boolean).join(' · ')
+ const details=[
+  u.bedrooms===1?t('1 спальня','1 bedroom'):u.bedrooms?u.bedrooms+t(' спальни',' bedrooms'):undefined,
+  u.capacity?t('До ','Up to ')+u.capacity+t(' гост.',' guests'):undefined,
+  u.sqm&&u.sqm+t(' м²',' m²'),
+ ].filter(Boolean).join(' · ')
+ return <article data-offer-card="" className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all min-w-0 snap-start">
+   {onToggleSave && (
+     <button
+       type="button"
+       aria-pressed={saved}
+       aria-label={saved ? t('Убрать из избранного', 'Remove from saved homes') : t('Добавить в избранное', 'Save home')}
+       onClick={(e) => {
+         e.stopPropagation();
+         onToggleSave(u.project);
+       }}
+       className="absolute top-3 right-3 z-10 min-w-11 min-h-11 rounded-full bg-white/92 hover:bg-white grid place-items-center shadow-xs cursor-pointer transition-transform active:scale-95"
+     >
+       <Heart className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-ink hover:text-rose-500'}`} strokeWidth={1.75} />
+     </button>
+   )}
+   <Photos unit={u}/>
+   <a className="flex-1 flex flex-col justify-between gap-2 p-4" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
+    <span className="space-y-1">
+      <span className="block text-xs font-medium text-muted">{u.item.area} · {t('Кондо','Condo')}</span>
+      <strong className="block text-base sm:text-lg font-semibold text-ink group-hover:text-brand transition-colors">{title}</strong>
+      {details && <span className="block text-xs sm:text-sm text-muted tabular-nums">{details}</span>}
+      <StayHost compact/>
+      <StockPrice id={u.id}/>
+    </span>
+    <span className="pt-2 border-t border-line/70 flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-brand">
+      <span>{t('Проверить даты', 'Check dates')}</span>
+      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+    </span>
+   </a>
+   <div className="px-4 pb-2 empty:hidden"><PurchaseLink unit={u}/></div>
+  </article>
+}
+
+export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],onToggleSave,skipSectionHeader=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean;savedIds?:string[];onToggleSave?:(id:string)=>void;skipSectionHeader?:boolean}){
  const {t}=useLanguage()
  const stock=useStock()
  const dates=React.useContext(StayDates)
@@ -127,7 +163,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t('',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  if(!rows.length)return null
@@ -149,7 +185,7 @@ export function ManagedHomes({project,units=managed,open,flat=false}:{project?:s
     <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
     <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
      {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
-       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" src={u.item.images[0]} alt=""/>
+       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
        <strong className="block mt-2 text-sm">{u.item.name} →</strong>
        <span className="text-sm text-muted">{u.item.area}</span>
        <ResidenceCounts id={u.project}/>
@@ -184,7 +220,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t('',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  const stock=useStock()
@@ -211,7 +247,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
     <h2 className="text-xl font-semibold">{t('О комплексе','About the residence')}</h2>
     <p>{t(chosen.item.description,chosen.item.en)}</p>
     <button className="w-full text-left space-y-3 text-brand font-semibold" type="button" onClick={openProject}>
-     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" src={url} key={url} alt="" loading="lazy"/>)}</span>
+     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" {...responsive(url, '(min-width: 1024px) 15vw, 33vw')} key={url} alt="" loading="lazy"/>)}</span>
      <span>{t('Все фото и удобства комплекса','All residence photos and amenities')} →</span>
     </button>
    </div>

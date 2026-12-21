@@ -52,7 +52,8 @@ export interface SearchSources {
 
 export const GROUP_ORDER: MarketGroup[] = ['rentals', 'experiences', 'services', 'situations', 'buy'];
 
-function score(query: string, title: string, rest: string): number {
+function score(query: string, rawTitle: string, rest: string): number {
+  const title = rawTitle || '';
   const q = query.trim().toLowerCase();
   const tl = canonicalArea(title).toLowerCase();
   if (tl === q) return 4;

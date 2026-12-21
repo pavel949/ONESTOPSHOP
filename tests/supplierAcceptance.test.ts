@@ -39,7 +39,7 @@ test('supplier: invalid currency conversion and zero-rounded amounts are rejecte
 });
 test('supplier: identical codes in separate buildings stay inside the selected scope', () => {
   const existing = [unit, {...unit, id:'u_b2_A_1', buildingId:'b2'}];
-  const drafts = diffUnits([{line:1,code:'B',building:'North'},{line:2,code:'B',building:'South'}],
+  const drafts = diffUnits([{line:1,code:'B',building:'North',status:'available'},{line:2,code:'B',building:'South',status:'available'}],
     {...ctx, buildingId:undefined});
   assert.deepEqual(applicableChanges(drafts,true).map(c=>c.buildingId),['b1','b2']);
   for (const building of ['South', 'unknown']) {
@@ -53,7 +53,7 @@ test('supplier: an attempted release cannot bypass the price jump guard on a hel
   assert.equal(applicableChanges(d, true).length, 0);
 });
 test('supplier: two different codes normalizing to the same bulk ID cannot overwrite each other', () => {
-  const d = diffUnits([{line:1,code:'A/1'}, {line:2,code:'A 1'}], {...ctx,existing:[]});
+  const d = diffUnits([{line:1,code:'A/1',status:'available'}, {line:2,code:'A 1',status:'available'}], {...ctx,existing:[]});
   assert.equal(applicableChanges(d,false).length, 0);
 });
 test('supplier: all accepted rows remain intact at the sheet limit and oversized batches fail as a whole', () => {

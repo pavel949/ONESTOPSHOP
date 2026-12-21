@@ -1,23 +1,21 @@
+import { responsive } from '../utils/responsiveImage';
 import {fetchApprovedListings} from '../services/unitListings'
 import {fetchPropertyStructure} from '../services/propertyStructure'
 import type {DevelopmentStock} from '../domain/developmentInventory'
 import {availableResales,managedResales} from '../domain/managedResales'
-import {THB_PER_USD} from '../domain/seasonRules'
+import {getThbPerUsd} from '../domain/seasonRules'
 import {CatalogState} from '../domain/catalogState'
 import {directoryRow,developerNames,buildFloor,type BuildChannel} from '../domain/directoryPresentation'
 import {ResidenceCounts} from './ResidenceCounts'
 import React,{useContext,useMemo,useEffect,useState} from 'react'
-import {doc,runTransaction,serverTimestamp} from 'firebase/firestore'
-import {db} from '../firebase'
-import {useLanguage} from '../i18n'
+import {firebase} from '../firebaseLazy'
+import {useLanguage,matchesBilingualQuery} from '../i18n'
 import {useCurrency} from '../currency'
 import type {PropertyComplex,DeveloperProfile} from '../types'
 import {showcase,type Placement,type ProjectRow} from '../domain/projectShowcase'
 import {GuideContact} from './GuideContact'
 import {HomePurchase} from './HomePurchase'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
-import {Heart} from 'lucide-react'
-import {AvailabilityLabel} from './marketplace/Offer'
 
 import {Publications} from './ProjectPublications'
 export {Publications,usePublications} from './ProjectPublications'
@@ -45,6 +43,7 @@ function Editor({row}:{key?:string;row:ProjectRow}){
    busy(true)
    try{
      const id='projects_'+region
+     const {fs:{doc,runTransaction,serverTimestamp},db}=await firebase()
      await runTransaction(db,async tx=>{
        const ref=doc(db,'platformRegistries',id)
        const projects=(await tx.get(ref)).data()?.payload?.projects||{}
@@ -95,15 +94,14 @@ function useDevelopmentStock(rows:ProjectRow[],enabled:boolean,retry:number){
  },[key,retry])
  return snapshot.key===key?snapshot.byId:{}
 }
-export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assignmentsOnly,onAssignmentsChange,brief,query:outerQuery,saved=[],onSave,savedOnly=false}:{
- /** Storefront search text; when given, the directory has no search box of its own. */
- query?:string;saved?:string[];onSave?:(id:string)=>void;savedOnly?:boolean;brief?:React.ReactNode;assignmentsOnly?:boolean;onAssignmentsChange?:(only:boolean)=>void;key?:string;rows:ProjectRow[];mode:'directory'|'new_builds'|'developers';open:(id:string)=>void;admin?:boolean;developers?:DeveloperProfile[]}){
+export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assignmentsOnly,onAssignmentsChange,brief}:{brief?:React.ReactNode;assignmentsOnly?:boolean;onAssignmentsChange?:(only:boolean)=>void;key?:string;rows:ProjectRow[];mode:'directory'|'new_builds'|'developers';open:(id:string)=>void;admin?:boolean;developers?:DeveloperProfile[]}){
  const {t}=useLanguage()
- const {formatPrice}=useCurrency()
+ const {formatPrice,ratesPerUsd}=useCurrency()
+ const liveThbPerUsd=ratesPerUsd.THB||getThbPerUsd()
  const {region,loaded}=useContext(Publications)
  // Scope the catalogue to the history entry. Never copy buyer briefs or
  // customer contact details into public URLs.
- const [restored]=useState(()=>{
+ const [saved]=useState(()=>{
    const value=typeof history!=='undefined'&&history.state?.directoryFilters
    if(!value||value.mode!==mode||value.region!==region)return
    const text=(v:unknown)=>typeof v==='string'?v:''
@@ -111,16 +109,15 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
      stock:text(value.stock),company:text(value.company),developer:value.channel==='developer',
      compare:Array.isArray(value.compare)?value.compare.map(text).slice(0,3):[]}
  })
- const [ownQuery,search]=useState(restored?.query??'')
- const query=outerQuery??ownQuery
- const [area,choose]=useState(restored?.area??'')
- const [beach,coast]=useState(restored?.beach??'')
- const [stock,filter]=useState(restored?.stock??'')
- const [chosenCompany,select]=useState(restored?.company??'')
- const [compare,mark]=useState<string[]>(restored?.compare??[])
+ const [query,search]=useState(saved?.query??'')
+ const [area,choose]=useState(saved?.area??'')
+ const [beach,coast]=useState(saved?.beach??'')
+ const [stock,filter]=useState(saved?.stock??'')
+ const [chosenCompany,select]=useState(saved?.company??'')
+ const [compare,mark]=useState<string[]>(saved?.compare??[])
  const [edit,manage]=useState(false)
  const builds=mode==='new_builds'
- const [localChannel,setChannel]=useState<BuildChannel>(restored?.developer?'developer':'all')
+ const [localChannel,setChannel]=useState<BuildChannel>(saved?.developer?'developer':'all')
  const channel:BuildChannel=assignmentsOnly?'assignment':assignmentsOnly===false&&localChannel==='assignment'?'all':localChannel
  function changeChannel(next:BuildChannel){
    setChannel(next)
@@ -141,7 +138,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    const verified=ready&&loaded&&(!r.offPlan||!r.p||!!stock)
    const item={...directoryRow(r,r.offPlan&&mode!=='developers'?verified:ready,stock??undefined),verified}
    if(builds)return {...item,salePrice:buildFloor(item.offers,channel)}
-   const prices=managed.filter(u=>r.h&&u.project===r.id).map(u=>u.salePriceTHB/THB_PER_USD)
+   const prices=managed.filter(u=>r.h&&u.project===r.id).map(u=>u.salePriceTHB/liveThbPerUsd)
    return prices.length?{...item,sale:true,salePrice:Math.min(item.salePrice||Infinity,...prices)}:item
  })
  const published=display.filter(r=>r.visible)
@@ -149,10 +146,12 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  const companies=Array.from(names.keys())
  const name=(id:string)=>names.get(id)||''
  const company=names.has(chosenCompany)?chosenCompany:''
- const match=(v:string)=>v.toLowerCase().includes(query.trim().toLowerCase())
+ const match=(v:string)=>matchesBilingualQuery(v,query)
  const list=(admin&&edit?display:published).filter(r=>mode==='directory'||(builds?r.offPlan&&r.eligible&&!r.operating&&!r.completed:r.developerId===company))
  const verified=ready&&loaded&&list.every(r=>r.verified)
- const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||r.area===area)&&(!savedOnly||saved.includes(r.id))&&match([r.title,r.area,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
+ const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||r.area===area)&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
+ const hasDirFilters=Boolean(query.trim()||area||beach||(!builds&&stock)||(builds&&channel!=='all'))
+ const resetDirFilters=()=>{search('');choose('');coast('');filter('');if(builds)changeChannel('all')}
  const selected=(builds?results:list).filter(r=>compare.includes(r.id))
  const grid=mode==='developers'&&!company
  const dev=developers.find(d=>d.id===company)
@@ -170,7 +169,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    </button>)}
  </div>}
  <div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'flex gap-2 flex-wrap'}>
- {outerQuery===undefined&&<input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-xl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>}
+ <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-xl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
  {!grid&&<select className={btn} aria-label={t('Район','Area')} value={area} onChange={e=>choose(e.target.value)}><option value="">{t('Все районы','All areas')}</option>{[...new Set(list.map(r=>r.area).filter(Boolean))].map(a=><option key={a}>{a}</option>)}</select>}
  {!grid&&<>
  <select className={btn} aria-label={t('Пляж','Beach')} value={beach} onChange={e=>coast(e.target.value)}><option value="">{t('Все пляжи','All beaches')}</option>{[...new Set(list.map(r=>r.beach).filter(Boolean))].sort().map(a=><option key={a}>{a}</option>)}</select>
@@ -183,23 +182,21 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  {companies.filter(id=>match(name(id))).map(id=>{
  const portfolio=published.filter(r=>r.developerId===id)
  return <button type="button" data-offer-card="" key={id} className="text-left overflow-hidden" onClick={()=>pick(id)}>
- {portfolio[0].image&&<img alt="" src={portfolio[0].image} className="aspect-[16/9] object-cover w-full"/>}
+ {portfolio[0].image&&<img alt="" loading="lazy" {...responsive(portfolio[0].image, '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} className="aspect-[16/9] object-cover w-full"/>}
  <span className="block p-4"><strong>{name(id)}</strong><span className="block mt-2">{t('Проекты','Projects')} · {portfolio.length}　{t('Строятся','Off-plan')} · {portfolio.filter(r=>r.offPlan).length}</span></span></button>})}
  {!companies.some(id=>match(name(id)))&&<p>{t('Застройщиков не найдено','No matching developers')}</p>}</div>:<>
  {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,r.area,r.developer,r.salePrice?formatPrice(r.salePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
  {failed&&<p role="status" className="text-sm">{t('Полный список не подтверждён. Уточните наличие у брокера.','We could not verify the full list. Ask our team to check availability.')} <button type="button" className={btn} onClick={()=>refresh(n=>n+1)}>{t('Повторить','Retry')}</button></p>}
- {(!builds||verified||results.length>0)&&<p role="status">{t('Проекты','Projects')} · {results.length}</p>}
+ {(!builds||verified||results.length>0)&&<div className="flex flex-wrap items-center justify-between gap-2"><p role="status">{t('Проекты','Projects')} · {results.length}</p>{hasDirFilters&&results.length>0&&<button type="button" className="text-sm font-semibold text-brand hover:underline cursor-pointer" onClick={resetDirFilters}>{t('Сбросить фильтры','Clear filters')}</button>}</div>}
  {builds&&!results.length&&<div className="text-sm space-y-2">
   <p>{!verified?t('Актуальные цены и остатки пока недоступны.','Live prices and inventory are currently unavailable.'):channel==='assignment'?t('По этим условиям нет опубликованных переуступок.','No published assignments match these filters.'):t('По этим условиям нет новостроек.','No new builds match these filters.')}</p>
   <a className="text-brand font-semibold inline-flex items-center min-h-11" href={buildAdminWhatsAppUrl(channel==='assignment'?t('Подберите переуступку в новостройке','Please help me find an off-plan assignment'):t('Помогите подобрать новостройку','Please help me find a new build'))}>{t('Запросить подбор','Ask for suggestions')} · WhatsApp →</a>
  </div>}
- {!results.length&&<button type="button" className={btn} onClick={()=>{search('');choose('');coast('');filter('');if(builds)changeChannel('all')}}>{builds||!verified?t('Сбросить фильтры','Clear filters'):t('Нет совпадений. Сбросить фильтры','No matches. Clear filters')}</button>}
+ {!results.length&&<button type="button" className={btn} onClick={resetDirFilters}>{builds||!verified?t('Сбросить фильтры','Clear filters'):t('Нет совпадений. Сбросить фильтры','No matches. Clear filters')}</button>}
  <div className={results.length===1?'':'grid sm:grid-cols-2 lg:grid-cols-3 gap-4'}>
- {results.map(r=><article data-offer-card="" key={r.id} className="relative overflow-hidden flex flex-col">
- {onSave&&<button type="button" className="mk-fav" aria-pressed={saved.includes(r.id)} onClick={()=>onSave(r.id)}
-   aria-label={(saved.includes(r.id)?t('Убрать из избранного: ','Remove from saved: '):t('Сохранить: ','Save: '))+r.title}><Heart aria-hidden size={20}/></button>}
+ {results.map(r=><article data-offer-card="" key={r.id} className="overflow-hidden flex flex-col">
  <button type="button" className="text-left" onClick={()=>view(r.id)}>
- {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} src={r.image} alt=""/>}
+ {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} {...responsive(r.image, results.length===1?'100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} loading="lazy" alt=""/>}
  <span className="block p-4 space-y-2"><span className="text-brand text-sm">{[r.area,r.beach].filter(Boolean).join(' · ')}{r.operating?' · '+t('Действует','Operating'):r.eligible?' · '+t('Строится','Off-plan'):r.completed?' · '+t('Сдан','Completed'):''}</span>
  <strong className="block text-xl">{r.title}</strong><span className="block">{r.developer}</span>
  {builds?<span className="block space-y-1 text-sm">
@@ -217,7 +214,6 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  <span className="block text-sm">{[r.rental&&t('Аренда','Rent'),r.sale&&t('Продажа','Sale'),r.assignment&&t('Переуступка','Assignment')].filter(Boolean).join(' · ')||t('Наличие по запросу','Check availability')}</span>
  </>}
  {r.p?.completionQuarter&&<span className="block">{r.p.completionQuarter}</span>}
- <span className="flex flex-wrap gap-1.5"><AvailabilityLabel state="on_request"/>{!!r.salePrice&&!r.verified&&<AvailabilityLabel state="indicative"/>}</span>
  {!builds&&!!r.salePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.salePrice)}</span>}
  {!builds&&!!r.nightPrice&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.nightPrice)}</span>}</span></button>
  <div className="p-4 pt-0 mt-auto flex flex-wrap items-center gap-2">
@@ -227,7 +223,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  </div>
  {admin&&edit&&<Editor key={JSON.stringify(r.setting)} row={r}/>}
  </article>)}</div></>}
- {brief}
+ {builds&&brief}
  {region==='phuket'&&<div id="project-tour"><HomePurchase/></div>}
  </section>
 }

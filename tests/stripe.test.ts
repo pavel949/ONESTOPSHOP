@@ -20,9 +20,12 @@ async function setup() {
   const batch = db.batch();
   batch.create(session, { uid, status: 'open', paymentMethod: 'card', netAmountUsd: 25,
     stripeSessionId: 'cs_' + key, stripeInvoiceIds: [invoice.id] });
-  batch.create(db.doc('serviceProviders/'+key),{approvalStatus:'approved'});
-  batch.create(order, { providerId:key,dateScheduled:'2027-01-01',userId: uid, paymentReference: sessionId, status: 'pending' });
-  batch.create(invoice, { userId: uid, paymentReference: sessionId, amount: 25, id: invoice.id,
+  // Canonical browser shapes: the invoice is bound to a pending order and one approved listing.
+  batch.create(db.doc('serviceProviders/'+key),{id:key,ownerId:'owner_'+key,destinationId:'phuket',approvalStatus:'approved',priceAmount:25});
+  batch.create(order, { id: order.id, providerId:key,providerOwnerId:'owner_'+key,destinationId:'phuket',providerName:'Care',category:'cleaning',
+    price:25,quantity:1,dateScheduled:'2027-01-01',userId: uid, paymentMethod:'card', paymentReference: sessionId, status: 'pending' });
+  batch.create(invoice, { userId: uid, payeeId:'owner_'+key, destinationId:'phuket', platformCommission:3, providerPayout:22,
+    verticalKey:'local_service', paymentMethod:'card', paymentReference: sessionId, amount: 25, id: invoice.id,
     referenceId: order.id, billingType: 'service', status: 'unpaid' });
   await batch.commit();
   const event = { id: 'evt_' + key, type: 'checkout.session.completed', data: { object: {

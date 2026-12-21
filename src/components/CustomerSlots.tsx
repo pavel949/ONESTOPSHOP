@@ -610,7 +610,7 @@ function VisitAftercare({row,busy,saved}:{row:Reservation;busy:boolean;saved:()=
    return <a download={'table-'+row.id+'.txt'} href={'data:text/plain;charset=utf-8,'+encodeURIComponent(voucher)}
      className="min-h-11 inline-flex items-center text-brand underline">{t('Скачать ваучер на столик','Download table voucher')}</a>
  }
- if(row.reviewed)return <p>{t('Спасибо за отзыв!','Thank you for your review!')}</p>
+ if(row.reviewed)return <p>{t('Спасибо за отзыв.','Thank you for your review!')}</p>
  if(!row.mayReview)return null
  return <fieldset className="space-y-2" disabled={busy||sending}>
   <legend>{t('Оцените посещение','Rate your visit')}</legend>

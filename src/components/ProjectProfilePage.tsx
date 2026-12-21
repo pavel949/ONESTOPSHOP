@@ -1,9 +1,12 @@
+import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
 import {unitSaleMode} from '../domain/projectShowcase'
 import {useProjects} from './ProjectDirectory'
 import {RequestReceipt} from './RequestFields'
-import {ResidenceCounts} from './ResidenceCounts'
+import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
+import {managedResales} from '../domain/managedResales'
+import {ManagedResaleDetails} from './ManagedResaleCard'
 import {ManagedHomes} from './ManagedHomes'
 import {getEffectiveCalendarOwnership} from '../utils/platformRegistries'
 import {StayFields,BookingAction} from './StayFields'
@@ -36,12 +39,6 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
-  Waves,
-  Plane,
-  GraduationCap,
-  ShoppingBag,
-  Stethoscope,
-  Utensils,
   ShieldCheck,
   BedDouble,
   Bath,
@@ -53,13 +50,20 @@ import {
   Compass,
   Play,
   Sparkles,
-  Zap,
   KeyRound,
   AlertTriangle,
   MessageSquare,
   Mail,
   ExternalLink,
 } from 'lucide-react';
+import PlatformIcon from './PlatformIcon';
+import { inferRuleIconKey, inferSurroundingMeta } from '../domain/platformIcons';
+import {
+  mediaScopeLabel,
+  resolveComplexDisplayMode,
+  summarizeComplexRules,
+  summarizeComplexSurroundings,
+} from '../domain/complexArchitecture';
 import {
   PurchaseInquiryParams,
   BookingRecord,
@@ -182,18 +186,7 @@ function getEmbedVideoUrl(url: string): { kind: 'iframe' | 'video'; src: string 
 }
 
 function getCategoryMeta(cat: DistanceCategory, lang: AppLang) {
-  const map: Record<
-    DistanceCategory,
-    { label: string; color: string; icon: React.ComponentType<{ className?: string }> }
-  > = {
-    beach: { label: lang === 'ru' ? 'Пляж и море' : 'Beach & Coast', color: 'text-[#1D5FA8]', icon: Waves },
-    airport: { label: lang === 'ru' ? 'Аэропорт' : 'Airport', color: 'text-indigo-400', icon: Plane },
-    school: { label: lang === 'ru' ? 'Международная школа' : 'International School', color: 'text-confirmed', icon: GraduationCap },
-    shopping: { label: lang === 'ru' ? 'Торговые центры и супермаркеты' : 'Shopping & Groceries', color: 'text-ochre', icon: ShoppingBag },
-    hospital: { label: lang === 'ru' ? 'Клиники и больницы' : 'Hospital & Clinic', color: 'text-danger', icon: Stethoscope },
-    dining: { label: lang === 'ru' ? 'Рестораны и клубы' : 'Dining & Lifestyle', color: 'text-orange-400', icon: Utensils },
-  };
-  return map[cat];
+  return inferSurroundingMeta(cat, lang);
 }
 
 function getFurnishingLabel(
@@ -252,6 +245,7 @@ export default function ProjectProfilePage({
 
   // Location Map & Distance Matrix highlight
   const [activeLandmarkLabel, setActiveLandmarkLabel] = useState<string | null>(null);
+  const [activeAnchor, setActiveAnchor] = useState<string>('residence-info');
 
   // Units catalog state
   const [fetchedUnits, setFetchedUnits] = useState<PropertyUnit[]>([]);
@@ -395,12 +389,15 @@ export default function ProjectProfilePage({
       />
   )
   const reference=useResidence(project.id,project.destinationId)?.item;
+  const {sales:managedSales}=useResidenceInventory(reference?.id??project.id);
+  const resales=managedResales.filter(u=>managedSales.some(s=>s.id===u.id&&s.project===u.project));
   const gallery = useMemo(() => {
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
     const shared = reference?.images ?? [];
     const custom = [...(project.galleryImages || []), project.image].filter(Boolean);
-    const sources = shared[0]?.startsWith('/bang/common/')
-      ? [...shared, ...custom.filter(src => !src.includes('/bang/homes/'))]
+    // Regexes, not path literals: these paths may be relative (stored) or on the media origin (built).
+    const sources = /\/bang\/common\//.test(shared[0] ?? '')
+      ? [...shared, ...custom.filter(src => !/\/bang\/homes\//.test(src))]
       : [...custom, ...shared];
     return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
   }, [project, demo,reference]);
@@ -865,6 +862,31 @@ export default function ProjectProfilePage({
     label:mode==='buy'?t('Купить','Buy'):mode==='rent_short'?t('Посуточно','Nightly'):t('Помесячно','Monthly'),
     count:units.filter(u=>u.availabilityStatus==='available'&&u.availableCount>0&&supportsProjectIntent(project,u,mode,placement)).length
   })).filter(item=>item.count>0);
+  const surroundingsSummary = useMemo(
+    () => summarizeComplexSurroundings(project.distances, 3),
+    [project.distances]
+  );
+  const coreRulesSummary = useMemo(
+    () => summarizeComplexRules(project, lang, 3),
+    [project, lang]
+  );
+  const totalAvailableUnits = useMemo(
+    () => unitModes.reduce((sum, item) => sum + item.count, 0),
+    [unitModes]
+  );
+  const displayMode = useMemo(
+    () =>
+      resolveComplexDisplayMode(project, {
+        effectiveBookingMode,
+        availableUnitsCount: totalAvailableUnits,
+      }),
+    [project, effectiveBookingMode, totalAvailableUnits]
+  );
+  const hasLocationSection = validPoint(project.coordinates);
+  const jumpToSection = (id: string) => {
+    setActiveAnchor(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
   const enquiry=buildAdminWhatsAppUrl(t('Подскажите, какие варианты есть в комплексе ','Please share options at ')+project.title+' ['+projectCode+']');
   const hasOptions=unitModes.length>0;
   const resetOptions=()=>{
@@ -925,19 +947,33 @@ export default function ProjectProfilePage({
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-2 border-b border-line">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <span className="px-2 py-0.5 rounded bg-white border border-line font-mono font-semibold text-brand">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+              <span className="font-mono font-semibold text-brand">
                 ID: {projectCode}
               </span>
+              <span aria-hidden="true">·</span>
               <span className="text-brand font-semibold">
                 {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
               </span>
-              <span>·</span>
+              <span aria-hidden="true">·</span>
               <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-brand" />
-                {project.address || `${project.area}, ${destinationName}`}
+                <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
+                <span>{project.address || `${project.area}, ${destinationName}`}</span>
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className={`inline-flex items-center gap-1 font-medium ${displayMode === 'marketplace' ? 'text-confirmed' : 'text-brand'}`}>
+                <PlatformIcon
+                  iconKey={displayMode === 'marketplace' ? 'instant_book' : 'on_request'}
+                  category="mode"
+                  size="xs"
+                />
+                <span>
+                  {displayMode === 'marketplace'
+                    ? t('Доступно бронирование онлайн', 'Online booking available')
+                    : t('Витрина · Подбор и условия по запросу', 'Showcase · Availability on request')}
+                </span>
               </span>
             </div>
 
@@ -946,19 +982,29 @@ export default function ProjectProfilePage({
             </h1>
 
             <ResidenceCounts id={project.id}/>
+            {resales.map(u=><a key={u.id} href="#managed-sale" onClick={e=>{
+              if(effectiveBookingMode==='buy')return;
+              e.preventDefault();
+              setUnitTermView('buy');
+              requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
+            }} className={effectiveBookingMode==='buy'
+              ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
+              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
+              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
+            </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                <Star className="w-4 h-4 fill-[#E5B84B] text-brand" />
+                <Star className="w-4 h-4 fill-[#E5B84B] text-brand" aria-hidden="true" />
                 {project.rating.toFixed(2)}
               </span>)}
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-brand">
-                <Layers className="w-3.5 h-3.5" />
+                <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 {loadingUnits?t('Загружаем варианты…','Loading options…'):hasOptions?t('Наличие на даты уточняйте отдельно','Check availability for your dates'):t('Наличие по запросу','Availability on request')}
               </span>
               {project.managedByTeam && (
                 <span className="inline-flex items-center gap-1.5 text-confirmed">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   {t('Команда на месте поможет с вопросами о проживании и регистрации TM30', 'Local team · TM30 & care')}
                 </span>
               )}
@@ -968,25 +1014,69 @@ export default function ProjectProfilePage({
           <div className="flex items-center gap-3 shrink-0">
             <a
               href={hasOptions?'#project-available-units':enquiry}
-              className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center gap-2 transition-colors"
+              className="min-h-11 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
-              <KeyRound className="w-4 h-4" />
+              <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{hasOptions?t('Сравнить варианты','Compare options'):t('Уточнить в WhatsApp','Ask on WhatsApp')}</span>
             </a>
           </div>
         </div>
       </div>
 
-      <nav className="flex gap-2 flex-wrap" aria-label={t('Разделы комплекса','Residence sections')}>
-        {unitModes.map(({mode,label,count})=><button key={mode} type="button"
-          className="rounded-full border border-line px-4 min-h-11 text-sm whitespace-nowrap"
-          onClick={()=>{
-            setUnitTermView(mode);
-            resetOptions();
-            document.getElementById('project-available-units')?.scrollIntoView();
-          }}>{label} · {count}</button>)}
-        {[["residence-info",t('О комплексе','Overview')],['residence-rules',t('Правила','House rules')],['residence-location',t('Расположение','Location')]].map(([id,label])=><button type="button" key={id} className="rounded-full bg-teal-50 text-teal-900 px-4 py-2 min-h-11 text-sm" onClick={()=>document.getElementById(id)?.scrollIntoView({block:'start'})}>{label}</button>)}
+      <nav
+        className="sticky top-0 z-20 -mx-1 px-2 bg-white/95 backdrop-blur-sm border-b border-line flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
+        aria-label={t('Разделы комплекса','Residence sections')}
+      >
+        <div className="flex items-center gap-1 shrink-0">
+          {[
+            ['residence-info', t('О комплексе', 'Overview'), true],
+            ['project-available-units', t('Варианты', 'Units'), true],
+            ['residence-location', t('Локация и рядом', 'Location'), hasLocationSection || surroundingsSummary.totalCount > 0],
+            ['residence-rules', t('Правила', 'Rules'), true],
+          ]
+            .filter((item): item is [string, string, boolean] => Boolean(item[2]))
+            .map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => jumpToSection(id)}
+                className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  activeAnchor === id
+                    ? 'border-brand text-brand font-semibold'
+                    : 'border-transparent text-muted hover:text-ink font-medium'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+        </div>
+
+        {unitModes.length > 0 && (
+          <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-line">
+            {unitModes.map(({ mode, label, count }) => (
+              <button
+                key={mode}
+                type="button"
+                className={`min-h-11 px-2.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                  unitTermView === mode
+                    ? 'bg-teal-50 text-brand font-semibold'
+                    : 'text-muted hover:text-ink hover:bg-mist'
+                }`}
+                onClick={() => {
+                  setUnitTermView(mode);
+                  resetOptions();
+                  jumpToSection('project-available-units');
+                }}
+              >
+                {label} · {count}
+              </button>
+            ))}
+          </div>
+        )}
       </nav>
+      {resales.length>0&&(purchaseContext||effectiveBookingMode==='buy')&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
+        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
+      </section>}
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
         <div className="flex items-center justify-between gap-3">
@@ -1050,6 +1140,9 @@ export default function ProjectProfilePage({
                 destinationId={project.destinationId}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
+              <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-medium">
+                {mediaScopeLabel('complex', lang)}
+              </span>
             </button>
             {gallery.slice(1, 5).map((imgSrc, idx) => (
               <button
@@ -1116,7 +1209,7 @@ export default function ProjectProfilePage({
                       }`}
                     >
                       <div className="w-20 h-14 rounded-lg overflow-hidden bg-white relative shrink-0">
-                        <img src={thumb} alt={v.title} className="w-full h-full object-cover" />
+                        <img {...responsive(thumb, '80px')} loading="lazy" alt={v.title} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <Play className="w-4 h-4 text-brand fill-[#E5B84B]" />
                         </div>
@@ -1145,6 +1238,73 @@ export default function ProjectProfilePage({
 
       <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
+      {/* TOP-OF-PAGE LOCATION & RULES QUICK-PEEK (surfaces key context before long scroll) */}
+      {(surroundingsSummary.featured.length > 0 || coreRulesSummary.length > 0) && (
+        <section
+          aria-label={t('Быстрый обзор локации и правил', 'Quick location and rules summary')}
+          className="bg-mist border border-line rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5"
+        >
+          {surroundingsSummary.featured.length > 0 && (
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
+                  <PlatformIcon iconKey="location" category="surrounding" size="xs" />
+                  <span>{t('Район и ключевые расстояния', 'Area & Key Surroundings')}</span>
+                </h2>
+                {hasLocationSection && (
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection('residence-location')}
+                    className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    {t(`Карта и все места (${surroundingsSummary.totalCount}) →`, `Map & all (${surroundingsSummary.totalCount}) →`)}
+                  </button>
+                )}
+              </div>
+              <ul className="space-y-2 text-xs text-ink">
+                {surroundingsSummary.featured.map((dist) => (
+                  <li key={dist.label} className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <PlatformIcon iconKey={dist.category} category="surrounding" size="sm" useTone />
+                      <span className="truncate font-medium">{dist.label}</span>
+                    </span>
+                    <span className="font-mono text-muted tabular-nums shrink-0">
+                      {landmarkDetails(dist, lang === 'ru')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {coreRulesSummary.length > 0 && (
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
+                  <PlatformIcon iconKey="rule_default" category="rule" size="xs" />
+                  <span>{t('Основные правила проживания', 'Key House & Stay Rules')}</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => jumpToSection('residence-rules')}
+                  className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  {t('Все правила →', 'All rules →')}
+                </button>
+              </div>
+              <ul className="space-y-2 text-xs text-ink">
+                {coreRulesSummary.map((rule) => (
+                  <li key={rule.text} className="flex items-start gap-2">
+                    <PlatformIcon iconKey={rule.iconKey} category="rule" size="sm" useTone className="mt-0.5" />
+                    <span className="leading-snug">{rule.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* SECTION 2: PROJECT SPECIFICATIONS & EDITORIAL OVERVIEW */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className={facts.length ? "lg:col-span-7 space-y-5" : "lg:col-span-12 space-y-5"}>
@@ -1159,9 +1319,23 @@ export default function ProjectProfilePage({
 
           {reference&&<ManagedHomes project={reference.id}/>}
           {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
-          <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2">
-            <h3 className="text-lg font-semibold">{t('Общие правила проживания','Property rules')}</h3>
-            {project.houseRules?.length?<ul className="space-y-2 list-disc pl-5">{project.houseRules.map((r,i)=><li key={i}>{r}</li>)}</ul>:<p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>}
+          <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2.5">
+            <h3 className="text-lg font-semibold inline-flex items-center gap-2">
+              <PlatformIcon iconKey="rule_default" category="rule" size="md" useTone />
+              <span>{t('Общие правила проживания','Property rules')}</span>
+            </h3>
+            {project.houseRules?.length ? (
+              <ul className="space-y-2 text-sm text-ink">
+                {project.houseRules.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <PlatformIcon iconKey={inferRuleIconKey(r)} category="rule" size="sm" useTone className="mt-0.5" />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>
+            )}
             <p className="text-sm text-muted">{t('Выберите жильё и дату заезда, чтобы проверить условия аренды.','Choose a unit and arrival date for rental terms.')}</p>
           </section>
           {project.highlights && project.highlights.length > 0 && (
@@ -1173,7 +1347,7 @@ export default function ProjectProfilePage({
                 {project.highlights.map((h) => (
                   <li key={h} className="flex items-start gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
-                    <span>{translateAmenity(h, lang)}</span>
+                    <span>{t(translateAmenity(h, 'ru'), h)}</span>
                   </li>
                 ))}
               </ul>
@@ -1239,7 +1413,6 @@ export default function ProjectProfilePage({
           <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
             {(project.distances || []).map((dist) => {
               const meta = getCategoryMeta(dist.category, lang);
-              const Icon = meta.icon;
               const isSelected = activeLandmarkLabel === dist.label;
               return (
                 <button
@@ -1257,7 +1430,7 @@ export default function ProjectProfilePage({
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <div className="w-9 h-9 rounded-lg bg-mist border border-line flex items-center justify-center shrink-0">
-                      <Icon className={`w-4 h-4 ${meta.color}`} />
+                      <PlatformIcon iconKey={meta.iconKey} category="surrounding" size="sm" className={meta.color} />
                     </div>
                     <div className="min-w-0">
                       <span className="text-xs font-mono uppercase tracking-wider text-muted block">
@@ -1333,7 +1506,7 @@ export default function ProjectProfilePage({
                       key={am}
                       className="px-2 py-1 rounded-md bg-mist border border-line text-xs text-body"
                     >
-                      {translateAmenity(am, lang)}
+                      {t(translateAmenity(am, 'ru'), am)}
                     </span>
                   ))}
                 </div>
@@ -1349,7 +1522,7 @@ export default function ProjectProfilePage({
                       key={va}
                       className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-xs text-[#1D5FA8]"
                     >
-                      {translateAmenity(va, lang)}
+                      {t(translateAmenity(va, 'ru'), va)}
                     </span>
                   ))}
                 </div>
@@ -1371,7 +1544,7 @@ export default function ProjectProfilePage({
                     {group.items.map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
-                        <span>{translateAmenity(item, lang)}</span>
+                        <span>{t(translateAmenity(item, 'ru'), item)}</span>
                       </li>
                     ))}
                   </ul>
@@ -1645,7 +1818,8 @@ export default function ProjectProfilePage({
                     {/* Unit Thumbnail */}
                     <div className="sm:w-44 aspect-[4/3] sm:aspect-auto sm:h-36 rounded-xl overflow-hidden bg-mist relative shrink-0">
                       <img
-                        src={unitThumb}
+                        {...responsive(unitThumb, '(min-width: 640px) 176px, 100vw')}
+                        loading="lazy"
                         alt={unit.name}
                         className="w-full h-full object-cover"
                       />
@@ -1716,7 +1890,7 @@ export default function ProjectProfilePage({
                                 key={ua}
                                 className="px-2 py-0.5 rounded bg-brand/10 border border-brand/20 text-ink"
                               >
-                                {translateAmenity(ua, lang)}
+                                {t(translateAmenity(ua, 'ru'), ua)}
                               </span>
                             ))}
                           </div>
@@ -1889,7 +2063,7 @@ export default function ProjectProfilePage({
                     </span>
                     {project.rateCard?.instantBook && effectiveBookingMode !== 'buy' && (
                       <span className="inline-flex items-center gap-1 text-xs text-confirmed font-medium">
-                        <Zap className="w-3.5 h-3.5" />
+                        <PlatformIcon iconKey="instant_book" category="mode" size="xs" />
                         {t('Мгновенное бронирование', 'Instant Book')}
                       </span>
                     )}
@@ -2337,8 +2511,8 @@ export default function ProjectProfilePage({
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between text-xs text-muted">
-                <span className="font-medium text-ink">
-                  {project.title} · {lightboxIdx + 1} / {gallery.length}
+                <span className="font-medium text-white">
+                  {project.title} · {mediaScopeLabel('complex', lang)} · {lightboxIdx + 1} / {gallery.length}
                 </span>
                 <button
                   type="button"
@@ -2461,20 +2635,26 @@ export default function ProjectProfilePage({
                   </div>
                 ) : (
                   (() => {
+                    const hasDedicatedUnitPhotos = Boolean(inspectingUnit.photos && inspectingUnit.photos.length > 0);
                     const uPhotos =
-                      inspectingUnit.photos && inspectingUnit.photos.length > 0
-                        ? inspectingUnit.photos.map((p) =>
+                      hasDedicatedUnitPhotos
+                        ? inspectingUnit.photos!.map((p) =>
                             resolveListingImage(p, project.area, project.destinationId)
                           )
                         : gallery.slice(0, 3);
                     return (
                       <div className="space-y-3">
-                        <div className="aspect-[16/10] w-full rounded-xl overflow-hidden bg-mist border border-ink/[0.1]">
+                        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-mist border border-ink/[0.1]">
                           <img
                             src={uPhotos[inspectPhotoIdx % uPhotos.length]}
                             alt={inspectingUnit.name}
                             className="w-full h-full object-cover"
                           />
+                          <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-medium">
+                            {hasDedicatedUnitPhotos
+                              ? mediaScopeLabel('unit', lang)
+                              : `${mediaScopeLabel('complex', lang)} (${t('общая галерея', 'representative')})`}
+                          </span>
                         </div>
                         {uPhotos.length > 1 && (
                           <div className="flex gap-2 overflow-x-auto">

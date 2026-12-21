@@ -11,6 +11,7 @@ import {
   PlatformRegistriesState,
 } from '../types';
 import { DEFAULT_CANONICAL_CURRENCIES } from '../currency';
+import { getThbPerUsd } from '../domain/seasonRules';
 
 export const DEFAULT_TAXONOMIES_REGISTRY: CanonicalTaxonomiesRegistry = {
   propertyClasses: [
@@ -98,8 +99,11 @@ export const DEFAULT_COMMISSIONS_REGISTRY: CanonicalCommissionsRegistry = {
 };
 
 export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
+  const liveThb = getThbPerUsd();
   return {
-    currencies: DEFAULT_CANONICAL_CURRENCIES.map((c) => ({ ...c })),
+    currencies: DEFAULT_CANONICAL_CURRENCIES.map((c) =>
+      c.code === 'THB' ? { ...c, ratePerUsd: liveThb } : { ...c },
+    ),
     taxonomies: {
       propertyClasses: DEFAULT_TAXONOMIES_REGISTRY.propertyClasses.map((x) => ({ ...x })),
       projectAmenities: [...DEFAULT_TAXONOMIES_REGISTRY.projectAmenities],

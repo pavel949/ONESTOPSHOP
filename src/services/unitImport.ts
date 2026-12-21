@@ -21,6 +21,7 @@ import { bulkUnitId } from '../domain/bulkUnits';
 import { todayIso } from '../domain/projectContent';
 import {
   applicableChanges,
+  availabilityStamp,
   IMPORT_MAX_ROWS,
   heldUnitIdsFrom,
   journalLines,
@@ -121,7 +122,7 @@ export interface ApplyInput {
   ownerId: string;
   diff: ImportDiff;
   existing: PhysicalUnit[];
-  /** Unit ids the sheet mentioned and that exist; they get today's "confirmed" stamp even if unchanged. */
+  /** Unit ids the sheet mentioned and that exist; kept in receipt order, even if unchanged. */
   confirmedUnitIds: string[];
   buildingId?: string;
   phaseId?: string;
@@ -139,13 +140,16 @@ export interface ApplyResult {
 
 /**
  * Writes an approved diff in chunks. Nothing is deleted, units held by deals were already filtered by
- * the diff, and every touched unit is stamped with today's date so the page can say "data as of".
+ * the diff; only explicit availability observations renew the availability date.
  */
 export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
   if (input.diff.changes.length > IMPORT_MAX_ROWS) throw new Error('too_many_rows');
   const pid = cleanId(input.propertyId);
   const today = todayIso();
   const toWrite = applicableChanges(input.diff, input.skipPriceJumps);
+  if (toWrite.some(c => c.kind === 'new' && (!c.draft?.status || c.statusTo !== c.draft.status))) {
+    throw new Error('missing_status');
+  }
   const byId = new Map(input.existing.map((u) => [u.id, u]));
   const touched = new Set(toWrite.map((c) => c.unitId).filter(Boolean) as string[]);
   const unchanged = new Set(input.diff.changes.filter(c => c.kind === 'unchanged').map(c => c.unitId));
@@ -211,10 +215,10 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
       if (!(await getDocFromServer(receipt)).exists()) {
         const batch = writeBatch(db);
         const chunk = ops.slice(i, end);
-        stageUnitKeys(batch,pid,chunk.flatMap(c=> additions.has(c) ? [additions.get(c)!] : []));
+        stageUnitKeys(batch,pid,chunk.flatMap(c=> additions.has(c) ? [additions.get(c)!] : []),path=>doc(db,path));
         for (const c of chunk) {
           if (c.kind === 'unchanged' && c.unitId) {
-            batch.update(doc(db, 'properties', pid, 'units', c.unitId), { syncedAt: today, updatedAt: serverTimestamp() });
+            batch.update(doc(db, 'properties', pid, 'units', c.unitId), { ...availabilityStamp(c, today), updatedAt: serverTimestamp() });
           } else writeChange(batch, pid, c, byId, input, today);
         }
         const changes = chunk.filter(c => c.kind !== 'unchanged');
@@ -268,9 +272,9 @@ function writeChange(
       ...(d.bathrooms !== undefined ? { bathrooms: d.bathrooms } : {}),
       ...(d.areaSqm !== undefined ? { areaSqm: d.areaSqm } : {}),
       ...(d.viewType ? { viewType: d.viewType } : {}),
-      status: d.status ?? 'available',
+      status: d.status,
       offers: d.priceUsd ? withSalePrice([], d.priceUsd) : [],
-      syncedAt: today,
+      ...availabilityStamp(c, today),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -281,7 +285,7 @@ function writeChange(
   batch.update(doc(db, 'properties', pid, 'units', c.unitId), {
     ...(c.patch ?? {}),
     ...(c.newPriceUsd ? { offers: withSalePrice(unit.offers, c.newPriceUsd) } : {}),
-    syncedAt: today,
+    ...availabilityStamp(c, today),
     updatedAt: serverTimestamp(),
   });
 }

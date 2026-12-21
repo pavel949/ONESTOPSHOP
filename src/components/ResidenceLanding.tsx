@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {CatalogState} from '../domain/catalogState'
@@ -9,7 +10,8 @@ import {ManagedResaleDetails} from './ManagedResaleCard'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import {StayDates} from './ResortListing'
 import {StayFields} from './StayFields'
-import {ManagedHomes,configuredHomes} from './ManagedHomes'
+import { ManagedHomes } from './ManagedHomes'
+import { configuredHomes } from '../domain/configuredHomes'
 import {LayantaraHero} from './LayantaraHero'
 import {DevelopmentSummary,DevelopmentContact} from './Development'
 import React, { useState } from 'react';
@@ -89,17 +91,23 @@ export default function ResidenceLanding({
         </h1>
         <ResidenceCounts id={item.id}/>
         {intent==='rent'&&!item.development&&!purchaseContext&&<StayHost compact/>}
-        {resales.map(u=><a key={u.id} className="inline-flex min-h-11 items-center text-brand font-semibold underline" href="#managed-sale" onClick={e=>{
+        {resales.map(u=><a key={u.id} className={buyingResale
+          ? "inline-flex min-h-11 items-center text-brand font-semibold underline"
+          : "mt-2 inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3.5 py-2 text-sm text-brand font-semibold hover:border-brand transition-colors"} href="#managed-sale" onClick={e=>{
           if(intent==='buy')return
           e.preventDefault()
           choose('buy')
-          requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView())
+          requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}))
         }}>
-          {t('Купить','Buy')} {u.label} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString(locale)} ฿ →
+          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString(locale)} ฿ →
         </a>)}
         {buyingResale&&portfolio.length>0&&<button type="button" onClick={()=>choose('rent')} className="block min-h-11 text-brand underline">{t('Посмотреть аренду','View rentals')}</button>}
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
       </header>
+      {buyingResale&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
+        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
+      </section>}
+      {buyingResale&&<h2 className="text-xl font-semibold pt-2">{t('О жилом комплексе','About the residence')} · {item.name}</h2>}
       {item.development && <DevelopmentSummary item={item}/>}
       <section className="grid gap-2 grid-cols-2 lg:grid-cols-4 rounded-2xl overflow-hidden">
         {item.images.slice(0, 5).map((src, i) => (
@@ -115,7 +123,7 @@ export default function ResidenceLanding({
             <img
               className="w-full h-full aspect-[3/2] object-cover"
               loading={i ? 'lazy' : 'eager'}
-              src={src}
+              {...responsive(src, '(min-width: 768px) 33vw, 50vw')}
               alt={item.name + ' · ' + (i + 1)}
             />
             {i === 4 && (
@@ -178,9 +186,7 @@ export default function ResidenceLanding({
           </div>
         </dialog>
       )}
-      {buyingResale&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
-        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
-      </section>}
+
       {intent==='rent'&&portfolio.length>0&&<section className="space-y-3 min-w-0">
         <h2 className="text-2xl font-semibold">{t('Выберите квартиру','Choose an apartment')}</h2>
         <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {portfolio.length}</p>
@@ -229,7 +235,7 @@ export default function ResidenceLanding({
           </a>
           {resort && <div className="grid grid-cols-5 gap-1.5">{item.images.slice(0,5).map((src,i)=>
             <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
-              <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
+              <img {...responsive(src, '(min-width: 768px) 20vw, 33vw')} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
 
           <ProfileFields item={item} onChoice={setSelection} onResortEnquiry={setResortEnquiry} />
@@ -302,7 +308,7 @@ export default function ResidenceLanding({
                 <img
                   alt=""
                   loading="lazy"
-                  src={h.images[0]}
+                  {...responsive(h.images[0], '(min-width: 768px) 25vw, 50vw')}
                   className="aspect-[2/1] w-full rounded-xl object-cover mb-2"
                 />
                 {h.name}

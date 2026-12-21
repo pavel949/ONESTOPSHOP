@@ -83,13 +83,30 @@ after(async () => env?.cleanup());
 beforeEach(async () => {
   await env.clearFirestore();
   await env.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'stays', 'stay_1'), { id: 'stay_1', pricePerMonth: 1000 });
+    await setDoc(doc(ctx.firestore(), 'stays', 'stay_1'), { id: 'stay_1', pricePerMonth: 1000, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
+    await setDoc(doc(ctx.firestore(), 'admins', 'adminA'), { active: true });
   });
 });
 
+it('requires an active Firestore grant even for the former bootstrap email', async () => {
+  const claims = { email: 'pavel@ignatevestate.com', email_verified: true };
+  await assertFails(getDocs(collection(env.authenticatedContext('withoutGrant', claims).firestore(), 'admins')));
+  await assertSucceeds(getDocs(collection(env.authenticatedContext('adminA', claims).firestore(), 'admins')));
+});
+
 describe('server ledger strict mode', () => {
-  it('client mode: guest may create an escrow booking (legacy behaviour)', async () => {
-    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
+  it('client mode: a guest may no longer create an escrow booking', async () => {
+    await assertFails(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('escrow')));
+  });
+
+  it('rejects legacy client escrow in every ledger mode', async () => {
+    for (const flag of [undefined, false, true]) {
+      if (flag !== undefined) await setLedger(flag);
+      await env.withSecurityRulesDisabled(async (ctx) => { await deleteDoc(doc(ctx.firestore(), 'bookings', 'bk_legacy')); });
+      await assertFails(setDoc(doc(guest(), 'bookings', 'bk_legacy'), booking('escrow', 'bk_legacy')));
+      await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_legacy'), booking('pending', 'bk_legacy')));
+      await assertFails(updateDoc(doc(guest(), 'bookings', 'bk_legacy'), {status: 'escrow', updatedAt: serverTimestamp()}));
+    }
   });
 
   it('booking keeps a consistent commission snapshot', async () => {
@@ -98,6 +115,17 @@ describe('server ledger strict mode', () => {
     await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s2'), { ...booking('pending', 'bk_s2'), ...snap, providerPayout: 900 }));
     await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s3'), { ...booking('pending', 'bk_s3'), ...snap, currencyCode: 'THB' }));
     await assertFails(setDoc(doc(guest(), 'bookings', 'bk_s4'), { ...booking('pending', 'bk_s4'), ...snap, verticalKey: 'made_up' }));
+  });
+
+  it('neither the guest nor the listing owner can move a booking into escrow from the browser', async () => {
+    const owner = env.authenticatedContext('owner_1', { email: 'o@example.com', email_verified: true }).firestore();
+    for (const flag of [false, true]) {
+      await setLedger(flag);
+      const id = `bk_owner_${flag}`;
+      await assertSucceeds(setDoc(doc(guest(), 'bookings', id), booking('pending', id)));
+      await assertFails(updateDoc(doc(owner, 'bookings', id), { status: 'escrow', updatedAt: serverTimestamp() }));
+      assert.equal((await getDoc(doc(owner, 'bookings', id))).get('status'), 'pending');
+    }
   });
 
   it('strict mode: guest cannot self-declare escrow on a booking', async () => {
@@ -109,6 +137,7 @@ describe('server ledger strict mode', () => {
   it('strict mode: guest cannot create an escrow invoice or flip unpaid -> escrow', async () => {
     await setLedger(true);
     await assertFails(setDoc(doc(guest(), 'invoices', 'inv_1'), invoice('escrow')));
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), booking('pending')));
     await assertSucceeds(setDoc(doc(guest(), 'invoices', 'inv_1'), invoice('unpaid')));
     await assertFails(
       updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'escrow', paymentReference: 'chk_x', updatedAt: serverTimestamp() })
@@ -139,12 +168,12 @@ describe('escrow release (strict ledger mode)', () => {
     await assertFails(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', paidAtText: '2027-01-02', updatedAt: serverTimestamp() }));
   });
 
-  it('client mode still allows the payer to release', async () => {
+  it('client mode can no longer release invoice escrow', async () => {
     await setLedger(false);
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'invoices', 'inv_1'), { ...invoice('escrow'), createdAt: new Date(), updatedAt: new Date() });
     });
-    await assertSucceeds(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', paidAtText: '2027-01-02', updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(guest(), 'invoices', 'inv_1'), { status: 'paid', paidAtText: '2027-01-02', updatedAt: serverTimestamp() }));
   });
 });
 
@@ -538,7 +567,7 @@ describe('catalog pagination queries', () => {
     const third = await assertSucceeds(
       getDocs(query(collection(visitor, 'stays'), ...base, startAfter(second.docs[1]), limit(2)))
     );
-    assert.deepEqual(third.docs.map((d) => d.id), ['st_5']);
+    assert.deepEqual(third.docs.map((d) => d.id), ['st_5', 'stay_1']);
   });
 
   it('an unfiltered listing is still refused to a visitor, so pending records stay private', async () => {
@@ -551,7 +580,7 @@ describe('catalog pagination queries', () => {
     const snap = await assertSucceeds(
       getDocs(query(collection(owner, 'stays'), where('ownerId', '==', 'owner_1'), orderBy(documentId()), limit(10)))
     );
-    assert.equal(snap.docs.length, 6);
+    assert.equal(snap.docs.length, 7);
   });
 });
 
@@ -961,7 +990,7 @@ describe('offline settlement authority', () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, 'admins', 'guestB'), { uid: 'guestB' });
-      await setDoc(doc(db, 'serviceProviders', 'provider_1'), { ownerId: 'owner_1' });
+      await setDoc(doc(db, 'serviceProviders', 'provider_1'), { id: 'provider_1', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', priceAmount: 100 });
     });
   });
 
@@ -973,11 +1002,12 @@ describe('offline settlement authority', () => {
         const db = guest();
         const mine = doc(db, 'invoices', 'inv_1');
         const managed = doc(admin, 'invoices', 'inv_1');
-        const draft = { ...invoice('unpaid'), paymentMethod, paymentReference: 'session_1', currencyCode: 'USD' };
+        const draft = { ...invoice('unpaid'), referenceId: 'bk_inv', paymentMethod, paymentReference: 'session_1', currencyCode: 'USD' };
         await assertFails(setDoc(mine, { ...draft, status: 'escrow' }));
         await assertFails(setDoc(managed, { ...draft, userId: 'guestB', status: 'paid' }));
         await assertFails(setDoc(mine, { ...draft, settledVia: paymentMethod }));
         await assertFails(setDoc(mine, { ...draft, providerPayout: 1000 }));
+        await assertSucceeds(setDoc(doc(db, 'bookings', 'bk_inv'), { ...booking('pending', 'bk_inv'), paymentMethod, paymentReference: 'session_1' }));
         await assertSucceeds(setDoc(mine, draft));
         await assertSucceeds(getDoc(managed));
         for (const status of ['paid', 'refunded', 'escrow']) {
@@ -1027,6 +1057,7 @@ describe('offline settlement authority', () => {
     const ref = doc(guest(), 'invoices', 'inv_1');
     const session = { ...invoice('unpaid'), paymentReference: 'chk_test123', paymentMethod: 'card' };
     await assertFails(setDoc(ref, { ...session, status: 'escrow' }));
+    await assertSucceeds(setDoc(doc(guest(), 'bookings', 'bk_1'), { ...booking('pending'), paymentReference: 'chk_test123', paymentMethod: 'card' }));
     await assertSucceeds(setDoc(ref, session));
     await assertFails(updateDoc(ref, { status: 'escrow', paymentReference: 'other', updatedAt: serverTimestamp() }));
   });
@@ -1057,6 +1088,7 @@ describe('offline settlement authority', () => {
     const admin = other();
     const db = guest();
     await assertFails(setDoc(doc(admin, 'appMeta', 'ledger'), { seeded: true, seededAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(db, 'bookings', 'bk_1'), booking('pending')));
     await assertSucceeds(setDoc(doc(db, 'invoices', 'inv_1'), invoice('unpaid')));
     await assertFails(updateDoc(doc(admin, 'invoices', 'inv_1'), { status: 'paid', updatedAt: serverTimestamp() }));
     const ticket = {
@@ -1098,7 +1130,8 @@ describe('payment recipient policies', () => {
     it(source + ': only admins with an immutable log can change new checkout routes', async () => {
       await env.withSecurityRulesDisabled(async ctx => {
         await setDoc(doc(ctx.firestore(),'admins','guestB'),{uid:'guestB'});
-        await setDoc(doc(ctx.firestore(),source,'listing'),{ownerId:'owner_1'});
+        await setDoc(doc(ctx.firestore(),source,'listing'),{id:'listing',ownerId:'owner_1',destinationId:'phuket',approvalStatus:'approved',priceAmount:100,...(source==='catalogOfferings'?{verticalId:'svc'}:{})});
+        await setDoc(doc(ctx.firestore(),'catalogVerticals','svc'),{group:'services',isActive:true});
       });
       const client = guest(), admin = other();
       const path = 'paymentPolicies/' + source;
@@ -1161,7 +1194,7 @@ describe('rental recipient and protected inventory', () => {
         await setDoc(doc(store,'admins','guestB'),{active:true});
         await setDoc(doc(store,'catalogVerticals','transport'),{group:'mobility',isActive:true});
         await setDoc(doc(store,collectionName,id),{
-          id,ownerId:'owner_1',approvalStatus:'approved',verticalId:'transport',dealModes:['rent_long']
+          id,ownerId:'owner_1',destinationId:'phuket',approvalStatus:'approved',verticalId:'transport',dealModes:['rent_long']
         });
         await setDoc(doc(store,'bookings','direct_x'),{...booking('pending','direct_x'),directOrderId:'direct_x'});
         await setDoc(doc(store,'inventoryLocks','rent_item__2027-01-01'),{direct:true,bookingId:'direct_x'});
@@ -1246,3 +1279,93 @@ describe('Phuket editorial access',()=>{
  await assertSucceeds(deleteDoc(doc(guest(),path)))
  })
 })
+
+describe('staff-only commercial terms',()=>{
+ const staff=()=>env.authenticatedContext('adminA',{email:'admin@example.com',email_verified:true}).firestore()
+ const terms={supplier:'Test supplier',markupPercent:25}
+ it('only staff read or write transfer terms, and nothing else lives there',async()=>{
+  const path=['commercialTerms','transfers_phuket'] as const
+  await assertFails(setDoc(doc(guest(),...path),{terms,updatedAt:serverTimestamp()}))
+  await assertFails(setDoc(doc(staff(),...path),{terms,updatedAt:serverTimestamp(),note:'x'}))
+  await assertFails(setDoc(doc(staff(),...path),{terms,updatedAt:new Date('2030-01-01')}))
+  await assertFails(setDoc(doc(staff(),'commercialTerms','other'),{terms,updatedAt:serverTimestamp()}))
+  await assertSucceeds(setDoc(doc(staff(),...path),{terms,updatedAt:serverTimestamp()}))
+  await assertSucceeds(getDoc(doc(staff(),...path)))
+  await assertFails(getDoc(doc(guest(),...path)))
+  await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),...path)))
+  await assertFails(getDocs(collection(staff(),'commercialTerms')))
+  await assertFails(deleteDoc(doc(staff(),...path)))
+ })
+ it('Layantara markup and rate windows follow the same staff-only rule',async()=>{
+  const path=['commercialTerms','layantara'] as const
+  const layantara={supplier:'Test resort',source:'Test contract',verifiedAt:'2030-01-01',markupPercent:20,ratePeriods:null}
+  await assertFails(setDoc(doc(guest(),...path),{terms:layantara,updatedAt:serverTimestamp()}))
+  await assertFails(setDoc(doc(staff(),...path),{terms:layantara,updatedAt:new Date('2030-01-01')}))
+  await assertSucceeds(setDoc(doc(staff(),...path),{terms:layantara,updatedAt:serverTimestamp()}))
+  await assertSucceeds(getDoc(doc(staff(),...path)))
+  await assertFails(getDoc(doc(guest(),...path)))
+  await assertFails(deleteDoc(doc(staff(),...path)))
+ })
+})
+
+describe('financial counterparty forgery is impossible from the browser', () => {
+  const buyer = () => guest();
+  const ownerStore = async () => env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, 'stays', 'stay_1'), { id: 'stay_1', pricePerMonth: 1000, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
+    await setDoc(doc(db, 'charters', 'charter_1'), { id: 'charter_1', pricePerDay: 100, pricePerWeek: 500, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
+    await setDoc(doc(db, 'catalogOfferings', 'off_1'), { id: 'off_1', priceAmount: 100, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', verticalId: 'svc' });
+    await setDoc(doc(db, 'catalogVerticals', 'svc'), { group: 'services', isActive: true });
+    await setDoc(doc(db, 'properties', 'prop_1'), { id: 'prop_1', pricePerMonth: 1000, ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved' });
+    await setDoc(doc(db, 'serviceProviders', 'provider_1'), { id: 'provider_1', ownerId: 'owner_1', destinationId: 'phuket', approvalStatus: 'approved', priceAmount: 100 });
+  });
+
+  it('rejects a forged owner or destination on every booking source', async () => {
+    await ownerStore();
+    for (const [stayId, id] of [['stay_1', 'bk_forge_stay'], ['charter_1', 'chbk_forge_charter'], ['prop_1', 'prbk_forge_prop'], ['off_1', 'expbk_forge_off']] as const) {
+      await assertFails(setDoc(doc(buyer(), 'bookings', id), { ...booking('pending', id), stayId, stayOwnerId: 'attacker' }));
+      await assertFails(setDoc(doc(buyer(), 'bookings', id), { ...booking('pending', id), stayId, destinationId: 'balmora' }));
+    }
+  });
+
+  it('rejects a forged provider owner or destination on a service ticket', async () => {
+    await ownerStore();
+    const ticket = { id: 'tix_forge', userId: 'guestA', providerId: 'provider_1', providerOwnerId: 'attacker', providerName: 'Care', destinationId: 'phuket', category: 'cleaning', clientName: 'Guest', status: 'pending', dateScheduled: '2027-01-01', price: 100, quantity: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    await assertFails(setDoc(doc(buyer(), 'serviceTickets', 'tix_forge'), ticket));
+    await assertFails(setDoc(doc(buyer(), 'serviceTickets', 'tix_forge'), { ...ticket, providerOwnerId: 'owner_1', destinationId: 'balmora' }));
+  });
+
+  it('rejects an orphan invoice, forged payee, forged amount or forged payment reference', async () => {
+    await ownerStore();
+    await assertFails(setDoc(doc(buyer(), 'invoices', 'inv_1'), invoice('unpaid')));
+    await assertSucceeds(setDoc(doc(buyer(), 'bookings', 'bk_1'), booking('pending')));
+    await assertSucceeds(setDoc(doc(buyer(), 'invoices', 'inv_1'), invoice('unpaid')));
+    for (const forged of [
+      { payeeId: 'attacker' }, { destinationId: 'balmora' }, { amount: 1, platformCommission: 0, providerPayout: 1 },
+      { paymentReference: 'chk_other' }, { userId: 'guestB' }, { referenceId: 'bk_unknown' },
+    ]) {
+      await assertFails(setDoc(doc(buyer(), 'invoices', 'inv_forged_' + Math.random().toString(36).slice(2)), { ...invoice('unpaid'), id: 'inv_forged_x', ...forged }));
+    }
+  });
+
+  it('accepts an atomic pending booking plus unpaid invoice in one batch', async () => {
+    await ownerStore();
+    const db = buyer();
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'bookings', 'bk_atomic'), booking('pending', 'bk_atomic'));
+    batch.set(doc(db, 'invoices', 'inv_atomic'), { ...invoice('unpaid', 'inv_atomic'), referenceId: 'bk_atomic' });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('rejects forged ticket-paired invoices', async () => {
+    await ownerStore();
+    const db = buyer();
+    const ticket = { id: 'tix_1', userId: 'guestA', providerId: 'provider_1', providerOwnerId: 'owner_1', providerName: 'Care', destinationId: 'phuket', category: 'cleaning', clientName: 'Guest', status: 'pending', dateScheduled: '2027-01-01', price: 100, quantity: 1, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(doc(db, 'serviceTickets', 'tix_1'), ticket));
+    const svcInvoice = { ...invoice('unpaid', 'inv_svc'), amount: 100, platformCommission: 15, providerPayout: 85, billingType: 'service', referenceId: 'tix_1' };
+    await assertSucceeds(setDoc(doc(db, 'invoices', 'inv_svc'), svcInvoice));
+    for (const forged of [{ payeeId: 'attacker' }, { amount: 1, platformCommission: 0.15, providerPayout: 0.85 }, { destinationId: 'balmora' }]) {
+      await assertFails(setDoc(doc(db, 'invoices', 'inv_svc_bad'), { ...svcInvoice, id: 'inv_svc_bad', ...forged }));
+    }
+  });
+});

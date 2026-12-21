@@ -1,5 +1,6 @@
 import type { DealStage, PhysicalUnit, SaleOffer, Tenure, UnitOffer } from '../types';
 import { bulkUnitId } from './bulkUnits';
+import { canonicalUnitCode } from './unitRegistry';
 import { dealHoldsUnit } from './deals';
 
 /**
@@ -117,6 +118,20 @@ export function detectHeaderRow(table: string[][]): number {
   return 0;
 }
 
+/** Clipboard tables from email/Telegram/WhatsApp use the same explicit column mapping as files. */
+export const IMPORT_PASTE_MAX_CHARS = 500_000;
+export function parsePastedUnitTable(text: string): string[][] {
+  if (text.length > IMPORT_PASTE_MAX_CHARS) throw new Error('paste_too_large');
+  const table = parseDelimited(text);
+  const header = detectHeaderRow(table);
+  const mapping = autoMapColumns(table[header] ?? []);
+  if (mapping.code === undefined || Object.keys(mapping).length < 2 || table.length <= header + 1) {
+    throw new Error('paste_table_required');
+  }
+  if (table.length - header - 1 > IMPORT_FILE_MAX_ROWS) throw new Error('file_row_limit');
+  return table;
+}
+
 const STATUS_WORDS: Array<[ImportStatus, string[]]> = [
   ['sold', ['sold', 'sold out', 'продан', 'продана', 'продано', 'проданa', 'продан а']],
   ['reserved', ['reserved', 'booked', 'hold', 'on hold', 'reservation', 'бронь', 'забронирован', 'забронирована', 'зарезервирован', 'зарезервирована', 'резерв']],
@@ -215,7 +230,7 @@ function parsePart(table: string[][], mapping: ColumnMapping, opts: ParseOptions
     const code = (get(r, 'code') ?? '').trim();
     if (!code && r.every((c) => !c)) return;
     if (!code || code.length > 32) return void errors.push(`row ${line}: code`);
-    const key = JSON.stringify([(get(r, 'building') ?? '').trim().toLowerCase(), code.toLowerCase()]);
+    const key = JSON.stringify([(get(r, 'building') ?? '').trim().toLowerCase(), canonicalUnitCode(code)]);
     if (seen.has(key)) return void errors.push(`row ${line}: duplicate ${code} (row ${seen.get(key)})`);
     seen.set(key,line);
 
@@ -277,7 +292,9 @@ export interface UnitChange {
   priceFrom?: number;
   priceTo?: number;
   /** Why a change was held back or flagged. */
-  note?: 'held_by_deal' | 'price_jump' | 'ambiguous' | 'no_building';
+  note?: 'held_by_deal' | 'price_jump' | 'ambiguous' | 'no_building' | 'missing_status';
+  /** A status cell explicitly confirmed availability, even when the value did not change. */
+  availabilityObserved?: boolean;
   /** Field patch to write for status / price / details. */
   patch?: Partial<Pick<PhysicalUnit, 'status' | 'floor' | 'bedrooms' | 'bathrooms' | 'areaSqm' | 'viewType'>>;
   newPriceUsd?: number;
@@ -336,7 +353,7 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
 
   // Resolve both unscoped and building-specific codes once, even for repeated codes in many towers.
   const lookup = new Map<string, PhysicalUnit | null>();
-  const keyFor = (code: string, building?: string) => JSON.stringify([lc(code), building || null]);
+  const keyFor = (code: string, building?: string) => JSON.stringify([canonicalUnitCode(code), building || null]);
   for (const unit of ctx.existing) {
     for (const building of unit.buildingId ? [undefined, unit.buildingId] : [undefined]) {
       const key = keyFor(unit.unitCode, building);
@@ -378,7 +395,9 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
           changes.push(blocked);
           continue;
         }
-        const change: UnitChange = { kind: 'new', buildingId, code: row.code, line: row.line, draft: row, statusTo: row.status ?? 'available', newPriceUsd: row.priceUsd };
+        const change: UnitChange = row.status
+          ? { kind: 'new', buildingId, code: row.code, line: row.line, draft: row, statusTo: row.status, newPriceUsd: row.priceUsd, availabilityObserved: true }
+          : { kind: 'blocked', code: row.code, line: row.line, note: 'missing_status' };
         pending.set(id, change);
         pendingCodes.set(scope, change);
         changes.push(change);
@@ -400,7 +419,7 @@ export function diffUnits(rows: ImportRow[], ctx: DiffContext): ImportDiff {
     const patch: UnitChange['patch'] = {};
     let kind: ChangeKind = 'unchanged';
     let note: UnitChange['note'];
-    const change: UnitChange = { kind, code: unit.unitCode, unitId: unit.id, line: row.line };
+    const change: UnitChange = { kind, code: unit.unitCode, unitId: unit.id, line: row.line, availabilityObserved: row.status !== undefined };
 
     firstMatch.set(unit.id, change);
     // status: a held unit keeps its status unless the sheet moves it forward to sold
@@ -475,6 +494,11 @@ export function applicableChanges(diff: ImportDiff, skipJumps: boolean): UnitCha
   );
 }
 
+/** Price/detail-only imports must never renew an availability verification date. */
+export function availabilityStamp(change: UnitChange, today: string): {syncedAt?: string} {
+  return change.kind !== 'blocked' && change.availabilityObserved ? {syncedAt: today} : {};
+}
+
 /** ISO date (yyyy-mm-dd) of the freshest sync across units; the "data as of" marker on the page. */
 export function dataAsOf(units: Array<{ syncedAt?: string }>): string | undefined {
   let best: string | undefined;
@@ -507,7 +531,7 @@ export function journalLines(diff: ImportDiff, applied: UnitChange[]): string[] 
   for (const c of sorted) {
     if (c.kind === 'status') lines.push(`${c.code}: ${c.statusFrom} -> ${c.statusTo}`);
     else if (c.kind === 'price') lines.push(`${c.code}: $${c.priceFrom ?? '—'} -> $${c.priceTo}`);
-    else if (c.kind === 'new') lines.push(`${c.code}: new (${c.statusTo ?? 'available'})`);
+    else if (c.kind === 'new') lines.push(`${c.code}: new (${c.statusTo ?? 'unknown'})`);
     else if (c.kind === 'details') lines.push(`${c.code}: details`);
     else if (c.kind === 'blocked') lines.push(`${c.code}: skipped (${c.note ?? 'not matched'})`);
     if (lines.length >= JOURNAL_MAX_LINES) break;

@@ -27,11 +27,21 @@ const summary=p.locator('footer.site-footer summary').first()
 await summary.click()
 await p.locator('footer.site-footer details[open] button').first().waitFor()
 if(width===390||width===1440){
-for(const section of ['rentals','apartments','experiences','services','sale']){
+const rentals=p.locator('[data-shelf=rentals] .offer-strip > button')
+for(const [name,slug] of [
+ [/Layantara Villa Resort/i,'layantara-villa-resort'],
+ [/The Title Heritage/i,'the-title-heritage-bang-tao'],
+]){
+ await rentals.filter({hasText:name}).click()
+ await p.waitForURL(url=>url.searchParams.get('tab')==='stays'&&url.searchParams.get('project')===slug,{waitUntil:'commit'})
+ await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
+ await p.locator('[data-support]').waitFor()
+}
+for(const section of ['apartments','experiences','services','sale']){
  const el=p.locator(section==='sale'?'[data-home-homes] .offer-strip button':'[data-shelf='+section+'] .offer-strip > *').first()
  await el.click()
  await p.waitForTimeout(750)
- const expected={rentals:'project=the-title-heritage',apartments:'apt=H608',experiences:'experiences/yachts',services:'services/transfers',sale:'project=sudara'}
+ const expected={apartments:'apt=H608',experiences:'experiences/yachts',services:'services/transfers',sale:'project=sudara'}
  assert(p.url().includes(expected[section]),p.url())
  if(section==='sale')await p.getByText(/Sudara Residences Phuket/i).first().waitFor()
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')

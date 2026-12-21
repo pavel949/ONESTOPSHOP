@@ -60,6 +60,7 @@ export function buildSitemap(
     ...(Object.keys(aboutPaths) as AboutId[]).flatMap(page =>
       (['en','ru'] as const).map(lang => origin + aboutHref(page, lang))),
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
+    ...['ru','en'].map(lang=>origin+'/phuket/sos?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
     ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
     ...developments.flatMap(item => Object.keys(languages).map(lang =>
@@ -117,7 +118,15 @@ export function registerSeoRoutes(
       .type('text/plain')
       .send(buildRobots(publicOrigin(appUrl, req.get('host'), req.protocol)));
   });
+  const sitemapCache = new Map<string, { at: number; xml: string }>();
+  const SITEMAP_TTL_MS = 5 * 60 * 1000;
   app.get('/sitemap.xml', async (req, res) => {
+    const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
+    const cached = sitemapCache.get(origin);
+    if (cached && Date.now() - cached.at < SITEMAP_TTL_MS) {
+      res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(cached.xml);
+      return;
+    }
     let ids: string[] = [];
     let guides: GuideMap | undefined;
     let lifestyleEntries: LifestyleMap = [];
@@ -131,17 +140,9 @@ export function registerSeoRoutes(
         .end();
       return;
     }
-    res
-      .type('application/xml')
-      .set('Cache-Control', 'public, max-age=0, must-revalidate')
-      .send(
-        buildSitemap(
-          publicOrigin(appUrl, req.get('host'), req.protocol),
-          ids,
-          undefined,
-          guides,
-          lifestyleEntries,
-        ),
-      );
+    const xml = buildSitemap(origin, ids, undefined, guides, lifestyleEntries);
+    if (sitemapCache.size >= 4) sitemapCache.clear();
+    sitemapCache.set(origin, { at: Date.now(), xml });
+    res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(xml);
   });
 }

@@ -50,7 +50,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
  }
  const cost=developmentCosts(kit,code,furnished,house)
  const name=(s:string)=>s.replace(/(\d) Bedroom/,(_,n)=>n+' '+(n==='1'?t('спальня','bedroom'):t('спальни','bedrooms'))+' ·').replace('Standard',t('стандарт','Standard')).replace('Garden',t('с садом','Garden')).replace('Pool',t('с бассейном','Pool')).replace('End Corner',t('угловая','End Corner')).replace('Special',t('особая','Special')).replace('Type',t('тип','Type'))
- const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте! Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
+ const ask=(choice:string)=>buildAdminWhatsAppUrl(t('Здравствуйте. Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+' · '+choice)
  const resources=[
   [ru?docs.overviewRu:docs.overview,t('Обзор проекта','Project overview')],
   [docs.brochure,'Brochure · EN · 2026'],[docs.brochureRu,'Брошюра · RU · 2025'],
@@ -98,7 +98,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    {listed.map(u=><div key={u.code}><a key={u.code} className="block py-3 border-b border-line" href={ask(u.code)} target="_blank" rel="noreferrer">
     <strong>{u.code} · {u.beds} {u.beds===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {u.sqm} {area} · {money(u.price)}</strong>
     <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
-    <span className="text-brand">{t('Проверить наличие','Check availability')} · WhatsApp ↗</span></a>
+    <span className="text-brand">{t('Проверить даты','Check dates')} · WhatsApp ↗</span></a>
     <button type="button" className={link} onClick={e=>{
       chooseUnit(u.code)
       const calc=e.currentTarget.closest('details')?.nextElementSibling
@@ -150,7 +150,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
 
 export function DevelopmentContact({item,selection}:{item:BangCard;selection?:string}){
  const {t}=useLanguage()
- const message=t('Здравствуйте! Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name+(selection?' · '+selection:'')
+ const message=t('Здравствуйте. Хочу уточнить цены и записаться на консультацию или просмотр.','Hello! Please confirm prices and arrange a consultation or viewing.')+' '+item.name+(selection?' · '+selection:'')
  return <div className="space-y-3">
   <h2 className={heading}>{t('Консультация и просмотр','Consultation and viewing')}</h2>
   {selection&&<p aria-live="polite" className="text-sm text-brand">{selection}</p>}

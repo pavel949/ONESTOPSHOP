@@ -93,7 +93,7 @@ try {
             // The resort and managed apartments are visible even with no Firestore inventory.
             const resort=p.locator('[data-offer-card]').getByText('Layantara Villa Resort',{exact:true}).first();
             await resort.waitFor();
-            const field=p.locator('form[data-market-search] input[type=search]').first();
+            const field=p.locator('[data-stay-search]').first();
             await field.fill('NoSuchListing61');
             await resort.waitFor({state:'hidden'});
             await p.getByText(/подходящих объектов нет/).first().waitFor();

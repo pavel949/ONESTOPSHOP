@@ -1,8 +1,41 @@
 import type { CalendarDateOverride as Rule } from '../types';
 
-// Keep the existing platform rate in one place. Thai prices are stored in baht,
-// calculated in satang and converted only for the legacy USD settlement fields.
-export const THB_PER_USD = 34.5;
+// Single source of truth for runtime THB/USD conversion.
+// Updated dynamically from server /api/public-config and admin platformRegistries/currencies.
+// Thai prices are stored in baht, calculated in satang, and converted with the live rate.
+export const DEFAULT_THB_PER_USD = 32;
+export const isValidThbPerUsd = (n: unknown): n is number =>
+  typeof n === 'number' && Number.isFinite(n) && n >= 10 && n <= 100;
+
+let activeThbPerUsd = DEFAULT_THB_PER_USD;
+const fxListeners = new Set<(rate: number) => void>();
+
+export function getThbPerUsd(): number {
+  return activeThbPerUsd;
+}
+
+export function setRuntimeThbPerUsd(rate: unknown): number {
+  if (!isValidThbPerUsd(rate)) return activeThbPerUsd;
+  if (activeThbPerUsd !== rate) {
+    activeThbPerUsd = rate;
+    for (const listener of fxListeners) {
+      try {
+        listener(activeThbPerUsd);
+      } catch {
+        // ignore subscriber errors
+      }
+    }
+  }
+  return activeThbPerUsd;
+}
+
+export function subscribeThbPerUsd(listener: (rate: number) => void): () => void {
+  fxListeners.add(listener);
+  return () => {
+    fxListeners.delete(listener);
+  };
+}
+
 export const satang = (value: number) => Math.round(value * 100);
 export const validThb = (n: unknown): n is number =>
   typeof n === 'number' &&

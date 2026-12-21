@@ -1,4 +1,5 @@
 import {matchesStayType} from '../src/domain/residenceOffers';
+import {areaKey} from '../src/domain/areaNames';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
@@ -13,7 +14,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 import { matchesBilingualQuery } from '../src/i18n';
-import { adviseRank, EMPTY_BUY_CRITERIA, isForSale } from '../src/domain/buySearch';
+import { adviseRank, EMPTY_BUY_CRITERIA, isBuyCriteriaEmpty, isForSale } from '../src/domain/buySearch';
 import { matchesSaleSearch, publishedSalePrice } from '../src/utils/federatedSearch';
 import { getPropertyDisplayCode } from '../src/utils/contactRouting';
 
@@ -114,7 +115,7 @@ const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
   ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
-  withKids:false,restaurantNiche:false,diningFilters:{},ratesPerUsd:{THB:35},
+  withKids:false,restaurantNiche:false,diningFilters:{},diningCount:0,ratesPerUsd:{THB:35},
     boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
       {...base,id:'x',capacity:3,durationLabel:'3 h',priceAmount:40,managedByInHouseTeam:true,customAttributes:{transferIncluded:true}},
@@ -170,14 +171,14 @@ const serviceInventorySetup=[
   inventoryBinding,
 ].join('\n');
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','matchesProviderFilter','q','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','matchesProviderFilter','q','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','areaMatchesText','scopedCars','filteredProviders','filteredOfferings'], {
     vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
     scopedProviders:[{id:'move',area:' Chalong ',priceRate:'$40 per move'},{id:'month',priceRate:'$90 / mo'},{id:'ru',priceRate:'$120 / мес'}],
     carCharters:[{...base,id:'sedan',category:'car',capacity:5},{...base,id:'van',category:'car',capacity:6},
       {...base,id:'far',category:'car',capacity:6,destinationId:'bali'},{...base,id:'yacht',category:'yacht',capacity:8}],
-    destinationId:'phuket',selectedCategory:'All',areaFilter:'All',billingFilter:'all',teamFilter:'all',searchQuery:'',carCapacityFilter:'all',
+    destinationId:'phuket',selectedCategory:'All',areaFilter:'All',serviceArea:'',billingFilter:'all',teamFilter:'all',searchQuery:'',carCapacityFilter:'all',
   }, serviceInventorySetup);
 cases('services', services, [
   ['monthly localized provider rates',{billingFilter:'monthly'},['month','ru'],'filteredProviders'],
@@ -199,13 +200,13 @@ cases('services', services, [
 
 import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
 const sales = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties'], {
-  saleSlice,eligibleSales,settings:new Map(),
+  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,
   saleComplexes:[149999,150000,299999,300000,599999,600000,1199999,1200000].map((price,i)=>({
     ...home,id:'p'+i,minSalePrice:price,dealModes:[i % 2 ? 'buy_resale':'buy_new'],developerOrBrand:'Acme',
     newDevelopmentSpecs:{downPaymentPct:i===1 ? 10 : 100},
   })),
   criteriaActive:true,criteria:EMPTY_BUY_CRITERIA,activeSection:'all',searchIdOrTitle:'',
-  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',
+  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',savedOnly:false,savedHomeIds:[],minBedCount:0,
 });
 for (const [id, expected] of Object.entries({b1:['p0'],b2:['p1','p2'],b3:['p3','p4'],b4:['p5','p6'],b5:['p7']})) {
   test('buy / '+id+' price bounds',()=>assert.deepEqual(sales({criteria:{...EMPTY_BUY_CRITERIA,priceBands:[id]}}),expected));
@@ -296,7 +297,7 @@ cases('198 property classes', sales, [
 ]);
 
 const recommendations = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties','advised'],{
-  saleSlice,eligibleSales,settings:new Map(),
+  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,
   saleComplexes: [
     {...classes[0],id:'yield',projectedYield:9},
     {...classes[1],id:'plan',projectedYield:8,newDevelopmentSpecs:{downPaymentPct:25}},
@@ -305,7 +306,7 @@ const recommendations = catalog('InvestmentRealEstate',['eligibleProjects','sale
     {...classes[4],id:'no-price',minSalePrice:0,projectedYield:15},
   ],
   criteriaActive:true,criteria:{...EMPTY_BUY_CRITERIA,advise:true},activeSection:'all',searchIdOrTitle:'',
-  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',
+  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',savedOnly:false,savedHomeIds:[],minBedCount:0,
 });
 cases('201 recommendations',recommendations,[
   ['published prices and weighted rank',{},['plan','ready','yield','other']],

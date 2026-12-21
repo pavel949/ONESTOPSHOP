@@ -2,7 +2,7 @@ import type {PhysicalUnit,ProjectBuilding,PropertyComplex} from '../types'
 import type {UnitListing} from '../services/unitListings'
 import {canonicalUnitCode,sameUnit} from './unitRegistry'
 import {saleSlice,unitSaleMode,type Placement} from './projectShowcase'
-import {THB_PER_USD} from './seasonRules'
+import {getThbPerUsd} from './seasonRules'
 
 export type DevelopmentStock={units:PhysicalUnit[];buildings:ProjectBuilding[];listings:UnitListing[]}
 export type DevelopmentUnit={
@@ -13,7 +13,7 @@ export type DevelopmentUnit={
 // generated registry unit can be the project default, so use the explicit
 // per-unit placement for mixed projects. No price is inferred from another lot.
 export function developmentUnits(project:PropertyComplex,setting:Placement,stock:DevelopmentStock,
- phase='all',building='all'){
+ phase='all',building='all',thbPerUsd:number=getThbPerUsd()){
  const result:DevelopmentUnit[]=[]
  const byId=new Map(stock.units.map(u=>[u.id,u]))
  const buildingById=new Map(stock.buildings.map(b=>[b.id,b.name]))
@@ -45,7 +45,7 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
    if(key)seen.add(key)
    if(kind!=='new'&&kind!=='assignment')return
    result.push({id:u.id,kind,unit:[block,u.unitCode||u.name].filter(Boolean).join(' · '),count:1,
-     priceUsd:listing?sale.price/THB_PER_USD:sale.price,...(listing?{priceTHB:sale.price}:{})})
+     priceUsd:listing?sale.price/thbPerUsd:sale.price,...(listing?{priceTHB:sale.price}:{})})
  }
  for(const ad of stock.listings){
    if(ad.approvalStatus!=='approved')continue

@@ -4,11 +4,15 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { tsImport } from 'tsx/esm/api';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
+let inventory;
 try {
   const db = getFirestore(app);
+  const { inventoryAvailabilityHarness } = await tsImport('./inventoryAvailabilityHarness.ts', import.meta.url);
+  inventory = await inventoryAvailabilityHarness(db);
   const email = 'qa' + Date.now() + '@example.test',
     password = crypto.randomUUID();
   const { uid } = await getAuth(app).createUser({
@@ -108,7 +112,14 @@ try {
     await btn('Запросить столик').first().tap();
     await p.locator('input[type=time]').fill('19:30');
     await p.getByLabel('Число гостей', { exact: true }).fill('4');
+    const checkedAvailability = p.waitForResponse(response => {
+      const request = response.request();
+      if (new URL(response.url()).pathname !== '/api/inventory/availability' || request.method() !== 'POST') return false;
+      const body = request.postDataJSON();
+      return body?.kind === 'range' && body.resource === 'Bistro';
+    });
     await btn('Отправить запрос столика').tap();
+    assert.equal((await checkedAvailability).status(), 200);
     await p.getByText(/Дождитесь подтверждения ресторана/).waitFor();
     const requests = await db.collection('enquiries').where('serviceId','==','Bistro').get();
     assert.equal(requests.size, 1);
@@ -153,11 +164,8 @@ try {
     await p.getByText(/Можно столик у окна/).first().waitFor()
     console.log('PASS guest readback and follow-up persisted')
     await open('investments')
-    const privateSearch=p.getByRole('button',{name:'Индивидуальный подбор',exact:true})
-    await privateSearch.tap()
-    const brief=p.locator('#homes-private-search [data-buyer-brief]')
-    await brief.locator('[name=purpose]').waitFor()
-    assert.equal(await brief.getAttribute('open'),'')
+    const brief=p.locator('[data-buyer-brief]')
+    await brief.locator('summary').tap()
     await brief.locator('[name=purpose]').selectOption('off_market')
     await brief.locator('[name=area]').fill('Kata')
     await brief.locator('[name=maximum]').fill('5400000')
@@ -211,5 +219,7 @@ try {
     await resale.waitFor()
     console.log('PASS withdraw and restore one resale without losing its enquiry')
     assert.equal((await db.collection('invoices').get()).size,0)
-  })
-} finally {await deleteApp(app)}
+  }, undefined, {inventoryPort: Number(new URL(inventory.origin).port)});
+} finally {
+  try { await inventory?.close(); } finally { await deleteApp(app); }
+}

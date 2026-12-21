@@ -120,7 +120,7 @@ test('HIST-27-P1 receipt action requires matching customer, booking and paid inv
 });
 test('OSS-04 six draft payloads and history restoration for each routed marketplace',()=>{
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
-  const controls=['setSituationQuery','setSituationCategoryFilter','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
+  const controls=['setSituationQuery','setSituationCategoryFilter','setSosTopic','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
   for(const [i, marketMode] of ['rent','buy','experiences','services','situations','all'].entries()) {
     const rental={areas:['Kata'],classes:['villa'],bedrooms:3};
     const draft=extract('FirstScreenConcierge',['filteredRent','criteria'],{multi:false,rental,query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'rent_short',buy:{areas:['Kata']}})();
@@ -138,7 +138,7 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     const history={state:{search:structuredClone(draft)}};
     extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},window:{history,scrollTo(){}},
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',location:{search:''},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
     assert.equal(values.shopId,'local58');

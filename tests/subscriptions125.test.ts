@@ -105,7 +105,7 @@ test(
         {
           name: 'emulator-only',
           setup(b) {
-            b.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+            b.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
               contents: `
    import {initializeApp} from 'firebase/app';
    import {getFirestore,connectFirestoreEmulator} from 'firebase/firestore';

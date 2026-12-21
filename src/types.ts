@@ -440,6 +440,10 @@ export interface DestinationConfig {
   currencyCode: string;
   currencySymbol: string;
   flagUrl: string;
+  /** Listed in the public destination selector. Phuket stays public for legacy documents without the field. */
+  public?: boolean;
+  /** IANA timezone of the destination; unset falls back to the registered clock for known ids, then UTC. */
+  timeZone?: string;
   visas: DestinationVisaConfig[];
   ownershipRules: PropertyOwnershipRule[];
   paymentMethods: PaymentMethodConfig[];

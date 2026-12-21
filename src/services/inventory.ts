@@ -1,24 +1,27 @@
 import { allocateRoom, roomBase, roomPages, type Occupancy } from '../domain/roomCapacity';
 import { stayRange } from '../domain/realEstate';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  documentId,
-  endAt,
-  getDocs,
-  getDocsFromServer,
-  limit,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  startAt,
-  startAfter,
-  where,
-  WriteBatch,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import type { WriteBatch } from 'firebase/firestore';
+
+import { dateAvailability, rangeAvailability, watchInventory } from './inventoryAvailability';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let deleteDoc!: FirestoreSdk['deleteDoc'];
+let doc!: FirestoreSdk['doc'];
+let getDocs!: FirestoreSdk['getDocs'];
+let limit!: FirestoreSdk['limit'];
+let query!: FirestoreSdk['query'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let where!: FirestoreSdk['where'];
+let auth!: Sdk['auth'];
+let db!: Sdk['db'];
+async function sdk() {
+  const s = await firebase();
+  ({ collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, where } = s.fs);
+  auth = s.auth;
+  db = s.db;
+}
+
 
 /**
  * Anti-overbooking ledger. Every booked night is a create-only document
@@ -57,25 +60,13 @@ export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'mo
 }
 
 async function lockedNights(resourceId: string, from: string, through = '9999-12-31'): Promise<Set<string>> {
-  const prefix = resourceId + '__';
-  const nights = new Set<string>();
-  let cursor: string | undefined;
-  for (;;) {
-    const snap = await getDocsFromServer(query(
-      collection(db, 'inventoryLocks'),
-      orderBy(documentId()),
-      cursor ? startAfter(cursor) : startAt(prefix + from),
-      endAt(prefix + through),
-      limit(800)
-    ));
-    for (const d of snap.docs) nights.add(d.id.slice(prefix.length));
-    if (snap.size < 800) return nights;
-    cursor = snap.docs[snap.size - 1].id;
-  }
+  await sdk();
+  return new Set((await rangeAvailability(resourceId, from, through)).map(row => row.slot));
 }
 
 /** Nights on which every physical unit of the resource is taken — for calendars. */
 export async function fetchFullyBookedNights(base: string, capacity = 1): Promise<Set<string>> {
+  await sdk();
   const today = new Date().toISOString().slice(0, 10);
   let full: Set<string> | undefined;
   for (const page of roomPages(base, capacity)) {
@@ -102,6 +93,7 @@ export async function stageInventoryLocks(params: {
   bookingId: string;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const { batch, base, nights, bookingId, userId } = params;
   if (nights.length === 0) return;
   const sorted = [...nights].sort();
@@ -129,8 +121,11 @@ export async function stageInventoryLocks(params: {
 
 /** Frees the nights of a cancelled booking. Best effort: the server sweeper also cleans up. */
 export async function releaseInventoryLocks(bookingId: string): Promise<void> {
+  await sdk();
   try {
-    const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('bookingId', '==', bookingId), limit(500)));
+    const uid = auth?.currentUser?.uid;
+    if (!uid) return;
+    const snap = await getDocs(query(collection(db, 'inventoryLocks'), where('bookingId', '==', bookingId), where('userId', '==', uid), limit(500)));
     await Promise.all(snap.docs.map((d) => deleteDoc(d.ref)));
   } catch (err) {
     console.warn('Inventory release deferred to server sweeper');
@@ -147,30 +142,24 @@ export function isPermissionConflict(err: unknown): boolean {
  * "who is free on this date" filters; the booking write still takes the authoritative lock.
  */
 export async function fetchResourcesLockedOn(date: string): Promise<Set<string>> {
+  await sdk();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
-  const snap = await getDocsFromServer(query(collection(db, 'inventoryLocks'), where('slot', '==', date)));
-  return new Set(snap.docs.map((d) => roomBase(String(d.data().resourceId))));
+  return new Set((await dateAvailability(date)).map(row => roomBase(row.resourceId)));
 }
 
 /** Live calendar for an open catalog. Cached snapshots cannot confirm availability. */
 export function watchResourcesLockedOn(
   date: string,
   receive: (busy: Set<string> | null) => void,
+  intervalMs?: number,
 ): () => void {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     receive(null);
     return () => {};
   }
-  return onSnapshot(
-    query(collection(db, 'inventoryLocks'), where('slot', '==', date)),
-    { includeMetadataChanges: true },
-    snapshot => {
-      if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) {
-        receive(null);
-        return;
-      }
-      receive(new Set(snapshot.docs.map(row => roomBase(String(row.data().resourceId)))));
-    },
-    () => receive(null)
+  return watchInventory(
+    async signal => new Set((await dateAvailability(date, signal)).map(row => roomBase(row.resourceId))),
+    receive,
+    intervalMs,
   );
 }

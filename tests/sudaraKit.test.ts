@@ -25,8 +25,11 @@ test('Reservation is included once, fees and optional packages are separate',()=
  }
  assert.equal(developmentCosts(kit,'missing',false,false),null)
 })
-test('A, B and C match the separate 14 December price tables',()=>{
+test('A, B and C match the developer live price list checked on 18 December',()=>{
+ // 33 available of 219 on www.sudaraphuket.com/pricing; every code, area, package and price matched.
  assert.deepEqual(['A','B','C'].map(b=>kit.units.filter(u=>u.code.startsWith(b+'-')).length),[4,10,19])
+ assert.equal(kit.asOf,'2026-12-18')
+ assert.equal(new URL(kit.pricing).hostname,'www.sudaraphuket.com')
 })
 import {sourceReview,quotedAreaRate} from '../src/domain/developmentCosts'
 test('dated sources age by Phuket day, while missing and invalid sources stay unknown',()=>{

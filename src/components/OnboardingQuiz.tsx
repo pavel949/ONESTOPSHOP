@@ -52,7 +52,7 @@ export default function OnboardingQuiz({
   onQuizComplete,
   onClose,
 }: OnboardingQuizProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const [step, setStep] = useState(1);
 
   const [role, setRole] = useState<PlatformRole>('expat');
@@ -143,7 +143,7 @@ export default function OnboardingQuiz({
 
   const getDestinationName = () => {
     const dest = destinations.find((d) => d.id === activeDestinationId);
-    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', lang);
+    return localizeDestinationName(activeDestinationId, dest?.name || 'Phuket', locale);
   };
 
   const getTourConfig = () => {
@@ -289,25 +289,27 @@ export default function OnboardingQuiz({
                 </p>
               </div>
 
-              <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
-                <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
-                <div className="grid grid-cols-3 gap-2">
-                  {destinations.map((dest) => (
-                    <button
-                      key={dest.id}
-                      type="button"
-                      onClick={() => onDestinationSelect(dest.id)}
-                      className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
-                        activeDestinationId === dest.id
-                          ? 'bg-wash text-ink border-ink/25'
-                          : 'bg-white text-muted border-line hover:text-ink'
-                      }`}
-                    >
-                      {localizeDestinationName(dest.id, dest.name, lang)}
-                    </button>
-                  ))}
+              {destinations.length > 1 && (
+                <div className="bg-mist p-4 rounded-lg border border-ink/[0.06] space-y-2">
+                  <label className="text-xs text-muted block">{t('Направление', 'Destination hub')}</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {destinations.map((dest) => (
+                      <button
+                        key={dest.id}
+                        type="button"
+                        onClick={() => onDestinationSelect(dest.id)}
+                        className={`py-2 text-xs font-medium rounded-md border transition-colors cursor-pointer ${
+                          activeDestinationId === dest.id
+                            ? 'bg-wash text-ink border-ink/25'
+                            : 'bg-white text-muted border-line hover:text-ink'
+                        }`}
+                      >
+                        {localizeDestinationName(dest.id, dest.name, locale)}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[

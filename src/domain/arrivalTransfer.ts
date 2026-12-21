@@ -1,13 +1,16 @@
 import {destinationDay} from './destinationClock'
+import {customerStays} from './customerStay'
+import type {BookingRecord} from '../types'
 const key='oss_arrival_transfer_v1'
-export function arrivalDraft(state:string,arrival:string,people:number,now=new Date()){
+export function arrivalDraft(state:string,arrival:string,people:number,now=new Date(),relatedBookingId?:unknown){
   if(state!=='confirmed'||!Number.isSafeInteger(people)||people<1||people>8||
     !/^20\d\d-\d\d-\d\d$/.test(arrival)||!Number.isFinite(Date.parse(arrival))||
     new Date(arrival).toISOString().slice(0,10)!==arrival||arrival<destinationDay('phuket',now))return
-  return {arrival,people,expires:now.getTime()+60000}
+  if(relatedBookingId!==undefined&&(typeof relatedBookingId!=='string'||! /^[a-zA-Z0-9_-]{1,128}$/.test(relatedBookingId)))return
+  return {arrival,people,expires:now.getTime()+60000,...(relatedBookingId!==undefined?{relatedBookingId}: {})}
 }
-export function prepareArrival(arrival:string,people:number){
-  const draft=arrivalDraft('confirmed',arrival,people)
+export function prepareArrival(arrival:string,people:number,relatedBookingId?:string){
+  const draft=arrivalDraft('confirmed',arrival,people,new Date(),relatedBookingId)
   try{if(draft)sessionStorage.setItem(key,JSON.stringify(draft))}catch{/* form remains usable without storage */}
 }
 export function consumeArrival(){
@@ -15,10 +18,27 @@ export function consumeArrival(){
     const raw=sessionStorage.getItem(key)
     if(!raw)return
     sessionStorage.removeItem(key)
-    const draft=JSON.parse(raw)
-    if(Number.isSafeInteger(draft.expires)&&draft.expires>Date.now()&&draft.expires<=Date.now()+60000)
-      return arrivalDraft('confirmed',draft.arrival,draft.people)
+    return readArrivalDraft(raw)
   }catch{/* Ignore corrupt or disabled storage. */}
+}
+
+// The one-shot draft stores a booking reference, not a confirmed entitlement.
+// Recheck the authenticated user's live booking list before linking the request.
+export function readArrivalDraft(raw:string,now=new Date()){
+  try{
+    const draft=JSON.parse(raw)
+    if(!Number.isSafeInteger(draft.expires)||draft.expires<=now.getTime()||draft.expires>now.getTime()+60000)return
+    const checked=arrivalDraft('confirmed',draft.arrival,draft.people,now,draft.relatedBookingId)
+    return checked&&{...checked,expires:draft.expires}
+  }catch{/* Ignore corrupt or disabled storage. */}
+}
+export function confirmedTransferStays(rows:BookingRecord[],uid:string|undefined,destination:string){
+  return customerStays(rows,uid,destination).filter(row=>row.status==='active')
+}
+export function resolveTransferBooking(rows:readonly BookingRecord[],requestedId:string){
+  if(!requestedId)return {kind:'standalone'} as const
+  if(!rows.some(row=>row.id===requestedId))return {kind:'invalid'} as const
+  return {kind:'linked',id:requestedId} as const
 }
 
 type TransferLink = Pick<import('../types').ServiceTicket,'relatedBookingId'|'category'|'status'>

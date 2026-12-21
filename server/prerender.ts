@@ -37,7 +37,9 @@ export interface ProjectSummary {
 }
 
 const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
-const KNOWN_TABS = new Set<string>(['home', ...PUBLIC_TABS]);
+// HTML names hashed bundles that a new deploy removes, so browsers revalidate it (ETag) every time.
+export const HTML_CACHE = 'public, no-cache';
+const KNOWN_TABS = new Set<string>(['home', 'sos', ...PUBLIC_TABS]);
 const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config', 'drive']);
 
 export function notFound(req: Request, res: Response): void {
@@ -84,6 +86,7 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     experiences: ['Впечатления', 'Experiences'],
     services: ['Услуги для жизни на острове', 'Services for island life'],
     situations: ['Особые ситуации', 'Expat life'],
+    sos: ['Экстренная помощь SOS · Пхукет', 'Emergency SOS · Phuket'],
     relocation: ['Переезд и визы', 'Visas & relocation'],
     investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
@@ -117,7 +120,7 @@ export function renderAboutPage(template: string, origin: string, page: AboutId,
   const { title, description } = pageMeta('about', lang, 'Phuket', 'Thailand', undefined, page);
   const head = renderHead(template, lang, title, description, origin + aboutHref(page, lang))
     .replace('property="og:type" content="website"', page === 'founder' ? 'property="og:type" content="profile"' : 'property="og:type" content="website"');
-  const alternates = (['en', 'ru'] as const).map(locale =>
+  const alternates = (Object.keys(aboutCopy) as AboutLang[]).map(locale =>
     `<link rel="alternate" hreflang="${locale}" href="${escapeHtml(origin + aboutHref(page, locale))}" />`
   ).join('\n');
   const schema = jsonLd(aboutSchema(page, lang, origin));
@@ -149,6 +152,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const forLang = (language: string) => {
     const params = new URLSearchParams(qs);
     params.set('lang', language);
+    if (tab === 'sos') return `${origin}/phuket/sos?lang=${language}`;
     if(route)return origin+req.market+'?lang='+language;
     return `${origin}/?${params}`;
   };
@@ -189,7 +193,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     ? [useProject.developer, useProject.area, useProject.completionQuarter].filter(Boolean).map((x) => escapeHtml(String(x))).join(' · ')
     : '';
   // Paint the same high-priority image before the JS clients initialise.
-  const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_phuket_villa_[\w-]+\.webp)"[^>]*>/);
+  const preload = html.match(/<link rel="preload" as="image" href="(\/assets\/hero_[\w-]+\.webp)"(?: imagesrcset="([^"]*)")?[^>]*>/);
   const home = (!req.tab || req.tab === 'home') && (!req.dest || req.dest === 'phuket');
   if (preload && !home) html = html.replace(preload[0], '');
   const safetyLink=home?`<a href="${safetyUrl(lang)}">${safetyCopy(lang,'title')} · ${safetyCopy(lang,'hint')}</a>`:'';
@@ -199,7 +203,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
     const heading = lang === 'ru' ? 'Жильё и услуги · Пхукет' : 'Homes and services · Phuket';
     const intro = `<div id="root"><header class="launch-header">myUNO</header>
       <main class="launch-home">
-        <img src="${preload[1]}" fetchpriority="high" alt=""/>
+        <img src="${preload[1]}"${preload[2] ? ` srcset="${preload[2]}" sizes="100vw"` : ''} fetchpriority="high" alt=""/>
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
@@ -250,7 +254,7 @@ export function registerPrerender(
       const lang = aboutLanguage(explicit || req.get('accept-language')?.split(/[,;]/)[0]);
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const html = renderAboutPage(await readTemplate(), origin, page, lang);
-      res.type('html').set('Cache-Control', 'public, max-age=300').send(html);
+      res.type('html').set('Cache-Control', HTML_CACHE).send(html);
     } catch (error) {
       next(error);
     }
@@ -262,17 +266,19 @@ export function registerPrerender(
       res.type('html').send(safetyHtml(await readTemplate(),origin,req.query.lang));
     }catch(error){next(error)}
   });
-  app.get(['/','/index.html',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
+  app.get(['/','/index.html','/phuket/sos','/phuket/sos/',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
       if (!explicitLang) res.vary('Accept-Language');
       const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
       const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
+      const isSosRoute = /^\/phuket\/sos\/?$/.test(req.path);
       const route=marketRoute(req.path);
-      if(!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
+      if(!isSosRoute&&!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
       const q:PageRequest = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
-      if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
+      if(isSosRoute){q.tab='sos';q.dest='phuket';q.project=''}
+      else if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
       const { projectId } = normalizeRequest(q);
       const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
       if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {
@@ -300,7 +306,7 @@ export function registerPrerender(
         if (!project || project.id !== projectId) return notFound(req, res);
       }
       if (isPrivate) res.set('X-Robots-Tag', 'noindex, nofollow');
-      res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : 'public, max-age=300')
+      res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : HTML_CACHE)
         .send(renderPage(await readTemplate(), origin, q, project));
     } catch (err) {
       next(err);

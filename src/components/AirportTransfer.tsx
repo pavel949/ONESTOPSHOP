@@ -37,16 +37,17 @@ function useLegEstimate(key:string,retry:number){
  return q
 }
 
-export function AirportTransfer({today,request,submitted,searchDate=''}:{searchDate?:string;submitted?:boolean;today:string;request:(title:string,date:string,message:string,review:ReviewedTransfer)=>void}){
+export function AirportTransfer({today,request,submitted,searchDate=''}:{searchDate?:string;submitted?:boolean;today:string;request:(title:string,date:string,message:string,review:ReviewedTransfer,relatedBookingId?:string)=>void}){
  const {t}=useLanguage()
  const [zone,setZone]=useState(-1),[van,setVan]=useState(false),[people,count]=useState(1),[seats,chairs]=useState(0)
  const [date,day]=useState(searchDate),[time,hour]=useState(''),[back,reverse]=useState(false),[domestic,terminal]=useState(false)
  const [bags,setBags]=useState(''),[round,setRound]=useState(false)
  const [returnDate,setReturnDate]=useState(''),[returnTime,setReturnTime]=useState('')
  const [address,place]=useState(''),[flight,code]=useState(''),[error,warn]=useState(false)
+ const [arrivalBookingId,linkArrival]=useState<string>()
  useEffect(()=>{
    const draft=consumeArrival()
-   if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort')}
+   if(draft){day(draft.arrival);count(draft.people);setVan(draft.people>3);place('Layantara Villa Resort');linkArrival(draft.relatedBookingId)}
  },[])
  // A restored trip or an edited pickup date takes precedence over later search changes.
  useEffect(()=>{if(searchDate)day(current=>current||searchDate)},[searchDate])
@@ -114,7 +115,7 @@ export function AirportTransfer({today,request,submitted,searchDate=''}:{searchD
      move(form,1);warn(true);return
    }
    notify(false)
-   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'),review)
+   request(t('Трансфер','Transfer')+' · '+title,date,[title,address.trim(),date+' '+time+' (UTC+7)',flight.trim(),bagInfo,bagNote,car+' · '+t('Пассажиров','Passengers')+': '+people,t('Детских кресел','Child seats')+': '+seats,q?.night?t('Ночной возврат, тариф 8 ч','Night return, 8h rate'):'',t('Предварительная цена','Estimated fare')+' · '+price,returnInfo].filter(Boolean).join('\n'),review,arrivalBookingId)
  }}>
  <fieldset disabled={checking} className="min-w-0 space-y-4">
  <h2 className="font-semibold text-xl">{t('Трансфер в аэропорт Пхукета и обратно','Phuket airport transfers')}</h2>

@@ -1,3 +1,5 @@
+import { rangeAvailability } from './inventoryAvailability';
+import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -19,32 +21,9 @@ import { commitCrmReply } from './crmThread';
 import { conversationStatus } from '../domain/crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocFromServer,
-  getDocs,
-  getDocsFromServer,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  deleteField,
-  query,
-  where,
-  limit,
-  writeBatch,
-  runTransaction,
-  serverTimestamp,
-  increment,
-  orderBy,
-  startAfter,
-  documentId,
-  type QueryConstraint,
-  type QueryDocumentSnapshot,
-} from 'firebase/firestore';
-import { User } from 'firebase/auth';
-import { db, auth, OperationType, handleFirestoreError, isBootstrappedAdmin } from '../firebase';
+import type { QueryConstraint, QueryDocumentSnapshot } from 'firebase/firestore';
+
+import { OperationType, handleFirestoreError } from '../firebaseErrors';
 import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
@@ -106,6 +85,38 @@ import {
   type PropertyStructureInput,
 } from './propertyStructure';
 
+import type { User } from 'firebase/auth';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let doc!: FirestoreSdk['doc'];
+let getDoc!: FirestoreSdk['getDoc'];
+let getDocFromServer!: FirestoreSdk['getDocFromServer'];
+let getDocs!: FirestoreSdk['getDocs'];
+let getDocsFromServer!: FirestoreSdk['getDocsFromServer'];
+let setDoc!: FirestoreSdk['setDoc'];
+let updateDoc!: FirestoreSdk['updateDoc'];
+let deleteDoc!: FirestoreSdk['deleteDoc'];
+let deleteField!: FirestoreSdk['deleteField'];
+let query!: FirestoreSdk['query'];
+let where!: FirestoreSdk['where'];
+let limit!: FirestoreSdk['limit'];
+let writeBatch!: FirestoreSdk['writeBatch'];
+let runTransaction!: FirestoreSdk['runTransaction'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let increment!: FirestoreSdk['increment'];
+let orderBy!: FirestoreSdk['orderBy'];
+let startAfter!: FirestoreSdk['startAfter'];
+let documentId!: FirestoreSdk['documentId'];
+let db!: Sdk['db'];
+let auth!: Sdk['auth'];
+async function sdk() {
+  const s = await firebase();
+  ({ collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, deleteField, query, where, limit, writeBatch, runTransaction, serverTimestamp, increment, orderBy, startAfter, documentId } = s.fs);
+  db = s.db;
+  auth = s.auth;
+}
+
 function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
   return cleaned || `id_${Date.now()}`;
@@ -118,6 +129,7 @@ function clampStr(val: string | undefined, max: number, fallback = ''): string {
 
 // 1. Check whether initial catalog has been seeded in Firestore
 export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
+  await sdk();
   const path = 'appMeta/seedState';
   try {
     const snap = await (fromServer ? getDocFromServer : getDoc)(doc(db, 'appMeta', 'seedState'));
@@ -129,6 +141,7 @@ export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
 
 // 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
 export async function seedProductionCatalog(adminUid: string): Promise<void> {
+  await sdk();
   if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true') {
     throw new Error('Demo catalog writes are disabled');
   }
@@ -272,21 +285,41 @@ export async function ensureUserAccount(
   relocationTasks: RelocationTask[];
   isAdmin: boolean;
 }> {
+  await sdk();
   const uid = sanitizeId(user.uid);
-  const adminFlag = isBootstrappedAdmin(user);
+  const cleanDestId = sanitizeId(activeDestinationId);
   const publicRef = doc(db, 'users', uid);
   const privateRef = doc(db, 'users', uid, 'private', 'profile');
 
   try {
-    const [publicSnap, privateSnap, adminSnap] = await Promise.all([
+    const [
+      publicSnap,
+      privateSnap,
+      adminSnap,
+      kycSnap,
+      tasksSnap,
+      bookingsSnap,
+      ticketsSnap,
+      ownedInvSnap,
+    ] = await Promise.all([
       getDoc(publicRef),
       getDoc(privateRef),
       getDocFromServer(doc(db, 'admins', uid)).catch(() => null),
+      getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
+      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
+      getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
+      getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
+      getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
     ]);
 
-    const verifiedAdmin = Boolean(adminSnap && (adminSnap.exists() ? adminSnap.get('active') !== false : adminFlag));
+    const verifiedAdmin = Boolean(user.emailVerified && adminSnap?.exists() && adminSnap.get('active') !== false);
+    let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
+    let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
+    let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
+    const hasTasksForDest = relocationTasks.some((task) => task.destinationId === cleanDestId);
 
-    if (!publicSnap.exists() || !privateSnap.exists()) {
+    const needsProfileInit = !publicSnap.exists() || !privateSnap.exists();
+    if (needsProfileInit || !hasTasksForDest) {
       const displayName = clampStr(
         user.displayName || user.email?.split('@')[0] || 'Member',
         120
@@ -311,7 +344,7 @@ export async function ensureUserAccount(
       }
 
       if (!privateSnap.exists()) {
-        batch.set(privateRef, {
+        const initialPrivate = {
           id: 'profile',
           userId: uid,
           name: displayName,
@@ -319,7 +352,7 @@ export async function ensureUserAccount(
           phone: '',
           nationality: '',
           preferredLanguages: ['English'],
-          kycStatus: 'unverified',
+          kycStatus: 'unverified' as const,
           activeRoles: defaultRoles,
           currentRole: defaultRole,
           lifecycleStagePerRole: {
@@ -333,94 +366,82 @@ export async function ensureUserAccount(
           escrowLocked: 0,
           releasedPayouts: 0,
           segmentationTags: [verifiedAdmin ? 'Platform Admin' : 'Verified Google Account'],
+        };
+        batch.set(privateRef, {
+          ...initialPrivate,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
+        pData = initialPrivate;
       }
 
-      // Initialize standard KYC slots
-      const defaultDocs: Array<{ id: string; type: string; name: string }> = [
-        { id: 'doc_passport', type: 'passport', name: 'International_Passport_Pending.pdf' },
-        { id: 'doc_proof_of_funds', type: 'proof_of_funds', name: 'Proof_of_Funds_Pending.pdf' },
-        { id: 'doc_contract', type: 'contract', name: 'Lease_or_Purchase_Agreement_Pending.pdf' },
-      ];
-      for (const d of defaultDocs) {
-        batch.set(doc(db, 'users', uid, 'kycDocuments', d.id), {
-          id: d.id,
+      if (needsProfileInit && kycDocuments.length === 0) {
+        const defaultDocs: Array<{ id: string; type: string; name: string }> = [
+          { id: 'doc_passport', type: 'passport', name: 'International_Passport_Pending.pdf' },
+          { id: 'doc_proof_of_funds', type: 'proof_of_funds', name: 'Proof_of_Funds_Pending.pdf' },
+          { id: 'doc_contract', type: 'contract', name: 'Lease_or_Purchase_Agreement_Pending.pdf' },
+        ];
+        const createdKyc: KycDocument[] = [];
+        for (const d of defaultDocs) {
+          const item: KycDocument = {
+            id: d.id,
+            userId: uid,
+            name: d.name,
+            type: d.type as KycDocument['type'],
+            status: 'missing',
+            uploadedAt: '',
+            fileSize: '',
+          };
+          batch.set(doc(db, 'users', uid, 'kycDocuments', d.id), {
+            ...item,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          createdKyc.push(item);
+        }
+        kycDocuments = createdKyc;
+      }
+
+      if (needsProfileInit) {
+        const leadId = sanitizeId(`lead_${uid}`);
+        batch.set(doc(db, 'crmLeads', leadId), {
+          id: leadId,
           userId: uid,
-          name: d.name,
-          type: d.type,
-          status: 'missing',
-          uploadedAt: '',
-          fileSize: '',
+          destinationId: cleanDestId,
+          name: displayName,
+          email,
+          nationality: 'Unspecified',
+          role: 'tourist',
+          lifecycleStage: 'new_tourist',
+          segmentTag: 'Active Sign-Up',
+          pipelineStage: 'lead',
+          dealSize: 0,
+          tasksCount: 0,
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
       }
 
-      // Create initial CRM lead record for this user
-      const leadId = sanitizeId(`lead_${uid}`);
-      batch.set(doc(db, 'crmLeads', leadId), {
-        id: leadId,
-        userId: uid,
-        destinationId: sanitizeId(activeDestinationId),
-        name: displayName,
-        email,
-        nationality: 'Unspecified',
-        role: 'tourist',
-        lifecycleStage: 'new_tourist',
-        segmentTag: 'Active Sign-Up',
-        pipelineStage: 'lead',
-        dealSize: 0,
-        tasksCount: 0,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      if (!hasTasksForDest) {
+        const defaults = buildDefaultRelocationTasks(cleanDestId, activeDestinationName);
+        const existingIds = new Set(relocationTasks.map((t) => t.id));
+        const appended: RelocationTask[] = [];
+        for (const t of defaults) {
+          if (existingIds.has(t.id)) continue;
+          const fullTask = { ...t, userId: uid } as RelocationTask;
+          batch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
+            ...fullTask,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          appended.push(fullTask);
+        }
+        relocationTasks = [...relocationTasks, ...appended];
+      }
 
       await batch.commit();
     }
 
-    // Ensure relocation tasks exist for active destination
-    const tasksCol = collection(db, 'users', uid, 'relocationTasks');
-    const existingTasksSnap = await getDocs(
-      query(
-        tasksCol,
-        where('userId', '==', uid),
-        where('destinationId', '==', sanitizeId(activeDestinationId)),
-        limit(30)
-      )
-    );
-
-    if (existingTasksSnap.empty) {
-      const defaults = buildDefaultRelocationTasks(
-        sanitizeId(activeDestinationId),
-        activeDestinationName
-      );
-      const taskBatch = writeBatch(db);
-      for (const t of defaults) {
-        taskBatch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
-          ...t,
-          userId: uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-      }
-      await taskBatch.commit();
-    }
-
-    const [freshPrivate, freshKycSnap, freshTasksSnap, bookingsSnap, ticketsSnap, ownedInvSnap] =
-      await Promise.all([
-        getDoc(privateRef),
-        getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
-        getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
-        getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
-        getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
-        getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
-      ]);
-
-    const pData = freshPrivate.data() as any;
-    const kycDocuments = freshKycSnap.docs.map((d) => d.data() as KycDocument);
-    const relocationTasks = freshTasksSnap.docs.map((d) => d.data() as RelocationTask);
     const bookings = bookingsSnap.docs.map((d) => {
       const b = d.data() as BookingRecord;
       return {
@@ -452,29 +473,30 @@ export async function ensureUserAccount(
       };
     });
 
+    const p = pData || {};
     const allowed = (role: PlatformRole) => verifiedAdmin || !['admin', 'finance', 'crm'].includes(role);
     const profile: UnifiedUserProfile = {
-      id: pData.id,
-      userId: pData.userId,
-      name: pData.name,
-      email: pData.email,
-      phone: pData.phone || '',
-      nationality: pData.nationality || '',
-      preferredLanguages: pData.preferredLanguages || ['English'],
-      kycStatus: pData.kycStatus || 'unverified',
+      id: p.id || 'profile',
+      userId: p.userId || uid,
+      name: p.name || '',
+      email: p.email || '',
+      phone: p.phone || '',
+      nationality: p.nationality || '',
+      preferredLanguages: p.preferredLanguages || ['English'],
+      kycStatus: p.kycStatus || 'unverified',
       kycDocuments,
-      activeRoles: (pData.activeRoles || ['tourist']).filter(allowed),
-      currentRole: pData.currentRole && allowed(pData.currentRole) ? pData.currentRole : 'tourist',
-      lifecycleStagePerRole: pData.lifecycleStagePerRole || {},
+      activeRoles: (p.activeRoles || ['tourist']).filter(allowed),
+      currentRole: p.currentRole && allowed(p.currentRole) ? p.currentRole : 'tourist',
+      lifecycleStagePerRole: p.lifecycleStagePerRole || {},
       bookings,
       servicesUsed,
       propertiesOwned,
-      lifetimeValue: pData.lifetimeValue || 0,
-      spend: pData.spend || 0,
-      escrowLocked: pData.escrowLocked || 0,
-      releasedPayouts: pData.releasedPayouts || 0,
-      segmentationTags: pData.segmentationTags || [],
-      preferences: pData.preferences || undefined,
+      lifetimeValue: p.lifetimeValue || 0,
+      spend: p.spend || 0,
+      escrowLocked: p.escrowLocked || 0,
+      releasedPayouts: p.releasedPayouts || 0,
+      segmentationTags: p.segmentationTags || [],
+      preferences: p.preferences || undefined,
     };
 
     return { profile, kycDocuments, relocationTasks, isAdmin: verifiedAdmin };
@@ -485,6 +507,7 @@ export async function ensureUserAccount(
 
 // 4. Fetch Catalogs (ABAC-compliant: public approved + owner's own + all for admin)
 export async function fetchDestinations(): Promise<DestinationConfig[]> {
+  await sdk();
   try {
     return (await getAllPages<DestinationConfig>('destinations')).map(row => row.data);
   } catch (err) {
@@ -501,6 +524,7 @@ export async function getAllPages<T extends { id?: string }>(
   col: string,
   ...constraints: QueryConstraint[]
 ): Promise<Array<{ id: string; data: T }>> {
+  await sdk();
   const out: Array<{ id: string; data: T }> = [];
   let cursor: QueryDocumentSnapshot | undefined;
   while (true) {
@@ -522,6 +546,7 @@ export async function getAllPages<T extends { id?: string }>(
 
 /** Admin: everything. Others: approved listings plus their own (any status). */
 async function fetchListed<T extends { id?: string }>(col: string, uid?: string, isAdmin = false): Promise<T[]> {
+  await sdk();
   const preview = import.meta.env?.DEV && import.meta.env?.VITE_CATALOG_PREVIEW === 'true';
   const merged = new Map<string, T>();
   const add = ({id, data}: {id: string; data: T}) => {
@@ -531,8 +556,11 @@ async function fetchListed<T extends { id?: string }>(col: string, uid?: string,
   if (isAdmin) {
     (await getAllPages<T>(col)).forEach(add);
   } else {
-    (await getAllPages<T>(col, where('approvalStatus', '==', 'approved'))).forEach(add);
-    if (uid) (await getAllPages<T>(col, where('ownerId', '==', uid))).forEach(add);
+    const pages = await Promise.all([
+      getAllPages<T>(col, where('approvalStatus', '==', 'approved')),
+      uid ? getAllPages<T>(col, where('ownerId', '==', uid)) : Promise.resolve([]),
+    ]);
+    pages.forEach((rows) => rows.forEach(add));
   }
   return Array.from(merged.values());
 }
@@ -541,6 +569,7 @@ export async function fetchStays(
   uid?: string,
   isAdmin = false
 ): Promise<StayListing[]> {
+  await sdk();
   try {
     return await fetchListed<StayListing>('stays', uid, isAdmin);
   } catch (err) {
@@ -552,6 +581,7 @@ export async function fetchServiceProviders(
   uid?: string,
   isAdmin = false
 ): Promise<ServiceProvider[]> {
+  await sdk();
   try {
     return await fetchListed<ServiceProvider>('serviceProviders', uid, isAdmin);
   } catch (err) {
@@ -563,6 +593,7 @@ export async function fetchInvestmentProperties(
   uid?: string,
   isAdmin = false
 ): Promise<InvestmentProperty[]> {
+  await sdk();
   try {
     return await fetchListed<InvestmentProperty>('investmentProperties', uid, isAdmin);
   } catch (err) {
@@ -574,6 +605,7 @@ export async function fetchCharters(
   uid?: string,
   isAdmin = false
 ): Promise<CharterListing[]> {
+  await sdk();
   try {
     return await fetchListed<CharterListing>('charters', uid, isAdmin);
   } catch (err) {
@@ -583,6 +615,7 @@ export async function fetchCharters(
 
 // 5. Fetch Scoped Operational Records
 export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liveQueues = false) {
+  await sdk();
   try {
     const [
       bookingsUser,
@@ -683,6 +716,7 @@ export async function createStayBooking(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     stay,
     durationMonths,
@@ -698,8 +732,10 @@ export async function createStayBooking(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`bk_${params.bundleLine?.key ?? Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
+  // Stable per stay + dates + guest: a retry after a failed confirmation targets the same pair.
+  const checkoutKey = params.bundleLine?.key ?? operation(`stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}`).id;
+  const bookingId = sanitizeId(`bk_${checkoutKey}`);
+  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
   const grossAmount =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
@@ -711,9 +747,8 @@ export async function createStayBooking(params: {
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
   const dueDate = new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -731,7 +766,7 @@ export async function createStayBooking(params: {
       durationUnit: "months",
       monthlyRate: stay.pricePerMonth,
       totalAmount,
-      status: isDeferred ? 'pending' : 'escrow',
+      status: 'pending',
       checkInDate: clampStr(checkInDate || today, 32),
       notes: clampStr(notes, 1000),
       appliedCommissionPct: resolved.ratePct,
@@ -776,9 +811,9 @@ export async function createStayBooking(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
         expat: 'Active Long-Stay Lessee',
@@ -793,9 +828,10 @@ export async function createStayBooking(params: {
       destinationId: stay.destinationId,
       title: clampStr(`TM30 & Registered Lease: ${stay.title}`, 200),
       category: 'housing',
-      status: 'completed',
+      // Filing TM30 / registered lease happens after staff confirmation, not at booking creation.
+      status: 'pending',
       dueDate: today,
-      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months).`,
+      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months). Fill after staff confirms the booking.`,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -850,6 +886,7 @@ export async function createCharterBooking(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     charter,
     durationDays,
@@ -866,8 +903,9 @@ export async function createCharterBooking(params: {
   } = params;
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
-  const bookingId = sanitizeId(`chbk_${params.bundleLine?.key ?? Date.now()}`);
-  const invoiceId = sanitizeId(`inv_${params.bundleLine?.key ?? Date.now()}`);
+  const checkoutKey = params.bundleLine?.key ?? operation(`charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`).id;
+  const bookingId = sanitizeId(`chbk_${checkoutKey}`);
+  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
   const grossAmount = params.yachtRoute ? routeUsd(params.yachtRoute) :
     days >= 7 ? Math.round((charter.pricePerWeek/7)*days) : Math.round(charter.pricePerDay*days);
@@ -878,9 +916,8 @@ export async function createCharterBooking(params: {
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -900,7 +937,7 @@ export async function createCharterBooking(params: {
       durationUnit: 'days',
       monthlyRate: charter.pricePerDay,
       totalAmount,
-      status: isDeferred ? 'pending' : 'escrow',
+      status: 'pending',
       checkInDate: clampStr(startDate || today, 32),
       ...delivery,
       notes: clampStr(notes, 1000),
@@ -947,9 +984,9 @@ export async function createCharterBooking(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       updatedAt: serverTimestamp(),
     });
 
@@ -975,14 +1012,13 @@ export async function createCharterBooking(params: {
 }
 
 // 7. Real Service Order & Escrow Release
-export function offlinePayment(method?: PaymentMethodId): boolean {
-  return method === 'bank_wire' || method === 'manager_invoice';
-}
+export { offlinePayment };
 
 // One immutable ticket/invoice pair per service line and checkout session.
 // A retry targets the same documents. Firestore rejects replacement of createdAt.
 async function serviceLineKey(uid: string, kind: string, listing: string, owner: string,
   method: PaymentMethodId, reference?: string): Promise<string> {
+  await sdk();
   if (!owner?.trim() || !listing?.trim()) throw new Error('Missing service provider');
   if (!reference && !offlinePayment(method) && !(await loadLedgerMode())) return crypto.randomUUID();
   if (!reference || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(reference)) throw new Error('Missing verified checkout session');
@@ -1006,6 +1042,7 @@ export async function createServiceOrder(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     provider,
     dateScheduled,
@@ -1042,9 +1079,8 @@ export async function createServiceOrder(params: {
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -1101,12 +1137,6 @@ export async function createServiceOrder(params: {
       updatedAt: serverTimestamp(),
     });
 
-    if (!isDeferred) {
-      batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-        escrowLocked: increment(amount),
-        updatedAt: serverTimestamp(),
-      });
-    }
 
     if (params.bundleLine) return params.bundleLine.stage(amount);
     await batch.commit();
@@ -1122,6 +1152,7 @@ export async function completeServiceOrderAndReleaseEscrow(params: {
   actingUid: string;
   isAdmin?: boolean;
 }): Promise<void> {
+  await sdk();
   const { ticket, invoice, actingUid, isAdmin = false } = params;
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== ticket.id || ticket.status !== 'completed') {
@@ -1167,6 +1198,7 @@ export async function releaseBookingEscrow(
   actingUid?: string,
   isAdmin = false
 ): Promise<void> {
+  await sdk();
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== booking.id || !actingUid) throw new Error('Missing booking invoice');
     return issueInvoiceRefundOrRelease({ invoice, actingUid, isAdmin, nextStatus: 'paid' });
@@ -1202,6 +1234,7 @@ export async function settleUnpaidInvoice(params: {
   receiptNumber: string;
   actingUid: string;
 }): Promise<void> {
+  await sdk();
   const { invoice, paymentMethod, paymentReference, receiptNumber, actingUid } = params;
   if (invoice.status !== 'unpaid' || invoice.cancelledAt) throw new Error('Invoice is not payable');
   if (offlinePayment(invoice.paymentMethod) || offlinePayment(paymentMethod) || invoice.paymentReference?.startsWith('chk_') || await loadLedgerMode()) {
@@ -1244,6 +1277,7 @@ export async function cancelBookingAndProcessRefund(params: {
   isAdmin?: boolean;
   refundReference?: string;
 }): Promise<void> {
+  await sdk();
   const { booking, invoice, reason, actingUid, isAdmin = false } = params;
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== booking.id) throw new Error('Missing booking invoice');
@@ -1295,6 +1329,7 @@ export async function issueInvoiceRefundOrRelease(params: {
   isAdmin?: boolean;
   refundReference?: string;
 }): Promise<void> {
+  await sdk();
   const { invoice, nextStatus, actingUid, isAdmin = false } = params;
   const dateText = new Date().toISOString().split('T')[0];
   if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) throw new Error('Invoice access denied');
@@ -1342,6 +1377,7 @@ export async function createInvestmentInquiry(params: {
   profile: UnifiedUserProfile;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const {
     property,
     customBudget,
@@ -1395,6 +1431,7 @@ export async function updateInvestmentInquiryStatus(
   status: InvestmentInquiry['status'],
   propertyId?: string
 ): Promise<void> {
+  await sdk();
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'investmentInquiries', inquiryId), {
@@ -1419,6 +1456,7 @@ export async function createStayListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const stayId = sanitizeId(`stay_${Date.now()}`);
   const uid = sanitizeId(userId);
   try {
@@ -1452,6 +1490,7 @@ export async function updateStayOtaSync(
   stayId: string,
   otaSync: { airbnb: boolean; booking: boolean; expedia: boolean }
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'stays', stayId), {
       otaSync,
@@ -1473,6 +1512,7 @@ export async function createServiceProviderListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const providerId = sanitizeId(`prov_${Date.now()}`);
   const uid = sanitizeId(userId);
   const priceAmount = Number(input.priceAmount);
@@ -1507,6 +1547,7 @@ export async function createInvestmentPropertyListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const propertyId = sanitizeId(`inv_${Date.now()}`);
   const uid = sanitizeId(userId);
   try {
@@ -1540,6 +1581,7 @@ export async function createCharterListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
   const charterId = sanitizeId(`${prefix}_${Date.now()}`);
   const uid = sanitizeId(userId);
@@ -1578,6 +1620,7 @@ export async function moderateListing(
   docId: string,
   approvalStatus: ApprovalStatus
 ): Promise<void> {
+  await sdk();
   try {
     const patch: Record<string, unknown> = {
       approvalStatus,
@@ -1601,6 +1644,7 @@ export async function createWorkOrder(params: {
   priority: WorkOrder['priority'];
   ownerId: string;
 }): Promise<void> {
+  await sdk();
   const workOrderId = `wo_${doc(collection(db, 'workOrders')).id}`;
   try {
     await setDoc(doc(db, 'workOrders', workOrderId), {
@@ -1621,6 +1665,7 @@ export async function createWorkOrder(params: {
 }
 
 export async function completeWorkOrder(workOrderId: string): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'workOrders', workOrderId), {
       status: 'completed',
@@ -1642,6 +1687,7 @@ export async function updateUserIdentityProfile(
     preferredLanguages: string[];
   }
 ): Promise<void> {
+  await sdk();
   const phone = profilePhone(fields.phone);
   if (phone === null) throw new Error('Invalid international phone number');
   const cleanUid = sanitizeId(uid);
@@ -1675,6 +1721,7 @@ export async function updateUserPreferences(
   uid: string,
   preferences: UserPreferences
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const safePrefs: UserPreferences = {
     preferredCurrency: preferences.preferredCurrency || 'USD',
@@ -1709,6 +1756,7 @@ export async function switchUserActiveRole(
   currentActiveRoles: PlatformRole[],
   isAdmin: boolean
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const safeRole: PlatformRole =
     !isAdmin && (role === 'admin' || role === 'finance') ? 'tourist' : role;
@@ -1742,6 +1790,7 @@ export async function toggleProfileRole(
   currentActiveRoles: PlatformRole[],
   isAdmin: boolean
 ): Promise<void> {
+  await sdk();
   if (!isAdmin && (role === 'admin' || role === 'finance')) return;
   const cleanUid = sanitizeId(uid);
   const remove = currentActiveRoles.includes(role);
@@ -1776,6 +1825,7 @@ export async function uploadKycDoc(
   notes?: string,
   file?: { storagePath: string; downloadUrl: string; contentType: string }
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const fileFields = file
     ? {
@@ -1840,6 +1890,7 @@ export async function uploadKycDoc(
 export async function reviewKycUpload(
   uid: string, id: string, version: string, method:'reject'|'attachment'|'original', notes=''
 ): Promise<void> {
+  await sdk();
   const response=await fetch('/api/admin/kyc',{
     method:'POST',
     headers:{...await authHeaders(),'Content-Type':'application/json'},
@@ -1849,6 +1900,7 @@ export async function reviewKycUpload(
 }
 
 export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {
+  await sdk();
   try {
     const usersSnap = await getDocs(
       query(collection(db, 'users'), where('kycStatus', 'in', ['pending', 'verified']))
@@ -1904,6 +1956,7 @@ export async function toggleUserRelocationTask(
   uid: string,
   task: RelocationTask
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
   try {
@@ -1920,6 +1973,7 @@ export async function addUserRelocationTask(
   uid: string,
   input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
   try {
@@ -1944,6 +1998,7 @@ export async function updateCrmLeadPipelineStage(
   leadId: string,
   pipelineStage: CrmLead['pipelineStage']
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'crmLeads', leadId), {
       pipelineStage,
@@ -1955,6 +2010,7 @@ export async function updateCrmLeadPipelineStage(
 }
 
 export async function saveDestinationPreset(config: DestinationConfig): Promise<void> {
+  await sdk();
   validateDestination(config);
   const destId = sanitizeId(config.id);
   try {
@@ -1966,15 +2022,18 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
       currencySymbol: clampStr(config.currencySymbol || '$', 8),
       flagUrl: clampStr(config.flagUrl || '', 32),
       ...(config.policy ? { policy: config.policy } : {}),
+      ...(config.public ? { public: true } : {}),
+      ...(config.timeZone ? { timeZone: config.timeZone } : {}),
       visas: (config.visas || []).slice(0, 20),
       ownershipRules: (config.ownershipRules || []).slice(0, 10),
       paymentMethods: (config.paymentMethods || []).slice(0, 15),
       neighborhoods: (config.neighborhoods || []).slice(0, 30),
       pointsOfInterest: (config.pointsOfInterest || []).slice(0, 30),
       languages: (config.languages || ['English']).slice(0, 15),
+      // No destination-specific tax default: a missing value stays "review required" until staff set it.
       localizationKeys: config.localizationKeys || {
-        taxLabel: 'VAT (7%)',
-        taxRate: 0.07,
+        taxLabel: 'Tax review required',
+        taxRate: 0,
         disclaimerText: 'Subject to local property regulations.',
       },
       partners: (config.partners || []).slice(0, 30),
@@ -1995,6 +2054,7 @@ export async function deleteListing(
     | 'catalogOfferings',
   docId: string
 ): Promise<void> {
+  await sdk();
   try {
     await deleteDoc(doc(db, collectionName, docId));
   } catch (err) {
@@ -2007,6 +2067,7 @@ export async function fetchPropertyComplexes(
   uid?: string,
   isAdmin = false
 ): Promise<PropertyComplex[]> {
+  await sdk();
   try {
     return await fetchListed<PropertyComplex>('properties', uid, isAdmin);
   } catch (err) {
@@ -2015,6 +2076,7 @@ export async function fetchPropertyComplexes(
 }
 
 export async function fetchPropertyUnits(propertyId: string): Promise<PropertyUnit[]> {
+  await sdk();
   const cleanId = sanitizeId(propertyId);
   try {
     return (await getAllPages<PropertyUnit>(`properties/${cleanId}/unitTypes`)).map(row => row.data);
@@ -2031,6 +2093,7 @@ export async function createPropertyComplex(params: {
   userId: string;
   isAdmin: boolean;
 }): Promise<string> {
+  await sdk();
   const { complex, initialUnit, units, userId, isAdmin } = params;
   const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
   const legalClean = complex.legal ? cleanLegal(complex.legal, isAdmin) : undefined;
@@ -2160,9 +2223,12 @@ export async function createPropertyComplex(params: {
       destinationId: sanitizeId(complex.destinationId),
       title: clampStr(complex.title, 160),
       propertyClass: complex.propertyClass,
-      dealModes: complex.dealModes.length > 0 ? complex.dealModes.slice(0, 4) : ['rent_long'],
+      dealModes: complex.dealModes.length > 0 ? complex.dealModes.slice(0, 5) : ['rent_long'],
       area: clampStr(complex.area, 80),
       ownershipType: complex.ownershipType,
+      ...((complex.developerId || complex.newDevelopmentSpecs?.developerId)
+        ? { developerId: sanitizeId(complex.developerId || complex.newDevelopmentSpecs!.developerId!) }
+        : {}),
       ...(complex.developerOrBrand
         ? { developerOrBrand: clampStr(complex.developerOrBrand, 120) }
         : {}),
@@ -2319,6 +2385,7 @@ export async function updatePropertyComplex(params: {
   isAdmin?: boolean;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const { propertyId, patch, units, userId } = params;
   const cleanPropId = sanitizeId(propertyId);
   const uid = sanitizeId(userId);
@@ -2360,10 +2427,14 @@ export async function updatePropertyComplex(params: {
     if (patch.title !== undefined) updateBody.title = clampStr(patch.title, 160);
     if (patch.propertyClass !== undefined) updateBody.propertyClass = patch.propertyClass;
     if (patch.dealModes !== undefined) {
-      updateBody.dealModes = patch.dealModes.length > 0 ? patch.dealModes.slice(0, 4) : ['rent_long'];
+      updateBody.dealModes = patch.dealModes.length > 0 ? patch.dealModes.slice(0, 5) : ['rent_long'];
     }
     if (patch.area !== undefined) updateBody.area = clampStr(patch.area, 80);
     if (patch.ownershipType !== undefined) updateBody.ownershipType = patch.ownershipType;
+    const resolvedDeveloperId = patch.developerId ?? patch.newDevelopmentSpecs?.developerId;
+    if (typeof resolvedDeveloperId === 'string' && resolvedDeveloperId.trim()) {
+      updateBody.developerId = sanitizeId(resolvedDeveloperId);
+    }
     if (patch.developerOrBrand !== undefined) {
       updateBody.developerOrBrand = clampStr(patch.developerOrBrand, 120);
     }
@@ -2646,6 +2717,7 @@ export async function bookPropertyUnitRental(params: {
   paymentReference?: string;
   receiptNumber?: string;
 }): Promise<void> {
+  await sdk();
   const {
     complex,
     unitName,
@@ -2709,11 +2781,9 @@ export async function bookPropertyUnitRental(params: {
     complex.partnerConfirmationSlaHours ||
     commissionsRegistry?.defaultPartnerSlaHours ||
     4;
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
-  const initialStatus =
-    isDeferred || calendarOwnership !== 'platform_owned' ? 'pending' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
+  const initialStatus = 'pending';
   const today = new Date().toISOString().split('T')[0];
 
   const capacity = bookedUnit?.availableCount ?? 1;
@@ -2789,9 +2859,9 @@ export async function bookPropertyUnitRental(params: {
     });
 
     batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-      spend: increment(isDeferred ? 0 : totalAmount),
-      lifetimeValue: increment(isDeferred ? 0 : totalAmount),
-      escrowLocked: increment(isDeferred ? 0 : totalAmount),
+      spend: increment(0),
+      lifetimeValue: increment(0),
+      escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
         expat: durationUnit === 'months' ? 'Active Long-Stay Lessee' : 'Resort Resident',
@@ -2836,6 +2906,7 @@ export async function createPropertyPurchaseInquiry(params: {
   buildingId?: string;
   source?: string;
 }, store = db): Promise<void> {
+  await sdk();
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
   const pending=await purchaseIntent(params);
@@ -2967,6 +3038,7 @@ export async function createPropertyPurchaseInquiry(params: {
 
 // --- 13. EXTENSIBLE CATALOG VERTICALS & UNIFIED OFFERINGS ---
 export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVertical[]> {
+  await sdk();
   try {
     const rows = await getAllPages<CatalogVertical>('catalogVerticals',
       ...(isAdmin ? [] : [where('isActive', '==', true)]));
@@ -2978,6 +3050,7 @@ export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVer
 }
 
 export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<void> {
+  await sdk();
   const verticalId = sanitizeId(vertical.id || vertical.slug);
   const slug = sanitizeId(vertical.slug || verticalId);
   try {
@@ -3026,6 +3099,7 @@ export async function fetchCatalogOfferings(
   uid?: string,
   isAdmin = false
 ): Promise<CatalogOffering[]> {
+  await sdk();
   try {
     return await fetchListed<CatalogOffering>('catalogOfferings', uid, isAdmin);
   } catch (err) {
@@ -3038,6 +3112,7 @@ export async function createCatalogOffering(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const offeringId = sanitizeId(`off_${Date.now()}`);
   const uid = sanitizeId(userId);
   try {
@@ -3089,6 +3164,7 @@ export async function bookCatalogOffering(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     offering,
     vertical,
@@ -3147,9 +3223,8 @@ export async function bookCatalogOffering(params: {
     ? await serviceLineKey(uid, 'offering', offering.id, offering.ownerId, paymentMethod, paymentReference)
     : crypto.randomUUID());
   const invoiceId = `inv_${key}`;
-  // With the server ledger enforced, the browser only reserves; the server settles escrow.
-  const isDeferred = offlinePayment(paymentMethod) || paymentReference?.startsWith('chk_') || ledgerEnforced();
-  const invoiceStatus: Invoice['status'] = isDeferred ? 'unpaid' : 'escrow';
+  // The browser only creates reservations. Server settlement is the sole escrow writer.
+  const invoiceStatus: Invoice['status'] = 'unpaid';
 
   try {
     const batch = params.bundleLine?.batch ?? writeBatch(db);
@@ -3181,12 +3256,6 @@ export async function bookCatalogOffering(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      if (!isDeferred) {
-        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-          escrowLocked: increment(totalAmount),
-          updatedAt: serverTimestamp(),
-        });
-      }
     } else {
       referenceId = sanitizeId(`expbk_${key}`);
       const privateTrip = offering.verticalId === 'sea_programs' && offering.pricingUnit === 'per_trip';
@@ -3216,7 +3285,7 @@ export async function bookCatalogOffering(params: {
         ...(offering.pricingUnit==='per_person'?{guestsCount:qty}:{}),
         ...(params.childrenCount?{childrenCount:params.childrenCount,childUsd:params.childUsd,childMaxAge:params.childMaxAge}:{}),
         totalAmount,
-        status: !isDeferred && calendarOwnership === 'platform_owned' ? 'escrow' : 'pending',
+        status: 'pending',
         checkInDate: clampStr(scheduledDate || today, 32),
         ...delivery,
         notes: clampStr(notes, 1000),
@@ -3238,14 +3307,6 @@ export async function bookCatalogOffering(params: {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      if (!isDeferred) {
-        batch.update(doc(db, 'users', uid, 'private', 'profile'), {
-          spend: increment(totalAmount),
-          lifetimeValue: increment(totalAmount),
-          escrowLocked: increment(totalAmount),
-          updatedAt: serverTimestamp(),
-        });
-      }
       batch.update(doc(db, 'crmLeads', sanitizeId(`lead_${uid}`)), {
         dealSize: increment(totalAmount),
         updatedAt: serverTimestamp(),
@@ -3289,6 +3350,7 @@ export async function bookCatalogOffering(params: {
 
 // --- 14. 40+ LOCAL STAFF ROSTER & 24/7 EMERGENCY LINE DISPATCH ---
 export async function fetchStaffRoster(): Promise<StaffMember[]> {
+  await sdk();
   try {
     return (await getAllPages<StaffMember>('staffRoster')).map(row => row.data);
   } catch (err) {
@@ -3300,6 +3362,7 @@ export async function updateStaffShiftStatus(
   staffId: string,
   shiftStatus: StaffMember['shiftStatus']
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'staffRoster', sanitizeId(staffId)), {
       shiftStatus,
@@ -3314,6 +3377,7 @@ export async function fetchEmergencyRequests(
   uid?: string,
   isAdmin = false
 ): Promise<EmergencyRequest[]> {
+  await sdk();
   if (!uid) return [];
   try {
     const rows = await getAllPages<EmergencyRequest>(
@@ -3336,6 +3400,7 @@ export async function createEmergencyRequest(params: {
   relatedBookingId?: string;
   description: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const sosId = `sos_${doc(collection(db, 'emergencyRequests')).id}`;
   const slaTargetMinutes =
@@ -3372,6 +3437,7 @@ export async function dispatchEmergencyRequest(params: {
   assignedStaff?: StaffMember;
   dispatchNotes?: string;
 }): Promise<void> {
+  await sdk();
   const { sosId, status, assignedStaff, dispatchNotes } = params;
   try {
     const patch: Record<string, unknown> = {
@@ -3400,6 +3466,7 @@ export async function dispatchEmergencyRequest(params: {
 }
 
 export async function cancelOwnEmergencyRequest(sosId: string): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'emergencyRequests', sanitizeId(sosId)), {
       status: 'cancelled',
@@ -3415,6 +3482,7 @@ export async function fetchCustomerEnquiries(
   uid?: string,
   isAdmin = false
 ): Promise<CustomerEnquiry[]> {
+  await sdk();
   if (!uid) return [];
   try {
     if (isAdmin) {
@@ -3459,6 +3527,7 @@ export async function createCustomerEnquiry(params: {
   guests?: number;
   message: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   // A private buying brief is staff-only. Reject a misaddressed submission
   // before creating a second operation key or recording any customer details.
@@ -3546,6 +3615,7 @@ export async function replyToCustomerEnquiry(params: {
   adminReply?: string;
   reviewed?: CustomerEnquiry;
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.enquiryId);
   try {
     const ref = doc(db, 'enquiries', cleanId);
@@ -3578,6 +3648,7 @@ export async function appendEnquiryMessage(params: {
   nextStatus?: CustomerEnquiry['status'];
   attachments?: Array<{ name: string; url: string }>;
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.enquiryId);
   const cleanText = clampStr(params.text, 1000);
   const attachments = (params.attachments || [])
@@ -3599,6 +3670,7 @@ export async function appendEnquiryMessage(params: {
 
 // --- 16. CANONICAL MASTER REGISTRIES (Currencies, Taxonomies, Commissions) ---
 export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
+  await sdk();
   const defaults = buildDefaultPlatformRegistries();
   try {
     const [curSnap, taxSnap, comSnap] = await Promise.all([
@@ -3639,6 +3711,7 @@ export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState
 export async function saveCanonicalCurrenciesRegistry(
   items: CanonicalCurrencyEntry[]
 ): Promise<void> {
+  await sdk();
   const normalized = normalizeCanonicalCurrencies(items).slice(0, 20);
   try {
     await setDoc(doc(db, 'platformRegistries', 'currencies'), {
@@ -3655,6 +3728,7 @@ export async function saveCanonicalCurrenciesRegistry(
 export async function saveCanonicalTaxonomiesRegistry(
   payload: CanonicalTaxonomiesRegistry
 ): Promise<void> {
+  await sdk();
   try {
     await setDoc(doc(db, 'platformRegistries', 'taxonomies'), {
       id: 'taxonomies',
@@ -3682,6 +3756,7 @@ export async function saveCanonicalTaxonomiesRegistry(
 export async function saveCanonicalCommissionsRegistry(
   payload: CanonicalCommissionsRegistry
 ): Promise<void> {
+  await sdk();
   try {
     await setDoc(doc(db, 'platformRegistries', 'commissions'), {
       id: 'commissions',
@@ -3711,6 +3786,7 @@ export async function fetchPartnerAccounts(
   uid?: string,
   isAdmin = false
 ): Promise<PartnerAccount[]> {
+  await sdk();
   if (!uid) return [];
   try {
     const rows = await getAllPages<PartnerAccount>('partnerAccounts',
@@ -3724,7 +3800,9 @@ export async function fetchPartnerAccounts(
 import {catalogTrack,charterTrack} from '../domain/partnerScope';
 import {partnerCapability,partnerKey,normalizedCompany,verifyDecision} from '../domain/partnerQueue';
 
+
 export async function partnerStaffNote(id:string){
+  await sdk();
  const snap=await getDocFromServer(doc(db,'partnerAccounts',sanitizeId(id),'staffNotes','review'));
  return snap.exists()?String(snap.get('text')):'';
 }
@@ -3743,6 +3821,7 @@ export async function submitPartnerApplication(params: {
   portfolioSummary: string;
   unitOrServiceCount: number;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const application = {
       userId: uid,
@@ -3824,6 +3903,7 @@ export async function updatePartnerAccountAdmin(params: {
   /** Listings handed to the partner on approval: enquiries and bookings then route to them. */
   assignListings?: ListingAssignment[];
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.partnerId);
   try {
     const partnerRef = doc(db, 'partnerAccounts', cleanId);
@@ -3946,6 +4026,7 @@ export async function updatePartnerAccountAdmin(params: {
 
 // --- 18. ADMIN PROMO MANAGER & MERCHANDISING CAMPAIGNS ---
 export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotion[]> {
+  await sdk();
   try {
     const rows = await getAllPages<PlatformPromotion>('promotions',
       ...(isAdmin ? [] : [where('isActive', '==', true)]));
@@ -3959,6 +4040,7 @@ export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotio
 export async function upsertPromotion(
   promo: Omit<PlatformPromotion, 'id'> & { id?: string }
 ): Promise<string> {
+  await sdk();
   const promoId = sanitizeId(promo.id || `promo_${Date.now()}`);
   try {
     const existing = await getDoc(doc(db, 'promotions', promoId));
@@ -3999,6 +4081,7 @@ export async function upsertPromotion(
 }
 
 export async function deletePromotion(promoId: string): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(promoId);
   try {
     await deleteDoc(doc(db, 'promotions', cleanId));
@@ -4011,6 +4094,7 @@ export async function confirmPartnerCalendarBooking(params: {
   bookingId: string;
   decision: 'available' | 'unavailable';
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.bookingId);
   if (!['available', 'unavailable'].includes(params.decision)) throw new Error('Invalid availability');
   try {
@@ -4036,6 +4120,7 @@ export async function confirmPartnerCalendarBooking(params: {
 
 // --- 19. VERIFIED POST-ORDER REVIEWS ---
 export async function fetchReviews(): Promise<ReviewRecord[]> {
+  await sdk();
   try {
     const rows = await getAllPages<ReviewRecord>('reviews');
     return rows.map(row => row.data);
@@ -4056,6 +4141,7 @@ export async function createVerifiedReview(params: {
   rating: number;
   comment: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const refId = sanitizeId(params.referenceId);
   const reviewId = sanitizeId(`rev_${params.referenceType}_${refId}_${uid}`);
@@ -4090,6 +4176,7 @@ export async function saveCatalogTranslation(
   docId: string,
   fields: Partial<Record<'nameRu' | 'titleRu' | 'specsRu' | 'descriptionRu', string>>
 ): Promise<void> {
+  await sdk();
   const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
   for (const [key, value] of Object.entries(fields)) {
     if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
@@ -4102,6 +4189,7 @@ export async function saveCatalogTranslation(
 }
 
 async function checkSupplierAvailability(id: string, date: string) {
-  const lock = await getDocFromServer(doc(db, 'inventoryLocks', id + '__' + date));
-  if (lock.data()?.supplierBlock === true) throw new Error('Supplier unavailable on this date');
+  await sdk();
+  const locks = await rangeAvailability(id, date, date);
+  if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
 }
