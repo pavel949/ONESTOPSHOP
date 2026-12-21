@@ -5,7 +5,7 @@ import {
   clearCalendarRange,
   findOverrideForDate,
 } from '../src/utils/pricingCalendar';
-import { applies, copyRates, validThb } from '../src/domain/seasonRules';
+import { applies, copyRates, validThb, DEFAULT_THB_PER_USD } from '../src/domain/seasonRules';
 const winter = {
   id: 'winter',
   unitId: 'suite',
@@ -41,7 +41,7 @@ test('annual cross-year THB mixed with ordinary weekdays, discounted in satang',
       checkInDate: '2029-01-10',
       nights: 2,
     }).totalThb,
-    8950.25,
+    5500.25 + 100 * DEFAULT_THB_PER_USD,
   );
   assert.equal(applies(winter, '2027-01-01'), false);
   assert.equal(validThb(30.003), false);
