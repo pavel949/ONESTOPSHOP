@@ -600,7 +600,7 @@ export default function InvestmentRealEstate({
           placeholder={t('Район, комплекс или ID объекта', 'Area, project or property ID')}
           fields={
             <>
-              <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
+              <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-ctl hover:bg-mist/80 text-left cursor-pointer">
                 <Wallet className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -616,7 +616,7 @@ export default function InvestmentRealEstate({
                         advise: false,
                       })
                     }
-                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink outline-none cursor-pointer"
+                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink cursor-pointer"
                   >
                     <option value="">{t('Любая цена', 'Any price')}</option>
                     {PRICE_BANDS.map((b) => (
@@ -630,7 +630,7 @@ export default function InvestmentRealEstate({
                 </span>
               </label>
 
-              <label className="flex-1 min-w-[120px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
+              <label className="flex-1 min-w-[120px] flex items-center gap-2 px-3 py-1.5 rounded-ctl hover:bg-mist/80 text-left cursor-pointer">
                 <BedDouble className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -640,7 +640,7 @@ export default function InvestmentRealEstate({
                     aria-label={t('Спальни', 'Bedrooms')}
                     value={minBedrooms}
                     onChange={(e) => setMinBedrooms(e.target.value)}
-                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink outline-none cursor-pointer"
+                    className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink cursor-pointer"
                   >
                     <option value="">{t('Любое', 'Any')}</option>
                     <option value="1">{t('1+ спальня', '1+ bed')}</option>
@@ -725,7 +725,7 @@ export default function InvestmentRealEstate({
       </div>
 
       {selectedDeveloperFilter !== 'All' && activeSection !== 'developers' && (
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FDF6E9] border border-gold/35 text-xs text-[#9A6B17]">
+        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-ctl bg-ochre-50 border border-gold/35 text-xs text-ochre">
           <span>
             {t('Застройщик:', 'Developer:')} <strong>{selectedDeveloperFilter}</strong>
           </span>
@@ -740,7 +740,7 @@ export default function InvestmentRealEstate({
       )}
 
       {!ready && (catalogState === 'loading' || isAdmin) && (
-        <p role="status" aria-busy={catalogState === 'loading'} className="rounded-xl bg-mist px-4 py-3 text-sm">
+        <p role="status" aria-busy={catalogState === 'loading'} className="rounded-card bg-mist px-4 py-3 text-sm">
           {catalogState === 'loading'
             ? t('Загружаем предложения и комплексы…', 'Loading properties and projects…')
             : t(
@@ -771,7 +771,7 @@ export default function InvestmentRealEstate({
         /* Filters & Portfolio Grid (All / Resale) */
         <div className="space-y-4">
           {criteriaActive && (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-brand/[0.06] border border-brand/20 px-4 py-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-card bg-brand/[0.06] border border-brand/20 px-4 py-3">
               <span className="text-xs font-semibold text-brand">
                 {criteria.advise ? t('Подборка для вас', 'Our recommendations') : t('Ваш поиск', 'Your search')}
               </span>
@@ -779,7 +779,7 @@ export default function InvestmentRealEstate({
                 <button
                   type="button"
                   onClick={() => setSavedOnly(false)}
-                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ctl bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
                 >
                   <span>{t('Только избранное', 'Saved')}</span>
                   <span aria-hidden="true">×</span>
@@ -789,7 +789,7 @@ export default function InvestmentRealEstate({
                 <button
                   type="button"
                   onClick={() => setMinBedrooms('')}
-                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ctl bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
                 >
                   <span>{minBedCount}+ {t('сп.', 'beds')}</span>
                   <span aria-hidden="true">×</span>
@@ -801,7 +801,7 @@ export default function InvestmentRealEstate({
                   type="button"
                   onClick={chip.remove}
                   aria-label={`${t('Убрать', 'Remove')} ${chip.label}`}
-                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors cursor-pointer"
+                  className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ctl bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors cursor-pointer"
                 >
                   <span>{chip.label}</span>
                   <span aria-hidden="true">×</span>
@@ -824,13 +824,13 @@ export default function InvestmentRealEstate({
                   key={item.id}
                   type="button"
                   onClick={() => openPurchaseInquiry(item)}
-                  className="text-left rounded-2xl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer"
+                  className="text-left rounded-ctl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer"
                 >
                   <div className="text-sm font-semibold text-ink">{item.title}</div>
                   <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
                   <div className="flex flex-wrap gap-1">
                     {reasons.map((r) => (
-                      <span key={r} className="px-2 py-0.5 rounded-full bg-[#E9C978]/30 text-xs font-semibold text-[#7A5A12]">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
+                      <span key={r} className="px-2 py-0.5 rounded-full bg-gold/30 text-xs font-semibold text-ochre">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
                     ))}
                   </div>
                 </button>
@@ -887,7 +887,7 @@ export default function InvestmentRealEstate({
             const offPlanCount = rows.filter((r) => r.visible && r.offPlan).length;
             const directoryCount = rows.filter((r) => r.visible).length;
             return (
-              <div className="bg-white border border-line rounded-2xl p-4 sm:p-8 text-center space-y-3">
+              <div className="bg-white border border-line rounded-card p-4 sm:p-8 text-center space-y-3">
                 <p className="text-sm font-semibold text-ink max-w-2xl mx-auto leading-relaxed">
                   {hasActiveBuyFilters
                     ? t(
@@ -902,7 +902,7 @@ export default function InvestmentRealEstate({
                     <button
                       type="button"
                       onClick={resetAllBuyFilters}
-                      className="px-4 py-2.5 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
+                      className="px-4 py-2.5 bg-brand text-white rounded-ctl text-xs font-semibold cursor-pointer min-h-11"
                     >
                       {t('Сбросить фильтры', 'Reset Filters')}
                     </button>
@@ -911,14 +911,14 @@ export default function InvestmentRealEstate({
                     <button
                       type="button"
                       onClick={() => setActiveSection('new_builds')}
-                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold cursor-pointer min-h-11"
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white rounded-ctl text-xs font-semibold cursor-pointer min-h-11"
                     >
                       {t('Смотреть новостройки', 'View off-plan projects')} ({offPlanCount})
                     </button>
                   )}
                   <button
                     type="button"
-                    className="px-4 py-2.5 rounded-xl border border-line bg-mist hover:border-brand text-brand text-xs font-semibold min-h-11 cursor-pointer"
+                    className="px-4 py-2.5 rounded-ctl border border-line bg-mist hover:border-brand text-brand text-xs font-semibold min-h-11 cursor-pointer"
                     onClick={() => setActiveSection('directory')}
                   >
                     {t('Посмотреть все комплексы', 'Explore all projects')}
@@ -959,7 +959,7 @@ export default function InvestmentRealEstate({
                 <article
                   data-offer-card=""
                   key={p.id}
-                  className="group relative bg-white border border-line rounded-2xl overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
+                  className="group relative bg-white border border-line rounded-card overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
                     <button
@@ -982,7 +982,7 @@ export default function InvestmentRealEstate({
                       aria-pressed={saved}
                       aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + p.title}
                       onClick={() => shelf.toggle('homes', p.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
                     >
                       <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
                     </button>
@@ -1019,7 +1019,7 @@ export default function InvestmentRealEstate({
                           <button
                             type="button"
                             onClick={() => handleOpenStudio(complexes.find((original) => original.id === p.id) ?? p)}
-                            className="min-h-9 px-2.5 rounded-lg border border-line bg-mist text-xs font-medium text-ink hover:border-brand cursor-pointer inline-flex items-center gap-1"
+                            className="min-h-9 px-2.5 rounded-ctl border border-line bg-mist text-xs font-medium text-ink hover:border-brand cursor-pointer inline-flex items-center gap-1"
                           >
                             <Edit3 className="w-3 h-3" />
                             <span>{t('Изм.', 'Edit')}</span>
@@ -1030,7 +1030,7 @@ export default function InvestmentRealEstate({
                             type="button"
                             data-offer-action=""
                             onClick={() => viewProject(p.id)}
-                            className="min-h-9 px-2.5 rounded-lg border border-line bg-white text-xs font-semibold text-ink hover:border-brand hover:text-brand cursor-pointer"
+                            className="min-h-9 px-2.5 rounded-ctl border border-line bg-white text-xs font-semibold text-ink hover:border-brand hover:text-brand cursor-pointer"
                           >
                             {t('О проекте', 'Project')}
                           </button>
@@ -1057,7 +1057,7 @@ export default function InvestmentRealEstate({
               return (
                 <article
                   key={r.id}
-                  className="group relative bg-white border border-line rounded-2xl overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
+                  className="group relative bg-white border border-line rounded-card overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
                 >
                   <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
                     <button
@@ -1082,7 +1082,7 @@ export default function InvestmentRealEstate({
                       aria-pressed={saved}
                       aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + r.title}
                       onClick={() => shelf.toggle('homes', r.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white cursor-pointer transition-colors"
+                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
                     >
                       <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
                     </button>
@@ -1184,7 +1184,7 @@ export default function InvestmentRealEstate({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-ink border border-line rounded-2xl max-w-4xl w-full overflow-y-auto grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-4xl w-full overflow-y-auto grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] shadow-2xl"
             >
               <div className="px-6 py-4 border-b border-line col-span-full flex justify-between items-center bg-mist">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1225,7 +1225,7 @@ export default function InvestmentRealEstate({
                         const u = selectedComplex.unitSummaries[idx];
                         setCustomPrice(u?.salePrice > 0 ? u.salePrice : getEffectiveSalePrice(selectedComplex));
                       }}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-xs text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-xs text-ink"
                     >
                       {selectedComplex.unitSummaries.map((u, idx) => (
                         <option key={`${u.name}_${idx}`} value={idx}>
@@ -1272,8 +1272,8 @@ export default function InvestmentRealEstate({
                 </div>
 
                 {selectedComplex.newDevelopmentSpecs && (
-                  <div className="bg-[#FDF6E9] border border-gold/30 p-3.5 rounded-xl space-y-2 text-xs">
-                    <div className="flex items-center justify-between font-semibold text-[#9A6B17]">
+                  <div className="bg-ochre-50 border border-gold/30 p-3.5 rounded-card space-y-2 text-xs">
+                    <div className="flex items-center justify-between font-semibold text-ochre">
                       <span>{t('График платежей застройщику', 'Developer Payment Plan')}</span>
                       <span>
                         {stageLabel(selectedComplex.newDevelopmentSpecs.constructionStage)} ·{' '}
@@ -1312,15 +1312,15 @@ export default function InvestmentRealEstate({
               {/* Contact the broker */}
               <div className="md:col-span-7 p-6 bg-mist flex flex-col justify-between md:overflow-y-auto md:max-h-[78dvh] gap-5">
                 {/* Real Reservation Inquiry or Question Box */}
-                <div className="bg-white border border-line rounded-2xl p-5 space-y-3.5 shadow-xs">
-                  <div className="grid grid-cols-2 gap-1.5 bg-wash p-1 rounded-xl border border-line text-xs">
+                <div className="bg-white border border-line rounded-card p-5 space-y-3.5 shadow-xs">
+                  <div className="grid grid-cols-2 gap-1.5 bg-wash p-1 rounded-card border border-line text-xs">
                     <button
                       type="button"
                       onClick={() => {
                         setModalActionMode('reserve');
                         setInquiryError(null);
                       }}
-                      className={`py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      className={`py-2 rounded-ctl font-semibold transition-colors cursor-pointer ${
                         modalActionMode === 'reserve'
                           ? 'bg-brand text-white shadow-xs'
                           : 'text-muted hover:text-ink'
@@ -1334,7 +1334,7 @@ export default function InvestmentRealEstate({
                         setModalActionMode('question');
                         setInquiryError(null);
                       }}
-                      className={`py-2 rounded-lg font-semibold transition-colors cursor-pointer ${
+                      className={`py-2 rounded-ctl font-semibold transition-colors cursor-pointer ${
                         modalActionMode === 'question'
                           ? 'bg-brand text-white shadow-xs'
                           : 'text-muted hover:text-ink'
@@ -1345,7 +1345,7 @@ export default function InvestmentRealEstate({
                   </div>
 
                   {inquiryError && (
-                    <div className="p-2.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-danger text-xs flex items-center gap-2">
+                    <div className="p-2.5 rounded-card bg-danger-50 border border-danger/25 text-danger text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{inquiryError}</span>
                     </div>
@@ -1353,7 +1353,7 @@ export default function InvestmentRealEstate({
 
                   {inquirySuccess ? (
                     <div className="space-y-3">
-                      <div className="p-3 rounded-xl bg-[#ECF7F2] border border-confirmed/25 text-confirmed text-xs flex items-center gap-2 font-medium">
+                      <div className="p-3 rounded-card bg-confirmed-50 border border-confirmed/25 text-confirmed text-xs flex items-center gap-2 font-medium">
                         <CheckCircle className="w-4 h-4 shrink-0" />
                         <span>
                           {inquirySuccess === 'reserve'
@@ -1374,7 +1374,7 @@ export default function InvestmentRealEstate({
                           href={directWhatsappUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 py-2.5 px-3 bg-confirmed hover:bg-[#116847] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 py-2.5 px-3 bg-confirmed hover:bg-confirmed-hover text-white font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -1383,7 +1383,7 @@ export default function InvestmentRealEstate({
                           href={directMailtoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex-1 py-2.5 px-3 bg-mist border border-ink/[0.14] hover:border-brand text-ink font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                          className="flex-1 py-2.5 px-3 bg-mist border border-ink/[0.14] hover:border-brand text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Mail className="w-3.5 h-3.5 text-brand" />
                           <span>{ADMIN_CONTACT_EMAIL}</span>
@@ -1407,13 +1407,13 @@ export default function InvestmentRealEstate({
                         )}
                         value={inquiryNotes}
                         onChange={(e) => setInquiryNotes(e.target.value)}
-                        className="w-full px-3 py-2.5 bg-mist border border-ink/[0.14] rounded-xl text-xs text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2.5 bg-mist border border-ink/[0.14] rounded-ctl text-xs text-ink focus:border-brand"
                       />
                       <button
                         type="button"
                         onClick={() => void handleReserveInquiry()}
                         disabled={inquirySaving}
-                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {inquirySaving
                           ? t('Сохраняем…', 'Saving inquiry...')
@@ -1434,12 +1434,12 @@ export default function InvestmentRealEstate({
                         )}
                         value={questionText}
                         onChange={(e) => setQuestionText(e.target.value)}
-                        className="w-full px-3 py-2.5 bg-mist border border-ink/[0.14] rounded-xl text-xs text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2.5 bg-mist border border-ink/[0.14] rounded-ctl text-xs text-ink focus:border-brand"
                       />
                       <button
                         type="submit"
                         disabled={inquirySaving}
-                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                        className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors cursor-pointer disabled:opacity-60"
                       >
                         {inquirySaving
                           ? t('Отправляем…', 'Sending...')
@@ -1480,7 +1480,7 @@ export default function InvestmentRealEstate({
                   <button
                     type="button"
                     onClick={() => setSelectedComplex(null)}
-                    className="px-4 py-2 bg-white border border-ink/[0.14] hover:bg-wash rounded-xl text-xs font-medium text-ink cursor-pointer"
+                    className="px-4 py-2 bg-white border border-ink/[0.14] hover:bg-wash rounded-ctl text-xs font-medium text-ink cursor-pointer"
                   >
                     {t('Закрыть', 'Close')}
                   </button>

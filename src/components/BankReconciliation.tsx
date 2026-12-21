@@ -53,7 +53,7 @@ export default function BankReconciliation({ rows, month }: { rows: DirectOrder[
   };
   return (
     <details
-      className="border rounded-lg p-3 space-y-3"
+      className="border rounded-ctl p-3 space-y-3"
       onToggle={(e) => {
         if (!e.currentTarget.open) reset();
       }}
@@ -75,7 +75,7 @@ export default function BankReconciliation({ rows, month }: { rows: DirectOrder[
           'CSV up to 2 MiB and 10,000 entries. Four fields only. Example',
         )}
       </p>
-      <pre className="overflow-x-auto text-xs bg-slate-50 p-2">
+      <pre className="overflow-x-auto text-xs bg-mist p-2">
         {'date,reference,amount,currency\n2026-01-31,P-101,125.50,USD'}
       </pre>
       <input
@@ -116,7 +116,7 @@ export default function BankReconciliation({ rows, month }: { rows: DirectOrder[
           )}
           <ul className="space-y-2 break-words">
             {report.differences.slice(0, limit).map((d) => (
-              <li key={d.reference} className="bg-amber-50 rounded p-2">
+              <li key={d.reference} className="bg-ochre-50 rounded p-2">
                 <strong>
                   {labels[d.state]} · {d.reference}
                 </strong>

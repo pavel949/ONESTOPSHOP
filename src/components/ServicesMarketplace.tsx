@@ -287,11 +287,11 @@ export default function ServicesMarketplace({
     );
     if(!publishedPrice(item.priceAmount))return null;
     const catalog = 'verticalId' in item;
-    if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-xl bg-teal-900 text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
+    if('verticalId' in item && isVehicle(item))return <button type="button" className="min-h-11 rounded-ctl bg-brand text-white px-4 text-sm font-semibold" onClick={()=>handleOpenOfferingBooking(item)}>{t('Оформить аренду','Book rental')}</button>;
     const platform = options(item).platform && (!catalog || !!onBookOffering);
     const supplier = directAllowed(item);
     if (!platform && !supplier) return (
-      <span className="max-w-52 text-xs text-slate-600">
+      <span className="max-w-52 text-xs text-muted">
         {t('Сейчас оплата недоступна. Вы можете задать вопрос об услуге.', 'Payment unavailable. You can still send an enquiry.')}
       </span>
     );
@@ -304,7 +304,7 @@ export default function ServicesMarketplace({
             if (catalog) handleOpenOfferingBooking(item);
             else handleOpenBooking(item);
           }}
-          className="min-h-11 flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer">
+          className="min-h-11 flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors whitespace-nowrap text-center cursor-pointer">
           {t('Оплата платформе', 'Pay the platform')}
         </button>}
         {supplier && <button type="button"
@@ -317,7 +317,7 @@ export default function ServicesMarketplace({
               source: catalog ? 'catalogOfferings' : 'serviceProviders',
             });
           }}
-          className="min-h-11 px-4 py-2.5 text-xs font-semibold rounded-xl border border-brand text-brand hover:bg-[#ECF7F2] cursor-pointer">
+          className="min-h-11 px-4 py-2.5 text-xs font-semibold rounded-ctl border border-brand text-brand hover:bg-confirmed-50 cursor-pointer">
           {t('Оплата поставщику', 'Pay supplier directly')}
         </button>}
       </>
@@ -1132,7 +1132,7 @@ export default function ServicesMarketplace({
 
       {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
       {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review,arrivalBookingId)=>{handleOpenEnquiry(title);transferMode(review);const offered=arrivalBookingId??preselectedBookingId??'';setTransferBookingId(offered);setTransferOffer(offered);setEnquiryDate(date);setEnquiryMessage(message)}}/>}
-      {policyNotice && <p role="alert" className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">{policyChanged}</p>}
+      {policyNotice && <p role="alert" className="rounded-card bg-ochre-50 p-3 text-sm text-ochre">{policyChanged}</p>}
       <div className="space-y-8">
         <div className="space-y-4">
           <>
@@ -1150,7 +1150,7 @@ export default function ServicesMarketplace({
             }
             fields={
               <>
-                <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-xl hover:bg-mist/80 text-left cursor-pointer">
+                <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-ctl hover:bg-mist/80 text-left cursor-pointer">
                   <MapPin className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1160,7 +1160,7 @@ export default function ServicesMarketplace({
                       aria-label={t('Район', 'Area')}
                       value={serviceArea}
                       onChange={(e) => setServiceArea(e.target.value)}
-                      className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink outline-none cursor-pointer"
+                      className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink cursor-pointer"
                     >
                       <option value="">{t('Любой район', 'Any area')}</option>
                       <option value="airport">{t('Аэропорт Пхукета', 'Phuket Airport')}</option>
@@ -1175,7 +1175,7 @@ export default function ServicesMarketplace({
                   </span>
                 </label>
 
-                <div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-xl hover:bg-mist/80">
+                <div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-ctl hover:bg-mist/80">
                   <Calendar className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1205,10 +1205,10 @@ export default function ServicesMarketplace({
           />
           {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
-              <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-xl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
+              <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-ctl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
             <label>{t('Срок аренды','Rental period')}
-              <select className="w-full min-h-11 rounded-xl border px-2 bg-white" value={fleetDays} onChange={e=>setFleetDays(Number(e.target.value))}>
+              <select className="w-full min-h-11 rounded-ctl border px-2 bg-white" value={fleetDays} onChange={e=>setFleetDays(Number(e.target.value))}>
                 {Array.from({length:60},(_,i)=><option key={i} value={i+1}>{i+1} {t('сут.',i===0?'day':'days')}</option>)}
               </select>
             </label>
@@ -1218,15 +1218,15 @@ export default function ServicesMarketplace({
               </summary>
               <div className="grid grid-cols-2 gap-2">
                 <label className="min-w-0">{t('Получение','Pickup')}
-                  <input className="block min-h-11 w-full rounded-xl border px-2 text-base" type="time" value={pickupClock} onChange={e=>setPickupClock(e.target.value)}/>
+                  <input className="block min-h-11 w-full rounded-ctl border px-2 text-base" type="time" value={pickupClock} onChange={e=>setPickupClock(e.target.value)}/>
                 </label>
                 <label className="min-w-0">{t('Возврат','Return')} {fleetPeriod?.end}
-                  <input className="block min-h-11 w-full rounded-xl border px-2 text-base" type="time" value={returnClock} onChange={e=>setReturnClock(e.target.value)}/>
+                  <input className="block min-h-11 w-full rounded-ctl border px-2 text-base" type="time" value={returnClock} onChange={e=>setReturnClock(e.target.value)}/>
                 </label>
               </div>
               {timed&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>{setPickupClock('');setReturnClock('')}}>{t('Сбросить время','Clear times')}</button>}
             </details>
-            {uncertainFare&&<p role="status" className="col-span-2 text-sm text-amber-900">
+            {uncertainFare&&<p role="status" className="col-span-2 text-sm text-ochre">
               {!fleetPeriod?t('Выберите дату получения.','Choose a pickup date.'):invalidPickup?t('Выберите будущее время получения.','Choose a future pickup time.'):fleetTiming?.status==='quote'?t('При более позднем возврате итог подтвердит прокатчик.','The supplier will quote the total for a late return.'):t('Укажите оба времени или сбросьте их.','Enter both times or clear them.')}
             </p>}
           </div>}
@@ -1293,7 +1293,7 @@ export default function ServicesMarketplace({
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
-          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-2xl p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
+          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-card p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
             {selectedCategory === 'All' && (
               <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ink/[0.06]">
                 {browse.quick}
@@ -1302,25 +1302,25 @@ export default function ServicesMarketplace({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
 
               <select aria-label={t('Сортировка','Sort by')} value={sortBy}
-                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-xl border px-3 py-2 bg-mist">
+                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-ctl border px-3 py-2 bg-mist">
                 <option value="featured">{t('По умолчанию','Recommended')}</option>
                 <option value="price_asc">{t('Сначала дешевле','Lower prices first')}</option>
                 <option value="price_desc">{t('Сначала дороже','Higher prices first')}</option>
               </select>
               <div className="flex items-center gap-1.5">
-                <label className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2 bg-mist rounded-xl border">
+                <label className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2 bg-mist rounded-ctl border">
                   <span className="whitespace-nowrap">{t('Дата услуги','Service date')}</span>
                   <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
                     onChange={e=>setQuickDate(e.target.value)}/>
                 </label>
                 {quickDate&&<button type="button" onClick={()=>setQuickDate('')} aria-label={t('Убрать дату','Remove date')}
-                  className="min-h-11 min-w-11 rounded-xl border border-line bg-mist font-semibold text-ink hover:border-brand">×</button>}
+                  className="min-h-11 min-w-11 rounded-ctl border border-line bg-mist font-semibold text-ink hover:border-brand">×</button>}
               </div>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
                 onChange={(e) => setTeamFilter(e.target.value as typeof teamFilter)}
-                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+                className="px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand cursor-pointer"
               >
                 <option value="all">{t('Любой исполнитель', 'All teams & partners')}</option>
                 <option value="inhouse">{t('Наша команда', 'In-house team')}</option>
@@ -1331,7 +1331,7 @@ export default function ServicesMarketplace({
                 aria-label={t('Формат оплаты', 'Billing format')}
                 value={billingFilter}
                 onChange={(e) => setBillingFilter(e.target.value as typeof billingFilter)}
-                className="px-3 py-2 bg-mist border border-line rounded-xl text-ink focus:outline-none focus:border-brand cursor-pointer"
+                className="px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand cursor-pointer"
               >
                 <option value="all">{t('Любая периодичность', 'Any billing frequency')}</option>
                 <option value="one_off">{t('Разовая услуга или пакет', 'One-off / Project')}</option>
@@ -1345,13 +1345,13 @@ export default function ServicesMarketplace({
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
                 {showCarsSection && (!browse.trail.length||['cars','bikes'].includes(browse.trail[0])) && (<>
-                  <select className="min-h-11 rounded-lg bg-mist border border-line px-2" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
+                  <select className="min-h-11 rounded-ctl bg-mist border border-line px-2" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
                   <option value="all">{t('Любая коробка','Any transmission')}</option><option value="auto">{t('Автомат','Automatic')}</option><option value="manual">{t('Механика','Manual')}</option></select>
                   <select
                     aria-label={t('Вместимость авто', 'Vehicle seats')}
                     value={carCapacityFilter}
                     onChange={(e) => setCarCapacityFilter(e.target.value as typeof carCapacityFilter)}
-                    className="min-h-11 px-2.5 py-1 bg-mist border border-line rounded-lg text-ink cursor-pointer"
+                    className="min-h-11 px-2.5 py-1 bg-mist border border-line rounded-ctl text-ink cursor-pointer"
                   >
                     <option value="all">{t('Любое число мест', 'Any seat count')}</option>
                     <option value="up_to_5">{t('До 5 мест', 'Up to 5 seats')}</option>
@@ -1382,7 +1382,7 @@ export default function ServicesMarketplace({
             <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
           </section>}
           </>
-          {!ready && (catalogState==='loading' || isAdmin) && <p role="status" aria-busy={catalogState==='loading'} className="rounded-xl bg-mist p-3 text-sm">
+          {!ready && (catalogState==='loading' || isAdmin) && <p role="status" aria-busy={catalogState==='loading'} className="rounded-card bg-mist p-3 text-sm">
             {catalogState==='loading'?t('Загружаем услуги…','Loading services…'):t('API поставщиков в оффлайн-режиме; показан справочник Пхукета.','Supplier API is offline; Phuket reference directory shown.')}
           </p>}
           {ready&&rentalAvailability.pending&&<div role="status" className="text-sm text-muted">
@@ -1396,7 +1396,7 @@ export default function ServicesMarketplace({
           <button
             type="button"
             onClick={handleOpenCreateModal}
-            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="min-h-11 px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-ctl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
@@ -1417,7 +1417,7 @@ export default function ServicesMarketplace({
               return (
               <div
                 key={off.id} data-offer-card="" id={'offer-'+off.id} tabIndex={-1}
-                className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
                 <MarketplaceMedia kind="service" listing={off} />
@@ -1482,7 +1482,7 @@ export default function ServicesMarketplace({
                   <button
                     type="button"
                     onClick={() => handleOpenEnquiry(pickText(lang,off.title,off.titleRu), off.id, off.ownerId, off.partnerId,serviceKind(offeringPath(off)[0].id)?offeringPath(off)[0].id:off.verticalId)}
-                    className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                    className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-ctl transition-colors whitespace-nowrap text-center cursor-pointer"
                   >
                     {t('Проверить даты', 'Check dates')}
                   </button>
@@ -1509,7 +1509,7 @@ export default function ServicesMarketplace({
                   {cars.map((car) => (
                     <div
                       key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
-                      className="bg-white border border-line rounded-2xl overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
+                      className="bg-white border border-line rounded-card overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
                   {browse.heart(car)}
                       <MarketplaceMedia kind="car" listing={car} />
@@ -1551,7 +1551,7 @@ export default function ServicesMarketplace({
                           <button
                             type="button"
                             onClick={() => publishedPrice(car.pricePerDay)?handleOpenCarBooking(car):handleOpenEnquiry(car.title,car.id,car.ownerId,undefined,'cars')}
-                            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer transition-colors"
+                            className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl cursor-pointer transition-colors"
                           >
                             {t('Проверить даты', 'Check dates')}
                           </button>
@@ -1565,7 +1565,7 @@ export default function ServicesMarketplace({
             )}
 
             {ready&&!rentalAvailability.pending&&resultCount===0&&!flowerGuides&&selectedCategory!=='transfer'&&(
-              <div role="status" className="rounded-2xl bg-mist p-4 text-center text-sm">
+              <div role="status" className="rounded-card bg-mist p-4 text-center text-sm">
                 {hasActiveFilters?t('Нет совпадений. Измените условия поиска.','No matches. Try different filters.'):t('В этом разделе пока нет предложений.','No listings in this section yet.')}
                 {(hasActiveFilters||selectedCategory!=='All')&&<button type="button" className="block mx-auto min-h-11 underline text-brand" onClick={()=>{
                   if(!hasActiveFilters){resetCategory?.();setSelectedCategory('All')}
@@ -1585,7 +1585,7 @@ export default function ServicesMarketplace({
                 return (
                 <div
                   key={provider.id} data-offer-card="" id={'provider-'+provider.id} tabIndex={-1}
-                  className="service-result bg-white border border-line p-4 md:p-6 rounded-2xl hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
+                  className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}
                   <MarketplaceMedia kind="service" listing={{
@@ -1659,7 +1659,7 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => handleOpenEnquiry(pickText(lang,provider.name,provider.nameRu), provider.id, provider.ownerId, provider.partnerId,serviceKind(servicePath(provider)[0].id)?servicePath(provider)[0].id:provider.category)}
-                      className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-xl transition-colors whitespace-nowrap text-center cursor-pointer"
+                      className="flex-1 min-h-11 px-4 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand font-medium text-xs rounded-ctl transition-colors whitespace-nowrap text-center cursor-pointer"
                     >
                       {t('Проверить даты', 'Check dates')}
                     </button>
@@ -1708,7 +1708,7 @@ export default function ServicesMarketplace({
                         t(`Подбор услуги · ${destinationName}`, `Service request · ${destinationName}`)
                       )
                     }
-                    className="min-h-11 px-4 rounded-xl bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                    className="min-h-11 px-4 rounded-ctl bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Send className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>{t('Оставить заявку', 'Send enquiry')}</span>
@@ -1755,7 +1755,7 @@ export default function ServicesMarketplace({
                       t(`Подбор услуги · ${destinationName}`, `Service request · ${destinationName}`)
                     )
                   }
-                  className="min-h-11 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                  className="min-h-11 px-4 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{t('Оставить заявку', 'Send enquiry')}</span>
@@ -1764,7 +1764,7 @@ export default function ServicesMarketplace({
             />
           )}
 
-          {tickets.length>0 && <div className="bg-white border border-line p-6 rounded-2xl space-y-5">
+          {tickets.length>0 && <div className="bg-white border border-line p-6 rounded-card space-y-5">
             <div>
               <h3 className="text-card text-ink">
                 {t('Мои заказы', 'My service orders')}
@@ -1793,7 +1793,7 @@ export default function ServicesMarketplace({
                   return (
                     <div
                       key={ticket.id}
-                      className={`p-4 rounded-xl border text-left space-y-3 transition-colors ${
+                      className={`p-4 rounded-card border text-left space-y-3 transition-colors ${
                         isCompleted
                           ? 'bg-wash/60 border-ink/[0.06] text-muted'
                           : 'bg-mist border-ink/[0.1] text-ink'
@@ -1843,7 +1843,7 @@ export default function ServicesMarketplace({
                         <button
                           type="button"
                           onClick={() => onCompleteTicket(ticket)}
-                          className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white rounded-xl font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 px-3 bg-brand hover:bg-brand-hover text-white rounded-ctl font-semibold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <FileCheck className="w-3.5 h-3.5" />
                           <span>{t('Подтвердить выполнение', 'Confirm Job Completed')}</span>
@@ -1884,7 +1884,7 @@ export default function ServicesMarketplace({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
               role="dialog" aria-modal="true" aria-label={t('Заявка', 'Order request')}
             >
               <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
@@ -1912,7 +1912,7 @@ export default function ServicesMarketplace({
 
               {submittedReference ? (
                 <div className="p-7 text-center space-y-4">
-                  <div className="w-12 h-12 rounded-xl bg-[#ECF7F2] border border-confirmed/30 text-confirmed flex items-center justify-center mx-auto">
+                  <div className="w-12 h-12 rounded-card bg-confirmed-50 border border-confirmed/30 text-confirmed flex items-center justify-center mx-auto">
                     <CheckCircle className="w-6 h-6" />
                   </div>
                   <h4 className="text-subhead text-ink">
@@ -1952,7 +1952,7 @@ export default function ServicesMarketplace({
                           : `${bookingForProvider?label(servicePath(bookingForProvider)[2],lang):''} · ${bookingForProvider?.priceRate}`}
                     </p>
                     {bookingForOffering?.highlights && bookingForOffering.highlights.length > 0 && (
-                      <div className="mt-2.5 bg-mist border border-line rounded-xl p-3 space-y-1 text-xs text-body">
+                      <div className="mt-2.5 bg-mist border border-line rounded-card p-3 space-y-1 text-xs text-body">
                         <span className="text-xs font-semibold text-ink block mb-1">
                           {t('Что входит в услугу', 'Included in service')}
                         </span>
@@ -1967,7 +1967,7 @@ export default function ServicesMarketplace({
                   </div>
 
                   {bookingError && (
-                    <div role="alert" className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger text-xs flex items-center gap-2">
+                    <div role="alert" className="p-2.5 rounded-ctl bg-danger-50 border border-danger/35 text-danger text-xs flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bookingError}</span>
                     </div>
@@ -1985,13 +1985,13 @@ export default function ServicesMarketplace({
                         aria-label={t('Дата начала', 'Preferred date')}
                         value={targetDate}
                         onChange={(e) => setTargetDate(e.target.value)}
-                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand [color-scheme:light]"
+                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-card text-sm font-mono tabular-nums focus:border-brand [color-scheme:light]"
                       />
-                      {closed && <p role="alert" className="text-red-700">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
+                      {closed && <p role="alert" className="text-danger">{t('Выбранные даты недоступны. Укажите другие.', 'Dates unavailable. Choose different dates.')}</p>}
                     </div>
                     {vehicle&&maxUnits>1&&<label className="text-xs">
                       {unit==='monthly'?t('Месяцев','Months'):unit==='per_person'?t('Пассажиров','Passengers'):unit==='per_hour'?t('Часов','Hours'):t('Количество дней','Rental days')}
-                      <input className="block w-full rounded-xl border p-3" type="number" min={1} max={maxUnits} value={units||''} onChange={e=>setUnits(Number(e.target.value))}/>
+                      <input className="block w-full rounded-ctl border p-3" type="number" min={1} max={maxUnits} value={units||''} onChange={e=>setUnits(Number(e.target.value))}/>
                       {invalidRental&&<span role="alert">{t('Допустимо от 1 до ','Enter 1 to ')}{maxUnits}</span>}
                     </label>}
                     {bookingForCar?vehicleCard(carKey(bookingForCar.id),bookingForCar.capacity):bookingForOffering?vehicleCard(offerKey(bookingForOffering),bookingForOffering.capacity):bookingForProvider?vehicleCard(providerKey(bookingForProvider)):null}
@@ -2007,7 +2007,7 @@ export default function ServicesMarketplace({
                           max={60}
                           value={carRentalDays||''}
                           onChange={(e) => setCarRentalDays(Number(e.target.value))}
-                          className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-sm font-mono tabular-nums focus:outline-none focus:border-brand"
+                          className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-ctl text-sm font-mono tabular-nums focus:border-brand"
                         />
                       </div>
                     )}
@@ -2021,7 +2021,7 @@ export default function ServicesMarketplace({
                       <select
                         value={activeLink||''}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
-                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
+                        className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-ctl text-xs focus:border-brand"
                       >
                         <option value="">{t('Без бронирования жилья', 'Standalone order')}</option>
                         {personalStays.map((bk) => (
@@ -2045,7 +2045,7 @@ export default function ServicesMarketplace({
                       onSelectPlace={(place) => setServiceAddress(place.formattedAddress || place.name)}
                       onCoordinatesChange={setDeliveryPoint}
                       placeholder={t('Начните вводить адрес или название жилого комплекса', 'Villa, condo or address — Google Maps suggestions')}
-                      inputClassName="w-full p-2.5 pl-9 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
+                      inputClassName="w-full p-2.5 pl-9 border border-ink/[0.14] bg-mist text-ink rounded-card text-xs focus:outline-none focus:border-brand"
                     />
                   </div>
                   <DeliveryPointPicker value={deliveryPoint} onChange={setDeliveryPoint} destinationId={destinationId}/>
@@ -2066,20 +2066,20 @@ export default function ServicesMarketplace({
                       )}
                       value={orderNotes}
                       onChange={(e) => setOrderNotes(e.target.value)}
-                      className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-xl text-xs focus:outline-none focus:border-brand"
+                      className="w-full p-2.5 border border-ink/[0.14] bg-mist text-ink rounded-ctl text-xs focus:border-brand"
                     />
                   </div>
 
-                  {periodRental&&<div className="space-y-2 rounded-xl bg-mist p-3 text-sm text-ink">
+                  {periodRental&&<div className="space-y-2 rounded-card bg-mist p-3 text-sm text-ink">
                     {rentalPeriod?<p>{t('Возврат','Return')} · <strong>{new Intl.DateTimeFormat(lang,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(rentalPeriod.end+'T00:00:00Z'))}</strong>
                       {bookingForCar&&!unpricedTime&&<span className="block">{carRentalDays>=7?t('По недельному тарифу','Weekly rate applied'):t('По суточному тарифу','Daily rate applied')} · {t('до скидок','before discounts')} · <strong>{formatPrice(rentalPeriod.gross!)}</strong></span>}
                     </p>:<p role="alert">{t('Проверьте дату и срок аренды. Если тариф не указан, уточните его у поставщика.','Check pickup date and rental duration. Ask the supplier about missing rates.')}</p>}
                     <p className="text-xs text-muted">{t('До оплаты уточните время выдачи и возврата, категорию прав, залог, страховку, франшизу и лимит пробега.','Before paying, confirm pickup and return times, licence class, deposit, insurance, excess and mileage limits.')}</p>
                   </div>}
-                  {vehicle&&!unpricedTime&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+                  {vehicle&&!unpricedTime&&!invalidRental&&<output data-testid="rental-quote" className="block rounded-card bg-brand-50 p-3 text-sm text-ink">
                     {t('Аренда без учёта скидок','Rental before discounts')} · {formatPrice(vehicle.priceAmount)} × {qty} = <strong>{formatPrice(vehicle.priceAmount*qty)}</strong>
                   </output>}
-                  {platformItem && !vehicle && <p className="rounded-xl bg-teal-50 p-3 text-xs text-teal-950">
+                  {platformItem && !vehicle && <p className="rounded-card bg-brand-50 p-3 text-xs text-ink">
                     {t('Получатель оплаты — платформа. Не переводите деньги поставщику отдельно.',
                       'Pay the platform. Do not pay the supplier separately.')}
                   </p>}
@@ -2088,11 +2088,11 @@ export default function ServicesMarketplace({
                   </p>}
                   {timing?.status==='incomplete'?<p role="alert" className="text-sm">
                     {t('Укажите оба времени или оставьте оба поля пустыми.','Set both pickup and return times or leave both blank.')}
-                  </p>:timing?.status==='quote'?<div className="rounded-xl bg-mist p-3 space-y-2">
+                  </p>:timing?.status==='quote'?<div className="rounded-card bg-mist p-3 space-y-2">
                     {lateFeeText&&<p className="font-semibold">{lateFeeText}</p>}
                     <p role="status">{t('Поздний возврат может изменить стоимость. Уточните условия и наличие у поставщика.',
                       'A later return may change the total. Ask the supplier to confirm availability and charges.')}</p>
-                    <button type="button" className="min-h-11 rounded-xl bg-brand text-white px-3 disabled:opacity-60"
+                    <button type="button" className="min-h-11 rounded-ctl bg-brand text-white px-3 disabled:opacity-60"
                       disabled={invalidTime||invalidRental||tooLong||closed||loading||submittingPayment}
                       onClick={()=>{
                         const item=bookingForCar??vehicle;
@@ -2142,7 +2142,7 @@ export default function ServicesMarketplace({
                         setBookingForOffering(null);
                         setBookingForCar(null);
                       }}
-                      className="px-4 py-2.5 border border-ink/[0.14] hover:bg-mist rounded-xl text-xs font-medium text-ink cursor-pointer"
+                      className="px-4 py-2.5 border border-ink/[0.14] hover:bg-mist rounded-ctl text-xs font-medium text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
@@ -2150,7 +2150,7 @@ export default function ServicesMarketplace({
                       type="button"
                       onClick={() => void handleConfirmBooking()}
                       disabled={invalidTime || missingDelivery || tooLong || invalidRental || closed || loading || submittingPayment || !checkoutReady || !canSubmitPlatform}
-                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl cursor-pointer disabled:opacity-60"
+                      className="px-4 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl cursor-pointer disabled:opacity-60"
                     >
                       {loading || submittingPayment
                         ? t('Отправляем…', 'Submitting…')
@@ -2179,7 +2179,7 @@ export default function ServicesMarketplace({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-label={t('Заявка консьержу','Service Enquiry')}
-              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
               <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-ink">
@@ -2210,7 +2210,7 @@ export default function ServicesMarketplace({
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-white border border-line hover:bg-mist text-brand font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -2219,7 +2219,7 @@ export default function ServicesMarketplace({
                       href={activeEnquiryMailtoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-mist hover:bg-wash border border-ink/[0.14] text-ink font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-mist hover:bg-wash border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
@@ -2239,7 +2239,7 @@ export default function ServicesMarketplace({
                   {transferReview&&(transferStays.length>0||transferOffer)&&<label className="block">
                     {t('Выберите бронирование жилья, если услуга с ним связана', 'Link to your stay booking (optional)')}
                     <select value={transferBookingId} onChange={e=>{setTransferBookingId(e.target.value);setEnquiryError(null)}} disabled={enquirySending||signIn.busy}
-                      className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-line bg-mist px-3">
+                      className="mt-1 block min-h-11 w-full min-w-0 rounded-ctl border border-line bg-mist px-3">
                       <option value="">{t('Без бронирования жилья', 'Standalone order')}</option>
                       {transferStays.map(b=><option key={b.id} value={b.id}>{b.stayTitle} ({b.checkInDate})</option>)}
                       {transferOffer&&!transferStays.some(b=>b.id===transferOffer)&&
@@ -2248,7 +2248,7 @@ export default function ServicesMarketplace({
                   </label>}
                   {requestKind&&enquiryServiceId&&!enquirySent&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date:enquiryDate}} apply={({date,...rest})=>{setEnquiryDate(date||'');answer({...answers,...rest})}}/>}
                   {enquiryError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
+                    <div className="p-2.5 rounded-ctl bg-danger-50 border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{enquiryError}</span>
                     </div>
@@ -2264,7 +2264,7 @@ export default function ServicesMarketplace({
                       maxLength={160}
                       id="service-enquiry-Topic" value={enquiryTopic} readOnly={!!transferReview}
                       onChange={(e) => setEnquiryTopic(e.target.value)}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                     />
                   </div>
 
@@ -2279,18 +2279,18 @@ export default function ServicesMarketplace({
                         maxLength={100}
                         id="service-enquiry-Name" value={enquiryName}
                         onChange={(e) => setEnquiryName(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     <div>
                       <label htmlFor="service-enquiry-Date" className="text-muted block mb-1">
                         {transferReview?t('Дата поездки','Pickup date'):t('Желаемая дата, если известна', 'Preferred date (optional)')}
                       </label>
-                      {transferReview?<input readOnly id="service-enquiry-Date" value={enquiryDate} className="w-full min-h-11 rounded-xl bg-mist px-3"/>:<BookingDate
+                      {transferReview?<input readOnly id="service-enquiry-Date" value={enquiryDate} className="w-full min-h-11 rounded-ctl bg-mist px-3"/>:<BookingDate
                         type="date"
                         min={today} id="service-enquiry-Date" value={enquiryDate}
                         onChange={(e) => setEnquiryDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono [color-scheme:light]"
                       />}
                     </div>
                   </div>
@@ -2304,7 +2304,7 @@ export default function ServicesMarketplace({
                         maxLength={160}
                         id="service-enquiry-Email" value={enquiryEmail}
                         onChange={(e) => setEnquiryEmail(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2317,7 +2317,7 @@ export default function ServicesMarketplace({
                         placeholder="+66 ..."
                         id="service-enquiry-Phone" value={enquiryPhone}
                         onChange={(e) => setEnquiryPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono focus:border-brand"
                       />
                     </div>
                   </div>
@@ -2330,7 +2330,7 @@ export default function ServicesMarketplace({
                         {(['area','language','time'] as const).filter(k=>(!requestKind&&!transferReview)||k==='language').map(key=><label key={key}>
                           {key==='area'?t('Район','Area'):key==='language'?t('Предпочитаемый язык','Preferred language'):t('Местное время','Local time')}
                           <input type={key==='time'?'time':'text'} maxLength={80} value={brief[key]} onChange={e=>setBrief({...brief,[key]:e.target.value})}
-                            className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border bg-white px-3"/>
+                            className="mt-1 block min-h-11 w-full min-w-0 rounded-ctl border bg-white px-3"/>
                         </label>)}
                         <label className="flex min-h-11 items-center gap-2">
                           <input type="checkbox" checked={brief.urgent} onChange={e=>setBrief({...brief,urgent:e.target.checked})}/>
@@ -2352,16 +2352,16 @@ export default function ServicesMarketplace({
                       )}
                       id="service-enquiry-Message" readOnly={!!transferReview} value={enquiryMessage}
                       onChange={(e) => setEnquiryMessage(e.target.value)}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                     />
                     {transferReview&&<>
                       <button type="button" className="min-h-11 font-semibold underline text-brand" disabled={enquirySending || signIn.busy} onClick={()=>setShowEnquiryModal(false)}>{t('Изменить поездку и пересчитать','Edit trip and recalculate')}</button>
                       <label className="block">{t('Пожелания водителю','Driver instructions')}
-                        <input className="block min-h-11 w-full rounded-xl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
+                        <input className="block min-h-11 w-full rounded-ctl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
                       </label>
                     </>}
                     {!requestKind&&!enquiryMessage.trim() && <button type="button"
-                      className="min-h-11 text-left text-sm font-semibold text-teal-900 underline"
+                      className="min-h-11 text-left text-sm font-semibold text-brand underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>
                       {t('Вставить вопрос о цене и наличии', 'Ask about availability and price')}
                     </button>}
@@ -2369,11 +2369,11 @@ export default function ServicesMarketplace({
 
                   <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
-                  {enquiryError&&<p className="text-red-800">{enquiryError}</p>}
+                  {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button
                     type="submit"
                     disabled={enquirySending || signIn.busy}
-                    className="sticky bottom-0 min-h-12 w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    className="sticky bottom-0 min-h-12 w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer disabled:opacity-60"
                   >
                     {signIn.busy ? t('Входим…','Signing in…') : enquirySending
                       ? t('Отправляем…', 'Sending...')
@@ -2427,7 +2427,7 @@ export default function ServicesMarketplace({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16 }}
-              role="dialog" aria-label={t('Добавить сервис', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-2xl max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
+              role="dialog" aria-label={t('Добавить сервис', 'Publish listing')} className="overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_textarea]:text-base [&_select]:text-base bg-white text-ink border border-line rounded-card max-w-md w-full order-sheet max-h-[90dvh] overflow-y-auto shadow-2xl"
             >
               <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between">
                 <span className="font-display font-semibold text-sm text-ink">
@@ -2455,17 +2455,17 @@ export default function ServicesMarketplace({
               ) : (
                 <form onSubmit={handleSubmitProvider} className="p-6 space-y-4 text-xs">
                   {createError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
+                    <div className="p-2.5 rounded-ctl bg-danger-50 border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{createError}</span>
                     </div>
                   )}
 
                   <div
-                    className={`p-2.5 rounded-lg border text-xs ${
+                    className={`p-2.5 rounded-ctl border text-xs ${
                       isAdmin
-                        ? 'bg-[#ECF7F2] border-confirmed/30 text-confirmed'
-                        : 'bg-[#FAF3E3] border-gold/35 text-[#8F6818]'
+                        ? 'bg-confirmed-50 border-confirmed/30 text-confirmed'
+                        : 'bg-ochre-50 border-gold/35 text-ochre'
                     }`}
                   >
                     {isAdmin
@@ -2490,7 +2490,7 @@ export default function ServicesMarketplace({
                       placeholder={t('Например, юридическая помощь при переезде', 'e.g. Andaman Relocation Legal')}
                       value={newProv.name}
                       onChange={(e) => setNewProv({ ...newProv, name: e.target.value })}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                     />
                   </div>
 
@@ -2505,7 +2505,7 @@ export default function ServicesMarketplace({
                             category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink"
                       >
                         {canonicalServiceCategories.map((cat) => (
                           <option key={cat.id} value={cat.id}>
@@ -2524,7 +2524,7 @@ export default function ServicesMarketplace({
                         min={1} max={100000} step={1}
                         value={newProv.priceAmount}
                         onChange={e=>setNewProv({...newProv,priceAmount:e.target.value})}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl font-mono text-ink outline-none"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl font-mono text-ink"
                       />
                     </div>
                   </div>
@@ -2539,7 +2539,7 @@ export default function ServicesMarketplace({
                       placeholder={t('Например, час, букет или поездка', 'e.g. hour, bouquet or ride')}
                       value={newProv.priceRate}
                       onChange={(e) => setNewProv({ ...newProv, priceRate: e.target.value })}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink"
                     />
                   </div>
 
@@ -2557,7 +2557,7 @@ export default function ServicesMarketplace({
                       )}
                       value={newProv.description}
                       onChange={(e) => setNewProv({ ...newProv, description: e.target.value })}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                     />
                   </div>
 
@@ -2565,14 +2565,14 @@ export default function ServicesMarketplace({
                     <button
                       type="button"
                       onClick={() => setShowCreateModal(false)}
-                      className="px-4 py-2 border border-ink/[0.14] hover:bg-mist rounded-xl text-ink cursor-pointer"
+                      className="px-4 py-2 border border-ink/[0.14] hover:bg-mist rounded-ctl text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={creatingProvider}
-                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                      className="px-5 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer disabled:opacity-60"
                     >
                       {creatingProvider
                         ? t('Сохраняем…', 'Saving...')

@@ -92,11 +92,11 @@ type Props = {
   profile?: (id: string) => void;
 };
 const btn =
-  'min-h-11 px-3 rounded-xl text-sm font-medium border border-line bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
+  'min-h-11 px-3 rounded-ctl text-sm font-medium border border-line bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
 const field =
-  'w-full min-w-0 rounded-xl bg-white border border-line px-3 py-2 min-h-11 mt-1';
+  'w-full min-w-0 rounded-ctl bg-white border border-line px-3 py-2 min-h-11 mt-1';
 const grid = 'grid sm:grid-cols-2 gap-4';
-const box = 'rounded-2xl border border-line p-4 space-y-3 min-w-0 bg-white';
+const box = 'rounded-card border border-line p-4 space-y-3 min-w-0 bg-white';
 const money = (n: number, c: string) =>
   new Intl.NumberFormat('ru-RU', { style: 'currency', currency: c }).format(
     n / 100,
@@ -224,7 +224,7 @@ function Editor({
         {children}
       </fieldset>
       {error && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger">
           {error}
         </p>
       )}
@@ -255,7 +255,7 @@ function SupplierPreview({row}:{row:Case}){
       setResult({text,ok:false})
     }
   }
-  return <details className="min-w-0 rounded-xl bg-mist p-3 space-y-2">
+  return <details className="min-w-0 rounded-card bg-mist p-3 space-y-2">
     <summary className="cursor-pointer py-2 font-semibold">Запросить наличие и нетто-цену · ไทย / EN</summary>
     <p className="text-sm">Проверьте услугу, даты и количество гостей. При отправке уточните объект и время отдельно. Контакты гостя и заметки в текст не входят.</p>
     <div className={grid}>
@@ -581,7 +581,7 @@ export default function CommercialCRM(props: Props) {
         </select>
       </label>
       {(q || filter !== 'Все' || supplierFilter || ownerFilter) && (
-        <button type="button" className="min-h-11 text-teal-900 underline" onClick={() => { search(''); choose('Все');setSupplierFilter('');setOwnerFilter(''); }}>
+        <button type="button" className="min-h-11 text-brand underline" onClick={() => { search(''); choose('Все');setSupplierFilter('');setOwnerFilter(''); }}>
           Сбросить поиск и фильтр
         </button>
       )}
@@ -1039,10 +1039,10 @@ export default function CommercialCRM(props: Props) {
             {r.clientName} · {r.clientPhone || r.clientEmail}
           </p>
           {!d.contactId&&r.enquiryType==='purchase_inquiry'&&r.buyerBrief&&
-            <p className="rounded-xl bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
+            <p className="rounded-card bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
           {!d.contactId&&r.enquiryType==='purchase_inquiry'&&portfolioSales.filter(u=>u.project===r.propertyId&&u.id===r.propertyCode).map(u=>
             <a key={u.id} href={'/?tab=investments&inv=resale&project='+u.project} className="flex min-h-12 items-center text-brand font-semibold underline">Открыть предложение · {r.unitName} · Leasehold →</a>)}
-          {staySummary(r) && <p className="rounded-xl bg-mist p-3 font-semibold">{staySummary(r)}</p>}
+          {staySummary(r) && <p className="rounded-card bg-mist p-3 font-semibold">{staySummary(r)}</p>}
           <p>{r.message}</p>
           <div className="flex flex-wrap gap-2">
             <button
@@ -1159,7 +1159,7 @@ export default function CommercialCRM(props: Props) {
               </>
             )}
           </div>
-          <fieldset className="rounded-xl border p-3 space-y-2">
+          <fieldset className="rounded-card border p-3 space-y-2">
             <legend>Контакт с поставщиком</legend>
             {!d.contactId && !r.buyerBrief && r.enquiryType!=='life_situation' && r.enquiryType!=='partner_application' && <div key={id}><SupplierPreview row={r}/></div>}
             <p className="text-xs">Внутренняя запись. Бронирование и ответ гостю оформляются отдельно.</p>
@@ -1194,7 +1194,7 @@ export default function CommercialCRM(props: Props) {
               </div>
             ) : null,
           )}
-          <div className="bg-mist rounded-xl p-3 space-y-2">
+          <div className="bg-mist rounded-card p-3 space-y-2">
             <p>Этап сделки не меняет бронь и оплату.</p>
             {!d.rev ? (
               'Сохраните сделку, чтобы связать заказы.'
@@ -1276,11 +1276,11 @@ export default function CommercialCRM(props: Props) {
             ['Выиграно', 'won'],
             ['Отказ', 'lost'],
           ].map(([name, stage]) => (
-            <span className="rounded-xl bg-mist p-3" key={stage}>
+            <span className="rounded-card bg-mist p-3" key={stage}>
               {name} · {found.filter((r) => deals[r.id].stage === stage).length}
             </span>
           ))}
-          <span className="rounded-xl bg-mist p-3">
+          <span className="rounded-card bg-mist p-3">
             Без следующего шага ·{' '}
             {
               found.filter(
@@ -1319,7 +1319,7 @@ export default function CommercialCRM(props: Props) {
               c,
             );
             return (
-              <div key={c} className="bg-mist rounded-xl p-4">
+              <div key={c} className="bg-mist rounded-card p-4">
                 В работе · {money(v.pipeline, c)}
                 <p className="font-semibold">
                   Прогноз · {money(v.forecast, c)}
@@ -1338,7 +1338,7 @@ export default function CommercialCRM(props: Props) {
             {stages(p).map((k) => {
               const items = found.filter((r) => deals[r.id].stage === k);
               return (
-                <section key={k} className="bg-mist p-3 rounded-xl space-y-3">
+                <section key={k} className="bg-mist p-3 rounded-card space-y-3">
                   <h3 className="font-semibold">
                     {title(p, k)} · {items.length}
                   </h3>
@@ -1352,7 +1352,7 @@ export default function CommercialCRM(props: Props) {
                       >
                         <strong>{r.subjectTitle}</strong>
                         {!d.contactId&&r.enquiryType==='purchase_inquiry'&&r.buyerBrief&&
-            <p className="rounded-xl bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
+            <p className="rounded-card bg-mist p-3">Индивидуальный подбор · {r.buyerBrief.area} · {r.buyerBrief.maxThb?'до '+r.buyerBrief.maxThb.toLocaleString('ru-RU')+' ฿':'Бюджет обсуждается'}. Согласие на связь по этому запросу.</p>}
           {!d.contactId&&r.enquiryType==='purchase_inquiry'&&portfolioSales.filter(u=>u.project===r.propertyId&&u.id===r.propertyCode).map(u=>
             <a key={u.id} href={'/?tab=investments&inv=resale&project='+u.project} className="flex min-h-12 items-center text-brand font-semibold underline">Открыть предложение · {r.unitName} · Leasehold →</a>)}
           {staySummary(r) && <p className="text-sm">{staySummary(r)}</p>}
@@ -1364,7 +1364,7 @@ export default function CommercialCRM(props: Props) {
                         {hasWork(d) && (
                           <p
                             className={
-                              d.due && d.due < today ? 'text-red-800' : ''
+                              d.due && d.due < today ? 'text-danger' : ''
                             }
                           >
                             {d.due && d.due < today ? 'Просрочено · ' : ''}

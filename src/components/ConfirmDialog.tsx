@@ -52,11 +52,11 @@ export default function ConfirmHost() {
   if (!current) return null;
   return (
     <div className="fixed inset-0 z-[400] flex items-end sm:items-center justify-center bg-ink/50 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) answer(false); }}>
-      <div role="alertdialog" aria-label={t('Подтвердить','Confirm')} aria-modal="true" aria-describedby="confirm-dialog-text" className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+      <div role="alertdialog" aria-label={t('Подтвердить','Confirm')} aria-modal="true" aria-describedby="confirm-dialog-text" className="w-full max-w-md max-h-[85dvh] overflow-y-auto rounded-card bg-white p-5 shadow-xl">
         <p id="confirm-dialog-text" className="text-base text-ink whitespace-pre-line [overflow-wrap:anywhere]">{current.message}</p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" ref={cancelRef} onClick={() => answer(false)} className="min-h-11 rounded-xl border border-line px-4 font-semibold text-ink">{t('Отмена','Cancel')}</button>
-          <button type="button" ref={okRef} onClick={() => answer(true)} className="min-h-11 rounded-xl bg-brand px-4 font-semibold text-white">{t('Подтвердить','Confirm')}</button>
+          <button type="button" ref={cancelRef} onClick={() => answer(false)} className="min-h-11 rounded-ctl border border-line px-4 font-semibold text-ink">{t('Отмена','Cancel')}</button>
+          <button type="button" ref={okRef} onClick={() => answer(true)} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white">{t('Подтвердить','Confirm')}</button>
         </div>
       </div>
     </div>

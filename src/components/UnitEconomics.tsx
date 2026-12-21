@@ -8,7 +8,7 @@ const metrics={orders:'Заказы',clients:'Клиенты',value:'Стоим�
 const channels={offline:'Оплата платформе',sale:'Продажа недвижимости',direct:'Оплата поставщику',unposted:'Без финансовой записи'}
 const usd=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'USD'})
 const amount=(c:number)=>usd.format(c/100)
-const field='border border-line rounded-xl p-2 bg-white min-h-11 w-full text-base'
+const field='border border-line rounded-ctl p-2 bg-white min-h-11 w-full text-base'
 function title(row:OrderRow,by:Breakdown){
  switch(by){
  case 'supplier':return row.supplier||'Партнёр не определён'
@@ -44,7 +44,7 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
  const incomplete=coverage.missing>0||!data.report.agents||data.report.agents.errors.length>0||total.review>0
  const show=(k:keyof typeof metrics,v:number)=>(k==='margin'&&incomplete||k==='cost'&&coverage.missing===selected.length)?'—':['orders','clients','review'].includes(k)?v:amount(v)
  function reset(){select(null);more(20)}
- return <section className="space-y-4 rounded-2xl border border-line p-4 min-w-0 bg-white" aria-label="Экономика заказов">
+ return <section className="space-y-4 rounded-card border border-line p-4 min-w-0 bg-white" aria-label="Экономика заказов">
   <h3 className="text-xl font-semibold">Экономика заказов · {data.report.destination}</h3>
   <p>Период и модель бизнеса выбраны выше. Цены в USD. Стоимость заказа до возвратов и начисленная комиссия показаны отдельно.</p>
   {!data.orders&&<p role="alert">При превышении 20 000 исходных записей детализация отключается. Нет полной детализации по клиентам и услугам. Показаны только финансовые записи.</p>}
@@ -64,8 +64,8 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
   </div>
   <button className="min-h-11 underline" onClick={()=>{reset();setSegment('all');search('');choose('*');from('');to('')}}>Сбросить фильтры заказов</button>
   {min&&max&&Number(min)>Number(max)&&<p role="alert">Минимальная цена выше максимальной.</p>}
-  <dl className="grid gap-2 grid-cols-2 xl:grid-cols-5">{measures.map(k=><div key={k} className="rounded-xl bg-mist p-3 break-words"><dt>{metrics[k]}</dt><dd className="font-semibold text-base">{show(k,total[k])}</dd></div>)}</dl>
-  {selected.length>0&&<div className="rounded-xl bg-mist p-3 space-y-1">
+  <dl className="grid gap-2 grid-cols-2 xl:grid-cols-5">{measures.map(k=><div key={k} className="rounded-card bg-mist p-3 break-words"><dt>{metrics[k]}</dt><dd className="font-semibold text-base">{show(k,total[k])}</dd></div>)}</dl>
+  {selected.length>0&&<div className="rounded-card bg-mist p-3 space-y-1">
    <p>Поступило платформе до возвратов · {coverage.received===null?'—':amount(coverage.received)}. Без данных о поступлениях · {coverage.unknownReceipts}.</p>
    {cash&&<details>
      <summary className="cursor-pointer min-h-11 font-semibold">Сверка поступлений и выплат</summary>
@@ -84,7 +84,7 @@ export function UnitEconomics({data,month,model,go}:{key?:string;data:Results;mo
   <p>Заказы без финансовой записи не увеличивают доход. Для них используется месяц создания, для финансовых записей — месяц признания. При выборе месяца строки без даты исключены. В продажах недвижимости возврат означает сторно комиссии.</p>
   {incomplete&&<p role="status">Результат после расходов недоступен до сверки.</p>}
   {!selected.length&&<p role="status">По выбранным условиям заказов нет.</p>}
-  {focus===null?groups.slice(0,limit).map(g=><button key={g.id} className="w-full text-left rounded-xl border border-line hover:border-brand p-3 break-words" onClick={()=>{select(g.id);more(20)}}>
+  {focus===null?groups.slice(0,limit).map(g=><button key={g.id} className="w-full text-left rounded-ctl border border-line hover:border-brand p-3 break-words" onClick={()=>{select(g.id);more(20)}}>
    <strong>{title(g.example,by)} →</strong>
    <span className="block">Заказов · {g.orders} · Стоимость {amount(g.value)} · Комиссия {amount(g.earned)}{!['orders','value','earned'].includes(sort)&&<> · {metrics[sort]} {show(sort,g[sort])}</>}</span>
   </button>):<>

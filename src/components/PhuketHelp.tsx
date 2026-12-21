@@ -13,7 +13,7 @@ export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
   };
   const contacts=emergencyPhones.map(([number,key])=>[number,...labels[key]]);
   return (
-    <section className="rounded-2xl border border-red-200 p-3 space-y-3 bg-white text-slate-900 text-sm">
+    <section className="rounded-card border border-danger/30 p-3 space-y-3 bg-white text-ink text-sm">
       <h2 className="font-bold">
         {t(
           'Пхукет · экстренные службы Таиланда',
@@ -31,7 +31,7 @@ export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
           <a
             key={number}
             href={'tel:' + number}
-            className="rounded-xl bg-red-800 text-white p-2 text-xs font-semibold"
+            className="rounded-ctl bg-danger text-white p-2 text-xs font-semibold"
           >
             <strong className="block text-2xl">{number}</strong>
             {label}

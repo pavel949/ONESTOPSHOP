@@ -18,7 +18,7 @@ export default function RegionalPolicyFields({policy, change, partners, setPartn
   const money = (fields: Partial<typeof payments>) => change({...policy,payments:{...payments,...fields}});
   const edit = (index: number, fields: Partial<Partner>) =>
     setPartners(partners.map((p,i) => i === index ? {...p,...fields} : p));
-  const style = 'block w-full min-w-0 mt-1 rounded-md border border-gray-300 bg-white p-2';
+  const style = 'block w-full min-w-0 mt-1 rounded-ctl border border-line bg-white p-2';
   return <fieldset disabled={!editable} className="min-w-0 space-y-4 text-xs">
     <legend className="text-sm font-semibold">{t('Региональные правила','Regional policy')}</legend>
     <div className="grid gap-3 sm:grid-cols-2">
@@ -52,7 +52,7 @@ export default function RegionalPolicyFields({policy, change, partners, setPartn
       'Include the local currency and USD. Settlement remains in USD. These settings do not change bookings.')}</p>
     <h3 className="font-semibold">{t('Региональные партнёры','Regional partners')}</h3>
     <p>{t('Публичный справочник. Не указывайте личные данные.','Public directory. Omit private data.')}</p>
-    {partners.map((p,i)=><div className="grid gap-2 sm:grid-cols-2 rounded-lg bg-stone-50 p-3" key={p.id}>
+    {partners.map((p,i)=><div className="grid gap-2 sm:grid-cols-2 rounded-ctl bg-mist p-3" key={p.id}>
       <label>{t('Название','Name')}<input className={style} required value={p.name} onChange={e=>edit(i,{name:e.target.value})}/></label>
       <label>{t('Категория','Category')}<select className={style} value={p.category} onChange={e=>edit(i,{category:e.target.value as Partner['category']})}>
         {['legal','visa','cleaning','driver','tutor','developer'].map(c=><option key={c}>{c}</option>)}</select></label>
@@ -60,9 +60,9 @@ export default function RegionalPolicyFields({policy, change, partners, setPartn
         value={p.commissionRate} onChange={e=>edit(i,{commissionRate:e.target.valueAsNumber})}/></label>
       <label>{t('Ответ, минут','Response time in minutes')}<input className={style} type="number" required min="0" value={p.slaResponseMin}
         onChange={e=>edit(i,{slaResponseMin:e.target.valueAsNumber})}/></label>
-      {editable && <button type="button" className="text-red-700 text-left py-2" onClick={()=>setPartners(partners.filter((_,j)=>j!==i))}>{t('Удалить','Remove')} {p.name}</button>}
+      {editable && <button type="button" className="text-danger text-left py-2" onClick={()=>setPartners(partners.filter((_,j)=>j!==i))}>{t('Удалить','Remove')} {p.name}</button>}
     </div>)}
-    {editable && <button type="button" className="p-3 rounded-lg bg-teal-900 text-white" disabled={partners.length>=30}
+    {editable && <button type="button" className="p-3 rounded-ctl bg-brand text-white" disabled={partners.length>=30}
       onClick={()=>setPartners([...partners,{id:crypto.randomUUID(),name:'',category:'legal',commissionRate:0,slaResponseMin:0}])}>
       {t('Добавить партнёра','Add regional partner')}</button>}
   </fieldset>;

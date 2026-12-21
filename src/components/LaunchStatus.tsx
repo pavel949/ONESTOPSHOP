@@ -53,11 +53,11 @@ export default function LaunchStatus() {
     }
   }
   return (
-    <details className="rounded-2xl border border-stone-200 p-4">
+    <details className="rounded-card border border-line p-4">
       <summary className="cursor-pointer font-semibold">
         Состояние платформы
       </summary>
-      <p className="my-3 text-stone-600">
+      <p className="my-3 text-muted">
         Проверим версии сайта и сервера и покажем, какие способы оплаты
         включены. Проверка не проводит платежи и не подтверждает права доступа к
         базе.
@@ -66,7 +66,7 @@ export default function LaunchStatus() {
         type="button"
         disabled={busy}
         onClick={check}
-        className="rounded-xl bg-teal-800 px-4 py-3 font-medium text-white disabled:opacity-60"
+        className="rounded-ctl bg-brand-hover px-4 py-3 font-medium text-white disabled:opacity-60"
       >
         {busy
           ? 'Проверяем…'
@@ -81,7 +81,7 @@ export default function LaunchStatus() {
             className="mt-3 flex flex-wrap justify-between gap-2 border-t pt-3"
           >
             <dt>{label}</dt>
-            <dd className={ok ? 'text-teal-800' : 'text-stone-600'}>{state}</dd>
+            <dd className={ok ? 'text-brand' : 'text-muted'}>{state}</dd>
           </div>
         ))}
       </dl>

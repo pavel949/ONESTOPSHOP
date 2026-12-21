@@ -27,7 +27,7 @@ export function DiningFacets({venues,value,change}:{venues:Venue[],value:DiningC
    <div className="flex flex-wrap gap-2">{choices.map(x=>{
     const checked=value[k].includes(x)
     return <button type="button" key={x} aria-pressed={checked}
-     className="min-h-11 px-3 rounded-xl border border-line text-ink hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+     className="min-h-11 px-3 rounded-ctl border border-line text-ink hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
      onClick={()=>change({...value,[k]:checked?value[k].filter(y=>x!==y):[...value[k],x]})}>
      {checked?'✓ ':''}{k==='budget'?prices[x]||x:t(names[x]||x,x)}
     </button>

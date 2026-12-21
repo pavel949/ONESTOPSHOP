@@ -22,7 +22,7 @@ export function useTourPrograms(dest:string):TourMap{
 export function TourProgramEditor({dest,id,info,perPerson}:{perPerson:boolean;dest:string;id:string;info?:TourInfo}){
  const {t}=useLanguage()
  const [status,set]=useState('')
- const cls='block min-h-11 bg-white border rounded-lg px-2 w-full'
+ const cls='block min-h-11 bg-white border rounded-ctl px-2 w-full'
  return <details className="text-sm">
   <summary className="cursor-pointer py-3">{t('Настроить программу','Manage program')}</summary>
   <form key={JSON.stringify(info)} className="space-y-2" onSubmit={async e=>{

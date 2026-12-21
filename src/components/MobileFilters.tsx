@@ -36,7 +36,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
         <button type="button" ref={trigger} aria-expanded={open} aria-controls={id}
           className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
             open || activeCount > 0
-              ? 'border-brand bg-teal-50 text-brand'
+              ? 'border-brand bg-brand-50 text-brand'
               : 'border-line bg-white text-ink hover:border-brand/40'
           } ${!quick ? 'ml-auto' : ''}`}
           onClick={() => setOpen(!open)}>
@@ -63,7 +63,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           if (event.key === 'Escape' && open && trigger.current?.offsetWidth) close();
         }}>
         {children}
-        <button type="button" className={"hidden sm:block min-h-11 w-full rounded-xl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
+        <button type="button" className={"hidden sm:block min-h-11 w-full rounded-ctl bg-brand text-white text-sm "+(quick?"":"md:hidden")} onClick={close}>
           {t('К результатам', 'View results')} ({resultCount})
         </button>
       </div>

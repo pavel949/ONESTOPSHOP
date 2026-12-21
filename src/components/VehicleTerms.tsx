@@ -17,7 +17,7 @@ const fields=[
  ['driver','Возраст и права','Age and licence'],['mileage','Пробег','Mileage'],['fuel','Топливо','Fuel'],
  ['delivery','Выдача и возврат','Pickup and return'],['engine','Двигатель','Engine'],['cancel','Отмена','Cancellation']
 ] as const
-const input='w-full min-h-11 border rounded-xl px-2 text-sm bg-white'
+const input='w-full min-h-11 border rounded-ctl px-2 text-sm bg-white'
 export function VehicleDetails({id,legacy,region,data,admin,capacity}:{legacy:string[];key?:string;id:string;region:string;data?:VehicleTerms;admin:boolean;capacity?:number}){
  const {t}=useLanguage()
  const [edit,set]=useState<VehicleTerms|null>(null)
@@ -87,7 +87,7 @@ export function MigrateVehicleTerms({region,registry,bindings}:{region:string;re
      })
    }catch{setError(true)}finally{setBusy(false)}
  }
- return <section className="rounded-xl bg-mist p-3 text-sm break-words">
+ return <section className="rounded-card bg-mist p-3 text-sm break-words">
    {plan.moved>0&&<button type="button" className="min-h-11 font-semibold text-brand" disabled={busy} onClick={migrate}>
     {t('Перенести совпадающие условия аренды','Migrate matching rental terms')} ({plan.moved})
    </button>}

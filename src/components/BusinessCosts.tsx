@@ -32,8 +32,8 @@ const states = {
   paid: 'Оплачено',
   void: 'Отменено',
 };
-const field = 'block w-full min-w-0 rounded-lg border p-2 bg-white min-h-11';
-const button = 'rounded-lg bg-teal-900 p-3 text-white disabled:opacity-50';
+const field = 'block w-full min-w-0 rounded-ctl border p-2 bg-white min-h-11';
+const button = 'rounded-ctl bg-brand p-3 text-white disabled:opacity-50';
 const options = (map: Record<string, string>) =>
   Object.entries(map).map(([key, label]) => (
     <option key={key} value={key}>
@@ -177,7 +177,7 @@ function Journal({
         <p>Закрытые месяцы расходов · {closed.join(', ')}</p>
       )}
       {canClose && (
-        <details className="p-3 border rounded-xl">
+        <details className="p-3 border rounded-card">
           <summary>Закрыть месяц расходов</summary>
           <p>
             По дате документа в UTC. После закрытия нельзя добавить расходы за
@@ -221,7 +221,7 @@ function Journal({
         </details>
       )}
       <fieldset disabled={busy} className="space-y-3 min-w-0">
-        <details className="p-3 border rounded-xl">
+        <details className="p-3 border rounded-card">
           <summary className="font-semibold cursor-pointer">
             Добавить расход
           </summary>
@@ -494,7 +494,7 @@ function Journal({
           const transition = { id: c.id, version: c.version };
           return (
             <article
-              className="space-y-2 rounded-xl p-3 border [overflow-wrap:anywhere]"
+              className="space-y-2 rounded-card p-3 border [overflow-wrap:anywhere]"
               key={c.id}
             >
               <div className="flex flex-wrap justify-between gap-2">
@@ -636,7 +636,7 @@ function Journal({
                           required
                         />
                       </label>
-                      <button className="p-3 text-red-800">
+                      <button className="p-3 text-danger">
                         Подтвердить отмену
                       </button>
                     </form>

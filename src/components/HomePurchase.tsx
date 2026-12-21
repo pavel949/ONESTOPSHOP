@@ -33,8 +33,8 @@ export function HomePurchase(){
  const [time,setTime]=useState('')
  const [expired,warn]=useState(false)
  const draft=message+(date?'\n'+when+' — '+date+(time?' '+time:'')+' (UTC+7)':'')
- const button='inline-flex items-center justify-center gap-2 rounded-xl min-h-11 px-4 text-sm font-semibold'
- return <div className="rounded-2xl border border-line bg-mist mt-3">
+ const button='inline-flex items-center justify-center gap-2 rounded-card min-h-11 px-4 text-sm font-semibold'
+ return <div className="rounded-card border border-line bg-mist mt-3">
   <button type="button" className="flex items-center text-left w-full gap-3 md:gap-6 pr-3" aria-expanded={expanded} onClick={()=>show(!expanded)}>
    <img className="w-24 h-28 md:w-52 md:h-28 object-cover rounded-l-2xl" src="/property-visit.webp" alt="" loading="lazy"/>
    <span className="flex flex-1 flex-wrap items-center justify-between gap-2 py-3">
@@ -46,13 +46,13 @@ export function HomePurchase(){
    <div className="flex flex-wrap gap-2 mb-4">{options.map((item,i)=><button key={item} type="button" aria-pressed={choice===i} onClick={()=>choose(i)} className={button+(choice===i?' bg-brand text-white':' bg-white border border-line')}>{item}</button>)}</div>
    <fieldset><legend className="font-semibold text-sm">{when}</legend>
     <div className="flex flex-wrap gap-2 mt-2">
-     <input aria-label={t('Дата','Date')} className="min-w-0 max-w-full bg-white border border-line rounded-xl p-3 grow" type="date" min={phuketNow().slice(0,10)} value={date} onChange={e=>{setDate(e.target.value);warn(false);if(!e.target.value)setTime('')}}/>
-     <input aria-label={t('Время','Time')} className="min-w-0 max-w-full bg-white border border-line rounded-xl p-3 grow disabled:opacity-50" type="time" disabled={!date} value={time} onChange={e=>{setTime(e.target.value);warn(false)}}/>
+     <input aria-label={t('Дата','Date')} className="min-w-0 max-w-full bg-white border border-line rounded-ctl p-3 grow" type="date" min={phuketNow().slice(0,10)} value={date} onChange={e=>{setDate(e.target.value);warn(false);if(!e.target.value)setTime('')}}/>
+     <input aria-label={t('Время','Time')} className="min-w-0 max-w-full bg-white border border-line rounded-ctl p-3 grow disabled:opacity-50" type="time" disabled={!date} value={time} onChange={e=>{setTime(e.target.value);warn(false)}}/>
     </div>
    </fieldset>
    {date&&<p className="mt-3 font-semibold text-brand" aria-live="polite">{new Intl.DateTimeFormat(locale,{dateStyle:"long",calendar:"gregory"}).format(new Date(date+"T12:00:00"))}{time?" · "+time+" (UTC+7)":""}</p>}
    <p className="text-sm my-3">{note}</p>
-   {expired&&<p role="alert" className="mb-3 text-red-800">{error}</p>}
+   {expired&&<p role="alert" className="mb-3 text-danger">{error}</p>}
    <div className="flex flex-wrap gap-2" onClickCapture={e=>{if(date&&date+'T'+(time||'23:59')<=phuketNow()){e.preventDefault();warn(true)}}}>
     <a className={button+' grow bg-brand text-white'} target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(draft)}><MessageCircle size={16}/>WhatsApp</a>
     <a className={button+' grow border border-line bg-white text-brand'} href={buildAdminMailtoUrl(heading,draft)}><Mail size={16}/>{email}</a>

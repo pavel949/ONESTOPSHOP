@@ -20,9 +20,9 @@ import villas from "../data/layantara.json";
 import photoSets from "../data/layantaraPhotos.json";
 
 const field =
-  "min-w-0 w-full min-h-11 bg-white rounded-xl border border-line px-3";
+  "min-w-0 w-full min-h-11 bg-white rounded-ctl border border-line px-3";
 const button =
-  "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
+  "bg-brand text-white rounded-card font-semibold min-h-11 px-4 disabled:opacity-50";
 type Option = VillaOption;
 type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
@@ -331,10 +331,10 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
   const picker = (
     <div
       id="villa-dates"
-      className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-2xl bg-white shadow-sm items-end text-sm font-medium"
+      className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-card bg-white shadow-sm items-end text-sm font-medium"
     >
       <div className="col-span-full flex flex-wrap gap-2">
-        {resume&&contact?.authenticated&&!sent&&!busy&&<div className="w-full bg-mist rounded-xl p-3">
+        {resume&&contact?.authenticated&&!sent&&!busy&&<div className="w-full bg-mist rounded-card p-3">
           <p>{t('Черновик до входа','Before sign-in')} · {resume.from} – {resume.until} · {resume.selected.map(v=>v.code).join(', ')}</p>
           <button type="button" className={button} onClick={()=>{
             const draft=loadDraft(min)
@@ -431,7 +431,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
     <>
       <form
         onSubmit={request}
-        className="rounded-2xl border border-line p-4 space-y-4"
+        className="rounded-card border border-line p-4 space-y-4"
         id="layantara"
         style={{ scrollMarginTop: 144 }}
       >
@@ -463,7 +463,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         />
         <details
           id="villa-terms"
-          className="scroll-mt-36 bg-mist rounded-xl p-4 space-y-2"
+          className="scroll-mt-36 bg-mist rounded-card p-4 space-y-2"
         >
           <summary className="font-semibold cursor-pointer">
             {t(
@@ -524,7 +524,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
         )}
         {dates && !sent && (
-          <div className="p-3 bg-mist rounded-xl text-sm space-y-1">
+          <div className="p-3 bg-mist rounded-card text-sm space-y-1">
             <strong>
               {t("Ночей", "Nights")} · {duration}
             </strong>
@@ -589,7 +589,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
         )}
         {result?.alternative && !sent && !busy && (
-          <div className="rounded-xl border border-line p-3 space-y-2">
+          <div className="rounded-card border border-line p-3 space-y-2">
             <p>{t("Ближайшие даты для вашей группы","Nearby dates for your party")} · {result.alternative.code}</p>
             <p className="font-semibold">{result.alternative.from} – {result.alternative.until} · {money(result.alternative.total)} {t("за весь срок","per stay")}</p>
             <button type="button" className={button} onClick={()=>{
@@ -600,7 +600,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </div>
         )}
         {available && !sent && !note && (
-          <div className="rounded-xl bg-mist p-3 space-y-2">
+          <div className="rounded-card bg-mist p-3 space-y-2">
             <p role="status">{capacitySummary}</p>
             {!available.length && (
               <button
@@ -673,7 +673,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
                           key={o.code}
                           disabled={busy}
                           aria-pressed={active}
-                          className="rounded-xl min-h-11 border border-line p-3 text-left hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+                          className="rounded-ctl min-h-11 border border-line p-3 text-left hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
                           onClick={() => {
                             warn("");
                             choose(
@@ -868,7 +868,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
   }
   return (
     <details
-      className="rounded-2xl border border-line p-4 my-4 space-y-3"
+      className="rounded-card border border-line p-4 my-4 space-y-3"
       onToggle={(e) => {
         if (e.currentTarget.open && !data) void run("manage");
       }}
@@ -1041,7 +1041,7 @@ function NightBoard({
   const dates = board?.dates.slice(offset, offset + 7) ?? [];
   return (
     <section
-      className="rounded-2xl bg-mist p-3 min-w-0 space-y-3"
+      className="rounded-card bg-mist p-3 min-w-0 space-y-3"
       id="layantara-calendar"
     >
       <h3 className="font-semibold">
@@ -1084,7 +1084,7 @@ function NightBoard({
               →
             </button>
           </div>
-          <div className="overflow-auto max-h-96 rounded-xl bg-white">
+          <div className="overflow-auto max-h-96 rounded-card bg-white">
             <table className="w-full whitespace-nowrap tabular-nums text-sm">
               <thead className="sticky top-0 bg-white z-10">
                 <tr>
@@ -1114,7 +1114,7 @@ function NightBoard({
                               type="button"
                               disabled={disabled || price === -1}
                               title={r.code + " · " + d}
-                              className="w-full min-h-11 px-3 rounded-lg text-brand bg-teal-50 disabled:bg-stone-100 disabled:text-muted"
+                              className="w-full min-h-11 px-3 rounded-ctl text-brand bg-brand-50 disabled:bg-wash disabled:text-muted"
                               onClick={() => onSelect(d, r.code)}
                             >
                               {price === -1
@@ -1319,7 +1319,7 @@ function CategoryPhotos({
   const src = "/bang/layantara/" + prefix + "-" + photo + ".jpg";
   return (
     <div className="space-y-2">
-      <div className="relative overflow-hidden rounded-xl">
+      <div className="relative overflow-hidden rounded-card">
         <a href={src} target="_blank" rel="noreferrer">
           <img
             alt={villas[index].name + " · " + photo}

@@ -15,7 +15,7 @@ export function FlowerCheckout({source,listingId,date,authenticated,login,childr
   {t('Выберите время доставки в расписании. Букет отложат после подтверждения брони.','Choose delivery in the schedule. The bouquet is set aside when your reservation is confirmed.')}
  </p>
  return <>
-  <button type="button" disabled={status==='loading'} className="min-h-11 px-3 py-2 rounded-xl bg-brand text-white font-medium text-sm" onClick={async()=>{
+  <button type="button" disabled={status==='loading'} className="min-h-11 px-3 py-2 rounded-ctl bg-brand text-white font-medium text-sm" onClick={async()=>{
    if(!authenticated)return login()
    setStatus('loading')
    try{

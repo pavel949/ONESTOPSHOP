@@ -246,7 +246,7 @@ export default function IslandLibrary({
         ) : (
           <>
             <h3 className="text-2xl font-semibold">{t('Что вы хотите узнать?','Free Phuket guides')}</h3>
-            {!page&&<button type="button" className="text-left rounded-xl bg-teal-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><b>{t('Решение спорных ситуаций →','Resolution centre →')}</b><span className="block">{t('Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.','Get help with deposits, accidents, cancellations and service issues.')}</span></button>}
+            {!page&&<button type="button" className="text-left rounded-ctl bg-brand-50 p-4 w-full text-brand" onClick={()=>{close();openCenter()}}><b>{t('Решение спорных ситуаций →','Resolution centre →')}</b><span className="block">{t('Депозит, ДТП, отмена или качество услуг. Как действовать и куда обратиться.','Get help with deposits, accidents, cancellations and service issues.')}</span></button>}
             <div className="flex flex-wrap gap-2">
               {[['areas','Районы','Areas'],['move','Переезд','Moving'],['living','Быт','Daily life']].map(([key,ru,en])=>{
                 const active=key==='areas'?kind==='Район':category===key
@@ -258,11 +258,11 @@ export default function IslandLibrary({
               </a>
             </div>
             {i===1&&searchable.some(g=>!g.article)&&<label className="flex items-center gap-2 min-h-11 cursor-pointer">
-              <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-teal-800"/>
+              <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-brand"/>
               {t('Показывать также материалы на русском','Include Russian-language guides')}
             </label>}
             <input
-              className="w-full min-h-12 border border-line rounded-xl p-3 text-base bg-white"
+              className="w-full min-h-12 border border-line rounded-ctl p-3 text-base bg-white"
               aria-label={t('Поиск по гидам','Search guides')}
               placeholder={t('Например, школа или Бангтао','Try school or Bangtao')}
               value={text}
@@ -290,7 +290,7 @@ export default function IslandLibrary({
                 <label className="min-w-0" key={caption}>
                   {label(caption)}
                   <select
-                    className="block border border-line bg-white rounded-xl p-2 w-full min-h-11 text-base"
+                    className="block border border-line bg-white rounded-ctl p-2 w-full min-h-11 text-base"
                     value={value}
                     onChange={(e) => {if(change===show)choose('');change(e.target.value)}}
                   >
@@ -351,7 +351,7 @@ export default function IslandLibrary({
                   key={g.id}
                   data-guide-card={g.id}
                   onClick={() => open(g.id)}
-                  className="text-left bg-white rounded-2xl overflow-hidden border border-line hover:border-brand flex flex-col"
+                  className="text-left bg-white rounded-ctl overflow-hidden border border-line hover:border-brand flex flex-col"
                 >
                   {photo(g.image) && (
                     <img
@@ -363,7 +363,7 @@ export default function IslandLibrary({
                     />
                   )}
                   <span className="p-4 space-y-2 block">
-                    <span className="text-teal-800">
+                    <span className="text-brand">
                       {g.kind === 'Район'
                         ? t('Районы Пхукета','Phuket areas')
                         : label(g.topic) + ' · ' + label(g.kind)}{i&&!g.article?' · RU':''}
@@ -372,7 +372,7 @@ export default function IslandLibrary({
                       {g.article&&!i&&g.kind==='Район'?g.area:g.title}
                     </strong>
                     <span className="line-clamp-2 text-muted leading-relaxed">{g.article?.intro[i]??rows.find(row=>row.id===g.id)?.body}</span>
-                    <span className="block text-stone-600">
+                    <span className="block text-muted">
                       {g.article?t('Чек-лист','Checklist')+' · '+g.article.checklist.length+' →':t('Обновлено','Updated')+' '+format(g.updated)}
                     </span>
                   </span>
@@ -383,7 +383,7 @@ export default function IslandLibrary({
           </>
         ))}
       </div>);
-  if(page)return <section id="lifestyle-library" className="min-w-0 scroll-mt-8 bg-white rounded-2xl border border-line">
+  if(page)return <section id="lifestyle-library" className="min-w-0 scroll-mt-8 bg-white rounded-card border border-line">
     <div className="px-4 pt-5 md:px-7">
       <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold focus-visible:outline-brand">{t('Практические гиды по Пхукету','Practical Phuket guides')}</h2>
       {!!id&&id!=='all'&&<button type="button" className={button+' mt-3'} onClick={()=>open('')}>{t('← Все материалы','← All guides')}</button>}
@@ -394,7 +394,7 @@ export default function IslandLibrary({
       ref={modal}
       aria-label={t('Всё о Пхукете','Explore Phuket')}
       onCancel={close}
-      className="m-auto p-0 guide-library bg-mist text-ink w-full max-w-5xl h-[94dvh] rounded-2xl backdrop:bg-black/50 overflow-y-auto"
+      className="m-auto p-0 guide-library bg-mist text-ink w-full max-w-5xl h-[94dvh] rounded-card backdrop:bg-black/50 overflow-y-auto"
     >
       <header className="sticky top-0 z-10 bg-white border-b flex items-center justify-between gap-2 px-4 py-2">
         {id && id !== 'all' ? (
@@ -426,14 +426,14 @@ function Article({ g }: { g: Guide }) {
         времени Пхукета
       </p>
       {g.review <= phuketDay(Date.now()) && (
-        <p className="bg-amber-100 p-3">
+        <p className="bg-ochre-50 p-3">
           Материал требует обновления. Уточните условия перед тем, как принять
           решение.
         </p>
       )}
       {g.topic === 'Экстренная помощь' && (
-        <aside className="space-y-2 rounded-2xl border border-red-200 p-3">
-          <p className="font-semibold text-red-900">{safetyCopy(locale,'urgent')}</p>
+        <aside className="space-y-2 rounded-card border border-danger/30 p-3">
+          <p className="font-semibold text-danger">{safetyCopy(locale,'urgent')}</p>
           <div className="flex gap-2 flex-wrap">
             {emergencyPhones.map(([number,key])=><a key={number} className={button} href={'tel:'+number}>
               {safetyCopy(locale,key)} · {number}
@@ -444,7 +444,7 @@ function Article({ g }: { g: Guide }) {
       )}
       {photo(g.image) && (
         <img
-          className="w-full rounded-xl max-h-72 object-cover"
+          className="w-full rounded-card max-h-72 object-cover"
           alt={g.title}
           referrerPolicy="no-referrer"
           src={g.image}
@@ -536,7 +536,7 @@ function Article({ g }: { g: Guide }) {
         </a>
       )}
       <a
-        className="block p-4 bg-teal-900 text-white rounded-xl text-center"
+        className="block p-4 bg-brand text-white rounded-card text-center"
         href={buildAdminWhatsAppUrl(
           'Помогите разобраться. Мой вопрос по материалу «' + g.title + '»',
         )}
@@ -562,12 +562,12 @@ function Related({ g }: { g: Guide }) {
     )[g.area];
   return (
     <>
-      {target && <a className="block py-3 text-teal-900 underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
+      {target && <a className="block py-3 text-brand underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
       {services.length > 0 && (
         <section>
           <h3 className="font-bold text-lg">Услуги по теме</h3>
           {services.map((s) => (
-            <div key={s.id} className="border rounded-xl p-4 my-2 bg-white">
+            <div key={s.id} className="border rounded-card p-4 my-2 bg-white">
               <b>{s.ru}</b>
               <p>{s.detailRu}</p>
               <a
@@ -602,7 +602,7 @@ function phoneLinks(text: string) {
   return text.split(/(\+66 \d{1,2} \d{3} \d{3,4})/g).map((part, i) =>
     i % 2 ? (
       <a
-        className="text-teal-900 underline"
+        className="text-brand underline"
         key={i}
         href={'tel:' + part.replaceAll(' ', '')}
       >

@@ -31,11 +31,11 @@ export function SupplierAvailability({ admin, verticals, uid, destinationId, pro
   const [key, select] = useState('');
   const selected = items.find(({source,row}) => source + '/' + row.id === key);
   if (!items.length) return null;
-  return <section className="availability-panel space-y-4 rounded-2xl border border-line p-4 bg-white text-ink">
+  return <section className="availability-panel space-y-4 rounded-card border border-line p-4 bg-white text-ink">
     <h3 className="text-lg font-bold">{t('Доступность предложений', 'Listing availability')}</h3>
     <p className="text-sm">{t('Закрытие дат останавливает новые заявки. Действующие заказы сохраняются.',
       'Closing dates stops new requests. Existing orders stay in place.')}</p>
-    <select className="w-full min-w-0 rounded-lg border p-3" value={selected ? key : ''}
+    <select className="w-full min-w-0 rounded-ctl border p-3" value={selected ? key : ''}
       aria-label={t('Предложение', 'Listing')} onChange={event => select(event.target.value)}>
       <option value="">{t('Выберите предложение', 'Choose a listing')}</option>
       {items.map(({source,row,title}) => <option key={source + '/' + row.id} value={source + '/' + row.id}>
@@ -93,7 +93,7 @@ function Schedule({uid,source,resourceId,capacity}: {capacity?:number;uid:string
   }
   return <div className="space-y-3 text-sm">
     <p>{t('Закрытые вами даты', 'Your closed dates')} · {failed ? t('Ошибка загрузки','Load failed') :
-      days === null ? '…' : days.length ? <span className="mt-2 flex flex-wrap gap-2">{days.map(day=><time dateTime={day} key={day} className="rounded-lg bg-mist px-2 py-1 tabular-nums">{day}</time>)}</span> : t('нет','none')}</p>
+      days === null ? '…' : days.length ? <span className="mt-2 flex flex-wrap gap-2">{days.map(day=><time dateTime={day} key={day} className="rounded-ctl bg-mist px-2 py-1 tabular-nums">{day}</time>)}</span> : t('нет','none')}</p>
     <fieldset disabled={busy} className="flex flex-wrap gap-3">
       <legend>{t('До 90 дней включительно', 'Up to 90 days inclusive')}</legend>
       <label>{t('С','From')} <input type="date" value={from} min={today} max={max}
@@ -101,15 +101,15 @@ function Schedule({uid,source,resourceId,capacity}: {capacity?:number;uid:string
       <label>{t('По','Through')} <input type="date" value={through} min={from} max={max}
         onChange={e=>{end(e.target.value);setMessage('');}}/></label>
       {[true,false].map(blocked => <button type="button" key={String(blocked)} disabled={!valid || failed || !days}
-        className="rounded-lg border p-3 disabled:opacity-50" onClick={()=>save(blocked)}>
+        className="rounded-ctl border p-3 disabled:opacity-50" onClick={()=>save(blocked)}>
         {blocked ? t('Закрыть даты','Close dates') : t('Открыть даты','Reopen dates')}
       </button>)}
       {!!capacity&&<div className="basis-full flex flex-wrap gap-2 items-end">
         <label>{t('Мест на каждый день, включая подтверждённые','Daily seats including confirmed bookings')}
-          <input type="number" className="block border rounded-lg p-2 w-32" min={0} max={capacity} value={quota} onChange={e=>{setQuota(e.target.value);setMessage('')}}/>
+          <input type="number" className="block border rounded-ctl p-2 w-32" min={0} max={capacity} value={quota} onChange={e=>{setQuota(e.target.value);setMessage('')}}/>
         </label>
-        <button type="button" className="rounded-lg border p-3 disabled:opacity-50" disabled={!valid||!quota||!Number.isInteger(+quota)||+quota<0||+quota>capacity} onClick={()=>save(undefined,+quota)}>{t('Применить лимит','Set quota')}</button>
-        <button type="button" className="rounded-lg border p-3" disabled={!valid} onClick={()=>save(undefined,null)}>{t('Вернуть вместимость','Restore capacity')} · {capacity}</button>
+        <button type="button" className="rounded-ctl border p-3 disabled:opacity-50" disabled={!valid||!quota||!Number.isInteger(+quota)||+quota<0||+quota>capacity} onClick={()=>save(undefined,+quota)}>{t('Применить лимит','Set quota')}</button>
+        <button type="button" className="rounded-ctl border p-3" disabled={!valid} onClick={()=>save(undefined,null)}>{t('Вернуть вместимость','Restore capacity')} · {capacity}</button>
       </div>}
     </fieldset>
     <p role="status">{valid ? message : t('Проверьте даты и длительность.', 'Check the dates and duration.')}</p>

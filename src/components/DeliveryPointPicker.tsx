@@ -64,7 +64,7 @@ export default function DeliveryPointPicker({
     'Coordinates or Google Maps link',
   );
   const button =
-    'inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-teal-800/20 bg-white px-3 font-medium text-teal-900 disabled:opacity-60';
+    'inline-flex min-h-11 items-center gap-1.5 rounded-ctl border border-brand/20 bg-white px-3 font-medium text-brand disabled:opacity-60';
   useEffect(() => {
     setPending(false);
     setGpsError(false);
@@ -125,12 +125,12 @@ export default function DeliveryPointPicker({
 
   return (
     <section
-      className="delivery-pin min-w-0 space-y-3 rounded-2xl border border-line bg-mist p-4 text-sm text-ink"
+      className="delivery-pin min-w-0 space-y-3 rounded-card border border-line bg-mist p-4 text-sm text-ink"
       aria-labelledby={id + '-title'}
     >
       <h4
         id={id + '-title'}
-        className="flex items-center gap-2 text-sm font-semibold text-teal-950"
+        className="flex items-center gap-2 text-sm font-semibold text-ink"
       >
         <MapPin size={16} aria-hidden="true" />
         {t('Точка на карте', 'Map pin')}
@@ -167,7 +167,7 @@ export default function DeliveryPointPicker({
         )}
       </div>
       {gpsError && (
-        <p role="alert" className="text-red-800">
+        <p role="alert" className="text-danger">
           {t(
             'Не удалось определить местоположение. Выберите точку на карте или введите координаты.',
             'Location unavailable. Enter coordinates manually.',
@@ -190,7 +190,7 @@ export default function DeliveryPointPicker({
               'Tap the map or drag the pin to your meeting point.',
             )}
           </p>
-          <div className="h-56 w-full overflow-hidden rounded-xl">
+          <div className="h-56 w-full overflow-hidden rounded-card">
             <APIProvider
               apiKey={key}
               libraries={['places', 'marker']}
@@ -236,7 +236,7 @@ export default function DeliveryPointPicker({
         autoComplete="off"
         spellCheck={false}
         maxLength={2048}
-        className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 text-base"
+        className="min-h-11 w-full min-w-0 rounded-ctl border border-line bg-white px-3 text-base"
         placeholder="7.951900, 98.338100"
         aria-invalid={invalid}
         aria-describedby={invalid ? id + '-error' : undefined}
@@ -249,7 +249,7 @@ export default function DeliveryPointPicker({
         }}
       />
       {invalid && (
-        <p id={id + '-error'} role="alert" className="text-red-800">
+        <p id={id + '-error'} role="alert" className="text-danger">
           {t(
             'Не удалось найти место. Введите широту и долготу через запятую или вставьте полную ссылку на Карты Google с координатами.',
             'Pin not added. Enter latitude and longitude separated by a comma or a full Google Maps link with coordinates.',

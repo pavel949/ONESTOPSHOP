@@ -36,9 +36,9 @@ import {
 } from '../domain/ownerCustomers';
 
 const field =
-  'rounded-xl border border-stone-300 bg-white px-3 py-2 min-h-11 min-w-0 max-w-full';
+  'rounded-ctl border border-line bg-white px-3 py-2 min-h-11 min-w-0 max-w-full';
 const action =
-  'rounded-xl px-4 min-h-11 bg-teal-900 text-white disabled:opacity-50';
+  'rounded-card px-4 min-h-11 bg-brand text-white disabled:opacity-50';
 const indexes = {
   users: 'Пользователи',
   enquiries: sources.enquiries,
@@ -172,7 +172,7 @@ function Workspace({ actor,initialUid }: { initialUid:string;actor: string; key?
             <Customer key={uid + ':' + refresh} uid={uid} />
           </div>
         ) : (
-          <p className="hidden lg:block p-6 rounded-xl border bg-stone-50">
+          <p className="hidden lg:block p-6 rounded-card border bg-mist">
             Выберите клиента, чтобы открыть контакты, переписку и заказы.
           </p>
         )}
@@ -239,7 +239,7 @@ function Directory({
           ),
         )}
       </select>
-      <p className="text-stone-600">
+      <p className="text-muted">
         Поиск по загруженным записям · {found.length} из {rows.length}. Для
         поиска контактов выберите обращения или воронку.
       </p>
@@ -258,15 +258,15 @@ function Directory({
             key={r.id}
             disabled={!validId(clientKey(r))}
             aria-pressed={uid === clientKey(r)}
-            className="w-full text-left p-3 rounded-xl border bg-white aria-pressed:bg-teal-50"
+            className="w-full text-left p-3 rounded-ctl border bg-white aria-pressed:bg-brand-50"
             onClick={() => open(clientKey(r))}
           >
             <strong className="block">{name(r)}</strong>
             {source !== 'users' && label(r) !== name(r) && (
               <span className="block">{label(r)}</span>
             )}
-            <span className="text-teal-900">{displayStatus(status(r))}</span>
-            <span className="block text-xs text-stone-500">{r.id}</span>
+            <span className="text-brand">{displayStatus(status(r))}</span>
+            <span className="block text-xs text-muted">{r.id}</span>
           </button>
         ))}
       </div>
@@ -334,7 +334,7 @@ function Customer({ uid }: { uid: string; key?: string }) {
   const events = timeline(rows, filter);
   return (
     <div className="space-y-3">
-      <div className="rounded-xl p-4 bg-teal-950 text-white space-y-1">
+      <div className="rounded-card p-4 bg-ink text-white space-y-1">
         <h3 className="font-semibold text-lg">
           {profile
             ? name(profile)
@@ -367,7 +367,7 @@ function Customer({ uid }: { uid: string; key?: string }) {
         )}
       </div>
       <h3 className="font-semibold text-base">История клиента</h3>
-      <p className="text-stone-600">
+      <p className="text-muted">
         По 30 записей из раздела за один запрос. Загруженные события показаны по
         времени обновления на Пхукете. Один заказ может иметь отдельные записи о
         бронировании, оплате и визите. Суммы не складываются.
@@ -509,15 +509,15 @@ function EventCard({
     .map(str)
     .filter(Boolean);
   return (
-    <article className="p-4 rounded-xl bg-white border space-y-2 min-w-0">
-      <p className="text-xs text-stone-600">
+    <article className="p-4 rounded-card bg-white border space-y-2 min-w-0">
+      <p className="text-xs text-muted">
         {sources[source]} ·{' '}
         {time
           ? new Date(time).toLocaleString('ru-RU', { timeZone: 'Asia/Bangkok' })
           : 'Дата не указана'}
       </p>
       <strong>{label(row)}</strong>
-      <p className="text-teal-900">
+      <p className="text-brand">
         {displayStatus(current)}
         {typeof amount === 'number' && Number.isFinite(amount)
           ? ' · ' + amount.toLocaleString('ru-RU') + ' ' + currency
@@ -530,7 +530,7 @@ function EventCard({
           .filter(Boolean)
           .join(' · ')}
       </p>
-      <p className="text-xs text-stone-500">ID · {row.id}</p>
+      <p className="text-xs text-muted">ID · {row.id}</p>
       {refs.length > 0 && (
         <p className="text-xs">Связанные ID · {refs.join(' · ')}</p>
       )}

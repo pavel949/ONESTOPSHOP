@@ -37,7 +37,7 @@ export function StorefrontQuery({
   return (
     <div
       role="search"
-      className="market-search rounded-2xl border border-line bg-white shadow-[0_2px_10px_rgba(20,23,26,0.04)] focus-within:border-brand/70 transition-colors"
+      className="market-search rounded-card border border-line bg-white shadow-[0_2px_10px_rgba(20,23,26,0.04)] focus-within:border-brand/70 transition-colors"
     >
       <div className="flex flex-col md:flex-row md:items-stretch">
         <div className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2 min-h-12 md:min-h-[54px]">
@@ -70,7 +70,7 @@ export function StorefrontQuery({
                   submit()
                 }
               }}
-              className={`w-full min-w-0 bg-transparent text-sm sm:text-[15px] text-ink placeholder-subtle outline-none py-1 [&::-webkit-search-cancel-button]:hidden ${inputProps?.className || ''}`}
+              className={`w-full min-w-0 bg-transparent text-sm sm:text-base text-ink placeholder-subtle outline-none py-1 [&::-webkit-search-cancel-button]:hidden ${inputProps?.className || ''}`}
             />
           </div>
           {value && (
@@ -87,7 +87,7 @@ export function StorefrontQuery({
             type="button"
             aria-label={t('Найти', 'Search')}
             onClick={submit}
-            className="md:hidden min-h-10 min-w-10 -mr-1.5 grid place-items-center rounded-xl bg-brand text-white hover:bg-brand-hover cursor-pointer shrink-0"
+            className="md:hidden min-h-10 min-w-10 -mr-1.5 grid place-items-center rounded-ctl bg-brand text-white hover:bg-brand-hover cursor-pointer shrink-0"
           >
             <Search className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -99,7 +99,7 @@ export function StorefrontQuery({
             <button
               type="button"
               onClick={submit}
-              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-11 px-5 ml-1 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+              className="hidden md:inline-flex items-center justify-center gap-1.5 min-h-11 px-5 ml-1 rounded-ctl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4" aria-hidden="true" />
               <span>{t('Найти', 'Search')}</span>
@@ -112,7 +112,7 @@ export function StorefrontQuery({
             <button
               type="button"
               onClick={submit}
-              className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center justify-center gap-1.5 min-h-10 px-4 rounded-ctl bg-brand hover:bg-brand-hover text-white text-sm font-semibold transition-colors cursor-pointer shrink-0"
             >
               <Search className="w-4 h-4" aria-hidden="true" />
               <span>{t('Найти', 'Search')}</span>

@@ -44,7 +44,7 @@ export default function PortfolioRates({
     start >= today &&
     checkout > start &&
     days <= 366;
-  const input = 'mt-1 w-full min-w-0 rounded-lg border p-2 bg-white';
+  const input = 'mt-1 w-full min-w-0 rounded-ctl border p-2 bg-white';
   async function apply() {
     if (
       !valid ||
@@ -112,7 +112,7 @@ export default function PortfolioRates({
     }
   }
   return (
-    <details className="rounded-xl border border-line p-3 text-sm">
+    <details className="rounded-card border border-line p-3 text-sm">
       <summary className="cursor-pointer py-2 font-semibold text-brand">
         {t(
           'Изменить тарифы нескольких объектов',
@@ -226,7 +226,7 @@ export default function PortfolioRates({
           )}
         </p>
         <button
-          className="rounded-xl bg-brand p-3 text-white disabled:opacity-50"
+          className="rounded-ctl bg-brand p-3 text-white disabled:opacity-50"
           type="button"
           disabled={!valid}
           onClick={apply}

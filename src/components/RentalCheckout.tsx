@@ -91,7 +91,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
     }
   }
 
-  if (receipt) return <p role="status" className="break-all rounded-xl bg-teal-50 p-4 text-teal-950">
+  if (receipt) return <p role="status" className="break-all rounded-card bg-brand-50 p-4 text-ink">
     {t('Заявка отправлена поставщику. Следить за её статусом можно в профиле. Номер заявки', 'Request registered. Check your profile for acceptance. Order')} {receipt.id}<br />{receipt.date} · {receipt.amount} USD
   </p>;
   // Saving a selection does not reserve inventory or authorize a payment.
@@ -101,16 +101,16 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
     <p role="status">{t('Оплата пока недоступна.','Payment unavailable right now.')} {draft && t('Корзина не резервирует даты.', 'Dates are not reserved by adding to the basket.')}</p>
   </>;
   return <>
-    <div className="flex flex-wrap gap-1 rounded-2xl bg-mist p-1 text-sm font-medium">
+    <div className="flex flex-wrap gap-1 rounded-card bg-mist p-1 text-sm font-medium">
       {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
-        className="flex-1 rounded-xl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
+        className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(false)}>{t('Оплата платформе', 'Pay the platform')}</button>}
       {supplier && <button type="button" aria-pressed={direct} disabled={busy || !platform}
-        className="flex-1 rounded-xl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
+        className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
     </div>
     {draft}
-    {direct ? <div className="space-y-3 rounded-xl bg-teal-50 p-4 text-sm text-teal-950">
+    {direct ? <div className="space-y-3 rounded-card bg-brand-50 p-4 text-sm text-ink">
       <strong>{t('К оплате поставщику без промокода', 'Supplier total without a promo code')} · {invalid ? '—' : amountUsd} USD</strong>
       {rails.demo && <p>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</p>}
       <p>{t('Когда поставщик примет заявку, он укажет сумму возвратного залога, если залог нужен. В цену аренды залог не входит. Сначала согласуйте сумму в профиле, затем заплатите напрямую поставщику. Платформа деньги не принимает.',
@@ -121,7 +121,7 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
       {props.signedIn && !buyerId && <p role="status">{t('Загружаем профиль…', 'Waiting for profile.')}</p>}
       {error && <p role="alert">{error}</p>}
       <button type="button" disabled={invalid || busy || (props.signedIn && !buyerId)} onClick={() => void submit()}
-        className="w-full rounded-xl bg-teal-800 p-3 font-semibold text-white disabled:opacity-50">
+        className="w-full rounded-ctl bg-brand-hover p-3 font-semibold text-white disabled:opacity-50">
         {sending ? t('Отправляем…', 'Sending…') : props.signedIn ? t('Отправить заявку поставщику', 'Request from supplier') : t('Войти и отправить заявку', 'Sign in to request')}
       </button>
     </div> : props.children}

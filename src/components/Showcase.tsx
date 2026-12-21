@@ -59,7 +59,7 @@ export function ShowcaseEditor() {
     t('Места / см³ / часы доставки', 'Seats / cc / delivery hours'),
   ];
   return (
-    <details className="rounded-xl border p-4 text-sm">
+    <details className="rounded-card border p-4 text-sm">
       <summary>{t('Демокаталог', 'Demo catalog')}</summary>
       <select
         className="w-full p-3"
@@ -155,7 +155,7 @@ export function ShowcaseEditor() {
         </label>
         <button
           disabled={error}
-          className="bg-teal-900 text-white rounded-xl p-3"
+          className="bg-brand text-white rounded-ctl p-3"
         >
           {t('Сохранить пример', 'Save example')}
         </button>
@@ -217,8 +217,8 @@ export function DemoMarket({ sea }: { sea: boolean }) {
     )
     .sort((a, b) => +sort * (a.price - b.price));
   return (
-    <section className="mx-auto max-w-5xl py-4 text-stone-900">
-      <p className="text-xs font-semibold text-teal-800">
+    <section className="mx-auto max-w-5xl py-4 text-ink">
+      <p className="text-xs font-semibold text-brand">
         PHUKET · {t('Демо · заказы отключены', 'Demo · orders disabled')}
       </p>
       <h1 className="text-2xl font-bold my-2">
@@ -233,8 +233,8 @@ export function DemoMarket({ sea }: { sea: boolean }) {
             key={g}
             aria-pressed={group === g}
             className={
-              'text-xs font-semibold rounded-xl py-3 ' +
-              (group === g ? 'bg-teal-900 text-white' : 'bg-stone-100')
+              'text-xs font-semibold rounded-ctl py-3 ' +
+              (group === g ? 'bg-brand text-white' : 'bg-wash')
             }
             onClick={() => {
               set(g);
@@ -245,7 +245,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2 text-sm [&>*]:p-2 [&>*]:min-h-11 [&>*]:rounded-xl [&>*]:border [&>*]:border-stone-200 [&>*]:bg-white">
+      <div className="flex flex-wrap gap-2 text-sm [&>*]:p-2 [&>*]:min-h-11 [&>*]:rounded-ctl [&>*]:border [&>*]:border-line [&>*]:bg-white">
         <input
           type="search"
           className="w-full"
@@ -311,7 +311,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           </label>
         )}
         {(size || query || area || sort || days !== '1') && (
-          <button className="text-teal-800" onClick={reset}>
+          <button className="text-brand" onClick={reset}>
             {t('Сбросить', 'Reset')}
           </button>
         )}
@@ -325,7 +325,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
         {visible.map((r) => (
           <article
             key={samples[items.indexOf(r)].photo}
-            className="rounded-3xl border border-stone-200 bg-white overflow-hidden shadow-sm"
+            className="rounded-sheet border border-line bg-white overflow-hidden shadow-sm"
           >
             <img
               className="w-full aspect-[16/10] object-cover"
@@ -333,7 +333,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
               alt=""
             />
             <div className="p-4 space-y-2 text-sm">
-              <p className="text-teal-800">
+              <p className="text-brand">
                 {r.area} {r.size > 0 && !flower && ' · ' + r.size + ' ' + unit}
               </p>
               <h2 className="font-bold text-xl">{t(r.ru, r.en)}</h2>

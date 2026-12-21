@@ -16,8 +16,8 @@ type Props = {
   refresh: () => Promise<void>;
 };
 
-const button = 'min-h-11 max-w-full rounded-lg border border-slate-300 px-3 py-2 font-semibold disabled:opacity-50';
-const field = 'min-h-11 max-w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-base sm:text-sm min-w-0';
+const button = 'min-h-11 max-w-full rounded-ctl border border-line px-3 py-2 font-semibold disabled:opacity-50';
+const field = 'min-h-11 max-w-full rounded-ctl border border-line bg-white px-3 py-2 text-base sm:text-sm min-w-0';
 const title = (row: SupplierListing) => 'name' in row ? row.name : row.title;
 const pageSize = 15;
 
@@ -91,7 +91,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   }
 
   return (
-    <section className="lg:col-span-3 min-w-0 rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-sm">
+    <section className="lg:col-span-3 min-w-0 rounded-card border border-line bg-white p-4 space-y-3 text-sm">
       <h3 className="font-semibold">{admin ? t('Услуги и программы: модерация и правка', 'Services and experiences: review and edit')
         : t('Мои услуги и программы', 'My services and experiences')} ({results.length})</h3>
       <div className="flex flex-wrap gap-2">
@@ -128,7 +128,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
         </div>
       )}
       {message && <p role="status">{message}</p>}
-      {!admin && <p className="text-xs text-slate-600">{t(
+      {!admin && <p className="text-xs text-muted">{t(
         'Для изменения опубликованного предложения попросите администратора снять его с публикации. После исправления снятой записи запросите повторную проверку.',
         'Ask an administrator to withdraw a published listing before editing. Request a new review after correcting a withdrawn listing.')}</p>}
       {!results.length && <p>{t('Предложений по этим условиям нет.', 'No matching listings.')}</p>}
@@ -152,7 +152,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
               <strong>{title(row)}</strong>
               <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
                 {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
-              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId}{' · '}{row.partnerId || t('Без договора','Unlinked')}</p>
+              <p className="text-xs text-muted">{row.id}{admin && ' · ' + row.ownerId}{' · '}{row.partnerId || t('Без договора','Unlinked')}</p>
               <p>{row.description}</p>
             </div>
             {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (

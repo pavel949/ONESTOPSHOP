@@ -30,14 +30,14 @@ export default function CrmReport({
     groups.set(name, list);
   }
   return (
-    <details className="rounded-2xl border border-line p-4">
+    <details className="rounded-card border border-line p-4">
       <summary className="cursor-pointer font-semibold">
         Отчёт по выбранным сделкам
       </summary>
       <label className="block my-3">
         Группировка
         <select
-          className="min-h-11 block rounded-xl border border-line p-2 w-full"
+          className="min-h-11 block rounded-ctl border border-line p-2 w-full"
           value={key}
           onChange={(e) => select(e.target.value)}
         >

@@ -16,9 +16,9 @@ type Props = {
   charters: FleetRow[];
   refresh: () => Promise<void>;
 };
-const field = 'mt-1 block w-full min-w-0 min-h-11 rounded-xl border border-slate-300 bg-white p-2 text-base';
-const button = 'min-h-11 rounded-xl px-4 border font-semibold disabled:opacity-50';
-const primary = button + ' bg-teal-800 text-white';
+const field = 'mt-1 block w-full min-w-0 min-h-11 rounded-ctl border border-line bg-white p-2 text-base';
+const button = 'min-h-11 rounded-card px-4 border font-semibold disabled:opacity-50';
+const primary = button + ' bg-brand-hover text-white';
 
 export default function FleetStudio(props: Props) {
   return <React.Fragment key={fleetKey(props.uid, props.destinationId)}><Studio {...props} /></React.Fragment>;
@@ -104,9 +104,9 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
   const number = (key: 'capacity' | 'pricePerDay' | 'pricePerWeek', label: string, max: number) =>
     <label>{label}<input className={field} type="number" inputMode="numeric" min={1} max={max} step={1} value={draft[key]} onChange={e => patch({ [key]: e.target.value })} /></label>;
 
-  return <section className="fleet-studio lg:col-span-3 min-w-0 rounded-2xl border border-line bg-white p-4 text-sm text-slate-900">
+  return <section className="fleet-studio lg:col-span-3 min-w-0 rounded-card border border-line bg-white p-4 text-sm text-ink">
     <h3 className="font-bold text-lg">{t('Мои автомобили и яхты', 'My cars and yachts')} · {destinationId}</h3>
-    {message && <p role="status" className="text-teal-800 py-2">{message}</p>}
+    {message && <p role="status" className="text-brand py-2">{message}</p>}
     {storageError && <p role="alert">{t('Не удалось обновить локальный черновик.', 'Could not update local draft.')}</p>}
     <fieldset disabled={busy} className="min-w-0 grid gap-4 mt-3">
       {!step ? <>
@@ -167,6 +167,6 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
         </div>
       </>}
     </fieldset>
-    {error && <p role="alert" className="mt-2 text-red-800">{error}</p>}
+    {error && <p role="alert" className="mt-2 text-danger">{error}</p>}
   </section>;
 }

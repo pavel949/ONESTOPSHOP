@@ -62,7 +62,7 @@ export function KycReview({
       <label className="block">
         {t('Способ проверки', 'Review method')}
         <select
-          className="block w-full rounded-lg p-2 min-h-11 bg-white"
+          className="block w-full rounded-ctl p-2 min-h-11 bg-white"
           value={method}
           onChange={(e) => {
             choose(e.target.value as typeof method);
@@ -102,7 +102,7 @@ export function KycReview({
         type="button"
         disabled={!method || !confirmed || Boolean(notes.trim())}
         onClick={() => method && save(method)}
-        className="min-h-11 px-3 rounded-lg bg-teal-900 text-white disabled:opacity-50"
+        className="min-h-11 px-3 rounded-ctl bg-brand text-white disabled:opacity-50"
       >
         {t('Подтвердить KYC', 'Verify Document')}
       </button>
@@ -112,7 +112,7 @@ export function KycReview({
           'For a revision, provide a reason',
         )}
         <input
-          className="block w-full rounded-lg p-2 min-h-11 bg-white"
+          className="block w-full rounded-ctl p-2 min-h-11 bg-white"
           maxLength={500}
           value={notes}
           placeholder={t('Причина доработки', 'Revision reason')}
@@ -125,7 +125,7 @@ export function KycReview({
       <button
         type="button"
         disabled={!notes.trim()}
-        className="min-h-11 px-3 rounded-lg border text-red-900 disabled:opacity-50"
+        className="min-h-11 px-3 rounded-ctl border text-danger disabled:opacity-50"
         onClick={() => save('reject')}
       >
         {t('На доработку', 'Request Revision')}
