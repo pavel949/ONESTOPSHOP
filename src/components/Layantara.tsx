@@ -1236,7 +1236,7 @@ function VillaPhotos({ index }: { index: number }) {
           ))}
         </div>
       )}
-      <div className="relative overflow-hidden rounded-xl bg-teal-950">
+      <div className="relative overflow-hidden rounded-card bg-ink">
         <div
           ref={strip}
           className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
