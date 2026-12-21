@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { useLanguage } from "../i18n";
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
 import villas from "../data/layantara.json";
@@ -16,14 +16,6 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
   const resume = useRef(false);
   const [playing, set] = useState(false);
   const [failed, fail] = useState(false);
-  useEffect(() => {
-    if (
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      !(navigator as Navigator & { connection?: { saveData: boolean } })
-        .connection?.saveData
-    )
-      void ref.current?.play().catch(() => {});
-  }, []);
   return (
     <div className="space-y-4">
       <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
