@@ -355,7 +355,7 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
 
 test('SEO links retain language and destination and exclude booking parameters', () => {
   const html = renderPage(TEMPLATE, 'https://example.test', { tab: 'services', dest: 'bali', lang: 'en' });
-  assert.match(html, /Services · Bali \| myUNO/);
+  assert.match(html, /Local services · Bali \| myUNO/);
   assert.match(html, /hreflang="en" href="https:\/\/example.test\/bali\/services\?lang=en"/);
   assert.match(html, /hreflang="ru"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');

@@ -202,7 +202,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       ? [
           {
             id: 'manager_invoice' as const,
-            label: t('Через менеджера', 'Via manager'),
+            label: t('Через специалиста', 'Via manager'),
             sub: t('Касса платформы · USD', 'Platform cashier · USD'),
             icon: FileText,
           },
@@ -315,7 +315,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           )}</p>
           <a className="inline-flex min-h-11 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
             href={buildAdminWhatsAppUrl(t('Здравствуйте. Помогите, пожалуйста, оформить заказ.', 'Hello, could you help me place an order?'))}>
-            {t('Написать менеджеру в WhatsApp', 'Contact a manager on WhatsApp')}
+            {t('Написать специалисту в WhatsApp', 'Contact a manager on WhatsApp')}
           </a>
         </div>
       )}
@@ -387,7 +387,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
       <p className={`text-xs leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
         {selected && (paymentMethod === 'manager_invoice'
-          ? t('Когда счёт будет готов, согласуйте с менеджером оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
+          ? t('Когда счёт будет готов, согласуйте со специалистом оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
               'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')
           : paymentMethod === 'bank_wire'
             ? t('Дождитесь счёта и реквизитов платформы. Перевод в USD проверим отдельно. Бронь пока не подтверждена.',

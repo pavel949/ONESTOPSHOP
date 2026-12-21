@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
 import {intlLocale} from '../locales'
@@ -491,7 +492,7 @@ export default function ExperiencesAndCatalog({
   const agenda=selectedVerticalId==='shows_events';
   const yachting=selectedVerticalId==='hub:yachts';
   const focused=agenda||yachting||restaurantNiche||toursOnly;
-  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):t('Впечатления','Experiences');
+  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):marketLabel(t,'experiences');
   // Start from the destination's local day. UTC arithmetic avoids device timezone and DST drift.
   const days=Array.from({length:agenda?8:2},(_,i)=>new Date(Date.parse(today)+86400000*i).toISOString().slice(0,10));
 
@@ -2268,7 +2269,7 @@ export default function ExperiencesAndCatalog({
                   </div>}
                   {routeMode==='request'&&<div className="space-y-3 p-3 rounded-card bg-mist">
                     {routeTotal>0&&<strong>{routeDaily} ฿ × {charterDays} = {routeTotal} ฿</strong>}
-                    {extras.length>0?<p role="status">{t('Стоимость дополнительных услуг и итоговую цену подтвердит менеджер.','The manager will confirm extra charges and the final price.')}</p>:routeTotal>0?<p role="status">{t('Запросите подтверждение тарифа в батах и свободной даты. Оплата сейчас не требуется.','Request confirmation of the baht fare and available date. No payment is required now.')}</p>:<p role="status">{t('Цена маршрута по запросу. Дождитесь подтверждения стоимости и даты.','Route price on request. Wait for price and date confirmation.')}</p>}
+                    {extras.length>0?<p role="status">{t('Стоимость дополнительных услуг и итоговую цену подтвердит специалист.','The manager will confirm extra charges and the final price.')}</p>:routeTotal>0?<p role="status">{t('Запросите подтверждение тарифа в батах и свободной даты. Оплата сейчас не требуется.','Request confirmation of the baht fare and available date. No payment is required now.')}</p>:<p role="status">{t('Цена маршрута по запросу. Дождитесь подтверждения стоимости и даты.','Route price on request. Wait for price and date confirmation.')}</p>}
                     <button type="button" className="rounded-ctl bg-brand text-white min-h-11 px-4" disabled={invalidCharterRequest||submittingCharter||!onCreateEnquiry} onClick={()=>void handleConfirmCharterBooking(true)}>{extras.length?t('Запросить общую стоимость','Request total quote'):t('Запросить стоимость маршрута','Request route price')}</button>
                   </div>}
                   {routeMode==='priced'&&<div className="space-y-3 p-3 rounded-card bg-mist">

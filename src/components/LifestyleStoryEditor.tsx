@@ -22,10 +22,10 @@ export const deskField =
 const panel = 'rounded-card border border-line bg-white space-y-4 p-4 sm:p-5 min-w-0';
 const catalogues = {
   stays: ['Жильё', 'Stays'],
-  services: ['Услуги', 'Services'],
+  services: ['Услуги на месте', 'Local services'],
   yachts: ['Яхты', 'Yachts'],
   property: ['Купить недвижимость', 'Buy property'],
-  experiences: ['Впечатления', 'Experiences'],
+  experiences: ['Досуг и экскурсии', 'Tours and activities'],
   restaurants: ['Рестораны', 'Restaurants'],
   tours: ['Экскурсии', 'Tours'],
   transfers: ['Трансферы', 'Transfers'],

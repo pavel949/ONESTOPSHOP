@@ -24,7 +24,7 @@ import {openCenter} from './domain/resolution';
 import {Pages,usePages} from './components/Storefront'
 import {normalize,type Market} from './domain/storefront'
 import MarketAdvice from './components/MarketAdvice';
-import {marketFooter} from './domain/marketCopy';
+import {marketFooter, marketLabel} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
 import {guestCatalogOfferings} from './domain/guestCatalog';
@@ -2293,11 +2293,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const itemBase="group/item w-full px-3 min-h-11 rounded-ctl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer";
     const itemClass=(active:boolean)=>`${itemBase} ${active?'bg-brand-50 text-brand font-semibold':'text-ink font-medium hover:bg-brand-50/70 hover:text-brand'}`;
     const headings={
-      stays:t('Аренда жилья','Stays'),
-      experiences:t('Впечатления','Experiences'),
-      services:t('Услуги','Services'),
-      investments:t('Покупка недвижимости','Homes for sale'),
-      situations:t('Помощь и безопасность','Help & Safety'),
+      stays:marketLabel(t,'stays'),
+      experiences:marketLabel(t,'experiences'),
+      services:marketLabel(t,'services'),
+      investments:marketLabel(t,'investments'),
+      situations:marketLabel(t,'situations'),
     };
     const all={
       stays:t('Всё жильё','All stays'),

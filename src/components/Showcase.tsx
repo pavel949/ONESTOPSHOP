@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
@@ -222,7 +223,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
         PHUKET · {t('Демо · заказы отключены', 'Demo · orders disabled')}
       </p>
       <h1 className="text-2xl font-bold my-2">
-        {sea ? t('Впечатления', 'Experiences') : t('Услуги', 'Services')}
+        {sea ? marketLabel(t,'experiences') : marketLabel(t,'services')}
       </h1>
       {error && (
         <p>{t('Показаны исходные примеры', 'Showing default samples')}</p>

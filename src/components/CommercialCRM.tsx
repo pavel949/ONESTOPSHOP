@@ -151,7 +151,7 @@ const groupNames = {
   rental_booking: 'Аренда',
   purchase_inquiry: 'Покупка',
   service_enquiry: 'Услуги',
-  experience_enquiry: 'Впечатления',
+  experience_enquiry: 'Досуг и экскурсии',
   life_situation: 'Помощь',
   partner_application: 'Партнёрство',
 };
@@ -612,7 +612,7 @@ export default function CommercialCRM(props: Props) {
         }
         const proposed:Opportunity={
           ...draft({userId:a.userId,destinationId:region} as Case,p),
-          contactId,assigned:actor,subject:((partnerCapability(a)==='experience_operator'?'Впечатления':segments[segment(a)])+' · '+a.companyName).slice(0,140),
+          contactId,assigned:actor,subject:((partnerCapability(a)==='experience_operator'?'Досуг и экскурсии':segments[segment(a)])+' · '+a.companyName).slice(0,140),
           source:'Заявка партнёра',action:'Проверить условия подключения и ответить по заявке',due:today,
         }
         try{await persist(db,actor,'crmOpportunities',id,proposed)}

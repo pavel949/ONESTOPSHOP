@@ -69,7 +69,7 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       opportunitiesTitle: 'What can I do with myUNO?',
       opportunities: [
         { target: 'stays', heading: 'Places to stay', text: 'Find a home for a holiday or a longer stay.' },
-        { target: 'experiences', heading: 'Experiences', text: 'Explore tours, yacht trips and things to do on the island.' },
+        { target: 'experiences', heading: 'Tours and activities', text: 'Explore tours, yacht trips and things to do on the island.' },
         { target: 'services', heading: 'Everyday services', text: 'Find transport, help at home and local specialists.' },
         { target: 'investments', heading: 'Buying property', text: 'Compare homes and developments and request a consultation.' },
         { target: 'relocation', heading: 'Moving and settling in', text: 'Explore visa options and ask for help planning your move to Phuket.' },
@@ -207,8 +207,8 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       opportunitiesTitle: 'Чем поможет myUNO?',
       opportunities: [
         { target: 'stays', heading: 'Аренда жилья', text: 'Найдите жильё для отпуска или длительного проживания.' },
-        { target: 'experiences', heading: 'Впечатления', text: 'Выберите экскурсию, прогулку на яхте или другие развлечения на острове.' },
-        { target: 'services', heading: 'Услуги', text: 'Найдите транспорт, помощь по дому и местных специалистов.' },
+        { target: 'experiences', heading: 'Досуг и экскурсии', text: 'Выберите экскурсию, прогулку на яхте или другие развлечения на острове.' },
+        { target: 'services', heading: 'Услуги на месте', text: 'Найдите транспорт, помощь по дому и местных специалистов.' },
         { target: 'investments', heading: 'Покупка недвижимости', text: 'Сравните готовое жильё и новостройки, запросите консультацию.' },
         { target: 'relocation', heading: 'Переезд и адаптация', text: 'Узнайте о вариантах виз и обратитесь за помощью с переездом на Пхукет.' },
       ],

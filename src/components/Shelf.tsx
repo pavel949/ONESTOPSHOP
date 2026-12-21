@@ -102,7 +102,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
     <div className="grid gap-2 sm:grid-cols-2">
       <select aria-label={t('Витрина','Storefront')} value={scope} onChange={e=>{setScope(e.target.value as Scope);setLevel(0);select('');set('')}}>
         <option value="stays">{t('Аренда','Stays')}</option><option value="investments">{t('Покупка','Buy')}</option>
-        <option value="services">{t('Услуги','Services')}</option><option value="experiences">{t('Впечатления','Experiences')}</option>
+        <option value="services">{t('Услуги на месте','Local services')}</option><option value="experiences">{t('Досуг и экскурсии','Tours and activities')}</option>
       </select>
       <select disabled={property} aria-label={t('Уровень','Level')} value={level} onChange={e=>{setLevel(Number(e.target.value));select('');set('')}}>
         <option value="0">{t('Категория','Category')}</option>{!property&&<option value="1">{t('Подкатегория','Subcategory')}</option>}<option value="2">{t('Тип предложения','Offer type')}</option>

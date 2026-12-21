@@ -98,7 +98,7 @@ export function SlotInvoice({
                 'Check your order ID. Linking holds supplier payment until confirmation or dispute resolution.',
               )
             : t(
-                'Подходящих счетов нет. Проверьте дату, количество и подтверждение оплаты через менеджера или банк. Если есть спор, обратитесь в поддержку.',
+                'Подходящих счетов нет. Проверьте дату, количество и подтверждение оплаты через специалиста или банк. Если есть спор, обратитесь в поддержку.',
                 'No matching invoice. Check date, quantity and payment confirmation by manager or bank. Contact support for disputes.',
               )}
         </p>

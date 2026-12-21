@@ -19,14 +19,21 @@ export default function DirectDesk({ role, account, historyView }: { historyView
     if (!account) return;
     const n = ++generation.current;
     setError(false);
-    try {
-      const rows = await directRows(role);
-      if (generation.current === n) setSnapshot({ account, rows });
-    } catch {
-      if (generation.current === n) {
-        setSnapshot(undefined);
-        setError(true);
+    // A refresh can fail for a moment (window focus on a busy server). Keep the orders already on
+    // screen and try once more, so a supplier never loses the card they are working on.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const rows = await directRows(role);
+        if (generation.current === n) setSnapshot({ account, rows });
+        return;
+      } catch {
+        if (generation.current !== n) return;
+        if (attempt === 0) await new Promise((done) => setTimeout(done, 1500));
       }
+    }
+    if (generation.current === n) {
+      setSnapshot((old) => (old?.account === account ? old : undefined));
+      setError(true);
     }
   }
   useEffect(() => {
@@ -95,14 +102,20 @@ export default function DirectDesk({ role, account, historyView }: { historyView
           {t('Обновить заказы', 'Refresh orders')}
         </button>
       </div>
-      {error ? (
+      {error && (
         <p role="alert">
-          {t(
-            'Заказы недоступны. Проверьте вход и обновите список.',
-            'Orders unavailable. Check sign-in and refresh.',
-          )}
+          {rows
+            ? t(
+                'Не удалось обновить список. Показаны последние загруженные заказы.',
+                'Could not refresh the list. Showing the orders loaded last.',
+              )
+            : t(
+                'Заказы недоступны. Проверьте вход и обновите список.',
+                'Orders unavailable. Check sign-in and refresh.',
+              )}
         </p>
-      ) : !rows ? (
+      )}
+      {error && !rows ? null : !rows ? (
         <p>{t('Загружаем…', 'Loading…')}</p>
       ) : (
         <>

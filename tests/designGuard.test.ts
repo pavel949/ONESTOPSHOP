@@ -75,9 +75,9 @@ test('the repository itself stays within the committed baseline', () => {
 
 test('page titles follow "Страница · Место | myUNO" in both languages', () => {
   assert.equal(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд').title, 'Аренда жилья · Пхукет | myUNO');
-  assert.equal(pageMeta('stays', 'en', 'Phuket', 'Thailand').title, 'Stays · Phuket | myUNO');
-  assert.equal(pageMeta('home', 'ru', 'Пхукет', 'Таиланд').title, 'Жильё, впечатления и сервисы · Пхукет | myUNO');
-  assert.equal(pageMeta('services', 'en', 'Phuket', 'Thailand').title, 'Services · Phuket | myUNO');
+  assert.equal(pageMeta('stays', 'en', 'Phuket', 'Thailand').title, 'Places to stay · Phuket | myUNO');
+  assert.equal(pageMeta('home', 'ru', 'Пхукет', 'Таиланд').title, 'Жильё, досуг и услуги · Пхукет | myUNO');
+  assert.equal(pageMeta('services', 'en', 'Phuket', 'Thailand').title, 'Local services · Phuket | myUNO');
   assert.equal(pageMeta('crm-profile', 'ru', 'Пхукет', 'Таиланд').title, 'Мой кабинет | myUNO');
   assert.equal(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд', 'Aria Residences').title, 'Aria Residences · жилой комплекс · Пхукет | myUNO');
 });

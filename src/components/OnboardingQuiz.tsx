@@ -159,7 +159,7 @@ export default function OnboardingQuiz({
             },
             {
               title: t('Встреча в аэропорту', 'VIP Arrival Logistics'),
-              text: t('Если нужен Fast Track, заранее уточните условия сопровождения в аэропорту. Договоритесь с водителем, где встретиться после прилёта.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
+              text: t('Если нужен быстрый проход в аэропорту (Fast Track), заранее уточните условия сопровождения в аэропорту. Договоритесь с водителем, где встретиться после прилёта.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
             },
             {
               title: t('Условия бронирования', 'Payment Protection'),

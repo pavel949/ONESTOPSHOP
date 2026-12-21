@@ -198,7 +198,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
           </section>
           {entriesOfKind(entries, 'note').length > 0 && (
             <section className={`${card} md:col-span-2`}>
-              <h3 className="text-sm font-semibold">{t('Сообщения от менеджера', 'Messages from your manager')}</h3>
+              <h3 className="text-sm font-semibold">{t('Сообщения от специалиста', 'Messages from your manager')}</h3>
               <ul className="mt-2 space-y-2">
                 {sortEntries(entriesOfKind(entries, 'note'), 'newest').slice(0, 3).map((n) => (
                   <li key={n.id} className="text-sm"><span className={muted}>{n.date}</span><br /><span className="font-medium">{localizedEntry(n, L).title}</span>{localizedEntry(n, L).body && <span className="block text-body">{localizedEntry(n, L).body}</span>}</li>
