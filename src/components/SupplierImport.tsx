@@ -187,7 +187,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       </>}
     </fieldset>
     <p role="status">{busy?thai?'กำลังดำเนินการ…':t('Подождите…','Working…'):message}</p>
-    {!!receipt.length && <details className="mb-3 rounded-lg bg-mist px-3">
+    {!!receipt.length && <details className="mb-3 bg-mist px-3">
       <summary className="min-h-11 cursor-pointer py-3 font-medium">
         {t('Отправлено на модерацию в этой сессии','Submitted for review in this session')} · {receipt.length}
       </summary>
