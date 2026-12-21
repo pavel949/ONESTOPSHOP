@@ -2826,7 +2826,7 @@
  "Orders logged": "记录的命令",
  "Orders paid directly to suppliers": "直接向供应商支付订单",
  "Orders saved. Invoice under review. Do not pay again.": "订单已保存,发票正在审核中,不要再付了",
- "Orders unavailable. Check sign-in and refresh.": "订单无法收到,请检查是否签入并刷新",
+ "Orders unavailable. Check sign-in and refresh.": "订单暂不可用。请检查登录状态并刷新列表。",
  "Orders with deposit discrepancies, all time": "总是有存款差异的命令",
  "Original commission": "原委托",
  "Original seen in person": "原创见于人",
@@ -5656,5 +5656,6 @@
  "Partners and money": "合作伙伴和财务",
  "Review and requests": "审核和请求",
  "Service provider workspace": "服务商工作区",
- "· Admin access": "· 管理员权限"
+ "· Admin access": "· 管理员权限",
+ "Could not refresh the list. Showing the orders loaded last.": "列表刷新失败，当前显示最近一次加载的订单。"
 }

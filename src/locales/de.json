@@ -2901,7 +2901,7 @@
  "Orders logged": "Bestellungen protokolliert",
  "Orders paid directly to suppliers": "Direkt an Lieferanten bezahlte Bestellungen",
  "Orders saved. Invoice under review. Do not pay again.": "Bestellungen gespeichert. Rechnung überprüft. Nicht noch einmal bezahlen.",
- "Orders unavailable. Check sign-in and refresh.": "Bestellungen nicht verfügbar. Anmelden und Aktualisieren einchecken.",
+ "Orders unavailable. Check sign-in and refresh.": "Bestellungen nicht verfügbar. Prüfen Sie die Anmeldung und aktualisieren Sie die Liste.",
  "Orders with deposit discrepancies, all time": "Bestellungen mit Einzahlungsunstimmigkeiten, alle Zeiten",
  "Original commission": "Ursprüngliche Provision",
  "Original seen in person": "Original persönlich gesehen",
@@ -5656,5 +5656,6 @@
  "Partners and money": "Partner und Finanzen",
  "Review and requests": "Prüfung und Anfragen",
  "Service provider workspace": "Bereich für Dienstleister",
- "· Admin access": "· Administratorzugang"
+ "· Admin access": "· Administratorzugang",
+ "Could not refresh the list. Showing the orders loaded last.": "Die Liste konnte nicht aktualisiert werden. Angezeigt werden die zuletzt geladenen Bestellungen."
 }

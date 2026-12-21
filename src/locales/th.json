@@ -2847,7 +2847,7 @@
  "Orders logged": "เรียงลําดับการล็อกอิน",
  "Orders paid directly to suppliers": "คําสั่งจ่ายโดยตรงกับผู้จําหน่าย",
  "Orders saved. Invoice under review. Do not pay again.": "คําสั่งบันทึกไว้ ใบแจ้งหนี้อยู่ภายใต้การตรวจสอบ ไม่จ่ายอีกครั้ง",
- "Orders unavailable. Check sign-in and refresh.": "คําสั่งไม่สามารถใช้งานได้ โปรดตรวจสอบการเซ็นและรีเฟรช",
+ "Orders unavailable. Check sign-in and refresh.": "ไม่สามารถแสดงคำสั่งซื้อได้ ตรวจสอบการเข้าสู่ระบบแล้วรีเฟรชรายการ",
  "Orders with deposit discrepancies, all time": "คําสั่งที่มีข้อขัดข้องในการฝากเงิน",
  "Original commission": "มอบหมายงานดั้งเดิม",
  "Original seen in person": "ภาพต้นฉบับที่ปรากฏในภาพบุคคล",
@@ -5656,5 +5656,6 @@
  "Partners and money": "พาร์ทเนอร์และการเงิน",
  "Review and requests": "ตรวจสอบและคำขอ",
  "Service provider workspace": "พื้นที่ทำงานผู้ให้บริการ",
- "· Admin access": "· สิทธิ์ผู้ดูแลระบบ"
+ "· Admin access": "· สิทธิ์ผู้ดูแลระบบ",
+ "Could not refresh the list. Showing the orders loaded last.": "รีเฟรชรายการไม่สำเร็จ กำลังแสดงคำสั่งซื้อที่โหลดล่าสุด"
 }
