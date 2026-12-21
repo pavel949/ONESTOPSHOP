@@ -123,8 +123,9 @@ test('published development links resolve in every language without an inventory
     const query={tab:'stays',project:item.id,lang};
     let html;
     const res={vary(){},set(){return this},type(){return this},send(content){html=content}};
-    await handler({path:'/',query,get:()=>undefined,protocol:'http'},res,e=>{throw e});
-    const url=origin+'/?'+new URLSearchParams(query).toString().replaceAll('&','&amp;');
+    const originalUrl = '/?' + new URLSearchParams(query);
+    await handler({path:'/',originalUrl,query,get:()=>undefined,protocol:'http'},res,e=>{throw e});
+    const url = origin + originalUrl.replaceAll('&','&amp;');
     assert.ok(sitemap.includes(url));
     assert.ok(html.includes('rel="canonical" href="'+url+'"'));
     assert.ok(html.includes('<html lang="'+lang+'"'));
