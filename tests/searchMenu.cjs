@@ -10,7 +10,7 @@ const article={title:'Heritage guide',destination:'phuket',locale:'en',slug:'her
 await p.route('**/api/lifestyle/phuket/articles*',r=>r.fulfill({json:{articles:[article,{...article,slug:'private',status:'draft'},{...article,slug:'expired',expiresAt:'2020-01-01T00:00:00Z'},{...article,slug:'past',eventPast:true},{...article,destination:'bali',slug:'bali'}]}}))
 await p.goto('http://127.0.0.1:'+server.address().port+'/?tab=home&lang=en');await p.locator('[data-support]').waitFor()
 const magazine=p.locator('[data-magazine]')
-await magazine.getByRole('heading',{name:/Lifestyle magazine/}).waitFor()
+await magazine.getByRole('heading',{name:/Phuket journal|Lifestyle magazine/}).waitFor()
 await magazine.locator('a[href*="/articles/heritage"]').waitFor()
 assert.equal(await magazine.locator('a[href*="/articles/"]').count(),1)
 assert.equal(await magazine.locator('[data-story-kind=guide]').count(),2)

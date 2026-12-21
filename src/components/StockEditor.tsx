@@ -8,6 +8,9 @@ import {addDaysToIso} from '../utils/pricingCalendar'
 import {useLanguage} from '../i18n'
 import apartments from '../data/managedHomes.json'
 import {refreshStock} from './StockStore'
+import {doc,getDoc} from 'firebase/firestore'
+import {db} from '../firebase'
+import {LAYANTARA_TERMS_ID,guestNight,readLayantaraTerms} from '../domain/layantaraTerms'
 
 export async function stockApi(body?:{revision:number;change:Change}):Promise<{stock:Stock;revision:number;scope?:Scope}>{
  const response=await fetch('/api/layantara/'+(body?'stock-save':'stock'),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...await authHeaders()},body:JSON.stringify(body??{})})
@@ -30,12 +33,24 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const [busy,setBusy]=useState(false)
  const [message,report]=useState('')
  const [profile,edit]=useState<Profile>({})
+ const [villaMarkup,setVillaMarkup]=useState<number|null|undefined>(undefined)
  const unit=ids.length===1?apartments.find(a=>a.id===ids[0]):undefined
  const sale=unit&&portfolioSales.find(s=>s.id===unit.id)
  const villa=ids.some(id=>villaIds.has(id))
  const mixed=villa&&ids.some(id=>!villaIds.has(id))
+ const isAdmin=Boolean(data?.scope?.admin)
  useEffect(()=>{edit(data?.stock[ids[0]]?.profile??{});setAction(initial);report('')},[ids.join(','),data?.revision])
  useEffect(()=>{setFrom(start);setUntil(addDaysToIso(start,1))},[start])
+ useEffect(()=>{
+  if(!isAdmin||!villa||mixed){setVillaMarkup(undefined);return}
+  let live=true
+  getDoc(doc(db,'commercialTerms',LAYANTARA_TERMS_ID)).then(snap=>{
+   if(!live)return
+   try{setVillaMarkup(snap.exists()?readLayantaraTerms(snap.get('terms')).markupPercent:null)}
+   catch{setVillaMarkup(null)}
+  },()=>live&&setVillaMarkup(null))
+  return()=>{live=false}
+ },[isAdmin,villa,mixed])
  const today=destinationDay('phuket')
  const field='min-h-11 rounded-xl bg-white border border-line px-3 w-full min-w-0'
  if(!data)return <button type="button" className="text-brand underline py-2" onClick={reload}>{t('Загрузить настройки фонда','Load inventory settings')}</button>
@@ -78,8 +93,8 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
     {long&&<span className="block text-sm">{t('Ставка за одну ночь. Для расчёта нужны цены на все ночи проживания.','Nightly rate. Every night of the stay must be priced.')}</span>}
    </label>}
    {action==='minimum'&&<label className="block">{t('Минимум ночей для заездов в этот период (1–29). Более строгие условия курорта сохраняются.','Minimum nights for arrivals in this period (1–29). Stricter resort rules still apply.')}<input className={field} type="number" min={1} max={29} value={minimum} onChange={e=>setMinimum(e.target.value)}/></label>}
-   {action==='rate'&&villa&&!mixed&&<p>{Number(price.replace(',','.'))>0&&t('Цена гостю','Guest rate')+' '+(Math.round(Math.round(Number(price.replace(',','.'))*100)*120/100)/100)+' THB'}</p>}
-   {action==='rate'&&(mixed?<p>{t('Назначайте нетто вилл и цены квартир отдельно.','Set villa net rates separately from apartment prices.')}</p>:<label className="block">{villa?t('Нетто за ночь, THB · гостю +20%','Nightly net THB · guest pays +20%'):t('Цена гостю за ночь, THB','Nightly guest price, THB')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/></label>)}
+   {action==='rate'&&villa&&!mixed&&typeof villaMarkup==='number'&&Number(price.replace(',','.'))>0&&<p>{t('Цена гостю','Guest rate')+' '+(guestNight(villaMarkup,Math.round(Number(price.replace(',','.'))*100))!/100)+' THB'}</p>}
+   {action==='rate'&&(mixed?<p>{t('Назначайте нетто вилл и цены квартир отдельно.','Set villa net rates separately from apartment prices.')}</p>:<label className="block">{villa?(isAdmin?(typeof villaMarkup==='number'?t(`Нетто за ночь, THB · гостю +${villaMarkup}%`,`Nightly net THB · guest pays +${villaMarkup}%`):villaMarkup===null?t('Нетто за ночь, THB · условия Layantara не заданы (по запросу)','Nightly net THB · Layantara terms unset (on request)'):t('Нетто за ночь, THB · наценка по условиям Layantara','Nightly net THB · per Layantara terms')):t('Нетто за ночь, THB','Nightly net THB')):t('Цена гостю за ночь, THB','Nightly guest price, THB')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/></label>)}
    <p className="text-sm">{t('Изменения не отменяют бронирования. Снятие блокировки не открывает даты, закрытые курортом.','Existing bookings remain intact. Removing a local block cannot reopen resort closures.')}</p>
   </>}
   <button type="button" disabled={busy||action==='rate'&&mixed} className="bg-brand rounded-xl text-white px-4 min-h-11 disabled:opacity-50" onClick={save}>{t('Проверить и сохранить','Review and save')}</button>

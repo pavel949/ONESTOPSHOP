@@ -40,6 +40,6 @@ export function LifestyleSuggestions({dest,query,href}:{dest:string;query:string
  return <section className="mt-2 bg-white border border-line rounded-xl px-3 break-words">
  {matches.length>0&&<h2 className="pt-3 font-semibold">Lifestyle</h2>}
  {matches.map(({article:a})=><a key={a.slug} href={lifestyleArticleUrl(a)} className="block min-h-12 py-3 border-b border-line hover:underline">{a.title}</a>)}
- <a href={href} className="block min-h-12 py-3 text-brand font-semibold">{t('Искать в журнале Lifestyle','Search Lifestyle magazine')} · {query} →</a>
+ <a href={href} className="block min-h-12 py-3 text-brand font-semibold">{t('Искать в журнале','Search Lifestyle magazine')} · {query} →</a>
  </section>
 }

@@ -1,18 +1,27 @@
 import { allocateRoom, roomBase, roomPages, type Occupancy } from '../domain/roomCapacity';
 import { stayRange } from '../domain/realEstate';
-import {
-  collection,
-  deleteDoc,
-  doc,
-  getDocs,
-  limit,
-  query,
-  serverTimestamp,
-  where,
-  WriteBatch,
-} from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import type { WriteBatch } from 'firebase/firestore';
+
 import { dateAvailability, rangeAvailability, watchInventory } from './inventoryAvailability';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let deleteDoc!: FirestoreSdk['deleteDoc'];
+let doc!: FirestoreSdk['doc'];
+let getDocs!: FirestoreSdk['getDocs'];
+let limit!: FirestoreSdk['limit'];
+let query!: FirestoreSdk['query'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let where!: FirestoreSdk['where'];
+let auth!: Sdk['auth'];
+let db!: Sdk['db'];
+async function sdk() {
+  const s = await firebase();
+  ({ collection, deleteDoc, doc, getDocs, limit, query, serverTimestamp, where } = s.fs);
+  auth = s.auth;
+  db = s.db;
+}
+
 
 /**
  * Anti-overbooking ledger. Every booked night is a create-only document
@@ -51,11 +60,13 @@ export function nightsFor(checkInDate: string, count: number, unit: 'days' | 'mo
 }
 
 async function lockedNights(resourceId: string, from: string, through = '9999-12-31'): Promise<Set<string>> {
+  await sdk();
   return new Set((await rangeAvailability(resourceId, from, through)).map(row => row.slot));
 }
 
 /** Nights on which every physical unit of the resource is taken — for calendars. */
 export async function fetchFullyBookedNights(base: string, capacity = 1): Promise<Set<string>> {
+  await sdk();
   const today = new Date().toISOString().slice(0, 10);
   let full: Set<string> | undefined;
   for (const page of roomPages(base, capacity)) {
@@ -82,6 +93,7 @@ export async function stageInventoryLocks(params: {
   bookingId: string;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const { batch, base, nights, bookingId, userId } = params;
   if (nights.length === 0) return;
   const sorted = [...nights].sort();
@@ -109,6 +121,7 @@ export async function stageInventoryLocks(params: {
 
 /** Frees the nights of a cancelled booking. Best effort: the server sweeper also cleans up. */
 export async function releaseInventoryLocks(bookingId: string): Promise<void> {
+  await sdk();
   try {
     const uid = auth?.currentUser?.uid;
     if (!uid) return;
@@ -129,6 +142,7 @@ export function isPermissionConflict(err: unknown): boolean {
  * "who is free on this date" filters; the booking write still takes the authoritative lock.
  */
 export async function fetchResourcesLockedOn(date: string): Promise<Set<string>> {
+  await sdk();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return new Set();
   return new Set((await dateAvailability(date)).map(row => roomBase(row.resourceId)));
 }

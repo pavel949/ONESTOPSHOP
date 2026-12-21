@@ -81,7 +81,7 @@ before(async () => {
               }
             `
           }));
-          builder.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents: `
         export let db;
         export function bindDb(value) {db=value}

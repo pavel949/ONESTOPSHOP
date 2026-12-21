@@ -49,7 +49,7 @@ before(async () => {
     banner: { js: 'const fetch=(path, init)=>globalThis.fetch(new URL(path, "' + origin + '"),init);' },
     plugins:[{name:'emulators',setup(builder) {
       builder.onResolve({filter:/^firebase\/firestore$/},()=>({path:import.meta.resolve('firebase/firestore'),external:true}));
-      builder.onLoad({filter:/\/src\/firebase\.ts$/},()=>({contents:`
+      builder.onLoad({filter:/\/src\/firebase(Errors)?\.ts$/},()=>({contents:`
         export let db,auth;
         export function bind(store,session){db=store;auth=session}
         export const OperationType={};

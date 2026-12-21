@@ -1,8 +1,10 @@
 import {CategoryArt,artwork} from './CategoryArt';
 import {branch,primaryServices} from '../domain/marketTree';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
-import {runTransaction,doc,onSnapshot,serverTimestamp,setDoc} from 'firebase/firestore';
-import {db} from '../firebase';
+import {firebase,live,type FirestoreSdk,type Sdk} from '../firebaseLazy';
+// SDK bindings, filled before use so this module stays out of the first-paint bundle.
+let runTransaction!:FirestoreSdk['runTransaction'],doc!:FirestoreSdk['doc'],onSnapshot!:FirestoreSdk['onSnapshot'],serverTimestamp!:FirestoreSdk['serverTimestamp'],setDoc!:FirestoreSdk['setDoc'],db!:Sdk['db'];
+const bind=(s:Sdk)=>{({runTransaction,doc,onSnapshot,serverTimestamp,setDoc}=s.fs);db=s.db};
 import {useLanguage} from '../i18n';
 import {services,tourRoots,formats,type Path,type Branch,label} from '../domain/marketTree';
 import type {CatalogVertical} from '../types';
@@ -19,6 +21,7 @@ const ref=()=>doc(db,'platformRegistries','storefrontLabels');
 const key=(scope:Scope,level:number,id:string)=>JSON.stringify([scope,level,id]);
 // Only fill missing presentation records. Never create offers or rewrite commercial IDs.
 async function publishMissing(){
+  bind(await firebase());
   const defaults:Store={};
   const add=(scope:Scope,level:number,n:Branch,rank:number)=>{
     const k=key(scope,level,n.id);
@@ -39,10 +42,10 @@ async function publishMissing(){
 const Context=createContext<Store>({});
 export function ShelfProvider({children}:{children:ReactNode}){
   const [store,set]=useState<Store>({});
-  useEffect(()=>onSnapshot(ref(),snap=>{
+  useEffect(()=>live(s=>{bind(s);return onSnapshot(ref(),snap=>{
     const rows=snap.data()?.payload?.labels??{};
     set(Object.fromEntries(Object.entries(rows as Store).filter(([,v])=>typeof v?.en==='string'&&typeof v.ru==='string'&&Number.isFinite(v.rank)&&(!v.art||typeof v.art==='string'))));
-  },()=>set({})),[]);
+  },()=>set({}))}),[]);
   return <Context.Provider value={store}>{children}</Context.Provider>
 }
 export function useShelf(){
@@ -114,6 +117,7 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
       if(!ru||!en)return set(t('Укажите оба названия','Enter both names'));
       wait(true);
       try{
+        bind(await firebase());
         await setDoc(ref(),{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:{[key(scope,level,item.id)]:{ru,en,rank,art:String(data.get('art')||'')}}}},{merge:true});
         set(t('Витрина обновлена','Storefront updated'));
       }catch{set(t('Не удалось сохранить изменения в каталоге','Catalog write failed'))}finally{wait(false)}
