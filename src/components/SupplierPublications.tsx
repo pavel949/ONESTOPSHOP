@@ -78,7 +78,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
       setMessage(code === 'stale' ? t('Запись изменилась. Обновите список и проверьте данные.', 'Listing changed. Refresh and review it again.')
         : code === 'inactive' ? t('Направление отключено или удалено.', 'Category unavailable or disabled.')
         : code === 'rate' ? t('Проверьте нестандартный тариф с администратором.', 'Contact the administrator to update this custom rate.')
-        : code === 'invalid' ? t('Проверьте цену, название и описание.', 'Check price, title and description.')
+        : code === 'invalid' ? t('Проверьте цену, название, описание и ссылку на фото.', 'Check price, title, description and photo link.')
         : t('Сохранение не подтверждено. Обновите список и проверьте права.', 'Save not confirmed. Refresh and check permissions.'));
     } finally {
       setBusy(false);
@@ -87,7 +87,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
 
   return (
     <section className="lg:col-span-3 min-w-0 rounded-xl border border-slate-200 bg-white p-4 space-y-3 text-sm">
-      <h3 className="font-semibold">{admin ? t('Модерация услуг и программ', 'Service and experience moderation')
+      <h3 className="font-semibold">{admin ? t('Услуги и программы: модерация и правка', 'Services and experiences: review and edit')
         : t('Мои услуги и программы', 'My services and experiences')} ({results.length})</h3>
       <div className="flex flex-wrap gap-2">
         <select aria-label={t('Статус публикации', 'Publication status')} className={field} value={status} disabled={busy || !!draft}
@@ -148,7 +148,35 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
             {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (
               <p lang="ru">{'name' in row ? row.nameRu : row.titleRu} {row.descriptionRu}</p>
             )}
-            {admin ? (
+            {editing && draft ? (
+              <form className="grid gap-2" onSubmit={e => {
+                e.preventDefault();
+                const form = new FormData(e.currentTarget);
+                const text = (k: string) => String(form.get(k) ?? '');
+                void run(draft, { type: 'edit', title: text('title'), description: text('description'),
+                  priceAmount: Number(form.get('price')),
+                  ...(admin ? { admin: { titleRu: text('titleRu'), descriptionRu: text('descriptionRu'), image: text('image') } } : {}) });
+              }}>
+                {admin && live && <p className="text-xs text-muted">{t(
+                  'Предложение на витрине: правка видна гостям сразу после сохранения.',
+                  'This listing is live: guests see the change as soon as you save.')}</p>}
+                <label>{t('Название', 'Title')} <input className={field} required minLength={2} maxLength={160} name="title" defaultValue={title(draft)} /></label>
+                {admin && <label>{t('Название по-русски', 'Title in Russian')} <input className={field} maxLength={160} name="titleRu"
+                  defaultValue={('name' in draft ? draft.nameRu : draft.titleRu) ?? ''} /></label>}
+                <label>{t('Цена, USD', 'Price, USD')} <input className={field} type="number" required min={1} max={provider ? 100000 : 1000000}
+                  step={1} name="price" defaultValue={draft.priceAmount} /></label>
+                <label>{t('Описание', 'Description')} <textarea className={field + ' block w-full'} required maxLength={provider ? 1500 : 2000}
+                  name="description" defaultValue={draft.description} /></label>
+                {admin && <label>{t('Описание по-русски', 'Description in Russian')} <textarea className={field + ' block w-full'}
+                  maxLength={provider ? 1500 : 2000} name="descriptionRu" defaultValue={draft.descriptionRu ?? ''} /></label>}
+                {admin && <label>{t('Фото (ссылка https)', 'Photo (https link)')} <input className={field} type="url" maxLength={500}
+                  name="image" placeholder="https://" defaultValue={draft.image ?? ''} /></label>}
+                <div className="flex gap-2">
+                  <button disabled={busy} className={button} type="submit">{t('Сохранить', 'Save')}</button>
+                  <button disabled={busy} className={button} type="button" onClick={() => setDraft(undefined)}>{t('Отмена', 'Cancel')}</button>
+                </div>
+              </form>
+            ) : admin ? (
               <div className="flex flex-wrap gap-2">
                 {pending && <button type="button" disabled={busy || !!archive.length} className={button} onClick={() => run(row, { type: 'approve' })}>
                   {provider ? t('Проверить и опубликовать','Verify & Publish') : t('Одобрить и опубликовать', 'Approve and publish')}
@@ -157,25 +185,10 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
                   onClick={() => run(row, { type: pending ? 'reject' : live ? 'withdraw' : 'resubmit' })}>
                   {pending ? t('Отклонить', 'Reject') : live ? t('Снять с публикации', 'Withdraw listing') : t('Вернуть на проверку', 'Return for review')}
                 </button>
+                <button type="button" disabled={busy || !!draft || !!archive.length || !row.updatedAt} className={button}
+                  onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>
               </div>
-            ) : !live && (editing && draft ? (
-              <form className="grid gap-2" onSubmit={e => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                void run(draft, { type: 'edit', title: String(form.get('title')), description: String(form.get('description')),
-                  priceAmount: Number(form.get('price')) });
-              }}>
-                <label>{t('Название', 'Title')} <input className={field} required minLength={2} maxLength={160} name="title" defaultValue={title(draft)} /></label>
-                <label>{t('Цена, USD', 'Price, USD')} <input className={field} type="number" required min={1} max={provider ? 100000 : 1000000}
-                  step={1} name="price" defaultValue={draft.priceAmount} /></label>
-                <label>{t('Описание', 'Description')} <textarea className={field + ' block w-full'} required maxLength={provider ? 1500 : 2000}
-                  name="description" defaultValue={draft.description} /></label>
-                <div className="flex gap-2">
-                  <button disabled={busy} className={button} type="submit">{t('Сохранить', 'Save')}</button>
-                  <button disabled={busy} className={button} type="button" onClick={() => setDraft(undefined)}>{t('Отмена', 'Cancel')}</button>
-                </div>
-              </form>
-            ) : <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>)}
+            ) : !live && <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>}
           </article>
         );
       })}

@@ -4219,17 +4219,3 @@ export async function saveOfferEdit(cardId: string, edit: import('../domain/offe
     handleFirestoreError(err, OperationType.WRITE, `offerEdits/${cardId}`);
   }
 }
-
-/** Admin edit of a stored listing. The patch comes from domain/offerEdits listingPatch. */
-export async function updateListing(
-  kind: import('../domain/offerEdits').ListingKind,
-  id: string,
-  patch: Record<string, unknown>,
-): Promise<void> {
-  await sdk();
-  try {
-    await updateDoc(doc(db, kind, id), { ...patch, updatedAt: serverTimestamp() });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `${kind}/${id}`);
-  }
-}

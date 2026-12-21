@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { applyOfferEdits, cleanOfferEdit, isEditableCardId, listingForm, listingPatch } from '../src/domain/offerEdits';
+import { applyOfferEdits, cleanOfferEdit, isEditableCardId } from '../src/domain/offerEdits';
 import { trips, findTrips, setShownTrips } from '../src/data/phuketTrips';
 import { phuketServices, setShownServices, shownServices } from '../src/data/phuketServices';
 
@@ -45,42 +45,6 @@ test('edits change only the named fields and hidden cards leave the storefront',
   } finally {
     setShownServices(phuketServices);
   }
-});
-
-test('listing patches match each collection validator', () => {
-  const base = { title: 'Sunset catamaran', titleRu: 'Катамаран на закате', description: 'Four hours at sea.', descriptionRu: 'Четыре часа в море.',
-    price: '420', price2: '', unit: 'per_trip', durationLabel: '4 h', capacity: '12', image: 'https://cdn.example.com/b.webp', approvalStatus: 'approved' as const, featuredPriority: '' };
-  const off = listingPatch('catalogOfferings', base);
-  assert.deepEqual(off.errors, []);
-  assert.equal(off.patch.priceAmount, 420);
-  assert.equal(off.patch.pricingUnit, 'per_trip');
-  assert.equal(off.patch.capacity, 12);
-  assert.ok(!('featuredPriority' in off.patch));
-
-  const prov = listingPatch('serviceProviders', { ...base, unit: 'per hour' });
-  assert.deepEqual(prov.errors, []);
-  assert.equal(prov.patch.name, 'Sunset catamaran');
-  assert.equal(prov.patch.nameRu, 'Катамаран на закате');
-  assert.ok(!('title' in prov.patch) && !('capacity' in prov.patch));
-
-  assert.deepEqual(listingPatch('charters', base).errors, ['price2']);
-  const ch = listingPatch('charters', { ...base, price2: '2 500' });
-  assert.equal(ch.patch.pricePerDay, 420);
-  assert.equal(ch.patch.pricePerWeek, 2500);
-
-  const st = listingPatch('stays', { ...base, price: '0', price2: '3000' });
-  assert.deepEqual(st.errors, []);
-  assert.ok(!('titleRu' in st.patch) && !('capacity' in st.patch));
-  assert.equal(st.patch.pricePerNight, 0);
-  assert.equal(st.patch.pricePerMonth, 3000);
-
-  const bad = listingPatch('catalogOfferings', { ...base, title: 'x', price: '0', unit: 'per_week', capacity: '0', approvalStatus: 'live' as never });
-  assert.deepEqual(bad.errors.sort(), ['approvalStatus', 'capacity', 'price', 'title', 'unit']);
-
-  const form = listingForm('serviceProviders', { name: 'Driver', nameRu: 'Водитель', description: 'd', priceAmount: 30, priceRate: 'per day', approvalStatus: 'approved' });
-  assert.equal(form.title, 'Driver');
-  assert.equal(form.price, '30');
-  assert.equal(form.unit, 'per day');
 });
 
 test('the public rule admits only the edit fields', () => {

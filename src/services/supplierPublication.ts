@@ -5,7 +5,9 @@ import type { CatalogOffering, ServiceProvider } from '../types';
 export type SupplierListing = (CatalogOffering | ServiceProvider) & { updatedAt?: Timestamp };
 export type PublicationAction =
   | { type: 'approve' | 'withdraw' | 'reject' | 'resubmit' }
-  | { type: 'edit'; title: string; description: string; priceAmount: number };
+  | { type: 'edit'; title: string; description: string; priceAmount: number;
+      /** Admin only: may correct a live listing and set the Russian text and photo. */
+      admin?: { titleRu: string; descriptionRu: string; image: string } };
 
 export function supplierCollection(row: SupplierListing) {
   return 'verticalId' in row ? 'catalogOfferings' : 'serviceProviders';
@@ -28,11 +30,24 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
       const title = action.title.trim();
       const description = action.description.trim();
       const priceAmount = action.priceAmount;
-      if (status === 'approved' || title.length < 2 || title.length > 160 || !description ||
-          description.length > (provider ? 1500 : 2000) || !Number.isSafeInteger(priceAmount) ||
+      const textMax = provider ? 1500 : 2000;
+      const extra: Record<string, string> = {};
+      if (action.admin) {
+        const titleRu = action.admin.titleRu.trim();
+        const descriptionRu = action.admin.descriptionRu.trim();
+        const image = action.admin.image.trim();
+        if (titleRu.length > 160 || descriptionRu.length > textMax || image.length > 500 ||
+            (image && !/^https:\/\/[^\s"'<>]+$/.test(image))) throw new Error('invalid');
+        extra[provider ? 'nameRu' : 'titleRu'] = titleRu;
+        extra.descriptionRu = descriptionRu;
+        // A partner service may carry no photo; an empty field keeps the stored one.
+        if (image || !provider) extra.image = image;
+      }
+      if ((status === 'approved' && !action.admin) || title.length < 2 || title.length > 160 || !description ||
+          description.length > textMax || !Number.isSafeInteger(priceAmount) ||
           priceAmount < 1 || priceAmount > (provider ? 100000 : 1000000)) throw new Error('invalid');
       if (provider) {
-        const patch = { name: title, description, priceAmount, updatedAt };
+        const patch = { name: title, description, priceAmount, ...extra, updatedAt };
         if (priceAmount === current.priceAmount) tx.update(ref, patch);
         else {
           const priceRate = current.priceRate.replace(/^\$\s*\d[\d,]*(?:\.\d+)?(?=\s*(?:\/|$))/, () => '$' + priceAmount);
@@ -41,7 +56,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
           }
           tx.update(ref, { ...patch, priceRate });
         }
-      } else tx.update(ref, { title, description, priceAmount, updatedAt });
+      } else tx.update(ref, { title, description, priceAmount, ...extra, updatedAt });
       return;
     }
     const from = { approve: 'pending', reject: 'pending', withdraw: 'approved', resubmit: 'rejected' } as const;

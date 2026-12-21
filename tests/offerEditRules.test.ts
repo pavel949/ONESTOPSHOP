@@ -1,9 +1,10 @@
 // Emulator test: admin edits to bundled cards and stored listings.
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { listingForm, listingPatch } from '../src/domain/offerEdits';
+import { Timestamp, deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
 
 let env: RulesTestEnvironment;
 const claims = { email_verified: true, email: 'x@example.com' };
@@ -56,10 +57,24 @@ it('a card edit refuses unknown fields, bad ids, bad prices and insecure images'
   await assertFails(setDoc(doc(admin(), 'offerEdits', 'hkt_trip_elephant-care'), edit({ updatedBy: 'someoneElse' })));
 });
 
-it('the admin listing patch passes the catalog validator; a guest cannot apply it', async () => {
-  const form = { ...listingForm('catalogOfferings', offering), price: '450', titleRu: 'Закат под парусом', approvalStatus: 'rejected' as const };
-  const { patch, errors } = listingPatch('catalogOfferings', form);
-  if (errors.length) throw new Error(errors.join(','));
-  await assertFails(updateDoc(doc(guest(), 'catalogOfferings', 'off_1'), { ...patch, updatedAt: serverTimestamp() }));
-  await assertSucceeds(updateDoc(doc(admin(), 'catalogOfferings', 'off_1'), { ...patch, updatedAt: serverTimestamp() }));
+const read = async () => {
+  let data: Record<string, unknown> | undefined;
+  await env.withSecurityRulesDisabled(async (ctx) => { data = (await getDoc(doc(ctx.firestore(), 'catalogOfferings', 'off_1'))).data(); });
+  return data!;
+};
+
+it('an admin corrects a live offer in the shared publication flow; a partner cannot', async () => {
+  const row = (await read()) as unknown as SupplierListing;
+  const edit = { type: 'edit' as const, title: 'Sunset sail', description: 'Four hours at sea.', priceAmount: 450 };
+  const asAdmin = { ...edit, admin: { titleRu: 'Закат под парусом', descriptionRu: 'Четыре часа в море.', image: 'https://cdn.example.com/s.webp' } };
+  await assert.rejects(changePublication(guest() as never, row, edit), /invalid/);
+  // A forged admin edit from a partner is still denied by the rules.
+  await assertFails(changePublication(guest() as never, row, asAdmin));
+  await changePublication(admin() as never, row, asAdmin);
+  const saved = await read();
+  assert.equal(saved.priceAmount, 450);
+  assert.equal(saved.titleRu, 'Закат под парусом');
+  assert.equal(saved.approvalStatus, 'approved');
+  // The stored version changed, so the old copy is refused instead of overwriting it.
+  await assert.rejects(changePublication(admin() as never, row, edit), /stale/);
 });
