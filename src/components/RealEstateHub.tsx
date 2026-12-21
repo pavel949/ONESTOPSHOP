@@ -860,19 +860,31 @@ export default function RealEstateHub({
     const target=complexes.find(c=>c.id===listingLink.current&&c.destinationId===destinationId&&c.dealModes.some(m=>m==='rent_short'||m==='rent_long'));
     if(target){listingLink.current=null;void openComplexPdp(target)}
   },[complexes,catalogState,currentHubView,destinationId])
+  // An open stay gets its own history entry, so the phone's Back closes it and lands on the same
+  // place in the list instead of leaving the marketplace.
+  const pdpKey=activeComplex?.id??activeStay?.id??null
+  const pdpEntry=React.useRef(false)
   useEffect(()=>{
-    if(!activeComplex)return
-    const url=new URL(location.href)
-    url.searchParams.set('stayId',activeComplex.id)
-    history.replaceState(history.state,'',url)
-    return ()=>{
-      const next=new URL(location.href)
-      if(next.searchParams.get('stayId')===activeComplex.id){
-        next.searchParams.delete('stayId')
-        history.replaceState(history.state,'',next)
+    if(!pdpKey){
+      if(pdpEntry.current&&history.state?.pdp){
+        // Closed from the sheet itself: leave the list's address in place of the stay's.
+        const next=new URL(location.href);next.searchParams.delete('stayId')
+        history.replaceState({...history.state,pdp:undefined,returnY:window.scrollY},'',next)
       }
+      pdpEntry.current=false
+      return
     }
-  },[activeComplex])
+    const url=new URL(location.href)
+    if(activeComplex?.id===pdpKey)url.searchParams.set('stayId',pdpKey);else url.searchParams.delete('stayId')
+    if(!pdpEntry.current&&!history.state?.pdp){
+      history.replaceState({...history.state,returnY:window.scrollY},'')
+      history.pushState({...history.state,pdp:pdpKey,returnY:undefined},'',url)
+    }else history.replaceState({...history.state,pdp:pdpKey},'',url)
+    pdpEntry.current=true
+    const onPop=()=>{if(!history.state?.pdp){pdpEntry.current=false;setActiveComplex(null);setActiveStay(null)}}
+    window.addEventListener('popstate',onPop)
+    return ()=>window.removeEventListener('popstate',onPop)
+  },[pdpKey])
   type Rates=Pick<PropertyUnit,'pricePerNight'|'pricePerMonth'|'salePrice'>
   function unitPrice(u:Rates,mode:typeof modalActionMode){
     return mode==='buy'?u.salePrice:mode==='rent_long'?u.pricePerMonth:u.pricePerNight

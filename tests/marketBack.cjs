@@ -1,0 +1,40 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const base=process.env.E2E_BASE_URL||'http://localhost:5199'
+assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
+// Back keeps the guest's place: Help & Safety search and timing, and the Stays list under an open stay.
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ try{
+  const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage()
+  await p.goto(base+'/?tab=situations&lang=ru',{waitUntil:'domcontentloaded'})
+  const urgent=p.getByRole('group',{name:'Срок и тип задачи'}).getByRole('button',{name:'Срочно'})
+  await urgent.click()
+  await p.locator('main [role=search] input').first().fill('виза')
+  await p.goto(base+'/?tab=about&lang=ru',{waitUntil:'domcontentloaded'})
+  await p.goBack()
+  await p.waitForFunction(()=>document.querySelector('main [role=search] input')?.value==='виза')
+  assert.equal(await urgent.getAttribute('aria-pressed'),'true')
+  console.log('Help & Safety search and timing survive Back')
+
+  // A stay opens as a sheet over the list. Back closes it and keeps the list where the guest left it.
+  await p.goto(base+'/?tab=home&lang=en',{waitUntil:'domcontentloaded'})
+  await p.goto(base+'/?tab=stays&lang=en',{waitUntil:'domcontentloaded'})
+  const cards=p.locator('main [data-offer-card]')
+  await p.waitForFunction(()=>document.querySelectorAll('main [data-offer-card]').length>=4,null,{timeout:30000})
+  const card=cards.nth(3)
+  await card.scrollIntoViewIfNeeded()
+  await p.waitForTimeout(500)
+  const y=await p.evaluate(()=>scrollY)
+  assert(y>1500,'fourth stay should sit well below the fold, got '+y)
+  await card.locator('h2, h3').first().click()
+  await p.waitForURL(/stayId=/)
+  const sheet=p.getByRole('dialog')
+  await sheet.first().waitFor()
+  await p.goBack()
+  await p.waitForURL(u=>!u.searchParams.has('stayId')&&u.searchParams.get('tab')==='stays')
+  await sheet.first().waitFor({state:'detached'})
+  await p.waitForFunction(y=>Math.abs(scrollY-y)<=40,y,{timeout:8000})
+  console.log('Back closes an open stay and keeps the list position',y)
+ }finally{await b.close()}
+})().catch(e=>{console.error(e);process.exit(1)})
