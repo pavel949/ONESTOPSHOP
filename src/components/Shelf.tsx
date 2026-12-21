@@ -1,5 +1,6 @@
 import {CategoryArt,artwork} from './CategoryArt';
 import {branch,primaryServices} from '../domain/marketTree';
+import {verticalTermsFromForm} from '../domain/verticalTerms';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 import {firebase,live,type FirestoreSdk,type Sdk} from '../firebaseLazy';
 // SDK bindings, filled before use so this module stays out of the first-paint bundle.
@@ -147,9 +148,11 @@ export function VerticalEditor({v,save}:{v:CatalogVertical;save:(v:CatalogVertic
       const subcategories=read('subs').split('\n').map(a=>a.trim()).filter(Boolean);
       if(read('title').length<2||!read('description')||subcategories.length>15||new Set(subcategories.map(s=>s.toLowerCase())).size!==subcategories.length||subcategories.some(s=>s.length>60)||v.subcategories.some(s=>!subcategories.includes(s)))
         return set(t('Оставьте текущие коды без изменений. Можно добавить до 15 строк, в каждой до 60 знаков.','Keep existing codes. Up to 15 unique lines of 60 characters.'));
+      const terms=verticalTermsFromForm(read('commissionPct'),read('slaMinutes'));
+      if(!terms) return set(t('Комиссия от 0 до 50%, срок ответа от 5 до 10080 минут.','Fee 0–50%, response time 5–10080 minutes.'));
       wait(true);
       try{
-        await save({...v,title:read('title'),titleRu:read('titleRu'),description:read('description'),subcategories,sortOrder:Number(read('rank'))});
+        await save({...v,title:read('title'),titleRu:read('titleRu'),description:read('description'),subcategories,sortOrder:Number(read('rank')),...terms});
         set(t('Сохранено','Saved'));
       }catch{set(t('Ошибка сохранения. Обновите страницу.','Save failed. Refresh the page.'))}finally{wait(false)}
     }}>
@@ -158,6 +161,11 @@ export function VerticalEditor({v,save}:{v:CatalogVertical;save:(v:CatalogVertic
       <label>{t('Подкатегории по одной на строку. Существующие коды сохраняются.','One subcategory per line. Keep existing codes.')}
         <textarea className="w-full block rounded-lg border p-2" name="subs" defaultValue={v.subcategories.join('\n')}/></label>
       <label>{t('Порядок','Order')} <input type="number" name="rank" min={0} max={999} defaultValue={v.sortOrder} required/></label>
+      <label>{t('Комиссия платформы, %','Platform fee, %')}
+        <input className="block w-full p-2 rounded-ctl border" type="number" name="commissionPct" min={0} max={50} step={0.1} required defaultValue={Math.round((v.commissionRate??0)*1000)/10}/>
+        <span className="block text-xs text-muted">{t('Применяется к заказам услуг и впечатлений этого раздела.','Applies to service and experience orders in this vertical.')}</span></label>
+      <label>{t('Срок ответа, минут (видит гость)','Response time, minutes (shown to guests)')}
+        <input className="block w-full p-2 rounded-ctl border" type="number" name="slaMinutes" min={5} max={10080} step={1} required defaultValue={v.slaMinutes}/></label>
       <button disabled={busy} className="bg-teal-900 text-white rounded-lg p-3">{t('Сохранить изменения','Save changes')}</button>
       <p role="status">{message}</p>
     </form>
