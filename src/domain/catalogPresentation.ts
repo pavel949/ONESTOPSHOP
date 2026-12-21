@@ -33,12 +33,33 @@ export function recommendationShelf(
           Number(interests.has(a.verticalId)) ||
         (b.featuredPriority || 0) - (a.featuredPriority || 0),
     );
+  // Up to six cards, at most two per vertical, so the rail stays varied but
+  // still fills a 390 px phone with a scrolling shelf of real offers.
+  const perVertical = new Map<string, number>();
   const picks = ranked
-    .filter(
-      (o, i) => ranked.findIndex((x) => x.verticalId === o.verticalId) === i,
-    )
-    .slice(0, 3);
+    .filter((o) => {
+      const n = perVertical.get(o.verticalId) || 0;
+      perVertical.set(o.verticalId, n + 1);
+      return n < 2;
+    })
+    .slice(0, 6);
   return { picks, interests };
+}
+
+/** Average rating and review count per listing, keyed `targetType:targetId`. */
+export function ratingIndex(
+  reviews: { targetType: string; targetId: string; rating: number }[],
+) {
+  const totals = new Map<string, { sum: number; count: number }>();
+  for (const r of reviews) {
+    if (!Number.isFinite(r.rating) || r.rating <= 0) continue;
+    const key = `${r.targetType}:${r.targetId}`;
+    const prior = totals.get(key) ?? { sum: 0, count: 0 };
+    totals.set(key, { sum: prior.sum + r.rating, count: prior.count + 1 });
+  }
+  const index = new Map<string, { avg: number; count: number }>();
+  for (const [key, v] of totals) index.set(key, { avg: v.sum / v.count, count: v.count });
+  return index;
 }
 
 export function validPoint(

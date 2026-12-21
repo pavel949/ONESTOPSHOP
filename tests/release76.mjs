@@ -36,7 +36,7 @@ try {
       await p.locator('dialog img').evaluate((i) => i.decode());
       const dialog = p.locator('dialog');
       assert.ok(
-        (await dialog.innerText()).includes('Войти для отправки запроса'),
+        (await dialog.innerText()).includes('WhatsApp — без регистрации'),
       );
       if (section === 'homes')
         assert.match(await dialog.innerText(), /Застройщик|Оператор/);

@@ -1,6 +1,7 @@
 import { aboutPaths, aboutHref, type AboutId } from '../src/domain/about';
 import { developments } from '../src/data/developments';
 import { languages } from '../src/locales';
+import { marketPath } from '../src/domain/marketHubs';
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
@@ -62,7 +63,10 @@ export function buildSitemap(
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/safety?lang='+lang),
     ...['ru','en'].map(lang=>origin+'/phuket/sos?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
-    ...PUBLIC_TABS.map((tab) => `${origin}/?tab=${tab}`),
+    ...PUBLIC_TABS.map(tab => {
+      const path = marketPath(new URLSearchParams({ tab }));
+      return origin + (path === '/' ? '/?tab=' + tab : path);
+    }),
     ...developments.flatMap(item => Object.keys(languages).map(lang =>
       origin+'/?tab=stays&project='+encodeURIComponent(item.id)+'&lang='+lang)),
     ...projectIds

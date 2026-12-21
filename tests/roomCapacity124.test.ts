@@ -121,7 +121,7 @@ if (process.env.ROOM_SDK_TEST === '1')
               path: import.meta.resolve('firebase/firestore'),
               external: true,
             }));
-            b.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+            b.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
               contents: 'export let db; export const auth=null; export function bind(s){db=s}',
             }));
           },

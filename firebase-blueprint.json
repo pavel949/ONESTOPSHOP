@@ -1513,6 +1513,16 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "userId", "authorName", "targetType", "targetId", "targetTitle", "destinationId", "referenceType", "referenceId", "rating", "comment", "createdAtText", "createdAt", "updatedAt"]
+    },
+    "CommercialTerms": {
+      "title": "CommercialTerms",
+      "description": "Staff-only commercial terms (supplier nets, seasonal date windows and platform markups) validated server-side before quoting.",
+      "type": "object",
+      "properties": {
+        "terms": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["terms", "updatedAt"]
     }
   },
   "firestore": {
@@ -1811,6 +1821,10 @@
     "/platformRegistries/{registryId}": {
       "schema": { "$ref": "#/entities/PlatformRegistry" },
       "description": "Canonical master registries for currencies, taxonomies, and commission defaults."
+    },
+    "/commercialTerms/{termsId}": {
+      "schema": { "$ref": "#/entities/CommercialTerms" },
+      "description": "Admin-only supplier nets, markups, and seasonal windows (transfers_phuket, layantara)."
     },
     "/partnerAccounts/{partnerId}": {
       "schema": { "$ref": "#/entities/PartnerAccount" },

@@ -30,7 +30,7 @@ before(async () => {
       resolveDir: process.cwd(),
       contents: `
     export * from './src/services/paymentPolicy';
-    export {fetchPropertyComplexes,fetchCatalogOfferings,fetchCatalogVerticals,fetchPropertyUnits,fetchReviews,fetchPromotions,fetchDestinations,fetchStays,fetchServiceProviders,fetchInvestmentProperties,fetchCharters,offlinePayment} from './src/services/firestoreService';
+    export {fetchPropertyComplexes,fetchCatalogOfferings,fetchCatalogVerticals,fetchPropertyUnits,fetchReviews,fetchPromotions,fetchDestinations,fetchStays,fetchServiceProviders,fetchInvestmentProperties,fetchCharters,offlinePayment,createCatalogOffering,moderateListing} from './src/services/firestoreService';
     export {bind} from './src/firebase';
   `,
     },
@@ -46,7 +46,7 @@ before(async () => {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          builder.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+          builder.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
             contents: `
       export let db,auth;
       export function bind(store,uid){db=store;auth={currentUser:uid?{uid}:null}}
@@ -210,4 +210,25 @@ test('OSS-01: persisted samples are hidden, publication 0/0/1/0, stale cache rej
     await assert.rejects(visible, /offline|unavailable/i);
   } finally { await enableNetwork(guest.store); }
   assert.deepEqual(await visible(), []);
+});
+
+test('concurrent submissions keep separate IDs and moderation uses the reviewed version', async () => {
+  const input = {
+    destinationId: 'phuket', verticalId: 'catalogOfferings', subcategory: 'Demo',
+    title: 'Local service', area: 'Rawai', pricingUnit: 'per_visit', priceAmount: 75.5,
+    durationLabel: '1 hour', capacity: 2, highlights: [], customAttributes: {},
+    managedByInHouseTeam: false, description: 'A service for the emulator.',
+  };
+  await assert.rejects(owner.createCatalogOffering({ ...input, priceAmount: 0 }, 'owner', false), /invalid-price/);
+  await assert.rejects(owner.createCatalogOffering({ ...input, verticalId: 'inactive' }, 'owner', false));
+  const ids = await Promise.all(Array.from({ length: 2 }, () => owner.createCatalogOffering(input, 'owner', false)));
+  assert.equal(new Set(ids).size, 2);
+  const ref = doc(admin.store, 'catalogOfferings', ids[0]);
+  const reviewed = (await getDoc(ref)).data();
+  assert.equal(reviewed.priceAmount, 75.5);
+  assert.equal(reviewed.capacity, 2);
+  assert.equal(reviewed.approvalStatus, 'pending');
+  await admin.moderateListing('catalogOfferings', ids[0], 'approved', reviewed);
+  await assert.rejects(admin.moderateListing('catalogOfferings', ids[0], 'rejected', reviewed), /stale-publication/);
+  assert.equal((await getDoc(doc(guest.store, ref.path))).get('priceAmount'), 75.5);
 });

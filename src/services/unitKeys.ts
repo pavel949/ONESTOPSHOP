@@ -1,11 +1,11 @@
-import { doc, type WriteBatch } from 'firebase/firestore';
-import { db } from '../firebase';
+import type { DocumentReference, WriteBatch } from 'firebase/firestore';
 import { unitAddressKey } from '../domain/unitRegistry';
 
 // Up to 16 additional writes per 400-unit batch. Never split a unit, its index
 // entry and its import receipt into separate commits. Rules reject changed keys.
-export function unitKeyRef(propertyId: string, key: string) {
-  return doc(db, 'properties', propertyId, 'unitKeys', key.slice(-1));
+// No SDK import: callers already hold Firestore and turn the path into a reference.
+export function unitKeyPath(propertyId: string, key: string): string {
+  return ['properties', propertyId, 'unitKeys', key.slice(-1)].join('/');
 }
 
 export function stageUnitKeys(
@@ -16,6 +16,7 @@ export function stageUnitKeys(
     unitCode: string;
     buildingId?: string;
   }[],
+  ref: (path: string) => DocumentReference,
 ) {
   const shards = new Map<string, Record<string, string>>();
   for (const entry of entries) {
@@ -28,5 +29,5 @@ export function stageUnitKeys(
     shards.set(bucket, add);
   }
   for (const [bucket, add] of shards)
-    batch.set(unitKeyRef(propertyId, bucket), add, { merge: true });
+    batch.set(ref(unitKeyPath(propertyId, bucket)), add, { merge: true });
 }

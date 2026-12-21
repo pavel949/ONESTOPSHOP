@@ -29,7 +29,7 @@ before(async () => {
     platform:'node', format:'esm', write:false, bundle:true,
     plugins:[{ name:'demo-clients', setup(b) {
       b.onResolve({filter:/^firebase\/firestore$/}, () => ({path:import.meta.resolve('firebase/firestore'),external:true}));
-      b.onLoad({filter:/[/\\]src[/\\]firebase\.ts$/}, () => ({contents:`
+      b.onLoad({filter:/[/\\]src[/\\]firebase(Errors)?\.ts$/}, () => ({contents:`
         export let db,auth;
         export const OperationType={};
         export function isBootstrappedAdmin(){return false}

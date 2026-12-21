@@ -1,3 +1,4 @@
+import { company } from './company';
 import { aboutCopy, aboutHref, aboutPaths, linkedIn, type AboutId, type AboutLang } from './about';
 
 // Stable entity IDs across both editions. Page URLs identify the language being read.
@@ -20,7 +21,11 @@ export function aboutSchema(page: AboutId, lang: AboutLang, origin: string) {
     '@context': 'https://schema.org',
     '@graph': [
       {
-        '@type': 'Organization', '@id': organization, name: 'myUNO', url: origin + '/', logo: origin + '/myuno.svg',
+        '@type': 'Organization', '@id': organization, name: 'myUNO', legalName: company.legalName, url: origin + '/', logo: origin + '/myuno.svg',
+        ...(page === 'company' && {
+          identifier: company.registration, foundingDate: company.registered, email: company.email, telephone: company.phone,
+          address: { '@type': 'PostalAddress', streetAddress: 'Plaza Del Mar, Pasak–Kok Tanod Road', addressLocality: 'Cherngtalay, Thalang', addressRegion: 'Phuket', addressCountry: 'TH' },
+        }),
         ...(hasFounder && { founder: { '@id': founder } }),
       },
       {
@@ -33,7 +38,7 @@ export function aboutSchema(page: AboutId, lang: AboutLang, origin: string) {
         isPartOf: { '@id': website }, publisher: { '@id': organization },
         breadcrumb: { '@id': url + '#breadcrumbs' },
         ...(page === 'founder' && { mainEntity: { '@id': founder } }),
-        ...(page === 'about' && { mainEntity: { '@id': organization } }),
+        ...((page === 'about' || page === 'company') && { mainEntity: { '@id': organization } }),
       },
       {
         '@type': 'BreadcrumbList', '@id': url + '#breadcrumbs',

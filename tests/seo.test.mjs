@@ -7,6 +7,12 @@ import { require } from 'tsx/cjs/api';
 
 const { renderPage } = require('../server/prerender.ts', import.meta.url);
 const { PUBLIC_TABS, buildRobots, buildSitemap } = require('../server/seo.ts', import.meta.url);
+const publicHubs = {
+  stays: '/phuket/real-estate',
+  investments: '/phuket/real-estate/sale',
+  experiences: '/phuket/experiences',
+  services: '/phuket/services',
+};
 const dist = resolve(process.env.SEO_BUILD_DIR || 'dist');
 const template = readFileSync(resolve(dist, 'index.html'), 'utf8');
 const origin = 'http://localhost:3000';
@@ -52,7 +58,7 @@ for (const lang of ['en', 'ru']) {
         assert.ok(html.includes('"' + prefix + ':description" content="' + desc + '"'));
       }
       const canonical = one(html, /rel="canonical" href="([^"]+)"/g);
-      assert.equal(canonical, origin + '/?' + (tab === 'home' ? '' : 'tab=' + tab + '&amp;') + 'lang=' + lang);
+      assert.equal(canonical, origin + (publicHubs[tab] ? publicHubs[tab] + '?' : '/?' + (tab === 'home' ? '' : 'tab=' + tab + '&amp;')) + 'lang=' + lang);
       assert.equal(one(html, /property="og:url" content="([^"]+)"/g), canonical);
       for (const other of ['en', 'ru']) assert.ok(html.includes('hreflang="' + other + '" href="' + canonical.replace('lang=' + lang, 'lang=' + other) + '"'));
     }
@@ -67,7 +73,7 @@ test('runtime crawler assets use the supplied origin and exclude private tabs', 
     assert.ok(robots.includes('Disallow: /*?*tab=' + tab));
     assert.ok(!xml.includes('tab=' + tab));
   }
-  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + '/?tab=' + tab + '</loc>'));
+  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + (publicHubs[tab] || '/?tab=' + tab) + '</loc>'));
 });
 
 test('first visit matches server language and explicit URL overrides saved preference', () => {
@@ -117,8 +123,9 @@ test('published development links resolve in every language without an inventory
     const query={tab:'stays',project:item.id,lang};
     let html;
     const res={vary(){},set(){return this},type(){return this},send(content){html=content}};
-    await handler({path:'/',query,get:()=>undefined,protocol:'http'},res,e=>{throw e});
-    const url=origin+'/?'+new URLSearchParams(query).toString().replaceAll('&','&amp;');
+    const originalUrl = '/?' + new URLSearchParams(query);
+    await handler({path:'/',originalUrl,query,get:()=>undefined,protocol:'http'},res,e=>{throw e});
+    const url = origin + originalUrl.replaceAll('&','&amp;');
     assert.ok(sitemap.includes(url));
     assert.ok(html.includes('rel="canonical" href="'+url+'"'));
     assert.ok(html.includes('<html lang="'+lang+'"'));
@@ -134,6 +141,7 @@ test('information pages share two real translations, visible facts and stable st
   const titles = new Set(), descriptions = new Set(), people = new Set();
   assert.deepEqual(Object.values(aboutPaths).sort(), [
     '/about', '/about/pavel-ignatev', '/about/team', '/about/trust', '/how-it-works',
+    '/legal/company', '/legal/privacy', '/legal/terms',
   ]);
   assert.doesNotMatch(xml, /about\/(reyaa|olga-ignateva)|(?:how-it-works|about[\w/-]*)\?lang=(?:th|de|fr|zh)/);
   for (const lang of ['en','ru']) {
@@ -183,5 +191,5 @@ test('information pages share two real translations, visible facts and stable st
       if (id === 'founder') assert.equal(page.mainEntity['@id'], person['@id']);
     }
   }
-  assert.deepEqual([titles.size, descriptions.size, people.size], [10,10,1]);
+  assert.deepEqual([titles.size, descriptions.size, people.size], [16,16,1]);
 });

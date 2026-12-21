@@ -138,7 +138,7 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     const history={state:{search:structuredClone(draft)}};
     extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',location:{search:''},window:{history,scrollTo(){}},
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
     assert.equal(values.shopId,'local58');

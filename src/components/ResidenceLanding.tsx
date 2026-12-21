@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {CatalogState} from '../domain/catalogState'
@@ -122,7 +123,7 @@ export default function ResidenceLanding({
             <img
               className="w-full h-full aspect-[3/2] object-cover"
               loading={i ? 'lazy' : 'eager'}
-              src={src}
+              {...responsive(src, '(min-width: 768px) 33vw, 50vw')}
               alt={item.name + ' · ' + (i + 1)}
             />
             {i === 4 && (
@@ -234,7 +235,7 @@ export default function ResidenceLanding({
           </a>
           {resort && <div className="grid grid-cols-5 gap-1.5">{item.images.slice(0,5).map((src,i)=>
             <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
-              <img src={src} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
+              <img {...responsive(src, '(min-width: 768px) 20vw, 33vw')} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
 
           <ProfileFields item={item} onChoice={setSelection} onResortEnquiry={setResortEnquiry} />
@@ -307,7 +308,7 @@ export default function ResidenceLanding({
                 <img
                   alt=""
                   loading="lazy"
-                  src={h.images[0]}
+                  {...responsive(h.images[0], '(min-width: 768px) 25vw, 50vw')}
                   className="aspect-[2/1] w-full rounded-xl object-cover mb-2"
                 />
                 {h.name}
