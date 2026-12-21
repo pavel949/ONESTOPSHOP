@@ -7,7 +7,8 @@ import {PhuketHelp} from './PhuketHelp';
 
 import {destinationDay} from '../domain/destinationClock';
 import { matchesSituation } from '../domain/arrivalSituations';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useMarketSession } from '../hooks/useMarketSession';
 import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader';
 import { StorefrontQuery } from './StorefrontQuery';
 import { motion, AnimatePresence } from 'motion/react';
@@ -109,15 +110,21 @@ export default function LifeSituationsHub({
     initialCategory
   );
   const [showAll,setShowAll]=useState(false);
-  const [topics,setTopics]=useState<LifeSituationCategoryId[]>([]);
+  // Search, timing and topics survive opening a situation and pressing Back (this tab only).
+  const [topics,setTopics]=useMarketSession<LifeSituationCategoryId[]>('situations:topics',[]);
   function setSelectedCategory(id:LifeSituationCategoryId|'all'){
     setShowAll(false);setTopics([]);selectCategory(id);
     onCategoryChange?.(id);
   }
-  const [urgencyFilter, setUrgencyFilter] = useState<'all' | SituationUrgency>('all');
+  const [urgencyFilter, setUrgencyFilter] = useMarketSession<'all' | SituationUrgency>('situations:urgency','all');
   const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
-  const [searchQuery, setSearchQuery] = useState(initialQuery);
-  useEffect(()=>setSearchQuery(initialQuery),[initialQuery]);
+  const [searchQuery, setSearchQuery] = useMarketSession('situations:q', initialQuery);
+  const firstQuery=useRef(true);
+  useEffect(()=>{
+    // On arrival keep the guest's own query unless a search handed one over.
+    if(firstQuery.current){firstQuery.current=false;if(!initialQuery)return}
+    setSearchQuery(initialQuery);
+  },[initialQuery]);
 
   useEffect(() => {
     if(initialCategory!=='all')setTopics([]);selectCategory(initialCategory || 'all');

@@ -1060,11 +1060,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const homeScroll = next.tab === 'home' && history.state?.homeScroll;
       if(y || homeScroll) {
         const url=location.href;
-        setTimeout(()=>{
-          if(location.href !== url) return;
-          if(homeScroll) restoreHomeScroll(homeScroll);
-          window.scrollTo({top:y, behavior:'instant'});
+        // Storefront cards and photos arrive in stages, so the layout keeps moving for a moment.
+        // Re-apply the position until it holds; stop as soon as the guest scrolls, touches or types.
+        let userMoved=false;
+        const stop=()=>{userMoved=true};
+        const events=['wheel','touchstart','keydown','mousedown'] as const;
+        events.forEach(e=>window.addEventListener(e,stop,{once:true,passive:true}));
+        const settle=(left:number)=>setTimeout(()=>{
+          if(location.href !== url || userMoved){events.forEach(e=>window.removeEventListener(e,stop));return}
+          if(homeScroll && left===6) restoreHomeScroll(homeScroll);
+          if(y && Math.abs(window.scrollY-y)>2) window.scrollTo({top:y, behavior:'instant'});
+          if(left>1) settle(left-1); else events.forEach(e=>window.removeEventListener(e,stop));
         },400);
+        settle(6);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -2234,7 +2242,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         nextSearch.current
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
-      if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      // Leaving any storefront: remember where the guest was, so Back lands on the same card.
+      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) {
+        // openMarket already captured the position before its scroll-to-top; keep that fresher value.
+        const captured = typeof previous?.returnAt === 'number' && Date.now() - previous.returnAt < 1500;
+        history.replaceState({...previous, returnY: captured ? previous.returnY : window.scrollY, returnAt: undefined},'');
+      }
       scheduleRouteFocus(pageKey);
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
@@ -2451,7 +2464,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }
   function openMarket(entry:Hub|Niche){
     setShopId(undefined);
-    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
+    if(['stays','services','experiences','investments','situations'].includes(activeTab))history.replaceState({...history.state,returnY:window.scrollY,returnAt:Date.now()},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];

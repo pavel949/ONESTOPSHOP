@@ -4,15 +4,13 @@ import {RequestReceipt} from './RequestFields'
 import {buyerBrief, type PurchaseBrief} from '../domain/buyerBrief'
 
 type Props = {
-  /** Start expanded, e.g. when opened from "Prefer a private search?". */
-  open?:boolean
   signedIn:boolean
   login:()=>void
   send:(request:{enquiryType:'purchase_inquiry',subjectTitle:string,message:string,buyerBrief:PurchaseBrief,onCreated:(id:string)=>void})=>Promise<void>
 }
 
 // This is an introduction request. Neither the URL nor an external messenger receives the brief.
-export function BuyerBrief({open,signedIn,login,send}:Props){
+export function BuyerBrief({signedIn,login,send}:Props){
   const {t}=useLanguage()
   const [receipt,complete]=useState('')
   const pending=useRef(false)
@@ -42,7 +40,7 @@ export function BuyerBrief({open,signedIn,login,send}:Props){
     }catch{fail(t('Не удалось подтвердить отправку. Повторите попытку.','Could not confirm submission. Please try again.'))}
     finally{pending.current=false;working(false)}
   }
-  return <details data-buyer-brief open={open} className="group rounded-2xl border border-teal-900/15 bg-mist text-ink">
+  return <details data-buyer-brief className="group rounded-2xl border border-teal-900/15 bg-mist text-ink">
     <summary className="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 text-sm font-semibold text-brand min-h-12">
       {title}<span aria-hidden="true" className="text-xl transition-transform group-open:rotate-45">+</span>
     </summary>
