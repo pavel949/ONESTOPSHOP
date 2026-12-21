@@ -16,6 +16,7 @@ import SaleFinance from './SaleFinance';
 import { saleHundredths } from '../domain/saleFinanceInput';
 import AdminDealRoom from './AdminDealRoom';
 import AdminCatalogTexts from './AdminCatalogTexts';
+import AdminOffers from './AdminOffers';
 import AdminUnitImport from './AdminUnitImport';
 import AdminProjectPosts from './AdminProjectPosts';
 import type { Deal, DeveloperProfile, PropertyComplex } from '../types';
@@ -26,7 +27,7 @@ interface Props {
   currentUid: string;
 }
 
-type Tab = 'developers' | 'deals' | 'feed' | 'units' | 'texts';
+type Tab = 'developers' | 'deals' | 'feed' | 'units' | 'offers' | 'texts';
 
 const emptyDev = (destinationId: string): Partial<DeveloperProfile> & { name: string } => ({
   name: '',
@@ -98,7 +99,8 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           ['deals', t('Сделки', 'Deals')],
           ['feed', t('Новости и документы', 'Posts & documents')],
           ['units', t('Доступные квартиры и виллы', 'Unit availability')],
-          ['texts', t('Переводы каталога', 'Catalog translations')],
+          ['offers', t('Карточки витрины', 'Storefront cards')],
+          ['texts', t('Переводы: яхты и авто', 'Translations: charters')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
             key={id}
@@ -355,6 +357,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
       {tab === 'feed' && <AdminProjectPosts projects={projects} />}
       {tab === 'units' && <AdminUnitImport projects={projects} currentUid={currentUid} />}
+      {tab === 'offers' && <AdminOffers currentUid={currentUid} />}
       {tab === 'texts' && <AdminCatalogTexts currentUid={currentUid} />}
     </div>
   );

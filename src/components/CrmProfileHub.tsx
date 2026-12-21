@@ -1185,7 +1185,7 @@ export default function CrmProfileHub({
                               onClick={onOpenSos}
                               className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-danger font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                             >
-                              {t('Помощь на месте 24/7', '24/7 Local Support')}
+                              {t('Экстренная помощь', 'Emergency help')}
                             </button>
                           )}
                         </div>

@@ -4207,7 +4207,7 @@ export async function saveCatalogTranslation(
   await sdk();
   const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
   for (const [key, value] of Object.entries(fields)) {
-    if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
+    if (typeof value === 'string') patch[key] = value.trim().slice(0, key !== 'descriptionRu' ? 160 : collectionName === 'serviceProviders' ? 1500 : 2000);
   }
   try {
     await updateDoc(doc(db, collectionName, docId), patch);
@@ -4220,4 +4220,30 @@ async function checkSupplierAvailability(id: string, date: string) {
   await sdk();
   const locks = await rangeAvailability(id, date, date);
   if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
+}
+
+// --- Admin offer editing ----------------------------------------------------------------
+
+/** Public admin edits to bundled enquiry cards, keyed by card id. */
+export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
+  await sdk();
+  const snap = await getDocs(collection(db, 'offerEdits'));
+  const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
+  snap.docs.forEach((d: QueryDocumentSnapshot) => {
+    const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;
+    out[d.id] = edit;
+  });
+  return out;
+}
+
+/** Replaces the edit for one bundled card; an empty edit restores the reviewed default. */
+export async function saveOfferEdit(cardId: string, edit: import('../domain/offerEdits').OfferEdit, adminUid: string): Promise<void> {
+  await sdk();
+  const ref = doc(db, 'offerEdits', cardId);
+  try {
+    if (!Object.keys(edit).length) await deleteDoc(ref);
+    else await setDoc(ref, { ...edit, id: cardId, updatedBy: adminUid, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `offerEdits/${cardId}`);
+  }
 }

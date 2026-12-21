@@ -35,8 +35,12 @@ interface AboutContent {
   team: Page & { people: Person[] };
   founder: Page & { subheading: string; paragraphs: string[] };
   trust: Page & { topics: Section[] };
+  // Legal page bodies live in legalCopy.ts so the main bundle carries only their titles.
+  terms: Page;
+  privacy: Page;
+  company: Page;
   home: Section;
-  links: Record<'about' | 'explore' | 'team' | 'founder' | 'property' | 'management' | 'layantara' | 'contact' | 'linkedin' | 'safety' | 'home', string>;
+  links: Record<'about' | 'explore' | 'team' | 'founder' | 'property' | 'management' | 'layantara' | 'contact' | 'linkedin' | 'safety' | 'home' | 'legal' | 'updated', string>;
 }
 
 export const aboutCopy: Record<AboutLang, AboutContent> = {
@@ -146,6 +150,27 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
         { heading: 'When should I get independent advice?', text: 'Before making a property, legal, immigration or investment decision, ask a qualified independent professional to review your circumstances and documents.' },
       ],
     },
+    terms: {
+      label: 'Terms of use',
+      title: 'Terms of Use · myUNO',
+      description: 'The terms for using myUNO: who operates it, when a request becomes a booking, how payment, cancellation and property information work, and which law applies.',
+      heading: 'Terms of use',
+      intro: 'myUNO is operated by Ignatev Estate Co., Ltd., a company registered in Thailand. These terms explain what you can expect from us and what we expect from you when you use the site.',
+    },
+    privacy: {
+      label: 'Privacy policy',
+      title: 'Privacy Policy · myUNO',
+      description: 'What personal data myUNO collects, why, who processes it on our behalf, how long we keep it and how to use your rights under Thailand’s Personal Data Protection Act.',
+      heading: 'Privacy policy',
+      intro: 'We collect only what we need to answer you, arrange your stay or service and keep the site working. This policy follows Thailand’s Personal Data Protection Act B.E. 2562 (2019).',
+    },
+    company: {
+      label: 'Company details',
+      title: 'Company Details · Ignatev Estate Co., Ltd. · myUNO',
+      description: 'Registered name, registration number, office address and contacts of Ignatev Estate Co., Ltd., the Phuket company that operates myUNO.',
+      heading: 'Company details',
+      intro: 'myUNO is a platform of Ignatev Estate Co., Ltd., a property investment, management and hospitality company based in Cherngtalay, Phuket.',
+    },
     home: {
       heading: 'Made in Phuket. A local team nearby.',
       text: 'Our work in property management, hospitality and local services shapes how we build myUNO. Meet the people behind the platform.',
@@ -154,6 +179,7 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       about: 'About myUNO', explore: 'Explore Phuket', team: 'Meet our team', founder: 'Meet Pavel Ignatev',
       property: 'Explore property opportunities', management: 'Ask about property management', layantara: 'Explore Layantara',
       contact: 'Contact our team', linkedin: 'Pavel Ignatev on LinkedIn', safety: 'Safety in Phuket', home: 'Home',
+      legal: 'Legal', updated: 'Effective 21 December 2026',
     },
   },
   ru: {
@@ -262,6 +288,27 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
         { heading: 'Когда нужна независимая консультация?', text: 'Перед покупкой недвижимости, инвестициями или решением юридического или миграционного вопроса попросите независимого профильного специалиста изучить вашу ситуацию и документы.' },
       ],
     },
+    terms: {
+      label: 'Условия использования',
+      title: 'Условия использования · myUNO',
+      description: 'Условия работы с myUNO: кто управляет сайтом, когда заявка становится бронированием, как устроены оплата, отмена и информация о недвижимости, какое право применяется.',
+      heading: 'Условия использования',
+      intro: 'Сайтом myUNO управляет Ignatev Estate Co., Ltd., компания, зарегистрированная в Таиланде. Здесь описано, что вы можете ожидать от нас и что мы ожидаем от вас.',
+    },
+    privacy: {
+      label: 'Политика конфиденциальности',
+      title: 'Политика конфиденциальности · myUNO',
+      description: 'Какие персональные данные собирает myUNO, зачем, кто обрабатывает их по нашему поручению, сколько мы их храним и как воспользоваться правами по тайскому закону PDPA.',
+      heading: 'Политика конфиденциальности',
+      intro: 'Мы собираем только то, что нужно, чтобы ответить вам, организовать проживание или услугу и поддерживать работу сайта. Политика составлена по тайскому закону о защите персональных данных B.E. 2562 (2019).',
+    },
+    company: {
+      label: 'Реквизиты',
+      title: 'Реквизиты компании · Ignatev Estate Co., Ltd. · myUNO',
+      description: 'Полное наименование, регистрационный номер, адрес офиса и контакты Ignatev Estate Co., Ltd. — пхукетской компании, которая управляет myUNO.',
+      heading: 'Реквизиты компании',
+      intro: 'myUNO — платформа компании Ignatev Estate Co., Ltd. Компания занимается инвестициями в недвижимость, управлением объектами и приёмом гостей, офис находится в Чернгталае на Пхукете.',
+    },
     home: {
       heading: 'Сделано на Пхукете. Местная команда рядом.',
       text: 'Наш опыт управления недвижимостью, приёма гостей и оказания местных услуг помогает нам развивать myUNO. Познакомьтесь с командой платформы.',
@@ -270,6 +317,7 @@ export const aboutCopy: Record<AboutLang, AboutContent> = {
       about: 'О myUNO', explore: 'Открыть Пхукет', team: 'Наша команда', founder: 'О Павле Игнатьеве',
       property: 'Изучить предложения недвижимости', management: 'Запрос на управление недвижимостью', layantara: 'Открыть Layantara',
       contact: 'Связаться с командой', linkedin: 'Павел Игнатьев в LinkedIn', safety: 'Безопасность на Пхукете', home: 'Главная',
+      legal: 'Правовая информация', updated: 'Действует с 21 декабря 2026 г.',
     },
   },
 };

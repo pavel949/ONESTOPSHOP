@@ -1,5 +1,6 @@
 import { StayHost } from './StayHost'
 import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader'
+import { StayMatcher } from './StayMatcher'
 import { StorefrontQuery } from './StorefrontQuery'
 import {saleFloor} from '../domain/directoryPresentation';
 import {unitSaleMode as selectedSaleMode} from '../domain/projectShowcase';
@@ -1935,7 +1936,7 @@ export default function RealEstateHub({
         </div>
       )}
 
-      <TeamHelperStrip
+      {destinationId==='phuket'&&marketMode!=='buy'?<StayDates.Provider value={dates}><StayMatcher openResort={()=>openProjectProfile(resortId)}/></StayDates.Provider>:<TeamHelperStrip
         title={t('Хотите помощь с выбором жилья?', 'Want help choosing a home?')}
         description={t(
           'Подскажите даты и пожелания — команда на Пхукете проверит наличие и условия напрямую в комплексе.',
@@ -1945,7 +1946,7 @@ export default function RealEstateHub({
           'Здравствуйте. Помогите, пожалуйста, подобрать жильё на Пхукете.',
           'Hello! Could you help me choose a place to stay in Phuket?'
         )}
-      />
+      />}
 
       {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes} open={openProjectProfile} flat={sortBy!=='recommended'} savedIds={savedIds} onToggleSave={onToggleSave}/></StayDates.Provider>}
 

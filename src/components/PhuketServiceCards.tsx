@@ -92,9 +92,9 @@ export function PhuketServiceCards({
         className="flex flex-col rounded-2xl border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-wash">
-          {photoCode ? (
+          {row.image || photoCode ? (
             <img
-              src={`/demo/${photoCode}.webp`}
+              src={row.image ?? `/demo/${photoCode}.webp`}
               alt=""
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"

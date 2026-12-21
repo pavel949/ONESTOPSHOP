@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { lacksRussian } from '../domain/localize';
-import {
-  fetchCatalogOfferings,
-  fetchCharters,
-  fetchServiceProviders,
-  saveCatalogTranslation,
-} from '../services/firestoreService';
+import { fetchCharters, saveCatalogTranslation } from '../services/firestoreService';
 
-type Kind = 'serviceProviders' | 'charters' | 'catalogOfferings';
+// Services and experiences are translated in SupplierPublications, their shared editor.
+// Charters have no admin editor yet, so their Russian text stays here.
+type Kind = 'charters';
 
 interface Row {
   kind: Kind;
@@ -19,7 +16,7 @@ interface Row {
   descriptionRu?: string;
 }
 
-/** Lists catalog entries a Russian reader would see in English and lets an admin add the Russian text. */
+/** Lists charters a Russian reader would see in English and lets an admin add the Russian text. */
 export default function AdminCatalogTexts({ currentUid }: { currentUid: string }) {
   const { t } = useLanguage();
   const [rows, setRows] = useState<Row[]>([]);
@@ -32,16 +29,8 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [prov, ch, off] = await Promise.all([
-        fetchServiceProviders(currentUid, true),
-        fetchCharters(currentUid, true),
-        fetchCatalogOfferings(currentUid, true),
-      ]);
-      setRows([
-        ...prov.map((p): Row => ({ kind: 'serviceProviders', id: p.id, title: p.name, description: p.description, titleRu: p.nameRu, descriptionRu: p.descriptionRu })),
-        ...ch.map((p): Row => ({ kind: 'charters', id: p.id, title: p.title, description: p.description, titleRu: p.titleRu, descriptionRu: p.descriptionRu })),
-        ...off.map((p): Row => ({ kind: 'catalogOfferings', id: p.id, title: p.title, description: p.description, titleRu: p.titleRu, descriptionRu: p.descriptionRu })),
-      ]);
+      const ch = await fetchCharters(currentUid, true);
+      setRows(ch.map((p): Row => ({ kind: 'charters', id: p.id, title: p.title, description: p.description, titleRu: p.titleRu, descriptionRu: p.descriptionRu })));
     } catch {
       setMessage(t('Не удалось загрузить каталог.', 'Could not load the catalog.'));
     } finally {
@@ -68,9 +57,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
       await saveCatalogTranslation(
         row.kind,
         row.id,
-        row.kind === 'serviceProviders'
-          ? { nameRu: d.title, descriptionRu: d.description }
-          : { titleRu: d.title, descriptionRu: d.description }
+        { titleRu: d.title, descriptionRu: d.description }
       );
       setRows((prev) => prev.map((r) => (r.id === row.id ? { ...r, titleRu: d.title, descriptionRu: d.description } : r)));
       setMessage(t('Перевод сохранён.', 'Translation saved.'));
@@ -86,7 +73,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-slate-700">
-          {t('Без русского текста:', 'Without Russian text:')}{' '}
+          {t('Яхты и авто без русского текста:', 'Charters without Russian text:')}{' '}
           <strong>{missing.length}</strong> {t('из', 'of')} {rows.length}
         </p>
         <label className="flex items-center gap-2 text-sm text-slate-700">
@@ -118,7 +105,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
                 aria-label={t('Описание по-русски', 'Description in Russian')}
                 placeholder={t('Описание по-русски', 'Description in Russian')}
                 value={d.description}
-                maxLength={1500}
+                maxLength={2000}
                 onChange={(e) => setDraft((p) => ({ ...p, [r.id]: { ...d, description: e.target.value } }))}
               />
               <button

@@ -37,6 +37,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   const [busy,setBusy] = useState(false);
   const [plan,setPlan] = useState<SupplierPlan>();
   const [message,setMessage] = useState('');
+  const [receipt,setReceipt] = useState<SupplierPlan['rows']>([]);
   const scope = {uid,destinationId,verticals,listings:[...providers,...offerings]};
   const modes = {
     service:thai?'เพิ่มบริการ':t('Новые услуги','New services'),
@@ -77,6 +78,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     try {
       const batch=supplierBatch(plan);
       await commitSupplierImport(db,batch,uid,destinationId);
+      if (mode !== 'prices') setReceipt(rows => [...new Map([...rows, ...batch.rows].map(row => [row.listing.id, row])).values()]);
       const remaining=plan.rows.slice(batch.rows.length);
       if(remaining.length) setPlan({...plan,rows:remaining});
       else reset('');
@@ -185,5 +187,17 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       </>}
     </fieldset>
     <p role="status">{busy?thai?'กำลังดำเนินการ…':t('Подождите…','Working…'):message}</p>
+    {!!receipt.length && <details className="mb-3 bg-mist px-3">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">
+        {t('Отправлено на модерацию в этой сессии','Submitted for review in this session')} · {receipt.length}
+      </summary>
+      <p>{t('Регион','Region')}: {destinationId}. {t('Карточки созданы от текущего аккаунта. При сохранении они не показаны гостям. В админке откройте «Модерация услуг и программ» и найдите карточку по ID.',
+        'Listings are owned by the current account. They are not visible to guests when saved. In admin, open Service and experience moderation and search by ID.')}</p>
+      <ul className="mt-2 max-h-56 overflow-auto divide-y break-words">
+        {receipt.map(({line,listing}) => <li key={listing.id} className="py-2">
+          #{line} · {supplierTitle(listing)} · {'name' in listing ? t('Услуга','Service') : t('Впечатление','Experience')} · <code className="break-all select-all">{listing.id}</code>
+        </li>)}
+      </ul>
+    </details>}
   </details>;
 }

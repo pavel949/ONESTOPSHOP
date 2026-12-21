@@ -141,6 +141,7 @@ test('information pages share two real translations, visible facts and stable st
   const titles = new Set(), descriptions = new Set(), people = new Set();
   assert.deepEqual(Object.values(aboutPaths).sort(), [
     '/about', '/about/pavel-ignatev', '/about/team', '/about/trust', '/how-it-works',
+    '/legal/company', '/legal/privacy', '/legal/terms',
   ]);
   assert.doesNotMatch(xml, /about\/(reyaa|olga-ignateva)|(?:how-it-works|about[\w/-]*)\?lang=(?:th|de|fr|zh)/);
   for (const lang of ['en','ru']) {
@@ -190,5 +191,5 @@ test('information pages share two real translations, visible facts and stable st
       if (id === 'founder') assert.equal(page.mainEntity['@id'], person['@id']);
     }
   }
-  assert.deepEqual([titles.size, descriptions.size, people.size], [10,10,1]);
+  assert.deepEqual([titles.size, descriptions.size, people.size], [16,16,1]);
 });

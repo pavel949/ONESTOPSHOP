@@ -1,4 +1,6 @@
 import { StayHost } from './StayHost'
+import {OwnHere} from './OwnHere'
+import {resortKey} from '../domain/residenceOffers'
 import LayantaraTermsEditor from "./LayantaraTermsEditor";
 import {validLookup,freshLookup,lookupLifetime,selectionStillQuoted,resortEnquiry,type ResortEnquiry} from '../domain/resortLookup'
 import {RequestReceipt} from './RequestFields'
@@ -791,6 +793,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         )}
       </form>
       <ResortGroups dates={dates ? from + " — " + until : ""} />
+      <OwnHere project={resortKey} name="Layantara Villa Resort" villas />
     </>
   );
 }
