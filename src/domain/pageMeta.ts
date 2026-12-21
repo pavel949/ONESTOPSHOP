@@ -1,5 +1,5 @@
 import { aboutCopy, type AboutId } from './about';
-import {marketNames} from './marketCopy';
+import {marketNames, salesName} from './marketCopy';
 import type { AppLang } from '../i18n';
 
 export type MetaTab =
@@ -45,7 +45,7 @@ export function pageMeta(
     situations: [[marketNames.situations.ru, marketNames.situations.en]],
     sos: [['Экстренная помощь SOS', 'Emergency SOS']],
     relocation: [['Переезд и визы', 'Visas and relocation']],
-    investments: [[marketNames.investments.ru, marketNames.investments.en]],
+    investments: [[salesName.ru, salesName.en]],
     'become-partner': [['Стать партнёром', 'Become a partner'], ''],
     consoles: [['Кабинет партнёра', 'Partner console']],
     'crm-profile': [['Мой кабинет', 'My hub'], ''],
