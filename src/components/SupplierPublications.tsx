@@ -175,7 +175,13 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
                   <button disabled={busy} className={button} type="button" onClick={() => setDraft(undefined)}>{t('Отмена', 'Cancel')}</button>
                 </div>
               </form>
-            ) : <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>)}
+            ) : <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>
+              {!pending && <button type="button" disabled={busy || !!draft} className={button}
+                onClick={() => run(row, { type: 'resubmit' })}>
+                {t('Отправить на повторную проверку', 'Resubmit for review')}
+              </button>}
+            </div>)}
           </article>
         );
       })}

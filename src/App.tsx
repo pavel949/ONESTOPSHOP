@@ -259,7 +259,7 @@ import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type V
 import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
-import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {experienceCollection,salesHub,hubs,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import { SOS_TOPICS, getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
 const SosEmergencyHub = lazy(() => import('./components/SosEmergencyHub'));
 import SettlementBanner from './components/SettlementBanner';
@@ -1031,7 +1031,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (next.tab === 'home') setHomeMode(window.history.state?.draft?.marketMode ?? 'all');
       setShopId(readShopId(next.tab));
       if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
-      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(new URLSearchParams(location.search));
+      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(marketParams(location.pathname, location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
       const search: HeroSearchPayload | undefined = window.history.state?.search;
@@ -2285,15 +2285,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    const publicParams = new URLSearchParams();
-    if (activeTab !== 'home') publicParams.set('tab', activeTab);
-    if ((activeTab === 'stays' || activeTab === 'investments') && activeProjectId) publicParams.set('project', activeProjectId);
-    if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
-    const publicUrl = (locale: string) => {
-      publicParams.set('lang', locale);
-      if (activeTab === 'sos') return `${window.location.origin}/phuket/sos?lang=${locale}`;
-    return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
-    };
+    const publicUrl = (language: string) => window.location.origin + marketCanonicalHref(params, language);
     canonical.setAttribute('href', publicUrl(locale));
     document.querySelector('meta[property="og:url"]')?.setAttribute('content',publicUrl(locale));
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content',nextTitle);
