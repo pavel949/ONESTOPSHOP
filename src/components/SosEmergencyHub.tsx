@@ -702,7 +702,7 @@ export default function SosEmergencyHub({
                           required
                           enableGps
                           placeholder={t(
-                            'Район, отель, аэропорт HKT или кнопка GPS',
+                            'Район, отель, аэропорт Пхукета или кнопка GPS',
                             'District, hotel, HKT airport or GPS pin'
                           )}
                           value={locationText}

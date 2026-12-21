@@ -192,7 +192,7 @@ export function ResortRequest({
                 {data.paymentRef}
               </p>
               <p role="status">
-                {t("Уведомление менеджеру","Manager notification")} · {data.bell ? "✓" : t("в очереди","queued")} · Email{" "}
+                {t("Уведомление специалисту","Manager notification")} · {data.bell ? "✓" : t("в очереди","queued")} · Email{" "}
                 {data.email ? t("принято провайдером","accepted by provider") : t("не подтверждено","unconfirmed")}
               </p>
               {data.deliveryIssues?.length > 0 && <>

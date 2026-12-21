@@ -209,7 +209,7 @@ export default function RelocationHub({
           id: `ai_${Date.now()}`,
           sender: 'ai',
           text: t(
-            'Сейчас не удалось получить ответ. Попробуйте позже или задайте вопрос специалисту в разделе «Услуги».',
+            'Сейчас не удалось получить ответ. Попробуйте позже или задайте вопрос специалисту в разделе «Услуги на месте».',
             'Unable to reach the relocation advisory service right now. Please try again.'
           ),
         },
@@ -438,7 +438,7 @@ export default function RelocationHub({
                 </span>
                 <p className="text-muted leading-relaxed">
                   {t(
-                    'В разделе «Услуги» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
+                    'В разделе «Услуги на месте» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
                     'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
                   )}
                 </p>

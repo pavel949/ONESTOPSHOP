@@ -229,7 +229,7 @@ export default function IslandLibrary({
           <>
             {selected.article ? <div key={id}>
               <FieldGuide article={selected.article} image={selected.image} i={i} go={(mode,query,vertical)=>{close();explore?.(mode,query,vertical)}}/>
-              {selected.kind==='Район'&&<details open={!i&&id==='bang'}><summary className="cursor-pointer min-h-11 font-semibold">{t('Подробнее о районе','More local information · RU')}</summary><Article g={rows.find(g=>g.id===id)!}/></details>}
+              {selected.kind==='Район'&&<details open={!i&&id==='bang'}><summary className="cursor-pointer min-h-11 font-semibold">{t('Что важно знать о районе','About this area')}</summary><Article g={rows.find(g=>g.id===id)!}/></details>}
             </div>:<Article g={selected} />}
             <div className="flex gap-2 flex-wrap">
               {keyFor(selected).map(sub)}

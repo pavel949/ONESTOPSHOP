@@ -138,7 +138,7 @@ export default function ProjectStatusPanel({
       {asOf && forSale && (
         <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-muted'}`}>
           {t(`Последнее обновление ${asOf}`, `Latest inventory update ${asOf}`)}
-          {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у менеджера', ' — please confirm with our team') : ''}
+          {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у специалиста', ' — please confirm with our team') : ''}
         </p>
       )}
 

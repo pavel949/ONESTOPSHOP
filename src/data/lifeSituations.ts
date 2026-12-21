@@ -239,7 +239,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     priceGuideEn: 'from $320 dinner',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Шеф-повара в разделе «Впечатления»',
+      labelRu: 'Шеф-повара в разделе «Досуг и экскурсии»',
       labelEn: 'View Culinary & Chefs',
       tab: 'experiences',
       experienceVerticalId: 'food_culture',

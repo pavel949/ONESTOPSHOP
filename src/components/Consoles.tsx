@@ -3527,8 +3527,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         }
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
                       >
-                        <option value="experiences">{t('Раздел «Впечатления»', 'Experiences Tab')}</option>
-                        <option value="services">{t('Раздел «Услуги»', 'Services Tab')}</option>
+                        <option value="experiences">{t('Раздел «Досуг и экскурсии»', 'Tours and activities section')}</option>
+                        <option value="services">{t('Раздел «Услуги на месте»', 'Local services section')}</option>
                         <option value="mobility">{t('Услуги · Прокат транспорта', 'Services · Vehicle rentals')}</option>
                         <option value="custom">{t('Свой раздел', 'Custom Track')}</option>
                       </select>

@@ -933,7 +933,7 @@ export default function RealEstateHub({
   const hasQuote = !loadingUnits && !noUnits && !(activeComplex && unitReadFailed) && (modalActionMode === 'buy' ? saleUsd : modalActionMode === 'rent_long' ? monthlyUsd : nightlyUsd) > 0;
   const missingQuote = loadingUnits?t('Проверяем наличие…','Checking availability…'):
     noUnits?t('Свободных вариантов сейчас нет.','No available units.'):
-    activeComplex && unitReadFailed?t('Не удалось проверить наличие.','Could not verify availability.'):t('Чтобы узнать цену, свяжитесь с менеджером.', 'No price listed. Ask the manager for a quote.');
+    activeComplex && unitReadFailed?t('Не удалось проверить наличие.','Could not verify availability.'):t('Чтобы узнать цену, свяжитесь со специалистом.', 'No price listed. Ask the manager for a quote.');
 
   // Canonical Airbnb pricing & live availability quote (synced with platform calendar + bookings)
   const canonicalQuote = useMemo(() => {
@@ -1784,8 +1784,8 @@ export default function RealEstateHub({
                 className="w-full min-h-11 px-3 py-2 bg-white border border-line rounded-lg text-ink"
               >
                 <option value="all">{t('Любая форма владения', 'Any ownership')}</option>
-                <option value="freehold">{t('Право собственности (Freehold)', 'Freehold')}</option>
-                <option value="leasehold">{t('Долгосрочная аренда (Leasehold)', 'Leasehold')}</option>
+                <option value="freehold">{t('Полная собственность (фрихолд)', 'Freehold')}</option>
+                <option value="leasehold">{t('Долгосрочная аренда (лизхолд)', 'Leasehold')}</option>
               </select>
             </div>}
 
@@ -2264,7 +2264,7 @@ export default function RealEstateHub({
                       </button>
                     )}
                     <button type="button" className="min-h-11 px-2 text-xs font-semibold text-brand group-hover:underline">
-                      {item.kind==='complex'?t('Варианты жилья','View homes'):t('Подробнее','View details')}
+                      {item.kind==='complex'?t('Варианты жилья','View homes'):t('Смотреть →','Explore →')}
                     </button>
                   </div>
                 </div>
@@ -2334,7 +2334,7 @@ export default function RealEstateHub({
                       className="px-3 py-1.5 rounded-lg bg-brand/10 border border-brand/25 hover:bg-brand text-brand hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Compass className="w-3.5 h-3.5" />
-                      <span>{t('Подробнее', 'Full property profile')}</span>
+                      <span>{t('Смотреть →', 'Explore →')}</span>
                     </button>
                   )}
 
@@ -2670,7 +2670,7 @@ export default function RealEstateHub({
                           (selectedUnit.unitAmenities && selectedUnit.unitAmenities.length > 0)) && (
                           <div className="space-y-2.5 pt-2 border-t border-line">
                             <h3 className="text-card text-ink">
-                              {t('Подробнее о квартире', 'Selected Unit Specifications')} · {selectedUnit.name}
+                              {t('О квартире', 'About the apartment')} · {selectedUnit.name}
                             </h3>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
                               {selectedUnit.bedConfiguration && (
@@ -3038,7 +3038,7 @@ export default function RealEstateHub({
 
                       {activeComplex&&issue==='read'&&<div className="flex flex-wrap gap-2">
                         <button className="home-tool" type="button" onClick={()=>void refreshUnits(activeComplex,++unitRequest.current,modalActionMode,selectedUnit.id==='default'?undefined:selectedUnit.id)}>{t('Повторить проверку','Retry availability')}</button>
-                        <button className="home-tool" type="button" onClick={()=>setWidgetIntent('question')}>{t('Уточнить у менеджера','Ask the team')}</button>
+                        <button className="home-tool" type="button" onClick={()=>setWidgetIntent('question')}>{t('Уточнить у специалиста','Ask the team')}</button>
                       </div>}
                       {!hasQuote && <p role="status"  className="text-sm">{missingQuote}</p>}
                       {hasQuote && (
@@ -3391,7 +3391,7 @@ export default function RealEstateHub({
                           )}
                           {canonicalQuote.securityDeposit > 0 && (
                             <div className="flex justify-between text-xs text-muted">
-                              <span>{t('Возвратный депозит при заезде', 'Refundable deposit (at check-in)')}</span>
+                              <span>{t('Возвратный залог при заезде', 'Refundable deposit (at check-in)')}</span>
                               <span className="font-mono tabular-nums">
                                 {formatPrice(canonicalQuote.securityDeposit)}
                               </span>

@@ -49,7 +49,7 @@ export default function ProjectLegalPanel({
   const costs = price > 0 ? estimatePurchaseCosts({ price, tenure: activeTenure }) : null;
 
   const tenureLabel: Record<Tenure, string> = {
-    freehold: t('Freehold (собственность)', 'Freehold'),
+    freehold: t('Полная собственность (фрихолд)', 'Freehold'),
     leasehold_30: t('Аренда 30 лет (leasehold)', '30-year leasehold'),
     thai_company: t('Через тайскую компанию', 'Thai company'),
   };

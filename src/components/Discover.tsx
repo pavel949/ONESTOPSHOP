@@ -258,7 +258,7 @@ export function Suggestions({
                       'Yachts & tours, dining, shows & spa'
                     )
                   : t(
-                      'Трансферы, авто и байки, Fast Track, цветы, уборка',
+                      'Трансферы, авто и байки, быстрый проход в аэропорту, цветы, уборка',
                       'Transfers, cars & scooters, Fast Track, flowers, cleaning'
                     )
               }
@@ -305,7 +305,7 @@ export function Suggestions({
                         {formatPrice(o.priceAmount)}
                       </span>
                       <span className="text-xs font-semibold text-brand">
-                        {t('Подробнее', 'Details')} →
+                        {t('Смотреть', 'Explore')} →
                       </span>
                     </span>
                   </span>

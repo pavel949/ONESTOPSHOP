@@ -511,8 +511,8 @@ export default function InvestmentRealEstate({
     : '#';
 
   const ownershipLabel = (type: PropertyComplex['ownershipType']) => {
-    if (type === 'freehold') return t('Право собственности (Freehold)', 'Freehold');
-    if (type === 'leasehold') return t('Долгосрочная аренда (Leasehold)', 'Leasehold');
+    if (type === 'freehold') return t('Полная собственность (фрихолд)', 'Freehold');
+    if (type === 'leasehold') return t('Долгосрочная аренда (лизхолд)', 'Leasehold');
     if (type === 'mixed_quota') return t('Собственность и долгосрочная аренда', 'Freehold / Leasehold Quota');
     return type==='hotel_managed'?t('Под управлением отеля', 'Hotel Managed'):t('Уточнить форму владения','Confirm tenure');
   };
@@ -1103,7 +1103,7 @@ export default function InvestmentRealEstate({
                       {detailLine}
                     </span>
                     <span className="mt-auto pt-2 flex items-center justify-between gap-2 text-sm font-semibold text-brand">
-                      <span>{t('Подробнее о проекте', 'Explore project')}</span>
+                      <span>{t('Открыть проект', 'Explore project')}</span>
                       <ArrowRight size={16} aria-hidden="true" />
                     </span>
                   </button>
@@ -1402,7 +1402,7 @@ export default function InvestmentRealEstate({
                         type="text"
                         maxLength={500}
                         placeholder={t(
-                          'Квота Freehold, условия рассрочки или удобная дата просмотра',
+                          'Лимит покупок для иностранцев, условия рассрочки или удобная дата просмотра',
                           'Structure preference (e.g. Freehold quota check, viewing date, payment plan)...'
                         )}
                         value={inquiryNotes}
@@ -1429,7 +1429,7 @@ export default function InvestmentRealEstate({
                         required
                         maxLength={1500}
                         placeholder={t(
-                          'Квота Freehold, налоги при покупке, график платежей или просмотр по видеосвязи',
+                          'Лимит покупок для иностранцев, налоги при покупке, график платежей или просмотр по видеосвязи',
                           'Ask about Freehold quota, closing taxes, payment schedule, or a live video tour...'
                         )}
                         value={questionText}

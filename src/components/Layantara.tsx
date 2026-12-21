@@ -162,7 +162,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           show(undefined);
           failLookup(true)
           say(error instanceof Error && error.message === "422"
-            ? t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability")
+            ? t("Даты вне календаря курорта · Уточнить у специалиста","Dates outside the resort calendar · Ask for availability")
             : unavailable);
         }
       } finally {
@@ -485,19 +485,19 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
           <p>
             {t(
-              "Для посуточной аренды депозит — 3 000 THB. Возвратный депозит за питомца — 10 000 THB, размещение согласуйте заранее. До оплаты дождитесь письменного подтверждения.",
+              "Для посуточной аренды залог — 3 000 THB. Возвратный залог за питомца — 10 000 THB, размещение согласуйте заранее. До оплаты дождитесь письменного подтверждения.",
               "Nightly stays require a security deposit of THB 3,000. Pets require prior approval and a refundable THB 10,000 deposit. Wait for written confirmation before paying.",
             )}
           </p>
           <p>
             {t(
-              "От 30 до 89 ночей — 50% при бронировании, остаток до приезда. Предоплата невозвратная, депозит 35 000 THB. При помесячной аренде уборка и смена белья раз в неделю, завтрак не включён. Электричество и вода по счётчику — 8 и 50 THB за единицу соответственно.",
+              "От 30 до 89 ночей — 50% при бронировании, остаток до приезда. Предоплата невозвратная, залог 35 000 THB. При помесячной аренде уборка и смена белья раз в неделю, завтрак не включён. Электричество и вода по счётчику — 8 и 50 THB за единицу соответственно.",
               "For 30–89 nights, 50% is due at booking and the balance before arrival. The prepayment is non-refundable and the deposit is THB 35,000. Monthly stays include weekly cleaning and linen changes. Breakfast is excluded. Metered electricity and water cost THB 8 and 50 per unit respectively.",
             )}
           </p>
           <p>
             {t(
-              "От 3 месяцев первый месяц оплачивается заранее и не возвращается. Дальше оплата ежемесячная. При досрочном выезде предупредите за 30 дней. Депозит — 35 000 THB, от 6 месяцев — месячная аренда. При годовом договоре депозит — два месяца, отмена по договору.",
+              "От 3 месяцев первый месяц оплачивается заранее и не возвращается. Дальше оплата ежемесячная. При досрочном выезде предупредите за 30 дней. Депозит — 35 000 THB, от 6 месяцев — месячная аренда. При годовом договоре залог — два месяца, отмена по договору.",
               "For stays from three months, the first month is prepaid and non-refundable, then rent is paid monthly. Give 30 days’ notice for early departure. The deposit is THB 35,000, rising to one month’s rent from six months. Annual leases require two months’ deposit and contractual cancellation terms.",
             )}
           </p>

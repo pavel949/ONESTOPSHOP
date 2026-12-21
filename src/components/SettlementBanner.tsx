@@ -102,7 +102,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       body: rails.demo
         ? t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')
         : cash
-          ? t('Согласуйте с менеджером оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
+          ? t('Согласуйте со специалистом оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
               'Arrange payment in USD at the platform cashier with a manager. Provide the reference and keep your receipt.')
           : wire
             ? t('Переведите сумму на счёт платформы в USD. В назначении платежа укажите весь код счёта. Дождитесь сверки.',
@@ -112,7 +112,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
     },
     review: {
       icon: <ShieldAlert className="w-5 h-5 text-danger" />,
-      title: t('Заказ на проверке у менеджера', 'Order is under manager review'),
+      title: t('Заказ на проверке у специалиста', 'Order is under manager review'),
       body: t('Проверьте статус в кабинете перед повторной заявкой или оплатой.', 'Check your account before submitting again or paying.'),
       tone: 'border-danger/20 bg-[#FDECEC]',
     },

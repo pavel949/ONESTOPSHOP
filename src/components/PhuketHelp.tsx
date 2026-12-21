@@ -49,7 +49,7 @@ export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
       </p>
       <details>
         <summary className="cursor-pointer py-2 font-medium">
-          {t('Аэропорт HKT · паспортный контроль', 'HKT airport · immigration')}
+          {t('Аэропорт Пхукета · паспортный контроль', 'HKT airport · immigration')}
         </summary>
         <p>
           {t(

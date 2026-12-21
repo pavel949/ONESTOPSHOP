@@ -47,7 +47,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         `What arrival fast-track, transfer, and mobility options are available upon landing in ${name}?`
       ),
       a: t(
-        'Можно заказать трансфер из аэропорта, встречу и сопровождение Fast Track, консультацию по прохождению границы до вылета и доставку машины к жилью. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Ориентиры цен указаны в карточках услуг, условия уточните до заказа. Fast Track и консультация не гарантируют въезд.',
+        'Можно заказать трансфер из аэропорта, встречу и сопровождение для быстрого прохода в аэропорту (Fast Track), консультацию по прохождению границы до вылета и доставку машины к жилью. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Ориентиры цен указаны в карточках услуг, условия уточните до заказа. Fast Track и консультация не гарантируют въезд.',
         'You can book an airport transfer, a Fast Track meet-and-assist escort, a border entry consultation before you fly, and car delivery to your stay. For a day at sea, licensed crewed yachts and catamarans are available. Reference prices are on each service card; confirm terms before ordering. Neither Fast Track nor the consultation guarantees entry.'
       ),
     },

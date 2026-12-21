@@ -57,7 +57,7 @@ export function partnerLanes(t: (ru: string, en: string) => string) {
       title: t('Рестораны', 'Restaurants'),
       prompts: [t('Название, район и кухня', 'Restaurant, area and cuisine'),
         t('Время бронирования и размер группы', 'Reservation times and party sizes'),
-        t('Бюджет на гостя и депозит', 'Spend per guest and deposit')],
+        t('Бюджет на гостя и залог', 'Spend per guest and deposit')],
     },
     events: {
       title: t('Мероприятия и шоу', 'Events and shows'),

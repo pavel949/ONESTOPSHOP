@@ -60,7 +60,7 @@ export function ResortListing({
           signal: c.signal,
         });
         if(r.status===422){
-          if(!c.signal.aborted)set(t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability"));
+          if(!c.signal.aborted)set(t("Даты вне календаря курорта · Уточнить у специалиста","Dates outside the resort calendar · Ask for availability"));
           return;
         }
         if (!r.ok) throw Error();

@@ -1839,7 +1839,7 @@ export default function ProjectProfilePage({
                             {unit.viewType}
                           </span>
                           <span className="text-confirmed font-medium">
-                            {unit.availableFrom || t('Дату уточните у менеджера', 'Date on request')} (
+                            {unit.availableFrom || t('Дату уточните у специалиста', 'Date on request')} (
                             {unit.availableCount} {t('шт.', 'avail.')})
                           </span>
                         </div>

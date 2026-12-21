@@ -69,7 +69,7 @@ export function StayMatcher({ openResort }: { openResort: () => void }) {
         </h2>
         <p className="text-sm text-muted">
           {t(
-            'Опишите своими словами: сколько вас, район, бюджет, что важно. Покажем подходящие варианты из нашего каталога, а менеджер проверит наличие на ваши даты.',
+            'Опишите своими словами: сколько вас, район, бюджет, что важно. Покажем подходящие варианты из нашего каталога, а специалист проверит наличие на ваши даты.',
             'Describe it in your own words: who is coming, area, budget, what matters. We show matching homes from our catalogue and a manager checks your dates.',
           )}
         </p>
@@ -139,7 +139,7 @@ export function StayMatcher({ openResort }: { openResort: () => void }) {
                         ...reasons.map((r) => t(r.ru, r.en)),
                         c.fromThb
                           ? t(`от ${c.fromThb.toLocaleString('ru-RU')} ฿ за ночь`, `from ${c.fromThb.toLocaleString('en-US')} ฿ a night`)
-                          : t('цена на ваши даты — у менеджера', 'price for your dates from a manager'),
+                          : t('цена на ваши даты — у специалиста', 'price for your dates from a manager'),
                       ]
                         .filter((v, i, a) => a.indexOf(v) === i)
                         .join(' · ')}
@@ -171,7 +171,7 @@ export function StayMatcher({ openResort }: { openResort: () => void }) {
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-sm font-semibold text-ink mr-1">{t('Передать менеджеру:', 'Send to a manager:')}</span>
+            <span className="text-sm font-semibold text-ink mr-1">{t('Передать специалисту:', 'Send to a manager:')}</span>
             <a
               data-stay-handoff
               href={buildAdminWhatsAppUrl(message)}
