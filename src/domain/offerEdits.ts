@@ -1,6 +1,12 @@
 // Admin edits to the bundled enquiry cards (experiences and local services).
 // The bundle keeps the reviewed defaults for prerendering and offline use; an edit stored in
 // Firestore `offerEdits/{cardId}` replaces only the fields it names. No supplier data lives here.
+//
+// Enquiry cards are deliberately not catalogOfferings/serviceProviders. Those are bookable
+// products (USD checkout, commission, calendar); these are THB references that end in an
+// enquiry, with payment to the partner. Tours stay enquiry-only until myUNO holds a TAT
+// tour-operator licence. A card that becomes bookable is created as a catalog listing and
+// moderated in SupplierPublications; the card is then hidden here, not converted.
 
 export interface OfferEdit {
   titleRu?: string;
