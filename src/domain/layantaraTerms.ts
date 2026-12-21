@@ -1,3 +1,4 @@
+import {priceDeal} from './commercialTerms'
 // Commercial terms for Layantara Villa Resort. They are operator data, edited by staff in the
 // admin and stored in commercialTerms/layantara, which only staff and the server can read.
 // Code holds the validation and the formula; the markup, the source and the rate windows are data.
@@ -57,5 +58,6 @@ export function readLayantaraTerms(value: unknown): LayantaraTerms {
 }
 
 /** Guest price for one night's partner net in satang, in satang. Null markup means price on request. */
+// Same result as the former Math.round(net × (100 + markup) / 100), now from the shared commercial engine.
 export const guestNight = (markup: Markup, netSatang: number): number | null =>
-  markup === null ? null : Math.round(netSatang * (100 + markup) / 100)
+  markup === null ? null : priceDeal({basis: 'net_plus', share: {percentBp: markup * 100}, rounding: 'half_up'}, netSatang).guestTotalMinor
