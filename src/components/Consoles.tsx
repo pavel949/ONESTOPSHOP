@@ -1,3 +1,4 @@
+import type { ModerationCollection, ModerationSnapshot } from '../services/firestoreService';
 import {partnerWorkspace} from '../domain/partnerWorkspace';
 import {partnerLanes} from './PartnerLanes';
 import { adminOrderScope } from '../domain/adminOrderScope';
@@ -213,17 +214,7 @@ interface ConsolesProps {
     stay: StayListing,
     channel: 'airbnb' | 'booking' | 'expedia'
   ) => Promise<void>;
-  onModerateListing: (
-    collectionName:
-      | 'stays'
-      | 'serviceProviders'
-      | 'investmentProperties'
-      | 'charters'
-      | 'properties'
-      | 'catalogOfferings',
-    docId: string,
-    status: ApprovalStatus
-  ) => Promise<void>;
+  onModerateListing: (collection: ModerationCollection, reviewed: ModerationSnapshot, status: 'approved' | 'rejected') => Promise<void>;
   onUpdateInquiryStatus: (
     inquiryId: string,
     status: InvestmentInquiry['status'],
@@ -348,6 +339,7 @@ export default function Consoles({
   const [focusedOrder, focusOrder] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
+  const [moderationBusy, setModerationBusy] = useState(false);
   const [studioOpen, setStudioOpen] = useState(false);
   const [editingComplex, setEditingComplex] = useState<PropertyComplex | null>(null);
   const [newWoText, setNewWoText] = useState('');
@@ -532,7 +524,13 @@ export default function Consoles({
   const [hostStatus,setHostStatus]=useState('');
   const [tiles,setTiles]=useState(false);
   const statusNames:Record<string,string>={approved:t('Одобрено','Approved'),pending:t('На проверке','Pending'),rejected:t('Нужны исправления','Changes requested')};
-  const portfolio=propertyComplexes.filter(p=>p.destinationId===activeDestinationId&&(isAdmin||currentUid&&p.ownerId===currentUid));
+  const inPublicationWorkspace = (row: { destinationId: string; ownerId?: string; partnerId?: string }) =>
+    row.destinationId === activeDestinationId && (isAdmin || (
+      !!currentUid && row.ownerId === currentUid && (!launch || !row.partnerId || row.partnerId === launch.account.id)
+    ));
+  const workspaceProviders = providers.filter(inPublicationWorkspace);
+  const workspaceOfferings = catalogOfferings.filter(inPublicationWorkspace);
+  const portfolio = propertyComplexes.filter(inPublicationWorkspace);
   const visiblePortfolio=portfolio.filter(p=>(!hostStatus||p.approvalStatus===hostStatus)&&
     [p.title,p.area,p.id,getPropertyDisplayCode(p)].join(' ').toLowerCase().includes(hostSearch.trim().toLowerCase()));
   const questions=enquiries.filter(e=>currentUid&&e.targetOwnerId===currentUid);
@@ -578,21 +576,31 @@ export default function Consoles({
     ? tickets
     : tickets.filter((t) => Boolean(currentUid && t.providerOwnerId === currentUid));
 
-  // Pending moderation items (real records from Firestore)
-  const pendingStays = stays.filter((s) => s.approvalStatus === 'pending');
-  const pendingProviders = providers.filter((p) => p.approvalStatus === 'pending');
-  const pendingProperties = properties.filter((p) => p.approvalStatus === 'pending');
-  const pendingCharters = charters.filter((c) => c.approvalStatus === 'pending');
-  const pendingComplexes = propertyComplexes.filter((p) => p.approvalStatus === 'pending');
-  const pendingOfferings = catalogOfferings.filter((o) => o.approvalStatus === 'pending');
-  const pendingTotal =
-    pendingStays.length +
-    pendingProviders.length +
-    pendingProperties.length +
-    pendingCharters.length +
-    pendingComplexes.length +
-    pendingOfferings.length;
-  const pendingOther = pendingTotal - pendingProviders.length - pendingOfferings.length;
+  async function reviewListing(collection: ModerationCollection, reviewed: ModerationSnapshot, status: 'approved' | 'rejected') {
+    if (moderationBusy) return;
+    setModerationBusy(true);
+    try {
+      await onModerateListing(collection, reviewed, status);
+      notify(t('Решение сохранено.', 'Decision saved.'), 'success');
+    } catch (error) {
+      notify(error instanceof Error && error.message === 'stale-publication'
+        ? t('Публикация изменилась. Обновите список и проверьте новую версию.', 'Listing changed. Refresh and review the latest version.')
+        : t('Не удалось подтвердить решение. Обновите список перед повторной попыткой.', 'Decision not confirmed. Refresh the list before retrying.'));
+    } finally {
+      setModerationBusy(false);
+    }
+  }
+
+  const awaitsReview = (row: { approvalStatus: ApprovalStatus; destinationId: string }) =>
+    row.approvalStatus === 'pending' && row.destinationId === activeDestinationId;
+  const pendingStays = stays.filter(awaitsReview);
+  const pendingProviders = providers.filter(awaitsReview);
+  const pendingProperties = properties.filter(awaitsReview);
+  const pendingCharters = charters.filter(awaitsReview);
+  const pendingComplexes = propertyComplexes.filter(awaitsReview);
+  const pendingOfferings = catalogOfferings.filter(awaitsReview);
+  const pendingOther = pendingStays.length + pendingProperties.length + pendingComplexes.length + pendingCharters.length;
+  const pendingTotal = pendingOther + pendingProviders.length + pendingOfferings.length;
   const openEnquiriesCount = enquiries.filter((e) => e.status === 'new').length;
 
   const isOpenSos = (st: string) => st === 'new' || st === 'dispatched' || st === 'on_site';
@@ -962,7 +970,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             reply={onReplyEnquiry ? ({enquiryId, reviewed, text, nextStatus}) =>
               onReplyEnquiry({enquiryId, reviewed, adminReply:text, status:nextStatus}) : onAppendEnquiryMessage}
             ready={synced} destination={activeDestinationId} owner={platformOwner} go={setConsoleView} settings={settings}
-            pending={[...pendingProviders,...pendingStays,...pendingProperties,...pendingComplexes,...pendingCharters,...pendingOfferings].filter(r=>r.destinationId===activeDestinationId).length}
+            pending={pendingTotal}
             bookings={journal} reviewCount={pendingBookingsCount} openStay={b=>{
               setConsoleView('owner');
               showBookings('','arrival');
@@ -997,7 +1005,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div className="rounded-card border border-brand/30 bg-brand/5 p-3 [overflow-wrap:anywhere]" data-agreement-context="">
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t('Согласование партнёра', 'Approved agreement')}</p>
                   <p className="mt-1 font-semibold text-ink">{launch.account.companyName}{guidance ? ` · ${guidance.title}` : ''}</p>
-                  <p className="mt-1 text-muted">{t('Заказы, публикации и выплаты в этом разделе относятся к этому партнёру.','Orders, listings and payouts in this desk belong to this partner account.')}</p>
+                  <p className="mt-1 text-muted">{t('Привязанные публикации показаны для этого согласования. Предложения без договора также доступны для проверки.','Linked listings are shown for this agreement. Unlinked listings remain available for review.')}</p>
                 </div>
               ) : (
                 <div className="rounded-card border border-dashed border-line p-3" data-agreement-none="">
@@ -1046,8 +1054,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               </div>
 
-            {consoleView==='owner' && [...providers,...catalogOfferings].some(r=>r.ownerId===currentUid) &&
-              <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh}/>}
+            {consoleView==='owner' && !!(workspaceProviders.length || workspaceOfferings.length) &&
+              <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh}/>}
             <SupplierTools className="space-y-3">
               {propertyWorkspace && <>
                 <summary className="min-h-11 cursor-pointer py-3 text-brand font-semibold">{t('Другие инструменты поставщика','Other supplier tools')}</summary>
@@ -1738,7 +1746,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-3 gap-6"
           >
-            {currentUid && <SupplierPublications uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
+            {currentUid && <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
             <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
             <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
               <div>
@@ -1994,7 +2002,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {isAdmin&&currentUid&&<div className="contents" key={activeDestinationId}><SupplyAudit partnerAccounts={partnerAccounts} openPartners={()=>setConsoleView('partners')} destinationId={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,propertyComplexes,charters}}/></div>}
-                {currentUid && <SupplierPublications admin uid={currentUid} providers={providers} offerings={catalogOfferings} refresh={onRefresh} />}
+                {currentUid && <SupplierPublications admin uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
                 <button type="button" className="lg:col-span-3 rounded-xl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
                   {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →
                 </button>
@@ -2116,14 +2124,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('stays', s.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('stays', s, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('stays', s.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('stays', s, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2148,14 +2158,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('investmentProperties', prop.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('investmentProperties', prop, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('investmentProperties', prop.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('investmentProperties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2178,14 +2190,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('charters', ch.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('charters', ch, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('charters', ch.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('charters', ch, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject
@@ -2215,14 +2229,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <div className="flex gap-2">
                             <button
                               type="button"
-                              onClick={() => onModerateListing('properties', prop.id, 'approved')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('properties', prop, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
                             >
                               Approve &amp; Publish
                             </button>
                             <button
                               type="button"
-                              onClick={() => onModerateListing('properties', prop.id, 'rejected')}
+                              disabled={moderationBusy}
+                              onClick={() => void reviewListing('properties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
                             >
                               Reject

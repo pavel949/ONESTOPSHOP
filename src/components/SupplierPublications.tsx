@@ -142,7 +142,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
               <strong>{title(row)}</strong>
               <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
                 {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
-              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId + ' · ' + (row.partnerId||t('Без договора','Unlinked'))}</p>
+              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId}{' · '}{row.partnerId || t('Без договора','Unlinked')}</p>
               <p>{row.description}</p>
             </div>
             {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (

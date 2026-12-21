@@ -7,6 +7,12 @@ import { require } from 'tsx/cjs/api';
 
 const { renderPage } = require('../server/prerender.ts', import.meta.url);
 const { PUBLIC_TABS, buildRobots, buildSitemap } = require('../server/seo.ts', import.meta.url);
+const publicHubs = {
+  stays: '/phuket/real-estate',
+  investments: '/phuket/real-estate/sale',
+  experiences: '/phuket/experiences',
+  services: '/phuket/services',
+};
 const dist = resolve(process.env.SEO_BUILD_DIR || 'dist');
 const template = readFileSync(resolve(dist, 'index.html'), 'utf8');
 const origin = 'http://localhost:3000';
@@ -52,7 +58,7 @@ for (const lang of ['en', 'ru']) {
         assert.ok(html.includes('"' + prefix + ':description" content="' + desc + '"'));
       }
       const canonical = one(html, /rel="canonical" href="([^"]+)"/g);
-      assert.equal(canonical, origin + '/?' + (tab === 'home' ? '' : 'tab=' + tab + '&amp;') + 'lang=' + lang);
+      assert.equal(canonical, origin + (publicHubs[tab] ? publicHubs[tab] + '?' : '/?' + (tab === 'home' ? '' : 'tab=' + tab + '&amp;')) + 'lang=' + lang);
       assert.equal(one(html, /property="og:url" content="([^"]+)"/g), canonical);
       for (const other of ['en', 'ru']) assert.ok(html.includes('hreflang="' + other + '" href="' + canonical.replace('lang=' + lang, 'lang=' + other) + '"'));
     }
@@ -67,7 +73,7 @@ test('runtime crawler assets use the supplied origin and exclude private tabs', 
     assert.ok(robots.includes('Disallow: /*?*tab=' + tab));
     assert.ok(!xml.includes('tab=' + tab));
   }
-  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + '/?tab=' + tab + '</loc>'));
+  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + (publicHubs[tab] || '/?tab=' + tab) + '</loc>'));
 });
 
 test('first visit matches server language and explicit URL overrides saved preference', () => {

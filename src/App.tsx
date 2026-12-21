@@ -1171,7 +1171,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createStayListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1629,7 +1629,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createInvestmentPropertyListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1692,18 +1692,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleModerateListing = async (
-    collectionName:
-      | 'stays'
-      | 'serviceProviders'
-      | 'investmentProperties'
-      | 'charters'
-      | 'properties'
-      | 'catalogOfferings',
-    docId: string,
-    status: ApprovalStatus
-  ) => {
-    await moderateListing(collectionName, docId, status);
+  const handleModerateListing: React.ComponentProps<typeof Consoles>['onModerateListing'] = async (collection, reviewed, status) => {
+    await moderateListing(collection, reviewed.id, status, reviewed);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 

@@ -155,8 +155,9 @@ export function marketParams(path: string, search: string) {
     p.set('dest', route.dest);
     // Legacy project links live at /. A copied query must not replace a
     // destination's catalogue with an unrelated project or another hub.
+    const searchHasProject = p.has('project');
     p.delete('project');
-    if (route.tab !== 'stays') p.delete('view');
+    if (route.tab !== 'stays' || searchHasProject) p.delete('view');
     for (const [tab, key] of [
       ['services', 'svc'],
       ['experiences', 'exp'],
@@ -210,7 +211,7 @@ export function marketPageKey(params: URLSearchParams) {
   const destination = params.get('dest') || 'phuket';
   const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
   const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];
-  return tab + '|' + JSON.stringify([destination, project, niche, params.get('view') === 'featured' ? 'featured' : null,...(params.has('shop')?[params.get('shop')]:[])]);
+  return tab + '|' + JSON.stringify([destination, project, niche, tab === 'stays' && !project && params.get('view') === 'featured' ? 'featured' : null,...(params.has('shop')?[params.get('shop')]:[])]);
 }
 
 // Exact category queries can open a collection. Keep specific names as search filters.

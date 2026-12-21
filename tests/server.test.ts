@@ -220,7 +220,7 @@ test('import fetch: redirects are re-checked, private sheets and oversize files 
 test('sitemap lists public pages and approved projects, and drops unsafe ids', () => {
   const xml = buildSitemap('https://example.com', ['proj_1', 'bad id<script>', 'a&b'], '2026-01-01');
   assert.match(xml, /<loc>https:\/\/example.com\/\?tab=stays&amp;project=proj_1<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/example.com\/\?tab=investments<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/example.com\/phuket\/real-estate\/sale<\/loc>/);
   assert.doesNotMatch(xml, /script|a&b/);
   assert.doesNotMatch(xml, /tab=consoles|crm-profile/);
 });
@@ -271,7 +271,7 @@ test('prerender: public tab gets its own title, canonical, language and H1', () 
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
   assert.match(html, /<title>Покупка недвижимости · Phuket \| myUNO<\/title>/);
-  assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
+  assert.match(html, /href="https:\/\/x\.test\/phuket\/real-estate\/sale\?lang=ru"/);
   assert.match(html, /<h1>Покупка недвижимости<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
 });
@@ -304,6 +304,7 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   registerSeoRoutes(app, async () => { throw new Error('offline'); }, undefined);
   registerPrerender(app, async () => TEMPLATE, async (id) => {
     if (id === 'offline') throw new Error('offline');
+    if (id === 'other-region') return { id, title: 'Listed in Bali', destinationId: 'bali' };
     return id === 'approved' ? { id, title: 'Listed' } : null;
   }, 'https://example.test');
   app.use(notFound);
@@ -322,6 +323,20 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   for (const path of ['/', '/?tab=services', '/?tab=stays&project=approved', '/index.html']) {
     assert.equal((await get(path)).status, 200);
   }
+  const buyerLink = await get('/?tab=investments&project=approved&lang=en');
+  assert.equal(buyerLink.status, 200);
+  assert.match(await buyerLink.text(), /<h1>Listed<\/h1>/);
+  const baliLink = await get('/?tab=investments&project=other-region&lang=en');
+  assert.equal(new URL(baliLink.url).searchParams.get('dest'), 'bali');
+  assert.match(await baliLink.text(), /<h1>Listed in Bali<\/h1>/);
+  for (const path of ['/phuket/real-estate/sale', '/phuket/real-estate/monthly', '/phuket/experiences/tours']) {
+    const response = await get(path + '?lang=en');
+    assert.equal(response.status, 200);
+    assert.ok((await response.text()).includes('rel="canonical" href="https://example.test' + path + '?lang=en"'));
+  }
+  const charters = await get('/?tab=charters&lang=en');
+  assert.equal(charters.status, 200);
+  assert.match(await charters.text(), /rel="canonical" href="https:\/\/example.test\/phuket\/experiences\?lang=en"/);
   for (const path of ['/', '/?tab=services']) {
     assert.equal((await get(path)).headers.get('cache-control'), 'public, no-cache', path);
   }
@@ -341,7 +356,7 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
 test('SEO links retain language and destination and exclude booking parameters', () => {
   const html = renderPage(TEMPLATE, 'https://example.test', { tab: 'services', dest: 'bali', lang: 'en' });
   assert.match(html, /Services · Bali \| myUNO/);
-  assert.match(html, /hreflang="en" href="https:\/\/example.test\/\?tab=services&amp;dest=bali&amp;lang=en"/);
+  assert.match(html, /hreflang="en" href="https:\/\/example.test\/bali\/services\?lang=en"/);
   assert.match(html, /hreflang="ru"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
