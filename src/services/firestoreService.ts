@@ -4193,3 +4193,43 @@ async function checkSupplierAvailability(id: string, date: string) {
   const locks = await rangeAvailability(id, date, date);
   if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
 }
+
+// --- Admin offer editing ----------------------------------------------------------------
+
+/** Public admin edits to bundled enquiry cards, keyed by card id. */
+export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
+  await sdk();
+  const snap = await getDocs(collection(db, 'offerEdits'));
+  const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
+  snap.docs.forEach((d: QueryDocumentSnapshot) => {
+    const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;
+    out[d.id] = edit;
+  });
+  return out;
+}
+
+/** Replaces the edit for one bundled card; an empty edit restores the reviewed default. */
+export async function saveOfferEdit(cardId: string, edit: import('../domain/offerEdits').OfferEdit, adminUid: string): Promise<void> {
+  await sdk();
+  const ref = doc(db, 'offerEdits', cardId);
+  try {
+    if (!Object.keys(edit).length) await deleteDoc(ref);
+    else await setDoc(ref, { ...edit, id: cardId, updatedBy: adminUid, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `offerEdits/${cardId}`);
+  }
+}
+
+/** Admin edit of a stored listing. The patch comes from domain/offerEdits listingPatch. */
+export async function updateListing(
+  kind: import('../domain/offerEdits').ListingKind,
+  id: string,
+  patch: Record<string, unknown>,
+): Promise<void> {
+  await sdk();
+  try {
+    await updateDoc(doc(db, kind, id), { ...patch, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `${kind}/${id}`);
+  }
+}

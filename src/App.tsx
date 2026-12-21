@@ -29,7 +29,7 @@ import {withPreviewMedia} from './assets/media';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
-import {phuketServices} from './data/phuketServices';
+import {shownServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {GuideContact} from './components/GuideContact';
@@ -2492,7 +2492,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const savedTripOffers = (bundleDrawerOpen || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
                         const service=kind==='services';
-                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
+                        const ref=service && activeDestinationId==='phuket'?shownServices().find(r=>r.id===id):undefined;
                         const title=ref?t(ref.ru,ref.en):
                           (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
                           (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??

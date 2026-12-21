@@ -1,7 +1,8 @@
 // Public enquiry cards. Supplier records are imported separately in the admin directory.
 function trip(key:string, photo:string, vertical:string, root:string, sub:string, price:number|null,
   ru:string, en:string, detailRu:string, detailEn:string, hours?:number) {
-  return {id:'hkt_trip_'+key,photo,vertical,root,sub,price,ru,en,detailRu,detailEn,hours};
+  return {id:'hkt_trip_'+key,photo,vertical,root,sub,price,ru,en,detailRu,detailEn,hours,
+    image:undefined as string|undefined,hidden:false};
 }
 export const trips = [
   trip('sailing','p08','sea_programs','sea_programs','Sailing Catamarans',17900,
@@ -64,6 +65,12 @@ export const trips = [
     'Per 60-minute traditional Thai massage. Aroma oil 1,100 THB, 90 minutes from 1,500 THB, sports and deep tissue from 1,400 THB. No travel charge in Bang Tao, Laguna and Layan. Book at least four hours ahead, a day ahead for groups.',1),
 ];
 
+export type Trip = typeof trips[number];
+// Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
+let shown: Trip[] = trips;
+export function setShownTrips(rows: Trip[]) { shown = rows; }
+export const shownTrips = () => shown;
+
 // Only documented fare or family program. Age eligibility still needs confirmation.
 export function tripFamily(id:string){
   return id==='hkt_trip_islands' || id==='hkt_trip_family-kitchen' || id==='hkt_trip_elephant-care'
@@ -78,7 +85,8 @@ export function findTrips(f: {
 }) {
   if (f.destination!=='phuket'||f.blocked||f.order==='capacity_desc') return [];
   const words=f.query.toLowerCase().split(/\s+/).filter(Boolean);
-  const rows=trips.filter(r=>{
+  const rows=shown.filter(r=>{
+    if (r.hidden) return false;
     if (f.niche==='hub:yachts' ? r.sub!=='Sailing Catamarans' : f.niche==='hub:tours' ?
       !['islands','nature','diving','food_culture'].includes(r.root) : !['all',r.vertical,r.root].includes(f.niche)) return false;
     if(f.sub!=='All' && f.sub!==r.sub) return false;

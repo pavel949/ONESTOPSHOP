@@ -23,6 +23,8 @@ function item(
     monthly,
     path: node.path,
     category: node.category,
+    image: undefined as string | undefined,
+    hidden: false,
   };
 }
 export const phuketServices = [
@@ -260,3 +262,11 @@ export const phuketServices = [
     'Include your business activity and foreign ownership share. A lawyer can assess FBL requirements and eligibility for BOI promotion. Ask about sector permits for hotels or restaurants. Authorities decide applications.',
   ),
 ];
+
+export type PhuketService = (typeof phuketServices)[number];
+// Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
+let shown: PhuketService[] = phuketServices;
+export function setShownServices(rows: PhuketService[]) {
+  shown = rows;
+}
+export const shownServices = () => shown.filter((s) => !s.hidden);
