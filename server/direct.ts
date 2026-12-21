@@ -599,7 +599,12 @@ export function registerDirect(app: Express) {
         const input = req.body;
         return res.json(await retryDirectWrite(() => createDirectOrder(db,user.uid,input,days)));
       }
-      if (op === 'action') return res.json(await apply(db, user.uid, await isLedgerAdmin(user), req.body));
+      if (op === 'action') {
+        const admin = await isLedgerAdmin(user);
+        // Every action is idempotent inside its transaction (a repeat returns duplicate or is
+        // refused), so a transient Firestore conflict, such as a double click, is retried, not a 503.
+        return res.json(await retryDirectWrite(() => apply(db, user.uid, admin, req.body)));
+      }
       const role = req.query.role;
       check(role === 'admin' || role === 'buyer' || role === 'supplier', 400);
       const all = db.collection('directOrders');
