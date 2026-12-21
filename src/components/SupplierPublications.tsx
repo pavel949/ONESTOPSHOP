@@ -7,6 +7,7 @@ import type { ApprovalStatus, CatalogOffering, ServiceProvider } from '../types'
 import { archivePublications, changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
 
 type Props = {
+  key?: string;
   uid: string;
   admin?: boolean;
   providers: ServiceProvider[];

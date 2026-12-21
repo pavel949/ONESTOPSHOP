@@ -11,7 +11,7 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
 import { saveCommercialTerms } from '../src/services/commercialTerms';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
@@ -1298,7 +1298,7 @@ describe('staff-only commercial terms',()=>{
   await assertFails(deleteDoc(doc(staff(),...path)))
  })
  it('rejects a second operator saving terms based on an outdated version',async()=>{
-  const db=staff()
+  const db=staff() as unknown as Firestore
   const document=doc(db,'commercialTerms','layantara')
   const reviewed=await getDoc(document)
   const terms={supplier:'Test resort',source:'Test contract',verifiedAt:'2030-01-01',markupPercent:20,ratePeriods:null}
