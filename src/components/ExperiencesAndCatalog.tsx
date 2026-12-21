@@ -1655,9 +1655,11 @@ export default function ExperiencesAndCatalog({
               ? t('за чартер','per charter')
               : r.id==='hkt_trip_golf'
                 ? t('за игрока','per player')
-                : r.id==='hkt_trip_massage'
+                : r.id==='hkt_trip_massage'||r.id==='hkt_trip_villa-massage'
                   ? t('за 60 мин','per 60 min')
-                  : t('за гостя','per guest');
+                  : r.id==='hkt_trip_elephant-care'
+                    ? t('за взрослого','per adult')
+                    : t('за гостя','per guest');
             return <article key={r.id} data-offer-card="" data-trip={r.id} className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all">
               <button
                 type="button"
@@ -1723,9 +1725,11 @@ export default function ExperiencesAndCatalog({
               ? t('за чартер','per charter')
               : r.id==='hkt_trip_golf'
                 ? t('за игрока','per player')
-                : r.id==='hkt_trip_massage'
+                : r.id==='hkt_trip_massage'||r.id==='hkt_trip_villa-massage'
                   ? t('за 60 мин','per 60 min')
-                  : t('за гостя','per guest');
+                  : r.id==='hkt_trip_elephant-care'
+                    ? t('за взрослого','per adult')
+                    : t('за гостя','per guest');
             return <article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-line overflow-hidden">
               <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>
               <div className="flex flex-col gap-2.5 p-4 grow">
