@@ -12,7 +12,7 @@ const serverCatalogs = { de, fr, th, zh, en: {}, ru: {} };
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {SafetyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
-import {marketRoute} from '../src/domain/marketHubs';
+import {marketCanonicalHref, marketParams, marketPath, marketRoute} from '../src/domain/marketHubs';
 import type { Express, Request, Response } from 'express';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
 import { PUBLIC_TABS, publicOrigin } from './seo';
@@ -74,7 +74,7 @@ export interface PageRequest {
 /** Only known tabs and well-formed ids are honoured; everything else falls back to the home page. */
 export function normalizeRequest(q: PageRequest): { tab: MetaTab; lang: 'ru' | 'en'; projectId?: string } {
   const tab = (q.tab && KNOWN_TABS.has(q.tab) ? q.tab : 'home') as MetaTab;
-  const projectId = tab === 'stays' && q.project && SAFE_ID.test(q.project) ? q.project : undefined;
+  const projectId = (tab === 'stays' || tab === 'investments') && q.project && SAFE_ID.test(q.project) ? q.project : undefined;
   return { tab, lang: q.lang === 'ru' ? 'ru' : 'en', projectId };
 }
 
@@ -138,24 +138,18 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   // A project's stored location takes precedence over a visitor's previous search.
   const destination = useProject ? useProject.destinationId : req.dest;
   const place = destination==='bangkok'?'Bangkok':destination === 'bali' ? 'Bali' : destination === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
-  const knownLocation = !!destination && ['phuket', 'chiang_mai', 'bali'].includes(destination);
-  const route=req.market?marketRoute(req.market):undefined;
+  const knownLocation = !!destination && ['phuket', 'chiang_mai', 'bali', 'bangkok'].includes(destination);
+  const qs = new URLSearchParams({ tab });
+  if (destination) qs.set('dest', destination);
+  if (useProject) qs.set('project', useProject.id);
+  const params = marketParams(req.market ?? '/', qs.toString());
+  const route = marketRoute(marketPath(params));
   const heading=route?.niche?.[lang==='ru'?2:3]??route?.hub[lang];
   const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
   if(heading)meta.title=heading+' · '+place+' | myUNO';
   const description = useProject?.description ? useProject.description.slice(0, 280) :
     useProject && !knownLocation ? meta.title : meta.description;
-  const qs = new URLSearchParams();
-  if (tab !== 'home') qs.set('tab', tab);
-  if (useProject) qs.set('project', useProject.id);
-  if (!useProject && destination && destination !== 'phuket' && SAFE_ID.test(destination)) qs.set('dest', destination);
-  const forLang = (language: string) => {
-    const params = new URLSearchParams(qs);
-    params.set('lang', language);
-    if (tab === 'sos') return `${origin}/phuket/sos?lang=${language}`;
-    if(route)return origin+req.market+'?lang='+language;
-    return `${origin}/?${params}`;
-  };
+  const forLang = (language: string) => origin + marketCanonicalHref(params, language);
   const displayLocale = useProject?.editorialLocale ?? lang;
   const url = forLang(displayLocale);
 
@@ -276,9 +270,15 @@ export function registerPrerender(
       const isSosRoute = /^\/phuket\/sos\/?$/.test(req.path);
       const route=marketRoute(req.path);
       if(!isSosRoute&&!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
-      const q:PageRequest = { dest: String(req.query.dest ?? ''), tab: String(req.query.tab ?? ''), lang: explicitLang ? String(req.query.lang) : preferred, project: String(req.query.project ?? '') };
-      if(isSosRoute){q.tab='sos';q.dest='phuket';q.project=''}
-      else if(route){q.market=req.path.replace(/\/$/,'');q.tab=route.tab;q.dest=route.dest;q.project=''}
+      const url = new URL(req.originalUrl, 'http://localhost');
+      const params = marketParams(req.path, url.search);
+      const q: PageRequest = {
+        dest: params.get('dest') ?? '',
+        tab: params.get('tab') ?? '',
+        lang: explicitLang ? String(req.query.lang) : preferred,
+        project: params.get('project') ?? '',
+      };
+      if (!q.project && marketRoute(marketPath(params))) q.market = marketPath(params);
       const { projectId } = normalizeRequest(q);
       const isPrivate = PRIVATE_TABS.has(q.tab) || Boolean(req.query.checkout || req.query.session_id);
       if ((q.tab && !KNOWN_TABS.has(q.tab) && !PRIVATE_TABS.has(q.tab)) || (q.project && !projectId)) {
@@ -304,6 +304,10 @@ export function registerPrerender(
           return;
         }
         if (!project || project.id !== projectId) return notFound(req, res);
+      }
+      if (project?.destinationId && project.destinationId !== (q.dest || 'phuket')) {
+        url.searchParams.set('dest', project.destinationId);
+        return res.set('Cache-Control', 'private, no-store').redirect(302, '/' + url.search + url.hash);
       }
       if (isPrivate) res.set('X-Robots-Tag', 'noindex, nofollow');
       res.type('html').set('Cache-Control', isPrivate || projectId ? 'private, no-store' : HTML_CACHE)

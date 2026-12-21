@@ -7,6 +7,7 @@ import type { ApprovalStatus, CatalogOffering, ServiceProvider } from '../types'
 import { archivePublications, changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
 
 type Props = {
+  key?: string;
   uid: string;
   admin?: boolean;
   providers: ServiceProvider[];
@@ -142,7 +143,7 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
               <strong>{title(row)}</strong>
               <p>{labels[row.approvalStatus]} · {row.destinationId} · {provider ? row.category : row.subcategory}
                 {' · '}{row.priceAmount} USD · {provider ? row.priceRate : row.pricingUnit}</p>
-              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId + ' · ' + (row.partnerId||t('Без договора','Unlinked'))}</p>
+              <p className="text-xs text-slate-600">{row.id}{admin && ' · ' + row.ownerId}{' · '}{row.partnerId || t('Без договора','Unlinked')}</p>
               <p>{row.description}</p>
             </div>
             {admin && ('nameRu' in row || 'titleRu' in row || row.descriptionRu) && (
@@ -175,7 +176,13 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
                   <button disabled={busy} className={button} type="button" onClick={() => setDraft(undefined)}>{t('Отмена', 'Cancel')}</button>
                 </div>
               </form>
-            ) : <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>)}
+            ) : <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || !!draft} className={button} onClick={() => setDraft(row)}>{t('Изменить', 'Edit')}</button>
+              {!pending && <button type="button" disabled={busy || !!draft} className={button}
+                onClick={() => run(row, { type: 'resubmit' })}>
+                {t('Отправить на повторную проверку', 'Resubmit for review')}
+              </button>}
+            </div>)}
           </article>
         );
       })}
