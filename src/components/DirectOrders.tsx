@@ -181,7 +181,7 @@ function OrderCard({
   row: DirectOrder & { cancelReason?: string; resolution?: string; rejection?: string };
 }) {
   const { t, lang } = useLanguage();
-  const [action, setAction] = useState<DirectAction>();
+  const [chosen, setAction] = useState<DirectAction>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
@@ -189,12 +189,21 @@ function OrderCard({
   const allowed = actions(role, row);
   const attempt = React.useRef<string | undefined>(undefined);
   const selectedCase = React.useRef<string | undefined>(undefined);
+  // The card stays mounted while the order changes, so typed messages and the open chat survive a
+  // background refresh. A change of state closes a form that no longer applies.
+  const version = JSON.stringify([row.status, row.dispute, row.claim, row.collectedUsd, row.lastReminderAt]);
+  React.useEffect(() => {
+    attempt.current = undefined;
+    setError('');
+  }, [version]);
   if (role==='supplier' && allowed.includes('returnDeposit') && row.dropoff?.signedAt && !row.deduction)
     allowed.push('proposeDeduction');
   const choices = row.rentalKind ? incidentKinds[row.rentalKind] : [];
   if (role !== 'admin' && choices.length && !row.dispute && ['accepted', 'received', 'completed'].includes(row.status)) {
     allowed.push('incident');
   }
+  // An action chosen before a refresh is dropped once the order no longer allows it.
+  const action = chosen && allowed.includes(chosen) ? chosen : undefined;
   const descriptions = {
     weather: t('Выход в море небезопасен из-за погоды', 'Unsafe sailing conditions'),
     damage: t('Повреждение имущества', 'Property damage'),
@@ -667,17 +676,7 @@ export default function DirectOrders({ role, rows, run }: Props) {
       </p>
       {!rows.length && <p className="text-sm">{t('Заказов пока нет.', 'No orders yet.')}</p>}
       {rows.map((row) => (
-        <div
-          key={JSON.stringify([
-            role,
-            row.id,
-            row.status,
-            row.dispute,
-            row.claim,
-            row.collectedUsd,
-            row.lastReminderAt,
-          ])}
-        >
+        <div key={role + ':' + row.id}>
           <OrderCard role={role} row={row} run={run} />
         </div>
       ))}
