@@ -23,6 +23,7 @@ import {customerStays} from '../domain/customerStay';
 import {confirmedTransferStays,resolveTransferBooking} from '../domain/arrivalTransfer';
 import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
+import { useOfferEdits } from '../services/offerEditsLive';
 import {findCards} from '../data/bangGuide';
 import {BangGuide,AddressPresets} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
@@ -252,6 +253,7 @@ export default function ServicesMarketplace({
   loading,
   externalSearchQuery,
 }: ServicesMarketplaceProps) {
+  useOfferEdits();
   const { lang, t } = useLanguage();
   const catalogState=React.useContext(CatalogState);
   const ready=catalogState==="ready";

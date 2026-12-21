@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import {availableResales} from '../domain/managedResales'
 import {useProjects} from './ProjectDirectory'
 import {GuideContact} from './GuideContact'
@@ -53,7 +54,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
   </div>
   {cards.length+editorial.length+managed.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
    {editorial.map(r=><button type="button" key={r.key} className="home-development text-left" onClick={()=>contact?.openProject?.(r.id)}>
-     {r.image&&<img loading="lazy" src={r.image} alt=""/>}
+     {r.image&&<img loading="lazy" {...responsive(r.image, '(min-width: 1024px) 420px, 80vw')} alt=""/>}
      <span className="block p-3">
       <span className="block text-xs text-brand font-semibold">{labels['new-developments']} · {r.area}</span>
       <strong className="block">{r.title}</strong>
@@ -63,7 +64,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    </button>)}
    {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist"
      onClick={()=>contact?.openBuyerProject?.(s.project)}>
-     {(s.images[0]||s.home.images[0])&&<img loading="lazy" src={s.images[0]||s.home.images[0]} alt="" className="w-full aspect-[16/10] object-cover"/>}
+     {(s.images[0]||s.home.images[0])&&<img loading="lazy" {...responsive(s.images[0]||s.home.images[0], '(min-width: 1024px) 420px, 80vw')} alt="" className="w-full aspect-[16/10] object-cover"/>}
      <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels.resale} · {s.home.area||'Bangtao'}</span>
        <strong className="text-sm md:text-base line-clamp-2">{[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}</strong>
@@ -78,9 +79,10 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
      return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
       className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist">
-      {photo&&<img src={photo} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
+      {photo&&<img {...responsive(photo, '(min-width: 1024px) 420px, 80vw')} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
       <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>
+       {Number(p.rating) > 0 && <span className="text-xs font-semibold text-ink" data-offer-rating="">★ {Number(p.rating).toFixed(1)}</span>}
        <strong className="text-sm md:text-base line-clamp-2 break-words">{unit?unit.name:p.title}</strong>{unit&&<span className="text-xs text-muted line-clamp-2">{p.title}</span>}
        <span className="mt-auto text-brand text-sm font-bold tabular-nums">{unit?formatPrice(unit.salePrice):t('от ','from ')+formatPrice(p.minSalePrice)}</span>
       </span>

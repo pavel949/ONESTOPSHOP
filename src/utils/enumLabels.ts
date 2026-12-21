@@ -33,6 +33,30 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   missing: ['Не загружен', 'Missing'],
   uploaded: ['Загружен', 'Uploaded'],
   verified: ['Проверен', 'Verified'],
+  // KYC document types
+  passport: ['Паспорт', 'Passport'],
+  lease: ['Договор аренды', 'Lease'],
+  proof_of_funds: ['Подтверждение средств', 'Proof of funds'],
+  id_card: ['Удостоверение личности', 'ID card'],
+  selfie: ['Селфи', 'Selfie'],
+  // SOS team shifts
+  on_duty: ['На дежурстве', 'On duty'],
+  busy: ['Занят', 'Busy'],
+  off_duty: ['Не на смене', 'Off duty'],
+  // Deal modes
+  rent_short: ['Посуточно', 'Nightly'],
+  rent_long: ['Помесячно', 'Monthly'],
+  buy_new: ['Новостройка', 'New build'],
+  buy_resale: ['Вторичное жильё', 'Resale'],
+  buy_assignment: ['Переуступка', 'Assignment'],
+  // Property classes
+  hotel: ['Отель', 'Hotel'],
+  resort: ['Курорт', 'Resort'],
+  condo: ['Кондо', 'Condo'],
+  villa: ['Вилла', 'Villa'],
+  serviced_apartment: ['Апарт-отель', 'Serviced apartment'],
+  townhouse: ['Таунхаус', 'Townhouse'],
+  land: ['Участок', 'Land'],
   // Partner tiers & tracks
   pending_review: ['На проверке', 'Pending review'],
   verified_partner: ['Проверенный партнёр', 'Verified partner'],
@@ -131,4 +155,12 @@ export function promoBadge(
         ? t('Выбор платформы', 'Editor’s pick')
         : t('Спецпредложение', 'Featured offer');
   return promo.discountPct ? `${label} · −${promo.discountPct}%` : label;
+}
+
+/** ISO date or timestamp → dd.mm.yyyy in Russian, ISO in English; unknown text passes through. */
+export function humanDate(value: string | null | undefined, lang: 'ru' | 'en' = 'ru'): string {
+  if (!value) return '—';
+  const m = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(value);
+  return lang === 'ru' ? `${m[3]}.${m[2]}.${m[1]}` : `${m[1]}-${m[2]}-${m[3]}`;
 }

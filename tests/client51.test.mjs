@@ -51,7 +51,7 @@ async function client(prod=false, key='') {
     banner:{js:'const fetch = globalThis.client51.fetch;'},platform:'node',bundle:true,format:'esm',packages:'external',
     define:{'import.meta.env':JSON.stringify({PROD:prod,VITE_GOOGLE_MAPS_API_KEY:key})},
     outfile:fileURLToPath(file),plugins:[{name:'emulators',setup(b){
-      b.onResolve({filter:/^\.\.\/firebase$/},()=>({path:'client',namespace:'local'}));
+      b.onResolve({filter:/^\.\.?\/firebase$/},()=>({path:'client',namespace:'local'}));
       b.onLoad({filter:/.*/,namespace:'local'},()=>({contents:
         'export const {db,auth,app}=globalThis.client51;export const OperationType={};export function handleFirestoreError(e){throw e}'}));
     }}]});

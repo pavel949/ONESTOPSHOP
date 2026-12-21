@@ -115,8 +115,8 @@ for (const kind of scenarios) {
     });
     const edited = await check('rejected', 35);
     await assert.rejects(changePublication(reviewer, rejected, { type: 'resubmit' }), /stale/);
-    await assert.rejects(changePublication(seller, edited, { type: 'resubmit' }), { code: 'permission-denied' });
-    await changePublication(reviewer, edited, { type: 'resubmit' });
+    await changePublication(seller, edited, { type: 'resubmit' });
+    await assert.rejects(changePublication(reviewer, edited, { type: 'resubmit' }), /stale/);
     await check('pending', 35);
     // Identical status after resubmission must not revive the old approval snapshot.
     await assert.rejects(changePublication(reviewer, pending, { type: 'approve' }), /stale/);

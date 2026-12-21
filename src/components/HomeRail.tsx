@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -125,12 +126,12 @@ export function HomeRentals({
       <HomeRail
         id="rentals"
         title={t(
-          'Курорты и комплексы для аренды',
-          'Resorts & residences for rent'
+          'Курорты и комплексы',
+          'Resorts & residences'
         )}
         subtitle={t(
-          'Сравните виллы и апартаменты, затем проверьте даты',
-          'Compare villas and apartments, then check your dates'
+          'Виллы и апартаменты на ваши даты',
+          'Villas & apartments for your dates'
         )}
         all={all}
       >
@@ -173,7 +174,7 @@ export function HomeRentals({
             >
               {photo && (
                 <img
-                  src={photo}
+                  {...responsive(photo, '(min-width: 1024px) 420px, 80vw')}
                   loading="lazy"
                   alt=""
                   onError={(e) => {
@@ -191,7 +192,7 @@ export function HomeRentals({
                 <span className="mt-auto pt-1.5 flex items-center justify-between gap-2 text-sm tabular-nums">
                   <span className="font-bold text-brand">{priceLabel}</span>
                   <span className="text-xs font-semibold text-brand">
-                    {t('Смотреть', 'Explore')} →
+                    {t('Открыть', 'Open')} →
                   </span>
                 </span>
               </span>
@@ -202,10 +203,10 @@ export function HomeRentals({
 
       <HomeRail
         id="apartments"
-        title={t('Готовые квартиры — выбор по датам', 'Ready apartments — check your dates')}
+        title={t('Квартиры, свободные на ваши даты', 'Apartments available for your dates')}
         subtitle={t(
-          'Реальные планировки в Бангтао и Най-Янге с прямым подтверждением дат',
-          'Exact units in Bangtao and Nai Yang with direct date confirmation'
+          'Точные планировки в Бангтао и Най-Янге',
+          'Exact floor plans in Bangtao and Nai Yang'
         )}
         all={all}
       >
@@ -240,7 +241,7 @@ export function HomeRentals({
               }}
             >
               <img
-                src={'/bang/apartments/' + u.images[0] + '.webp'}
+                {...responsive('/bang/apartments/' + u.images[0] + '.webp', '(min-width: 1024px) 420px, 80vw')}
                 alt=""
                 loading="lazy"
               />
@@ -266,10 +267,10 @@ export function HomeRentals({
                   <span className="font-bold text-ink">
                     {minThb
                       ? `${t('от ', 'from ')}${minThb.toLocaleString(locale)} ฿${t(' / ночь', ' / night')}`
-                      : t('Расчёт на ваши даты', 'Quote for your dates')}
+                      : t('Цена по запросу', 'Price on request')}
                   </span>
                   <span className="text-xs font-semibold text-brand whitespace-nowrap">
-                    {t('Проверить даты', 'Check dates')} →
+                    {t('Даты', 'Dates')} →
                   </span>
                 </span>
               </span>

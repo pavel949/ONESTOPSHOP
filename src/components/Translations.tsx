@@ -1,11 +1,5 @@
 import { useEffect, useState, useCallback, type ReactNode } from 'react';
-import {
-  doc,
-  onSnapshot,
-  runTransaction,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { firebase, live, type Sdk } from '../firebaseLazy';
 import { LanguageContext, useLanguage } from '../i18n';
 import {
   dictionary,
@@ -15,7 +9,7 @@ import {
   type Catalog,
 } from '../locales';
 
-const ref = (code: Locale) => doc(db, 'platformRegistries', 'ui_' + code);
+const ref = ({ fs, db }: Sdk, code: Locale) => fs.doc(db, 'platformRegistries', 'ui_' + code);
 function useEdits(code: Locale) {
   const [snapshot, update] = useState<{
     code: Locale;
@@ -24,11 +18,11 @@ function useEdits(code: Locale) {
   }>();
   useEffect(() => {
     if (code === 'en' || code === 'ru') return;
-    return onSnapshot(
-      ref(code),
+    return live(sdk => sdk.fs.onSnapshot(
+      ref(sdk, code),
       (s) => update({ code, values: s.data()?.payload?.copy ?? {} }),
       () => update({ code, values: {}, error: true }),
-    );
+    ));
   }, [code]);
   return snapshot?.code === code ? snapshot : undefined;
 }
@@ -106,8 +100,9 @@ function Editor() {
     }
     lock(true);
     try {
-      await runTransaction(db, async (tx) => {
-        const r = ref(code),
+      const sdk = await firebase();
+      await sdk.fs.runTransaction(sdk.db, async (tx) => {
+        const r = ref(sdk, code),
           snap = await tx.get(r),
           copy = { ...snap.data()?.payload?.copy };
         if ((copy[key] ?? '') !== initial) throw Error();
@@ -117,7 +112,7 @@ function Editor() {
           id: r.id,
           registryType: 'taxonomies',
           payload: { copy },
-          updatedAt: serverTimestamp(),
+          updatedAt: sdk.fs.serverTimestamp(),
         });
       });
       choose('');

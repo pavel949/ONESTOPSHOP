@@ -1,12 +1,6 @@
 import { askConfirm } from './ConfirmDialog';
 import { createContext, useContext, useEffect, useState } from 'react';
-import {
-  doc,
-  onSnapshot,
-  runTransaction,
-  serverTimestamp,
-} from 'firebase/firestore';
-import { db } from '../firebase';
+import { firebase, live, type Sdk } from '../firebaseLazy';
 import {
   defaults,
   normalize,
@@ -19,7 +13,7 @@ import {
 import { marketNames } from '../domain/marketCopy';
 import { niches } from '../domain/marketHubs';
 type Payload = Partial<Record<Market, Settings>>;
-const ref = (id: string) => doc(db, 'platformRegistries', 'storefront_' + id);
+const ref = ({ fs, db }: Sdk, id: string) => fs.doc(db, 'platformRegistries', 'storefront_' + id);
 export function usePages(id: string) {
   const [state, set] = useState<{
     id: string;
@@ -29,11 +23,11 @@ export function usePages(id: string) {
   }>();
   useEffect(
     () =>
-      onSnapshot(
-        ref(id),
+      live(sdk => sdk.fs.onSnapshot(
+        ref(sdk, id),
         (snap) => set({ id, data: snap.data()?.payload ?? {}, ready: true }),
         () => set({ id, data: {}, ready: false, error: true }),
-      ),
+      )),
     [id],
   );
   return state?.id === id
@@ -108,8 +102,9 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
     lock(true);
     status('Сохранение…');
     try {
-      await runTransaction(db, async (tx) => {
-        const r = ref(id),
+      const sdk = await firebase();
+      await sdk.fs.runTransaction(sdk.db, async (tx) => {
+        const r = ref(sdk, id),
           payload = (await tx.get(r)).data()?.payload ?? {};
         if (
           JSON.stringify(normalize(m, payload[m])) !== JSON.stringify(initial)
@@ -118,7 +113,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
         tx.set(r, {
           id: r.id,
           registryType: 'taxonomies',
-          updatedAt: serverTimestamp(),
+          updatedAt: sdk.fs.serverTimestamp(),
           payload: { ...payload, [m]: next },
         });
       });
