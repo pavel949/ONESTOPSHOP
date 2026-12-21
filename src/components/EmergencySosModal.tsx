@@ -109,7 +109,7 @@ function EmergencySession({
     if(cancelling)return
     cancel(id);showCancelError('')
     try {await onCancelRequest(id)}
-    catch {showCancelError(t('Не удалось подтвердить отмену. Свяжитесь с координатором.', 'Cancellation not confirmed. Contact the team.'))}
+    catch {showCancelError(t('Не удалось подтвердить отмену. Напишите нам в WhatsApp.', 'Cancellation not confirmed. Message us on WhatsApp.'))}
     finally {cancel('')}
   }
 
@@ -239,10 +239,10 @@ function EmergencySession({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1 border-t border-ink/[0.06]">
                         <span>
                           {req.assignedStaffName
-                            ? t(`Ваш координатор: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
+                            ? t(`Отвечает: ${req.assignedStaffName}`, `Handled by: ${req.assignedStaffName}`)
                             : t(
-                                'Ожидаем назначения координатора',
-                                'Waiting for a coordinator'
+                                'Ждём ответа команды',
+                                'Waiting for our team to reply'
                               )}
                         </span>
                         {req.status === 'new' && (
@@ -257,7 +257,7 @@ function EmergencySession({
                       </div>
                       {req.dispatchNotes && (
                         <p className="text-xs text-confirmed">
-                          {t('Комментарий координатора:', 'Dispatcher note:')} {req.dispatchNotes}
+                          {t('Комментарий команды:', 'Team note:')} {req.dispatchNotes}
                         </p>
                       )}
                     </div>
@@ -422,7 +422,7 @@ function EmergencySession({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-muted inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-danger" />
-                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Requests do not dispatch emergency services')}
+                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Goes to our team only. Call emergency services directly.')}
                       </span>
                       <a
                         href={buildAdminWhatsAppUrl(

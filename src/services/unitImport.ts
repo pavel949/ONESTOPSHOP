@@ -215,7 +215,7 @@ export async function applyUnitImport(input: ApplyInput): Promise<ApplyResult> {
       if (!(await getDocFromServer(receipt)).exists()) {
         const batch = writeBatch(db);
         const chunk = ops.slice(i, end);
-        stageUnitKeys(batch,pid,chunk.flatMap(c=> additions.has(c) ? [additions.get(c)!] : []));
+        stageUnitKeys(batch,pid,chunk.flatMap(c=> additions.has(c) ? [additions.get(c)!] : []),path=>doc(db,path));
         for (const c of chunk) {
           if (c.kind === 'unchanged' && c.unitId) {
             batch.update(doc(db, 'properties', pid, 'units', c.unitId), { ...availabilityStamp(c, today), updatedAt: serverTimestamp() });

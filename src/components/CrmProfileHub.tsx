@@ -89,6 +89,8 @@ interface QuickNavTarget {
   tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
   serviceCategory?: string;
   relatedBookingId?: string;
+  /** Open the services/experiences catalog pre-filtered to this saved offer title. */
+  search?: string;
 }
 
 interface CrmProfileHubProps {
@@ -243,6 +245,21 @@ export default function CrmProfileHub({
     return section==='enquiries'||section==='documents'||section==='saved'||section==='purchase'?section:'trips';
   });
   const [threadId,focusThread]=useState(()=>new URLSearchParams(window.location.search).get('thread'));
+  // Follow external navigations (bottom nav, header, notifications) that rewrite ?section/&thread.
+  React.useEffect(()=>{
+    const sync=()=>{
+      const params=new URLSearchParams(window.location.search);
+      const p=params.get('section');
+      const s:Section=p==='enquiries'||p==='documents'||p==='saved'||p==='purchase'?p:'trips';
+      const th=s==='enquiries'?params.get('thread'):null;
+      select(prev=>prev===s?prev:s);
+      focusThread(prev=>prev===th?prev:th);
+    };
+    window.addEventListener('popstate',sync);
+    window.addEventListener('hub:navigate',sync);
+    return ()=>{window.removeEventListener('popstate',sync);window.removeEventListener('hub:navigate',sync);};
+  },[]);
+
   function setHubTab(section:Section, requestId?: string) {
     const url=new URL(window.location.href);
     url.searchParams.set('section',section);
@@ -618,7 +635,7 @@ export default function CrmProfileHub({
             className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-xl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
           >
             <Wrench className="w-3.5 h-3.5 text-brand" />
-            <span>{t('Заказать услугу', 'Book Home Care')}</span>
+            <span>{t('Уборка и уход за домом', 'Cleaning & home care')}</span>
           </button>
           <button
             type="button"
@@ -1168,7 +1185,7 @@ export default function CrmProfileHub({
                               onClick={onOpenSos}
                               className="px-3 py-1.5 bg-[#FDECEC] hover:bg-[#FADADA] text-danger font-medium rounded-lg cursor-pointer transition-colors whitespace-nowrap"
                             >
-                              {t('Помощь на месте 24/7', '24/7 Local Support')}
+                              {t('Экстренная помощь', 'Emergency help')}
                             </button>
                           )}
                         </div>
@@ -1776,7 +1793,7 @@ export default function CrmProfileHub({
           {otherSaved.map(item=><div key={item.kind+item.id} className="rounded-xl bg-white p-4 border border-stone-200">
             <p className="font-semibold break-words">{item.title||t('Предложение недоступно','Listing unavailable')}</p>
             <div className="flex flex-wrap justify-between gap-2 text-sm">
-              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind})}>
+              <button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>onNavigateAction?.({tab:item.kind,search:item.title||undefined})}>
                 {item.kind==='services'?t('Перейти к услугам','Browse services'):t('Перейти к впечатлениям','Browse experiences')}
               </button>
               <button type="button" className="min-h-11 underline" onClick={item.remove}>{t('Убрать из избранного','Remove from saved')}</button>
@@ -2662,6 +2679,11 @@ export default function CrmProfileHub({
               </div>
 
               <div className="space-y-3">
+                {!profile.kycDocuments?.length && (
+                  <p className="rounded-xl border border-dashed border-line p-4 text-xs text-muted">
+                    {t('Документов пока нет. Загрузите паспорт, визу или договор — их будут использовать для заселения и TM30.','No documents yet. Upload a passport, visa or lease — they are used for check-in and TM30 filing.')}
+                  </p>
+                )}
                 {profile.kycDocuments?.map((doc) => (
                   <div
                     key={doc.id}

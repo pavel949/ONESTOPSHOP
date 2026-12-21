@@ -1,11 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  marketCanonicalHref,
   marketParams,
   marketPageKey,
   marketPath,
   marketRoute,
   niches,
+  monthly,
   parentHub,
   hubs,
 } from '../src/domain/marketHubs';
@@ -13,7 +15,7 @@ import {
 test('all niche pages resolve in every supported region and survive reload', () => {
   assert.equal(hubs.length, 3);
   for (const dest of ['phuket', 'bali', 'chiang_mai', 'bangkok'])
-    for (const n of niches) {
+    for (const n of [...niches, monthly]) {
       const path = '/' + dest + '/' + parentHub(n[0])!.slug + '/' + n[1];
       const params = marketParams(path, '?lang=ru');
       assert.equal(params.get('dest'), dest);
@@ -24,7 +26,7 @@ test('all niche pages resolve in every supported region and survive reload', () 
 });
 test('preserve legacy filters and project routes', () => {
   const long = marketParams('/', '?tab=stays&reMode=rent_long');
-  assert.equal(marketPath(long), '/phuket/real-estate/rentals');
+  assert.equal(marketPath(long), '/phuket/real-estate/monthly');
   assert.equal(
     marketParams(marketPath(long), long.toString()).get('reMode'),
     'rent_long',
@@ -35,7 +37,7 @@ test('preserve legacy filters and project routes', () => {
 });
 
 test('copied project queries cannot hijack any of the niche routes', () => {
-  for (const n of niches) {
+  for (const n of [...niches, monthly]) {
     const path = '/bali/' + parentHub(n[0])!.slug + '/' + n[1];
     const p = marketParams(
       path,
@@ -57,7 +59,10 @@ test('regional history entries and project identities cannot collide', () => {
   const path = '/phuket/real-estate/rentals';
   assert.notEqual(key(path), key('/bali/real-estate/rentals'));
   assert.notEqual(key(path), key('/', '?tab=stays&project=rentals'));
-  assert.equal(key(path), key(path, '?lang=en&reMode=rent_long'));
+  const monthlyPath = '/phuket/real-estate/monthly';
+  assert.notEqual(key(path), key(monthlyPath));
+  assert.equal(key(monthlyPath), key(path, '?lang=en&reMode=rent_long'));
+  assert.equal(key(monthlyPath), key(monthlyPath, '?reMode=rent_short'));
   assert.equal(key(path).startsWith('stays|'), true);
   assert.equal(
     marketPath(new URLSearchParams('tab=stays&reMode=rent_invalid')),
@@ -84,3 +89,13 @@ test('old assignment bookmarks select the off-plan channel without adding anothe
  assert.equal(marketParams('/phuket/real-estate/resale','?inv=assignments').get('inv'),'resale')
  assert.equal(niches.some(n=>String(n[1])==='assignments'),false)
 })
+
+test('the path alone restores marketplace identity and preserves legacy sales entry points', () => {
+  const sales = marketParams('/', '?tab=investments&dest=bali');
+  assert.equal(marketCanonicalHref(sales, 'ru'), '/bali/real-estate/sale?lang=ru');
+  assert.equal(marketPageKey(sales), marketPageKey(marketParams('/bali/real-estate/sale', '?lang=ru')));
+  const tours = marketParams('/', '?tab=charters&exp=hub%3Atours&role=provider');
+  assert.equal(marketCanonicalHref(tours, 'ru'), '/phuket/experiences/tours?lang=ru');
+  assert.equal(marketPath(marketParams('/phuket/real-estate/rentals', '?reMode=rent_long')), '/phuket/real-estate/monthly');
+  assert.equal(marketParams('/phuket/real-estate', '?view=featured').get('view'), 'featured');
+});

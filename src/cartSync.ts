@@ -1,5 +1,6 @@
 import {CART_RETENTION_MS} from './domain/cartRetention';
-import {doc,runTransaction,serverTimestamp,type Firestore} from 'firebase/firestore';
+import type {Firestore} from 'firebase/firestore';
+import {firestore} from './firebaseLazy';
 
 function fingerprint(lines:unknown) {
   return JSON.stringify(lines,(_,v)=>v && typeof v==='object' && !Array.isArray(v)
@@ -11,6 +12,7 @@ export class CartConflict extends Error {
 }
 
 export async function restoreCart(db:Firestore,uid:string){
+  const {doc,runTransaction}=await firestore();
   const ref=doc(db,'users',uid,'cart','current');
   return runTransaction(db,async tx=>{
     const snap=await tx.get(ref);
@@ -26,6 +28,7 @@ export async function restoreCart(db:Firestore,uid:string){
 }
 
 export async function syncCart(db:Firestore, uid:string, expected:unknown[], next?:unknown[]) {
+  const {doc,runTransaction,serverTimestamp}=await firestore();
   const ref=doc(db,'users',uid,'cart','current');
   await runTransaction(db,async tx=>{
     const snap=await tx.get(ref);

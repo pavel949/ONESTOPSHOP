@@ -1,4 +1,5 @@
-import { runTransaction, serverTimestamp, type DocumentReference } from 'firebase/firestore';
+import type { DocumentReference } from 'firebase/firestore';
+import { firestore } from '../firebaseLazy';
 import type { CustomerEnquiry, EnquiryMessage } from '../types';
 import { assertReviewed, crmReplyPatch } from '../domain/crmThread';
 import { resortThread } from '../domain/guestThread';
@@ -10,6 +11,7 @@ export async function commitCrmReply(
   nextStatus?: CustomerEnquiry['status'],
   reviewed?: CustomerEnquiry,
 ) {
+  const { runTransaction, serverTimestamp } = await firestore();
   // Rebuild the thread on every retry so concurrent writes cannot replace each other.
   await runTransaction(ref.firestore, async (tx) => {
     const snapshot = await tx.get(ref);

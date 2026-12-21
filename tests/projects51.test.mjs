@@ -39,7 +39,7 @@ before(async () => {
       name: 'local-clients',
       setup(b) {
         b.onResolve({ filter: /^firebase\/firestore$/ }, () => ({ path: import.meta.resolve('firebase/firestore'), external: true }));
-        b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({ contents: `
+        b.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({ contents: `
           export let db;
           export const auth = null, OperationType = {};
           export function isBootstrappedAdmin(){return false}

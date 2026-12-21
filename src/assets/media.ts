@@ -195,3 +195,10 @@ export function withPreviewMedia<T extends {id: string; image?: string}>(row: T)
   const id = row.image.slice(prefix.length);
   return Object.hasOwn(LISTING_MEDIA_MAP, id) ? {...row, image: LISTING_MEDIA_MAP[id]} : row;
 }
+
+/** Home hero: Surin Beach, Phuket. Wikimedia Commons, CC BY-SA 4.0; resized and re-encoded. */
+export const HERO_PHOTO_CREDIT = {
+  author: 'Jpatokal',
+  license: 'CC BY-SA 4.0',
+  url: 'https://commons.wikimedia.org/wiki/File:Surin_Beach.JPG',
+} as const;

@@ -45,7 +45,7 @@ async function bundle(enable) {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          b.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents:
               'export let db, auth; export function bind(v,uid){db=v;auth={currentUser:uid?{uid}:null}}; export const OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
           }));
@@ -125,6 +125,7 @@ import { getPropertyDisplayCode } from '../src/utils/contactRouting.ts';
 import { matchesBilingualQuery } from '../src/i18n.tsx';
 import { enumLabel } from '../src/utils/enumLabels.ts';
 import { federatedSearch } from '../src/utils/federatedSearch.ts';
+import {guestCatalogOfferings} from '../src/domain/guestCatalog.ts';
 
 // Run the application's selectors verbatim over known records read as a guest.
 function extract(file, names) {
@@ -152,6 +153,8 @@ function extract(file, names) {
       // No extra quick filters or local label overrides in this fixture.
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
       useMemo: (fn) => fn(),
+      guestCatalogOfferings,
+      preview: false,
       getPropertyDisplayCode,
       matchesBilingualQuery,
       enumLabel,
@@ -163,7 +166,16 @@ function extract(file, names) {
     )(...Object.values(context));
   };
 }
-const app = extract('App', ['market', 'marketplaceStats', 'searchSources']);
+const app = extract('App', ['guestOfferings', 'market', 'marketplaceStats', 'searchSources']);
+test('production guest search drops showcase entries but preserves the original offer', () => {
+  const original = inputs.catalogOfferings.find(row => row.approvalStatus === 'approved' && row.sample !== true);
+  assert.ok(original);
+  const sample = {...original, id: 'sample-acceptance53', sample: true};
+  const result = app({...inputs, activeDestinationId: original.destinationId, catalogOfferings: [original, sample]});
+  assert.deepEqual(result.guestOfferings, [original]);
+  assert.ok(result.searchSources.offerings.some(row => row.id === original.id));
+  assert.ok(!result.searchSources.offerings.some(row => row.id === sample.id));
+});
 const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
 const buy = extract('InvestmentRealEstate', ['saleComplexes','settings','eligibleProjects','saleRows','filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [

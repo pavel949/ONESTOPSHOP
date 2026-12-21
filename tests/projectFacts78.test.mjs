@@ -24,7 +24,7 @@ const output = await build({
     {
       name: 'no-network',
       setup(b) {
-        b.onLoad({ filter: /\/src\/firebase\.ts$/ }, () => ({
+        b.onLoad({ filter: /\/src\/firebase(Errors)?\.ts$/ }, () => ({
           contents:
             'export const auth=null,db=null,OperationType={}; export function isBootstrappedAdmin(){return false};export function handleFirestoreError(e){throw e}',
         }));

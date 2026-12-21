@@ -1,10 +1,5 @@
-import {
-  GoogleAuthProvider,
-  User,
-  onAuthStateChanged,
-  signInWithPopup,
-} from 'firebase/auth';
-import { auth } from '../firebase';
+import type { GoogleAuthProvider, User } from 'firebase/auth';
+import { firebase, live, type Sdk } from '../firebaseLazy';
 
 /**
  * Google Drive Workspace OAuth scopes configured for this applet.
@@ -26,10 +21,13 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/drive.scripts',
 ] as const;
 
-const driveProvider = new GoogleAuthProvider();
-driveProvider.setCustomParameters({ prompt: 'select_account' });
-for (const scope of SCOPES) {
-  driveProvider.addScope(scope);
+let driveProvider: GoogleAuthProvider | undefined;
+function provider({ au }: Sdk): GoogleAuthProvider {
+  if (driveProvider) return driveProvider;
+  driveProvider = new au.GoogleAuthProvider();
+  driveProvider.setCustomParameters({ prompt: 'select_account' });
+  for (const scope of SCOPES) driveProvider.addScope(scope);
+  return driveProvider;
 }
 
 // Access token is cached strictly in memory (never localStorage or sessionStorage).
@@ -75,11 +73,15 @@ export function initDriveAuth(
     }
   };
 
-  const unsubscribeFirebase = onAuthStateChanged(auth, (user) => {
-    evaluate(user);
+  let currentUser = (): User | null => null;
+  const unsubscribeFirebase = live(({ au, auth }) => {
+    currentUser = () => auth.currentUser;
+    return au.onAuthStateChanged(auth, (user) => {
+      evaluate(user);
+    });
   });
   const onTokenChange = () => {
-    evaluate(auth.currentUser);
+    evaluate(currentUser());
   };
   tokenListeners.add(onTokenChange);
 
@@ -95,8 +97,9 @@ export async function googleDriveSignIn(): Promise<{
 } | null> {
   try {
     isSigningIn = true;
-    const result = await signInWithPopup(auth, driveProvider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
+    const sdk = await firebase();
+    const result = await sdk.au.signInWithPopup(sdk.auth, provider(sdk));
+    const credential = sdk.au.GoogleAuthProvider.credentialFromResult(result);
     if (!credential?.accessToken) {
       throw new Error('Failed to obtain Google Drive access token');
     }

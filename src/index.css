@@ -14,7 +14,10 @@
   --color-brand-hover: #064D49;
   --color-confirmed: #16734A;
   --color-ochre: #946000;
-  --color-line: #E2E8E5;
+  --color-line: #CBD5D2; /* was #E2E8E5: card and chip outlines were invisible on white */
+  --color-line-soft: #E4EAE7; /* decorative dividers only */
+  --color-field-line: #788A85; /* form control outline, ~3:1 on white (WCAG 1.4.11) */
+  --color-field: #FFFFFF;
   --color-teal-50: #EAF5F2;
   --color-teal-900: #075E59;
   --color-danger: #C53030;
@@ -113,6 +116,18 @@
       min-width: 44px;
     }
   }
+
+  /* Form controls must read as boxes on every screen (owner review 2026-12-19).
+     Zero-specificity selectors: component utilities (border-line, bg-mist) still win. */
+  :where(input:not([type='checkbox'],[type='radio'],[type='range'],[type='hidden'],[type='file'],[type='color']):not(.bg-transparent),
+         select, textarea) {
+    border: 1px solid var(--color-field-line);
+    background-color: var(--color-field);
+    color: var(--color-ink);
+    box-shadow: 0 1px 0 rgb(23 35 33 / 0.04) inset;
+  }
+  :where(input, select, textarea)::placeholder { color: var(--color-subtle); opacity: 1; }
+  :where(input, select, textarea):focus-visible { border-color: var(--color-brand); }
 
   button:focus-visible,
   a:focus-visible,

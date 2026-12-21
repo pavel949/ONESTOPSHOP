@@ -71,9 +71,12 @@ try {
     await overview.getByRole('button',{name:/Без следующего шага.*4/}).waitFor();
     console.log('PASS CRM',sales.size);
     await choose.selectOption('dispatch');
-    await p.getByText(/Экстренные обращения \(3\)/).waitFor();
+    await p.getByText(/Активные обращения \(2\)/).waitFor();
     assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);
-    console.log('PASS dispatch 2 active / 3 total');
+    // Closed cases live in History, not under the active heading.
+    await p.getByRole('tab',{name:'История (1)'}).click();
+    await p.getByText(/История SOS \(1\)/).waitFor();
+    console.log('PASS dispatch 2 active / 1 closed in history');
     await choose.selectOption('commissions');
     await check('Эффективная ставка','12.0%');
     await check('Комиссия платформы','USD 12.00');
