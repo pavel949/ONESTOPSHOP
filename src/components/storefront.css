@@ -1,6 +1,3 @@
-.market-search input { min-height:48px; padding-left:42px; font-size:16px; background:#f7f8f6; border-color:#e2e8e5 }
-.market-search input::placeholder { color:#596966 }
-.market-search svg { width:18px; height:18px; color:#075e59 }
 .market-photos > button { display:flex; flex-direction:column; padding:0 0 6px; overflow:hidden; text-align:left; border-radius:14px; font-weight:500; font-size:13px }
 .market-photos > button > span:first-child { height:auto; aspect-ratio:1; border-radius:0; margin-bottom:5px }
 .market-photos > button[aria-pressed=true] { background:#075e59 }
