@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   checkoutBaht,
   checkoutTotals,
+  promoCodePct,
   promoForDisplay,
   validCheckoutPromo,
 } from '../src/domain/checkoutPricing';
@@ -180,9 +181,30 @@ test('only a single manual promotion and one distinct bundle marker are permitte
     ),
     0,
   );
+  // A Promo Manager record decides a built-in code: an admin can change it or switch it off.
+  assert.equal(promoForDisplay('VIP5', [], '2030-01-05'), 5);
+  assert.equal(
+    promoForDisplay('VIP5', [{ ...offer, promoCode: 'VIP5', discountPct: 7 }], '2030-01-05'),
+    7,
+  );
   assert.equal(
     promoForDisplay('VIP5', [{ ...offer, promoCode: 'VIP5' }], '2030-01-05'),
-    5,
+    40,
+  );
+  assert.equal(
+    promoForDisplay('PHUKET12', [{ ...offer, promoCode: 'PHUKET12', isActive: false }], '2030-01-05'),
+    0,
+  );
+  assert.equal(
+    promoForDisplay('PHUKET12', [{ ...offer, promoCode: 'phuket12 ' }], '2030-01-07'),
+    0,
+  );
+  assert.equal(promoCodePct('RESIDENT8', [], '2030-01-05'), 8);
+  assert.equal(promoCodePct('NOPE', [], '2030-01-05'), 0);
+  assert.equal(promoCodePct('X', [{ isActive: true, discountPct: 95 }], '2030-01-05'), 80);
+  assert.equal(
+    promoCodePct('X', [{ isActive: false, discountPct: 20 }, { isActive: true, discountPct: 10 }], '2030-01-05'),
+    10,
   );
 });
 

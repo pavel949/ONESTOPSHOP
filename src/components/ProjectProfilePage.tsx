@@ -1176,7 +1176,7 @@ export default function ProjectProfilePage({
                     allowFullScreen
                   />
                 ) : activeVideoEmbed ? (
-                  <video src={activeVideoEmbed.src} controls className="w-full h-full object-cover" />
+                  <video src={activeVideoEmbed.src} controls preload="none" className="w-full h-full object-cover" />
                 ) : null}
               </div>
               {activeVideo && (

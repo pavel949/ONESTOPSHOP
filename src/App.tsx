@@ -1,3 +1,4 @@
+import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
@@ -1119,6 +1120,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     bundleLine?: import('./domain/bundle').BundleLine;
     stay: StayListing;
     durationMonths: number;
+    durationUnit?: 'days' | 'months';
     checkInDate: string;
     notes?: string;
     totalAmountOverride?: number;
@@ -1135,9 +1137,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     setBookingLoading(params.stay.id);
     try {
-      await createStayBooking({
+      const receipt = await createStayBooking({
         stay: params.stay,
         durationMonths: params.durationMonths,
+        durationUnit: params.durationUnit,
         checkInDate: params.checkInDate,
         notes: params.notes,
         totalAmountOverride: params.totalAmountOverride,
@@ -1153,6 +1156,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (params.bundleLine) return;
       track('order_submit',{kind:'stay',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
+      return receipt;
     } finally {
       setBookingLoading(null);
     }
@@ -1201,7 +1205,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     setCharterBookingLoading(params.charter.id);
     try {
-      await createCharterBooking({
+      const receipt = await createCharterBooking({
         charter: params.charter,
         yachtRoute:params.yachtRoute,
         guestsCount: params.guestsCount,
@@ -1222,6 +1226,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (params.bundleLine) return;
       track('order_submit',{kind:'charter',destination:activeDestinationId});
       await loadWorkspaceData(firebaseUser, activeDestinationId);
+      return receipt;
     } finally {
       setCharterBookingLoading(null);
     }
@@ -3307,9 +3312,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         topics={LIFE_SITUATION_CATEGORIES}
                         onHeroSearch={routeHeroSearch}
                         onOpenBookedStay={() => {
-                          const own = liveUid ? bookings
-                            .filter(b => b.userId === liveUid && b.status !== 'cancelled' && b.checkInDate)
-                            .sort((x, y) => String(y.checkInDate).localeCompare(String(x.checkInDate)))[0] : undefined;
+                          const own = latestConfirmedTransferStay(bookings, liveUid, activeDestinationId);
                           handleNavigateQuickAction({tab:'services',serviceCategory:'transfer',...(own ? {relatedBookingId: own.id} : {})});
                           window.scrollTo(0,0);
                         }}
@@ -4064,7 +4067,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               customerEmail={profile?.email || firebaseUser?.email || undefined}
               promotions={promotions}
               handlers={{
-                onBookStay: handleBookStay,
+                onBookStay: async (params) => { await handleBookStay(params); },
                 onBookComplexUnit: handleBookComplexUnit,
                 // Bundle payloads use cart-friendly field names; map them onto the canonical booking handlers.
                 onBookOffering: ({ bookingDate, participants, linkedBookingId, optionLabel, notes, optionPriceUsd: _optionPrice, ...rest }) =>
@@ -4075,8 +4078,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     relatedBookingId: linkedBookingId,
                     notes: [optionLabel, notes].filter(Boolean).join(' · ') || undefined,
                   }),
-                onBookCharter: ({ bookingDate, ...rest }) =>
-                  handleBookCharter({ ...rest, startDate: bookingDate }),
+                onBookCharter: async ({ bookingDate, ...rest }) => {
+                  await handleBookCharter({ ...rest, startDate: bookingDate });
+                },
                 onBookService: ({ serviceDate, address, linkedBookingId, packageLabel, notes, packageId: _pkgId, packagePriceUsd: _pkgPrice, ...rest }) =>
                   handleBookService({
                     ...rest,

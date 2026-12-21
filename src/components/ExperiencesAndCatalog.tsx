@@ -1,3 +1,4 @@
+import type { BookingCheckoutReceipt } from '../types';
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
 import {intlLocale} from '../locales'
 import {LocalCollections} from './LocalCollections'
@@ -143,7 +144,7 @@ interface ExperiencesAndCatalogProps {
     receiptNumber?: string;
     promoCode?: string;
     discountAmount?: number;
-  }) => Promise<void>;
+  }) => Promise<BookingCheckoutReceipt | void>;
   onCreateEnquiry?: (params: {
     onCreated?:(id:string)=>void;
     experienceParty?: { children: number; departure: string };

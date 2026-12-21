@@ -98,11 +98,23 @@ test('apply seeds once, is idempotent, and fills both home rails', async () => {
   const shelf = recommendationShelf(experiences, [], 'phuket').picks;
   assert.ok(shelf.filter((o) => o.verticalId === 'sea_programs').length <= 2, 'at most two per vertical');
 
-  const ratings = ratingIndex(reviews);
-  for (const o of shelf) {
-    const r = ratings.get(`experience:${o.id}`) || ratings.get(`service:${o.id}`);
-    assert.ok(r && r.count >= 3 && r.avg >= 4 && r.avg <= 5, `${o.id} rating`);
-  }
+  assert.equal(ratingIndex(reviews).size, 0, 'sample rows never count as public ratings');
+});
+
+test('replacement updates sample catalog rows, creates missing rows and preserves partner rows', async () => {
+  const db = getFirestore(app);
+  const [sample, partner, missing] = buildShowcaseOffers();
+  const ref = (id: string) => db.collection('catalogOfferings').doc(id);
+  await Promise.all([
+    ref(sample.id).update({title: 'Old sample'}),
+    ref(partner.id).update({sample: false, title: 'Partner edit'}),
+    ref(missing.id).delete(),
+  ]);
+  await runShowcaseSeed(db, true, true);
+  const [updated, protectedRow, created] = await db.getAll(ref(sample.id), ref(partner.id), ref(missing.id));
+  assert.equal(updated.get('title'), sample.title);
+  assert.equal(protectedRow.get('title'), 'Partner edit');
+  assert.equal(created.get('title'), missing.title);
 });
 
 test('plan never touches partner rows', () => {

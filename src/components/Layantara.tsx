@@ -17,6 +17,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { GuideContact } from "./GuideContact";
 import { useLanguage } from "../i18n";
 import villas from "../data/layantara.json";
+import photoSets from "../data/layantaraPhotos.json";
 
 const field =
   "min-w-0 w-full min-h-11 bg-white rounded-xl border border-line px-3";
@@ -645,8 +646,8 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         )}
         <p className="text-xs text-muted">
           {t(
-            "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
-            "Photos represent each category. Furnishings may vary by villa.",
+            "У каждой категории — фото конкретных вилл: переключайте номер виллы над галереей и листайте снимки. Обстановка может немного отличаться.",
+            "Each category shows photos of specific villas: pick a villa number above the gallery and swipe through. Furnishings may vary slightly.",
           )}
         </p>
         <div
@@ -1182,7 +1183,133 @@ const details = [
     "The largest villa at Layantara, with open-plan living around a large pool.",
   ],
 ];
+type VillaPhoto = { n: string; w: number; h: number; ru: string; en: string };
+const villaPhotos = photoSets as Record<string, VillaPhoto[]>;
+
 function VillaPhotos({ index }: { index: number }) {
+  const { t } = useLanguage();
+  const villa = villas[index];
+  const units = villa.units.filter((u) => villaPhotos[u]?.length);
+  const [unit, setUnit] = useState(units[0] ?? "");
+  const [photo, set] = useState(0);
+  const strip = React.useRef<HTMLDivElement>(null);
+  const info = (
+    <>
+      <h3 className="font-semibold text-base">{villa.name}</h3>
+      <p>{t(details[index][0], details[index][1])}</p>
+      <p className="text-muted">
+        {villa.area} {t("м²", "m²")} · {villa.units.join(", ")}
+      </p>
+    </>
+  );
+  if (!units.length) return <CategoryPhotos index={index}>{info}</CategoryPhotos>;
+  const list = villaPhotos[unit];
+  const base = "/bang/layantara/villas/" + unit + "/";
+  const go = (next: number) => {
+    const i = (next + list.length) % list.length;
+    set(i);
+    const el = strip.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
+  return (
+    <div className="space-y-2">
+      {units.length > 1 && (
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t("Фото виллы", "Villa photos")}
+        >
+          {units.map((u) => (
+            <button
+              key={u}
+              type="button"
+              aria-pressed={u === unit}
+              className="rounded-full min-h-9 border border-line px-3 text-sm aria-pressed:bg-brand aria-pressed:text-white"
+              onClick={() => {
+                setUnit(u);
+                set(0);
+                strip.current?.scrollTo({ left: 0 });
+              }}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="relative overflow-hidden rounded-card bg-ink">
+        <div
+          ref={strip}
+          className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+            if (i !== photo) set(i);
+          }}
+        >
+          {list.map((p, i) => (
+            <a
+              key={unit + p.n}
+              href={base + p.n + "-1200.webp"}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-full shrink-0 snap-center"
+            >
+              <img
+                alt={villa.name + " · " + unit + " · " + t(p.ru, p.en)}
+                className={
+                  "w-full aspect-[3/2] " +
+                  (p.h > p.w ? "object-contain" : "object-cover")
+                }
+                loading={i === 0 ? "eager" : "lazy"}
+                decoding="async"
+                width={p.w}
+                height={p.h}
+                src={base + p.n + "-1200.webp"}
+                srcSet={
+                  base + p.n + "-600.webp 600w, " + base + p.n + "-1200.webp 1200w"
+                }
+                sizes="(min-width: 768px) 45vw, 100vw"
+              />
+            </a>
+          ))}
+        </div>
+        <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
+          {unit} · {t(list[photo]?.ru ?? "", list[photo]?.en ?? "")}
+        </span>
+        <div className="absolute bottom-2 right-2 flex items-center bg-white rounded-full shadow">
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Предыдущее фото", "Previous photo")}
+            onClick={() => go(photo - 1)}
+          >
+            ←
+          </button>
+          <span>
+            {photo + 1} / {list.length}
+          </span>
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Следующее фото", "Next photo")}
+            onClick={() => go(photo + 1)}
+          >
+            →
+          </button>
+        </div>
+      </div>
+      {info}
+    </div>
+  );
+}
+
+function CategoryPhotos({
+  index,
+  children,
+}: {
+  index: number;
+  children: React.ReactNode;
+}) {
   const { t } = useLanguage();
   const [photo, set] = useState(1);
   const prefix = ["2gr", "2sup", "2gd", "3gr", "3sup", "3gd15", "3gd67", "g8"][
@@ -1225,11 +1352,7 @@ function VillaPhotos({ index }: { index: number }) {
           </button>
         </div>
       </div>
-      <h3 className="font-semibold text-base">{villas[index].name}</h3>
-      <p>{t(details[index][0], details[index][1])}</p>
-      <p className="text-muted">
-        {villas[index].area} {t("м²", "m²")} · {villas[index].units.join(", ")}
-      </p>
+      {children}
     </div>
   );
 }
