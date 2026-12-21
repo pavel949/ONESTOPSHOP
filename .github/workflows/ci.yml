@@ -66,6 +66,8 @@ jobs:
         run: npm run test:search
       - name: Domain rules tests
         run: npm run test:domain
+      - name: Pricing, catalogue and report unit tests
+        run: npm run test:unit
       - name: Server config and rate limit tests
         run: npm run test:server
       - name: Firestore listener recovery without watchdog churn
@@ -111,6 +113,10 @@ jobs:
         run: npm run test:storage
       - name: Server ledger tests (emulator)
         run: npm run test:ledger
+      - name: Business books, roles and catalogue tests (emulator)
+        run: npm run test:emulated
+      - name: Signed-in client and file storage tests (emulator)
+        run: npm run test:client-storage
 
   storefront:
     runs-on: ubuntu-latest
