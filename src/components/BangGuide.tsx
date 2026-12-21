@@ -11,6 +11,7 @@ import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
 import {StayFields} from './StayFields'
 import {StayDates} from './ResortListing'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
+import {track} from '../utils/analytics'
 import {Layantara} from './Layantara'
 import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
@@ -26,6 +27,7 @@ import {
   X,
   Copy,
   Check,
+  MessageCircle,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import {
@@ -606,6 +608,17 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
   const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
     .filter(Boolean)
     .join(' · ');
+  // WhatsApp needs no account and carries what the guest has filled in so far. For a guest who
+  // is not signed in it is the main way to reach the team; signing in to send a tracked request
+  // stays available as the second option.
+  const wa=(
+      <a className={"flex min-h-12 items-center justify-center gap-2 rounded-xl text-center font-semibold py-2 "+(contact.authenticated?"border border-brand/30 bg-white text-brand":"bg-confirmed text-white")}
+        target="_blank" rel="noopener noreferrer" data-request-whatsapp=""
+        onClick={()=>track('contact_click',{channel:'whatsapp',project:item.id,kind:intent||'request'})}
+        href={buildAdminWhatsAppUrl([t('Здравствуйте. Прошу уточнить наличие и условия','Hello! Please check availability and terms'),subjectTitle,invalid?'':summary,selection,note.trim()].filter(Boolean).join('\n'))}>
+        <MessageCircle className="w-4 h-4" aria-hidden="true"/>
+        {contact.authenticated?t('Написать в WhatsApp','Message via WhatsApp'):t('WhatsApp — без регистрации','WhatsApp — no sign-up')}
+      </a>)
   return (
     <div className="space-y-3 rounded-xl bg-teal-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
       {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
@@ -657,10 +670,11 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
         />
       </label>
       {!invalid&&reviewSummary&&<RequestReview title={subjectTitle} body={[reviewSummary,selection,note.trim()].filter(Boolean).join('\n')}/>}
+      {!contact.authenticated&&wa}
       <button
         type="button"
-        disabled={invalid||status === 'busy'}
-        className="w-full min-h-12 rounded-xl bg-teal-900 text-white"
+        disabled={(contact.authenticated&&invalid)||status === 'busy'}
+        className={"w-full min-h-12 rounded-xl "+(contact.authenticated?"bg-teal-900 text-white":"border border-line bg-white text-ink")}
         onClick={async () => {
           if (lock.current) return;
           lock.current = true;
@@ -729,9 +743,9 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       >
         {contact.authenticated
           ? dining?t('Запросить столик','Request table'):flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
-          : t('Войти для отправки запроса', 'Sign in to enquire')}
+          : t('Или войти и отправить заявку на сайте', 'Or sign in to send it here')}
       </button>
-      {(item.project||dining||flower)&&!invalid&&<a className="flex min-h-12 items-center justify-center rounded-xl border border-brand/30 bg-white text-center font-semibold text-brand py-2" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl([subjectTitle,summary,selection,note].filter(Boolean).join('\n'))}>{t('Написать в WhatsApp','Message via WhatsApp')}</a>}
+      {contact.authenticated&&wa}
       {status === 'error' && (
         <p role="alert">
           {t(

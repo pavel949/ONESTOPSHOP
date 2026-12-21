@@ -12,7 +12,7 @@ import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
 import {Brand} from './components/Brand';
-import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute} from './domain/about';
+import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
@@ -30,7 +30,7 @@ import {guestCatalogOfferings} from './domain/guestCatalog';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
-import {phuketServices} from './data/phuketServices';
+import {shownServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {GuideContact} from './components/GuideContact';
@@ -2476,7 +2476,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const savedTripOffers = (bundleDrawerOpen || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
                         const service=kind==='services';
-                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
+                        const ref=service && activeDestinationId==='phuket'?shownServices().find(r=>r.id===id):undefined;
                         const title=ref?t(ref.ru,ref.en):
                           (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
                           (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??
@@ -3437,12 +3437,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             <div className="flex flex-wrap items-end justify-between gap-2">
                               <div>
                                 <h2 className="text-section">
-                                  {t('Экстренная помощь и поддержка 24/7', '24/7 Emergency & island support')}
+                                  {t('Экстренные ситуации: что делать', 'Emergencies: what to do')}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-muted mt-0.5">
                                   {t(
-                                    'Выберите ситуацию — откроются номера служб Таиланда, карточка на тайском языке и связь с координатором',
-                                    'Select what happened for Thailand hotlines, Thai officer phrase card & direct team dispatch'
+                                    'Выберите ситуацию: номера служб Таиланда, фраза на тайском и связь с нашей командой',
+                                    'Pick what happened: Thailand hotlines, a Thai phrase card and a way to reach our team'
                                   )}
                                 </p>
                               </div>
@@ -3481,19 +3481,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                 </button>
                               ))}
                               <a
-                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна срочная помощь координатора', 'SOS Phuket · Need urgent coordinator help'))}
+                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна помощь команды', 'SOS Phuket · I need help from your team'))}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="p-4 rounded-2xl bg-mist border border-line hover:border-confirmed text-left flex flex-col justify-between gap-3 transition-colors"
                               >
                                 <div className="space-y-1">
                                   <strong className="text-sm sm:text-base font-bold text-ink block">
-                                    {t('Дежурный координатор в WhatsApp', 'On-duty coordinator on WhatsApp')}
+                                    {t('Написать команде в WhatsApp', 'Message our team on WhatsApp')}
                                   </strong>
                                   <p className="text-xs text-muted leading-relaxed">
                                     {t(
-                                      'Прямая связь с командой на Пхукете без регистрации и ожидания',
-                                      'Direct chat with our Phuket team without sign-in'
+                                      'Без регистрации. Мы не экстренная служба и не работаем круглосуточно: при угрозе жизни сначала звоните 1669 или 191.',
+                                      'No sign-up. We are not an emergency service and not on call 24/7: in danger, call 1669 or 191 first.'
                                     )}
                                   </p>
                                 </div>
@@ -3516,7 +3516,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <h2 className="font-semibold text-ink mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-1.5 text-brand font-medium min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
                           {activeDestinationId==='phuket'&&<button type="button" className="text-brand font-medium min-h-11 cursor-pointer" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
-                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('SOS 24/7','Emergency SOS')} →</a>
+                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренные ситуации','Emergency SOS')} →</a>
                         </section>
                       </MarketplaceGrid>
                                     </motion.div>
@@ -4113,10 +4113,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('Вопросы по заявке? Напишите нам', 'Questions about your request? Contact us')}</span>
-                </span>
+                <a
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                  className="text-xs font-semibold text-white bg-confirmed rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5 hover:opacity-90"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')} · {ADMIN_WHATSAPP_DISPLAY}</span>
+                </a>
               </div>
             </div>
 
@@ -4168,7 +4174,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </details>)}
             <details className="lg:col-span-2">
               <summary>{aboutCopy[aboutLanguage(locale)].links.about}</summary>
-              {aboutLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
+              {[...aboutLinks,...legalLinks].map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
             </details>
             <details className="lg:col-span-2">
               <summary>
@@ -4177,7 +4183,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <div className="space-y-1.5">
                 <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
-                  href={buildAdminWhatsAppUrl(`Hello! Requesting assistance in ${activeDestinationName}.`)}
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-ink hover:text-brand font-semibold"
@@ -4227,12 +4233,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <div className="border-t border-ink/[0.06] bg-mist/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7C848D]">
               <span>
-                © {new Date().getFullYear()} myUNO ·{' '}
+                © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd. ·{' '}
                 {t(
                   'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
                 )}
               </span>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {/* WhatsApp is the main channel: on phones the brand column is hidden, so it sits here, always visible. */}
+              <a
+                href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                className="lg:hidden inline-flex min-h-11 items-center gap-1.5 font-semibold text-confirmed"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                WhatsApp
+              </a>
               {isAuthenticated ? (
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
@@ -4248,6 +4266,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>
               )}
+              </span>
             </div>
           </div>
         </footer>

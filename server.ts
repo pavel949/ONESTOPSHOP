@@ -67,6 +67,7 @@ import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProject
 import { stripeConfig } from './server/cardConfig';
 import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { apiBackstopLimiter, clientIp, createRateLimiter, securityHeaders } from './server/security';
+import { readStayBrief, validStayRequest } from './server/stayBrief';
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
@@ -660,6 +661,20 @@ app.post('/api/gemini/rental-intake', async (req,res)=>{
   }catch{return res.sendStatus(502)}
 });
 
+
+// Stay matching: the model only reads the guest's words into a brief; the browser ranks real
+// catalogue homes. Open without sign-in (it is the top of the rental funnel), capped per address.
+app.post('/api/stay-brief', createRateLimiter({
+  windowMs: 60 * 60_000,
+  max: () => 20,
+  key: (req) => 'stay-brief:' + clientIp(req),
+  message: 'Please retry later.',
+}), async (req, res) => {
+  const text = req.body?.text;
+  if (!validStayRequest(text)) return res.status(400).json({ error: 'Invalid request' });
+  const client = getGeminiClient();
+  res.json(await readStayBrief(text, client ? (args) => client.models.generateContent(args as never) : undefined));
+});
 
 // One voice for every AI answer: the platform's calm, friendly, competent tone.
 function voiceInstruction(lang: unknown): string {

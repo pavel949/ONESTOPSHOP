@@ -29,7 +29,7 @@ import {
   phuketDay,
   type Guide,
 } from '../domain/guides';
-import { phuketServices } from '../data/phuketServices';
+import { shownServices } from '../data/phuketServices';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { BangGuide } from './BangGuide';
 import { GuideEditor } from './GuideEditor';
@@ -548,7 +548,7 @@ function Article({ g }: { g: Guide }) {
 }
 function Related({ g }: { g: Guide }) {
   const target = guideDestination(g.topic);
-  const services = phuketServices.filter((s) =>
+  const services = shownServices().filter((s) =>
     g.services.split(',').includes(s.leaf),
   );
   const district =
