@@ -1129,7 +1129,6 @@ export default function ServicesMarketplace({
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||t('Услуги','Services'))}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
-      {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
 
       {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
       {destinationId==="phuket"&&selectedCategory==="transfer"&&<AirportTransfer searchDate={selectedServiceDate(quickDate,today)} submitted={!!transferReview&&enquirySent} today={today} request={(title,date,message,review,arrivalBookingId)=>{handleOpenEnquiry(title);transferMode(review);const offered=arrivalBookingId??preselectedBookingId??'';setTransferBookingId(offered);setTransferOffer(offered);setEnquiryDate(date);setEnquiryMessage(message)}}/>}

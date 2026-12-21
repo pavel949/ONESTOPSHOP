@@ -67,7 +67,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
     }
     // The existing schema supports a reversible unpublished state, not physical deletion.
     const approvalStatus = action.type === 'approve' ? 'approved' : action.type === 'resubmit' ? 'pending' : 'rejected';
-    tx.update(ref, { approvalStatus, updatedAt, ...(provider ? { verifiedBadge: approvalStatus === 'approved' } : {}) });
+    tx.update(ref, { approvalStatus, updatedAt, ...(provider && action.type !== 'resubmit' ? { verifiedBadge: approvalStatus === 'approved' } : {}) });
   });
 }
 

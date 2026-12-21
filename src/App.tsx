@@ -26,6 +26,7 @@ import MarketAdvice from './components/MarketAdvice';
 import {marketFooter} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
+import {guestCatalogOfferings} from './domain/guestCatalog';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
@@ -259,7 +260,7 @@ import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type V
 import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
-import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {experienceCollection,salesHub,hubs,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import { SOS_TOPICS, getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
 const SosEmergencyHub = lazy(() => import('./components/SosEmergencyHub'));
 import SettlementBanner from './components/SettlementBanner';
@@ -1031,7 +1032,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (next.tab === 'home') setHomeMode(window.history.state?.draft?.marketMode ?? 'all');
       setShopId(readShopId(next.tab));
       if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
-      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(new URLSearchParams(location.search));
+      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(marketParams(location.pathname, location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
       const search: HeroSearchPayload | undefined = window.history.state?.search;
@@ -1171,7 +1172,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createStayListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1629,7 +1630,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createInvestmentPropertyListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1692,18 +1693,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleModerateListing = async (
-    collectionName:
-      | 'stays'
-      | 'serviceProviders'
-      | 'investmentProperties'
-      | 'charters'
-      | 'properties'
-      | 'catalogOfferings',
-    docId: string,
-    status: ApprovalStatus
-  ) => {
-    await moderateListing(collectionName, docId, status);
+  const handleModerateListing: React.ComponentProps<typeof Consoles>['onModerateListing'] = async (collection, reviewed, status) => {
+    await moderateListing(collection, reviewed.id, status, reviewed);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1920,6 +1911,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       setGuideLinks(Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data() as ProjectLink])));
     }, () => setGuideLinks({})));
   },[activeDestinationId]);
+  const guestOfferings = useMemo(() => guestCatalogOfferings(catalogOfferings, preview), [catalogOfferings]);
   const market = useMemo(() => {
     const completed = new Set(Object.values<ProjectLink>(guideLinks).filter(link=>link.completed).map(link=>link.propertyId));
     const published = (r: {destinationId: string; approvalStatus: string}) =>
@@ -1935,7 +1927,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       return {...projectForMarket(project), handoverConfirmed: completed.has(project.id), rating: totals ? totals.sum / totals.count : 0};
     });
     const sales = projects.filter(saleProject);
-    const offerings = catalogOfferings.filter(published);
+    const offerings = guestOfferings.filter(published);
     const verticals = new Set(catalogVerticals.filter(experienceVertical).map(v => v.id));
     const tours = offerings.filter(o => verticals.has(o.verticalId));
     const services = serviceOfferings(offerings, catalogVerticals, activeDestinationId);
@@ -1944,7 +1936,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const cars = fleet.filter(c => c.category === 'car');
     const yachts = fleet.filter(c => c.category === 'yacht');
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
-  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
+  }, [propertyComplexes, guestOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
@@ -1960,14 +1952,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if(id===activeDestinationId)return [id,searchSources] as const;
     const visible=(r:{destinationId:string;approvalStatus:string})=>r.destinationId===id&&r.approvalStatus==='approved';
     const complexes=propertyComplexes.filter(visible).map(c=>projectForMarket(c));
-    const rows=catalogOfferings.filter(visible);
+    const rows=guestOfferings.filter(visible);
     const services=serviceOfferings(rows,catalogVerticals,id);
     const tours=new Set(catalogVerticals.filter(experienceVertical).map(v=>v.id));
     const source:SearchSources={...searchSources,complexes,saleIds:new Set(complexes.filter(saleProject).map(c=>c.id)),
       offerings:[...rows.filter(o=>tours.has(o.verticalId)),...services],serviceIds:new Set(services.map(o=>o.id)),
       charters:charters.filter(visible),providers:uniqueProviders(serviceProviders.filter(visible),services,id)};
     return [id,source] as const;
-  })),[destinations,activeDestinationId,searchSources,propertyComplexes,catalogOfferings,catalogVerticals,charters,serviceProviders]);
+  })),[destinations,activeDestinationId,searchSources,propertyComplexes,guestOfferings,catalogVerticals,charters,serviceProviders]);
 
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
@@ -2285,15 +2277,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    const publicParams = new URLSearchParams();
-    if (activeTab !== 'home') publicParams.set('tab', activeTab);
-    if ((activeTab === 'stays' || activeTab === 'investments') && activeProjectId) publicParams.set('project', activeProjectId);
-    if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
-    const publicUrl = (locale: string) => {
-      publicParams.set('lang', locale);
-      if (activeTab === 'sos') return `${window.location.origin}/phuket/sos?lang=${locale}`;
-    return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
-    };
+    const publicUrl = (language: string) => window.location.origin + marketCanonicalHref(params, language);
     canonical.setAttribute('href', publicUrl(locale));
     document.querySelector('meta[property="og:url"]')?.setAttribute('content',publicUrl(locale));
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content',nextTitle);

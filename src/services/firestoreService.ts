@@ -1457,7 +1457,13 @@ export async function createStayListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const stayId = sanitizeId(`stay_${Date.now()}`);
+  const pricePerNight = input.pricePerNight ?? 0;
+  const pricePerMonth = input.pricePerMonth ?? 1000;
+  if (!Number.isFinite(pricePerNight) || pricePerNight < 0 || pricePerNight > 100000 ||
+      !Number.isFinite(pricePerMonth) || pricePerMonth <= 0 || pricePerMonth > 1000000) {
+    throw Error('invalid-price');
+  }
+  const stayId = `stay_${doc(collection(db, 'stays')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'stays', stayId), {
@@ -1466,8 +1472,8 @@ export async function createStayListing(
       title: clampStr(input.title, 160),
       type: input.type,
       area: clampStr(input.area, 80),
-      pricePerNight: Math.max(0, Number(input.pricePerNight) || 0),
-      pricePerMonth: Math.max(1, Number(input.pricePerMonth) || 1000),
+      pricePerNight,
+      pricePerMonth,
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
@@ -1513,7 +1519,7 @@ export async function createServiceProviderListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const providerId = sanitizeId(`prov_${Date.now()}`);
+  const providerId = `prov_${doc(collection(db, 'serviceProviders')).id}`;
   const uid = sanitizeId(userId);
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
@@ -1548,7 +1554,11 @@ export async function createInvestmentPropertyListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const propertyId = sanitizeId(`inv_${Date.now()}`);
+  const purchasePrice = input.purchasePrice ?? 200000;
+  if (!Number.isFinite(purchasePrice) || purchasePrice <= 0 || purchasePrice > 100000000) {
+    throw Error('invalid-price');
+  }
+  const propertyId = `inv_${doc(collection(db, 'investmentProperties')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'investmentProperties', propertyId), {
@@ -1556,7 +1566,7 @@ export async function createInvestmentPropertyListing(
       destinationId: sanitizeId(input.destinationId),
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
-      purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
+      purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
       adr: Math.max(0, Number(input.adr ?? 150)),
@@ -1583,7 +1593,7 @@ export async function createCharterListing(
 ): Promise<string> {
   await sdk();
   const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
-  const charterId = sanitizeId(`${prefix}_${Date.now()}`);
+  const charterId = `${prefix}_${doc(collection(db, 'charters')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'charters', charterId), {
@@ -1609,30 +1619,41 @@ export async function createCharterListing(
   }
 }
 
+export type ModerationCollection = 'stays' | 'serviceProviders' | 'investmentProperties' | 'charters' | 'properties' | 'catalogOfferings';
+export type ModerationSnapshot = {
+  id: string;
+  destinationId: string;
+  ownerId?: string;
+  updatedAt?: import('firebase/firestore').Timestamp;
+};
+
 export async function moderateListing(
-  collectionName:
-    | 'stays'
-    | 'serviceProviders'
-    | 'investmentProperties'
-    | 'charters'
-    | 'properties'
-    | 'catalogOfferings',
+  collectionName: ModerationCollection,
   docId: string,
-  approvalStatus: ApprovalStatus
+  approvalStatus: 'approved' | 'rejected',
+  reviewed?: ModerationSnapshot
 ): Promise<void> {
   await sdk();
-  try {
-    const patch: Record<string, unknown> = {
+  const ref = doc(db, collectionName, docId);
+  await runTransaction(db, async transaction => {
+    const current = await transaction.get(ref);
+    const updatedAt = current.get('updatedAt') as ModerationSnapshot['updatedAt'];
+    if (current.get('approvalStatus') !== 'pending' ||
+        (reviewed && (current.get('id') !== reviewed.id || current.get('destinationId') !== reviewed.destinationId ||
+          current.get('ownerId') !== reviewed.ownerId ||
+          (reviewed.updatedAt ? !updatedAt?.isEqual(reviewed.updatedAt) : updatedAt !== undefined)))) {
+      throw Error('stale-publication');
+    }
+    if (approvalStatus === 'approved' && collectionName === 'catalogOfferings') {
+      const category = await transaction.get(doc(db, 'catalogVerticals', current.get('verticalId')));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+    }
+    transaction.update(ref, {
       approvalStatus,
       updatedAt: serverTimestamp(),
-    };
-    if (collectionName === 'serviceProviders' && approvalStatus === 'approved') {
-      patch.verifiedBadge = true;
-    }
-    await updateDoc(doc(db, collectionName, docId), patch);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
-  }
+      ...(collectionName === 'serviceProviders' ? { verifiedBadge: approvalStatus === 'approved' } : {}),
+    });
+  });
 }
 
 // 10. Work Orders (Persisted in Firestore)
@@ -2098,8 +2119,8 @@ export async function createPropertyComplex(params: {
   const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
   const legalClean = complex.legal ? cleanLegal(complex.legal, isAdmin) : undefined;
   const uid = sanitizeId(userId);
-  const stamp = Date.now();
-  const propertyId = sanitizeId(`prop_${stamp}`);
+  const stamp = doc(collection(db, 'properties')).id;
+  const propertyId = `prop_${stamp}`;
 
   if(units && units.length>20)throw Error('Use import for more than 20 units');
   const rawUnits =
@@ -3113,30 +3134,37 @@ export async function createCatalogOffering(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const offeringId = sanitizeId(`off_${Date.now()}`);
+  if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
+  const capacity = input.capacity ?? 4;
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) throw Error('invalid-capacity');
+  const offeringId = `off_${doc(collection(db, 'catalogOfferings')).id}`;
   const uid = sanitizeId(userId);
   try {
-    await setDoc(doc(db, 'catalogOfferings', offeringId), {
-      ...(input.offerType ? {offerType:input.offerType} : {}),
-      id: offeringId,
-      destinationId: sanitizeId(input.destinationId),
-      verticalId: sanitizeId(input.verticalId),
-      subcategory: clampStr(input.subcategory, 80, 'Featured'),
-      title: clampStr(input.title, 160),
-      area: clampStr(input.area, 80, 'Phuket'),
-      pricingUnit: input.pricingUnit || 'per_trip',
-      priceAmount: Math.max(1, Number(input.priceAmount) || 100),
-      durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
-      capacity: Math.min(500, Math.max(1, Number(input.capacity) || 4)),
-      highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
-      customAttributes: input.customAttributes || {},
-      managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
-      image: listingImage(input.image) || `local://${offeringId}`,
-      description: clampStr(input.description, 2000, 'Curated offering'),
-      ownerId: uid,
-      approvalStatus: isAdmin ? 'approved' : 'pending',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async transaction => {
+      const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      transaction.set(doc(db, 'catalogOfferings', offeringId), {
+        ...(input.offerType ? {offerType:input.offerType} : {}),
+        id: offeringId,
+        destinationId: sanitizeId(input.destinationId),
+        verticalId: sanitizeId(input.verticalId),
+        subcategory: clampStr(input.subcategory, 80, 'Featured'),
+        title: clampStr(input.title, 160),
+        area: clampStr(input.area, 80, 'Phuket'),
+        pricingUnit: input.pricingUnit,
+        priceAmount: input.priceAmount,
+        durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
+        capacity,
+        highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
+        customAttributes: input.customAttributes || {},
+        managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
+        image: listingImage(input.image) || `local://${offeringId}`,
+        description: clampStr(input.description, 2000, 'Curated offering'),
+        ownerId: uid,
+        approvalStatus: isAdmin ? 'approved' : 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     });
     return offeringId;
   } catch (err) {
