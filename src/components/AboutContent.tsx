@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowUpRight, ChevronRight, MapPin, MessagesSquare, House, Compass, KeyRound, LifeBuoy, CalendarDays, BriefcaseBusiness, Building2 } from 'lucide-react';
-import { aboutCopy, aboutHref, linkedIn, type AboutId, type AboutLang } from '../domain/about';
+import { aboutCopy, aboutHref, isLegal, legalLinks, linkedIn, type AboutId, type AboutLang } from '../domain/about';
+import { companyFacts, legalCopy } from '../domain/legalCopy';
 import type { AboutTarget } from '../domain/aboutCopy';
 import { customerHref, supplierHref } from '../domain/invite';
 import { monthly } from '../domain/marketHubs';
@@ -36,6 +37,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
   const contactLink=<a className={secondary} href={contact}><MessagesSquare size={18} aria-hidden/>{links.contact}</a>;
   const explore=<a className={primary} href={home}>{links.explore}<ArrowRight aria-hidden size={18}/></a>;
   const tasks=page==='about'?about.opportunities:how.journeys;
+  const legal=isLegal(page);
   return <article lang={lang} data-information={page} className="mx-auto max-w-6xl pb-6 text-base text-ink [overflow-wrap:anywhere] [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-brand [&_a:focus-visible]:outline-offset-4 [&_[id]]:scroll-mt-32">
     <nav aria-label={ru?'Путь по сайту':'Breadcrumbs'} className="flex items-center flex-wrap gap-x-2 text-sm text-muted mb-3">
       <a href={home} className="min-h-11 inline-flex items-center hover:underline">{links.home}</a>
@@ -56,6 +58,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
           {page==='founder'&&profile}
           {page==='team'&&contactLink}
           {page==='trust'&&<>{contactLink}<a href={safetyUrl(locale)} className={secondary}>{links.safety}</a></>}
+          {legal&&<p className="text-muted">{links.updated}</p>}
         </div>
       </div>
     </header>
@@ -119,6 +122,13 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
       </section>}
       {page==='trust'&&<div className="divide-y divide-line">{trust.topics.map(p=><section key={p.heading} className="grid py-6 gap-3 md:grid-cols-[1fr_1.4fr] first:pt-0">
         <h2 className="text-xl font-bold">{p.heading}</h2><p className={reading}>{p.text}</p></section>)}</div>}
+      {page==='company'&&<section className="grid gap-4 md:grid-cols-[1fr_2fr]">
+        <h2 className={section}>{ru?'Регистрационные данные':'Registration'}</h2>
+        <dl className="divide-y divide-line">{companyFacts(lang).map(([term,value])=><div key={term} className="grid gap-1 py-3 first:pt-0 sm:grid-cols-[14rem_1fr]">
+          <dt className="text-muted text-sm">{term}</dt><dd className="font-semibold">{value}</dd></div>)}</dl>
+      </section>}
+      {legal&&<div className="divide-y divide-line">{legalCopy[lang][page as typeof legalLinks[number]].map(p=><section key={p.heading} className="grid py-6 gap-3 md:grid-cols-[1fr_2fr] first:pt-0">
+        <h2 className="text-xl font-bold">{p.heading}</h2><div className="space-y-3">{p.text.map(t=><p key={t} className={reading}>{t}</p>)}</div></section>)}</div>}
       {page==='about'&&<section className="p-6 bg-mist rounded-2xl">
         <h2 className={section}>{about.closingTitle}</h2><p className={reading+' mt-3'}>{about.closing}</p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">{explore}{contactLink}</div>
@@ -131,7 +141,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
         </div>
       </section>}
       {page!=='about'&&<nav aria-label="myUNO" className="border-t border-line pt-4 flex flex-wrap gap-x-6 text-sm">
-        {(['about','how','team','trust'] as const).filter(id=>id!==page).map(id=><a key={id} href={go(id)} className={link}>{id==='about'?links.about:c[id].label}</a>)}
+        {(legal?[...legalLinks,'about'] as const:['about','how','team','trust'] as const).filter(id=>id!==page).map(id=><a key={id} href={go(id)} className={link}>{id==='about'?links.about:c[id].label}</a>)}
       </nav>}
     </div>
   </article>

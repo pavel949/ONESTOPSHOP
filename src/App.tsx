@@ -12,7 +12,7 @@ import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
 import {Brand} from './components/Brand';
-import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute} from './domain/about';
+import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
@@ -4248,12 +4248,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {/* Sub-Footer Legal & Auth Strip */}
           <div className="border-t border-ink/[0.06] bg-mist/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7C848D]">
-              <span>
-                © {new Date().getFullYear()} myUNO ·{' '}
-                {t(
-                  'Недвижимость, услуги и впечатления · Карты Google',
-                  'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
-                )}
+              <span className="flex flex-col gap-1">
+                <span>
+                  © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd. ·{' '}
+                  {t(
+                    'Недвижимость, услуги и впечатления · Карты Google',
+                    'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
+                  )}
+                </span>
+                <nav aria-label={aboutCopy[aboutLanguage(locale)].links.legal} className="flex flex-wrap gap-x-4">
+                  {legalLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="inline-flex min-h-11 items-center hover:text-brand hover:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
+                </nav>
               </span>
               <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {/* WhatsApp is the main channel: on phones the brand column is hidden, so it sits here, always visible. */}
