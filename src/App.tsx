@@ -443,6 +443,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
+  // A role named in the link (a console deep link) or picked in this session wins over the role
+  // stored in the profile, which only arrives after the account loads. Without this the console
+  // jumps from the requested desk to the stored one seconds after opening.
+  const chosenRole = useRef<PlatformRole | null>(
+    new URLSearchParams(window.location.search).has('role') && initialParams.role !== 'tourist' ? initialParams.role : null,
+  );
   const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
   const [sosTopic, setSosTopic] = useState<SosTopicId>(initialParams.sosTopic);
@@ -788,7 +794,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setIsAdmin(verifiedAdmin);
           setProfile(accountState.profile);
           setRelocationChecklist(accountState.relocationTasks);
-          setActiveRole(accountState.profile.currentRole);
+          const pinned = chosenRole.current;
+          setActiveRole(pinned && (verifiedAdmin || !['admin', 'finance', 'crm'].includes(pinned))
+            ? pinned : accountState.profile.currentRole);
 
           let fsStays = initialStays;
           let fsProviders = initialProviders;
@@ -1073,6 +1081,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleRoleSwitch = async (role: PlatformRole, keepCurrentTab = false) => {
     const safeRole: PlatformRole =
       !isAdmin && (role === 'admin' || role === 'finance' || role === 'crm') ? 'tourist' : role;
+    chosenRole.current = safeRole;
     setActiveRole(safeRole);
 
     if (firebaseUser && firebaseUser.emailVerified && profile) {
@@ -1838,6 +1847,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleToggleRole = async (role: PlatformRole) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
+    // Removing the pinned role hands the choice back to the profile.
+    if (chosenRole.current === role && profile.activeRoles.includes(role)) chosenRole.current = null;
     await toggleProfileRole(firebaseUser.uid, role, profile.activeRoles, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
@@ -3887,7 +3898,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       if ((await firebase()).auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
                       // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
                       setAgreementId(account.id);
-                      setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
+                      chosenRole.current = account.track === 'property_owner' ? 'owner' : 'provider';
+                      setActiveRole(chosenRole.current);
                       setActiveTab('consoles');
                       window.scrollTo(0,0);
                     }}
