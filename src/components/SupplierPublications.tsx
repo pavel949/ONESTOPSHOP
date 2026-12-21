@@ -3,6 +3,7 @@ import { askConfirm } from './ConfirmDialog';
 import React, { useState } from 'react';
 import { db } from '../firebase';
 import { useLanguage } from '../i18n';
+import { lacksRussian } from '../domain/localize';
 import type { ApprovalStatus, CatalogOffering, ServiceProvider } from '../types';
 import { archivePublications, changePublication, supplierCollection, type PublicationAction, type SupplierListing } from '../services/supplierPublication';
 
@@ -23,6 +24,7 @@ const pageSize = 15;
 export default function SupplierPublications({ uid, admin, providers, offerings, refresh }: Props) {
   const { t } = useLanguage();
   const [status, setStatus] = useState<ApprovalStatus | ''>(admin ? 'pending' : '');
+  const [untranslated, setUntranslated] = useState(false);
   const [search, setSearch] = useState('');
   const [limit, setLimit] = useState(pageSize);
   const [draft, setDraft] = useState<SupplierListing>();
@@ -37,7 +39,9 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
   };
   const own: SupplierListing[] = [...providers, ...offerings].filter(row => admin || row.ownerId === uid);
   const query = search.trim().toLowerCase();
-  const results = own.filter(row => (!status || row.approvalStatus === status) &&
+  const needsRussian = (row: SupplierListing) =>
+    lacksRussian(title(row), 'name' in row ? row.nameRu : row.titleRu) || lacksRussian(row.description, row.descriptionRu);
+  const results = own.filter(row => (!status || row.approvalStatus === status) && (!untranslated || needsRussian(row)) &&
     [title(row), row.id, row.destinationId, row.ownerId, row.partnerId].some(value => value?.toLowerCase().includes(query)));
 
   async function withdrawSelected() {
@@ -99,6 +103,11 @@ export default function SupplierPublications({ uid, admin, providers, offerings,
         <input type="search" className={field} placeholder={t('Название, ID, локация', 'Title, ID, destination')}
           aria-label={t('Найти предложение', 'Find listing')} value={search} disabled={busy || !!draft}
           onChange={e => { setArchive([]); setSearch(e.target.value); setLimit(pageSize); }} />
+        {admin && <label className="min-h-11 flex items-center gap-2">
+          <input type="checkbox" checked={untranslated} disabled={busy || !!draft}
+            onChange={e => { setArchive([]); setUntranslated(e.target.checked); setLimit(pageSize); }} />
+          {t('Без русского текста', 'Missing Russian text')}
+        </label>}
         <button className={button} type="button" disabled={busy || !!draft} onClick={async () => {
           setBusy(true);
           try { setArchive([]); await refresh(); setMessage(''); setDraft(undefined); }

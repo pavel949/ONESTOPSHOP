@@ -100,7 +100,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           ['feed', t('Новости и документы', 'Posts & documents')],
           ['units', t('Доступные квартиры и виллы', 'Unit availability')],
           ['offers', t('Карточки витрины', 'Storefront cards')],
-          ['texts', t('Переводы каталога', 'Catalog translations')],
+          ['texts', t('Переводы: яхты и авто', 'Translations: charters')],
         ] as Array<[Tab, string]>).map(([id, label]) => (
           <button
             key={id}

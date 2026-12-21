@@ -4207,7 +4207,7 @@ export async function saveCatalogTranslation(
   await sdk();
   const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
   for (const [key, value] of Object.entries(fields)) {
-    if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
+    if (typeof value === 'string') patch[key] = value.trim().slice(0, key !== 'descriptionRu' ? 160 : collectionName === 'serviceProviders' ? 1500 : 2000);
   }
   try {
     await updateDoc(doc(db, collectionName, docId), patch);
