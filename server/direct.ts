@@ -599,7 +599,12 @@ export function registerDirect(app: Express) {
         const input = req.body;
         return res.json(await retryDirectWrite(() => createDirectOrder(db,user.uid,input,days)));
       }
-      if (op === 'action') return res.json(await apply(db, user.uid, await isLedgerAdmin(user), req.body));
+      if (op === 'action') {
+        // Two clicks on the same button race inside one Firestore transaction. Contention aborts
+        // one of them; retry it so it reads the committed state and returns as a duplicate.
+        const admin = await isLedgerAdmin(user);
+        return res.json(await retryDirectWrite(() => apply(db, user.uid, admin, req.body)));
+      }
       const role = req.query.role;
       check(role === 'admin' || role === 'buyer' || role === 'supplier', 400);
       const all = db.collection('directOrders');
