@@ -68,7 +68,7 @@ export default function OperatorAccess({
     void send('list');
   }, [destination]);
   return (
-    <section className="border rounded-2xl p-4 text-sm space-y-3">
+    <section className="border rounded-card p-4 text-sm space-y-3">
       <h3 className="text-lg font-semibold">Операционная команда</h3>
       <p>
         Диспетчер назначает и принимает задания региона. Менеджер по продажам
@@ -116,14 +116,14 @@ export default function OperatorAccess({
         </select>
         <input
           name="email"
-          className="border rounded-xl p-3 max-w-full"
+          className="border rounded-ctl p-3 max-w-full"
           type="email"
           placeholder="Почта сотрудника"
           aria-label="Почта сотрудника"
           required
         />
         <select
-          className="border rounded-xl p-3"
+          className="border rounded-ctl p-3"
           name="days"
           aria-label="Срок работы"
         >
@@ -135,7 +135,7 @@ export default function OperatorAccess({
         </select>
         <button
           disabled={busy}
-          className="rounded-xl px-3 py-3 bg-teal-900 text-white"
+          className="rounded-ctl px-3 py-3 bg-brand text-white"
         >
           {actions[role]}
         </button>

@@ -68,27 +68,27 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
     }
   }
 
-  const input = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm min-h-[40px]';
+  const input = 'w-full rounded-ctl border border-line px-3 py-2 text-sm min-h-[40px]';
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-body">
           {t('Яхты и авто без русского текста:', 'Charters without Russian text:')}{' '}
           <strong>{missing.length}</strong> {t('из', 'of')} {rows.length}
         </p>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
+        <label className="flex items-center gap-2 text-sm text-body">
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
           {t('Только без перевода', 'Only untranslated')}
         </label>
-        {message && <span role="status" className="text-sm text-slate-600">{message}</span>}
+        {message && <span role="status" className="text-sm text-muted">{message}</span>}
       </div>
-      {loading && <p className="text-sm text-slate-500">{t('Загрузка…', 'Loading…')}</p>}
+      {loading && <p className="text-sm text-muted">{t('Загрузка…', 'Loading…')}</p>}
       <ul className="space-y-3">
         {shown.map((r) => {
           const d = draft[r.id] ?? { title: r.titleRu ?? '', description: r.descriptionRu ?? '' };
           return (
-            <li key={r.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
-              <p className="text-xs text-slate-500">{r.id}</p>
+            <li key={r.id} className="rounded-card border border-line p-3 space-y-2">
+              <p className="text-xs text-muted">{r.id}</p>
               <p className="text-sm font-medium">{r.title}</p>
               <input
                 className={input}
@@ -98,7 +98,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
                 maxLength={160}
                 onChange={(e) => setDraft((p) => ({ ...p, [r.id]: { ...d, title: e.target.value } }))}
               />
-              <p className="text-xs text-slate-600">{r.description}</p>
+              <p className="text-xs text-muted">{r.description}</p>
               <textarea
                 className={input}
                 rows={3}
@@ -112,7 +112,7 @@ export default function AdminCatalogTexts({ currentUid }: { currentUid: string }
                 type="button"
                 disabled={savingId === r.id || !d.title.trim() || !d.description.trim()}
                 onClick={() => void save(r)}
-                className="min-h-[40px] rounded-lg bg-slate-900 px-4 text-sm text-white disabled:opacity-40"
+                className="min-h-[40px] rounded-ctl bg-ink px-4 text-sm text-white disabled:opacity-40"
               >
                 {savingId === r.id ? t('Сохраняю…', 'Saving…') : t('Сохранить перевод', 'Save translation')}
               </button>

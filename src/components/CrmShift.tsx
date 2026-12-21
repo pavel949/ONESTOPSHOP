@@ -21,8 +21,8 @@ type Props = {
   edit: (row: CustomerEnquiry) => void;
 };
 
-const field = 'block w-full min-h-11 rounded-xl border border-line bg-white px-3 py-2 mt-1';
-const button = 'min-h-11 rounded-xl border border-line px-3 bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
+const field = 'block w-full min-h-11 rounded-ctl border border-line bg-white px-3 py-2 mt-1';
+const button = 'min-h-11 rounded-ctl border border-line px-3 bg-white aria-pressed:bg-brand aria-pressed:text-white disabled:opacity-50';
 
 export function CrmShift({ actor, today, rows, deals, team, open, edit }: Props) {
   const { t } = useLanguage();
@@ -112,22 +112,22 @@ export function CrmShift({ actor, today, rows, deals, team, open, edit }: Props)
     <input type="search" className={field} aria-label={t('Поиск по смене','Search shift work')}
       placeholder={t('Клиент, менеджер, сделка или шаг','Customer, manager, deal or action')}
       value={query} onChange={e=>{search(e.target.value); more(20)}}/>
-    {error && <p role="alert" className="text-red-800">{error}</p>}
-    {saved && <p role="status" className="text-teal-800">{saved}</p>}
+    {error && <p role="alert" className="text-danger">{error}</p>}
+    {saved && <p role="status" className="text-brand">{saved}</p>}
     {!visible.length && <p>{t('По этим условиям задач нет.', 'No matching tasks.')}</p>}
     {visible.slice(0,limit).map(({row,deal,flags,reply,late}) => (
-      <article key={row.id+'_'+deal.rev} className="rounded-xl border border-line p-4 space-y-2">
+      <article key={row.id+'_'+deal.rev} className="rounded-card border border-line p-4 space-y-2">
         <h3 className="font-semibold">{row.subjectTitle} · {row.clientName}</h3>
         <p className="text-muted">{row.id} · {team[deal.assigned] || deal.assigned || t('Без менеджера','Unassigned')}</p>
-        <p className={late?'text-red-800 font-medium':''}>{deal.due || '—'} · {deal.action || '—'}</p>
-        <p className="text-amber-900">{[reply && t('Ждёт ответа','Awaiting reply'), ...flags.map(f=>gapLabels[f])].filter(Boolean).join(' · ')}</p>
+        <p className={late?'text-danger font-medium':''}>{deal.due || '—'} · {deal.action || '—'}</p>
+        <p className="text-ochre">{[reply && t('Ждёт ответа','Awaiting reply'), ...flags.map(f=>gapLabels[f])].filter(Boolean).join(' · ')}</p>
         {deal.handoff && <p>{[deal.handoff.supplier, outcomes[deal.handoff.outcome], deal.handoff.expires, deal.handoff.details].filter(Boolean).join(' · ')}</p>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={button} onClick={()=>edit(row)}>{t('Открыть сделку','Open deal')}</button>
           {!deal.contactId && <button type="button" className={button} onClick={()=>open(row.id)}>{t('Переписка','Conversation')}</button>}
         </div>
         <details>
-          <summary className="cursor-pointer py-3 text-teal-900 font-medium">{t('Передать или назначить шаг','Hand over or schedule action')}</summary>
+          <summary className="cursor-pointer py-3 text-brand font-medium">{t('Передать или назначить шаг','Hand over or schedule action')}</summary>
           {resortThread(row) && <p>{t('Передать бронь может текущий менеджер или владелец платформы. Если менеджер отключён, передать её может другой администратор.',
             'The current manager or platform owner can hand over the booking. Another admin can take over if the manager is disabled.')}</p>}
           {deal.note && <p className="whitespace-pre-wrap">{t('Заметки команды','Team notes')} · {deal.note}</p>}

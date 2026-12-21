@@ -75,12 +75,12 @@ export default function ResidenceLanding({
     show((slide + n + item.images.length) % item.images.length);
   return (
     <article className="space-y-6 pb-24 min-w-0">
-      <button type="button" onClick={catalog || back} className="text-teal-800 min-h-11">
+      <button type="button" onClick={catalog || back} className="text-brand min-h-11">
         ← {returning ? t('К результатам поиска','Back to results') : purchaseContext ? t('К покупке недвижимости','Back to homes for sale') : catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
       {resort?<LayantaraHero gallery={()=>{show(0);expand(true)}}/>:<>
       <header>
-        <p className="text-sm text-teal-800 mb-2">
+        <p className="text-sm text-brand mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
           {item.area === 'Bangtao'
             ? t('Банг-Тао / Лаян', 'Bang Tao / Layan')
@@ -93,7 +93,7 @@ export default function ResidenceLanding({
         {intent==='rent'&&!item.development&&!purchaseContext&&<StayHost compact/>}
         {resales.map(u=><a key={u.id} className={buyingResale
           ? "inline-flex min-h-11 items-center text-brand font-semibold underline"
-          : "mt-2 inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3.5 py-2 text-sm text-brand font-semibold hover:border-brand transition-colors"} href="#managed-sale" onClick={e=>{
+          : "mt-2 inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3.5 py-2 text-sm text-brand font-semibold hover:border-brand transition-colors"} href="#managed-sale" onClick={e=>{
           if(intent==='buy')return
           e.preventDefault()
           choose('buy')
@@ -109,7 +109,7 @@ export default function ResidenceLanding({
       </section>}
       {buyingResale&&<h2 className="text-xl font-semibold pt-2">{t('О жилом комплексе','About the residence')} · {item.name}</h2>}
       {item.development && <DevelopmentSummary item={item}/>}
-      <section className="grid gap-2 grid-cols-2 lg:grid-cols-4 rounded-2xl overflow-hidden">
+      <section className="grid gap-2 grid-cols-2 lg:grid-cols-4 rounded-card overflow-hidden">
         {item.images.slice(0, 5).map((src, i) => (
           <button
             key={src}
@@ -137,7 +137,7 @@ export default function ResidenceLanding({
       </>}
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
         {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),broker:t('Сравнить предложения','Compare offers'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
-         <button key={id} type="button" className={'min-h-11 px-4 rounded-xl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
+         <button key={id} type="button" className={'min-h-11 px-4 rounded-ctl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
           const section=document.getElementById(id)
           if(section instanceof HTMLDetailsElement)section.open=true
           section?.scrollIntoView({block:'start'})
@@ -151,7 +151,7 @@ export default function ResidenceLanding({
           onTouchStart={e=>touch.current=e.touches[0].clientX}
           onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-touch.current;if(Math.abs(dx)>45)move(dx>0?-1:1)}}
           onCancel={() => expand(false)}
-          className="m-auto rounded-xl overflow-hidden bg-black text-white max-w-[96vw]"
+          className="m-auto rounded-card overflow-hidden bg-black text-white max-w-[96vw]"
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') move(-1);
             if (e.key === 'ArrowRight') move(1);
@@ -190,7 +190,7 @@ export default function ResidenceLanding({
       {intent==='rent'&&portfolio.length>0&&<section className="space-y-3 min-w-0">
         <h2 className="text-2xl font-semibold">{t('Выберите квартиру','Choose an apartment')}</h2>
         <p className="text-sm text-brand">{t('Под нашим управлением на Пхукете','Managed by our Phuket team')} · {portfolio.length}</p>
-        {stay?.update&&<div className="bg-mist rounded-2xl p-3">
+        {stay?.update&&<div className="bg-mist rounded-card p-3">
           <StayFields t={t} wide from={stay.from} until={stay.until} min={new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
             guests={stay.guests} maxGuests={30} maxNights={180}
             onArrival={v=>{if(v)stay.update?.(v,stay.until>v&&Date.parse(stay.until)-Date.parse(v)<=180*86400000?stay.until:new Date(Date.parse(v)+86400000).toISOString().slice(0,10),stay.guests)}}
@@ -214,7 +214,7 @@ export default function ResidenceLanding({
           <div className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <span
-                className="text-sm rounded-full px-3 py-2 bg-teal-50 text-teal-900"
+                className="text-sm rounded-full px-3 py-2 bg-brand-50 text-brand"
                 key={tag}
               >
                 {tag}
@@ -226,15 +226,15 @@ export default function ResidenceLanding({
             href={directions(item)}
             target="_blank"
             rel="noreferrer"
-            className="block scroll-mt-36 rounded-xl p-4 border hover:border-teal-700"
+            className="block scroll-mt-36 rounded-card p-4 border hover:border-brand"
           >
             {item.address}
-            <span className="block mt-2 text-teal-800">
+            <span className="block mt-2 text-brand">
               {t('Построить маршрут', 'Directions')} ↗
             </span>
           </a>
           {resort && <div className="grid grid-cols-5 gap-1.5">{item.images.slice(0,5).map((src,i)=>
-            <button type="button" key={src} className="rounded-lg overflow-hidden" onClick={()=>{show(i);expand(true)}}>
+            <button type="button" key={src} className="rounded-ctl overflow-hidden" onClick={()=>{show(i);expand(true)}}>
               <img {...responsive(src, '(min-width: 768px) 20vw, 33vw')} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
             </button>)}</div>}
 
@@ -249,18 +249,18 @@ export default function ResidenceLanding({
             )}
           </p></>}
         </div>
-        {!buyingResale&&<aside id="consult" className="rounded-2xl p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
+        {!buyingResale&&<aside id="consult" className="rounded-card p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
           {resort&&purchaseContext?<><p>{verified?t('Виллы доступны для запроса аренды.','Villa rentals are available on request.'):t('Не удалось проверить предложения продажи.','Sale listings could not be verified.')}</p>
           <a className="inline-flex items-center min-h-11 text-brand font-semibold underline" href={'/?lang='+locale+'&tab=stays&view=projects&project='+item.id+trip}>{t('Выбрать виллу для аренды','Browse villa rentals')} →</a></>:resort?<><h2 className="font-semibold text-xl">{t('Связаться с хостом','Contact your host')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>
-          <div className="grid grid-cols-2 bg-stone-100 rounded-xl p-1">
+          <div className="grid grid-cols-2 bg-wash rounded-card p-1">
             {(['rent', 'buy'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
-                className="rounded-lg min-h-11 aria-pressed:bg-teal-800 aria-pressed:text-white"
+                className="rounded-ctl min-h-11 aria-pressed:bg-brand-hover aria-pressed:text-white"
                 aria-pressed={k === intent}
                 onClick={() => {
                   choose(k)
@@ -309,7 +309,7 @@ export default function ResidenceLanding({
                   alt=""
                   loading="lazy"
                   {...responsive(h.images[0], '(min-width: 768px) 25vw, 50vw')}
-                  className="aspect-[2/1] w-full rounded-xl object-cover mb-2"
+                  className="aspect-[2/1] w-full rounded-card object-cover mb-2"
                 />
                 {h.name}
               </a>

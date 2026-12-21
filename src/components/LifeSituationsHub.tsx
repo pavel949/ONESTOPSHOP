@@ -257,7 +257,7 @@ export default function LifeSituationsHub({
   const contactText = t(`Нужна помощь. Место — ${destinationName}.`, `I need help in ${destinationName}.`);
   const whatsappUrl = buildAdminWhatsAppUrl(contactText);
   const mailtoUrl = buildAdminMailtoUrl(t('Помощь','Help'),contactText);
-  const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-xl text-xs font-semibold bg-teal-900 text-white">
+  const call = <a href={`tel:+${ADMIN_WHATSAPP_NUMBER}`} className="inline-flex items-center px-4 py-3 rounded-card text-xs font-semibold bg-brand text-white">
     {t('Позвонить нам','Call us')}
   </a>;
 
@@ -285,7 +285,7 @@ export default function LifeSituationsHub({
 
       {destinationId === 'phuket' && !emergencyContext && (
         <aside
-          className="rounded-2xl bg-[#FDF2F2] border border-[#F5CACA] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-sm text-[#8B2323]"
+          className="rounded-card bg-danger-50 border border-danger/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-sm text-danger"
           aria-label={t('Экстренные службы', 'Emergency services')}
         >
           <span className="font-semibold">
@@ -297,7 +297,7 @@ export default function LifeSituationsHub({
                 <a
                   key={number}
                   href={`tel:${number}`}
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-white border border-[#EBC0C0] px-3.5 text-xs sm:text-sm font-semibold text-[#8B2323] hover:bg-[#FFF9F9] transition-colors"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-ctl bg-white border border-danger/30 px-3.5 text-xs sm:text-sm font-semibold text-danger hover:bg-danger-50 transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>
@@ -309,7 +309,7 @@ export default function LifeSituationsHub({
             <button
               type="button"
               onClick={onOpenSos}
-              className="min-h-11 px-2 text-xs sm:text-sm font-semibold text-[#8B2323] underline cursor-pointer"
+              className="min-h-11 px-2 text-xs sm:text-sm font-semibold text-danger underline cursor-pointer"
             >
               {t('Все номера SOS', 'All SOS numbers')}
             </button>
@@ -318,7 +318,7 @@ export default function LifeSituationsHub({
       )}
       {destinationId === 'phuket' && emergencyContext && <PhuketHelp />}
       {destinationId !== 'phuket' && emergencyContext && (
-        <p role="alert" className="rounded-xl p-4 bg-red-50 text-red-900 font-semibold">
+        <p role="alert" className="rounded-card p-4 bg-danger-50 text-danger font-semibold">
           {t(
             'При опасности немедленно обратитесь в местные экстренные службы. Не ждите ответа команды.',
             'In immediate danger contact local emergency services now. Do not wait for our team.'
@@ -375,7 +375,7 @@ export default function LifeSituationsHub({
               <button
                 type="button"
                 onClick={() => setSelectedCategory('all')}
-                className="shrink-0 min-h-11 px-3.5 rounded-full bg-[#FDF6E9] border border-gold/35 text-xs font-semibold text-[#9A6B17] cursor-pointer hover:bg-[#FAECD2] whitespace-nowrap"
+                className="shrink-0 min-h-11 px-3.5 rounded-full bg-ochre-50 border border-gold/35 text-xs font-semibold text-ochre cursor-pointer hover:bg-ochre-50 whitespace-nowrap"
               >
                 {t('Все темы', 'All topics')} ×
               </button>
@@ -394,7 +394,7 @@ export default function LifeSituationsHub({
         </div>
 
         {showFiltersDrawer && (
-          <div className="rounded-2xl border border-line bg-white p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="rounded-card border border-line bg-white p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-muted">
               {t(
                 'При угрозе жизни сначала позвоните в экстренные службы выше.',
@@ -411,7 +411,7 @@ export default function LifeSituationsHub({
                     setSelectedCategory('all');
                     setShowFiltersDrawer(false);
                   }}
-                  className="min-h-10 px-3 rounded-xl border border-line font-semibold text-brand hover:bg-mist cursor-pointer"
+                  className="min-h-10 px-3 rounded-ctl border border-line font-semibold text-brand hover:bg-mist cursor-pointer"
                 >
                   {t('Сбросить', 'Reset filters')}
                 </button>
@@ -419,7 +419,7 @@ export default function LifeSituationsHub({
               <button
                 type="button"
                 onClick={onOpenSos}
-                className="min-h-10 px-3 rounded-xl bg-danger/10 text-danger font-semibold hover:bg-danger/15 cursor-pointer"
+                className="min-h-10 px-3 rounded-ctl bg-danger/10 text-danger font-semibold hover:bg-danger/15 cursor-pointer"
               >
                 {t('Срочная помощь SOS', 'Emergency SOS guide')}
               </button>
@@ -432,7 +432,7 @@ export default function LifeSituationsHub({
           <button
             type="button"
             onClick={() => onNavigateMarketplace({ tab: 'relocation' })}
-            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            className="px-4 py-2.5 bg-white border border-ink/[0.14] hover:border-brand text-ink hover:text-brand rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
           >
             <Compass className="w-3.5 h-3.5 text-brand" />
             <span>{t('План переезда и ИИ-помощник', 'Relocation Checklist & AI')}</span>
@@ -440,14 +440,14 @@ export default function LifeSituationsHub({
       )}
       {urgentMatch&&<UrgentCalls query={searchQuery} locale={locale}/>}
       {/* Situations Cards Grid */}
-      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-teal-50 p-4 text-teal-950">
+      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-brand-50 p-4 text-ink">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
           <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {call}
-          <a className="p-3 rounded-xl bg-white border border-teal-900/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
+          <a className="p-3 rounded-ctl bg-white border border-brand/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
       {filteredSituations.length > 0 && <div className="space-y-3">
@@ -466,7 +466,7 @@ export default function LifeSituationsHub({
       </div>}
 
       {!showing ? null : filteredSituations.length === 0 ? (
-        <div className="bg-white border border-dashed border-ink/[0.14] rounded-2xl p-4 sm:p-8 text-center space-y-3">
+        <div className="bg-white border border-dashed border-ink/[0.14] rounded-card p-4 sm:p-8 text-center space-y-3">
           <p className="text-sm font-semibold text-ink">
             {t(
               'По вашему запросу ничего не нашли. Измените фильтры или опишите задачу координатору.',
@@ -481,7 +481,7 @@ export default function LifeSituationsHub({
                 setUrgencyFilter('all');
                 setSearchQuery('');
               }}
-              className="min-h-11 px-4 py-2 bg-wash text-ink rounded-xl text-xs font-medium cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-wash text-ink rounded-ctl text-xs font-medium cursor-pointer"
             >
               {t('Сбросить фильтры', 'Reset filters')}
             </button>
@@ -505,7 +505,7 @@ export default function LifeSituationsHub({
                   actionType: 'enquiry',
                 })
               }
-              className="min-h-11 px-4 py-2 bg-brand text-white rounded-xl text-xs font-semibold cursor-pointer"
+              className="min-h-11 px-4 py-2 bg-brand text-white rounded-card text-xs font-semibold cursor-pointer"
             >
               {t('Описать ситуацию', 'Describe your situation')}
             </button>
@@ -521,7 +521,7 @@ export default function LifeSituationsHub({
             return (
               <article data-offer-card="" data-urgent={isEmergency}
                 key={sit.id}
-                className={`bg-white border rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
+                className={`bg-white border rounded-card p-4 sm:p-5 flex flex-col justify-between gap-4 transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] ${
                   isEmergency
                     ? 'border-danger/30 hover:border-danger/60'
                     : 'border-line hover:border-brand/35'
@@ -551,7 +551,7 @@ export default function LifeSituationsHub({
                     {t(sit.problemRu, sit.problemEn)}
                   </p>
 
-                  <div className="bg-mist border border-ink/[0.07] rounded-xl p-3.5 space-y-1.5">
+                  <div className="bg-mist border border-ink/[0.07] rounded-card p-3.5 space-y-1.5">
                     <span className="text-xs font-semibold text-ink block">
                       {t('Что можно запросить', 'What you can request')}
                     </span>
@@ -581,7 +581,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         data-offer-action="" onClick={() => onNavigateMarketplace(sit.linkedMarketplace!)}
-                        className="px-3.5 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-xl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-3.5 py-2 bg-mist border border-line hover:border-brand text-ink hover:text-brand rounded-ctl text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <span>
                           {t(sit.linkedMarketplace.labelRu, sit.linkedMarketplace.labelEn)}
@@ -595,7 +595,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         data-offer-action="" onClick={onOpenSos}
-                        className="px-4 py-2 bg-danger hover:bg-[#A62424] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="px-4 py-2 bg-danger hover:bg-danger text-white rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <AlertTriangle className="w-3.5 h-3.5" />
                         <span>{t('Открыть SOS', 'Open SOS')}</span>
@@ -604,7 +604,7 @@ export default function LifeSituationsHub({
                       <button
                         type="button"
                         onClick={() => openRequestModal(sit)}
-                        className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                        className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{t('Запросить помощь', 'Request Help')}</span>
@@ -647,7 +647,7 @@ export default function LifeSituationsHub({
                 actionType: 'enquiry',
               })
             }
-            className="min-h-11 px-4 rounded-xl bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="min-h-11 px-4 rounded-card bg-white border border-line hover:border-brand text-ink hover:text-brand font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{t('Оставить заявку', 'Send enquiry')}</span>
@@ -670,7 +670,7 @@ export default function LifeSituationsHub({
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-modal="true" aria-label={t(activeSituation.titleRu,activeSituation.titleEn)}
               onKeyDown={e=>{if(e.key==='Escape'&&!submitting)setActiveSituation(null)}}
-              className="bg-white text-ink border border-line rounded-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
+              className="bg-white text-ink border border-line rounded-card max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain shadow-2xl"
             >
               <div className="px-6 py-4 bg-mist border-b border-line flex items-center justify-between gap-3">
                 <span className="font-display font-semibold text-sm text-ink line-clamp-1">
@@ -706,17 +706,17 @@ export default function LifeSituationsHub({
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-[#116846] text-white font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-confirmed hover:bg-confirmed-hover text-white font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                     </a>
-                    <a className="min-h-11 flex items-center justify-center gap-2 rounded-xl border border-line font-semibold text-brand" href={buildAdminTelegramUrl(contactText)} target="_blank" rel="noopener noreferrer"><Send size={16}/>Telegram</a>
+                    <a className="min-h-11 flex items-center justify-center gap-2 rounded-ctl border border-line font-semibold text-brand" href={buildAdminTelegramUrl(contactText)} target="_blank" rel="noopener noreferrer"><Send size={16}/>Telegram</a>
                     {HAS_PUBLIC_CONTACT_EMAIL && <a
                       href={mailtoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="w-full py-2.5 px-3 bg-mist border border-ink/[0.14] text-ink font-semibold rounded-xl text-xs inline-flex items-center justify-center gap-1.5"
+                      className="w-full py-2.5 px-3 bg-mist border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
                       <span>{ADMIN_CONTACT_EMAIL}</span>
@@ -734,13 +734,13 @@ export default function LifeSituationsHub({
                 <form onSubmit={handleSubmitSituationRequest} className="p-6 space-y-3.5 text-xs">
                   <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
                   {reqError && (
-                    <div className="p-2.5 rounded-lg bg-[#FDECEC] border border-danger/35 text-danger flex items-center gap-2">
+                    <div className="p-2.5 rounded-ctl bg-danger-50 border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span role="alert">{reqError}</span><a className="underline" href={whatsappUrl} rel="noreferrer" target="_blank">WhatsApp</a>
                     </div>
                   )}
 
-                  <div className="bg-mist border border-line rounded-xl p-3 text-xs text-body">
+                  <div className="bg-mist border border-line rounded-card p-3 text-xs text-body">
                     {t(activeSituation.problemRu, activeSituation.problemEn)}
                   </div>
 
@@ -754,7 +754,7 @@ export default function LifeSituationsHub({
                         required={isAuthenticated}
                         id="situationName" value={reqName}
                         onChange={(e) => setReqName(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     <div>
@@ -765,7 +765,7 @@ export default function LifeSituationsHub({
                         type="date" min={today}
                         id="situationDate" value={reqDate}
                         onChange={(e) => setReqDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono [color-scheme:light]"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono [color-scheme:light]"
                       />
                     </div>
                   </div>
@@ -778,7 +778,7 @@ export default function LifeSituationsHub({
                         required={isAuthenticated}
                         id="situationEmail" value={reqEmail}
                         onChange={(e) => setReqEmail(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     <div>
@@ -790,7 +790,7 @@ export default function LifeSituationsHub({
                         placeholder="+66 ..."
                         id="situationPhone" value={reqPhone}
                         onChange={(e) => setReqPhone(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink font-mono outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink font-mono focus:border-brand"
                       />
                     </div>
                   </div>
@@ -803,7 +803,7 @@ export default function LifeSituationsHub({
                       <select
                         value={selectedBookingId}
                         onChange={(e) => setSelectedBookingId(e.target.value)}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                       >
                         <option value="">{t('Без бронирования', 'Standalone request')}</option>
                         {userBookings.map((bk) => (
@@ -830,14 +830,14 @@ export default function LifeSituationsHub({
                         'Укажите район, задачу и срочность. Не указывайте паспортные данные и сведения из медицинских документов.',
                         'Give the area, what you need and how urgent it is. Omit passport numbers and medical records.'
                       )}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-xl text-ink outline-none focus:border-brand"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink focus:border-brand"
                     />
                   </div>}
 
                   <button
                     type="submit"
                     disabled={submitting || signIn.busy}
-                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer disabled:opacity-60"
                   >
                     {signIn.busy ? t('Входим…','Signing in…') : submitting
                       ? t('Отправляем…', 'Submitting...')
@@ -888,18 +888,18 @@ export default function LifeSituationsHub({
             setSelectedCategory(next.length === 1 ? next[0] : 'all');
             if (next.length > 1) setTopics(next);
           }}
-          className={`px-4 py-3.5 min-h-[72px] rounded-2xl border text-left transition-colors cursor-pointer flex items-start gap-3 ${
+          className={`px-4 py-3.5 min-h-[72px] rounded-card border text-left transition-colors cursor-pointer flex items-start gap-3 ${
             isActive
               ? isSosCat
                 ? 'bg-danger border-danger text-white shadow-sm'
                 : 'bg-brand border-brand text-white shadow-sm'
               : isSosCat
-                ? 'bg-[#FDF2F2]/70 border-[#F2C7C7] hover:border-danger/55 text-ink'
+                ? 'bg-danger-50/70 border-danger/30 hover:border-danger/55 text-ink'
                 : 'bg-white border-line hover:border-brand/45 text-ink'
           }`}
         >
           <span
-            className={`mt-0.5 grid place-items-center w-9 h-9 rounded-xl shrink-0 ${
+            className={`mt-0.5 grid place-items-center w-9 h-9 rounded-card shrink-0 ${
               isActive
                 ? 'bg-white/15 text-white'
                 : isSosCat

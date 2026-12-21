@@ -16,9 +16,9 @@ const fromForm=(f:Form)=>readLayantaraTerms({
  supplier:f.supplier,source:f.source,verifiedAt:f.verifiedAt,markupPercent:Number(f.markup),
  ratePeriods:f.useWindows?f.windows:null,
 })
-const wide='w-full min-h-11 rounded-xl border bg-white px-2 text-sm'
-const cell='min-h-11 rounded-xl border bg-white px-2 text-sm'
-const button='min-h-11 rounded-xl border px-3 text-sm'
+const wide='w-full min-h-11 rounded-ctl border bg-white px-2 text-sm'
+const cell='min-h-11 rounded-ctl border bg-white px-2 text-sm'
+const button='min-h-11 rounded-ctl border px-3 text-sm'
 
 export default function LayantaraTermsEditor(){
  const {t}=useLanguage()
@@ -40,7 +40,7 @@ export default function LayantaraTermsEditor(){
   return()=>{live=false}
  },[])
  if(state==='loading')return <p role="status" className="text-sm text-muted">{t('Загружаем условия Layantara…','Loading Layantara terms…')}</p>
- if(state==='failed'||!form)return <p role="alert" className="text-sm text-red-700">{t('Не удалось загрузить условия Layantara.','Could not load Layantara terms.')}</p>
+ if(state==='failed'||!form)return <p role="alert" className="text-sm text-danger">{t('Не удалось загрузить условия Layantara.','Could not load Layantara terms.')}</p>
  const markup=Number(form.markup)
  const validMarkup=form.markup.trim()!==''&&Number.isInteger(markup)&&markup>=0
  const n=num(net)
@@ -80,7 +80,7 @@ export default function LayantaraTermsEditor(){
   try{setForm(toForm(readLayantaraTerms(JSON.parse(paste))));setPaste('');setMessage(t('Данные подставлены в форму. Проверьте и сохраните.','Loaded into the form. Review and save.'))}
   catch(e){setMessage(t('Файл не подошёл: ','File rejected: ')+(e as Error).message)}
  }
- return <details data-layantara-terms className="mt-4 rounded-2xl border border-line p-4">
+ return <details data-layantara-terms className="mt-4 rounded-card border border-line p-4">
   <summary className="cursor-pointer font-semibold">{t('Наценка и периоды Layantara (только для команды)','Layantara markup and rate periods (staff only)')}</summary>
   <fieldset disabled={busy} className="min-w-0">
   <p className="mt-2 text-sm text-muted">{t('Наценка платформы к нетто из Daily Net Rates и, при необходимости, свои периоды. Гость видит только итоговую цену. Без сохранённых условий цены показываются «по запросу».','The platform markup on the Daily Net Rates and, if needed, your own periods. Guests see only the final price. Without saved terms all prices show "on request".')}</p>
@@ -115,11 +115,11 @@ export default function LayantaraTermsEditor(){
    <p className="min-h-11 py-3 text-sm">{t('гостю','guest')}: {guest}</p>
   </div>
   <details className="mt-3"><summary className="cursor-pointer text-sm">{t('Загрузить из файла JSON','Load from a JSON file')}</summary>
-   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-xl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
+   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-ctl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
    <button type="button" className={button} onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
   </details>
   <div className="mt-3 flex items-center gap-3">
-   <button type="button" className="min-h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
+   <button type="button" className="min-h-11 rounded-ctl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
    {message&&<p role="status" className="text-sm">{message}</p>}
   </div>
   </fieldset>

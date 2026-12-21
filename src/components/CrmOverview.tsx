@@ -77,7 +77,7 @@ export function CrmOverview({
           <button type="button"
             key={filter}
             onClick={() => open(filter)}
-            className="rounded-xl border border-line bg-white p-3 text-left hover:border-brand"
+            className="rounded-ctl border border-line bg-white p-3 text-left hover:border-brand"
           >
             <span className="block text-muted">{title}</span>
             <strong className="text-xl">{count}</strong>

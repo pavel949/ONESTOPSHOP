@@ -7,7 +7,7 @@ import { writeBulkUnits } from '../services/propertyStructure';
 import { useLanguage } from '../i18n';
 
 const inputCls =
-  'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
+  'w-full rounded-ctl border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 
 const num = (v: string) => (v.trim() === '' ? NaN : Number(v));
 
@@ -111,7 +111,7 @@ export default function BulkUnitsModal({
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white p-5 space-y-4">
+      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-card bg-white p-5 space-y-4">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Layers className="w-5 h-5" />
@@ -124,13 +124,13 @@ export default function BulkUnitsModal({
           </button>
         </div>
 
-        <div className="inline-flex bg-wash p-1 rounded-xl text-xs font-semibold">
+        <div className="inline-flex bg-wash p-1 rounded-card text-xs font-semibold">
           {(['grid', 'csv'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMode(m)}
-              className={`px-3 py-1.5 rounded-lg cursor-pointer ${mode === m ? 'bg-white shadow-sm' : ''}`}
+              className={`px-3 py-1.5 rounded-ctl cursor-pointer ${mode === m ? 'bg-white shadow-sm' : ''}`}
             >
               {m === 'grid' ? t('Этажи × квартиры', 'Floors × units') : t('Вставить CSV', 'Paste CSV')}
             </button>
@@ -216,7 +216,7 @@ export default function BulkUnitsModal({
         )}
 
         {result.errors.length > 0 ? (
-          <ul className="text-xs text-red-600 space-y-0.5">
+          <ul className="text-xs text-danger space-y-0.5">
             {result.errors.slice(0, 6).map((e) => (
               <li key={e}>{errorText(e)}</li>
             ))}
@@ -232,14 +232,14 @@ export default function BulkUnitsModal({
         {message && <p className="text-sm text-ink">{message}</p>}
 
         <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-sm border border-ink/[0.15] cursor-pointer">
+          <button type="button" onClick={onClose} className="px-4 py-2 rounded-ctl text-sm border border-ink/[0.15] cursor-pointer">
             {t('Закрыть', 'Close')}
           </button>
           <button
             type="button"
             disabled={busy || result.errors.length > 0 || result.units.length === 0 || invalidArea}
             onClick={submit}
-            className="px-4 py-2 rounded-lg text-sm bg-ink text-white disabled:opacity-40 cursor-pointer"
+            className="px-4 py-2 rounded-ctl text-sm bg-ink text-white disabled:opacity-40 cursor-pointer"
           >
             {busy ? progress ?? '…' : t('Создать', 'Create')}
           </button>

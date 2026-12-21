@@ -53,7 +53,7 @@ export function TranslationEditor() {
   return (
     <details
       onToggle={(e) => toggle(e.currentTarget.open)}
-      className="rounded-xl border border-line p-4 text-sm"
+      className="rounded-card border border-line p-4 text-sm"
     >
       <summary className="py-2 cursor-pointer font-semibold">
         Языки и локализация · Переводы интерфейса
@@ -128,7 +128,7 @@ function Editor() {
   return (
     <fieldset
       disabled={busy}
-      className="space-y-3 [&_select]:p-3 [&_select]:rounded-lg [&_select]:border [&_select]:w-full"
+      className="space-y-3 [&_select]:p-3 [&_select]:rounded-ctl [&_select]:border [&_select]:w-full"
     >
       <p>
         Изменения применяются ко всем разделам с таким же английским текстом.
@@ -151,7 +151,7 @@ function Editor() {
         ))}
       </select>
       <input
-        className="border rounded-lg p-3 w-full"
+        className="border rounded-ctl p-3 w-full"
         placeholder="Поиск по оригиналу или переводу"
         value={q}
         onChange={(e) => {
@@ -182,7 +182,7 @@ function Editor() {
         <>
           <p lang="en">{key}</p>
           <textarea
-            className="border rounded-lg w-full p-3"
+            className="border rounded-ctl w-full p-3"
             lang={code}
             aria-label="Перевод"
             rows={4}
@@ -193,7 +193,7 @@ function Editor() {
           <button
             type="button"
             onClick={publish}
-            className="rounded-xl bg-brand text-white px-4 min-h-11"
+            className="rounded-ctl bg-brand text-white px-4 min-h-11"
           >
             Опубликовать перевод
           </button>

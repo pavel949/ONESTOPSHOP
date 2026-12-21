@@ -16,7 +16,7 @@ export function StaffCalendar(){
    <button className="min-h-11" onClick={()=>set(addDaysToIso(day,-7))}>{t('← Неделя','← Week')}</button>
    <input type="date" value={day} aria-label={t('Начало недели','Week start')} onChange={e=>{if(e.target.value)set(e.target.value)}}/>
    <button className="min-h-11" onClick={()=>set(addDaysToIso(day,7))}>{t('Неделя →','Week →')}</button>
-   <input type="search" className="border rounded-lg p-2" placeholder={t('Комплекс или номер','Residence or unit')} value={search} onChange={e=>find(e.target.value)}/>
+   <input type="search" className="border rounded-ctl p-2" placeholder={t('Комплекс или номер','Residence or unit')} value={search} onChange={e=>find(e.target.value)}/>
   </div>
   <ManagedCalendar days={days} orders={[]} properties={[]} search={search}/>
  </main>

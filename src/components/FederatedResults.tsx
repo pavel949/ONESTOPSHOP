@@ -44,7 +44,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
   if (browse && !total) return <p className="py-3 text-sm">{t("Предложений не найдено","No matching offers")}</p>;
   if (total === 0) {
     return (
-      <div className="mt-2 rounded-2xl bg-white border border-line px-5 py-4 text-sm text-muted">
+      <div className="mt-2 rounded-card bg-white border border-line px-5 py-4 text-sm text-muted">
         {t(
           `По запросу «${query}» ничего не нашли. Укажите другой район или название услуги. Если нужна помощь, напишите нам.`,
           `Nothing matches “${query}”. Try a district, a home type or a service — or ask the concierge.`
@@ -58,7 +58,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
   return (
     <div
       aria-live="polite"
-      className="mt-2 rounded-2xl bg-white border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)] p-3 sm:p-4"
+      className="mt-2 rounded-card bg-white border border-line shadow-[0_8px_30px_rgba(20,23,26,0.08)] p-3 sm:p-4"
     >
       <div className="text-eyebrow text-muted px-1 mb-2">
         {t(`Найдено: ${total}`, `Found across the platform: ${total}`)}
@@ -68,7 +68,7 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
           const meta = GROUP_META[g];
           const Icon = meta.icon;
           return (
-            <section key={g} data-result-group={g} className="min-w-0 rounded-xl border border-ink/[0.06] bg-mist p-2.5">
+            <section key={g} data-result-group={g} className="min-w-0 rounded-card border border-ink/[0.06] bg-mist p-2.5">
               <header className="flex flex-wrap items-center justify-between px-1 pb-1.5">
                 <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
                   <Icon className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} />
@@ -89,12 +89,12 @@ export default function FederatedResults({ browse, query, groups, totals, onOpen
                     <button
                       type="button"
                       onClick={() => onOpenHit(hit)}
-                      className="w-full grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-2.5 rounded-lg px-1.5 py-1.5 hover:bg-white text-left cursor-pointer"
+                      className="w-full grid grid-cols-[40px_minmax(0,1fr)] items-center gap-x-2.5 rounded-ctl px-1.5 py-1.5 hover:bg-white text-left cursor-pointer"
                     >
                       {hit.group !== 'services' && hit.group !== 'situations' ? (
-                        <img src={resolveListingImage(hit.image?.replace(/^local:\/\//, '') || hit.id, hit.subtitle.split(' · ')[0])} alt="" loading="lazy" className="w-10 h-10 rounded-md object-cover shrink-0" />
+                        <img src={resolveListingImage(hit.image?.replace(/^local:\/\//, '') || hit.id, hit.subtitle.split(' · ')[0])} alt="" loading="lazy" className="w-10 h-10 rounded-ctl object-cover shrink-0" />
                       ) : (
-                        <span className="w-10 h-10 rounded-md bg-white border border-ink/[0.06] flex items-center justify-center shrink-0">
+                        <span className="w-10 h-10 rounded-ctl bg-white border border-ink/[0.06] flex items-center justify-center shrink-0">
                           <Icon className="w-4 h-4 text-brand" strokeWidth={1.5} />
                         </span>
                       )}

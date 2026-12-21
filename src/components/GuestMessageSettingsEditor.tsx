@@ -15,7 +15,7 @@ export default function GuestMessageSettingsEditor({
   const { t } = useLanguage();
   const settings = value ?? { beforeDays: 0, afterDeparture: false };
   return (
-    <fieldset className="rounded-xl border border-line p-4 text-sm space-y-3">
+    <fieldset className="rounded-card border border-line p-4 text-sm space-y-3">
       <legend className="font-semibold px-1">
         {t('Сообщения гостям', 'Guest messages')}
       </legend>
@@ -28,7 +28,7 @@ export default function GuestMessageSettingsEditor({
       <label className="grid gap-1">
         {t('Напомнить о заезде', 'Arrival reminder')}
         <select
-          className="w-full rounded-lg border p-2"
+          className="w-full rounded-ctl border p-2"
           value={settings.beforeDays}
           onChange={(e) =>
             onChange({

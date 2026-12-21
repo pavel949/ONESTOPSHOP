@@ -70,7 +70,7 @@ function GuestSubscription({uid}:{uid:string;key?:string}){
         offers.map((o) => (
           <a
             key={o.code}
-            className="block rounded-xl bg-mist p-3 break-words"
+            className="block rounded-ctl bg-mist p-3 break-words"
             href={o.path + '?utm_source=inbox&utm_campaign=' + o.code}
           >
             <strong>{o.title}</strong>

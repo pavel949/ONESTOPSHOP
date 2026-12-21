@@ -35,8 +35,8 @@ const empty = {
   destinationId: '',
 };
 type Campaign = typeof empty;
-const field = 'block w-full border border-line rounded-xl p-3 mt-1 bg-white';
-const btn = 'rounded-xl border border-line px-4 py-3 disabled:opacity-50';
+const field = 'block w-full border border-line rounded-card p-3 mt-1 bg-white';
+const btn = 'rounded-card border border-line px-4 py-3 disabled:opacity-50';
 const primary = btn + ' bg-brand text-white';
 const labels: Record<string, string> = {
   draft: 'Черновик',
@@ -295,7 +295,7 @@ export default function CrmMarketing({
           ))}
         </div>
       </fieldset>
-      <div className="bg-mist rounded-xl p-4 break-words">
+      <div className="bg-mist rounded-card p-4 break-words">
         <strong>{c.title || 'Предпросмотр'}</strong>
         <p>{c.body}</p>
         <p className="mt-3">

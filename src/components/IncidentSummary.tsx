@@ -14,7 +14,7 @@ export function IncidentSummary({destination,open}:{destination:string;open:()=>
    }).catch(()=>{if(active)set('error')})
    return ()=>{active=false}
  },[destination,retry])
- return <section className="rounded-xl border border-line p-3 flex flex-wrap gap-2 items-center justify-between">
+ return <section className="rounded-card border border-line p-3 flex flex-wrap gap-2 items-center justify-between">
    <button type="button" className="min-h-11 text-left text-brand font-semibold underline" onClick={open}>
      {t('Спорные бронирования','Reservation issues')} →
    </button>

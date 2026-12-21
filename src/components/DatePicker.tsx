@@ -120,7 +120,7 @@ function TimeDialog({field,dismiss}:{field:HTMLInputElement;dismiss:()=>void}){
    dismiss()
  }
  const options=(n:number)=>Array.from({length:n},(_,i)=><option key={i}>{String(i).padStart(2,'0')}</option>)
- const cls="rounded-xl border border-line bg-mist px-4 py-3 text-xl font-semibold tabular-nums"
+ const cls="rounded-card border border-line bg-mist px-4 py-3 text-xl font-semibold tabular-nums"
  return <dialog ref={dialog} className="date-panel" aria-label={label} onCancel={dismiss}>
    <div className="flex justify-between items-center"><strong>{label}</strong><button type="button" aria-label={t('Закрыть','Close')} onClick={dismiss}><X/></button></div>
    <div className="flex gap-3 justify-center items-center py-5">

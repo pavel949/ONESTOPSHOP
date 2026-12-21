@@ -35,7 +35,7 @@ type RecordRow = {
 };
 type AccessProps = { uid: string | null; admin: boolean };
 const button =
-  'min-h-11 rounded-xl px-3 py-2 text-sm bg-teal-900 text-white disabled:opacity-50';
+  'min-h-11 rounded-ctl px-3 py-2 text-sm bg-brand text-white disabled:opacity-50';
 const format = (v?: Timestamp) =>
   v?.toDate().toLocaleString('ru-RU', {
     dateStyle: 'medium',
@@ -144,7 +144,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
     });
   }
   return (
-    <section className="bg-white rounded-2xl border p-4 space-y-3 text-sm break-words">
+    <section className="bg-white rounded-card border p-4 space-y-3 text-sm break-words">
       <h3 className="font-bold text-lg">Сотрудники редакции</h3>
       <p>{guidance}</p>
       <p>
@@ -156,7 +156,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
         <label>
           Срок доступа{' '}
           <select
-            className="border rounded-lg p-2"
+            className="border rounded-ctl p-2"
             value={days}
             onChange={(e) => duration(Number(e.target.value))}
           >
@@ -205,7 +205,7 @@ function AccessManager({ uid }: { uid: string; key?: string }) {
               {format(r.expiresAt)}
             </p>
             <button type="button"
-              className="text-red-800 underline min-h-11"
+              className="text-danger underline min-h-11"
               disabled={busy}
               onClick={() => decide(r, 'revoked')}
             >
@@ -233,7 +233,7 @@ export function EmployeeDesk({ uid }: { uid: string | null }) {
   return uid ? (
     <details
       onToggle={(e) => open(e.currentTarget.open)}
-      className="my-3 bg-white rounded-xl p-4 border text-sm"
+      className="my-3 bg-white rounded-card p-4 border text-sm"
     >
       <summary className="cursor-pointer font-semibold">
         Доступ к редакции
@@ -303,7 +303,7 @@ function EmployeeSession({ uid }: { uid: string; key?: string }) {
           <p>
             {roles[grant.role!]} · до {format(grant.expiresAt)} по Пхукету
           </p>
-          <a href="/lifestyle/editorial?destination=phuket&lang=ru" className="inline-flex items-center min-h-11 rounded-xl bg-brand px-4 font-semibold text-white">
+          <a href="/lifestyle/editorial?destination=phuket&lang=ru" className="inline-flex items-center min-h-11 rounded-card bg-brand px-4 font-semibold text-white">
             Открыть редакцию Lifestyle
           </a>
           <h3 className="text-card">Библиотека гидов</h3>

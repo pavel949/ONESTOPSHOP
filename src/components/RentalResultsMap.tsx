@@ -53,13 +53,13 @@ function CoordinatePlot({
   }
 
   return (
-    <div className={`flex flex-col overflow-hidden rounded-2xl border border-line bg-[#edf5f2] min-h-64 ${heightClassName}`}>
-      <div className="flex justify-between px-4 pt-3 text-xs font-medium text-[#41635f]">
+    <div className={`flex flex-col overflow-hidden rounded-card border border-line bg-confirmed-50 min-h-64 ${heightClassName}`}>
+      <div className="flex justify-between px-4 pt-3 text-xs font-medium text-body">
         <span>{t('Схема по координатам', 'Coordinate view')}</span>
         <span>↑ {t('Север', 'North')}</span>
       </div>
       <div ref={plot} className="relative flex-1 my-2" style={{
-        backgroundImage: 'radial-gradient(#bfd6cd 1px, transparent 1px)', backgroundSize: '16px 16px',
+        backgroundImage: 'radial-gradient(var(--color-line) 1px, transparent 1px)', backgroundSize: '16px 16px',
       }}>
         {groups.map(({ x, y, items }) => {
           const selected = items.indexOf(active);
@@ -92,7 +92,7 @@ function CoordinatePlot({
             {[active.area, markerLabel?.(active)].filter(value => value && value !== active.title).join(' · ')}
           </p>
         </div>
-        <button type="button" className="min-h-11 px-3 rounded-xl bg-brand text-white font-semibold"
+        <button type="button" className="min-h-11 px-3 rounded-ctl bg-brand text-white font-semibold"
           onClick={() => onOpenProject?.(active.id)}>{t('Открыть', 'Open')}</button>
       </div>
     </div>

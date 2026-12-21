@@ -24,7 +24,7 @@ export function OnboardingSignals({ data }: { data: Report }) {
   const lanes = partnerLanes(t);
   const percent = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 1});
   const friction = (row: Report['demand']) => (
-    <dl className="text-sm grid grid-cols-[1fr_auto] gap-x-2 text-stone-700">
+    <dl className="text-sm grid grid-cols-[1fr_auto] gap-x-2 text-body">
       <dt>{t('Запрошен вход', 'Sign-in prompted')}</dt><dd>{row.authGate}</dd>
       <dt>{t('Продолжили оформление', 'Resumed')}</dt><dd>{row.resumed}</dd>
       <dt>{t('Ошибка заполнения', 'Validation issue')}</dt><dd>{row.blocked}</dd>
@@ -37,7 +37,7 @@ export function OnboardingSignals({ data }: { data: Report }) {
         {(['demand', 'supply'] as const).map((side) => {
           const row = data[side];
           return (
-            <article className="min-w-0 border rounded-xl p-3 space-y-2" key={side}>
+            <article className="min-w-0 border rounded-card p-3 space-y-2" key={side}>
               <h4 className="font-semibold">
                 {side === 'demand' ? t('Клиенты', 'Customers') : t('Партнёры', 'Partners')}
               </h4>
@@ -54,7 +54,7 @@ export function OnboardingSignals({ data }: { data: Report }) {
                   </div>
                   {friction(row)}
                   <details>
-                    <summary className="cursor-pointer py-3 font-medium text-teal-900">
+                    <summary className="cursor-pointer py-3 font-medium text-brand">
                       {t('По первому выбору', 'By first choice')}
                     </summary>
                     {data.choices.filter((item) => onboardingSide(item.kind) === side).map((item) => (
@@ -73,7 +73,7 @@ export function OnboardingSignals({ data }: { data: Report }) {
           );
         })}
       </div>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         {t(
           'Считаем сеансы с явным выбором за период. Заявку относим к первому выбору клиента или партнёра в этом регионе, даже если направление затем изменилось. Вход, возврат и ошибки могут пересекаться. Оплату и публикацию проверяйте отдельно.',
           'Counts sessions with an explicit choice in this period. A later submission in the region counts under the first customer or partner choice, even if the category changed. Sign-in, resume and issue counts can overlap. Check payments and publication separately.'

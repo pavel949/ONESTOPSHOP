@@ -373,7 +373,7 @@ export default function Consoles({
   const tourDraft = usePublisherDraft([currentUid,activeDestinationId,'tour'],{...emptyExperience,image:'',offerType:''});
   const expDraft=catalogService?catalogDraft:tourDraft;
   const catalogButton=onCreateOffering&&catalogServices.length>0&&<button
-    type="button" disabled={serviceDraft.busy||savingService} className="my-2 min-h-11 rounded-xl border border-teal-900/20 px-3 text-sm text-teal-900"
+    type="button" disabled={serviceDraft.busy||savingService} className="my-2 min-h-11 rounded-ctl border border-brand/20 px-3 text-sm text-brand"
     onClick={()=>{setServiceModalOpen(false);setCatalogService(true);setExpError('');setExpFormMsg(null);setExpModalOpen(true)}}>
     {t('Добавить услугу из каталога','List a catalog service')}
   </button>;
@@ -675,8 +675,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
   if (!isAuthenticated) {
     return (
-      <div className="bg-white border border-line shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-2xl p-10 text-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-mist border border-line flex items-center justify-center mx-auto">
+      <div className="bg-white border border-line shadow-[0_2px_14px_rgba(20,23,26,0.05)] rounded-card p-10 text-center space-y-4">
+        <div className="w-12 h-12 rounded-card bg-mist border border-line flex items-center justify-center mx-auto">
           <Lock className="w-6 h-6 text-brand" strokeWidth={1.75} />
         </div>
         <h2 className="text-section text-ink">
@@ -694,7 +694,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         <button
           type="button"
           onClick={onRequireAuth}
-          className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl transition-colors cursor-pointer"
+          className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors cursor-pointer"
         >
           {t('Войти через Google', 'Sign in with Google')}
         </button>
@@ -779,17 +779,17 @@ Internal statement only. Not a tax receipt or proof of transfer.
   })).filter(group => group.items.length);
 
   return (
-    <div className="bg-white text-ink min-w-0 rounded-2xl sm:p-4 sm:border sm:border-line">
-      <button className="mb-3 rounded-xl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{isAdmin?t('Центр урегулирования · Очередь','Resolution center · Queue'):t('Мои обращения','My cases')}</button>
+    <div className="bg-white text-ink min-w-0 rounded-card sm:p-4 sm:border sm:border-line">
+      <button className="mb-3 rounded-ctl px-4 min-h-11 border border-line text-brand font-semibold" type="button" onClick={()=>openCenter()}>{isAdmin?t('Центр урегулирования · Очередь','Resolution center · Queue'):t('Мои обращения','My cases')}</button>
       {isAdmin && (activeDestinationId==='phuket'||activeDestinationId==='bali') && (
-        <a className="ml-2 inline-flex gap-2 items-center min-h-11 mb-3 px-4 rounded-xl bg-brand text-white font-semibold"
+        <a className="ml-2 inline-flex gap-2 items-center min-h-11 mb-3 px-4 rounded-card bg-brand text-white font-semibold"
           href={'/lifestyle/editorial?destination='+activeDestinationId+'&lang='+(lang==='ru'?'ru':'en')}>
           <Megaphone className="size-4" aria-hidden/>{t('Редакция Lifestyle','Lifestyle editorial desk')}
         </a>
       )}
       <div className="flex flex-col lg:flex-row gap-6 items-start">
         {/* LEFT VERTICAL SIDEBAR (Desktop) */}
-        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-2xl p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
+        <aside className="hidden lg:flex lg:w-64 shrink-0 flex-col bg-mist border border-line rounded-card p-4 space-y-4 sticky top-24 max-h-[calc(100dvh-7rem)] overflow-y-auto">
           <div className="pb-3.5 border-b border-line">
             <p className="text-xs font-semibold uppercase tracking-wider text-brand">
               {t('Операционная панель', 'Operations Console')}
@@ -799,7 +799,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </p>
           </div>
 
-          <input type="search" className="min-h-11 w-full rounded-xl border border-line bg-white px-3 text-sm"
+          <input type="search" className="min-h-11 w-full rounded-ctl border border-line bg-white px-3 text-sm"
             aria-label={t('Поиск раздела','Find a section')} placeholder={t('Поиск раздела','Find a section')}
             value={sectionQuery} onChange={event=>setSectionQuery(event.target.value)} />
           {!visibleGroups.length && <p role="status" className="text-sm text-muted">{t('Раздел не найден. Измените запрос.', 'No section found. Try another name.')}</p>}
@@ -819,7 +819,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         type="button"
                         aria-current={active ? "page" : undefined}
                         onClick={() => { setSectionQuery(''); setConsoleView(item.id) }}
-                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-11 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 min-h-11 rounded-ctl text-sm font-medium transition-colors cursor-pointer ${
                           active
                             ? 'bg-white text-brand font-semibold border border-line'
                             : 'text-muted hover:text-ink hover:bg-ink/[0.04] border border-transparent'
@@ -834,7 +834,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </span>
                         {item.badge !== undefined && item.badge > 0 && (
                           <span
-                            className={`px-1.5 py-0.5 rounded-md text-xs font-mono font-semibold shrink-0 tabular-nums ${
+                            className={`px-1.5 py-0.5 rounded-ctl text-xs font-mono font-semibold shrink-0 tabular-nums ${
                               active
                                 ? 'bg-brand text-white'
                                 : 'bg-ink/[0.08] text-body'
@@ -853,7 +853,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         </aside>
 
         {/* MOBILE / TABLET COMPACT SECTION SELECTOR */}
-        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist border border-line rounded-2xl p-3">
+        <div className="lg:hidden w-full flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist border border-line rounded-card p-3">
           <div className="text-xs">
             <span className="text-brand font-semibold uppercase tracking-wider text-xs block">
               {t('Операционная панель', 'Operations Console')} · {destinationName}
@@ -863,7 +863,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             aria-label={t('Выберите раздел консоли', 'Select operations console section')}
             value={consoleView}
             onChange={(e) => setConsoleView(e.target.value as typeof consoleView)}
-            className="min-h-11 min-w-0 max-w-full bg-white border border-line rounded-xl px-3 py-2 text-base text-ink font-medium"
+            className="min-h-11 min-w-0 max-w-full bg-white border border-line rounded-ctl px-3 py-2 text-base text-ink font-medium"
           >
             {sidebarGroups.map(group => <optgroup key={group.title} label={group.title}>
             {group.items.map((item) => (
@@ -1000,7 +1000,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </section>
         )}
         {currentUid && (consoleView==='owner'||consoleView==='provider') && (
-          <section className="min-w-0 space-y-3 bg-white rounded-xl p-4 mb-4 text-sm">
+          <section className="min-w-0 space-y-3 bg-white rounded-card p-4 mb-4 text-sm">
               {!isAdmin && (launch ? (
                 <div className="rounded-card border border-brand/30 bg-brand/5 p-3 [overflow-wrap:anywhere]" data-agreement-context="">
                   <p className="text-xs font-semibold uppercase tracking-wide text-brand">{t('Согласование партнёра', 'Approved agreement')}</p>
@@ -1018,7 +1018,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <h3 className="text-card text-ink">
                   {t('Публикация новых предложений', 'Partner Listing Applications')}
                 </h3>
-                {launch && guidance ? <div className="mt-2 space-y-2 rounded-xl bg-mist p-3 [overflow-wrap:anywhere]">
+                {launch && guidance ? <div className="mt-2 space-y-2 rounded-card bg-mist p-3 [overflow-wrap:anywhere]">
                   <strong>{launch.account.companyName} · {guidance.title}</strong>
                   <ul className="list-disc pl-5">{guidance.prompts.map(prompt=><li key={prompt}>{prompt}</li>)}</ul>
                   <p>{t('Отправьте карточку на проверку. Команда отдельно проверит её привязку к договору.',
@@ -1043,12 +1043,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     {key:'catalog', enabled:!!onCreateOffering && launch?.target==='catalog', Icon:Briefcase, label:t('Добавить букет','List a bouquet'), open:()=>openSupplierForm(true)},
                   ].filter(action=>action.enabled && (!propertyWorkspace || action.key==='property')).sort((a,b)=>Number(b.key===launch?.target)-Number(a.key===launch?.target))
                     .map(({key,Icon,label,open})=><button key={key} type="button" onClick={open}
-                      className={'min-h-11 w-full py-2 px-3 font-semibold rounded-md inline-flex items-center justify-center gap-1.5 cursor-pointer '+
+                      className={'min-h-11 w-full py-2 px-3 font-semibold rounded-ctl inline-flex items-center justify-center gap-1.5 cursor-pointer '+
                         ((launch?.target??'property')===key?'bg-brand hover:bg-brand-hover text-white':'bg-wash hover:bg-mist text-ink')}>
                       <Icon className="w-3.5 h-3.5 shrink-0"/><span>{label}</span>
                     </button>)}
                   {propertyWorkspace && onCreateComplex && portfolio.length>0 &&
-                    <button type="button" className="min-h-11 rounded-md bg-wash text-ink font-semibold hover:bg-mist" onClick={()=>jumpTo('host-listings')}>
+                    <button type="button" className="min-h-11 rounded-ctl bg-wash text-ink font-semibold hover:bg-mist" onClick={()=>jumpTo('host-listings')}>
                       {t('Ваши объявления','Your listings')} · {portfolio.length}
                     </button>}
                 </div>
@@ -1060,8 +1060,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {propertyWorkspace && <>
                 <summary className="min-h-11 cursor-pointer py-3 text-brand font-semibold">{t('Другие инструменты поставщика','Other supplier tools')}</summary>
                 <div className="flex flex-wrap gap-2">
-                  {onCreateProvider && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={openServiceForm}>{t('Добавить сервис / услугу', 'Apply to List Service')}</button>}
-                  {onCreateOffering && <button type="button" className="min-h-11 rounded-md bg-wash px-3" onClick={()=>openSupplierForm(false)}>{t('Добавить впечатление / тур', 'Apply to List Experience')}</button>}
+                  {onCreateProvider && <button type="button" className="min-h-11 rounded-ctl bg-wash px-3" onClick={openServiceForm}>{t('Добавить сервис / услугу', 'Apply to List Service')}</button>}
+                  {onCreateOffering && <button type="button" className="min-h-11 rounded-ctl bg-wash px-3" onClick={()=>openSupplierForm(false)}>{t('Добавить впечатление / тур', 'Apply to List Experience')}</button>}
                 </div>
               </>}
             {launch?.target!=='fleet' && fleetForm}
@@ -1072,10 +1072,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </section>
         )}
             {(consoleView === 'provider' || consoleView === 'owner') && deliveryBookings.length > 0 && (
-              <section className="rounded-xl bg-white p-4 space-y-3 mb-4">
+              <section className="rounded-card bg-white p-4 space-y-3 mb-4">
                 <h3 className="text-card">{t('Бронирования с доставкой', 'Bookings with delivery')}</h3>
                 {deliveryBookings.map(b => (
-                  <article key={b.id} className="rounded-lg border p-3 text-sm space-y-1 break-words">
+                  <article key={b.id} className="rounded-ctl border p-3 text-sm space-y-1 break-words">
                     <strong>{b.stayTitle} · {b.checkInDate}</strong>
                     <p>{b.clientName} · {enumLabel(b.status, t)} · {b.id}</p>
                     {b.notes && <p className="whitespace-pre-wrap">{b.notes}</p>}
@@ -1103,7 +1103,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <button type="button" onClick={()=>jumpTo('host-messages')}>{t('Вопросы гостей','Guest questions')} · {questions.length}</button>
             </nav>
             <div className="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-6">
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Объекты в управлении', 'Managed stays')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {hostProperties.length}
@@ -1112,7 +1112,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {hostProperties.length ? `${hostProperties[0].title} · ${hostProperties[0].area}` : t('Опубликуйте объект для управления', 'Publish a residence in Stays to manage')}
                 </p>
               </div>
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Брони платформы', 'Platform bookings')}</span>
                 <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums mt-1 block">
                   {ownerBookings.length}
@@ -1122,16 +1122,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {commitments.excluded > 0 && <span role="alert"> · {t('Исключено до проверки', 'Excluded for review')} {commitments.excluded}</span>}
                 </p>
               </div>
-              <div className="bg-white p-5 border border-line rounded-xl">
-                <span className="text-xs text-slate-600">{t('Прямые брони за всё время','All direct bookings')}</span>
+              <div className="bg-white p-5 border border-line rounded-card">
+                <span className="text-xs text-muted">{t('Прямые брони за всё время','All direct bookings')}</span>
                 <strong className="block text-2xl my-1">{journal.length-ownerBookings.length}</strong>
-                <button type="button" className="text-xs underline text-teal-900" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
+                <button type="button" className="text-xs underline text-brand" onClick={()=>{showBookings('','arrival');setChannel('direct')}}>{t('Оплата поставщику','Supplier payments')}</button>
               </div>
             </div>
             <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
 
             {/* Maintenance Work Orders */}
-            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
@@ -1147,7 +1147,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <select
                     value={primaryStay?.id || ''}
                     onChange={(e) => setSelectedStayId(e.target.value)}
-                    className="bg-mist text-ink border border-ink/[0.1] rounded-md px-2.5 py-1.5 text-xs max-w-[220px]"
+                    className="bg-mist text-ink border border-ink/[0.1] rounded-ctl px-2.5 py-1.5 text-xs max-w-[220px]"
                   >
                     {ownerStays.map((st) => (
                       <option key={st.id} value={st.id}>
@@ -1164,12 +1164,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   placeholder={t('Опишите задачу по обслуживанию...', 'Describe maintenance task...')}
                   value={newWoText}
                   onChange={(e) => setNewWoText(e.target.value)}
-                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-ink/[0.1] bg-mist text-ink rounded-md text-sm focus:outline-none focus:border-brand"
+                  className="flex-1 min-w-[200px] px-3.5 py-2 border border-ink/[0.1] bg-mist text-ink rounded-ctl text-sm focus:border-brand"
                 />
                 <select
                   value={newWoPriority}
                   onChange={(e) => setNewWoPriority(e.target.value as WorkOrder['priority'])}
-                  className="px-3 py-2 border border-ink/[0.1] bg-mist text-ink rounded-md text-xs"
+                  className="px-3 py-2 border border-ink/[0.1] bg-mist text-ink rounded-ctl text-xs"
                 >
                   <option value="low">{t('Низкий', 'Low')}</option>
                   <option value="medium">{t('Средний', 'Medium')}</option>
@@ -1178,7 +1178,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <button
                   type="submit"
                   disabled={submittingWo || !newWoText.trim()}
-                  className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white rounded-md text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
+                  className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{submittingWo ? 'Saving...' : 'Add Task'}</span>
@@ -1187,14 +1187,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
                 {workOrders.length === 0 ? (
-                  <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                  <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                     No maintenance work orders logged yet.
                   </p>
                 ) : (
                   workOrders.map((wo) => (
                     <div
                       key={wo.id}
-                      className="p-3.5 border border-line rounded-lg flex items-center justify-between gap-3 bg-mist"
+                      className="p-3.5 border border-line rounded-ctl flex items-center justify-between gap-3 bg-mist"
                     >
                       <div>
                         <span className="font-medium text-sm text-ink block">{wo.task}</span>
@@ -1210,7 +1210,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <button
                           type="button"
                           onClick={() => onCompleteWorkOrder(wo.id)}
-                          className="px-3 py-1.5 bg-ink hover:bg-[#2A2F35] text-white font-semibold rounded-md text-xs transition-colors shrink-0 cursor-pointer"
+                          className="px-3 py-1.5 bg-ink hover:bg-ink text-white font-semibold rounded-ctl text-xs transition-colors shrink-0 cursor-pointer"
                         >
                           Mark Fixed
                         </button>
@@ -1222,7 +1222,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* OTA Channel Sync */}
-            <div className="bg-white border border-line p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-line p-6 rounded-card space-y-4">
               <div>
                 <h3 className="text-card text-ink">{t('Отметки каналов продаж', 'Channel markers')}</h3>
                 <p className="text-xs text-muted mt-0.5">
@@ -1276,7 +1276,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         setCopiedIcal(true);
                         setTimeout(() => setCopiedIcal(false), 1800);
                       }}
-                      className="flex-1 py-1.5 px-2.5 bg-mist hover:bg-[#E9E4DA] border border-line rounded-md text-brand font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                      className="flex-1 py-1.5 px-2.5 bg-mist hover:bg-sand border border-line rounded-ctl text-brand font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>{copiedIcal ? t('Скопировано', 'Copied') : t('Копировать URL', 'Copy iCal URL')}</span>
@@ -1284,7 +1284,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <a
                       href={`/api/ical/${primaryStay.id}.ics`}
                       download={`${primaryStay.id}.ics`}
-                      className="py-1.5 px-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md whitespace-nowrap"
+                      className="py-1.5 px-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl whitespace-nowrap"
                     >
                       .ics
                     </a>
@@ -1295,7 +1295,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             {/* Property Listings & Seasonal Rate Manager */}
             {onCreateComplex && (
-              <div id="host-listings" className="min-w-0 bg-white border border-line p-4 rounded-xl space-y-4 lg:col-span-3">
+              <div id="host-listings" className="min-w-0 bg-white border border-line p-4 rounded-card space-y-4 lg:col-span-3">
                 <div key={activeDestinationId}><PortfolioRates properties={portfolio} refresh={onRefresh}/></div>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
@@ -1312,7 +1312,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       setEditingComplex(null);
                       setStudioOpen(true);
                     }}
-                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>
@@ -1322,8 +1322,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <input type="search" className="rounded-xl border p-3 min-w-0 flex-1 basis-48" aria-label={t('Поиск объявлений','Search listings')} placeholder={t('Название, район или код','Name, area or code')} value={hostSearch} onChange={e=>setHostSearch(e.target.value)}/>
-                  <select className="border rounded-xl p-2" aria-label={t('Статус объявления','Listing status')} value={hostStatus} onChange={e=>setHostStatus(e.target.value)}>
+                  <input type="search" className="rounded-ctl border p-3 min-w-0 flex-1 basis-48" aria-label={t('Поиск объявлений','Search listings')} placeholder={t('Название, район или код','Name, area or code')} value={hostSearch} onChange={e=>setHostSearch(e.target.value)}/>
+                  <select className="border rounded-ctl p-2" aria-label={t('Статус объявления','Listing status')} value={hostStatus} onChange={e=>setHostStatus(e.target.value)}>
                     <option value="">{t('Все статусы','All statuses')}</option>
                     {Object.entries(statusNames).map(([id,name])=><option key={id} value={id}>{name}</option>)}
                   </select>
@@ -1334,10 +1334,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {visiblePortfolio.map((prop) => (
                       <div
                         key={prop.id}
-                        className="p-4 bg-mist border border-line rounded-xl flex flex-col justify-between gap-3"
+                        className="p-4 bg-mist border border-line rounded-card flex flex-col justify-between gap-3"
                       >
                         <div>
-                          {(prop.galleryImages?.[0]||prop.image)&&<img alt="" loading="lazy" src={prop.galleryImages?.[0]||prop.image} className={tiles?'w-full aspect-video object-cover rounded-xl mb-3':'float-left mr-3 w-20 h-20 rounded-xl object-cover'}/>}
+                          {(prop.galleryImages?.[0]||prop.image)&&<img alt="" loading="lazy" src={prop.galleryImages?.[0]||prop.image} className={tiles?'w-full aspect-video object-cover rounded-card mb-3':'float-left mr-3 w-20 h-20 rounded-card object-cover'}/>}
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="font-mono text-xs px-1.5 py-0.5 rounded bg-mist border border-ink/[0.1] text-brand inline-flex items-center gap-1">
                               <Hash className="w-3 h-3" />
@@ -1346,10 +1346,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`text-xs font-medium capitalize px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-ochre'
-                                    : 'bg-rose-500/15 text-danger'
+                                    ? 'bg-ochre/15 text-ochre'
+                                    : 'bg-danger/15 text-danger'
                               }`}
                             >
                               {statusNames[prop.approvalStatus]??prop.approvalStatus}
@@ -1373,7 +1373,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             setEditingComplex(prop);
                             setStudioOpen(true);
                           }}
-                          className="w-full py-2 bg-wash hover:bg-[#E9E4DA] border border-ink/[0.1] text-ink font-medium rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="w-full py-2 bg-wash hover:bg-sand border border-ink/[0.1] text-ink font-medium rounded-ctl inline-flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Edit3 className="w-3.5 h-3.5 text-brand" />
                           <span>{t('Редактировать объект и тарифы', 'Edit Listing & Rates')}</span>
@@ -1397,7 +1397,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             )}
 
             {/* Incoming Property Bookings (with Partner Calendar SLA Confirmation) */}
-            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+            <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
               <div>
                 <h3 className="text-card text-ink">
                   {t('Входящие заявки и бронирования', 'Incoming Lease & Stay Applications')}
@@ -1410,21 +1410,21 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </p>
               </div>
               <div id="host-journal" className="flex flex-wrap items-center gap-2 scroll-mt-24 text-sm">
-                <select className="border rounded-lg p-2" aria-label={t('Событие','Event')} value={event} onChange={e=>setEvent(e.target.value as HostEvent)}>
+                <select className="border rounded-ctl p-2" aria-label={t('Событие','Event')} value={event} onChange={e=>setEvent(e.target.value as HostEvent)}>
                   <option value="arrival">{t('Заезды','Arrivals')}</option><option value="departure">{t('Выезды','Departures')}</option><option value="night">{t('Ночёвки','Stays')}</option>
                 </select>
                 <label>{event==='arrival'?t('Дата заезда','Arrival date'):event==='departure'?t('Дата выезда','Departure date'):t('Ночь','Night')} <input className="border rounded p-2" type="date" value={arrival} onChange={e=>setArrival(e.target.value)}/></label>
-                <select className="border rounded-lg p-2 max-w-full" aria-label={t('Объект','Property')} value={propertyId} onChange={e=>{setPropertyId(e.target.value);setUnitFilter(null);setBookingFilter('')}}>
+                <select className="border rounded-ctl p-2 max-w-full" aria-label={t('Объект','Property')} value={propertyId} onChange={e=>{setPropertyId(e.target.value);setUnitFilter(null);setBookingFilter('')}}>
                   <option value="">{t('Все объекты','All properties')}</option>
                   {hostProperties.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}
                 </select>
-                {propertyId&&rentals.some(p=>p.id===propertyId&&p.unitSummaries?.length>0)&&<select className="border rounded-lg p-2 max-w-full" aria-label={t('Номер или категория','Room or category')} value={unitFilter===null?'':JSON.stringify(unitFilter)} onChange={e=>setUnitFilter(e.target.value?JSON.parse(e.target.value):null)}>
+                {propertyId&&rentals.some(p=>p.id===propertyId&&p.unitSummaries?.length>0)&&<select className="border rounded-ctl p-2 max-w-full" aria-label={t('Номер или категория','Room or category')} value={unitFilter===null?'':JSON.stringify(unitFilter)} onChange={e=>setUnitFilter(e.target.value?JSON.parse(e.target.value):null)}>
                   <option value="">{t('Все номера и категории','All rooms and categories')}</option>
                   {rentals.find(p=>p.id===propertyId)?.unitSummaries.map(u=><option key={u.unitId} value={JSON.stringify(u.unitId)}>{u.name} · {u.unitCode||u.unitId}</option>)}
                   <option value={JSON.stringify('')}>{t('Без привязки','Unassigned')}</option>
                 </select>}
                 {bookingFilter&&<button type="button" className="p-2 underline break-all" onClick={()=>setBookingFilter('')}>{t('Бронь','Booking')} {bookingFilter} ×</button>}
-                <select className="border rounded-lg p-2" aria-label={t('Канал','Channel')} value={channel} onChange={e=>setChannel(e.target.value)}>
+                <select className="border rounded-ctl p-2" aria-label={t('Канал','Channel')} value={channel} onChange={e=>setChannel(e.target.value)}>
                   <option value="">{t('Все каналы','All channels')}</option><option value="direct">{t('Напрямую','Direct')}</option><option value="platform">{t('Платформа','Platform')}</option>
                 </select>
                 <label><input type="checkbox" checked={confirmedOnly} onChange={e=>setConfirmedOnly(e.target.checked)}/> {t('Только подтверждённые','Confirmed only')}</label>
@@ -1432,7 +1432,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
               {directOpen&&<div id="host-direct" className="scroll-mt-24 min-w-0"><button type="button" className="p-2 underline" onClick={()=>setDirectOpen(false)}>{t('Закрыть прямые заказы','Close direct orders')}</button><DirectDesk role={isAdmin?'admin':'supplier'} account={currentUid}/></div>}
               {arrivals.length === 0 ? (
-                <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                   {t('Нет бронирований для выбранных условий.', 'No stay bookings recorded for your properties yet.')}
                 </p>
               ) : (
@@ -1458,7 +1458,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={bk.id}
-                        className="p-4 border border-line rounded-lg bg-mist flex flex-col justify-between gap-3 text-xs"
+                        className="p-4 border border-line rounded-ctl bg-mist flex flex-col justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1468,11 +1468,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`capitalize font-medium px-2 py-0.5 rounded text-xs ${
                                 bk.status === 'active' || bk.status === 'completed'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : bk.status === 'cancelled'
-                                    ? 'bg-rose-500/15 text-danger'
+                                    ? 'bg-danger/15 text-danger'
                                     : bk.status === 'pending'
-                                      ? 'bg-amber-500/15 text-ochre'
+                                      ? 'bg-ochre/15 text-ochre'
                                       : 'bg-brand/15 text-brand'
                               }`}
                             >
@@ -1502,7 +1502,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
 
                         <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-ink/[0.06]">
-                          {bk.directOrderId&&<button type="button" className="p-3 bg-teal-900 text-white rounded-lg" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
+                          {bk.directOrderId&&<button type="button" className="p-3 bg-brand text-white rounded-ctl" onClick={()=>{setDirectOpen(true);requestAnimationFrame(()=>document.getElementById('host-direct')?.scrollIntoView())}}>{t('Управлять прямыми заказами','Manage direct orders')}</button>}
                           {bk.status === 'pending' && bk.calendarDecision && (
                             <span className="text-xs">{bk.calendarDecision === 'available'
                               ? t('Даты доступны. Оплата проверяется отдельно.', 'Dates available. Payment is verified separately.')
@@ -1526,7 +1526,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-semibold rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-confirmed hover:bg-confirmed disabled:opacity-50 text-white font-semibold rounded-ctl cursor-pointer transition-colors"
                               >
                                 {busyBookingId === bk.id
                                   ? t('Сохранение...', 'Saving...')
@@ -1548,7 +1548,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setBusyBookingId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-ink/[0.08] hover:bg-rose-500/25 text-ink font-medium rounded-md cursor-pointer transition-colors"
+                                className="px-3 py-1.5 bg-ink/[0.08] hover:bg-danger/25 text-ink font-medium rounded-ctl cursor-pointer transition-colors"
                               >
                                 {t('Даты недоступны', 'Dates unavailable')}
                               </button>
@@ -1569,7 +1569,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             }}>{bk.arrivedAt?t('Отметить выезд','Record departure'):t('Отметить заезд','Record arrival')}</button>
                           )}
                           {offlineStay && actions.complete && bk.userId!==currentUid && bk.stayOwnerId===currentUid && (
-                            <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-teal-900 text-white"
+                            <button type="button" disabled={!!busyBookingId} className="p-2 rounded bg-brand text-white"
                               onClick={async()=>{
                                 if(!(await askConfirm(t('Подтверждаете, что услуга оказана полностью?', 'Confirm that the stay is complete?')))) return;
                                 setBusyBookingId(bk.id);
@@ -1586,7 +1586,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <button
                               type="button"
                               onClick={async () => {if((await askConfirm(t('Перечислить средства из эскроу?', 'Release escrow funds?'))))onReleaseBookingEscrow(bk)}}
-                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer transition-colors"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer transition-colors"
                             >
                               {t('Перечислить средства', 'Release escrow')}
                             </button>
@@ -1601,7 +1601,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
             {/* Direct Partner Inquiries Routed to This Owner */}
             {currentUid && (
-              <div id="host-messages" className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div id="host-messages" className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                 {!questions.length&&<p>{t('Вопросов пока нет.','No questions yet.')}</p>}
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
@@ -1642,10 +1642,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-card bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
-                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                            <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -1664,10 +1664,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {thread.map((m, i) => (
                               <div
                                 key={`${enq.id}_o_${i}`}
-                                className={`p-2 rounded-lg border ${
+                                className={`p-2 rounded-ctl border ${
                                   m.senderRole === 'client'
                                     ? 'bg-mist border-line text-body'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                    : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-xs uppercase font-semibold block">
@@ -1748,7 +1748,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {currentUid && <SupplierPublications key={launch?.account.id ?? 'personal'} uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
             <div className="lg:col-span-3 min-w-0"><DirectDesk role="supplier" account={currentUid} /></div>
-            <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
+            <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-2">
               <div>
                 <h3 className="text-card text-ink">
                   {t('Заказы на услуги и расчёты', 'Service Orders & Payout Tickets')}
@@ -1763,14 +1763,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
               <div className="space-y-3">
                 {providerTickets.length === 0 ? (
-                  <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                  <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                     {t('У вас пока нет активных заказов.', 'No active service orders linked to your account yet.')}
                   </p>
                 ) : (
                   providerTickets.map((ticket) => (
                     <div
                       key={ticket.id}
-                      className="p-4 border border-line rounded-lg flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-mist"
+                      className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-mist"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2 text-xs">
@@ -1801,7 +1801,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
 
-            <div className="bg-white border border-line p-6 rounded-xl space-y-5 text-xs">
+            <div className="bg-white border border-line p-6 rounded-card space-y-5 text-xs">
               <div className="space-y-3 pt-3 border-t border-line">
                 <h4 className="text-subhead text-ink">
                   {t('Заказы услуг без прямых расчётов', 'Service tickets excluding direct orders')}
@@ -1826,7 +1826,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {currentUid && enquiries.filter((e) => e.targetOwnerId === currentUid).length > 0 && (
-              <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+              <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                 <div>
                   <h3 className="text-card text-ink">
                     {t('Вопросы об услугах и турах', 'Guest Questions on Your Services & Experiences')}
@@ -1866,10 +1866,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       return (
                         <div
                           key={enq.id}
-                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
+                          className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-card bg-mist space-y-2.5"
                         >
                           {replyErrorId === enq.id && (
-                            <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                            <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                           )}
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div>
@@ -1888,10 +1888,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {thread.map((m, i) => (
                               <div
                                 key={`${enq.id}_p_${i}`}
-                                className={`p-2 rounded-lg border ${
+                                className={`p-2 rounded-ctl border ${
                                   m.senderRole === 'client'
                                     ? 'bg-mist border-line text-body'
-                                    : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                    : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                 }`}
                               >
                                 <span className="text-xs uppercase font-semibold block">
@@ -1988,7 +1988,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             className="space-y-6"
           >
             {!isAdmin ? (
-              <div className="bg-white border border-amber-500/30 p-6 rounded-xl flex items-start gap-3 text-xs text-amber-200">
+              <div className="bg-white border border-ochre/30 p-6 rounded-card flex items-start gap-3 text-xs text-ochre-50">
                 <ShieldAlert className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <span className="font-semibold text-sm text-ink block">
@@ -2003,11 +2003,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {isAdmin&&currentUid&&<div className="contents" key={activeDestinationId}><SupplyAudit partnerAccounts={partnerAccounts} openPartners={()=>setConsoleView('partners')} destinationId={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,propertyComplexes,charters}}/></div>}
                 {currentUid && <SupplierPublications admin uid={currentUid} providers={workspaceProviders} offerings={workspaceOfferings} refresh={onRefresh} />}
-                <button type="button" className="lg:col-span-3 rounded-xl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
+                <button type="button" className="lg:col-span-3 rounded-ctl bg-brand text-white min-h-12 font-semibold" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>jumpTo('host-week'))}}>
                   {t('Календарь объектов · занятость и тарифы','Property calendar · occupancy and rates')} →
                 </button>
                 {/* ADMIN DIRECT PUBLIC SETUP CENTER */}
-                <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-xl space-y-4">
+                <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-card space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                       <span className="text-xs font-semibold uppercase tracking-wider text-brand">
@@ -2029,9 +2029,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-brand/15 text-brand flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-ctl bg-brand/15 text-brand flex items-center justify-center shrink-0">
                           <Building2 className="w-4 h-4" />
                         </div>
                         <div>
@@ -2052,9 +2052,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setServiceError('');
                           setServiceModalOpen(true);
                         }}
-                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-emerald-500/15 text-confirmed flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-ctl bg-confirmed/15 text-confirmed flex items-center justify-center shrink-0">
                           <Briefcase className="w-4 h-4" />
                         </div>
                         <div>
@@ -2076,9 +2076,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setExpError('');
                           setExpModalOpen(true);
                         }}
-                        className="p-4 bg-mist hover:bg-[#E9E4DA] border border-ink/[0.1] hover:border-brand/50 rounded-xl text-left flex items-start gap-3 transition-colors cursor-pointer"
+                        className="p-4 bg-mist hover:bg-sand border border-ink/[0.1] hover:border-brand/50 rounded-ctl text-left flex items-start gap-3 transition-colors cursor-pointer"
                       >
-                        <div className="w-9 h-9 rounded-lg bg-sky-500/15 text-[#1D5FA8] flex items-center justify-center shrink-0">
+                        <div className="w-9 h-9 rounded-ctl bg-info/15 text-info flex items-center justify-center shrink-0">
                           <Sparkles className="w-4 h-4" />
                         </div>
                         <div>
@@ -2094,7 +2094,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
                 </div>
 
-                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-2">
+                <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-2">
                   <div>
                     <h3 className="text-card text-ink">
                       {t('Прочие заявки на публикацию', 'Other listing applications')} ({pendingOther})
@@ -2105,7 +2105,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
 
                   {pendingOther === 0 ? (
-                    <div className="p-8 border border-dashed border-line rounded-lg text-center text-muted text-xs">
+                    <div className="p-8 border border-dashed border-line rounded-ctl text-center text-muted text-xs">
                       {t('Нет других заявок на проверку.', 'No other applications awaiting review.')}
                     </div>
                   ) : (
@@ -2113,7 +2113,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingStays.map((s) => (
                         <div
                           key={s.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
+                          className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{s.title}</span>
@@ -2126,7 +2126,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('stays', s, 'approved')}
-                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -2134,7 +2134,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('stays', s, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2147,7 +2147,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingProperties.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
+                          className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{prop.title}</span>
@@ -2160,7 +2160,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('investmentProperties', prop, 'approved')}
-                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -2168,7 +2168,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('investmentProperties', prop, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2179,7 +2179,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingCharters.map((ch) => (
                         <div
                           key={ch.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
+                          className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{ch.title}</span>
@@ -2192,7 +2192,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('charters', ch, 'approved')}
-                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs cursor-pointer"
                             >
                               Approve
                             </button>
@@ -2200,7 +2200,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('charters', ch, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2211,7 +2211,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingComplexes.map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 border border-line rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
+                          className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-mist"
                         >
                           <div>
                             <div className="flex flex-wrap items-center gap-2">
@@ -2231,7 +2231,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('properties', prop, 'approved')}
-                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs cursor-pointer"
                             >
                               Approve &amp; Publish
                             </button>
@@ -2239,7 +2239,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               type="button"
                               disabled={moderationBusy}
                               onClick={() => void reviewListing('properties', prop, 'rejected')}
-                              className="px-3 py-1.5 border border-rose-500/40 text-danger hover:bg-rose-500/10 rounded-md text-xs cursor-pointer"
+                              className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
                               Reject
                             </button>
@@ -2253,7 +2253,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Catalog Summary KPI */}
-                <div className="bg-white border border-line p-6 rounded-xl space-y-4 text-xs">
+                <div className="bg-white border border-line p-6 rounded-card space-y-4 text-xs">
                   <h3 className="text-card text-ink">
                     {t('Каталог и заявки', 'Inventory and inquiries')}
                   </h3>
@@ -2296,7 +2296,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Incoming Investment Inquiries Queue */}
-                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                   <div>
                     <h3 className="text-card text-ink flex items-center gap-2">
                       <Building2 className="w-4 h-4 text-brand" />
@@ -2308,7 +2308,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
 
                   {inquiries.length === 0 ? (
-                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                       {t('Заявок на покупку пока нет.', 'No purchase inquiries yet.')}
                     </p>
                   ) : (
@@ -2316,7 +2316,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {inquiries.map((inq) => (
                         <div
                           key={inq.id}
-                          className="p-4 border border-line rounded-lg bg-mist space-y-2.5 text-xs"
+                          className="p-4 border border-line rounded-ctl bg-mist space-y-2.5 text-xs"
                         >
                           <div className="flex justify-between items-start gap-2">
                             <div>
@@ -2340,7 +2340,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <button
                                 type="button"
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'in_review')}
-                                className="px-3 py-1 bg-wash hover:bg-[#E9E4DA] text-ink rounded text-xs cursor-pointer"
+                                className="px-3 py-1 bg-wash hover:bg-sand text-ink rounded text-xs cursor-pointer"
                               >
                                 Move to Review
                               </button>
@@ -2371,7 +2371,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Cross-User KYC Identity Verification Queue (Admin) */}
-                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                   <div>
                     <h3 className="text-card text-ink flex items-center gap-2">
                       <ShieldCheck className="w-4 h-4 text-brand" />
@@ -2391,7 +2391,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
 
                   {pendingKycUsers.length === 0 ? (
-                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                       {t('Нет документов, ожидающих KYC-проверки.', 'No user KYC documents awaiting verification.')}
                     </p>
                   ) : (
@@ -2399,7 +2399,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {pendingKycUsers.map((item) => (
                         <div
                           key={item.uid}
-                          className="p-4 border border-line rounded-xl bg-mist space-y-3"
+                          className="p-4 border border-line rounded-card bg-mist space-y-3"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -2416,9 +2416,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <span
                               className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
                                 item.kycStatus === 'verified'
-                                  ? 'bg-emerald-500/15 text-confirmed'
+                                  ? 'bg-confirmed/15 text-confirmed'
                                   : item.kycStatus === 'pending'
-                                    ? 'bg-amber-500/15 text-ochre'
+                                    ? 'bg-ochre/15 text-ochre'
                                     : 'bg-ink/10 text-muted'
                               }`}
                             >
@@ -2433,7 +2433,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 return (
                                   <div
                                     key={docItem.id}
-                                    className="p-2.5 rounded-lg bg-mist border border-ink/[0.06] space-y-2"
+                                    className="p-2.5 rounded-ctl bg-mist border border-ink/[0.06] space-y-2"
                                   >
                                     <div className="flex items-center justify-between gap-2">
                                       <div className="min-w-0">
@@ -2454,7 +2454,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                             {t('Открыть файл', 'Open file')}
                                           </a>
                                         ) : (
-                                          <span className="block text-xs text-[#B4442C] mt-0.5">
+                                          <span className="block text-xs text-danger mt-0.5">
                                             {t('Файл не приложен. Запросите его или проверьте оригинал лично.', 'No file attached. Request a new upload or inspect the original in person.')}
                                           </span>
                                         )}
@@ -2486,7 +2486,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
 
                 {/* Customer Enquiries & 2-Way Concierge Inbox */}
-                <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+                <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div>
                       <h3 className="text-card text-ink flex items-center gap-2">
@@ -2502,7 +2502,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
 
                   {enquiries.length === 0 ? (
-                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                    <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                       {t('Пока нет обращений.','No customer enquiries yet.')}
                     </p>
                   ) : (
@@ -2541,10 +2541,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 focusCase('');
                               }
                             }}
-                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-xl bg-mist space-y-2.5"
+                            className="min-w-0 [overflow-wrap:anywhere] p-4 border border-line rounded-card bg-mist space-y-2.5"
                           >
                             {replyErrorId === enq.id && (
-                              <p role="alert" className="text-red-700">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
+                              <p role="alert" className="text-danger">{t('Не удалось сохранить. Проверьте соединение и статус обращения.', 'Could not save. Check your connection and the case status.')}</p>
                             )}
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
@@ -2553,7 +2553,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
-                                    <span className="text-xs px-1.5 py-0.5 rounded bg-sky-500/15 text-[#1D5FA8] capitalize">
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-info/15 text-info capitalize">
                                       {enumLabel(enq.situationCategory, t)}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
@@ -2575,10 +2575,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               <span
                                 className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
                                   enq.status === 'replied'
-                                    ? 'bg-emerald-500/15 text-confirmed'
+                                    ? 'bg-confirmed/15 text-confirmed'
                                     : enq.status === 'closed'
                                       ? 'bg-ink/10 text-muted'
-                                      : 'bg-amber-500/15 text-ochre'
+                                      : 'bg-ochre/15 text-ochre'
                                 }`}
                               >
                                 {enumLabel(enq.status, t)}
@@ -2600,10 +2600,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {thread.map((msg, idx) => (
                                 <div
                                   key={`${enq.id}_ad_${idx}`}
-                                  className={`p-2 rounded-lg border ${
+                                  className={`p-2 rounded-ctl border ${
                                     msg.senderRole === 'client'
                                       ? 'bg-mist border-line text-body'
-                                      : 'bg-emerald-500/10 border-emerald-500/25 text-confirmed'
+                                      : 'bg-confirmed/10 border-confirmed/25 text-confirmed'
                                   }`}
                                 >
                                   <div className="flex justify-between gap-2 text-xs uppercase font-semibold">
@@ -2616,9 +2616,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               ))}
                             </div>
 
-                            {replyNotice?.id === enq.id && <p role="status" className="text-teal-900">{replyNotice.text}</p>}
+                            {replyNotice?.id === enq.id && <p role="status" className="text-brand">{replyNotice.text}</p>}
                             {enq.status === 'closed' && manualConversation(enq) && onReplyEnquiry && (
-                              <button type="button" disabled={replyingEnqId !== null} onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 rounded-xl border border-line">
+                              <button type="button" disabled={replyingEnqId !== null} onClick={()=>void changeConversation(enq)} className="min-h-11 px-3 rounded-ctl border border-line">
                                 {t('Открыть снова','Reopen conversation')}
                               </button>
                             )}
@@ -2703,7 +2703,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                       href={`https://wa.me/${cleanPhone}`}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 bg-emerald-600/20 text-confirmed rounded inline-flex items-center gap-1"
+                                      className="px-2.5 py-1.5 bg-confirmed/20 text-confirmed rounded inline-flex items-center gap-1"
                                     >
                                       <MessageCircle className="w-3 h-3" />
                                       <span>WhatsApp</span>
@@ -2721,14 +2721,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
 
                 {/* Admin Direct Property & Rate Studio */}
                 {onCreateComplex && (
-                  <div className="bg-white border border-line p-6 rounded-xl space-y-4 lg:col-span-3">
+                  <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h3 className="text-card text-ink">
                           {t('Недвижимость · Аренда и продажа','Unified Property Catalog — Rentals & Sales')} ({propertyComplexes.length})
                         </h3>
                         <p className="text-xs text-muted mt-0.5">
-                          <button type="button" className="text-teal-900 underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
+                          <button type="button" className="text-brand underline py-2" onClick={()=>{setConsoleView('owner');requestAnimationFrame(()=>document.getElementById('host-arrivals')?.scrollIntoView())}}>{t('Заезды и выезды','Arrivals and departures')}</button>
                         </p>
                       </div>
                       <button
@@ -2737,18 +2737,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           setEditingComplex(null);
                           setStudioOpen(true);
                         }}
-                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                        className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl inline-flex items-center gap-1.5 cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         <span>{t('Добавить объект', 'Add Property Listing')}</span>
                       </button>
                     </div>
-                    <input type="search" className="border rounded-lg w-full p-3" placeholder={t('Название, район или код объекта','Name, area or property code')} value={propertyQuery} onChange={e=>setPropertyQuery(e.target.value)}/>
+                    <input type="search" className="border rounded-ctl w-full p-3" placeholder={t('Название, район или код объекта','Name, area or property code')} value={propertyQuery} onChange={e=>setPropertyQuery(e.target.value)}/>
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                       {propertyComplexes.filter(p=>[p.title,p.area,p.id,p.propertyCode].join(' ').toLowerCase().includes(propertyQuery.trim().toLowerCase())).map((prop) => (
                         <div
                           key={prop.id}
-                          className="p-4 bg-mist border border-line rounded-xl flex items-center justify-between gap-3"
+                          className="p-4 bg-mist border border-line rounded-card flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
                             <span className="font-mono text-xs text-brand block">
@@ -2769,7 +2769,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               setEditingComplex(prop);
                               setStudioOpen(true);
                             }}
-                            className="px-3 py-1.5 bg-wash hover:bg-brand text-ink hover:text-white font-semibold rounded-lg shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                            className="px-3 py-1.5 bg-wash hover:bg-brand text-ink hover:text-white font-semibold rounded-ctl shrink-0 inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                             <span>{t('Изменить', 'Edit')}</span>
@@ -2792,7 +2792,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="bg-white border border-line p-6 rounded-xl space-y-5"
+            className="bg-white border border-line p-6 rounded-card space-y-5"
           >
             {isAdmin && currentUid && <CommercialCRM entry={crmEntry} key={activeDestinationId+':'+currentUid+':'+(crmEntry ?? 'default')} actor={currentUid}
               region={activeDestinationId} ready={queueReady} ops={synced}
@@ -2864,7 +2864,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {local?t('Регион','Region')+' · '+activeDestinationId:t('Все регионы','All regions')}
               </button>)}
             </fieldset>}
-            {!statement ? <div role="status" className="rounded-xl bg-amber-50 p-4">
+            {!statement ? <div role="status" className="rounded-card bg-ochre-50 p-4">
               {t('Синхронизация не подтверждена. Итоги и операции со счетами скрыты до обновления данных.',
                 'Waiting for verified data. Invoice totals and actions are unavailable until sync completes.')}
               <button type="button" className="underline min-h-11 px-2" onClick={()=>window.location.reload()}>{t('Перезагрузить страницу','Reload page')}</button>
@@ -2872,18 +2872,18 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {statement.invalid > 0 && <p role="alert">{t('Исключено из итогов из-за валюты или ошибки счёта', 'Excluded from totals due to currency or invoice errors')} · {statement.invalid}</p>}
             {statement.review > 0 && <p role="status">{t('Счета на проверке, включённые в итоги', 'Invoices under review included in totals')} · {statement.review}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Оплачено за вычетом возвратов', 'Paid after refunds')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(statement.totals.paid)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
-              <p className="text-xs text-[#495256]">
+              <p className="text-xs text-body">
             {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(statement.totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(statement.totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(statement.totals.refunded)}
           </p>
           </div>
 
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Комиссия платформы', 'Platform commission')}</span>
                 <span className="text-2xl font-display font-bold text-brand font-mono tabular-nums mt-1 block">
                   {invoiceUsd(statement.totals.commission)}
@@ -2891,7 +2891,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <p className="text-xs text-muted mt-1">{t('Только оплаченные счета', 'Paid invoices only')}</p>
               </div>
 
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Начислено партнёрам', 'Partner payables')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(statement.totals.payable)}
@@ -2899,7 +2899,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <p className="text-xs text-muted mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
               </div>
 
-              <div className="bg-white p-5 border border-line rounded-xl">
+              <div className="bg-white p-5 border border-line rounded-card">
                 <span className="text-xs text-muted block">{t('Ожидают выплаты', 'Protected funds held')}</span>
                 <span className="text-2xl font-display font-bold text-ink font-mono tabular-nums mt-1 block">
                   {invoiceUsd(statement.totals.escrow)}
@@ -2908,7 +2908,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
 
-            <div className="bg-white border border-line p-6 rounded-xl space-y-4">
+            <div className="bg-white border border-line p-6 rounded-card space-y-4">
               <div>
                 <h3 className="text-card text-ink">
                   {t('Счета и распределение выплат', 'Invoices & Split-Payment Ledger')}
@@ -2919,7 +2919,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
 
               {statement.rows.length === 0 ? (
-                <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-lg">
+                <p className="text-xs text-muted py-8 text-center border border-dashed border-ink/[0.1] rounded-ctl">
                   {t(
                     'Счетов пока нет. Первый счёт появится после оформления заказа или бронирования.',
                     'No invoices generated yet. Book a residence or service order to create a ledger entry.'
@@ -2940,7 +2940,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <th className="py-3 text-right font-medium">{t('Действия', 'Actions')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#14171A]/[0.05]">
+                    <tbody className="divide-y divide-ink/[0.05]">
                       {statement.rows.map((inv) => {
                         if (!reportableInvoice(inv)) return <tr key={inv.id}><td colSpan={7}>{inv.id} · {t('Требуется сверка счёта', 'Invoice reconciliation needed')}</td></tr>;
                         const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
@@ -2978,7 +2978,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     : inv.status === 'escrow'
                                       ? 'text-brand'
                                       : inv.status === 'refunded'
-                                        ? 'text-[#1D5FA8]'
+                                        ? 'text-info'
                                         : 'text-danger'
                                 }`}
                               >
@@ -3031,7 +3031,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-confirmed/15 hover:bg-confirmed/25 border border-confirmed/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
@@ -3039,7 +3039,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {canManageInv&&inv.status==='unpaid'&&inv.id.startsWith('inv_trip_')&&
                                   ['manager_invoice','bank_wire'].includes(inv.paymentMethod)&&
                                   invoices.some(other=>other.id!==inv.id&&other.paymentReference===inv.paymentReference&&!other.cancelledAt)&&
-                                  <button type="button" disabled={busyInvoiceId===inv.id} className="text-sm text-red-800 underline p-2" onClick={async()=>{
+                                  <button type="button" disabled={busyInvoiceId===inv.id} className="text-sm text-danger underline p-2" onClick={async()=>{
                                     setBusyInvoiceId(inv.id);
                                     try{
                                       const submit=async(confirm?:string)=>{
@@ -3077,7 +3077,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         setBusyInvoiceId(null);
                                       }
                                     }}
-                                    className="px-2 py-1 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-danger text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                    className="px-2 py-1 rounded bg-danger/10 hover:bg-danger/20 border border-danger/30 text-danger text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
                                   >
                                     {inv.status==='unpaid'?t('Отменить весь платёж','Cancel entire checkout'):t('Возврат','Refund')}
                                   </button>
@@ -3085,7 +3085,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadInvoice(inv)}
-                                  className="p-2 border border-ink/[0.1] hover:border-ink/25 hover:bg-ink/[0.04] text-ink rounded-md transition-colors cursor-pointer"
+                                  className="p-2 border border-ink/[0.1] hover:border-ink/25 hover:bg-ink/[0.04] text-ink rounded-ctl transition-colors cursor-pointer"
                                   title={t('Скачать выписку', 'Download statement')}
                                   aria-label={`Download invoice ${inv.id}`}
                                 >
@@ -3115,7 +3115,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6"
           >
-            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-card space-y-4">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
@@ -3141,7 +3141,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               )}
 
               {sosQueue.length === 0 ? (
-                <div className="p-8 border border-dashed border-line rounded-lg text-center text-xs text-muted">
+                <div className="p-8 border border-dashed border-line rounded-ctl text-center text-xs text-muted">
                   {viewingSosHistory
                     ? t('Закрытых обращений пока нет.', 'No closed SOS cases yet.')
                     : t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
@@ -3158,7 +3158,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={sos.id}
-                        className="p-4 border border-line rounded-lg bg-mist space-y-3 text-xs"
+                        className="p-4 border border-line rounded-ctl bg-mist space-y-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -3172,9 +3172,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <span
                             className={`px-2 py-0.5 rounded font-medium capitalize ${
                               sos.status === 'resolved'
-                                ? 'bg-emerald-500/15 text-confirmed'
+                                ? 'bg-confirmed/15 text-confirmed'
                                 : sos.status === 'new'
-                                  ? 'bg-rose-500/15 text-danger'
+                                  ? 'bg-danger/15 text-danger'
                                   : 'bg-brand/15 text-brand'
                             }`}
                           >
@@ -3259,7 +3259,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 bg-wash hover:bg-[#E9E4DA] text-ink rounded cursor-pointer"
+                                className="px-3 py-1.5 bg-wash hover:bg-sand text-ink rounded cursor-pointer"
                               >
                                 {t('Сотрудник на месте', 'Mark On-Site')}
                               </button>
@@ -3279,7 +3279,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     setDispatchingSosId(null);
                                   }
                                 }}
-                                className="px-3 py-1.5 border border-emerald-500/40 text-confirmed hover:bg-emerald-500/10 rounded cursor-pointer"
+                                className="px-3 py-1.5 border border-confirmed/40 text-confirmed hover:bg-confirmed/10 rounded cursor-pointer"
                               >
                                 {t('Закрыть обращение', 'Mark Resolved')}
                               </button>
@@ -3294,7 +3294,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* 40+ Phuket Team Shift Roster */}
-            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-card space-y-4">
               <div>
                 <h3 className="text-card text-ink flex items-center gap-2">
                   <Users className="w-4 h-4 text-brand" />
@@ -3309,7 +3309,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {staffRoster.map((st) => (
                   <div
                     key={st.id}
-                    className="p-3.5 border border-line rounded-lg bg-mist text-xs space-y-2"
+                    className="p-3.5 border border-line rounded-ctl bg-mist text-xs space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -3319,7 +3319,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <span
                         className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
                           st.shiftStatus === 'on_duty'
-                            ? 'bg-emerald-500/15 text-confirmed'
+                            ? 'bg-confirmed/15 text-confirmed'
                             : st.shiftStatus === 'busy'
                               ? 'bg-brand/15 text-brand'
                               : 'bg-ink/10 text-muted'
@@ -3367,7 +3367,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             transition={{ duration: 0.16 }}
             className="grid grid-cols-1 lg:grid-cols-12 gap-6 max-lg:[&_button]:min-h-11 max-lg:[&_summary]:min-h-11 max-lg:[&_select]:min-h-11 max-lg:[&_input:not([type=checkbox]):not([type=radio])]:min-h-11"
           >
-            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-xl space-y-4">
+            <div className="lg:col-span-7 bg-white border border-line p-6 rounded-card space-y-4">
               <div>
                 <h3 className="text-card text-ink flex items-center gap-2">
                   <Layers className="w-4 h-4 text-brand" />
@@ -3390,7 +3390,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   return (
                     <div
                       key={v.id}
-                      className="p-4 border border-line rounded-lg bg-mist text-xs space-y-2"
+                      className="p-4 border border-line rounded-ctl bg-mist text-xs space-y-2"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
@@ -3411,7 +3411,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             }}
                             className={`px-3 py-1 rounded font-semibold cursor-pointer ${
                               v.isActive
-                                ? 'bg-emerald-500/15 text-confirmed'
+                                ? 'bg-confirmed/15 text-confirmed'
                                 : 'bg-ink/10 text-muted'
                             }`}
                           >
@@ -3430,7 +3430,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
 
-            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-xl space-y-4 text-xs">
+            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-card space-y-4 text-xs">
               <h3 className="text-card text-ink">
                 {t('Добавить раздел','Launch New Catalog Vertical')}
               </h3>
@@ -3514,7 +3514,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       placeholder={t('напр. Чартеры вертолётов и бизнес-джетов', 'e.g. Helicopter & Private Jet Charters')}
                       value={newVert.title}
                       onChange={(e) => setNewVert({ ...newVert, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -3525,7 +3525,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setNewVert({ ...newVert, group: e.target.value as VerticalGroup })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       >
                         <option value="experiences">{t('Раздел «Досуг и экскурсии»', 'Tours and activities section')}</option>
                         <option value="services">{t('Раздел «Услуги на месте»', 'Local services section')}</option>
@@ -3546,7 +3546,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             commissionRatePct: Number(e.target.value),
                           })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl font-mono text-ink"
                       />
                     </div>
                   </div>
@@ -3561,7 +3561,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       onChange={(e) =>
                         setNewVert({ ...newVert, subcategoriesCsv: e.target.value })
                       }
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
@@ -3574,7 +3574,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeLabel: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       />
                     </div>
                     <div>
@@ -3586,7 +3586,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         onChange={(e) =>
                           setNewVert({ ...newVert, attributeKey: e.target.value })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl font-mono text-ink"
                       />
                     </div>
                   </div>
@@ -3597,13 +3597,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       value={newVert.description}
                       onChange={(e) => setNewVert({ ...newVert, description: e.target.value })}
                       placeholder={t('Укажите, что входит в услугу, в какой срок нужно ответить и какие условия действуют для партнёров.', 'Explain scope, SLA, and partner rules...')}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={savingVert}
-                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
+                    className="w-full py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                   >
                     {savingVert ? t('Сохранение…','Publishing Vertical...') : t('Создать и активировать','Create & Activate Vertical')}
                   </button>
@@ -3695,7 +3695,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-labelledby="publisher-title"
-              className="bg-white border border-line rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
+              className="bg-white border border-line rounded-card max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
               <div className="px-6 py-4 border-b border-line flex items-center justify-between">
                 <span id="publisher-title" className="font-display font-semibold text-sm text-ink">
@@ -3754,7 +3754,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   }}
                   className="p-6 space-y-3.5"
                 >
-                  {serviceError && <p role="alert" className="text-red-700">{serviceError}</p>}
+                  {serviceError && <p role="alert" className="text-danger">{serviceError}</p>}
                   <fieldset disabled={savingService || serviceDraft.busy}>
                     <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
@@ -3770,7 +3770,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       value={serviceForm.name}
                       onChange={(e) => setServiceForm({ ...serviceForm, name: e.target.value })}
                       placeholder={t('напр. VIP-встреча в аэропорту Пхукета', 'e.g. Phuket VIP Airport Meet & Greet')}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3784,7 +3784,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             category: e.target.value as ServiceProvider['category'],offerType:'',
                           })
                         }
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       >
                         <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
                         {registries?.taxonomies?.serviceCategories &&
@@ -3825,7 +3825,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             priceAmount: amt,
                           });
                         }}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl font-mono text-ink"
                       />
                     </div>
                   </div>
@@ -3847,7 +3847,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       value={serviceForm.description}
                       onChange={(e) => setServiceForm({ ...serviceForm, description: e.target.value })}
                       placeholder={t('Что входит, время реакции, языки...', 'Included services, response time, languages...')}
-                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
                   </fieldset>
@@ -3855,14 +3855,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
-                      className="px-4 py-2 border border-line rounded-md text-ink cursor-pointer"
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
                     >
                       {t('Отмена','Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingService || serviceDraft.busy}
-                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
                       {!serviceDraft.review ? t('Предпросмотр','Preview') : savingService ? t('Сохранение…','Saving…') : isAdmin ? t('Опубликовать','Publish Live') : t('Отправить на модерацию','Submit for review')}
                     </button>
@@ -3888,7 +3888,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               role="dialog" aria-labelledby="publisher-title"
-              className="bg-white border border-line rounded-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
+              className="bg-white border border-line rounded-card max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain [&_input]:min-h-11 [&_select]:min-h-11 [&_button]:min-h-11 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base text-xs"
             >
               <div className="px-6 py-4 border-b border-line flex items-center justify-between">
                 <span id="publisher-title" className="font-display font-semibold text-sm text-ink">
@@ -3957,7 +3957,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         minLength={2} maxLength={160} id="quick-title" value={expForm.title}
                         onChange={(e) => setExpForm({ ...expForm, title: e.target.value })}
                         placeholder={t('Например, «На катамаране к островам Рача»', 'e.g. 55ft Private Catamaran to Racha Islands')}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3969,7 +3969,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           id="quick-direction"
                           value={selectedExperience?.id ?? ''}
                           onChange={(e) => setExpForm({ ...expForm, verticalId: e.target.value, subcategory: '', offerType:'', pricingUnit:e.target.value==='restaurants'?'per_person':e.target.value==='flowers'?'per_visit':'' })}
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                         >
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           {experienceOptions.map(v => (
@@ -3986,7 +3986,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           ariaLabel={t('Район / марина', 'Area / Marina')} value={expForm.area}
                           onChange={(v) => setExpForm({ ...expForm, area: v })}
                           onSelectPlace={(place) => setExpForm({ ...expForm, area: place.area || place.name })}
-                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                          inputClassName="w-full px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                         />
                       </div>
                     </div>
@@ -3995,7 +3995,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <select id="quick-sub" required disabled={!selectedExperience}
                           value={subcategories.includes(expForm.subcategory) ? expForm.subcategory : ''}
                           onChange={e => setExpForm({ ...expForm, subcategory: e.target.value })}
-                          className="block w-full rounded-md border bg-mist px-3 py-2 mt-1">
+                          className="block w-full rounded-ctl border bg-mist px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           {subcategories.map(sub => <option key={sub} value={sub}>{sub}</option>)}
                         </select>
@@ -4003,7 +4003,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <label>{t('Единица цены', 'Pricing unit')}
                         <select id="quick-unit" disabled={['restaurants','flowers'].includes(expForm.verticalId)} required value={expForm.pricingUnit}
                           onChange={e => setExpForm({ ...expForm, pricingUnit: e.target.value as OfferingPricingUnit })}
-                          className="block w-full rounded-md border bg-mist px-3 py-2 mt-1">
+                          className="block w-full rounded-ctl border bg-mist px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
                           <option value="per_person">{t('За гостя', 'Per guest')}</option>
                           <option value="per_trip">{t('За поездку', 'Per trip')}</option>
@@ -4025,7 +4025,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onChange={(e) =>
                             setExpForm({ ...expForm, priceAmount: e.target.value === '' ? '' : Number(e.target.value) })
                           }
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl font-mono text-ink"
                         />
                       </div>
                       <div>
@@ -4034,7 +4034,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           type="text"
                           required maxLength={60} id="quick-durationLabel" value={expForm.durationLabel}
                           onChange={(e) => setExpForm({ ...expForm, durationLabel: e.target.value })}
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                         />
                       </div>
                       <div>
@@ -4047,7 +4047,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onChange={(e) =>
                             setExpForm({ ...expForm, capacity: e.target.value === '' ? '' : Number(e.target.value) })
                           }
-                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md font-mono text-ink"
+                          className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl font-mono text-ink"
                         />
                       </div>
                     </div>
@@ -4059,26 +4059,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         maxLength={2000} id="quick-description" value={expForm.description}
                         onChange={(e) => setExpForm({ ...expForm, description: e.target.value })}
                         placeholder={catalogService?t('Что входит в стоимость услуги?','What does the price include?'):t('Укажите, входят ли в стоимость услуги экипажа, трансфер, еда и напитки.', 'What is included, captain/crew, transfers, food & drinks...')}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       />
                     </div>
                     {!catalogService&&expForm.verticalId!=='restaurants'&&<OfferType value={expForm.offerType} onChange={offerType=>setExpForm({...expForm,offerType})}/>}
                   </fieldset>
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}
-                  {expError && <p role="alert" className="text-rose-800">{expError}</p>}
+                  {expError && <p role="alert" className="text-danger">{expError}</p>}
                   <div className="flex justify-end gap-2 pt-1">
                     <button
                       type="button"
                       disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
-                      className="px-4 py-2 border border-line rounded-md text-ink cursor-pointer"
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
                     <button
                       type="submit"
                       disabled={savingExp || expDraft.busy || !experienceOptions.length}
-                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-md cursor-pointer"
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
                       {!expDraft.review ? t('Предпросмотр','Preview') : savingExp ? t('Сохранение…', 'Saving…') : isAdmin ? t('Опубликовать', 'Publish Live') : t('Отправить заявку', 'Submit Application')}
                     </button>
@@ -4108,15 +4108,15 @@ function OrderDialog({order, close, review}: {order: BookingRecord; close:()=>vo
     completed:t('Завершено','Completed'), cancelled:t('Отменено','Cancelled')
   };
   return <dialog ref={ref} aria-labelledby="order-title" onCancel={close}
-    className="fixed m-auto w-[min(92vw,30rem)] rounded-2xl p-5 text-ink backdrop:bg-black/40 space-y-3 [overflow-wrap:anywhere]">
+    className="fixed m-auto w-[min(92vw,30rem)] rounded-card p-5 text-ink backdrop:bg-black/40 space-y-3 [overflow-wrap:anywhere]">
     <h2 className="text-lg font-semibold" id="order-title">{order.stayTitle}</h2>
     <p>{order.id} · {states[order.status]}</p>
     <p>{order.clientName} · {order.checkInDate}</p>
     {!!order.guestsCount && <p>{t('Гостей','Guests')} · {order.guestsCount}</p>}
     {Number.isFinite(order.totalAmount) && <p>{t('Сумма заказа','Order total')} · {order.totalAmount.toFixed(2)} USD</p>}
     <div className="flex flex-wrap gap-2">
-      {needsCalendarReview(order)&&<button type="button" onClick={review} className="min-h-11 rounded-xl bg-brand text-white px-4">{t('Открыть очередь проверки дат','Open date review queue')}</button>}
-      <button type="button" onClick={close} className="border rounded-xl min-h-11 px-4">{t('Закрыть','Close')}</button>
+      {needsCalendarReview(order)&&<button type="button" onClick={review} className="min-h-11 rounded-ctl bg-brand text-white px-4">{t('Открыть очередь проверки дат','Open date review queue')}</button>}
+      <button type="button" onClick={close} className="border rounded-ctl min-h-11 px-4">{t('Закрыть','Close')}</button>
     </div>
   </dialog>;
 }

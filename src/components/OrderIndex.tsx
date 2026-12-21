@@ -12,11 +12,11 @@ export function OrderIndex({rows,open}:{rows:HistoryRow[];open:(key:string)=>voi
  const filtered=rows.filter(r=>(!current||r.group===current)&&[r.title,r.date,r.status,r.key].join(' ').toLowerCase().includes(query.trim().toLowerCase()))
  .sort((a,b)=>(b.date||'').localeCompare(a.date||''))
  if(!rows.length)return null
- return <section className="min-w-0 rounded-2xl border border-line bg-white p-4 space-y-3">
+ return <section className="min-w-0 rounded-card border border-line bg-white p-4 space-y-3">
  <h2 className="text-lg font-semibold">{t('Все заказы и заявки','Orders and requests')} · {filtered.length}</h2>
  <div className="grid sm:grid-cols-2 gap-2">
- <input type="search" className="min-w-0 w-full rounded-xl border px-3 min-h-11 text-base" aria-label={t('Найти заказ','Find order')} placeholder={t('Название или номер','Name or reference')} value={query} onChange={e=>{search(e.target.value);more(5)}}/>
- <select aria-label={t('Тип записи','Record type')} className="min-w-0 w-full rounded-xl border px-3 min-h-11 text-base" value={current} onChange={e=>{select(e.target.value);more(5)}}>
+ <input type="search" className="min-w-0 w-full rounded-ctl border px-3 min-h-11 text-base" aria-label={t('Найти заказ','Find order')} placeholder={t('Название или номер','Name or reference')} value={query} onChange={e=>{search(e.target.value);more(5)}}/>
+ <select aria-label={t('Тип записи','Record type')} className="min-w-0 w-full rounded-ctl border px-3 min-h-11 text-base" value={current} onChange={e=>{select(e.target.value);more(5)}}>
  <option value="">{t('Все категории','All categories')}</option>
  {groups.map(g=><option key={g}>{g}</option>)}</select></div>
  {!filtered.length&&<p role="status">{t('Нет совпадений','No matches')}</p>}

@@ -16,8 +16,8 @@ const prompts:Record<Locale,[string,string,string]>={
 export function TeamContact({locale,message:custom,onChannel}:{locale:Locale;message?:string;onChannel?:(channel:'whatsapp'|'telegram'|'call')=>void}){
   const [title,greeting,call]=prompts[locale]
   const message=custom||greeting
-  const style='inline-flex justify-center items-center gap-2 min-h-11 px-3 rounded-xl text-sm font-semibold'
-  return <section data-team-contact="" aria-label={title} className="p-3 rounded-2xl border border-line bg-mist flex flex-wrap items-center justify-between gap-3">
+  const style='inline-flex justify-center items-center gap-2 min-h-11 px-3 rounded-ctl text-sm font-semibold'
+  return <section data-team-contact="" aria-label={title} className="p-3 rounded-card border border-line bg-mist flex flex-wrap items-center justify-between gap-3">
     <div className="flex flex-wrap gap-x-2 text-sm"><strong>{title}</strong><span className="whitespace-nowrap tabular-nums">{ADMIN_WHATSAPP_DISPLAY}</span></div>
     <div className="flex flex-wrap grow sm:grow-0 gap-2">
       <a className={style+' grow bg-brand text-white'} href={buildAdminWhatsAppUrl(message)} onClick={()=>onChannel?.('whatsapp')} target="_blank" rel="noopener noreferrer"><MessageCircle size={16}/>WhatsApp</a>

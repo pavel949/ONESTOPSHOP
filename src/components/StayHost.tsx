@@ -9,7 +9,7 @@ export function StayHost(props: { compact: true } | { compact?: false; property:
   const label = <span className="block text-sm text-muted">{t('Ваш хост', 'Your host')} · <strong className="font-semibold text-brand">myUNO</strong></span>
   if (!('property' in props)) return label
   return (
-    <div className="rounded-2xl border border-line bg-mist p-4">
+    <div className="rounded-card border border-line bg-mist p-4">
       {label}
       <p className="mt-1 text-sm text-ink">
         {t('Команда myUNO отвечает на вопросы о бронировании и проживании.', 'Contact myUNO about your booking or stay.')}

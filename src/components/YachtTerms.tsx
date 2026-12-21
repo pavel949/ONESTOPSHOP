@@ -18,7 +18,7 @@ export function useBoatTerms(region:string){
  },()=>set(undefined)),[region])
  return data?.region===region?data.items:{} as Record<string,YachtTerms>
 }
-const field="rounded-xl border p-2 min-h-11 min-w-0 w-full bg-white"
+const field="rounded-ctl border p-2 min-h-11 min-w-0 w-full bg-white"
 export function BoatFilters({boats,items,f,change}:{boats:CharterListing[],items:Record<string,YachtTerms>,f:YachtFilters,change:(v:YachtFilters)=>void}){
  const {t}=useLanguage()
  return <div className="grid gap-2 sm:grid-cols-2">

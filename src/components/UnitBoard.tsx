@@ -22,7 +22,7 @@ export function UnitBoard({units,buildings,selected,choose}:Props){
     groups.get(key)!.push(unit);
   }
   return <section aria-label={t('Наличие по этажам','Floor availability')}
-    className="bg-mist p-3 sm:p-4 rounded-2xl space-y-3 max-h-[420px] overflow-auto">
+    className="bg-mist p-3 sm:p-4 rounded-card space-y-3 max-h-[420px] overflow-auto">
     <h3 className="font-semibold">{t('Наличие по этажам','Floor availability')}</h3>
     {[...groups].sort(([a],[b])=>a.localeCompare(b,'ru',{numeric:true})).map(([label,rows])=>
       <div key={label} className="space-y-2">
@@ -34,7 +34,7 @@ export function UnitBoard({units,buildings,selected,choose}:Props){
               u.availabilityStatus==='reserved'?t('Забронировано','Reserved'):t('Уточняется','Check availability');
             return <button type="button" key={u.id} disabled={!available} aria-pressed={u.id===selected}
               onClick={()=>choose(u.id)}
-              className="min-h-14 text-left rounded-xl p-2 border border-[#8ab9b3] bg-white text-brand aria-pressed:bg-brand aria-pressed:text-white disabled:text-stone-600 disabled:border-stone-200 disabled:bg-stone-100">
+              className="min-h-14 text-left rounded-ctl p-2 border border-brand/50 bg-white text-brand aria-pressed:bg-brand aria-pressed:text-white disabled:text-muted disabled:border-line disabled:bg-wash">
               <strong className="block text-sm break-words">{u.unitCode||u.name}</strong>
               <span className="text-xs">{status}{u.areaSqm>0?' · '+u.areaSqm+t(' м²',' m²'):''}</span>
             </button>

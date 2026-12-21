@@ -44,7 +44,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
   return (
     <section
       aria-label={t('Специальное предложение', 'Featured platform offer')}
-      className="bg-white border border-brand/35 rounded-2xl px-4 py-3 md:px-5 shadow-[0_2px_10px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3"
+      className="bg-white border border-brand/35 rounded-card px-4 py-3 md:px-5 shadow-[0_2px_10px_rgba(20,23,26,0.03)] flex flex-col md:flex-row md:items-center justify-between gap-3"
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 min-w-0 text-xs">
         <span className="font-semibold text-ochre shrink-0">
@@ -67,7 +67,7 @@ export const PromoSpotlightBand: React.FC<PromoSpotlightBandProps> = ({
       <button
         type="button"
         onClick={() => onSelectPromo(hero)}
-        className="px-3.5 py-2 bg-mist hover:bg-brand text-brand hover:text-white border border-brand/25 text-xs font-semibold rounded-xl inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+        className="px-3.5 py-2 bg-mist hover:bg-brand text-brand hover:text-white border border-brand/25 text-xs font-semibold rounded-ctl inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
       >
         <span>{cta}</span>
         <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} />
@@ -132,12 +132,12 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
 
   return (
     <div
-      className={`rounded-xl p-3.5 space-y-2 text-xs border ${
+      className={`rounded-card p-3.5 space-y-2 text-xs border ${
         isDark
           ? 'bg-mist border-line'
           : isOwned
-            ? 'bg-[#ECF7F2] border-confirmed/20'
-            : 'bg-[#FDF6E9] border-brand/30'
+            ? 'bg-confirmed-50 border-confirmed/20'
+            : 'bg-ochre-50 border-brand/30'
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -150,7 +150,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
                   : 'text-confirmed'
                 : isDark
                   ? 'text-brand'
-                  : 'text-[#9A6B17]'
+                  : 'text-ochre'
             }`}
           >
             {isOwned ? (
@@ -209,7 +209,7 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
           className={`pt-2 border-t space-y-1.5 text-xs leading-relaxed ${
             isDark
               ? 'border-ink/[0.06] text-muted'
-              : 'border-line text-[#4A525A]'
+              : 'border-line text-body'
           }`}
         >
           <p>

@@ -25,13 +25,13 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
   }
   return <div className="flex flex-wrap gap-2 items-center text-sm">
     <label className="w-full">{t('Что вас интересует?','How can we help?')}
-     <select className="w-full min-h-11 p-2 rounded-xl border text-base" disabled={state==='busy'||state==='sent'} value={goal} onChange={e=>choose(e.target.value)}>
+     <select className="w-full min-h-11 p-2 rounded-ctl border text-base" disabled={state==='busy'||state==='sent'} value={goal} onChange={e=>choose(e.target.value)}>
       <option value="">{t('Цена и наличие','Price and availability')}</option>
       {[t('Бесплатная консультация','Free consultation'),t('Запись на просмотр','Schedule a viewing'),assignment?t('Проверить остаток платежей и сборы','Check outstanding payments and fees'):t('Сравнить с ресейлом','Compare resale options')].map(v=><option key={v}>{v}</option>)}
      </select>
     </label>
     <RequestReceipt id={threadId}/>
-    <a href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-4 font-semibold text-white">WhatsApp</a>
+    <a href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-card bg-brand px-4 font-semibold text-white">WhatsApp</a>
     {contact&&<button type="button" className="min-h-11 text-brand px-3 font-semibold" disabled={state==='busy'||state==='sent'} onClick={request}>
       {state==='sent'?t('Заявка отправлена','Request sent'):state==='busy'?'…':contact.authenticated?t('Отправить заявку','Send request'):t('Войти и оставить заявку','Sign in to enquire')}
     </button>}
@@ -42,7 +42,7 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
 export function BuyerService({title,propertyId,selection,website,salesKit}:{title:string;propertyId:string;selection?:string;website?:string;salesKit?:string}){
   const {t}=useLanguage()
   const comparison=t('Сравнить с предложениями собственников','Compare with owner offers')
-  return <section className="rounded-2xl border border-line p-4 md:p-6 space-y-3 text-sm leading-relaxed">
+  return <section className="rounded-card border border-line p-4 md:p-6 space-y-3 text-sm leading-relaxed">
     <h3 className="font-semibold text-lg">{t('Как мы помогаем покупателю','How we help buyers')}</h3>
     <p>{t('Сравним прайс застройщика с перепродажами и переуступками. Проверим, что входит в цену, сколько осталось заплатить и кто оплачивает переуступку. Запросим специальные условия и проверим эксклюзивные варианты.','We compare developer prices with resales and assignments, check inclusions, outstanding payments and assignment fees, and ask about special terms and exclusive listings.')}</p>
     <p>{t('До подписания обсудим риски и предложим уточнения к договору. После сделки отслеживаем ход строительства до передачи ключей.','Before signing, we discuss risks and suggest contract changes. After purchase, we track construction through handover.')}</p>

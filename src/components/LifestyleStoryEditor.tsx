@@ -14,12 +14,12 @@ import {
 import { lifestyleArticleUrl } from '../domain/lifestyle';
 
 export const deskButton =
-  'inline-flex justify-center items-center gap-2 min-h-11 px-3 py-2 text-sm font-semibold rounded-xl border border-line text-brand bg-white hover:bg-mist disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-brand';
+  'inline-flex justify-center items-center gap-2 min-h-11 px-3 py-2 text-sm font-semibold rounded-ctl border border-line text-brand bg-white hover:bg-mist disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-brand';
 export const primaryButton =
-  'inline-flex justify-center items-center gap-2 min-h-11 px-4 py-2 text-sm font-semibold rounded-xl text-white bg-brand hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand';
+  'inline-flex justify-center items-center gap-2 min-h-11 px-4 py-2 text-sm font-semibold rounded-card text-white bg-brand hover:bg-brand-hover disabled:opacity-50 focus-visible:outline-offset-2 focus-visible:outline-2 focus-visible:outline-brand';
 export const deskField =
-  'block w-full min-w-0 min-h-11 rounded-xl px-3 py-2 border border-line text-ink bg-white font-normal text-base focus-visible:outline-2 focus-visible:outline-brand mt-1';
-const panel = 'rounded-2xl border border-line bg-white space-y-4 p-4 sm:p-5 min-w-0';
+  'block w-full min-w-0 min-h-11 rounded-ctl px-3 py-2 border border-line text-ink bg-white font-normal text-base focus-visible:outline-2 focus-visible:outline-brand mt-1';
+const panel = 'rounded-card border border-line bg-white space-y-4 p-4 sm:p-5 min-w-0';
 const catalogues = {
   stays: ['Жильё', 'Stays'],
   services: ['Услуги на месте', 'Local services'],
@@ -125,7 +125,7 @@ function Multi({
         {Array.from(new Set([...Object.keys(choices), ...values])).map((key) => (
           <label
             key={key}
-            className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-xl min-h-11 px-3 border border-line has-checked:bg-mist"
+            className="inline-flex cursor-pointer items-center gap-2 text-sm rounded-ctl min-h-11 px-3 border border-line has-checked:bg-mist"
           >
             <input
               type="checkbox"
@@ -187,7 +187,7 @@ function MediaFields({ media: m, set, t }: { media: Asset; set: (next: Partial<A
   return (
     <>
       {m.assetId ? (
-        <p className="text-sm text-amber-900">
+        <p className="text-sm text-ochre">
           {t(
             'Файл в карантине. Права и описание зафиксированы при загрузке. До проверки выпуск с этим файлом заблокирован.',
             'Quarantined file. Rights and description were set at upload. Publication with this file is blocked until scanning.',
@@ -494,7 +494,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
           )}
         </p>
         {s.sources.map((row, i) => (
-          <fieldset key={i} className="rounded-xl p-3 space-y-3 border border-line min-w-0">
+          <fieldset key={i} className="rounded-card p-3 space-y-3 border border-line min-w-0">
             <legend className="text-sm font-semibold">
               {t('Источник', 'Source')} {i + 1}
             </legend>
@@ -534,7 +534,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
           )}
         </p>
         {s.media.map((m, i) => (
-          <fieldset key={i} className="rounded-xl p-3 space-y-3 border border-line min-w-0">
+          <fieldset key={i} className="rounded-card p-3 space-y-3 border border-line min-w-0">
             <legend className="text-sm font-semibold">
               {t('Медиа', 'Media')} {i + 1}
             </legend>
@@ -662,7 +662,7 @@ export function StoryPreview({ article: s, t }: { article: Story; t: Writer }) {
         </p>
         <h2 className="text-2xl font-bold">{s.title}</h2>
         <p className="font-medium">{s.summary}</p>
-        {s.disclosure && <p className="text-sm rounded-xl bg-mist p-3">{s.disclosure}</p>}
+        {s.disclosure && <p className="text-sm rounded-card bg-mist p-3">{s.disclosure}</p>}
         {s.media.map((m, i) => (
           <figure key={i}>
             {m.kind === 'image' &&
@@ -671,7 +671,7 @@ export function StoryPreview({ article: s, t }: { article: Story; t: Writer }) {
               ) : (
                 validLink(m.url) && (
                   <img
-                    className="w-full object-cover rounded-xl"
+                    className="w-full object-cover rounded-card"
                     referrerPolicy="no-referrer"
                     alt={m.alt}
                     src={m.url}

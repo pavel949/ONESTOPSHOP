@@ -40,13 +40,13 @@ export function VisitPlanner({destination,visit,setVisit,close,pick,quiz,help}:{
     const n=visitTarget(task)!;
     return t(n[2],n[3]);
   }
-  const row='flex gap-3 items-center text-left w-full rounded-xl min-h-14 border border-line px-3 py-3 font-semibold hover:bg-mist hover:border-brand';
-  return <dialog ref={dialog} data-visit aria-labelledby="visit-title" onCancel={close} className="m-auto max-h-[90dvh] w-[min(94vw,480px)] bg-white text-ink rounded-3xl shadow-xl p-5 sm:p-6 backdrop:bg-black/45">
+  const row='flex gap-3 items-center text-left w-full rounded-ctl min-h-14 border border-line px-3 py-3 font-semibold hover:bg-mist hover:border-brand';
+  return <dialog ref={dialog} data-visit aria-labelledby="visit-title" onCancel={close} className="m-auto max-h-[90dvh] w-[min(94vw,480px)] bg-white text-ink rounded-sheet shadow-xl p-5 sm:p-6 backdrop:bg-black/45">
     <header className="flex items-center justify-between gap-2 text-brand text-sm font-semibold">
       <span>{destination}</span>
       <button type="button" className="min-h-11 min-w-11 grid place-items-center hover:bg-mist rounded-full" aria-label={t('Закрыть','Close')} onClick={close}><X size={20}/></button>
     </header>
-    <h2 className="font-bold text-2xl outline-none" id="visit-title" tabIndex={-1} ref={heading}>
+    <h2 className="font-bold text-2xl" id="visit-title" tabIndex={-1} ref={heading}>
       {visit ? t('С чего начать','Your next steps') : t('Что вы планируете?','What brings you here?')}
     </h2>
     <p className="my-3 text-sm text-muted">{visit

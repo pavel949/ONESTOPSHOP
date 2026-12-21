@@ -57,11 +57,11 @@ export interface PlatformIconSpec {
 
 const EXACT_TOKEN_MAP: Record<string, PlatformIconSpec> = {
   // Surroundings & Location
-  beach: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
-  sea: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
-  coast: { icon: 'Waves', toneClass: 'text-[#1D5FA8]' },
-  airport: { icon: 'Plane', toneClass: 'text-indigo-500' },
-  flight: { icon: 'Plane', toneClass: 'text-indigo-500' },
+  beach: { icon: 'Waves', toneClass: 'text-info' },
+  sea: { icon: 'Waves', toneClass: 'text-info' },
+  coast: { icon: 'Waves', toneClass: 'text-info' },
+  airport: { icon: 'Plane', toneClass: 'text-info' },
+  flight: { icon: 'Plane', toneClass: 'text-info' },
   school: { icon: 'GraduationCap', toneClass: 'text-confirmed' },
   education: { icon: 'GraduationCap', toneClass: 'text-confirmed' },
   shopping: { icon: 'ShoppingBag', toneClass: 'text-ochre' },
@@ -70,9 +70,9 @@ const EXACT_TOKEN_MAP: Record<string, PlatformIconSpec> = {
   hospital: { icon: 'Stethoscope', toneClass: 'text-danger' },
   clinic: { icon: 'Stethoscope', toneClass: 'text-danger' },
   medical: { icon: 'Stethoscope', toneClass: 'text-danger' },
-  dining: { icon: 'Utensils', toneClass: 'text-orange-500' },
-  restaurant: { icon: 'Utensils', toneClass: 'text-orange-500' },
-  restaurants: { icon: 'Utensils', toneClass: 'text-orange-500' },
+  dining: { icon: 'Utensils', toneClass: 'text-ochre' },
+  restaurant: { icon: 'Utensils', toneClass: 'text-ochre' },
+  restaurants: { icon: 'Utensils', toneClass: 'text-ochre' },
   transit: { icon: 'TrainFront', toneClass: 'text-brand' },
   pier: { icon: 'Anchor', toneClass: 'text-brand' },
   marina: { icon: 'Anchor', toneClass: 'text-brand' },
@@ -203,12 +203,12 @@ export function inferSurroundingMeta(
   lang: AppLang
 ): { label: string; color: string; iconKey: string } {
   const labels: Record<string, { ru: string; en: string; color: string }> = {
-    beach: { ru: 'Пляж и море', en: 'Beach & Coast', color: 'text-[#1D5FA8]' },
-    airport: { ru: 'Аэропорт', en: 'Airport', color: 'text-indigo-500' },
+    beach: { ru: 'Пляж и море', en: 'Beach & Coast', color: 'text-info' },
+    airport: { ru: 'Аэропорт', en: 'Airport', color: 'text-info' },
     school: { ru: 'Международная школа', en: 'International School', color: 'text-confirmed' },
     shopping: { ru: 'Торговые центры и супермаркеты', en: 'Shopping & Groceries', color: 'text-ochre' },
     hospital: { ru: 'Клиники и больницы', en: 'Hospital & Clinic', color: 'text-danger' },
-    dining: { ru: 'Рестораны и клубы', en: 'Dining & Lifestyle', color: 'text-orange-500' },
+    dining: { ru: 'Рестораны и клубы', en: 'Dining & Lifestyle', color: 'text-ochre' },
   };
   const key = normalizeTokenKey(category);
   const entry = labels[key];
