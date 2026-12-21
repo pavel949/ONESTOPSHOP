@@ -7,7 +7,7 @@ type Guide = {
   extras: Niche[1][];
 };
 
-export const guides: Record<keyof typeof marketNames, Guide> = {
+export const guides: Record<Exclude<keyof typeof marketNames, 'investments'>, Guide> = {
   stays: {
     title: ['Перед бронированием жилья', 'Before booking a stay'],
     points: [

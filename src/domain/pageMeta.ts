@@ -38,14 +38,14 @@ export function pageMeta(
   }
   // [page title, place prefix in English]; the place name is appended after "·".
   const titles: Record<Exclude<MetaTab, 'about'>, [TitleEntry, string?]> = {
-    home: [['Жильё, впечатления и сервисы', 'Stays, experiences and services']],
-    stays: [['Аренда жилья', 'Stays']],
-    experiences: [['Впечатления', 'Experiences']],
-    services: [['Услуги', 'Services']],
+    home: [['Жильё, досуг и услуги', 'Stays, activities and services']],
+    stays: [[marketNames.stays.ru, marketNames.stays.en]],
+    experiences: [[marketNames.experiences.ru, marketNames.experiences.en]],
+    services: [[marketNames.services.ru, marketNames.services.en]],
     situations: [[marketNames.situations.ru, marketNames.situations.en]],
     sos: [['Экстренная помощь SOS', 'Emergency SOS']],
     relocation: [['Переезд и визы', 'Visas and relocation']],
-    investments: [['Покупка недвижимости', 'Property for sale']],
+    investments: [[marketNames.investments.ru, marketNames.investments.en]],
     'become-partner': [['Стать партнёром', 'Become a partner'], ''],
     consoles: [['Кабинет партнёра', 'Partner console']],
     'crm-profile': [['Мой кабинет', 'My hub'], ''],

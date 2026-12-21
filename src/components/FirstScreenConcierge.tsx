@@ -2,7 +2,7 @@ import heroBeach800 from '../assets/images/hero_phuket_beach_800.webp';
 import heroBeach1200 from '../assets/images/hero_phuket_beach_1200.webp';
 import { HERO_PHOTO_CREDIT } from '../assets/media';
 import { availableResales, matchesManagedResale } from '../domain/managedResales';
-import { marketNames } from '../domain/marketCopy';
+import {marketNames, marketLabel} from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
 import { LifestyleSuggestions } from './LifestyleSuggestions';
 import { SearchCategories } from './SearchCategories';
@@ -681,9 +681,9 @@ export default function FirstScreenConcierge({
 
   const searchModes = [
     { id: 'all' as const, label: t('Все разделы', 'All categories') },
-    { id: 'rent' as const, label: t('Аренда жилья', 'Stays') },
-    { id: 'experiences' as const, label: t('Впечатления', 'Experiences') },
-    { id: 'services' as const, label: t('Услуги', 'Services') },
+    { id: 'rent' as const, label: marketLabel(t,'stays') },
+    { id: 'experiences' as const, label: marketLabel(t,'experiences') },
+    { id: 'services' as const, label: marketLabel(t,'services') },
     { id: 'buy' as const, label: t('Покупка недвижимости', 'Homes for sale') },
     {
       id: 'situations' as const,
@@ -709,12 +709,12 @@ export default function FirstScreenConcierge({
     },
     {
       id: 'experiences',
-      title: t('Впечатления', 'Experiences'),
+      title: marketLabel(t,'experiences'),
       Icon: Ship,
     },
     {
       id: 'services',
-      title: t('Услуги', 'Services'),
+      title: marketLabel(t,'services'),
       Icon: Car,
     },
     {

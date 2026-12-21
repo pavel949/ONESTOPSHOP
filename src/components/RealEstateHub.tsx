@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { StayHost } from './StayHost'
 import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader'
@@ -1462,7 +1463,7 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <MarketplacePageHeader
-        title={t('Аренда жилья', 'Stays')}
+        title={marketLabel(t,'stays')}
         destinationLabel={destinationName}
         saved={{
           active: savedOnly,

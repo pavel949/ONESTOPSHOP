@@ -139,7 +139,7 @@ describe('public pages', () => {
     assert.match(await page.title(), /Аренда жилья/);
     assert.doesNotMatch(await page.title(), /Stays|Experiences/);
     await openPublic(page,'stays','en');
-    assert.equal(await page.locator('main h1').innerText(),'Stays');
+    assert.equal(await page.locator('main h1').innerText(),'Places to stay');
     assert.match(await page.title(), /^Stays · Phuket \| myUNO$/);
     await ctx.close();
   });
@@ -149,7 +149,7 @@ describe('public pages', () => {
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Аренда жилья','stays'],['Впечатления','experiences'],['Услуги','services'],['Покупка недвижимости','investments'],['Помощь и безопасность','situations']]) {
+      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Помощь и безопасность','situations']]) {
         await openPublic(page,'home');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
@@ -178,7 +178,7 @@ describe('public pages', () => {
       // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
       await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
-      for(const label of ['Stays','Experiences','Services','Homes for sale','Help & Safety']){
+      for(const label of ['Places to stay','Tours and activities','Local services','Homes for sale','Help and safety']){
         const control=nav.getByRole('button',{name:label,exact:true});
         await control.press('ArrowDown');
         const submenu=control.locator('..').locator('.site-submenu');
@@ -329,7 +329,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
   try{
     await open(page,'tab=stays&lang=en');
     const nav=page.locator('nav[aria-label="Primary navigation"]');
-    await nav.getByRole('button',{name:'Stays',exact:true}).hover();
+    await nav.getByRole('button',{name:'Places to stay',exact:true}).hover();
     const menu=nav.locator('.site-submenu');
     await menu.getByText('Best rental projects').waitFor();
     assert.doesNotMatch(await menu.innerText(),/developers|secondary market/i);

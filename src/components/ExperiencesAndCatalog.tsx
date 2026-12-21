@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
 import {intlLocale} from '../locales'
@@ -491,7 +492,7 @@ export default function ExperiencesAndCatalog({
   const agenda=selectedVerticalId==='shows_events';
   const yachting=selectedVerticalId==='hub:yachts';
   const focused=agenda||yachting||restaurantNiche||toursOnly;
-  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):t('Впечатления','Experiences');
+  const heading=agenda?t('Афиша и билеты','Events & tickets'):restaurantNiche?t('Рестораны','Restaurants'):yachting?t('Яхты и катамараны','Yachts and catamarans'):toursOnly?t('Экскурсии','Tours'):activeVertical?getVerticalTitle(activeVertical):marketLabel(t,'experiences');
   // Start from the destination's local day. UTC arithmetic avoids device timezone and DST drift.
   const days=Array.from({length:agenda?8:2},(_,i)=>new Date(Date.parse(today)+86400000*i).toISOString().slice(0,10));
 

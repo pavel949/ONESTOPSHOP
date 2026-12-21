@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
@@ -220,7 +221,7 @@ export default function LifeSituationsHub({
       await onCreateEnquiry({
         onCreated:id=>{if(signIn.isCurrent())setReceiptId(id)},
         enquiryType: 'life_situation',
-        subjectTitle: '[' + t('Помощь и безопасность','Help & Safety') + '] ' + t(activeSituation.titleRu, activeSituation.titleEn),
+        subjectTitle: '[' + marketLabel(t,'situations') + '] ' + t(activeSituation.titleRu, activeSituation.titleEn),
         situationCategory: activeSituation.category,
         urgency: activeSituation.urgency,
         ...(userBookings.some(b=>b.id===selectedBookingId) ? { relatedBookingId: selectedBookingId } : {}),
@@ -261,12 +262,12 @@ export default function LifeSituationsHub({
   </a>;
 
   return (
-    <section className="space-y-4 text-ink" aria-label={t('Помощь и безопасность', 'Help & Safety')}>
+    <section className="space-y-4 text-ink" aria-label={marketLabel(t,'situations')}>
       <MarketplacePageHeader
         title={
           activeCategoryMeta
             ? t(activeCategoryMeta.labelRu, activeCategoryMeta.labelEn)
-            : t('Помощь и безопасность', 'Help & Safety')
+            : marketLabel(t,'situations')
         }
         destinationLabel={destinationName}
         backAction={

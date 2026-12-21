@@ -723,41 +723,41 @@ Internal statement only. Not a tax receipt or proof of transfer.
       {id:'contracts' as const,label:t('Договоры','Agreements'),icon:Building2},
       {id:'costs' as const,label:t('Расходы','Expenses'),icon:Wallet},
       ...(platformOwner?[{id:'results' as const,label:t('Результат бизнеса','Business results'),icon:Percent},{id:'signals' as const,label:t('Спрос и предложение','Marketplace signals'),icon:Layers}]:[]),
-      {id:'portfolio' as const,label:t('Портфель объектов','Portfolio'),icon:Building2},
+      {id:'portfolio' as const,label:t('Объекты в управлении','Managed properties'),icon:Building2},
       {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
       ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Библиотека гидов','Guide library'),icon:Megaphone}]:[])
     ]}]:[]),
     {
-      title: t('Маркетплейс и объекты', 'Marketplace & Listings'),
+      title: t('Объявления и каталог', 'Listings and catalogue'),
       items: [
-        { id: 'owner', label: t('Объекты владельца', 'Owner & Portfolio'), icon: Building2 },
-        { id: 'provider', label: t('Поставщик услуг', 'Service Partner'), icon: Wrench },
+        { id: 'owner', label: t('Мои объекты', 'My properties'), icon: Building2 },
+        { id: 'provider', label: t('Мои услуги', 'My services'), icon: Wrench },
         ...(isAdmin
-          ? [{ id: 'promos' as const, label: t('Акции и скидки', 'Promo Manager'), badge: activePromosCount, icon: Megaphone }]
+          ? [{ id: 'promos' as const, label: t('Акции и скидки', 'Offers and discounts'), badge: activePromosCount, icon: Megaphone }]
           : []),
-        { id: 'verticals', label: isAdmin ? t('Настройка разделов', 'Vertical Builder') : t('Категории каталога', 'Catalog categories'), icon: Layers },
+        { id: 'verticals', label: isAdmin ? t('Разделы каталога', 'Catalogue sections') : t('Разделы каталога', 'Catalogue sections'), icon: Layers },
       ],
     },
     {
-      title: t('Партнёры и выручка', 'Partners & Revenue'),
+      title: t('Партнёры и деньги', 'Partners and money'),
       items: [
         ...(isAdmin
           ? [
-              { id: 'partners' as const, label: t('CRM партнёров', 'Partner CRM'), badge: pendingPartnersCount, icon: Users },
-              { id: 'commissions' as const, label: t('Комиссии и сроки ответа', 'Commissions & SLA'), badge: pendingBookingsCount, icon: Percent },
-              { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers & Deals'), icon: Building2 },
+              { id: 'partners' as const, label: t('Партнёры', 'Partners'), badge: pendingPartnersCount, icon: Users },
+              { id: 'commissions' as const, label: t('Комиссии и сроки ответа', 'Commissions and response times'), badge: pendingBookingsCount, icon: Percent },
+              { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers and deals'), icon: Building2 },
             ]
           : []),
-        { id: 'crm', label: isAdmin ? t('CRM и маркетинг', 'CRM & marketing') : t('Сделки в CRM', 'CRM deals'), icon: Kanban },
-        { id: 'finance', label: t('Финансы и выплаты', 'Finance & Payouts'), icon: Wallet },
+        { id: 'crm', label: isAdmin ? t('Клиенты и обращения', 'Customers and enquiries') : t('Мои сделки', 'My deals'), icon: Kanban },
+        { id: 'finance', label: t('Финансы и выплаты', 'Finance and payouts'), icon: Wallet },
       ],
     },
     {
-      title: t('Операции и поддержка', 'Operations & 24/7'),
+      title: t('Работа и поддержка', 'Operations and support'),
       items: [
         ...(isAdmin ? [{
           id: 'admin' as const,
-          label: t('Модерация и заявки', 'Moderation & Enquiries'),
+          label: t('Проверка и заявки', 'Review and requests'),
           badge: pendingTotal + openEnquiriesCount,
           icon: ShieldAlert,
         }] : []),
@@ -888,26 +888,26 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
             <p className="text-xs font-medium text-brand">
-              {t('Управление заказами', 'Operations & Partner Portal')} {isAdmin ? t('· Доступ администратора', '· Admin Access') : ''}
+              {t('Управление заказами', 'Order management')} {isAdmin ? t('· Доступ администратора', '· Admin access') : ''}
             </p>
             <h2 className="text-section text-ink">
               {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
-          {consoleView==='portfolio'&&t('Портфель объектов','Portfolio')}
+          {consoleView==='portfolio'&&t('Объекты в управлении','Managed properties')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
               {consoleView==='content'&&t('Библиотека гидов','Guide library')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
-              {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service Partner Workspace')}
+              {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service provider workspace')}
               {consoleView === 'dispatch' && t('Экстренные обращения и дежурная команда', 'Emergency response team')}
-              {consoleView === 'verticals' && t('Настройка разделов каталога', 'Extensible Catalog Vertical Builder')}
-              {consoleView === 'partners' && t('CRM партнёров и условия комиссии', 'Partner CRM & Commission Agreements')}
-              {consoleView === 'promos' && t('Акции и скидки витрины и спецпредложений', 'Storefront Promo & Spotlight Manager')}
-              {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commission Ledger & Partner Calendar SLA')}
-              {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, Deals & Construction Progress')}
-              {consoleView === 'admin' && t('Модерация, комплаенс и обращения', 'Moderation, Compliance & Inquiries')}
+              {consoleView === 'verticals' && t('Разделы каталога', 'Catalogue sections')}
+              {consoleView === 'partners' && t('Партнёры и условия комиссии', 'Partners and commission terms')}
+              {consoleView === 'promos' && t('Акции, скидки и спецпредложения', 'Offers, discounts and featured listings')}
+              {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commissions and booking confirmation times')}
+              {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, deals and construction progress')}
+              {consoleView === 'admin' && t('Проверка объявлений, документов и заявок', 'Listing, document and request review')}
               {consoleView === 'crm' && t('Обращения и клиенты', 'Enquiries and customers')}
-              {consoleView === 'finance' && t('Финансовый реестр и выплаты', 'Finance Ledger & Payouts')}
+              {consoleView === 'finance' && t('Финансы и выплаты', 'Finance and payouts')}
             </h2>
             <p className="text-sm text-muted">
               {consoleView === 'owner' &&

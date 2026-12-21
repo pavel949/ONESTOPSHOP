@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import {quoteOnlyService,serviceTerms} from '../domain/serviceCheckout';
 import {CartConflict,syncCart} from '../cartSync';
 import {charterGrossUsd} from '../domain/checkoutPrice';
@@ -335,7 +336,7 @@ export default function TripBundleDrawer({
   };
 
   const getPillarLabel = (pillar: string) => {
-    if (pillar === 'stays') return t('Аренда жилья', 'Stays');
+    if (pillar === 'stays') return marketLabel(t,'stays');
     if (pillar === 'experiences') return t('Впечатление / Яхта', 'Experience');
     return t('Услуга / Трансфер', 'Service / Auto');
   };

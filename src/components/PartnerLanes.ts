@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import type { SupplyLane } from '../domain/supplyIntent';
 
 // Use the same prompts in the preparation list and the editable outline.
@@ -14,7 +15,7 @@ export function partnerLanes(t: (ru: string, en: string) => string) {
   ];
   return {
     stays: {
-      title: t('Аренда жилья', 'Stays'),
+      title: marketLabel(t,'stays'),
       prompts: [t('Комплекс, объект и вместимость', 'Property, unit and guest capacity'),
         t('Минимальный срок, тарифы и залог', 'Minimum stay, rates and deposit'),
         t('Как обновляете доступность', 'How you update availability')],
@@ -38,7 +39,7 @@ export function partnerLanes(t: (ru: string, en: string) => string) {
         t('Типы квартир, стартовые цены и форма владения', 'Unit types, starting prices and tenure')],
     },
     experiences: {
-      title: t('Впечатления', 'Experiences'),
+      title: marketLabel(t,'experiences'),
       prompts: [t('Программа и место встречи', 'Activity and meeting point'), schedule,
         t('Размер группы и цена за гостя или группу', 'Group size and price per person or group')],
     },
@@ -68,7 +69,7 @@ export function partnerLanes(t: (ru: string, en: string) => string) {
       prompts: [t('Процедуры и место проведения', 'Treatments and venue'), schedule, terms],
     },
     services: {
-      title: t('Услуги', 'Services'),
+      title: marketLabel(t,'services'),
       prompts: [t('Услуга, длительность и цена', 'Service, duration and price'), coverage, extras],
     },
     cars: { title: t('Аренда автомобилей', 'Car rental'), prompts: vehicles },

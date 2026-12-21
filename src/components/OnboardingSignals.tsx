@@ -1,3 +1,4 @@
+import { marketLabel } from '../domain/marketCopy';
 import React from 'react';
 import { partnerLanes } from './PartnerLanes';
 import type { onboardingTotals } from '../../server/marketSignals';
@@ -9,10 +10,10 @@ type Report = ReturnType<typeof onboardingTotals>;
 export function OnboardingSignals({ data }: { data: Report }) {
   const { t, locale } = useLanguage();
   const labels: Record<OnboardingKind, string> = {
-    stays: t('Аренда жилья', 'Stays'),
+    stays: marketLabel(t,'stays'),
     investments: t('Покупка недвижимости', 'Homes for sale'),
-    experiences: t('Впечатления', 'Experiences'),
-    services: t('Услуги', 'Services'),
+    experiences: marketLabel(t,'experiences'),
+    services: marketLabel(t,'services'),
     situations: t('Особенные ситуации', 'Special situations'),
     concierge: t('Консьерж', 'Concierge'),
     property_owner: t('Собственник', 'Property owner'),

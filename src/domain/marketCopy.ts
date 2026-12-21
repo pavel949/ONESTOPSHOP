@@ -1,10 +1,14 @@
 // Shared by search, navigation, metadata and storefronts. Stable route IDs stay untranslated.
 export const marketNames = {
-  stays: { ru: 'Аренда жилья', en: 'Stays' },
-  experiences: { ru: 'Впечатления', en: 'Experiences' },
-  services: { ru: 'Услуги', en: 'Services' },
-  situations: { ru: 'Помощь и безопасность', en: 'Help & Safety' },
+  stays: { ru: 'Аренда жилья', en: 'Places to stay' },
+  experiences: { ru: 'Досуг и экскурсии', en: 'Tours and activities' },
+  services: { ru: 'Услуги на месте', en: 'Local services' },
+  investments: { ru: 'Покупка недвижимости', en: 'Homes for sale' },
+  situations: { ru: 'Помощь и безопасность', en: 'Help and safety' },
 } as const;
+/** t() pair for a market name, so menus, headings and page titles never drift apart. */
+export const marketLabel = (t: (ru: string, en: string) => string, id: keyof typeof marketNames) =>
+  t(marketNames[id].ru, marketNames[id].en);
 
 const footers: Record<string, [string, string]> = {
   stays: [

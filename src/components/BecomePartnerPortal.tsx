@@ -788,8 +788,8 @@ function PartnerForm({
                   ['short_term_rental', t('Краткосрочная аренда', 'Short-Term Rentals')],
                   ['long_term_rental', t('Долгосрочная аренда', 'Long-Term Rentals')],
                   ['property_sale', t('Продажа недвижимости', 'Property Sales')],
-                  ['local_service', t('Услуги', 'Local Services')],
-                  ['experience_charter', t('Впечатления', 'Experiences & Charters')],
+                  ['local_service', t('Услуги на месте', 'Local services')],
+                  ['experience_charter', t('Досуг, экскурсии и чартеры', 'Tours, activities and charters')],
                 ] as const
               ).map(([key, label]) => (
                 <div

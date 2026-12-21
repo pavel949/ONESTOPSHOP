@@ -2306,7 +2306,7 @@ export default function CrmProfileHub({
                   },
                   {
                     id: 'provider' as PlatformRole,
-                    label: t('Поставщик услуг', 'Service Partner'),
+                    label: t('Поставщик услуг', 'Service provider'),
                     desc: t('Управление заказами и выплатами', 'Manage scheduled client tasks'),
                   },
                 ].map((roleRow) => {
