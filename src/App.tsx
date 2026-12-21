@@ -1058,11 +1058,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       const homeScroll = next.tab === 'home' && history.state?.homeScroll;
       if(y || homeScroll) {
         const url=location.href;
-        setTimeout(()=>{
-          if(location.href !== url) return;
-          if(homeScroll) restoreHomeScroll(homeScroll);
-          window.scrollTo({top:y, behavior:'instant'});
+        // Storefront cards and photos arrive in stages, so the layout keeps moving for a moment.
+        // Re-apply the position until it holds; stop as soon as the guest scrolls, touches or types.
+        let userMoved=false;
+        const stop=()=>{userMoved=true};
+        const events=['wheel','touchstart','keydown','mousedown'] as const;
+        events.forEach(e=>window.addEventListener(e,stop,{once:true,passive:true}));
+        const settle=(left:number)=>setTimeout(()=>{
+          if(location.href !== url || userMoved){events.forEach(e=>window.removeEventListener(e,stop));return}
+          if(homeScroll && left===6) restoreHomeScroll(homeScroll);
+          if(y && Math.abs(window.scrollY-y)>2) window.scrollTo({top:y, behavior:'instant'});
+          if(left>1) settle(left-1); else events.forEach(e=>window.removeEventListener(e,stop));
         },400);
+        settle(6);
       }
     };
     window.addEventListener('popstate', onPop);
@@ -2170,7 +2178,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         nextSearch.current
       );
       const fromCatalogue = activeProjectId && /^(stays|investments)\|/.test(previous?.pageKey || '') && !new URLSearchParams(location.search).has('project');
-      if (fromCatalogue) history.replaceState({...previous, returnY:window.scrollY},'');
+      // Leaving any storefront: remember where the guest was, so Back lands on the same card.
+      if (fromCatalogue || /^(stays|experiences|services|investments|situations)\|/.test(previous?.pageKey || '')) {
+        // openMarket already captured the position before its scroll-to-top; keep that fresher value.
+        const captured = typeof previous?.returnAt === 'number' && Date.now() - previous.returnAt < 1500;
+        history.replaceState({...previous, returnY: captured ? previous.returnY : window.scrollY, returnAt: undefined},'');
+      }
       scheduleRouteFocus(pageKey);
       window.history.pushState({ parentShop:(params.has('shop')||route?.niche)&&previous?.pageKey?.startsWith(activeTab+'|')?activeTab:null, fromSales:fromCatalogue&&previous?.pageKey?.startsWith('investments|'), fromCatalogue, pageKey, destination: activeDestinationId, search }, '', nextUrl);
       // A fresh navigation must agree with a reload of the same history entry.
@@ -2379,7 +2392,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }
   function openMarket(entry:Hub|Niche){
     setShopId(undefined);
-    if(activeTab==='services'||activeTab==='experiences')history.replaceState({...history.state,returnY:window.scrollY},'');
+    if(['stays','services','experiences','investments','situations'].includes(activeTab))history.replaceState({...history.state,returnY:window.scrollY,returnAt:Date.now()},'');
     newMarketVisit(n=>n+1);
     const niche=typeof entry==='string'?undefined:entry;
     const tab=typeof entry==='string'?entry:entry[0];
@@ -2531,9 +2544,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 );
               })}
             </nav>
-            <nav className="masthead-tools flex items-center text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
+            <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
               <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
-              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
+              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
               <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-ctl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}

@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { PropertyComplex, BookingRecord } from '../src/types';
 import { shortStayMatch } from '../src/domain/shortStaySearch';
+import { DEFAULT_THB_PER_USD } from '../src/domain/seasonRules';
 
 const property = {
   id: 'resort',
@@ -47,7 +48,8 @@ function search(p = property, bookings: BookingRecord[] = []) {
 }
 test('finds a qualifying category and computes actual stay total, not the cheapest ineligible room', () => {
   assert.equal(search()?.unitId, 'suite');
-  assert.equal(search()?.totalThb, 4945.5);
+  // Two nights at 2,300.25 THB plus a 10 USD cleaning fee at the default rate.
+  assert.equal(search()?.totalThb, 2 * 2300.25 + 10 * DEFAULT_THB_PER_USD);
   assert.equal(
     shortStayMatch(property, '2032-04-10', '2032-04-12', 6, 0, false, []),
     undefined,

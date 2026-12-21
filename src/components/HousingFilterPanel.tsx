@@ -3,7 +3,7 @@ import {useLanguage} from '../i18n'
 
 export function HousingFilterPanel({open,close,id,children,reset,total}:{open:boolean;close:()=>void;id:string;children:ReactNode;reset?:()=>void;total?:number}){
  const {t}=useLanguage()
- const [phone,setPhone]=useState(()=>window.matchMedia('(max-width:639px)').matches)
+ const [phone,setPhone]=useState(()=>typeof window!=='undefined'&&!!window.matchMedia?.('(max-width:639px)').matches)
  const ref=useRef<HTMLDialogElement>(null)
  useEffect(()=>{
    const query=window.matchMedia('(max-width:639px)')
