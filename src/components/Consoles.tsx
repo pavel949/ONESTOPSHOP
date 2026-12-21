@@ -607,7 +607,8 @@ export default function Consoles({
   const openSos = emergencyRequests.filter((e) => isOpenSos(e.status));
   const closedSos = emergencyRequests.filter((e) => !isOpenSos(e.status));
   const [showSosHistory, setShowSosHistory] = useState(false);
-  const sosQueue = showSosHistory ? closedSos : openSos;
+  const viewingSosHistory = showSosHistory && closedSos.length > 0;
+  const sosQueue = viewingSosHistory ? closedSos : openSos;
   const openSosCount = emergencyRequests.filter(
     (e) => e.status === 'new' || e.status === 'dispatched' || e.status === 'on_site'
   ).length;
@@ -3120,7 +3121,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div>
                   <h3 className="text-card text-ink flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-danger" />
-                    <span>{showSosHistory ? t('История SOS', 'SOS history') : t('Активные обращения', 'Active SOS')} ({sosQueue.length})</span>
+                    <span>{viewingSosHistory ? t('История SOS', 'SOS history') : t('Активные обращения', 'Active SOS')} ({sosQueue.length})</span>
                   </h3>
                   <p className="text-xs text-muted mt-0.5">
                     {isAdmin
@@ -3133,16 +3134,16 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {closedSos.length > 0 && (
                 <div className="flex gap-2" role="tablist" aria-label={t('Фильтр обращений SOS','SOS filter')}>
                   {([[false, t('Активные','Active')],[true, t(`История (${closedSos.length})`,`History (${closedSos.length})`)]] as const).map(([h,label])=>(
-                    <button key={String(h)} type="button" role="tab" aria-selected={showSosHistory===h}
+                    <button key={String(h)} type="button" role="tab" aria-selected={viewingSosHistory===h}
                       onClick={()=>setShowSosHistory(h)}
-                      className={`min-h-9 px-3 rounded-full border text-xs font-semibold ${showSosHistory===h?'bg-ink text-white border-ink':'bg-white border-field-line text-ink hover:bg-mist'}`}>{label}</button>
+                      className={`min-h-9 px-3 rounded-full border text-xs font-semibold ${viewingSosHistory===h?'bg-ink text-white border-ink':'bg-white border-field-line text-ink hover:bg-mist'}`}>{label}</button>
                   ))}
                 </div>
               )}
 
-              {emergencyRequests.length === 0 ? (
+              {sosQueue.length === 0 ? (
                 <div className="p-8 border border-dashed border-line rounded-lg text-center text-xs text-muted">
-                  {showSosHistory
+                  {viewingSosHistory
                     ? t('Закрытых обращений пока нет.', 'No closed SOS cases yet.')
                     : t('Сейчас нет активных обращений. Здесь появятся заявки, отправленные через кнопку SOS.', 'No active SOS incidents. Emergency tickets from the header SOS button route here instantly.')}
                 </div>

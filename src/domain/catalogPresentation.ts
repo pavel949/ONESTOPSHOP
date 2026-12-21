@@ -46,12 +46,16 @@ export function recommendationShelf(
   return { picks, interests };
 }
 
+export function publicReviews<T extends {sample?: boolean}>(reviews: T[]): T[] {
+  return reviews.filter(review => review.sample !== true);
+}
+
 /** Average rating and review count per listing, keyed `targetType:targetId`. */
 export function ratingIndex(
-  reviews: { targetType: string; targetId: string; rating: number }[],
+  reviews: { targetType: string; targetId: string; rating: number; sample?: boolean }[],
 ) {
   const totals = new Map<string, { sum: number; count: number }>();
-  for (const r of reviews) {
+  for (const r of publicReviews(reviews)) {
     if (!Number.isFinite(r.rating) || r.rating <= 0) continue;
     const key = `${r.targetType}:${r.targetId}`;
     const prior = totals.get(key) ?? { sum: 0, count: 0 };

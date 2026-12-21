@@ -1,3 +1,4 @@
+import type { BookingCheckoutReceipt } from '../types';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {needsVehicleQuote,providerTariff,serviceTerms,selectedServiceDate} from '../domain/serviceCheckout';
 import {FlowerCheckout} from './FlowerCheckout';
@@ -172,7 +173,7 @@ interface ServicesMarketplaceProps {
     receiptNumber?: string;
     promoCode?: string;
     discountAmount?: number;
-  }) => Promise<void>;
+  }) => Promise<BookingCheckoutReceipt | void>;
   onCompleteTicket: (ticket: ServiceTicket) => Promise<void>;
   onCreateProvider: (input: {
     destinationId: string;
@@ -883,7 +884,7 @@ export default function ServicesMarketplace({
           customerEmail: profile?.email,
           referenceType: 'car_charter',
         });
-        await onBookCharter({
+        const receipt = await onBookCharter({
           charter: bookingForCar,
           durationDays: days,
           startDate: targetDate,
@@ -896,7 +897,7 @@ export default function ServicesMarketplace({
           ...(payment.promoCode ? { promoCode: payment.promoCode } : {}),
           ...(payment.discountUsd > 0 ? { discountAmount: payment.discountUsd } : {}),
         });
-        setSubmittedReference(payment.paymentReference);
+        setSubmittedReference(receipt ? receipt.paymentReference ?? '' : payment.paymentReference);
       } catch {
         setBookingError(t(
           'Не удалось проверить заказ. Войдите в личный кабинет и откройте список заказов. Если заказа нет, проверьте цену и промокод и попробуйте снова.',

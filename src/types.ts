@@ -119,6 +119,8 @@ export interface ServiceTicket {
   discountAmount?: number;
 }
 
+export type BookingCheckoutReceipt = Pick<Invoice, 'id' | 'status' | 'paymentReference' | 'receiptNumber'>;
+
 export interface BookingRecord {
   createdAt?: { toMillis(): number };
   deliveryPoint?: DeliveryPoint;
@@ -1318,6 +1320,7 @@ export interface PlatformPromotion {
 
 export interface ReviewRecord {
   id: string;
+  sample?: boolean;
   userId: string;
   authorName: string;
   targetType: 'property' | 'service' | 'experience';

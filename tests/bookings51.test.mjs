@@ -147,8 +147,30 @@ test('63 monthly stay uses a calendar month, correct commission and an invoice a
   assert.equal(await locks(r.booking.id),29);
   await r.confirm();
 });
+test('standalone nightly checkout locks the quoted nights and recovers the original invoice', async () => {
+  const stay = listing('nightly', {pricePerMonth: 800, pricePerNight: 50});
+  const writer = p => buyer.createStayBooking({
+    ...p, stay, durationMonths: 3, durationUnit: 'days', checkInDate: date,
+  });
+  const r = await reserve('stays', stay, 150, writer);
+  assert.equal(r.booking.durationUnit, 'days');
+  assert.equal(r.booking.durationMonths, 3);
+  assert.equal(r.booking.monthlyRate, 50);
+  assert.equal(r.invoice.verticalKey, 'short_term_rental');
+  assert.equal(await locks(r.booking.id), 3);
+  const {sessionId} = await call(buyer, 'payments/session', {paymentMethod: 'manager_invoice', amountUsd: 150});
+  const retry = await writer({...r.params, paymentReference: sessionId});
+  assert.equal(retry.id, r.invoice.id);
+  assert.equal(retry.paymentReference, r.params.paymentReference);
+  assert.equal((await db.collection('invoices').where('paymentReference', '==', sessionId).get()).size, 0);
+  await r.confirm();
+});
 test('64 + 69 weekly charter, cancellation releases the seven locks and no funds',async()=>{
-  const {booking,invoice,orderPath}=await charter();
+  const {booking,invoice,orderPath,params}=await charter();
+  const item = await lookup('charters/'+booking.stayId);
+  const retry = await buyer.createCharterBooking({...params, charter:item, startDate:date, durationDays:7});
+  assert.equal(retry.id,invoice.id);
+  assert.equal(retry.paymentReference,invoice.paymentReference);
   assert.equal(await locks(booking.id),7);
   await buyer.cancelBookingAndProcessRefund({booking,invoice,actingUid:buyer.uid});
   assert.equal((await lookup(orderPath)).status,'cancelled');
