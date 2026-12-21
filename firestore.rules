@@ -1781,6 +1781,9 @@ service cloud.firestore {
         && (
           isAdmin()
           || (existing().ownerId == me()
+              && existing().approvalStatus == 'rejected' && incoming().approvalStatus == 'pending'
+              && changed().hasOnly(['approvalStatus', 'updatedAt']))
+          || (existing().ownerId == me()
               && existing().approvalStatus != 'approved'
               && kept('approvalStatus')
               && kept('verifiedBadge')
@@ -2294,6 +2297,9 @@ service cloud.firestore {
         && stamped('updatedAt')
         && (
           isAdmin()
+          || (existing().ownerId == me()
+              && existing().approvalStatus == 'rejected' && incoming().approvalStatus == 'pending'
+              && changed().hasOnly(['approvalStatus', 'updatedAt']))
           || (existing().ownerId == me()
               && existing().approvalStatus != 'approved'
               && kept('approvalStatus')
