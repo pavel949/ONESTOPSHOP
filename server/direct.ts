@@ -635,6 +635,7 @@ export function registerDirect(app: Express) {
       return res.json(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     } catch (err) {
       const status = err instanceof Failure ? err.status : (err as { code?: unknown })?.code ? 503 : 409;
+      if (process.env.DEBUG_DIRECT) console.error('DIRECT_ERR', op, (err as {code?:unknown})?.code, String((err as Error)?.message).slice(0,200));
       return res.status(status).json({ error: 'Direct order request refused' });
     }
   }

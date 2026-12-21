@@ -31,8 +31,15 @@ after(async () => {
 });
 
 async function open(page: import('playwright').Page, query: string) {
+  const errs: string[] = [];
+  page.on('pageerror', e => errs.push(String(e.message).slice(0,300)));
+  page.on('console', m => { if (m.type()==='error') errs.push('console: '+m.text().slice(0,300)); });
   await page.goto(`${BASE}/?${query}`);
-  await page.waitForSelector('header button', { timeout: 30000 });
+  try { await page.waitForSelector('header button', { timeout: 30000 }); } catch (e) {
+    // TEMP diagnostics for PR #90
+    console.log('DIAG open', query, page.url(), await page.title(), JSON.stringify((await page.evaluate(() => document.body.innerText)).slice(0, 600)), JSON.stringify(errs));
+    throw e;
+  }
   await page.waitForTimeout(1500);
 }
 
@@ -41,7 +48,11 @@ describe('public pages', () => {
   // page or the header that loads before the requested locale and route.
   async function openPublic(page: import('playwright').Page,tab:string,lang='ru'){
     await page.goto(BASE+'/?tab='+tab+'&lang='+lang,{waitUntil:'domcontentloaded'});
-    await page.locator('header button:visible').first().waitFor();
+    try{await page.locator('header button:visible').first().waitFor();}catch(e){
+      // TEMP diagnostics for PR #90
+      console.log('DIAG',tab,lang,page.url(),await page.title(),JSON.stringify((await page.evaluate(()=>document.body.innerText)).slice(0,600)),await page.evaluate(()=>document.querySelectorAll('header').length));
+      throw e;
+    }
     await page.locator('html[lang="'+lang+'"] main h1').first().waitFor({state:'visible'});
     if(tab==='home' && (page.viewportSize()?.width??0)<768)await page.locator('nav[aria-label] button:visible').nth(4).waitFor();
     await page.evaluate(async()=>{await document.fonts.ready});
