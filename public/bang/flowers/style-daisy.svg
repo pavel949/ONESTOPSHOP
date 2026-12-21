@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
- <defs><g id="flower" stroke="#6f4636" stroke-opacity=".2" fill="#fffef8"><ellipse cy="-15" rx="9" ry="20" transform="rotate(0)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(36)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(72)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(108)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(144)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(180)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(216)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(252)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(288)"/><ellipse cy="-15" rx="9" ry="20" transform="rotate(324)"/><circle r="9" fill="#dda159"/></g></defs>
- <path fill="#dbeadf" d="M0 0h320v320H0z"/>
- <g fill="#427663"><ellipse cx="160" cy="153" rx="26" ry="125" transform="rotate(-50 160 153)"/><ellipse cx="160" cy="153" rx="28" ry="116" transform="rotate(49 160 153)"/></g>
- <path d="M52 169L136 292H184L268 169Z" fill="#abc3ac"/>
- <use href="#flower" transform="translate(101 129) rotate(0)"/><use href="#flower" transform="translate(154 92) rotate(31)"/><use href="#flower" transform="translate(206 128) rotate(62)"/><use href="#flower" transform="translate(247 177) rotate(93)"/><use href="#flower" transform="translate(70 182) rotate(124)"/><use href="#flower" transform="translate(125 189) rotate(155)"/><use href="#flower" transform="translate(179 185) rotate(186)"/><use href="#flower" transform="translate(157 143) rotate(217)"/>
- <path d="M48 170L151 282L236 214Z" fill="#fffdf5"/><path d="M273 168L178 286L91 224Z" fill="#f3e5d2"/>
- <path d="M130 255Q160 264 190 255" fill="none" stroke="#426f5c" stroke-width="9"/>
-</svg>

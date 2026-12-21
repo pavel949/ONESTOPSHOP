@@ -1,5 +1,0 @@
-PASS campaign click, CRM lead replay, customer, provider and unpaid order
-PASS customer cannot collect, wrong amounts refused, receipt and payout retries, supplier fulfilment, guest release, USD 100 - 88 = 12
-PASS owner UI links lead and order, 12.5% agent share, USD 10.50 remaining, 360/1440 px
-PASS synthetic USD statement matched, one cent discrepancy detected, current period closure refused
-✔  Script exited successfully (code 0)
