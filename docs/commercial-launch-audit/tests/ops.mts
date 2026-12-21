@@ -2,7 +2,6 @@ import {createServer} from 'vite'
 import {chromium} from 'playwright'
 import {initializeApp} from 'firebase-admin/app'
 import {getFirestore} from 'firebase-admin/firestore'
-import {buildSeedProperties} from '../../../src/data/seedCatalog'
 import assert from 'node:assert/strict'
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080')
 const db=getFirestore(initializeApp({projectId:'demo-onestop'}))

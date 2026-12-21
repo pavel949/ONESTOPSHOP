@@ -20,8 +20,6 @@ import {RentalFilters} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
 import {ResortListing,StayDates} from './ResortListing'
-import {Facet} from './Facet';
-import {usePage} from './Storefront'
 import {CatalogState} from '../domain/catalogState';
 import {validPoint,mapRoute,publishedPrice,stayDisplayPrice} from '../domain/catalogPresentation';
 import {shortStayMatch,hasPool} from '../domain/shortStaySearch';
@@ -48,13 +46,11 @@ import {
   Plus,
   X,
   CheckCircle,
-  KeyRound,
   Users,
   Heart,
   ChevronLeft,
   ChevronRight,
   SlidersHorizontal,
-  Sparkles,
   Wifi,
   Waves,
   Car,
@@ -66,13 +62,9 @@ import {
   Star,
   Zap,
   Calendar,
-  Home,
-  Palmtree,
-  Landmark,
   AlertTriangle,
   ArrowUpDown,
   Compass,
-  Search,
   MessageSquare,
   Mail,
   ExternalLink,
@@ -401,7 +393,6 @@ export default function RealEstateHub({
   onOpenInvestments,
 }: RealEstateHubProps) {
   const { lang, t } = useLanguage();
-  const quickIds=usePage('stays').enabled;
   const catalogState=React.useContext(CatalogState);
   const { currency, formatPrice, ratesPerUsd } = useCurrency();
 
@@ -439,10 +430,6 @@ export default function RealEstateHub({
     }
   };
 
-  const destinationProjectsCount = useMemo(
-    () => complexes.filter((c) => c.destinationId === destinationId).length,
-    [complexes, destinationId]
-  );
 
   const directory=useProjects(destinationId,complexes);
   const reference=useResidence(currentProjectId,destinationId);

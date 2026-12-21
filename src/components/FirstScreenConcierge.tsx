@@ -43,7 +43,6 @@ import {
 } from './RentalFilters';
 import { StayFields } from './StayFields';
 import { CatalogState } from '../domain/catalogState';
-import { publishedPrice } from '../domain/catalogPresentation';
 import { useShelf } from './Shelf';
 import { hitCriteria, nextDay, stayDefaults } from '../domain/heroNavigation';
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';

@@ -92,7 +92,7 @@ function PartnerForm({
   onOpenPartnerConsole,
   onSubmitApplication,
  }: BecomePartnerPortalProps & {key?: string, uid: string, handoff: React.MutableRefObject<PartnerDraft | undefined>}) {
-  const { lang, locale, t } = useLanguage();
+  const { locale, t } = useLanguage();
   const isAuthenticated = !!uid;
   const profile = uid && candidate?.userId === uid ? candidate : undefined;
   const myPartnerAccounts = uid && accountsReady ? accounts.filter(a => a.userId === uid) : [];

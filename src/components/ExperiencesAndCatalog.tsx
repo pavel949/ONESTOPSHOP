@@ -55,7 +55,6 @@ import {
   CheckCircle,
   Calendar,
   Users,
-  Shield,
   Clock,
   MessageCircle,
   Mail,
@@ -594,17 +593,6 @@ export default function ExperiencesAndCatalog({
 
   const showChartersSection = includeFleet && fleetNiche;
 
-  const hasActiveFilters = browse.count>0 || diningCount>0 || boatOnly ||
-    (toursOnly && (withKids || freeCancel || Boolean(guideLang))) ||
-    selectedVerticalId !== 'all' || !includeFleet || Boolean(dateFilter) ||
-    Boolean(searchQuery.trim()) ||
-    minGuests > 0 || capacityFilter !== 'all' ||
-    pricingScopeFilter !== 'all' ||
-    durationFilter !== 'all' ||
-    transferOnly ||
-    inHouseOnly ||
-    sortBy !== 'featured' ||
-    selectedSubcategory !== 'All';
 
   const activeCriteria = browse.count + Number(boatOnly)+ Number(toursOnly&&withKids)+Number(toursOnly&&freeCancel)+Number(toursOnly&&!!guideLang)+ [
     !includeFleet, Boolean(dateFilter), minGuests > 0 || capacityFilter !== 'all',

@@ -8,7 +8,7 @@ interface GeoKnowledgeSectionProps {
 }
 
 export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSectionProps) {
-  const { lang, locale, t } = useLanguage();
+  const { locale, t } = useLanguage();
   const destId = destination?.id || 'phuket';
   const name = localizeDestinationName(destId, destination?.name || 'Phuket', locale);
   const country = localizeDestinationCountry(destId, destination?.country || 'Thailand', locale);

@@ -51,10 +51,10 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
     const result = runInNewContext(code + '\n' + target, {
       activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
-      topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:0},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
+      topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:Number(input.browseCount??0)},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
-    if (typeof result === 'boolean') return [String(result)];
+    if (typeof result === 'boolean' || typeof result === 'number') return [String(result)];
     if (target === 'advised') return Array.from(result as {item:{id:string}}[], row => row.item.id);
     if (!Array.isArray(result)) throw new Error('Unexpected result from ' + target);
     return Array.from(result as {id:string}[], row => row.id);
@@ -114,7 +114,7 @@ cases('rentals', rentals, [
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','hasActiveFilters','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','activeCriteria','filteredOfferings'], {
   withKids:false,restaurantNiche:false,diningFilters:{},diningCount:0,ratesPerUsd:{THB:35},
     boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
@@ -347,10 +347,10 @@ cases('202-211 tracks',tours,[
   ['210 transfer with subcategory',{scopedOfferings:tracks,selectedSubcategory:'Sail',transferOnly:true},['sea']],
   ['211 in-house only',{scopedOfferings:tracks,inHouseOnly:true},['sea','dive']],
   ['211 in-house plus category plus duration',{scopedOfferings:tracks,selectedVerticalId:'sports',inHouseOnly:true,durationFilter:'full_day'},['dive']],
-  ['204 fleet only exposes reset',{includeFleet:false},['true'],'hasActiveFilters'],
-  ['202 vertical only exposes reset',{selectedVerticalId:'sports'},['true'],'hasActiveFilters'],
-  ['206 day only exposes reset',{dateFilter},['true'],'hasActiveFilters'],
-  ['no filters hides reset',{},['false'],'hasActiveFilters'],
+  ['204 fleet only exposes reset',{includeFleet:false},['1'],'activeCriteria'],
+  ['202 category step only exposes reset',{selectedVerticalId:'sports',browseCount:1},['1'],'activeCriteria'],
+  ['206 day only exposes reset',{dateFilter},['1'],'activeCriteria'],
+  ['no filters hides reset',{},['0'],'activeCriteria'],
 ]);
 const yachts = [700,200,500].map((pricePerDay,i)=>({...base,category:'yacht',id:'y'+i,pricePerDay,capacity:[5,9,7][i]}));
 cases('212 yacht sorting',tours,[

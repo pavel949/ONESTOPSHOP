@@ -1,5 +1,4 @@
 import {BrowseContext} from './Discover'
-import {NicheLinks} from './MarketplaceGrid'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
 import {Facet} from './Facet';
@@ -221,7 +220,7 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
     {section(t('Рекомендуем вам','Recommended for you'),t('В тех же районах, что и ваши избранные предложения','In your saved areas'),suggested)}</>
 }
 import {useLanguage} from '../i18n';
-import {type Path,label,services,formats,under} from '../domain/marketTree';
+import {type Path,services,formats,under} from '../domain/marketTree';
 
 export function MarketTree({compact=false,paths,trail,choose,roots=primaryServices,scope='services'}:{compact?:boolean;scope?:'services'|'experiences';roots?:Branch[];paths:(Path|[Branch,Branch])[];trail:string[];choose:(value:string[])=>void}){
   const {lang,t}=useLanguage();
@@ -279,7 +278,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
 }
 
 export function OfferType({category,value,onChange}:{category?:string;value:string;onChange:(v:string)=>void}){
-  const {lang,t}=useLanguage();
+  const {t}=useLanguage();
   const items=services.filter(s=>s.category===category);
   return <label className="block text-sm">{t('Тип предложения','Offer type')}
     <select className="block w-full min-w-0 rounded-lg border p-2" value={value} onChange={e=>onChange(e.target.value)}>

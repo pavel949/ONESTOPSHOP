@@ -364,22 +364,4 @@ export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
   },
 ];
 
-function resolveServiceGroup(categoryOrVerticalId: string): ServiceGroupMeta['id'] {
-  const clean = (categoryOrVerticalId || '').toLowerCase();
-  for (const grp of SERVICE_GROUPS_META) {
-    if (grp.categories.includes(clean) || grp.verticalIds.includes(clean)) {
-      return grp.id;
-    }
-  }
-  if (clean.includes('clean') || clean.includes('repair') || clean.includes('pest') || clean.includes('household')) {
-    return 'home_care';
-  }
-  if (clean.includes('car') || clean.includes('auto') || clean.includes('transfer') || clean.includes('fast') || clean.includes('driver')) {
-    return 'auto_rental';
-  }
-  if (clean.includes('business') || clean.includes('boi') || clean.includes('company') || clean.includes('pma')) {
-    return 'business';
-  }
-  return 'legal_tax';
-}
 
