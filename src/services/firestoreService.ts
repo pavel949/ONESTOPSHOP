@@ -1457,8 +1457,10 @@ export async function createStayListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  if (!Number.isFinite(input.pricePerNight) || input.pricePerNight < 0 || input.pricePerNight > 100000 ||
-      !Number.isFinite(input.pricePerMonth) || input.pricePerMonth <= 0 || input.pricePerMonth > 1000000) {
+  const pricePerNight = input.pricePerNight ?? 0;
+  const pricePerMonth = input.pricePerMonth ?? 1000;
+  if (!Number.isFinite(pricePerNight) || pricePerNight < 0 || pricePerNight > 100000 ||
+      !Number.isFinite(pricePerMonth) || pricePerMonth <= 0 || pricePerMonth > 1000000) {
     throw Error('invalid-price');
   }
   const stayId = `stay_${doc(collection(db, 'stays')).id}`;
@@ -1470,8 +1472,8 @@ export async function createStayListing(
       title: clampStr(input.title, 160),
       type: input.type,
       area: clampStr(input.area, 80),
-      pricePerNight: input.pricePerNight,
-      pricePerMonth: input.pricePerMonth,
+      pricePerNight,
+      pricePerMonth,
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
@@ -1552,7 +1554,8 @@ export async function createInvestmentPropertyListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  if (!Number.isFinite(input.purchasePrice) || input.purchasePrice <= 0 || input.purchasePrice > 100000000) {
+  const purchasePrice = input.purchasePrice ?? 200000;
+  if (!Number.isFinite(purchasePrice) || purchasePrice <= 0 || purchasePrice > 100000000) {
     throw Error('invalid-price');
   }
   const propertyId = `inv_${doc(collection(db, 'investmentProperties')).id}`;
@@ -1563,7 +1566,7 @@ export async function createInvestmentPropertyListing(
       destinationId: sanitizeId(input.destinationId),
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
-      purchasePrice: input.purchasePrice,
+      purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
       adr: Math.max(0, Number(input.adr ?? 150)),
@@ -3132,7 +3135,8 @@ export async function createCatalogOffering(
 ): Promise<string> {
   await sdk();
   if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
-  if (!Number.isInteger(input.capacity) || input.capacity < 1 || input.capacity > 500) throw Error('invalid-capacity');
+  const capacity = input.capacity ?? 4;
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) throw Error('invalid-capacity');
   const offeringId = `off_${doc(collection(db, 'catalogOfferings')).id}`;
   const uid = sanitizeId(userId);
   try {
@@ -3150,7 +3154,7 @@ export async function createCatalogOffering(
         pricingUnit: input.pricingUnit,
         priceAmount: input.priceAmount,
         durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
-        capacity: input.capacity,
+        capacity,
         highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
         customAttributes: input.customAttributes || {},
         managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
