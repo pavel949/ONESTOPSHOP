@@ -2,7 +2,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.env.E2E_BASE_URL||'http://localhost:5199'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
-// Back keeps the guest's place: Help & Safety search and timing, and the Stays list under an open stay.
+// Back keeps the guest's place: Help and safety search and timing, and the Stays list under an open stay.
 ;(async()=>{
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
  try{
@@ -15,7 +15,7 @@ assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
   await p.goBack()
   await p.waitForFunction(()=>document.querySelector('main [role=search] input')?.value==='виза')
   assert.equal(await urgent.getAttribute('aria-pressed'),'true')
-  console.log('Help & Safety search and timing survive Back')
+  console.log('Help and safety search and timing survive Back')
 
   // A stay opens as a sheet over the list. Back closes it and keeps the list where the guest left it.
   await p.goto(base+'/?tab=home&lang=en',{waitUntil:'domcontentloaded'})
