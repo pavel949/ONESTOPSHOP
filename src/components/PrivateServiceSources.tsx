@@ -45,7 +45,7 @@ function parse(value: unknown): Source[] {
 }
 
 export function PrivateServiceSources() {
-  const { lang, t } = useLanguage();
+  const { t } = useLanguage();
   const [rows, setRows] = useState<Source[]>([]);
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);

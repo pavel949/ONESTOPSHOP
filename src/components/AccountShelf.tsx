@@ -1,4 +1,4 @@
-import React, { createContext, useEffect, useState } from 'react';
+import { createContext, useEffect, useState } from 'react';
 import { firebase, live } from '../firebaseLazy';
 
 export type ShelfKind = 'homes'|'services'|'experiences';

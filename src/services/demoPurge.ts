@@ -1,4 +1,4 @@
-import { collection, doc, documentId, getDocsFromServer, limit, query, where, writeBatch } from 'firebase/firestore';
+import { collection, documentId, getDocsFromServer, limit, query, where, writeBatch } from 'firebase/firestore';
 import { db, OperationType, handleFirestoreError } from '../firebase';
 import { seedDocumentPaths } from '../data/seedPaths';
 

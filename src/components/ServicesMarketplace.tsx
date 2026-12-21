@@ -54,7 +54,6 @@ import { TeamHelperStrip } from './MarketplacePageHeader';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar,
-  Shield,
   CheckCircle,
   FileCheck,
   X,
@@ -83,7 +82,7 @@ import {
   EnquiryType,
   UnifiedUserProfile,
 } from '../types';
-import { pickText, pickList } from '../domain/localize';
+import { pickText } from '../domain/localize';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';

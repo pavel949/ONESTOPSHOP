@@ -94,12 +94,9 @@ import {
   cancelBookingAndProcessRefund,
   issueInvoiceRefundOrRelease,
   offlinePayment,
-  createInvestmentInquiry,
   updateInvestmentInquiryStatus,
-  createStayListing,
   updateStayOtaSync,
   createServiceProviderListing,
-  createInvestmentPropertyListing,
   moderateListing,
   createWorkOrder,
   completeWorkOrder,
@@ -176,7 +173,6 @@ import {
   VisaType,
   UnifiedUserProfile,
   DestinationConfig,
-  ApprovalStatus,
   PropertyComplex,
   PropertyUnit,
   CatalogVertical,
@@ -1162,25 +1158,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
   };
 
-  const handleCreateStay = async (input: {
-    destinationId: string;
-    title: string;
-    type: StayListing['type'];
-    area: string;
-    pricePerNight: number;
-    pricePerMonth: number;
-    occupancyRate: number;
-    adr: number;
-    amenities: string[];
-    description: string;
-  }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
-      await handleSignIn();
-      throw Error('verified-session-required');
-    }
-    await createStayListing(input, firebaseUser.uid, isAdmin);
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
-  };
 
   const handleBookCharter = async (params: {
     bundleLine?: import('./domain/bundle').BundleLine;
@@ -1601,45 +1578,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleSubmitInvestmentInquiry = async (params: {
-    property: InvestmentProperty;
-    customBudget: number;
-    occupancyProjection: number;
-    adrProjection: number;
-    projectedNetYield?: number;
-    notes?: string;
-  }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified || !profile) {
-      if (!firebaseUser?.emailVerified) await handleSignIn();
-      throw new Error(t('Не удалось отправить заявку. Проверьте, что вы вошли в аккаунт, и попробуйте ещё раз.', 'Request not sent. Check sign-in and retry.'));
-    }
-    await createInvestmentInquiry({
-      ...params,
-      profile,
-      userId: firebaseUser.uid,
-    });
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
-  };
 
-  const handleCreateInvestmentProperty = async (input: {
-    destinationId: string;
-    title: string;
-    area: string;
-    purchasePrice: number;
-    projectedYield?: number;
-    occupancyRate: number;
-    adr: number;
-    annualRevenue: number;
-    maintenanceCost: number;
-    description: string;
-  }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
-      await handleSignIn();
-      throw Error('verified-session-required');
-    }
-    await createInvestmentPropertyListing(input, firebaseUser.uid, isAdmin);
-    await loadWorkspaceData(firebaseUser, activeDestinationId);
-  };
 
   const handleToggleTask = async (task: RelocationTask) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {

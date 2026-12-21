@@ -61,7 +61,6 @@ export const DEFAULT_CANONICAL_CURRENCIES: CanonicalCurrencyEntry[] = [
   },
 ];
 
-const CURRENCY_CODES: string[] = DEFAULT_CANONICAL_CURRENCIES.map((c) => c.code);
 
 const CURRENCY_META: Record<string, CurrencyMeta> = DEFAULT_CANONICAL_CURRENCIES.reduce(
   (acc, item) => {
@@ -141,14 +140,6 @@ function formatAmountWithMeta(
   return `${meta.symbol}${formattedNum}`;
 }
 
-function formatAmountInCurrency(
-  usdAmount: number,
-  target: CurrencyCode,
-  options?: FormatCurrencyOptions
-): string {
-  const meta = CURRENCY_META[target] || DEFAULT_CANONICAL_CURRENCIES[0];
-  return formatAmountWithMeta(usdAmount, meta, options);
-}
 
 const CurrencyContext = createContext<CurrencyContextValue | undefined>(undefined);
 
