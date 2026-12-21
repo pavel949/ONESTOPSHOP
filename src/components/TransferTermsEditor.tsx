@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {doc,getDoc,serverTimestamp,setDoc} from 'firebase/firestore'
+import {doc,getDocFromServer,type DocumentSnapshot} from 'firebase/firestore'
+import {saveCommercialTerms} from '../services/commercialTerms'
 import {db} from '../firebase'
 import {useLanguage} from '../i18n'
 import {routes} from '../domain/airportTransfer'
@@ -37,13 +38,14 @@ export default function TransferTermsEditor(){
  const [message,setMessage]=useState('')
  const [paste,setPaste]=useState('')
  const [busy,setBusy]=useState(false)
+ const [reviewed,setReviewed]=useState<DocumentSnapshot>()
  useEffect(()=>{
   let live=true
-  getDoc(ref()).then(s=>{
+  getDocFromServer(ref()).then(s=>{
    if(!live)return
    let next=emptyForm()
    try{if(s.exists())next=toForm(readTransferTerms(s.get('terms')))}catch{setMessage(t('Сохранённые условия не прошли проверку. Исправьте и сохраните заново.','Stored terms failed validation. Correct and save them again.'))}
-   setForm(next);setState('ready')
+   setReviewed(s);setForm(next);setState('ready')
   },()=>live&&setState('failed'))
   return()=>{live=false}
  },[])
@@ -58,15 +60,32 @@ export default function TransferTermsEditor(){
    <div className="text-xs text-muted">{t('гостю','guest')}: {guest(value[kind])}</div>
   </td>)
  async function save(){
+  if(busy||!reviewed)return
   setMessage('')
   let terms:TransferTerms
-  try{terms=fromForm(form!)}catch(e){setMessage(t('Не сохранено: ','Not saved: ')+(e as Error).message);return}
+  try{
+   if(form!.markup.trim()==='')throw Error(t('Укажите наценку.','Enter a markup.'))
+   terms=fromForm(form!)
+  }catch(e){setMessage(t('Не сохранено: ','Not saved: ')+(e as Error).message);return}
   setBusy(true)
   try{
-   await setDoc(ref(),{terms,updatedAt:serverTimestamp()})
-   setForm(toForm(terms))
+   await saveCommercialTerms(db,reviewed,terms)
+   setReviewed(undefined)
+   try{
+    const latest=await getDocFromServer(ref())
+    setForm(toForm(readTransferTerms(latest.get('terms'))))
+    setReviewed(latest)
+   }catch{
+    setMessage(t('Условия сохранены. Обновите страницу перед следующей правкой.','Terms saved. Reload the page before editing again.'))
+    return
+   }
    setMessage(t('Сохранено. Гости увидят новые цены примерно через минуту.','Saved. Guests see the new prices within about a minute.'))
-  }catch{setMessage(t('Не сохранено: нет доступа или нет связи.','Not saved: no access or no connection.'))}
+  }catch(error){
+   if(error instanceof Error&&error.message==='stale-terms'){
+    setReviewed(undefined)
+    setMessage(t('Условия уже изменены. Скопируйте свои правки и обновите страницу перед сохранением.','Terms have changed. Copy your edits and reload the page before saving.'))
+   }else setMessage(t('Не сохранено: нет доступа или нет связи.','Not saved: no access or no connection.'))
+  }
   finally{setBusy(false)}
  }
  function load(){
@@ -76,6 +95,7 @@ export default function TransferTermsEditor(){
  }
  return <details data-transfer-terms className="mt-4 rounded-2xl border bg-mist p-4">
   <summary className="cursor-pointer font-semibold">{t('Тарифы трансфера (только для команды)','Transfer tariffs (staff only)')}</summary>
+  <fieldset disabled={busy} className="min-w-0">
   <p className="mt-2 text-sm text-muted">{t('Нетто поставщика, наша наценка и доплаты. Гость видит только итоговую цену. Пустое поле означает «цена по запросу».','Supplier nets, our markup and supplements. Guests see only the final price. An empty field means price on request.')}</p>
   <div className="mt-3 grid gap-2 sm:grid-cols-2">
    <label className="text-sm">{t('Поставщик','Supplier')}<input className={wide} value={form.supplier} onChange={e=>setForm({...form,supplier:e.target.value})}/></label>
@@ -102,8 +122,9 @@ export default function TransferTermsEditor(){
    <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
   </details>
   <div className="mt-3 flex items-center gap-3">
-   <button type="button" className="min-h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
+   <button type="button" className="min-h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
    {message&&<p role="status" className="text-sm">{message}</p>}
   </div>
+  </fieldset>
  </details>
 }

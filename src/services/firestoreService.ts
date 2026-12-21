@@ -1,5 +1,6 @@
 import { rangeAvailability } from './inventoryAvailability';
 import { publicReviews } from '../domain/catalogPresentation';
+import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
@@ -22,32 +23,9 @@ import { commitCrmReply } from './crmThread';
 import { conversationStatus } from '../domain/crmThread';
 import { fingerprint, operation } from '../domain/intent';
 import { track } from '../utils/analytics';
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocFromServer,
-  getDocs,
-  getDocsFromServer,
-  setDoc,
-  updateDoc,
-  deleteDoc,
-  deleteField,
-  query,
-  where,
-  limit,
-  writeBatch,
-  runTransaction,
-  serverTimestamp,
-  increment,
-  orderBy,
-  startAfter,
-  documentId,
-  type QueryConstraint,
-  type QueryDocumentSnapshot,
-} from 'firebase/firestore';
-import { User } from 'firebase/auth';
-import { db, auth, OperationType, handleFirestoreError } from '../firebase';
+import type { QueryConstraint, QueryDocumentSnapshot } from 'firebase/firestore';
+
+import { OperationType, handleFirestoreError } from '../firebaseErrors';
 import { buildDealBody } from '../domain/deals';
 import {
   DestinationConfig,
@@ -110,6 +88,38 @@ import {
   type PropertyStructureInput,
 } from './propertyStructure';
 
+import type { User } from 'firebase/auth';
+import { firebase, type FirestoreSdk, type Sdk } from '../firebaseLazy';
+// Firebase SDK bindings, filled on first use so this module stays out of the first-paint bundle.
+let collection!: FirestoreSdk['collection'];
+let doc!: FirestoreSdk['doc'];
+let getDoc!: FirestoreSdk['getDoc'];
+let getDocFromServer!: FirestoreSdk['getDocFromServer'];
+let getDocs!: FirestoreSdk['getDocs'];
+let getDocsFromServer!: FirestoreSdk['getDocsFromServer'];
+let setDoc!: FirestoreSdk['setDoc'];
+let updateDoc!: FirestoreSdk['updateDoc'];
+let deleteDoc!: FirestoreSdk['deleteDoc'];
+let deleteField!: FirestoreSdk['deleteField'];
+let query!: FirestoreSdk['query'];
+let where!: FirestoreSdk['where'];
+let limit!: FirestoreSdk['limit'];
+let writeBatch!: FirestoreSdk['writeBatch'];
+let runTransaction!: FirestoreSdk['runTransaction'];
+let serverTimestamp!: FirestoreSdk['serverTimestamp'];
+let increment!: FirestoreSdk['increment'];
+let orderBy!: FirestoreSdk['orderBy'];
+let startAfter!: FirestoreSdk['startAfter'];
+let documentId!: FirestoreSdk['documentId'];
+let db!: Sdk['db'];
+let auth!: Sdk['auth'];
+async function sdk() {
+  const s = await firebase();
+  ({ collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, deleteField, query, where, limit, writeBatch, runTransaction, serverTimestamp, increment, orderBy, startAfter, documentId } = s.fs);
+  db = s.db;
+  auth = s.auth;
+}
+
 function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 120);
   return cleaned || `id_${Date.now()}`;
@@ -122,6 +132,7 @@ function clampStr(val: string | undefined, max: number, fallback = ''): string {
 
 // 1. Check whether initial catalog has been seeded in Firestore
 export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
+  await sdk();
   const path = 'appMeta/seedState';
   try {
     const snap = await (fromServer ? getDocFromServer : getDoc)(doc(db, 'appMeta', 'seedState'));
@@ -133,6 +144,7 @@ export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
 
 // 2. One-time Admin Catalog Seeding (Idempotent, bounded batch)
 export async function seedProductionCatalog(adminUid: string): Promise<void> {
+  await sdk();
   if (!import.meta.env.DEV || import.meta.env.VITE_CATALOG_PREVIEW !== 'true') {
     throw new Error('Demo catalog writes are disabled');
   }
@@ -276,6 +288,7 @@ export async function ensureUserAccount(
   relocationTasks: RelocationTask[];
   isAdmin: boolean;
 }> {
+  await sdk();
   const uid = sanitizeId(user.uid);
   const cleanDestId = sanitizeId(activeDestinationId);
   const publicRef = doc(db, 'users', uid);
@@ -497,6 +510,7 @@ export async function ensureUserAccount(
 
 // 4. Fetch Catalogs (ABAC-compliant: public approved + owner's own + all for admin)
 export async function fetchDestinations(): Promise<DestinationConfig[]> {
+  await sdk();
   try {
     return (await getAllPages<DestinationConfig>('destinations')).map(row => row.data);
   } catch (err) {
@@ -513,6 +527,7 @@ export async function getAllPages<T extends { id?: string }>(
   col: string,
   ...constraints: QueryConstraint[]
 ): Promise<Array<{ id: string; data: T }>> {
+  await sdk();
   const out: Array<{ id: string; data: T }> = [];
   let cursor: QueryDocumentSnapshot | undefined;
   while (true) {
@@ -534,6 +549,7 @@ export async function getAllPages<T extends { id?: string }>(
 
 /** Admin: everything. Others: approved listings plus their own (any status). */
 async function fetchListed<T extends { id?: string }>(col: string, uid?: string, isAdmin = false): Promise<T[]> {
+  await sdk();
   const preview = import.meta.env?.DEV && import.meta.env?.VITE_CATALOG_PREVIEW === 'true';
   const merged = new Map<string, T>();
   const add = ({id, data}: {id: string; data: T}) => {
@@ -556,6 +572,7 @@ export async function fetchStays(
   uid?: string,
   isAdmin = false
 ): Promise<StayListing[]> {
+  await sdk();
   try {
     return await fetchListed<StayListing>('stays', uid, isAdmin);
   } catch (err) {
@@ -567,6 +584,7 @@ export async function fetchServiceProviders(
   uid?: string,
   isAdmin = false
 ): Promise<ServiceProvider[]> {
+  await sdk();
   try {
     return await fetchListed<ServiceProvider>('serviceProviders', uid, isAdmin);
   } catch (err) {
@@ -578,6 +596,7 @@ export async function fetchInvestmentProperties(
   uid?: string,
   isAdmin = false
 ): Promise<InvestmentProperty[]> {
+  await sdk();
   try {
     return await fetchListed<InvestmentProperty>('investmentProperties', uid, isAdmin);
   } catch (err) {
@@ -589,6 +608,7 @@ export async function fetchCharters(
   uid?: string,
   isAdmin = false
 ): Promise<CharterListing[]> {
+  await sdk();
   try {
     return await fetchListed<CharterListing>('charters', uid, isAdmin);
   } catch (err) {
@@ -598,6 +618,7 @@ export async function fetchCharters(
 
 // 5. Fetch Scoped Operational Records
 export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liveQueues = false) {
+  await sdk();
   try {
     const [
       bookingsUser,
@@ -739,6 +760,7 @@ export async function createStayBooking(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<BookingCheckoutReceipt | void> {
+  await sdk();
   const {
     stay,
     durationMonths,
@@ -912,6 +934,7 @@ export async function createCharterBooking(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<BookingCheckoutReceipt | void> {
+  await sdk();
   const {
     charter,
     durationDays,
@@ -1041,14 +1064,13 @@ export async function createCharterBooking(params: {
 }
 
 // 7. Real Service Order & Escrow Release
-export function offlinePayment(method?: PaymentMethodId): boolean {
-  return method === 'bank_wire' || method === 'manager_invoice';
-}
+export { offlinePayment };
 
 // One immutable ticket/invoice pair per service line and checkout session.
 // A retry targets the same documents. Firestore rejects replacement of createdAt.
 async function serviceLineKey(uid: string, kind: string, listing: string, owner: string,
   method: PaymentMethodId, reference?: string): Promise<string> {
+  await sdk();
   if (!owner?.trim() || !listing?.trim()) throw new Error('Missing service provider');
   if (!reference && !offlinePayment(method) && !(await loadLedgerMode())) return crypto.randomUUID();
   if (!reference || !/^chk_[a-zA-Z0-9_]{6,60}$/.test(reference)) throw new Error('Missing verified checkout session');
@@ -1072,6 +1094,7 @@ export async function createServiceOrder(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     provider,
     dateScheduled,
@@ -1181,6 +1204,7 @@ export async function completeServiceOrderAndReleaseEscrow(params: {
   actingUid: string;
   isAdmin?: boolean;
 }): Promise<void> {
+  await sdk();
   const { ticket, invoice, actingUid, isAdmin = false } = params;
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== ticket.id || ticket.status !== 'completed') {
@@ -1226,6 +1250,7 @@ export async function releaseBookingEscrow(
   actingUid?: string,
   isAdmin = false
 ): Promise<void> {
+  await sdk();
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== booking.id || !actingUid) throw new Error('Missing booking invoice');
     return issueInvoiceRefundOrRelease({ invoice, actingUid, isAdmin, nextStatus: 'paid' });
@@ -1261,6 +1286,7 @@ export async function settleUnpaidInvoice(params: {
   receiptNumber: string;
   actingUid: string;
 }): Promise<void> {
+  await sdk();
   const { invoice, paymentMethod, paymentReference, receiptNumber, actingUid } = params;
   if (invoice.status !== 'unpaid' || invoice.cancelledAt) throw new Error('Invoice is not payable');
   if (offlinePayment(invoice.paymentMethod) || offlinePayment(paymentMethod) || invoice.paymentReference?.startsWith('chk_') || await loadLedgerMode()) {
@@ -1303,6 +1329,7 @@ export async function cancelBookingAndProcessRefund(params: {
   isAdmin?: boolean;
   refundReference?: string;
 }): Promise<void> {
+  await sdk();
   const { booking, invoice, reason, actingUid, isAdmin = false } = params;
   if (invoice?.paymentReference?.startsWith('chk_') || offlinePayment(invoice?.paymentMethod) || await loadLedgerMode()) {
     if (!invoice || invoice.referenceId !== booking.id) throw new Error('Missing booking invoice');
@@ -1354,6 +1381,7 @@ export async function issueInvoiceRefundOrRelease(params: {
   isAdmin?: boolean;
   refundReference?: string;
 }): Promise<void> {
+  await sdk();
   const { invoice, nextStatus, actingUid, isAdmin = false } = params;
   const dateText = new Date().toISOString().split('T')[0];
   if (!isAdmin && invoice.userId !== actingUid && invoice.payeeId !== actingUid) throw new Error('Invoice access denied');
@@ -1401,6 +1429,7 @@ export async function createInvestmentInquiry(params: {
   profile: UnifiedUserProfile;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const {
     property,
     customBudget,
@@ -1454,6 +1483,7 @@ export async function updateInvestmentInquiryStatus(
   status: InvestmentInquiry['status'],
   propertyId?: string
 ): Promise<void> {
+  await sdk();
   try {
     const batch = writeBatch(db);
     batch.update(doc(db, 'investmentInquiries', inquiryId), {
@@ -1478,7 +1508,14 @@ export async function createStayListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
-  const stayId = sanitizeId(`stay_${Date.now()}`);
+  await sdk();
+  const pricePerNight = input.pricePerNight ?? 0;
+  const pricePerMonth = input.pricePerMonth ?? 1000;
+  if (!Number.isFinite(pricePerNight) || pricePerNight < 0 || pricePerNight > 100000 ||
+      !Number.isFinite(pricePerMonth) || pricePerMonth <= 0 || pricePerMonth > 1000000) {
+    throw Error('invalid-price');
+  }
+  const stayId = `stay_${doc(collection(db, 'stays')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'stays', stayId), {
@@ -1487,8 +1524,8 @@ export async function createStayListing(
       title: clampStr(input.title, 160),
       type: input.type,
       area: clampStr(input.area, 80),
-      pricePerNight: Math.max(0, Number(input.pricePerNight) || 0),
-      pricePerMonth: Math.max(1, Number(input.pricePerMonth) || 1000),
+      pricePerNight,
+      pricePerMonth,
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
@@ -1511,6 +1548,7 @@ export async function updateStayOtaSync(
   stayId: string,
   otaSync: { airbnb: boolean; booking: boolean; expedia: boolean }
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'stays', stayId), {
       otaSync,
@@ -1532,7 +1570,8 @@ export async function createServiceProviderListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
-  const providerId = sanitizeId(`prov_${Date.now()}`);
+  await sdk();
+  const providerId = `prov_${doc(collection(db, 'serviceProviders')).id}`;
   const uid = sanitizeId(userId);
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
@@ -1566,7 +1605,12 @@ export async function createInvestmentPropertyListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
-  const propertyId = sanitizeId(`inv_${Date.now()}`);
+  await sdk();
+  const purchasePrice = input.purchasePrice ?? 200000;
+  if (!Number.isFinite(purchasePrice) || purchasePrice <= 0 || purchasePrice > 100000000) {
+    throw Error('invalid-price');
+  }
+  const propertyId = `inv_${doc(collection(db, 'investmentProperties')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'investmentProperties', propertyId), {
@@ -1574,7 +1618,7 @@ export async function createInvestmentPropertyListing(
       destinationId: sanitizeId(input.destinationId),
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
-      purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
+      purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
       adr: Math.max(0, Number(input.adr ?? 150)),
@@ -1599,8 +1643,9 @@ export async function createCharterListing(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
+  await sdk();
   const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
-  const charterId = sanitizeId(`${prefix}_${Date.now()}`);
+  const charterId = `${prefix}_${doc(collection(db, 'charters')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'charters', charterId), {
@@ -1626,29 +1671,41 @@ export async function createCharterListing(
   }
 }
 
+export type ModerationCollection = 'stays' | 'serviceProviders' | 'investmentProperties' | 'charters' | 'properties' | 'catalogOfferings';
+export type ModerationSnapshot = {
+  id: string;
+  destinationId: string;
+  ownerId?: string;
+  updatedAt?: import('firebase/firestore').Timestamp;
+};
+
 export async function moderateListing(
-  collectionName:
-    | 'stays'
-    | 'serviceProviders'
-    | 'investmentProperties'
-    | 'charters'
-    | 'properties'
-    | 'catalogOfferings',
+  collectionName: ModerationCollection,
   docId: string,
-  approvalStatus: ApprovalStatus
+  approvalStatus: 'approved' | 'rejected',
+  reviewed?: ModerationSnapshot
 ): Promise<void> {
-  try {
-    const patch: Record<string, unknown> = {
+  await sdk();
+  const ref = doc(db, collectionName, docId);
+  await runTransaction(db, async transaction => {
+    const current = await transaction.get(ref);
+    const updatedAt = current.get('updatedAt') as ModerationSnapshot['updatedAt'];
+    if (current.get('approvalStatus') !== 'pending' ||
+        (reviewed && (current.get('id') !== reviewed.id || current.get('destinationId') !== reviewed.destinationId ||
+          current.get('ownerId') !== reviewed.ownerId ||
+          (reviewed.updatedAt ? !updatedAt?.isEqual(reviewed.updatedAt) : updatedAt !== undefined)))) {
+      throw Error('stale-publication');
+    }
+    if (approvalStatus === 'approved' && collectionName === 'catalogOfferings') {
+      const category = await transaction.get(doc(db, 'catalogVerticals', current.get('verticalId')));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+    }
+    transaction.update(ref, {
       approvalStatus,
       updatedAt: serverTimestamp(),
-    };
-    if (collectionName === 'serviceProviders' && approvalStatus === 'approved') {
-      patch.verifiedBadge = true;
-    }
-    await updateDoc(doc(db, collectionName, docId), patch);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
-  }
+      ...(collectionName === 'serviceProviders' ? { verifiedBadge: approvalStatus === 'approved' } : {}),
+    });
+  });
 }
 
 // 10. Work Orders (Persisted in Firestore)
@@ -1660,6 +1717,7 @@ export async function createWorkOrder(params: {
   priority: WorkOrder['priority'];
   ownerId: string;
 }): Promise<void> {
+  await sdk();
   const workOrderId = `wo_${doc(collection(db, 'workOrders')).id}`;
   try {
     await setDoc(doc(db, 'workOrders', workOrderId), {
@@ -1680,6 +1738,7 @@ export async function createWorkOrder(params: {
 }
 
 export async function completeWorkOrder(workOrderId: string): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'workOrders', workOrderId), {
       status: 'completed',
@@ -1701,6 +1760,7 @@ export async function updateUserIdentityProfile(
     preferredLanguages: string[];
   }
 ): Promise<void> {
+  await sdk();
   const phone = profilePhone(fields.phone);
   if (phone === null) throw new Error('Invalid international phone number');
   const cleanUid = sanitizeId(uid);
@@ -1734,6 +1794,7 @@ export async function updateUserPreferences(
   uid: string,
   preferences: UserPreferences
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const safePrefs: UserPreferences = {
     preferredCurrency: preferences.preferredCurrency || 'USD',
@@ -1768,6 +1829,7 @@ export async function switchUserActiveRole(
   currentActiveRoles: PlatformRole[],
   isAdmin: boolean
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const safeRole: PlatformRole =
     !isAdmin && (role === 'admin' || role === 'finance') ? 'tourist' : role;
@@ -1801,6 +1863,7 @@ export async function toggleProfileRole(
   currentActiveRoles: PlatformRole[],
   isAdmin: boolean
 ): Promise<void> {
+  await sdk();
   if (!isAdmin && (role === 'admin' || role === 'finance')) return;
   const cleanUid = sanitizeId(uid);
   const remove = currentActiveRoles.includes(role);
@@ -1835,6 +1898,7 @@ export async function uploadKycDoc(
   notes?: string,
   file?: { storagePath: string; downloadUrl: string; contentType: string }
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const fileFields = file
     ? {
@@ -1899,6 +1963,7 @@ export async function uploadKycDoc(
 export async function reviewKycUpload(
   uid: string, id: string, version: string, method:'reject'|'attachment'|'original', notes=''
 ): Promise<void> {
+  await sdk();
   const response=await fetch('/api/admin/kyc',{
     method:'POST',
     headers:{...await authHeaders(),'Content-Type':'application/json'},
@@ -1908,6 +1973,7 @@ export async function reviewKycUpload(
 }
 
 export async function fetchPendingKycUsers(): Promise<AdminKycReviewItem[]> {
+  await sdk();
   try {
     const usersSnap = await getDocs(
       query(collection(db, 'users'), where('kycStatus', 'in', ['pending', 'verified']))
@@ -1963,6 +2029,7 @@ export async function toggleUserRelocationTask(
   uid: string,
   task: RelocationTask
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const nextStatus = task.status === 'completed' ? 'pending' : 'completed';
   try {
@@ -1979,6 +2046,7 @@ export async function addUserRelocationTask(
   uid: string,
   input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
 ): Promise<void> {
+  await sdk();
   const cleanUid = sanitizeId(uid);
   const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
   try {
@@ -2003,6 +2071,7 @@ export async function updateCrmLeadPipelineStage(
   leadId: string,
   pipelineStage: CrmLead['pipelineStage']
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'crmLeads', leadId), {
       pipelineStage,
@@ -2014,6 +2083,7 @@ export async function updateCrmLeadPipelineStage(
 }
 
 export async function saveDestinationPreset(config: DestinationConfig): Promise<void> {
+  await sdk();
   validateDestination(config);
   const destId = sanitizeId(config.id);
   try {
@@ -2057,6 +2127,7 @@ export async function deleteListing(
     | 'catalogOfferings',
   docId: string
 ): Promise<void> {
+  await sdk();
   try {
     await deleteDoc(doc(db, collectionName, docId));
   } catch (err) {
@@ -2069,6 +2140,7 @@ export async function fetchPropertyComplexes(
   uid?: string,
   isAdmin = false
 ): Promise<PropertyComplex[]> {
+  await sdk();
   try {
     return await fetchListed<PropertyComplex>('properties', uid, isAdmin);
   } catch (err) {
@@ -2077,6 +2149,7 @@ export async function fetchPropertyComplexes(
 }
 
 export async function fetchPropertyUnits(propertyId: string): Promise<PropertyUnit[]> {
+  await sdk();
   const cleanId = sanitizeId(propertyId);
   try {
     return (await getAllPages<PropertyUnit>(`properties/${cleanId}/unitTypes`)).map(row => row.data);
@@ -2093,12 +2166,13 @@ export async function createPropertyComplex(params: {
   userId: string;
   isAdmin: boolean;
 }): Promise<string> {
+  await sdk();
   const { complex, initialUnit, units, userId, isAdmin } = params;
   const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
   const legalClean = complex.legal ? cleanLegal(complex.legal, isAdmin) : undefined;
   const uid = sanitizeId(userId);
-  const stamp = Date.now();
-  const propertyId = sanitizeId(`prop_${stamp}`);
+  const stamp = doc(collection(db, 'properties')).id;
+  const propertyId = `prop_${stamp}`;
 
   if(units && units.length>20)throw Error('Use import for more than 20 units');
   const rawUnits =
@@ -2384,6 +2458,7 @@ export async function updatePropertyComplex(params: {
   isAdmin?: boolean;
   userId: string;
 }): Promise<void> {
+  await sdk();
   const { propertyId, patch, units, userId } = params;
   const cleanPropId = sanitizeId(propertyId);
   const uid = sanitizeId(userId);
@@ -2715,6 +2790,7 @@ export async function bookPropertyUnitRental(params: {
   paymentReference?: string;
   receiptNumber?: string;
 }): Promise<void> {
+  await sdk();
   const {
     complex,
     unitName,
@@ -2903,6 +2979,7 @@ export async function createPropertyPurchaseInquiry(params: {
   buildingId?: string;
   source?: string;
 }, store = db): Promise<void> {
+  await sdk();
   const { complex, unitName, salePrice, dealMode, notes, profile, userId } = params;
   const uid = sanitizeId(userId);
   const pending=await purchaseIntent(params);
@@ -3034,6 +3111,7 @@ export async function createPropertyPurchaseInquiry(params: {
 
 // --- 13. EXTENSIBLE CATALOG VERTICALS & UNIFIED OFFERINGS ---
 export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVertical[]> {
+  await sdk();
   try {
     const rows = await getAllPages<CatalogVertical>('catalogVerticals',
       ...(isAdmin ? [] : [where('isActive', '==', true)]));
@@ -3045,6 +3123,7 @@ export async function fetchCatalogVerticals(isAdmin = false): Promise<CatalogVer
 }
 
 export async function upsertCatalogVertical(vertical: CatalogVertical): Promise<void> {
+  await sdk();
   const verticalId = sanitizeId(vertical.id || vertical.slug);
   const slug = sanitizeId(vertical.slug || verticalId);
   try {
@@ -3093,6 +3172,7 @@ export async function fetchCatalogOfferings(
   uid?: string,
   isAdmin = false
 ): Promise<CatalogOffering[]> {
+  await sdk();
   try {
     return await fetchListed<CatalogOffering>('catalogOfferings', uid, isAdmin);
   } catch (err) {
@@ -3105,30 +3185,38 @@ export async function createCatalogOffering(
   userId: string,
   isAdmin: boolean
 ): Promise<string> {
-  const offeringId = sanitizeId(`off_${Date.now()}`);
+  await sdk();
+  if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
+  const capacity = input.capacity ?? 4;
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) throw Error('invalid-capacity');
+  const offeringId = `off_${doc(collection(db, 'catalogOfferings')).id}`;
   const uid = sanitizeId(userId);
   try {
-    await setDoc(doc(db, 'catalogOfferings', offeringId), {
-      ...(input.offerType ? {offerType:input.offerType} : {}),
-      id: offeringId,
-      destinationId: sanitizeId(input.destinationId),
-      verticalId: sanitizeId(input.verticalId),
-      subcategory: clampStr(input.subcategory, 80, 'Featured'),
-      title: clampStr(input.title, 160),
-      area: clampStr(input.area, 80, 'Phuket'),
-      pricingUnit: input.pricingUnit || 'per_trip',
-      priceAmount: Math.max(1, Number(input.priceAmount) || 100),
-      durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
-      capacity: Math.min(500, Math.max(1, Number(input.capacity) || 4)),
-      highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
-      customAttributes: input.customAttributes || {},
-      managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
-      image: listingImage(input.image) || `local://${offeringId}`,
-      description: clampStr(input.description, 2000, 'Curated offering'),
-      ownerId: uid,
-      approvalStatus: isAdmin ? 'approved' : 'pending',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async transaction => {
+      const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      transaction.set(doc(db, 'catalogOfferings', offeringId), {
+        ...(input.offerType ? {offerType:input.offerType} : {}),
+        id: offeringId,
+        destinationId: sanitizeId(input.destinationId),
+        verticalId: sanitizeId(input.verticalId),
+        subcategory: clampStr(input.subcategory, 80, 'Featured'),
+        title: clampStr(input.title, 160),
+        area: clampStr(input.area, 80, 'Phuket'),
+        pricingUnit: input.pricingUnit,
+        priceAmount: input.priceAmount,
+        durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
+        capacity,
+        highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
+        customAttributes: input.customAttributes || {},
+        managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
+        image: listingImage(input.image) || `local://${offeringId}`,
+        description: clampStr(input.description, 2000, 'Curated offering'),
+        ownerId: uid,
+        approvalStatus: isAdmin ? 'approved' : 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     });
     return offeringId;
   } catch (err) {
@@ -3156,6 +3244,7 @@ export async function bookCatalogOffering(params: {
   promoCode?: string;
   discountAmount?: number;
 }): Promise<void> {
+  await sdk();
   const {
     offering,
     vertical,
@@ -3341,6 +3430,7 @@ export async function bookCatalogOffering(params: {
 
 // --- 14. 40+ LOCAL STAFF ROSTER & 24/7 EMERGENCY LINE DISPATCH ---
 export async function fetchStaffRoster(): Promise<StaffMember[]> {
+  await sdk();
   try {
     return (await getAllPages<StaffMember>('staffRoster')).map(row => row.data);
   } catch (err) {
@@ -3352,6 +3442,7 @@ export async function updateStaffShiftStatus(
   staffId: string,
   shiftStatus: StaffMember['shiftStatus']
 ): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'staffRoster', sanitizeId(staffId)), {
       shiftStatus,
@@ -3366,6 +3457,7 @@ export async function fetchEmergencyRequests(
   uid?: string,
   isAdmin = false
 ): Promise<EmergencyRequest[]> {
+  await sdk();
   if (!uid) return [];
   try {
     const rows = await getAllPages<EmergencyRequest>(
@@ -3388,6 +3480,7 @@ export async function createEmergencyRequest(params: {
   relatedBookingId?: string;
   description: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const sosId = `sos_${doc(collection(db, 'emergencyRequests')).id}`;
   const slaTargetMinutes =
@@ -3424,6 +3517,7 @@ export async function dispatchEmergencyRequest(params: {
   assignedStaff?: StaffMember;
   dispatchNotes?: string;
 }): Promise<void> {
+  await sdk();
   const { sosId, status, assignedStaff, dispatchNotes } = params;
   try {
     const patch: Record<string, unknown> = {
@@ -3452,6 +3546,7 @@ export async function dispatchEmergencyRequest(params: {
 }
 
 export async function cancelOwnEmergencyRequest(sosId: string): Promise<void> {
+  await sdk();
   try {
     await updateDoc(doc(db, 'emergencyRequests', sanitizeId(sosId)), {
       status: 'cancelled',
@@ -3467,6 +3562,7 @@ export async function fetchCustomerEnquiries(
   uid?: string,
   isAdmin = false
 ): Promise<CustomerEnquiry[]> {
+  await sdk();
   if (!uid) return [];
   try {
     if (isAdmin) {
@@ -3511,6 +3607,7 @@ export async function createCustomerEnquiry(params: {
   guests?: number;
   message: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   // A private buying brief is staff-only. Reject a misaddressed submission
   // before creating a second operation key or recording any customer details.
@@ -3598,6 +3695,7 @@ export async function replyToCustomerEnquiry(params: {
   adminReply?: string;
   reviewed?: CustomerEnquiry;
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.enquiryId);
   try {
     const ref = doc(db, 'enquiries', cleanId);
@@ -3630,6 +3728,7 @@ export async function appendEnquiryMessage(params: {
   nextStatus?: CustomerEnquiry['status'];
   attachments?: Array<{ name: string; url: string }>;
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.enquiryId);
   const cleanText = clampStr(params.text, 1000);
   const attachments = (params.attachments || [])
@@ -3651,6 +3750,7 @@ export async function appendEnquiryMessage(params: {
 
 // --- 16. CANONICAL MASTER REGISTRIES (Currencies, Taxonomies, Commissions) ---
 export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
+  await sdk();
   const defaults = buildDefaultPlatformRegistries();
   try {
     const [curSnap, taxSnap, comSnap] = await Promise.all([
@@ -3691,6 +3791,7 @@ export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState
 export async function saveCanonicalCurrenciesRegistry(
   items: CanonicalCurrencyEntry[]
 ): Promise<void> {
+  await sdk();
   const normalized = normalizeCanonicalCurrencies(items).slice(0, 20);
   try {
     await setDoc(doc(db, 'platformRegistries', 'currencies'), {
@@ -3707,6 +3808,7 @@ export async function saveCanonicalCurrenciesRegistry(
 export async function saveCanonicalTaxonomiesRegistry(
   payload: CanonicalTaxonomiesRegistry
 ): Promise<void> {
+  await sdk();
   try {
     await setDoc(doc(db, 'platformRegistries', 'taxonomies'), {
       id: 'taxonomies',
@@ -3734,6 +3836,7 @@ export async function saveCanonicalTaxonomiesRegistry(
 export async function saveCanonicalCommissionsRegistry(
   payload: CanonicalCommissionsRegistry
 ): Promise<void> {
+  await sdk();
   try {
     await setDoc(doc(db, 'platformRegistries', 'commissions'), {
       id: 'commissions',
@@ -3763,6 +3866,7 @@ export async function fetchPartnerAccounts(
   uid?: string,
   isAdmin = false
 ): Promise<PartnerAccount[]> {
+  await sdk();
   if (!uid) return [];
   try {
     const rows = await getAllPages<PartnerAccount>('partnerAccounts',
@@ -3776,7 +3880,9 @@ export async function fetchPartnerAccounts(
 import {catalogTrack,charterTrack} from '../domain/partnerScope';
 import {partnerCapability,partnerKey,normalizedCompany,verifyDecision} from '../domain/partnerQueue';
 
+
 export async function partnerStaffNote(id:string){
+  await sdk();
  const snap=await getDocFromServer(doc(db,'partnerAccounts',sanitizeId(id),'staffNotes','review'));
  return snap.exists()?String(snap.get('text')):'';
 }
@@ -3795,6 +3901,7 @@ export async function submitPartnerApplication(params: {
   portfolioSummary: string;
   unitOrServiceCount: number;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const application = {
       userId: uid,
@@ -3876,6 +3983,7 @@ export async function updatePartnerAccountAdmin(params: {
   /** Listings handed to the partner on approval: enquiries and bookings then route to them. */
   assignListings?: ListingAssignment[];
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.partnerId);
   try {
     const partnerRef = doc(db, 'partnerAccounts', cleanId);
@@ -3998,6 +4106,7 @@ export async function updatePartnerAccountAdmin(params: {
 
 // --- 18. ADMIN PROMO MANAGER & MERCHANDISING CAMPAIGNS ---
 export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotion[]> {
+  await sdk();
   try {
     const rows = await getAllPages<PlatformPromotion>('promotions',
       ...(isAdmin ? [] : [where('isActive', '==', true)]));
@@ -4011,6 +4120,7 @@ export async function fetchPromotions(isAdmin = false): Promise<PlatformPromotio
 export async function upsertPromotion(
   promo: Omit<PlatformPromotion, 'id'> & { id?: string }
 ): Promise<string> {
+  await sdk();
   const promoId = sanitizeId(promo.id || `promo_${Date.now()}`);
   try {
     const existing = await getDoc(doc(db, 'promotions', promoId));
@@ -4051,6 +4161,7 @@ export async function upsertPromotion(
 }
 
 export async function deletePromotion(promoId: string): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(promoId);
   try {
     await deleteDoc(doc(db, 'promotions', cleanId));
@@ -4063,6 +4174,7 @@ export async function confirmPartnerCalendarBooking(params: {
   bookingId: string;
   decision: 'available' | 'unavailable';
 }): Promise<void> {
+  await sdk();
   const cleanId = sanitizeId(params.bookingId);
   if (!['available', 'unavailable'].includes(params.decision)) throw new Error('Invalid availability');
   try {
@@ -4088,6 +4200,7 @@ export async function confirmPartnerCalendarBooking(params: {
 
 // --- 19. VERIFIED POST-ORDER REVIEWS ---
 export async function fetchReviews(): Promise<ReviewRecord[]> {
+  await sdk();
   try {
     const rows = await getAllPages<ReviewRecord>('reviews');
     return publicReviews(rows.map(row => row.data));
@@ -4108,6 +4221,7 @@ export async function createVerifiedReview(params: {
   rating: number;
   comment: string;
 }): Promise<string> {
+  await sdk();
   const uid = sanitizeId(params.userId);
   const refId = sanitizeId(params.referenceId);
   const reviewId = sanitizeId(`rev_${params.referenceType}_${refId}_${uid}`);
@@ -4142,9 +4256,10 @@ export async function saveCatalogTranslation(
   docId: string,
   fields: Partial<Record<'nameRu' | 'titleRu' | 'specsRu' | 'descriptionRu', string>>
 ): Promise<void> {
+  await sdk();
   const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
   for (const [key, value] of Object.entries(fields)) {
-    if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
+    if (typeof value === 'string') patch[key] = value.trim().slice(0, key !== 'descriptionRu' ? 160 : collectionName === 'serviceProviders' ? 1500 : 2000);
   }
   try {
     await updateDoc(doc(db, collectionName, docId), patch);
@@ -4154,6 +4269,33 @@ export async function saveCatalogTranslation(
 }
 
 async function checkSupplierAvailability(id: string, date: string) {
+  await sdk();
   const locks = await rangeAvailability(id, date, date);
   if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
+}
+
+// --- Admin offer editing ----------------------------------------------------------------
+
+/** Public admin edits to bundled enquiry cards, keyed by card id. */
+export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
+  await sdk();
+  const snap = await getDocs(collection(db, 'offerEdits'));
+  const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
+  snap.docs.forEach((d: QueryDocumentSnapshot) => {
+    const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;
+    out[d.id] = edit;
+  });
+  return out;
+}
+
+/** Replaces the edit for one bundled card; an empty edit restores the reviewed default. */
+export async function saveOfferEdit(cardId: string, edit: import('../domain/offerEdits').OfferEdit, adminUid: string): Promise<void> {
+  await sdk();
+  const ref = doc(db, 'offerEdits', cardId);
+  try {
+    if (!Object.keys(edit).length) await deleteDoc(ref);
+    else await setDoc(ref, { ...edit, id: cardId, updatedBy: adminUid, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `offerEdits/${cardId}`);
+  }
 }

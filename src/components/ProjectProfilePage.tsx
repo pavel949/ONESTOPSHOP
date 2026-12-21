@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
 import {unitSaleMode} from '../domain/projectShowcase'
@@ -394,8 +395,9 @@ export default function ProjectProfilePage({
     if (demo) return resolvePropertyGallery(project.id, project.area, project.destinationId, project.galleryImages);
     const shared = reference?.images ?? [];
     const custom = [...(project.galleryImages || []), project.image].filter(Boolean);
-    const sources = shared[0]?.startsWith('/bang/common/')
-      ? [...shared, ...custom.filter(src => !src.includes('/bang/homes/'))]
+    // Regexes, not path literals: these paths may be relative (stored) or on the media origin (built).
+    const sources = /\/bang\/common\//.test(shared[0] ?? '')
+      ? [...shared, ...custom.filter(src => !/\/bang\/homes\//.test(src))]
       : [...custom, ...shared];
     return [...new Set(sources.map(src => resolveListingImage(src, project.area, project.destinationId)))];
   }, [project, demo,reference]);
@@ -1207,7 +1209,7 @@ export default function ProjectProfilePage({
                       }`}
                     >
                       <div className="w-20 h-14 rounded-lg overflow-hidden bg-white relative shrink-0">
-                        <img src={thumb} alt={v.title} className="w-full h-full object-cover" />
+                        <img {...responsive(thumb, '80px')} loading="lazy" alt={v.title} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <Play className="w-4 h-4 text-brand fill-[#E5B84B]" />
                         </div>
@@ -1816,7 +1818,8 @@ export default function ProjectProfilePage({
                     {/* Unit Thumbnail */}
                     <div className="sm:w-44 aspect-[4/3] sm:aspect-auto sm:h-36 rounded-xl overflow-hidden bg-mist relative shrink-0">
                       <img
-                        src={unitThumb}
+                        {...responsive(unitThumb, '(min-width: 640px) 176px, 100vw')}
+                        loading="lazy"
                         alt={unit.name}
                         className="w-full h-full object-cover"
                       />

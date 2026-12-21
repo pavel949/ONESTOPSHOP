@@ -1,5 +1,4 @@
-import { doc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { firebase } from '../firebaseLazy';
 
 /**
  * Client view of the server settlement ledger. When the server ledger is enforced, the browser
@@ -13,7 +12,7 @@ let loaded: Promise<boolean> | null = null;
 export function loadLedgerMode(): Promise<boolean> {
   if (serverOnly) return Promise.resolve(true);
   if (!loaded) {
-    loaded = getDoc(doc(db, 'appMeta', 'ledger'))
+    loaded = firebase().then(({ fs: { doc, getDoc }, db }) => getDoc(doc(db, 'appMeta', 'ledger')))
       .then((snap) => (enforced = Boolean(snap.exists() && snap.data()?.serverEnforced === true)))
       .catch(() => (enforced = false));
   }
@@ -26,6 +25,7 @@ export function ledgerEnforced(): boolean {
 }
 
 export async function authHeaders(): Promise<Record<string, string>> {
+  const { auth } = await firebase();
   const token = await auth.currentUser?.getIdToken().catch(() => null);
   return token ? { Authorization: `Bearer ${token}` } : {};
 }

@@ -205,7 +205,7 @@ export async function listPublishedLifestyle(db: Firestore | null): Promise<Site
 
 function withEditionTemplate(html: string, locale: Language, result: {head:string;body:string}) {
   return html.replace(/<html[^>]*>/i, '<html lang="' + locale + '">')
-    .replace(/<link rel="preload" as="image" href="[^"]*hero_phuket_villa_[^"]+"[^>]*>/gi, '')
+    .replace(/<link rel="preload" as="image" href="[^"]*hero_[^"]+"[^>]*>/gi, '')
     .replace(/<title>[\s\S]*?<\/title>/i, '')
     .replace(/<meta\s+(?:name="(?:description|robots|twitter:[^"]+)"|property="og:[^"]+")[^>]*>/gi, '')
     .replace(/<link\s+rel="(?:canonical|alternate)"[^>]*>/gi, '')

@@ -503,7 +503,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     },
   },
 
-  // 8. Экстренные ситуации SOS 24/7
+  // 8. Экстренные ситуации SOS (справка и связь с командой, не круглосуточно)
   {
     id: 'sit_sos_medical_police',
     category: 'emergency_24_7',
@@ -511,23 +511,23 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     titleRu: 'Больница, ДТП, полиция или потеря паспорта',
     titleEn: 'Hospital, Traffic Accident, Police or Lost Passport',
     problemRu:
-      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Координатору можно оставить запрос на помощь переводчика или юриста.',
+      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Потом напишите нам: поможем найти переводчика или юриста.',
     problemEn:
-      'In immediate danger call local emergency services first. You can request an interpreter or lawyer through the coordinator.',
+      'In immediate danger call local emergency services first. Then message us for help finding an interpreter or lawyer.',
     deliverablesRu: [
-      'Проверка, кто из специалистов сейчас свободен',
-      'Выезд переводчика в больницу, полицию или на место ДТП',
-      'Оформление справок для консульства и страховой компании',
+      'Подскажем, что делать и куда обращаться',
+      'Поможем найти переводчика или юриста, если они свободны',
+      'Подскажем, какие справки нужны консульству и страховой',
     ],
     deliverablesEn: [
-      'Check coordinator availability',
-      'On-site translator & counsel at ER or police station',
-      'Consulate & insurer documentation coordination',
+      'Advice on what to do and where to go',
+      'Help finding an interpreter or lawyer, subject to availability',
+      'Which papers your consulate and insurer need',
     ],
     responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Срочный выезд по запросу',
-    priceGuideEn: 'Urgent assistance on request',
+    priceGuideRu: 'Услуги специалистов — по их тарифу, назовём заранее',
+    priceGuideEn: 'Specialists charge their own rates, quoted upfront',
     actionType: 'sos',
   },
   {

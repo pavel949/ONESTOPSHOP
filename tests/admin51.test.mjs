@@ -40,7 +40,7 @@ async function bundle(enable) {
             path: import.meta.resolve('firebase/firestore'),
             external: true,
           }));
-          b.onLoad({ filter: /[/\\]src[/\\]firebase\.ts$/ }, () => ({
+          b.onLoad({ filter: /[/\\]src[/\\]firebase(Errors)?\.ts$/ }, () => ({
             contents:
               'export let db; export function bind(v){db=v}; export const auth=null, OperationType={}; export function handleFirestoreError(e){throw e}; export function isBootstrappedAdmin(){return false}',
           }));

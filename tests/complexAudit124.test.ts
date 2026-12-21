@@ -168,8 +168,10 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
               ? 'Отправить запрос'
               : 'Send enquiry'
             : ru
-              ? 'Войти для отправки запроса'
-              : 'Sign in to enquire',
+              ? 'Или войти и отправить заявку на сайте'
+              : 'Or sign in to send it here',
+          // WhatsApp needs no account and is the main channel for guests who are not signed in.
+          ...(authenticated?[]:[ru?'WhatsApp — без регистрации':'WhatsApp — no sign-up']),
         ])
           assert.ok(value.trim() && html.includes(value), value);
         assert.ok(!html.includes(ru ? card.en : card.description));

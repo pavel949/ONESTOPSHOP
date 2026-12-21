@@ -1,6 +1,7 @@
 import type { BookingCheckoutReceipt } from '../types';
 import { StayHost } from './StayHost'
 import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader'
+import { StayMatcher } from './StayMatcher'
 import { StorefrontQuery } from './StorefrontQuery'
 import {saleFloor} from '../domain/directoryPresentation';
 import {unitSaleMode as selectedSaleMode} from '../domain/projectShowcase';
@@ -1393,14 +1394,18 @@ export default function RealEstateHub({
        openProjectProfile(activeApt.project)
       }}/></div></StayDates.Provider>
   }
-  if(purchaseContext&&currentProjectId&&catalogState!=='ready'&&(!reference||catalogState==='loading'))return <section role="status" className="p-5">
-    <button type="button" className="text-brand min-h-11" onClick={backToCatalogue}>← {t('К покупке недвижимости','Back to homes for sale')}</button>
+  const backLabel = purchaseContext ? t('К покупке недвижимости','Back to homes for sale') : t('К аренде жилья','Back to rentals');
+  if (currentProjectId && catalogState !== 'ready' && !reference) return <section role="status" className="p-5">
+    <button type="button" className="text-brand min-h-11" onClick={backToCatalogue}>← {backLabel}</button>
     <p>{catalogState==='loading'?t('Проверяем предложения…','Checking listings…'):t('Не удалось проверить предложения.','Listings could not be verified.')}</p>
-  </section>
+    {catalogState === 'error' && onRetryCatalog && <button type="button" className="text-brand min-h-11 underline" onClick={onRetryCatalog}>
+      {t('Повторить','Retry')}
+    </button>}
+  </section>;
   if(reference&&(!selectedFullProject||(purchaseContext&&catalogState!=='ready')||(reference.item.id===resortId&&(!purchaseContext||!saleFloor(selectedFullProject,directory.find(r=>r.key===selectedFullProject.id)?.setting)))))return <StayDates.Provider value={dates}><div key={reference.item.id}><ResidenceLanding purchaseContext={purchaseContext} item={reference.item} back={backToCatalogue}/></div></StayDates.Provider>;
-  if(purchaseContext && currentProjectId && !selectedFullProject) return <section role="status" className="rounded-2xl border border-line p-5 space-y-3">
-    <button type="button" className="text-brand font-semibold min-h-11" onClick={backToCatalogue}>← {t('К покупке недвижимости','Back to homes for sale')}</button>
-    <p>{t('Не удалось проверить информацию о проекте. Посмотрите другие предложения или закажите подбор.','Project information could not be verified. Browse other homes or request a property search.')}</p>
+  if (currentProjectId && !selectedFullProject) return <section role="status" className="rounded-2xl border border-line p-5 space-y-3">
+    <button type="button" className="text-brand font-semibold min-h-11" onClick={backToCatalogue}>← {backLabel}</button>
+    <p>{t('Проект недоступен. Посмотрите другие предложения в каталоге.','This project is unavailable. Browse other listings in the catalogue.')}</p>
   </section>;
   if (selectedFullProject) {
     return (
@@ -1932,7 +1937,7 @@ export default function RealEstateHub({
         </div>
       )}
 
-      <TeamHelperStrip
+      {destinationId==='phuket'&&marketMode!=='buy'?<StayDates.Provider value={dates}><StayMatcher openResort={()=>openProjectProfile(resortId)}/></StayDates.Provider>:<TeamHelperStrip
         title={t('Хотите помощь с выбором жилья?', 'Want help choosing a home?')}
         description={t(
           'Подскажите даты и пожелания — команда на Пхукете проверит наличие и условия напрямую в комплексе.',
@@ -1942,7 +1947,7 @@ export default function RealEstateHub({
           'Здравствуйте. Помогите, пожалуйста, подобрать жильё на Пхукете.',
           'Hello! Could you help me choose a place to stay in Phuket?'
         )}
-      />
+      />}
 
       {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes} open={openProjectProfile} flat={sortBy!=='recommended'} savedIds={savedIds} onToggleSave={onToggleSave}/></StayDates.Provider>}
 

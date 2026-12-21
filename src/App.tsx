@@ -13,7 +13,7 @@ import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
 import {Brand} from './components/Brand';
-import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute} from './domain/about';
+import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
 import {HomeOffers} from './components/HomeOffers';
 import {linkedPromotion} from './domain/homeOffers';
@@ -27,12 +27,11 @@ import MarketAdvice from './components/MarketAdvice';
 import {marketFooter} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
+import {guestCatalogOfferings} from './domain/guestCatalog';
 import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
-import {TripRequest} from './components/TripRequest';
-import DestinationDiscovery from './components/DestinationDiscovery';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
-import {phuketServices} from './data/phuketServices';
+import {shownServices} from './data/phuketServices';
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {GuideContact} from './components/GuideContact';
@@ -70,13 +69,11 @@ import {
   MessageCircle,
   Mail,
 } from 'lucide-react';
-import { clearDriveAccessToken } from './services/googleDrive';
 import { describeSignInError } from './domain/authMessages';
-import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import type { User } from 'firebase/auth';
 
-import { collection, onSnapshot, query as dbQuery, where as dbWhere } from 'firebase/firestore';
 import type {ProjectLink} from './services/projectLinks';
-import { auth, db, googleProvider } from './firebase';
+import { firebase, firebaseIfLoaded, live } from './firebaseLazy';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
@@ -148,8 +145,10 @@ import {
   confirmPartnerCalendarBooking,
   fetchReviews,
   createVerifiedReview,
-} from './services/firestoreService';
-import { fetchDevelopers } from './services/projectChain';
+} from './services/firestoreLazy';
+// Deal-room and project-update code stays out of the entry chunk; developers load after first paint.
+const fetchDevelopers = (...args: Parameters<typeof import('./services/projectChain').fetchDevelopers>) =>
+  import('./services/projectChain').then(m => m.fetchDevelopers(...args));
 import { SEED_DESTINATIONS } from './data/seedDestinations';
 import { buildDefaultRelocationTasks } from './data/relocationTasks';
 import {
@@ -202,6 +201,9 @@ import {
   AdminKycReviewItem,
 } from './types';
 
+// Below the fold on home, or only inside drawers that are lazy themselves.
+const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
+const TripRequest = lazy(() => import('./components/TripRequest').then(m => ({ default: m.TripRequest })));
 const StaffCalendar = lazy(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })));
 const AboutContent = lazy(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })));
 const Resolution = lazy(() => import('./components/Resolution'));
@@ -230,7 +232,7 @@ const CrmProfileHub = lazy(() => import('./components/CrmProfileHub'));
 const DestinationConfigLayer = lazy(() => import('./components/DestinationConfigLayer'));
 const GoogleDriveWorkspace = lazy(() => import('./components/GoogleDriveWorkspace'));
 const GeoKnowledgeSection = lazy(() => import('./components/GeoKnowledgeSection'));
-import { HeaderCurrencySelect } from './components/CurrencyConverterWidget';
+import { HeaderCurrencySelect } from './components/HeaderCurrencySelect';
 const BecomePartnerPortal = lazy(() => import('./components/BecomePartnerPortal'));
 const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
@@ -259,7 +261,7 @@ import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type V
 import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
-import {experienceCollection,salesHub,hubs,marketParams,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {experienceCollection,salesHub,hubs,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import { SOS_TOPICS, getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
 const SosEmergencyHub = lazy(() => import('./components/SosEmergencyHub'));
 import SettlementBanner from './components/SettlementBanner';
@@ -665,14 +667,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setPartnersReady(false);
     setPartnerAccounts([]);
     if (!liveUid) return;
-    const accounts = collection(db, 'partnerAccounts');
-    const scope = isAdmin ? accounts : dbQuery(accounts, dbWhere('userId', '==', liveUid));
-    return onSnapshot(scope, { includeMetadataChanges: true }, snapshot => {
-      setPartnersReady(!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
-      setPartnerAccounts(snapshot.docs.map(row => ({ ...row.data(), id: row.id } as PartnerAccount)));
-    }, () => {
-      setPartnersReady(false);
-      setPartnerAccounts([]);
+    return live(({ fs: { collection, onSnapshot, query, where }, db }) => {
+      const accounts = collection(db, 'partnerAccounts');
+      const scope = isAdmin ? accounts : query(accounts, where('userId', '==', liveUid));
+      return onSnapshot(scope, { includeMetadataChanges: true }, snapshot => {
+        setPartnersReady(!snapshot.metadata.fromCache && !snapshot.metadata.hasPendingWrites);
+        setPartnerAccounts(snapshot.docs.map(row => ({ ...row.data(), id: row.id } as PartnerAccount)));
+      }, () => {
+        setPartnersReady(false);
+        setPartnerAccounts([]);
+      });
     });
   }, [liveUid, isAdmin, queueRetry]);
 
@@ -895,12 +899,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   );
 
   useEffect(() => {
+    // The first render does not wait for Firebase. The SDK restores a session asynchronously, so
+    // the boot scope is anonymous exactly as before; the auth listener switches it once known.
     const initialDest = destinationRef.current;
-    const initialUser = auth.currentUser;
+    const initialUser = firebaseIfLoaded()?.auth.currentUser ?? null;
     lastBootScopeRef.current = `${initialDest}|${initialUser?.emailVerified ? initialUser.uid : 'anon'}`;
     void loadWorkspaceData(initialUser, initialDest);
 
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    return live(({ au, auth }) => au.onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
       if (user) setAuthError(null);
       setAuthReady(true);
@@ -908,8 +914,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (lastBootScopeRef.current === nextScope) return;
       lastBootScopeRef.current = nextScope;
       void loadWorkspaceData(user, destinationRef.current);
-    });
-    return () => unsubscribe();
+    }));
   }, [loadWorkspaceData]);
 
   const handleSignIn = async () => {
@@ -917,7 +922,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setSigningIn(true);
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      // Open the popup without yielding when the SDK is loaded, so the click still counts as a gesture.
+      const { au, auth, googleProvider } = firebaseIfLoaded() ?? await firebase();
+      await au.signInWithPopup(auth, googleProvider);
     } catch (err: unknown) {
       const code =
         typeof err === 'object' && err !== null && 'code' in err
@@ -934,8 +941,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleSignOut = async () => {
-    clearDriveAccessToken();
-    await signOut(auth);
+    // Only a loaded Drive module can hold a token; import() of a loaded module resolves at once.
+    await import('./services/googleDrive').then(m => m.clearDriveAccessToken(), () => undefined);
+    const { au, auth } = await firebase();
+    await au.signOut(auth);
     setLinkedBookingIdForOrder(null);
     clearSchedules();
     clearPartnerDrafts();
@@ -1024,7 +1033,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       if (next.tab === 'home') setHomeMode(window.history.state?.draft?.marketMode ?? 'all');
       setShopId(readShopId(next.tab));
       if(next.tab==="services"||next.tab==="experiences")newMarketVisit(n=>n+1);
-      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(new URLSearchParams(location.search));
+      restoringHistoryRef.current = lastPageKeyRef.current !== marketPageKey(marketParams(location.pathname, location.search));
       if (next.dest !== destinationRef.current) void switchWorkspace(next.dest);
       nextSearch.current = undefined;
       const search: HeroSearchPayload | undefined = window.history.state?.search;
@@ -1167,7 +1176,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createStayListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1626,7 +1635,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   }) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
-      return;
+      throw Error('verified-session-required');
     }
     await createInvestmentPropertyListing(input, firebaseUser.uid, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
@@ -1689,18 +1698,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
-  const handleModerateListing = async (
-    collectionName:
-      | 'stays'
-      | 'serviceProviders'
-      | 'investmentProperties'
-      | 'charters'
-      | 'properties'
-      | 'catalogOfferings',
-    docId: string,
-    status: ApprovalStatus
-  ) => {
-    await moderateListing(collectionName, docId, status);
+  const handleModerateListing: React.ComponentProps<typeof Consoles>['onModerateListing'] = async (collection, reviewed, status) => {
+    await moderateListing(collection, reviewed.id, status, reviewed);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1913,10 +1912,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [guideLinks,setGuideLinks] = useState<Record<string,ProjectLink>>({});
   useEffect(() => {
     if(activeDestinationId !== 'phuket') { setGuideLinks({}); return; }
-    return onSnapshot(collection(db,'projectLinks'), snapshot => {
+    return live(({fs:{onSnapshot,collection},db}) => onSnapshot(collection(db,'projectLinks'), snapshot => {
       setGuideLinks(Object.fromEntries(snapshot.docs.map(d=>[d.id,d.data() as ProjectLink])));
-    }, () => setGuideLinks({}));
+    }, () => setGuideLinks({})));
   },[activeDestinationId]);
+  const guestOfferings = useMemo(() => guestCatalogOfferings(catalogOfferings, preview), [catalogOfferings]);
   const market = useMemo(() => {
     const completed = new Set(Object.values<ProjectLink>(guideLinks).filter(link=>link.completed).map(link=>link.propertyId));
     const published = (r: {destinationId: string; approvalStatus: string}) =>
@@ -1932,7 +1932,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       return {...projectForMarket(project), handoverConfirmed: completed.has(project.id), rating: totals ? totals.sum / totals.count : 0};
     });
     const sales = projects.filter(saleProject);
-    const offerings = catalogOfferings.filter(published);
+    const offerings = guestOfferings.filter(published);
     const verticals = new Set(catalogVerticals.filter(experienceVertical).map(v => v.id));
     const tours = offerings.filter(o => verticals.has(o.verticalId));
     const services = serviceOfferings(offerings, catalogVerticals, activeDestinationId);
@@ -1941,7 +1941,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const cars = fleet.filter(c => c.category === 'car');
     const yachts = fleet.filter(c => c.category === 'yacht');
     return {projects, sales, tours, services, providers, fleet, cars, yachts};
-  }, [propertyComplexes, catalogOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
+  }, [propertyComplexes, guestOfferings, catalogVerticals, charters, serviceProviders, activeDestinationId, reviews, guideLinks]);
 
   const searchSources = useMemo<SearchSources>(() => ({
     verticals: catalogVerticals,
@@ -1957,14 +1957,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if(id===activeDestinationId)return [id,searchSources] as const;
     const visible=(r:{destinationId:string;approvalStatus:string})=>r.destinationId===id&&r.approvalStatus==='approved';
     const complexes=propertyComplexes.filter(visible).map(c=>projectForMarket(c));
-    const rows=catalogOfferings.filter(visible);
+    const rows=guestOfferings.filter(visible);
     const services=serviceOfferings(rows,catalogVerticals,id);
     const tours=new Set(catalogVerticals.filter(experienceVertical).map(v=>v.id));
     const source:SearchSources={...searchSources,complexes,saleIds:new Set(complexes.filter(saleProject).map(c=>c.id)),
       offerings:[...rows.filter(o=>tours.has(o.verticalId)),...services],serviceIds:new Set(services.map(o=>o.id)),
       charters:charters.filter(visible),providers:uniqueProviders(serviceProviders.filter(visible),services,id)};
     return [id,source] as const;
-  })),[destinations,activeDestinationId,searchSources,propertyComplexes,catalogOfferings,catalogVerticals,charters,serviceProviders]);
+  })),[destinations,activeDestinationId,searchSources,propertyComplexes,guestOfferings,catalogVerticals,charters,serviceProviders]);
 
   const marketplaceStats = useMemo(() => {
     const {projects, sales, tours, services, providers, cars, yachts} = market;
@@ -2282,15 +2282,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       canonical.setAttribute('rel', 'canonical');
       document.head.appendChild(canonical);
     }
-    const publicParams = new URLSearchParams();
-    if (activeTab !== 'home') publicParams.set('tab', activeTab);
-    if ((activeTab === 'stays' || activeTab === 'investments') && activeProjectId) publicParams.set('project', activeProjectId);
-    if (activeDestinationId !== 'phuket') publicParams.set('dest', activeDestinationId);
-    const publicUrl = (locale: string) => {
-      publicParams.set('lang', locale);
-      if (activeTab === 'sos') return `${window.location.origin}/phuket/sos?lang=${locale}`;
-    return window.location.origin+(route?path+'?lang='+locale:'/?'+publicParams.toString());
-    };
+    const publicUrl = (language: string) => window.location.origin + marketCanonicalHref(params, language);
     canonical.setAttribute('href', publicUrl(locale));
     document.querySelector('meta[property="og:url"]')?.setAttribute('content',publicUrl(locale));
     document.querySelector('meta[name="twitter:title"]')?.setAttribute('content',nextTitle);
@@ -2489,7 +2481,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const savedTripOffers = (bundleDrawerOpen || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
                         const service=kind==='services';
-                        const ref=service && activeDestinationId==='phuket'?phuketServices.find(r=>r.id===id):undefined;
+                        const ref=service && activeDestinationId==='phuket'?shownServices().find(r=>r.id===id):undefined;
                         const title=ref?t(ref.ru,ref.en):
                           (service?market.services:market.tours).find(r=>'offer-'+r.id===id)?.title ??
                           (service?market.cars:market.yachts).find(r=>'fleet-'+r.id===id)?.title ??
@@ -3448,12 +3440,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             <div className="flex flex-wrap items-end justify-between gap-2">
                               <div>
                                 <h2 className="text-section">
-                                  {t('Экстренная помощь и поддержка 24/7', '24/7 Emergency & island support')}
+                                  {t('Экстренные ситуации: что делать', 'Emergencies: what to do')}
                                 </h2>
                                 <p className="text-xs sm:text-sm text-muted mt-0.5">
                                   {t(
-                                    'Выберите ситуацию — откроются номера служб Таиланда, карточка на тайском языке и связь с координатором',
-                                    'Select what happened for Thailand hotlines, Thai officer phrase card & direct team dispatch'
+                                    'Выберите ситуацию: номера служб Таиланда, фраза на тайском и связь с нашей командой',
+                                    'Pick what happened: Thailand hotlines, a Thai phrase card and a way to reach our team'
                                   )}
                                 </p>
                               </div>
@@ -3492,19 +3484,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                 </button>
                               ))}
                               <a
-                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна срочная помощь координатора', 'SOS Phuket · Need urgent coordinator help'))}
+                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна помощь команды', 'SOS Phuket · I need help from your team'))}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="p-4 rounded-2xl bg-mist border border-line hover:border-confirmed text-left flex flex-col justify-between gap-3 transition-colors"
                               >
                                 <div className="space-y-1">
                                   <strong className="text-sm sm:text-base font-bold text-ink block">
-                                    {t('Дежурный координатор в WhatsApp', 'On-duty coordinator on WhatsApp')}
+                                    {t('Написать команде в WhatsApp', 'Message our team on WhatsApp')}
                                   </strong>
                                   <p className="text-xs text-muted leading-relaxed">
                                     {t(
-                                      'Прямая связь с командой на Пхукете без регистрации и ожидания',
-                                      'Direct chat with our Phuket team without sign-in'
+                                      'Без регистрации. Мы не экстренная служба и не работаем круглосуточно: при угрозе жизни сначала звоните 1669 или 191.',
+                                      'No sign-up. We are not an emergency service and not on call 24/7: in danger, call 1669 or 191 first.'
                                     )}
                                   </p>
                                 </div>
@@ -3516,7 +3508,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </section>
                         )}
 
-                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/>}
+                        {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<Suspense fallback={null}><DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/></Suspense>}
                         {homeMode === 'all' && <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>}
                         {activeDestinationId==='phuket' && homeMode === 'all' && <HomeTrust locale={locale}/>}
                         {!canPublish && homeMode === 'all' && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-2xl p-4 border border-line hover:border-brand">
@@ -3527,7 +3519,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <h2 className="font-semibold text-ink mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-1.5 text-brand font-medium min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
                           {activeDestinationId==='phuket'&&<button type="button" className="text-brand font-medium min-h-11 cursor-pointer" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
-                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('SOS 24/7','Emergency SOS')} →</a>
+                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренные ситуации','Emergency SOS')} →</a>
                         </section>
                       </MarketplaceGrid>
                                     </motion.div>
@@ -3879,7 +3871,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       if (!partnersReady || !liveUid || account.userId!==liveUid || account.status!=='approved'
                         || !destinations.some(d=>d.id===account.destinationId)) return;
                       if (account.destinationId !== activeDestinationId) await handleDestinationSwitch(account.destinationId);
-                      if (auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
+                      if ((await firebase()).auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
                       // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
                       setAgreementId(account.id);
                       setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
@@ -4125,10 +4117,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
                 </span>
-                <span className="text-xs font-semibold text-confirmed bg-[#ECF7F2] border border-confirmed/20 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t('Вопросы по заявке? Напишите нам', 'Questions about your request? Contact us')}</span>
-                </span>
+                <a
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                  className="text-xs font-semibold text-white bg-confirmed rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5 hover:opacity-90"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')} · {ADMIN_WHATSAPP_DISPLAY}</span>
+                </a>
               </div>
             </div>
 
@@ -4180,7 +4178,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </details>)}
             <details className="lg:col-span-2">
               <summary>{aboutCopy[aboutLanguage(locale)].links.about}</summary>
-              {aboutLinks.map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
+              {[...aboutLinks,...legalLinks].map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
             </details>
             <details className="lg:col-span-2">
               <summary>
@@ -4189,7 +4187,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <div className="space-y-1.5">
                 <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
-                  href={buildAdminWhatsAppUrl(`Hello! Requesting assistance in ${activeDestinationName}.`)}
+                  href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-ink hover:text-brand font-semibold"
@@ -4239,12 +4237,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <div className="border-t border-ink/[0.06] bg-mist/70">
             <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-[#7C848D]">
               <span>
-                © {new Date().getFullYear()} myUNO ·{' '}
+                © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd. ·{' '}
                 {t(
                   'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
                 )}
               </span>
+              <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {/* WhatsApp is the main channel: on phones the brand column is hidden, so it sits here, always visible. */}
+              <a
+                href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
+                className="lg:hidden inline-flex min-h-11 items-center gap-1.5 font-semibold text-confirmed"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                WhatsApp
+              </a>
               {isAuthenticated ? (
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
@@ -4260,6 +4270,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>
               )}
+              </span>
             </div>
           </div>
         </footer>

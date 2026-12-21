@@ -1,3 +1,4 @@
+import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -173,7 +174,7 @@ export function HomeRentals({
             >
               {photo && (
                 <img
-                  src={photo}
+                  {...responsive(photo, '(min-width: 1024px) 420px, 80vw')}
                   loading="lazy"
                   alt=""
                   onError={(e) => {
@@ -240,7 +241,7 @@ export function HomeRentals({
               }}
             >
               <img
-                src={'/bang/apartments/' + u.images[0] + '.webp'}
+                {...responsive('/bang/apartments/' + u.images[0] + '.webp', '(min-width: 1024px) 420px, 80vw')}
                 alt=""
                 loading="lazy"
               />

@@ -220,7 +220,7 @@ test('import fetch: redirects are re-checked, private sheets and oversize files 
 test('sitemap lists public pages and approved projects, and drops unsafe ids', () => {
   const xml = buildSitemap('https://example.com', ['proj_1', 'bad id<script>', 'a&b'], '2026-01-01');
   assert.match(xml, /<loc>https:\/\/example.com\/\?tab=stays&amp;project=proj_1<\/loc>/);
-  assert.match(xml, /<loc>https:\/\/example.com\/\?tab=investments<\/loc>/);
+  assert.match(xml, /<loc>https:\/\/example.com\/phuket\/real-estate\/sale<\/loc>/);
   assert.doesNotMatch(xml, /script|a&b/);
   assert.doesNotMatch(xml, /tab=consoles|crm-profile/);
 });
@@ -271,7 +271,7 @@ test('prerender: public tab gets its own title, canonical, language and H1', () 
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
   assert.match(html, /<title>Покупка недвижимости · Phuket \| myUNO<\/title>/);
-  assert.match(html, /href="https:\/\/x\.test\/\?tab=investments&amp;lang=ru"/);
+  assert.match(html, /href="https:\/\/x\.test\/phuket\/real-estate\/sale\?lang=ru"/);
   assert.match(html, /<h1>Покупка недвижимости<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
 });
@@ -304,6 +304,7 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   registerSeoRoutes(app, async () => { throw new Error('offline'); }, undefined);
   registerPrerender(app, async () => TEMPLATE, async (id) => {
     if (id === 'offline') throw new Error('offline');
+    if (id === 'other-region') return { id, title: 'Listed in Bali', destinationId: 'bali' };
     return id === 'approved' ? { id, title: 'Listed' } : null;
   }, 'https://example.test');
   app.use(notFound);
@@ -322,6 +323,23 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   for (const path of ['/', '/?tab=services', '/?tab=stays&project=approved', '/index.html']) {
     assert.equal((await get(path)).status, 200);
   }
+  const buyerLink = await get('/?tab=investments&project=approved&lang=en');
+  assert.equal(buyerLink.status, 200);
+  assert.match(await buyerLink.text(), /<h1>Listed<\/h1>/);
+  const baliLink = await get('/?tab=investments&project=other-region&lang=en');
+  assert.equal(new URL(baliLink.url).searchParams.get('dest'), 'bali');
+  assert.match(await baliLink.text(), /<h1>Listed in Bali<\/h1>/);
+  for (const path of ['/phuket/real-estate/sale', '/phuket/real-estate/monthly', '/phuket/experiences/tours']) {
+    const response = await get(path + '?lang=en');
+    assert.equal(response.status, 200);
+    assert.ok((await response.text()).includes('rel="canonical" href="https://example.test' + path + '?lang=en"'));
+  }
+  const charters = await get('/?tab=charters&lang=en');
+  assert.equal(charters.status, 200);
+  assert.match(await charters.text(), /rel="canonical" href="https:\/\/example.test\/phuket\/experiences\?lang=en"/);
+  for (const path of ['/', '/?tab=services']) {
+    assert.equal((await get(path)).headers.get('cache-control'), 'public, no-cache', path);
+  }
   for (const path of ['/?tab=consoles', '/?tab=crm-profile', '/?checkout=success']) {
     const privatePage = await get(path);
     assert.equal(privatePage.status, 200);
@@ -338,7 +356,7 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
 test('SEO links retain language and destination and exclude booking parameters', () => {
   const html = renderPage(TEMPLATE, 'https://example.test', { tab: 'services', dest: 'bali', lang: 'en' });
   assert.match(html, /Services · Bali \| myUNO/);
-  assert.match(html, /hreflang="en" href="https:\/\/example.test\/\?tab=services&amp;dest=bali&amp;lang=en"/);
+  assert.match(html, /hreflang="en" href="https:\/\/example.test\/bali\/services\?lang=en"/);
   assert.match(html, /hreflang="ru"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
@@ -439,4 +457,118 @@ test('information routes are public HTML independent of project data and preserv
     assert.equal(response.headers.get('location'),'/about/team?lang=ru&utm_source=team#'+anchor);
   }
   assert.equal((await get('/about/not-a-person')).status,404);
+});
+
+import { apiBackstopLimiter, enforcedPolicy, frameAncestors, reportOnlyPolicy, securityHeaders } from '../server/security';
+import { HTML_CACHE } from '../server/prerender';
+
+async function headersFrom(env: Record<string, string | undefined>, path = '/x'): Promise<Headers> {
+  const app = withEnv(env, () => {
+    const a = express();
+    a.disable('x-powered-by');
+    a.use(securityHeaders());
+    a.get('/x', (_req, res) => { res.send('ok'); });
+    return a;
+  });
+  const server = app.listen(0, '127.0.0.1');
+  try {
+    await once(server, 'listening');
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    return (await fetch('http://127.0.0.1:' + address.port + path)).headers;
+  } finally {
+    server.close();
+  }
+}
+
+test('security headers: production sends HSTS, nosniff, referrer, permissions and both CSP headers', async () => {
+  const h = await headersFrom({ NODE_ENV: 'production', CSP_FRAME_ANCESTORS: undefined });
+  assert.equal(h.get('x-powered-by'), null);
+  assert.equal(h.get('x-content-type-options'), 'nosniff');
+  assert.equal(h.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  assert.match(h.get('strict-transport-security') ?? '', /^max-age=\d{7,}; includeSubDomains$/);
+  assert.match(h.get('permissions-policy') ?? '', /camera=\(\)/);
+  // AI Studio frames the app: no X-Frame-Options, an allowlist in frame-ancestors instead.
+  assert.equal(h.get('x-frame-options'), null);
+  const csp = h.get('content-security-policy') ?? '';
+  assert.match(csp, /frame-ancestors 'self' https:\/\/aistudio\.google\.com/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'self'/);
+  assert.doesNotMatch(csp, /script-src|default-src/, 'the enforced policy must not restrict loading');
+  const ro = h.get('content-security-policy-report-only') ?? '';
+  assert.match(ro, /default-src 'self'/);
+  assert.doesNotMatch(ro, /'unsafe-eval'/);
+  assert.doesNotMatch(ro, /script-src[^;]*'unsafe-inline'/);
+});
+
+test('security headers: development sends no CSP or HSTS (Vite injects inline scripts)', async () => {
+  const h = await headersFrom({ NODE_ENV: 'development' });
+  assert.equal(h.get('x-content-type-options'), 'nosniff');
+  assert.equal(h.get('content-security-policy'), null);
+  assert.equal(h.get('content-security-policy-report-only'), null);
+  assert.equal(h.get('strict-transport-security'), null);
+});
+
+test('CSP allowlist covers the services the client loads', () => {
+  const ro = reportOnlyPolicy();
+  const directive = (name: string) => ro.split('; ').find(d => d.startsWith(name + ' ')) ?? '';
+  assert.match(directive('script-src'), /https:\/\/apis\.google\.com/);
+  assert.match(directive('script-src'), /https:\/\/maps\.googleapis\.com/);
+  assert.match(directive('connect-src'), /https:\/\/\*\.googleapis\.com/);
+  assert.match(directive('connect-src'), /https:\/\/api\.open-meteo\.com/);
+  assert.match(directive('style-src'), /https:\/\/fonts\.googleapis\.com/);
+  assert.match(directive('font-src'), /https:\/\/fonts\.gstatic\.com/);
+  assert.match(directive('frame-src'), /https:\/\/\*\.firebaseapp\.com/);
+  assert.match(directive('frame-src'), /https:\/\/www\.youtube-nocookie\.com/);
+  assert.match(directive('img-src'), /https:/);
+});
+
+test('frame-ancestors override accepts only plain sources and falls back otherwise', () => {
+  assert.deepEqual(frameAncestors("'self' https://studio.example.com"), ["'self'", 'https://studio.example.com']);
+  assert.deepEqual(frameAncestors('*'), ['*']);
+  const fallback = frameAncestors();
+  for (const bad of ["'self'; script-src *", 'http://insecure.example.com', "https://a.example.com\r\nX: y", 'javascript:']) {
+    assert.deepEqual(frameAncestors(bad), fallback, bad);
+  }
+  assert.match(enforcedPolicy(["'self'"]), /frame-ancestors 'self'$/);
+});
+
+test('API backstop limiter answers 429 past the configured per-IP budget', () => {
+  const limiter = withEnv({ API_RATE_LIMIT_PER_MIN: '2' }, () => apiBackstopLimiter());
+  const statuses: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    let next = false;
+    const res = {
+      statusCode: 200,
+      setHeader() {},
+      status(code: number) { this.statusCode = code; return this; },
+      json() { statuses.push(this.statusCode); return this; },
+    };
+    limiter({ ip: '203.0.113.9', socket: {} } as unknown as Request, res as unknown as Response, () => { next = true; });
+    if (next) statuses.push(200);
+  }
+  assert.deepEqual(statuses, [200, 200, 429]);
+});
+
+test('public HTML revalidates on every visit so a deploy never serves stale bundle names', () => {
+  assert.match(HTML_CACHE, /no-cache/);
+  assert.doesNotMatch(HTML_CACHE, /max-age=[1-9]/);
+});
+
+import { readdirSync, readFileSync as readSource } from 'node:fs';
+test('production static routes serve every shipped public media file and nothing else', () => {
+  const source = readSource(new URL('../server.ts', import.meta.url), 'utf8');
+  const routes = [...source.matchAll(/app\.get\(\s*(\/\^\\\/[^\n]*?webp[^\n]*?\$\/),/g)].map(m => {
+    const literal = m[1];
+    return new RegExp(literal.slice(1, literal.lastIndexOf('/')));
+  });
+  assert.equal(routes.length, 2, 'demo and media allowlists found in server.ts');
+  const root = new URL('../public/', import.meta.url);
+  const walk = (dir: string): string[] => readdirSync(new URL(dir, root), { withFileTypes: true })
+    .flatMap(e => e.isDirectory() ? walk(dir + e.name + '/') : [dir + e.name]);
+  const unserved = walk('').filter(f => !/\.(md|json)$/.test(f)).map(f => '/' + f)
+    .filter(p => !routes.some(r => r.test(p)));
+  assert.deepEqual(unserved, []);
+  for (const p of ['/bang/homes/sources.json', '/bang/homes/../../server.cjs', '/bang/flowers/x.svg.map', '/guides/a/b.webp'])
+    assert.ok(!routes.some(r => r.test(p)), p);
 });

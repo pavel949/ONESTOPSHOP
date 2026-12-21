@@ -11,7 +11,8 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, documentId, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, updateDoc, where, writeBatch, type Firestore } from 'firebase/firestore';
+import { saveCommercialTerms } from '../src/services/commercialTerms';
 import { generateBulkUnits } from '../src/domain/bulkUnits';
 import { investmentToProject, stayToProject } from '../src/domain/legacyMigration';
 import { buildBuildingBody, buildPhaseBody, buildResaleUnitBody, unitExtrasFor } from '../src/domain/propertyBodies';
@@ -1295,6 +1296,18 @@ describe('staff-only commercial terms',()=>{
   await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(),...path)))
   await assertFails(getDocs(collection(staff(),'commercialTerms')))
   await assertFails(deleteDoc(doc(staff(),...path)))
+ })
+ it('rejects a second operator saving terms based on an outdated version',async()=>{
+  const db=staff() as unknown as Firestore
+  const document=doc(db,'commercialTerms','layantara')
+  const reviewed=await getDoc(document)
+  const terms={supplier:'Test resort',source:'Test contract',verifiedAt:'2030-01-01',markupPercent:20,ratePeriods:null}
+  await saveCommercialTerms(db,reviewed,terms)
+  await assert.rejects(saveCommercialTerms(db,reviewed,{...terms,markupPercent:30}),/stale-terms/)
+  assert.equal((await getDoc(document)).get('terms.markupPercent'),20)
+  const refreshed=await getDoc(document)
+  await saveCommercialTerms(db,refreshed,{...terms,markupPercent:30})
+  assert.equal((await getDoc(document)).get('terms.markupPercent'),30)
  })
  it('Layantara markup and rate windows follow the same staff-only rule',async()=>{
   const path=['commercialTerms','layantara'] as const

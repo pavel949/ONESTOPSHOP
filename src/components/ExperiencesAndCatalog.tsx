@@ -24,6 +24,7 @@ import {TeamHelperStrip} from './MarketplacePageHeader';
 import {niches} from '../domain/marketHubs';
 import {AddToTrip} from '../tripBundle';
 import { findTrips, tripFamily, tripDuration } from '../data/phuketTrips';
+import { useOfferEdits } from '../services/offerEditsLive';
 import {SearchAssistance} from './SearchAssistance';
 import {customerStays} from '../domain/customerStay';
 import {findCards} from '../data/bangGuide';
@@ -264,6 +265,7 @@ export default function ExperiencesAndCatalog({
   bookingLoading,
   externalSearchQuery,
 }: ExperiencesAndCatalogProps) {
+  useOfferEdits();
   const { currency, formatPrice, ratesPerUsd } = useCurrency();
   const { lang, t, locale } = useLanguage();
   const browseNav = React.useContext(BrowseContext);
@@ -1656,9 +1658,11 @@ export default function ExperiencesAndCatalog({
               ? t('за чартер','per charter')
               : r.id==='hkt_trip_golf'
                 ? t('за игрока','per player')
-                : r.id==='hkt_trip_massage'
+                : r.id==='hkt_trip_massage'||r.id==='hkt_trip_villa-massage'
                   ? t('за 60 мин','per 60 min')
-                  : t('за гостя','per guest');
+                  : r.id==='hkt_trip_elephant-care'
+                    ? t('за взрослого','per adult')
+                    : t('за гостя','per guest');
             return <article key={r.id} data-offer-card="" data-trip={r.id} className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all">
               <button
                 type="button"
@@ -1670,7 +1674,7 @@ export default function ExperiencesAndCatalog({
                 <Heart className={`w-4 h-4 ${tripSaved?'fill-rose-500 text-rose-500':'text-ink hover:text-rose-500'}`} strokeWidth={1.75} />
               </button>
               <div className="w-full aspect-[4/3] bg-mist overflow-hidden">
-                <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt={t(r.ru,r.en)} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"/>
+                <img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt={t(r.ru,r.en)} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"/>
               </div>
               <div className="flex flex-col gap-2 p-4 grow">
                 <span className="text-xs font-medium text-muted">
@@ -1724,11 +1728,13 @@ export default function ExperiencesAndCatalog({
               ? t('за чартер','per charter')
               : r.id==='hkt_trip_golf'
                 ? t('за игрока','per player')
-                : r.id==='hkt_trip_massage'
+                : r.id==='hkt_trip_massage'||r.id==='hkt_trip_villa-massage'
                   ? t('за 60 мин','per 60 min')
-                  : t('за гостя','per guest');
+                  : r.id==='hkt_trip_elephant-care'
+                    ? t('за взрослого','per adult')
+                    : t('за гостя','per guest');
             return <article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-2xl bg-white border border-line overflow-hidden">
-              <img src={'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>
+              <img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>
               <div className="flex flex-col gap-2.5 p-4 grow">
                 <h3 className="text-base sm:text-lg font-semibold text-ink">{t(r.ru,r.en)}</h3>
                 {(toursOnly||r.hours||tripFamily(r.id)||dateFilter)&&<div className="flex flex-wrap gap-2 text-xs text-brand font-semibold">

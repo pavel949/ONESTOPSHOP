@@ -69,6 +69,12 @@ export function buildAdminMailtoUrl(subject: string, body: string): string {
 export const buildWhatsAppUrl = buildAdminWhatsAppUrl;
 export const buildMailtoUrl = buildAdminMailtoUrl;
 
+/** Public Telegram username of the team (without @). VITE_TELEGRAM_HANDLE overrides it per deployment. */
+export const TELEGRAM_HANDLE: string =
+  ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_TELEGRAM_HANDLE || '').trim().replace(/^@/, '') ||
+  'pavel_ignatev_phuket';
+
+/** Opens a chat with the team's Telegram account, with the message prefilled where the client supports it. */
 export function buildAdminTelegramUrl(message:string):string {
-  return `https://t.me/+${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+  return `https://t.me/${TELEGRAM_HANDLE}?text=${encodeURIComponent(message)}`;
 }

@@ -1,6 +1,5 @@
 import React, { createContext, useEffect, useState } from 'react';
-import { arrayRemove, arrayUnion, doc, onSnapshot, runTransaction, setDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { firebase, live } from '../firebaseLazy';
 
 export type ShelfKind = 'homes'|'services'|'experiences';
 type Lists = Record<ShelfKind,string[]>;
@@ -20,6 +19,7 @@ export function useAccountShelf(uid:string|null, region:string){
     } catch { /* A damaged cache must not prevent server sync. */ }
     set({scope,items,warning:false});
     if(!uid)return;
+    return live(({fs:{doc,onSnapshot,runTransaction},db})=>{
     const ref=doc(db,'users',uid,'favorites',region);
     if(items.services.length || items.experiences.length){
       void runTransaction(db,async tx=>{
@@ -36,6 +36,7 @@ export function useAccountShelf(uid:string|null, region:string){
       try{localStorage.setItem(scope,JSON.stringify(next))}catch{}
     },()=>{if(current)set(s=>s.scope===scope?{...s,warning:true}:s)});
     return ()=>{current=false;stop()};
+    });
   },[scope,uid,region]);
   const items=state.scope===scope?state.items:empty;
   function toggle(kind:ShelfKind,id:string){
@@ -45,8 +46,8 @@ export function useAccountShelf(uid:string|null, region:string){
     const warn=()=>set(s=>s.scope===scope?{...s,warning:true}:s);
     set({...state,items:next});
     try{localStorage.setItem(scope,JSON.stringify(next))}catch{warn()}
-    if(uid)void setDoc(doc(db,'users',uid,'favorites',region),
-      {[kind]:removing?arrayRemove(id):arrayUnion(id)}, {merge:true}).catch(warn);
+    if(uid)void firebase().then(({fs:{setDoc,doc,arrayRemove,arrayUnion},db})=>setDoc(doc(db,'users',uid,'favorites',region),
+      {[kind]:removing?arrayRemove(id):arrayUnion(id)}, {merge:true})).catch(warn);
   }
   return {items,toggle,warning:state.scope===scope&&state.warning};
 }
