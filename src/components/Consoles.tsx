@@ -1585,10 +1585,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           {!bk.directOrderId && !offlineStay && bk.status === 'escrow' && canManageBooking && (
                             <button
                               type="button"
-                              onClick={async () => {if((await askConfirm(t('Перечислить средства из эскроу?', 'Release escrow funds?'))))onReleaseBookingEscrow(bk)}}
+                              onClick={async () => {if((await askConfirm(t('Перечислить средства поставщику?', 'Release the payout to the supplier?'))))onReleaseBookingEscrow(bk)}}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer transition-colors"
                             >
-                              {t('Перечислить средства', 'Release escrow')}
+                              {t('Перечислить средства', 'Release payout')}
                             </button>
                           )}
                         </div>
@@ -2879,7 +2879,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </span>
                 <p className="text-xs text-muted mt-1">{t('Аренда, услуги и бронирования', 'Rentals, services & reservations')}</p>
               <p className="text-xs text-body">
-            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(statement.totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(statement.totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(statement.totals.refunded)}
+            {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(statement.totals.unpaid)} · {t('Удержано', 'Held')} {invoiceUsd(statement.totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(statement.totals.refunded)}
           </p>
           </div>
 
@@ -4104,7 +4104,7 @@ function OrderDialog({order, close, review}: {order: BookingRecord; close:()=>vo
     return ()=>dialog?.close();
   },[]);
   const states = {
-    pending:t('На рассмотрении','Pending'), active:t('Активно','Active'), escrow:t('В эскроу','In escrow'),
+    pending:t('На рассмотрении','Pending'), active:t('Активно','Active'), escrow:t('Оплачено, к перечислению','Paid, not yet released'),
     completed:t('Завершено','Completed'), cancelled:t('Отменено','Cancelled')
   };
   return <dialog ref={ref} aria-labelledby="order-title" onCancel={close}

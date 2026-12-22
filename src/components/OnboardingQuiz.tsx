@@ -493,7 +493,7 @@ export default function OnboardingQuiz({
                     {[
                       { id: 'visa', label: t('Подготовить документы на визу, например DTV', 'DTV / Immigration Visa Filing') },
                       { id: 'banking', label: t('Открыть счёт в местном банке', 'Local Bank Account Setup') },
-                      { id: 'escrow', label: t('Проверить договор и условия возврата залога', 'Protected Lease & Deposit Check') },
+                      { id: 'escrow', label: t('Проверить договор и условия возврата залога', 'Lease and deposit terms check') },
                       { id: 'schools', label: t('Посетить международные школы', 'International School Tours') },
                     ].map((serv) => {
                       const isSelected = services.includes(serv.id);

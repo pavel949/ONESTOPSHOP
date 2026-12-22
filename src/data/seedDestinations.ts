@@ -79,7 +79,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Kasikornbank Gateway',
         settlementTime: 'Instant',
-        escrowSla: 'Automated settlement upon receipt',
       },
       {
         id: 'wire_transfer',
@@ -87,15 +86,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'bank_transfer',
         provider: 'Siam Commercial Bank',
         settlementTime: '1-2 Business Days',
-        escrowSla: 'Validated within 4h',
-      },
-      {
-        id: 'wise_escrow',
-        name: 'Wise Escrow Transfer',
-        type: 'escrow',
-        provider: 'Wise Business Escrow',
-        settlementTime: 'Instant',
-        escrowSla: 'Released in 24h after client sign-off',
       },
     ],
     neighborhoods: [
@@ -193,7 +183,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Bank Mandiri PG',
         settlementTime: 'Instant',
-        escrowSla: 'Automated settlement',
       },
       {
         id: 'virtual_account',
@@ -201,7 +190,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'bank_transfer',
         provider: 'Xendit Gateway',
         settlementTime: 'Instant',
-        escrowSla: 'Validated in 5 mins',
       },
     ],
     neighborhoods: [
@@ -281,7 +269,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Siam Commercial Bank',
         settlementTime: 'Instant',
-        escrowSla: 'Automated settlement',
       },
     ],
     neighborhoods: [

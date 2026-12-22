@@ -970,7 +970,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       },
       facilityGroups: [
         { category: 'Pools & Wellness', items: ['Beachfront Rooftop Pool', 'Thermal Longevity Spa', 'Sea-View Fitness Club'] },
-        { category: 'Investor Rights', items: ['38% Foreign Freehold Quota Left', 'Escrow Milestone Schedule', 'Chanote Land Title Verified'] },
+        { category: 'Investor Rights', items: ['38% Foreign Freehold Quota Left', 'Milestone Payment Schedule', 'Chanote Land Title Verified'] },
       ],
       rateCard: { cancellationPolicy: 'moderate', instantBook: false },
       highlights: [
@@ -1023,7 +1023,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       managedByTeam: true,
       otaSync: { airbnb: false, booking: false, expedia: false },
       image: 'local://prop_phuket_newbuild_2',
-      description: 'Second-phase beachfront launch in Bangtao with full EIA approval, remaining Foreign Freehold quota, and staged construction escrow payments.',
+      description: 'Second-phase beachfront launch in Bangtao with full EIA approval, remaining Foreign Freehold quota, and staged construction payments.',
       ownerId,
       approvalStatus: 'approved',
     },
@@ -1091,7 +1091,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       rateCard: { cancellationPolicy: 'moderate', instantBook: false },
       highlights: [
         '30-year Hak Sewa leasehold + guaranteed extension',
-        'PBG building permit & notary escrow verified',
+        'PBG building permit',
         'Show villa completed and inspectable today in Berawa',
       ],
       houseRules: ['Notary due diligence lock included'],
@@ -2612,9 +2612,9 @@ const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
     specialtyArea: 'Bangtao & Surin Beachfront',
     ownershipFocus: 'Beachfront Branded Residences & Rental Pool Condos',
     trackRecordSummary:
-      'Coastal boutique developer focused on walkable beachfront launches within 200m of Bangtao and Surin sands, backed by milestone escrow and hotel rental management.',
+      'Coastal boutique developer focused on walkable beachfront launches within 200m of Bangtao and Surin sands, with milestone payment plans and hotel rental management.',
     trackRecordSummaryRu:
-      'Девелопер первой береговой линии Бангтао и Сурина: проекты в 150–200 м от пляжа с поэтапной эскроу-рассрочкой, согласованным EIA и отельным пулом аренды.',
+      'Девелопер первой береговой линии Бангтао и Сурина: проекты в 150–200 м от пляжа с поэтапной рассрочкой, согласованным EIA и отельным пулом аренды.',
     verifiedTier: 'boutique_verified',
     warrantyYears: 5,
   },

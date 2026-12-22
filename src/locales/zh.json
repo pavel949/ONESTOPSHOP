@@ -1958,7 +1958,7 @@
  "Have you verified eligibility for a full refund under the saved terms?": "你是否核实了按照节省的条件全额退款的资格?",
  "Health & Insurance": "健康与保险",
  "Healthcare": "保健",
- "Held": "已举行",
+ "Held": "待结算",
  "Held now": "已经停了",
  "Heliconias · delivery in 5h": "· 5小时分娩",
  "Hello, could you help me place an order?": "你好,你能帮我订个单吗?",
@@ -5657,5 +5657,10 @@
  "Review and requests": "审核和请求",
  "Service provider workspace": "服务商工作区",
  "· Admin access": "· 管理员权限",
- "Could not refresh the list. Showing the orders loaded last.": "列表刷新失败，当前显示最近一次加载的订单。"
+ "Could not refresh the list. Showing the orders loaded last.": "列表刷新失败，当前显示最近一次加载的订单。",
+ "Paid, not yet released": "已付款，尚未结算",
+ "Release the payout to the supplier?": "是否向供应商结算款项？",
+ "Release payout": "结算款项",
+ "Local payment methods for leases and settlement.": "当地租赁与结算支付方式。",
+ "Lease and deposit terms check": "租约与押金条款核查"
 }

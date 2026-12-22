@@ -402,10 +402,9 @@ export interface PropertyOwnershipRule {
 export interface PaymentMethodConfig {
   id: string;
   name: string;
-  type: 'qr' | 'bank_transfer' | 'card' | 'crypto' | 'escrow';
+  type: 'qr' | 'bank_transfer' | 'card' | 'crypto';
   provider: string;
   settlementTime: string;
-  escrowSla: string;
 }
 
 export interface NeighborhoodConfig {

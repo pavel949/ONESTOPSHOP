@@ -1,4 +1,5 @@
-// Removes commission and other non-public keys from partner and payment entries of destinations/{id}.
+// Removes commission and other non-public keys from partner and payment entries of destinations/{id},
+// and drops payment entries of a type the platform does not offer (escrow: it collects as an agent).
 // That document is publicly listable; rates and contract terms belong in commercialTerms.
 //
 // Plan only (prints document ids and key names, never values):
@@ -12,12 +13,14 @@
 import { initializeApp, applicationDefault, deleteApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { PUBLIC_PARTNER_KEYS, PUBLIC_PAYMENT_KEYS } from '../src/domain/destinationPolicy';
+import { PUBLIC_PARTNER_KEYS, PUBLIC_PAYMENT_KEYS, PUBLIC_PAYMENT_TYPES } from '../src/domain/destinationPolicy';
 
 type Entry = Record<string, unknown>;
 export interface ScrubChange {
   id: string;
   removed: { partners: string[]; paymentMethods: string[] };
+  /** Ids of payment entries dropped because their type is not offered (e.g. escrow). */
+  droppedPayments: string[];
   partners: Entry[];
   paymentMethods: Entry[];
   markerMissing: boolean;
@@ -38,11 +41,14 @@ export function planScrub(docs: { id: string; data: Entry }[]): ScrubChange[] {
       paymentMethods: extraKeys(data.paymentMethods, PUBLIC_PAYMENT_KEYS),
     };
     const markerMissing = data.entrySchema !== 2;
-    if (!removed.partners.length && !removed.paymentMethods.length && !markerMissing) return [];
+    const payments = (Array.isArray(data.paymentMethods) ? data.paymentMethods : []) as Entry[];
+    const offered = (m: Entry) => (PUBLIC_PAYMENT_TYPES as readonly unknown[]).includes(m?.type);
+    const droppedPayments = payments.filter(m => !offered(m)).map(m => String(m?.id ?? '?'));
+    if (!removed.partners.length && !removed.paymentMethods.length && !droppedPayments.length && !markerMissing) return [];
     return [{
-      id, removed, markerMissing,
+      id, removed, droppedPayments, markerMissing,
       partners: (Array.isArray(data.partners) ? data.partners : []).map(p => pick(p, PUBLIC_PARTNER_KEYS)),
-      paymentMethods: (Array.isArray(data.paymentMethods) ? data.paymentMethods : []).map(m => pick(m, PUBLIC_PAYMENT_KEYS)),
+      paymentMethods: payments.filter(offered).map(m => pick(m, PUBLIC_PAYMENT_KEYS)),
     }];
   });
 }
@@ -65,7 +71,7 @@ async function main() {
     const changes = planScrub(snap.docs.map(d => ({ id: d.id, data: d.data() })));
     console.log(`destinations: ${snap.size}, to clean: ${changes.length}`);
     for (const c of changes) {
-      console.log(`- ${c.id}: partner keys removed [${c.removed.partners.join(', ')}], payment keys removed [${c.removed.paymentMethods.join(', ')}]${c.markerMissing ? ', marker added' : ''}`);
+      console.log(`- ${c.id}: partner keys removed [${c.removed.partners.join(', ')}], payment keys removed [${c.removed.paymentMethods.join(', ')}], payment entries dropped [${c.droppedPayments.join(', ')}]${c.markerMissing ? ', marker added' : ''}`);
     }
     if (!apply || !changes.length) return;
     const backup = `destination-terms-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;

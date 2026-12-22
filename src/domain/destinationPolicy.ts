@@ -3,13 +3,15 @@ import type { DestinationConfig, PartnerEcosystemConfig, PaymentMethodConfig } f
 // destinations/{id} is publicly listable. Only these keys may be stored per entry; firestore.rules
 // enforces the same lists. Commission, payout and contract terms live in commercialTerms.
 export const PUBLIC_PARTNER_KEYS = ['id', 'name', 'category', 'slaResponseMin'] as const;
-export const PUBLIC_PAYMENT_KEYS = ['id', 'name', 'type', 'provider', 'settlementTime', 'escrowSla'] as const;
+export const PUBLIC_PAYMENT_KEYS = ['id', 'name', 'type', 'provider', 'settlementTime'] as const;
+/** Payment types a destination may list. There is no escrow type: the platform collects as an agent, it does not hold escrow. */
+export const PUBLIC_PAYMENT_TYPES = ['qr', 'bank_transfer', 'card', 'crypto'] as const;
 
 export function publicPartner(p: PartnerEcosystemConfig): PartnerEcosystemConfig {
   return { id: p.id, name: p.name, category: p.category, slaResponseMin: p.slaResponseMin };
 }
 export function publicPaymentMethod(m: PaymentMethodConfig): PaymentMethodConfig {
-  return { id: m.id, name: m.name, type: m.type, provider: m.provider, settlementTime: m.settlementTime, escrowSla: m.escrowSla };
+  return { id: m.id, name: m.name, type: m.type, provider: m.provider, settlementTime: m.settlementTime };
 }
 
 /** Public reference data. Never put credentials or bank details in a destination. */
@@ -81,6 +83,8 @@ export function validateDestination(dest: DestinationConfig) {
   if (partners.length > 30 || new Set(partners.map(p => p.id.trim())).size !== partners.length ||
       partners.some(p => !p.id.trim() || !p.name.trim() || !Number.isSafeInteger(p.slaResponseMin) || p.slaResponseMin < 0))
     throw Error('Invalid regional partner');
+  const payments = dest.paymentMethods ?? [];
+  if (payments.some(m => !(PUBLIC_PAYMENT_TYPES as readonly string[]).includes(m.type))) throw Error('Invalid payment method type');
   if (visas.length > 20 || visas.some(v => !v.label.trim() || !v.duration.trim() ||
       !Number.isFinite(v.costUsd) || v.costUsd < 0)) throw Error('Invalid visa rule');
 }

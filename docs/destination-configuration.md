@@ -11,9 +11,9 @@ Use the admin destination editor at `/?tab=destination-config`. Each public Fire
 
 ## Partner and payment entries are public
 
-`destinations/{id}` is listable by anyone, so each partner entry stores only `id, name, category, slaResponseMin` and each payment entry only `id, name, type, provider, settlementTime, escrowSla` (`publicPartner`, `publicPaymentMethod` in `src/domain/destinationPolicy.ts`). Commission, payout and contract terms belong in `commercialTerms`. Writes must carry `entrySchema: 2`. Older editors, which copied commission rates into the document, do not send it and are refused. A per-entry key check in the rules was measured and rejected: over 30 partners and 15 payment methods it exceeds Firestore's 1,000-expression limit.
+`destinations/{id}` is listable by anyone, so each partner entry stores only `id, name, category, slaResponseMin` and each payment entry only `id, name, type, provider, settlementTime`. There is no escrow payment type: the platform collects as an agent and does not hold escrow (`publicPartner`, `publicPaymentMethod` in `src/domain/destinationPolicy.ts`). Commission, payout and contract terms belong in `commercialTerms`. Writes must carry `entrySchema: 2`. Older editors, which copied commission rates into the document, do not send it and are refused. A per-entry key check in the rules was measured and rejected: over 30 partners and 15 payment methods it exceeds Firestore's 1,000-expression limit.
 
-Existing documents are cleaned with `scripts/scrubDestinationTerms.ts`: plan first, then `--apply` with `SCRUB_DESTINATIONS_APPLY=yes`. It backs up the original entries to a private local file and prints key names, never values.
+Existing documents are cleaned with `scripts/scrubDestinationTerms.ts`: plan first, then `--apply` with `SCRUB_DESTINATIONS_APPLY=yes`. It also drops payment entries of type `escrow`. It backs up the original entries to a private local file and prints key names and entry ids, never values.
 
 Deploy order: rules first, then the client, then the scrub. The old rules reject the new `entrySchema` field, so a client deployed before the rules cannot save destinations.
 

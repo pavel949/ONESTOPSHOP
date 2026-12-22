@@ -4137,7 +4137,7 @@ export async function upsertPromotion(
       targetId: sanitizeId(promo.targetId || 'all'),
       targetTitle: clampStr(promo.targetTitle, 160, 'Featured Listing'),
       title: clampStr(promo.title, 180, 'Special Platform Offer'),
-      subtitle: clampStr(promo.subtitle, 500, 'Curated privilege with escrow protection'),
+      subtitle: clampStr(promo.subtitle, 500, 'Selected partner offer'),
       badgeLabel: clampStr(promo.badgeLabel, 60, 'Featured'),
       ...(typeof promo.discountPct === 'number'
         ? { discountPct: Math.min(80, Math.max(0, promo.discountPct)) }

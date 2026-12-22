@@ -2009,7 +2009,7 @@
  "Have you verified eligibility for a full refund under the saved terms?": "Avez-vous vérifié l'admissibilité à un remboursement complet selon les conditions garanties?",
  "Health & Insurance": "Santé et assurance",
  "Healthcare": "Soins de santé",
- "Held": "Arrêts",
+ "Held": "Retenu",
  "Held now": "Arrêts maintenant",
  "Heliconias · delivery in 5h": "Heliconias · livraison en 5h",
  "Hello, could you help me place an order?": "Bonjour, pouvez-vous m'aider à passer une commande ?",
@@ -5657,5 +5657,10 @@
  "Review and requests": "Vérification et demandes",
  "Service provider workspace": "Espace prestataire",
  "· Admin access": "· Accès administrateur",
- "Could not refresh the list. Showing the orders loaded last.": "Impossible d’actualiser la liste. Les dernières commandes chargées restent affichées."
+ "Could not refresh the list. Showing the orders loaded last.": "Impossible d’actualiser la liste. Les dernières commandes chargées restent affichées.",
+ "Paid, not yet released": "Payé, pas encore reversé",
+ "Release the payout to the supplier?": "Reverser le paiement au prestataire ?",
+ "Release payout": "Reverser le paiement",
+ "Local payment methods for leases and settlement.": "Moyens de paiement locaux pour les locations et les règlements.",
+ "Lease and deposit terms check": "Vérification du bail et du dépôt de garantie"
 }

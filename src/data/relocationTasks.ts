@@ -21,7 +21,7 @@ export function buildDefaultRelocationTasks(
       category: 'housing',
       status: 'pending',
       dueDate: new Date(Date.now() + 21 * 86400000).toISOString().split('T')[0],
-      details: 'Ensure lease includes TM30 filing and escrow deposit protection clauses.',
+      details: 'Ensure the lease covers TM30 filing and clear deposit return terms.',
     },
     {
       id: `rel_${destinationId}_3`,

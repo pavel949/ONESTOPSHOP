@@ -1973,7 +1973,7 @@
  "Have you verified eligibility for a full refund under the saved terms?": "คุณได้ตรวจสอบความเหมาะสม สําหรับการคืนเงินครบตามเงื่อนไขที่บันทึกไว้หรือไม่",
  "Health & Insurance": "สุขภาพและประกันภัย",
  "Healthcare": "การ ดู แล สุขภาพ",
- "Held": "ผสาน",
+ "Held": "รอโอน",
  "Held now": "เสียบตอนนี้",
  "Heliconias · delivery in 5h": "เฮลิโอเนียส ส่งใน 5h",
  "Hello, could you help me place an order?": "สวัสดีค่ะ ช่วยสั่งอาหารหน่อยได้มั้ยคะ",
@@ -5657,5 +5657,10 @@
  "Review and requests": "ตรวจสอบและคำขอ",
  "Service provider workspace": "พื้นที่ทำงานผู้ให้บริการ",
  "· Admin access": "· สิทธิ์ผู้ดูแลระบบ",
- "Could not refresh the list. Showing the orders loaded last.": "รีเฟรชรายการไม่สำเร็จ กำลังแสดงคำสั่งซื้อที่โหลดล่าสุด"
+ "Could not refresh the list. Showing the orders loaded last.": "รีเฟรชรายการไม่สำเร็จ กำลังแสดงคำสั่งซื้อที่โหลดล่าสุด",
+ "Paid, not yet released": "ชำระแล้ว ยังไม่โอนต่อ",
+ "Release the payout to the supplier?": "โอนเงินให้ผู้ให้บริการหรือไม่?",
+ "Release payout": "โอนเงินให้ผู้ให้บริการ",
+ "Local payment methods for leases and settlement.": "ช่องทางชำระเงินในพื้นที่สำหรับค่าเช่าและการชำระบัญชี",
+ "Lease and deposit terms check": "ตรวจสัญญาเช่าและเงื่อนไขเงินมัดจำ"
 }

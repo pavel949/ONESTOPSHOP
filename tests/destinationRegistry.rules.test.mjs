@@ -56,7 +56,7 @@ test('guests and non-admins cannot publish or edit destinations', async () => {
 test('writers without the public-entry marker (older editors that copied rates) are refused', async () => {
   const db = admin();
   const partner = { id: 'p1', name: 'Legal desk', category: 'legal', slaResponseMin: 30 };
-  const payment = { id: 'card', name: 'Card', type: 'card', provider: 'Stripe', settlementTime: 'T+2', escrowSla: '' };
+  const payment = { id: 'card', name: 'Card', type: 'card', provider: 'Stripe', settlementTime: 'T+2' };
   // A full-size destination still fits the rules' expression budget.
   await assertSucceeds(setDoc(doc(db, 'destinations/terms-ok'), doc0({ id: 'terms-ok',
     partners: Array.from({ length: 30 }, (_, i) => ({ ...partner, id: 'p' + i })),

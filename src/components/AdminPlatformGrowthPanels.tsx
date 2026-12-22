@@ -852,7 +852,7 @@ export default function AdminPlatformGrowthPanels({
               {invoiceUsd(totals.paid)}
             </span>
             <p className="text-xs text-body">
-              {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
+              {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(totals.unpaid)} · {t('Удержано', 'Held')} {invoiceUsd(totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
             </p>
           </div>
           <div className="bg-mist border border-line rounded-card p-4">

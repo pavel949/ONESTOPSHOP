@@ -63,12 +63,20 @@ test('the scrub plan removes non-public partner and payment keys and reports nam
   const { planScrub } = await import('../scripts/scrubDestinationTerms');
   const legacy = { id:'phuket', data:{ entrySchema:undefined,
     partners:[{id:'p1',name:'Legal',category:'legal',commissionRate:0.12,slaResponseMin:15}],
-    paymentMethods:[{id:'pp',name:'PromptPay',type:'qr',provider:'Bank',settlementTime:'T+0',commissionRate:0.005,escrowSla:''}] } };
-  const clean = { id:'samui', data:{ entrySchema:2, partners:[{id:'p',name:'N',category:'visa',slaResponseMin:1}], paymentMethods:[] } };
+    paymentMethods:[{id:'pp',name:'PromptPay',type:'qr',provider:'Bank',settlementTime:'T+0',commissionRate:0.005,escrowSla:'Validated'},
+      {id:'wise_escrow',name:'Wise Escrow Transfer',type:'escrow',provider:'Wise',settlementTime:'Instant'}] } };
+  const clean = { id:'samui', data:{ entrySchema:2, partners:[{id:'p',name:'N',category:'visa',slaResponseMin:1}], paymentMethods:[{id:'c',name:'Card',type:'card',provider:'S',settlementTime:'T+2'}] } };
   const plan = planScrub([legacy, clean]);
   assert.equal(plan.length,1);
-  assert.deepEqual(plan[0].removed,{partners:['commissionRate'],paymentMethods:['commissionRate']});
+  assert.deepEqual(plan[0].removed,{partners:['commissionRate'],paymentMethods:['commissionRate','escrowSla']});
+  assert.deepEqual(plan[0].droppedPayments,['wise_escrow']);
+  assert.deepEqual(plan[0].paymentMethods,[{id:'pp',name:'PromptPay',type:'qr',provider:'Bank',settlementTime:'T+0'}]);
   assert.equal(plan[0].markerMissing,true);
   assert.deepEqual(plan[0].partners,[{id:'p1',name:'Legal',category:'legal',slaResponseMin:15}]);
   assert.ok(!JSON.stringify(plan[0].removed).includes('0.12'));
+});
+
+test('destinations offer no escrow payment type and make no escrow promise',()=>{
+  assert.throws(()=>validateDestination({...phuket,paymentMethods:[{...phuket.paymentMethods[0],type:'escrow' as any}]}),/payment method type/);
+  assert.ok(!/escrow/i.test(JSON.stringify(SEED_DESTINATIONS)));
 });
