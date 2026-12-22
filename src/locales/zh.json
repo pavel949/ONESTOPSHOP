@@ -5657,5 +5657,13 @@
  "Review and requests": "审核和请求",
  "Service provider workspace": "服务商工作区",
  "· Admin access": "· 管理员权限",
- "Could not refresh the list. Showing the orders loaded last.": "列表刷新失败，当前显示最近一次加载的订单。"
+ "Could not refresh the list. Showing the orders loaded last.": "列表刷新失败，当前显示最近一次加载的订单。",
+ "Super admin": "超级管理员",
+ "Admin panel": "管理后台",
+ "Personal": "个人",
+ "Management": "管理",
+ "View the platform as": "以以下身份查看平台",
+ "You are viewing the platform as": "您正在以此身份查看平台：",
+ "Your admin rights stay the same.": "您的管理员权限保持不变。",
+ "Back to the admin panel": "返回管理后台"
 }

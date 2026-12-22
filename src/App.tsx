@@ -1,4 +1,5 @@
 import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
+import { isBootstrappedAdmin } from './firebaseErrors';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
@@ -2434,6 +2435,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     { id: 'provider', label: t('Партнёр', 'Provider') },
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
+  const platformOwner = isAdmin && isBootstrappedAdmin(firebaseUser);
+  const adminBadge = platformOwner ? t('Суперадмин', 'Super admin') : t('Админ', 'Admin');
+  // An administrator looks at the platform through another role without changing it.
+  // Only the screen changes: the stored role and every server and rules check stay admin.
+  const previewing = isAdmin && !['admin', 'finance', 'crm'].includes(activeRole);
+  const previewLabel = perspectiveRoles.find((r) => r.id === activeRole)?.label ?? activeRole;
+  const previewAs = (role: PlatformRole) => {
+    chosenRole.current = role;
+    setActiveRole(role);
+    setActiveTab(role === 'owner' || role === 'provider' ? 'consoles' : role === 'investor' ? 'investments' : role === 'expat' ? 'relocation' : 'stays');
+    window.scrollTo(0, 0);
+  };
+  const openAdminPanel = () => {
+    if (activeRole === 'admin') {
+      setActiveTab('consoles');
+      window.scrollTo(0, 0);
+    } else void handleRoleSwitch('admin');
+  };
 
   const catalogNotice = preview ? (
     <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
@@ -2663,9 +2682,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         </div>
                         <div className="text-xs text-muted break-words mt-0.5">
                           {isAuthenticated
-                            ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
+                            ? firebaseUser?.email
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
                         </div>
+                        {isAdmin && (
+                          <span className="mt-1.5 inline-flex rounded-ctl bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand">
+                            {adminBadge}
+                          </span>
+                        )}
                       </div>
                       {isAuthenticated ? (
                         <button
@@ -2695,7 +2719,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     </div>
 
                     {/* Marketplace Directory (compact viewports < xl) */}
-                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
+                    {!isAdmin && <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
                         {t('Разделы платформы', 'Marketplaces')}
                       </div>
@@ -2714,10 +2738,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </button>
                         );
                       })}
-                    </div>
+                    </div>}
 
                     <div className="grid gap-1 pb-2 border-b border-line">
-                      {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-ctl text-left text-sm font-medium text-brand hover:bg-mist">
+                      {!isAdmin&&activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-ctl text-left text-sm font-medium text-brand hover:bg-mist">
                         {t('Журнал о Пхукете','Phuket journal')}</a>}
                       <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
@@ -2734,7 +2758,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     {/* Personal & Concierge Workspace */}
                     <div className="grid grid-cols-1 gap-0.5">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
-                        {t('Кабинет и сервисы', 'Account & services')}
+                        {isAdmin ? t('Личное', 'Personal') : t('Кабинет и сервисы', 'Account & services')}
                       </div>
 
                       <button
@@ -2780,6 +2804,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
                       </button>
 
+                      {!isAdmin && <>
                       <button
                         type="button"
                         onClick={() => {
@@ -2863,18 +2888,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
+                      </>}
                     </div>
 
                     {hasOperatorOrPartnerAccess && (
                       <div className="pt-2.5 border-t border-line grid grid-cols-1 gap-0.5">
                         <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
-                          {t('Управление и операции', 'Operations')}
+                          {isAdmin ? t('Управление', 'Management') : t('Управление и операции', 'Operations')}
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             setAccountMenuOpen(false);
-                            setActiveTab('consoles');
+                            if (isAdmin) openAdminPanel();
+                            else setActiveTab('consoles');
                           }}
                           className={`w-full min-h-11 px-3 py-2 rounded-ctl flex items-center gap-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
                             activeTab === 'consoles'
@@ -2885,7 +2912,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                           <span>
                             {isAdmin
-                              ? t('Панель администратора', 'Admin & Operations OS')
+                              ? t('Админ-панель', 'Admin panel')
                               : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
                           </span>
                         </button>
@@ -2965,10 +2992,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5 px-1">
                           <span className="text-xs font-semibold text-muted block">
-                            {t('Выберите роль', 'View perspective')}
+                            {isAdmin ? t('Посмотреть платформу как', 'View the platform as') : t('Выберите роль', 'View perspective')}
                           </span>
                           <div className="flex flex-wrap gap-1 p-1 rounded-card bg-mist border border-line/70">
-                            {perspectiveRoles.map((role) => {
+                            {perspectiveRoles.filter((role) => !isAdmin || role.id !== 'admin').map((role) => {
                               const isRoleActive = activeRole === role.id;
                               return (
                                 <button
@@ -2976,7 +3003,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                   type="button"
                                   onClick={() => {
                                     setAccountMenuOpen(false);
-                                    void handleRoleSwitch(role.id);
+                                    if (isAdmin) previewAs(role.id);
+                                    else void handleRoleSwitch(role.id);
                                   }}
                                   className={`px-2.5 py-1 rounded-ctl text-xs font-semibold transition-colors cursor-pointer ${
                                     isRoleActive
@@ -3122,7 +3150,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-card bg-ochre-50 p-4 text-sm text-ochre">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
