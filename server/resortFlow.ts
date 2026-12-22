@@ -19,6 +19,7 @@ import { guestNight } from "../src/domain/layantaraTerms";
 import { alertOwner, ownerUid, drainInbox } from "./resortInbox";
 import villas from "../src/data/layantara.json";
 import { resolveServerThbPerUsd } from "./paymentConfig";
+import { isGuestUid } from "../src/domain/guestRequest";
 const next: Record<string, string[]> = {
   claim: ["requested"],
   check: ["working", "review"],
@@ -106,6 +107,7 @@ export async function resortStep(
       ...view,
       quote: q.quote,
       manager: q.manager,
+      guestWithoutAccount: isGuestUid(row.userId),
       managedByOther: Boolean(q.manager && q.manager !== uid),
       ref: q.reference,
       adults: q.adults,
@@ -166,7 +168,12 @@ export async function resortStep(
     revision !== rev
   )
     throw Error();
-  const accepting = step === "accept" || step === "withdraw";
+  const decision = step === "accept" || step === "withdraw";
+  // A guest without an account answers in WhatsApp. Staff record that answer with a note on
+  // where and when it was given; a guest with an account always decides in person.
+  const onBehalf = decision && admin && isGuestUid(row.userId);
+  const accepting = decision && !onBehalf;
+  if (onBehalf && !String(input.note || "").trim()) throw Error();
   if (
     accepting
       ? uid !== row.userId
@@ -342,7 +349,7 @@ export async function resortStep(
         note;
     }
     if (step === "accept")
-      message = "Предложение принято гостем / Guest accepted the offer";
+      message = "Предложение принято гостем / Guest accepted the offer" + (onBehalf ? " · " + note : "");
     if (step === "deposit") {
       if (
         !Number.isSafeInteger(input.deposit) ||
@@ -391,9 +398,9 @@ export async function resortStep(
     if (q.state === "requested" && !q.reference) {
       patch.state = "cancelled";
       changes.status = "closed";
-      message = "Гость отозвал заявку / Guest withdrew the request";
+      message = "Гость отозвал заявку / Guest withdrew the request" + (onBehalf ? " · " + note : "");
     } else {
-      message = "Гость запросил отмену. Ожидаем ответа курорта / Guest requested cancellation. Awaiting resort confirmation";
+      message = "Гость запросил отмену. Ожидаем ответа курорта / Guest requested cancellation. Awaiting resort confirmation" + (onBehalf ? " · " + note : "");
     }
   }
   if (step === "reject" || step === "cancel") {

@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
@@ -399,6 +400,7 @@ export default function ExperiencesAndCatalog({
   const [extras,setExtras]=useState<string[]>([]);
   const [routeRequest,setRouteRequest] = useState('');
 
+  const canAsk = React.useContext(GuestRequests) || isAuthenticated;
   const requestScope = useMemo(() => ({}), [destinationId, isAuthenticated, profile?.userId]);
   const activeScope = React.useRef(requestScope);
   React.useLayoutEffect(() => {
@@ -692,6 +694,7 @@ export default function ExperiencesAndCatalog({
     t('Проверьте дату, тариф и количество. Если условия изменились, откройте предложение заново.','Check date, price and quantity. Reopen the listing if it changed.');
   const handleConfirmOfferingBooking = async () => {
     if (!bookingOffering || invalidOffer || submittingBook) return;
+    if (!isAuthenticated) return onRequireAuth();
     setBookError(null);
     if (!scheduledDate) {
       setBookError(t('Выберите дату.', 'Please pick a date.'));
@@ -813,6 +816,7 @@ export default function ExperiencesAndCatalog({
       setBookSuccess(true);
       setQuestionText('');
     } catch (err) {
+      if (guestCancelled(err)) return;
       console.error('ExperiencesAndCatalog operation failed');
       setBookError(t('Отправка не подтверждена. Перед повтором проверьте сообщения.','Submission unconfirmed. Check Messages before retrying.'));
     } finally {
@@ -822,6 +826,7 @@ export default function ExperiencesAndCatalog({
 
   const handleConfirmCharterBooking = async (requestOnly=false) => {
     if (!bookingCharter || requestLock.current || submittingCharter || (requestOnly?invalidCharterRequest:invalidYacht)) return;
+    if (!requestOnly && !isAuthenticated) return onRequireAuth();
     setCharterError(null);
     if (!scheduledDate) {
       setCharterError(t('Выберите дату начала.', 'Please select a start date.'));
@@ -896,6 +901,7 @@ export default function ExperiencesAndCatalog({
       if (activeScope.current !== requestScope) return;
       setCharterSuccess(true);
     } catch (err) {
+      if (guestCancelled(err)) return;
       console.error('ExperiencesAndCatalog operation failed');
       setCharterError(
         err instanceof Error
@@ -940,7 +946,7 @@ export default function ExperiencesAndCatalog({
   };
 
   function chooseCharter(ch:CharterListing){
-                      if (!isAuthenticated) {
+                      if (!canAsk) {
                         onRequireAuth();
                         return;
                       }
@@ -955,14 +961,14 @@ export default function ExperiencesAndCatalog({
                       setReceiptId('');setCharterSuccess(false);
   }
   function chooseExperience(off:CatalogOffering,session?:string){
-                      if (!isAuthenticated) {
+                      if (!canAsk) {
                         onRequireAuth();
                         return;
                       }
                       setPreferredGuide(programs[off.id]?.languages.includes(guideLang)?guideLang:''); setChildAges(''); setKids(0); setTripGuests(Math.max(1,guests)); setBookingOffering(off);
                       setDeliveryPoint(undefined); setPickupAddress('');
                       setPromoCode('');
-                      pickTicket('');setTripTime(session?.slice(11)||'');setOfferingActionMode(off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
+                      pickTicket('');setTripTime(session?.slice(11)||'');setOfferingActionMode(!isAuthenticated||off.verticalId==='restaurants'||programs[off.id]?.departures?'ask':'book');
                       setTableTime(''); setSeating('');
                       setQuantity(off.verticalId==='restaurants'||programs[off.id]?.departures?guests||(session||programs[off.id]?.tickets?1:Math.min(2,off.capacity)):off.pricingUnit === 'per_person' ? Math.max(1, guests) : 1);
                       const plan=programs[off.id]
@@ -1781,7 +1787,7 @@ export default function ExperiencesAndCatalog({
                       ? scheduled?t('Заявка отправлена. Дождитесь подтверждения организатора.','Request sent. Await operator confirmation.'):dining?t('Заявка отправлена. Дождитесь подтверждения ресторана.','Request sent. Await restaurant confirmation.'):t('Вопрос отправлен', 'Question Sent')
                       : t('Заявка на бронирование отправлена', 'Booking request sent')}
                   </p>
-                  <RequestReceipt trips={!receiptId} id={receiptId} title={bookingOffering.title} detail={tourRequest||dining?[scheduledDate,dining?tableTime:tripTime,t('Гостей','Guests')+' '+(tourRequest?requestGuests:quantity),preferredGuide,ticket?.name,estimateText,tourRequest&&kids>0&&familyRequest?t('Взрослые / дети','Adults / children')+' '+familyRequest.adults+' / '+kids:''].filter(Boolean).join(' · '):undefined}/>
+                  <RequestReceipt trips={!receiptId&&isAuthenticated} id={receiptId} title={bookingOffering.title} detail={tourRequest||dining?[scheduledDate,dining?tableTime:tripTime,t('Гостей','Guests')+' '+(tourRequest?requestGuests:quantity),preferredGuide,ticket?.name,estimateText,tourRequest&&kids>0&&familyRequest?t('Взрослые / дети','Adults / children')+' '+familyRequest.adults+' / '+kids:''].filter(Boolean).join(' · '):undefined}/>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(
@@ -1858,6 +1864,7 @@ export default function ExperiencesAndCatalog({
                       <button
                         type="button"
                         onClick={() => {
+                          if(!isAuthenticated)return onRequireAuth();
                           setOfferingActionMode('book');
                           setBookError(null);
                         }}
@@ -2171,7 +2178,7 @@ export default function ExperiencesAndCatalog({
                   <p className="text-sm font-semibold text-ink">
                     {t('Заявка на аренду яхты отправлена', 'Charter request sent')}
                   </p>
-                  <RequestReceipt trips={!receiptId} id={receiptId} title={bookingCharter.title} detail={[scheduledDate,departure,chosenRoute,t('Гостей','Guests')+' '+party,boatQuote&&boatQuote.amount+' '+boatQuote.currency].filter(Boolean).join(' · ')}/>
+                  <RequestReceipt trips={!receiptId&&isAuthenticated} id={receiptId} title={bookingCharter.title} detail={[scheduledDate,departure,chosenRoute,t('Гостей','Guests')+' '+party,boatQuote&&boatQuote.amount+' '+boatQuote.currency].filter(Boolean).join(' · ')}/>
                   <div className="flex flex-col gap-2 pt-1">
                     <a
                       href={buildAdminWhatsAppUrl(

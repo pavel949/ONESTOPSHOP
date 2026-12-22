@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { StayHost } from './StayHost'
@@ -1162,6 +1163,7 @@ export default function RealEstateHub({
     }
   };
 
+  const canAsk = React.useContext(GuestRequests) || isAuthenticated;
   const handleSubmitPropertyQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeComplex) return;
@@ -1172,7 +1174,7 @@ export default function RealEstateHub({
       );
       return;
     }
-    if (!isAuthenticated) {
+    if (!canAsk) {
       onRequireAuth();
       return;
     }
@@ -1198,13 +1200,14 @@ export default function RealEstateHub({
         message: questionText.trim(),
       });
       setActionSuccess(
-        t(
+        !isAuthenticated ? t('Вопрос отправлен. Ответим по указанному контакту.','Question sent. We will reply to the contact you gave.') : t(
           `Вопрос об объекте ${code} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
           `Your question about ${code} has been sent to myUNO. Track replies in My Hub or message us directly on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
       setQuestionText('');
     } catch (err: unknown) {
+      if (guestCancelled(err)) return;
       setActionError(
         err instanceof Error
           ? err.message
@@ -1418,6 +1421,7 @@ export default function RealEstateHub({
         <ProjectProfilePage purchaseContext={purchaseContext} initialStay={purchaseContext?undefined:{...dates,nightly:marketMode==='rent_short'||profileChoice?.id===selectedFullProject.id,
           unitId:profileChoice?.id===selectedFullProject.id?profileChoice.unitId:stayMatches.get(selectedFullProject.id)?.unitId}}
           project={selectedFullProject}
+          promotions={promotions}
           bookings={bookings}
           destinationName={destinationName}
           isAuthenticated={isAuthenticated}
@@ -2923,7 +2927,7 @@ export default function RealEstateHub({
                           >
                             {actionLoading
                               ? t('Отправляем…', 'Sending Question...')
-                              : !isAuthenticated
+                              : !canAsk
                                 ? t('Войти через Google и отправить', 'Sign In & Send Question')
                                 : t('Отправить вопрос координатору', 'Send Question to Host Desk')}
                           </button>

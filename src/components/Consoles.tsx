@@ -7,6 +7,7 @@ import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
 import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
+import {LeadDesk} from './LeadDesk';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
 import {TranslationEditor} from './Translations';
@@ -715,61 +716,46 @@ Internal statement only. Not a tax receipt or proof of transfer.
     icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   };
 
+  // Eight questions an owner asks, one group each. Section ids, links and permissions are unchanged.
+  const nav = (show: boolean, id: ConsoleNavItem['id'], label: string, icon: ConsoleNavItem['icon'], badge?: number): ConsoleNavItem[] =>
+    show ? [{ id, label, icon, badge }] : [];
   const sidebarGroups: Array<{ title: string; items: ConsoleNavItem[] }> = [
-    ...(isAdmin?[{title:t('Мой бизнес','Business'),items:[
-      {id:'overview' as const,label:t('Обзор','Overview'),icon:Layers},
-      ...(platformOwner?[{id:'customers' as const,label:t('Клиенты и заказы','Customer records'),icon:Users}]:[]),
-      {id:'tasks' as const,label:t('Работа команды','Team tasks'),icon:Kanban},
-      {id:'contracts' as const,label:t('Договоры','Agreements'),icon:Building2},
-      {id:'costs' as const,label:t('Расходы','Expenses'),icon:Wallet},
-      ...(platformOwner?[{id:'results' as const,label:t('Результат бизнеса','Business results'),icon:Percent},{id:'signals' as const,label:t('Спрос и предложение','Marketplace signals'),icon:Layers}]:[]),
-      {id:'portfolio' as const,label:t('Объекты в управлении','Managed properties'),icon:Building2},
-      {id:'access' as const,label:t('Сотрудники и доступ','Team access'),icon:ShieldAlert},
-      ...(activeDestinationId==='phuket'?[{id:'content' as const,label:t('Библиотека гидов','Guide library'),icon:Megaphone}]:[])
-    ]}]:[]),
-    {
-      title: t('Объявления и каталог', 'Listings and catalogue'),
-      items: [
-        { id: 'owner', label: t('Мои объекты', 'My properties'), icon: Building2 },
-        { id: 'provider', label: t('Мои услуги', 'My services'), icon: Wrench },
-        ...(isAdmin
-          ? [{ id: 'promos' as const, label: t('Акции и скидки', 'Offers and discounts'), badge: activePromosCount, icon: Megaphone }]
-          : []),
-        { id: 'verticals', label: isAdmin ? t('Разделы каталога', 'Catalogue sections') : t('Разделы каталога', 'Catalogue sections'), icon: Layers },
-      ],
-    },
-    {
-      title: t('Партнёры и деньги', 'Partners and money'),
-      items: [
-        ...(isAdmin
-          ? [
-              { id: 'partners' as const, label: t('Партнёры', 'Partners'), badge: pendingPartnersCount, icon: Users },
-              { id: 'commissions' as const, label: t('Комиссии и сроки ответа', 'Commissions and response times'), badge: pendingBookingsCount, icon: Percent },
-              { id: 'developers' as const, label: t('Застройщики и сделки', 'Developers and deals'), icon: Building2 },
-            ]
-          : []),
-        { id: 'crm', label: isAdmin ? t('Клиенты и обращения', 'Customers and enquiries') : t('Мои сделки', 'My deals'), icon: Kanban },
-        { id: 'finance', label: t('Финансы и выплаты', 'Finance and payouts'), icon: Wallet },
-      ],
-    },
-    {
-      title: t('Работа и поддержка', 'Operations and support'),
-      items: [
-        ...(isAdmin ? [{
-          id: 'admin' as const,
-          label: t('Проверка и заявки', 'Review and requests'),
-          badge: pendingTotal + openEnquiriesCount,
-          icon: ShieldAlert,
-        }] : []),
-        {
-          id: 'dispatch',
-          label: isAdmin ? t('Диспетчер SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'),
-          badge: openSosCount,
-          icon: AlertTriangle,
-        },
-      ],
-    },
-  ];
+    { title: t('Сегодня', 'Today'), items: [
+      ...nav(isAdmin, 'overview', t('Обзор', 'Overview'), Layers),
+      ...nav(isAdmin, 'tasks', t('Работа команды', 'Team tasks'), Kanban),
+      ...nav(true, 'dispatch', isAdmin ? t('Диспетчер SOS', '24/7 SOS Dispatch') : t('Мои обращения SOS', 'My SOS requests'), AlertTriangle, openSosCount),
+    ] },
+    { title: t('Заявки', 'Requests'), items: [
+      ...nav(true, 'crm', isAdmin ? t('Клиенты и обращения', 'Customers and enquiries') : t('Мои сделки', 'My deals'), Kanban),
+      ...nav(isAdmin, 'admin', t('Проверка и заявки', 'Review and requests'), ShieldAlert, pendingTotal + openEnquiriesCount),
+      ...nav(isAdmin && platformOwner, 'customers', t('Клиенты и заказы', 'Customer records'), Users),
+    ] },
+    { title: t('Каталог и календарь', 'Catalogue and calendar'), items: [
+      ...nav(true, 'owner', t('Мои объекты', 'My properties'), Building2),
+      ...nav(isAdmin, 'portfolio', t('Объекты в управлении', 'Managed properties'), Building2),
+      ...nav(true, 'provider', t('Мои услуги', 'My services'), Wrench),
+      ...nav(isAdmin, 'developers', t('Застройщики и сделки', 'Developers and deals'), Building2),
+    ] },
+    { title: t('Партнёры', 'Partners'), items: [
+      ...nav(isAdmin, 'partners', t('Партнёры', 'Partners'), Users, pendingPartnersCount),
+      ...nav(isAdmin, 'contracts', t('Договоры', 'Agreements'), Building2),
+    ] },
+    { title: t('Деньги и результаты', 'Money and results'), items: [
+      ...nav(true, 'finance', t('Финансы и выплаты', 'Finance and payouts'), Wallet),
+      ...nav(isAdmin, 'commissions', t('Комиссии и сроки ответа', 'Commissions and response times'), Percent, pendingBookingsCount),
+      ...nav(isAdmin, 'costs', t('Расходы', 'Expenses'), Wallet),
+      ...nav(isAdmin && platformOwner, 'results', t('Результат бизнеса', 'Business results'), Percent),
+      ...nav(isAdmin && platformOwner, 'signals', t('Спрос и предложение', 'Marketplace signals'), Layers),
+    ] },
+    { title: t('Витрина', 'Storefront'), items: [
+      ...nav(isAdmin, 'promos', t('Акции и скидки', 'Offers and discounts'), Megaphone, activePromosCount),
+      ...nav(true, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
+      ...nav(isAdmin && activeDestinationId === 'phuket', 'content', t('Библиотека гидов', 'Guide library'), Megaphone),
+    ] },
+    { title: t('Команда', 'Team'), items: [
+      ...nav(isAdmin, 'access', t('Сотрудники и доступ', 'Team access'), ShieldAlert),
+    ] },
+  ].filter(group => group.items.length > 0);
 
   const allSidebarItems = sidebarGroups.flatMap((g) => g.items);
   const query = sectionQuery.trim().toLocaleLowerCase();
@@ -849,6 +835,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               </div>
             ))}
+            {isAdmin && settings && !query && <div className="space-y-1.5">
+              <p className="px-2.5 text-xs font-semibold uppercase tracking-wider text-muted">{t('Настройки', 'Settings')}</p>
+              <button type="button" className="w-full px-2.5 py-2 min-h-11 rounded-ctl text-left text-sm font-medium text-muted hover:text-ink hover:bg-ink/[0.04]" onClick={settings}>
+                {t('Правила направления', 'Destination rules')}
+              </button>
+            </div>}
           </nav>
         </aside>
 
@@ -964,6 +956,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
+          {consoleView==='overview'&&<LeadDesk open={()=>setConsoleView('crm')}/>}
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
           {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}

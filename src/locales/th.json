@@ -5657,5 +5657,13 @@
  "Review and requests": "ตรวจสอบและคำขอ",
  "Service provider workspace": "พื้นที่ทำงานผู้ให้บริการ",
  "· Admin access": "· สิทธิ์ผู้ดูแลระบบ",
- "Could not refresh the list. Showing the orders loaded last.": "รีเฟรชรายการไม่สำเร็จ กำลังแสดงคำสั่งซื้อที่โหลดล่าสุด"
+ "Could not refresh the list. Showing the orders loaded last.": "รีเฟรชรายการไม่สำเร็จ กำลังแสดงคำสั่งซื้อที่โหลดล่าสุด",
+ "Super admin": "ผู้ดูแลระบบสูงสุด",
+ "Admin panel": "แผงผู้ดูแลระบบ",
+ "Personal": "ส่วนตัว",
+ "Management": "การจัดการ",
+ "View the platform as": "ดูแพลตฟอร์มในฐานะ",
+ "You are viewing the platform as": "คุณกำลังดูแพลตฟอร์มในฐานะ",
+ "Your admin rights stay the same.": "สิทธิ์ผู้ดูแลระบบของคุณยังคงเหมือนเดิม",
+ "Back to the admin panel": "กลับไปที่แผงผู้ดูแลระบบ"
 }
