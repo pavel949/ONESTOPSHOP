@@ -13,8 +13,8 @@
 
 | Сейчас в коде | Переезжает в | Экран | Статус |
 |---|---|---|---|
-| Нетто трансфера по 13 зонам, ночной тариф, детское кресло, наценка 40% (`server/airportTransfer.ts`) | `commercialTerms/transfers_phuket` | Сервисы → Трансферы → «Тарифы трансфера (только для команды)» | Сделано (PR #54) |
-| Наценка Layantara 20% (`server/layantaraModel.ts`, `server/resortFlow.ts`) | `commercialTerms/layantara` | CRM → Layantara → «Наценка и периоды Layantara (только для команды)» | Сделано (PR #55, [layantara-terms](../layantara-terms.md)) |
+| Нетто трансфера по 13 зонам, ночной тариф, детское кресло, наценка (`server/airportTransfer.ts`) | `commercialTerms/transfers_phuket` | Сервисы → Трансферы → «Тарифы трансфера (только для команды)» | Сделано (PR #54) |
+| Наценка Layantara (`server/layantaraModel.ts`, `server/resortFlow.ts`) | `commercialTerms/layantara` | CRM → Layantara → «Наценка и периоды Layantara (только для команды)» | Сделано (PR #55, [layantara-terms](../layantara-terms.md)) |
 | Периоды тарифов Layantara (`LAYANTARA_RATE_PERIODS`) | `commercialTerms/layantara` | Тот же экран | Сделано (PR #55) |
 | Порог «данные устарели» 14 дней (`src/domain/developmentCosts.ts`, `AdminUnitImport.tsx`, `ProjectStatusPanel.tsx`) | Настройки направления | Редактор направления | Позже |
 | Прайс-лист Sudara (`src/data/sudaraKit.json`) | Юниты проекта | Импорт юнитов (`AdminUnitImport.tsx`) | Файл для пробной загрузки, без записи в базу |

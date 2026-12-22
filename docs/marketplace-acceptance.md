@@ -96,7 +96,7 @@ The evidence below covers specific acceptance paths. Full AI Studio preview and 
 | A0-5 | Duplicate accounting links flagged across reporting periods. Receipts remain separate from commissions and missing costs. | Reconcile actual preview transactions, reversals and currency conversions per channel. |
 | A0-6 | Disabled and deleted accounts denied by authenticated API. Guest denied internal opportunity read. Message notification previews omit private text. | Verify all delegated supplier roles and server identity permissions in preview. |
 | A1-1 | Search and reset tested on phone and desktop, including deep links, Back, Layantara, rentals and sales. | Full destination and scroll restoration matrix. |
-| A1-2 | Shared stay controls validate dates and party. Mobile quote test verifies both transfer legs at 40% markup (980 + 6300 = 7280 THB). | Safe sign-in restoration for all request types. |
+| A1-2 | Shared stay controls validate dates and party. Mobile quote test verifies both transfer legs at the saved markup. | Safe sign-in restoration for all request types. |
 | A1-3 | Operator filters by manager and supplier outcome with expiry and history. | Follow-up queue through escalation, dispute and closure. |
 | A1-4 | Shared storefront search clear button, Escape and focus. Flower and yacht mobile checks, home and guides at eight widths. | Other languages, currency handoff and physical-device review. |
 | A1-5 | Supplier breakdown, customer order filtering, receipts and missing-cost filter in Unit Economics. | Cross-check source orders and CRM customer links in preview. |
@@ -120,8 +120,8 @@ Local checks included 18 mobile request journeys and 21 browser smoke tests (pro
 
 Run `npm run check:studio` as a baseline. For each vertical exercise a successful manual response and a refusal or change with synthetic data. Record environment, revision, role, route, sanitized record IDs, expected vs observed totals and guest readback. Use pass, failed, blocked or untested per scenario. A local test alone does not prove AI Studio preview acceptance.
 
-- Stays and Layantara — project, unit/category, dates, guests, nightly breakdown and policy. Example net THB 10,000 + 20% = THB 12,000, platform THB 2,000.
-- Transfer — terminal, route, direction, flight if known, local time, passengers, baggage, seats and meeting point. Example net THB 500 + 40% = THB 700, platform THB 200. Both percentages are on net.
+- Stays and Layantara — project, unit/category, dates, guests, nightly breakdown and policy. Check the markup saved in the admin.
+- Transfer — terminal, route, direction, flight if known, local time, passengers, baggage, seats and meeting point. Check the markup saved in the admin.
 - Yacht, tour, event — vessel or program, departure, party, ticket type where applicable and extras.
 - Restaurant, flowers — party and preferred time or bouquet, substitutions, delivery window and address.
 - Vehicles, other services — pickup and return, driver requirements or service scope, location and agreed estimate.
@@ -370,7 +370,7 @@ Browser regression passed on Chromium at 320, 390, 768 and 1440 px with the remo
 
 - Local checks: mobileTop.cjs (320, 390, 430, 768, 1440 CSS pixels, language and currency), managedCalendar.cjs (mock API, 15 apartments and 39 villas), managedJourney.cjs (guest selection and request form).
 - managedStock.test.ts requires the Firestore emulator for transaction checks. Admin changes use a shared revision and history. Local date ranges exclude checkout. Removing a local block preserves partner occupancy.
-- Apartment guest rates and villa net rates are separate. Short villa stays apply the existing 20% markup. Apartments without a complete rate remain on request.
+- Apartment guest rates and villa net rates are separate. Short villa stays apply the markup saved in the admin. Apartments without a complete rate remain on request.
 - Pending production acceptance: deploy matching client and server, verify authenticated admin writes and public reads, compare with live partner occupancy. External apartment feeds have not been supplied.
 
 ### Managed calendar P0/P1 follow-up

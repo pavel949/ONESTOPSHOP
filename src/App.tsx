@@ -9,6 +9,7 @@ import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
+import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
@@ -1717,7 +1718,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     guests?: number;
     message: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
+    if (!firebaseUser) {
+      const {onCreated:_thread,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
+      // The server takes the supplier from the listing itself; a visitor cannot choose who receives the request.
+      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail});
+    }
+    if (!firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
@@ -3108,7 +3114,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           if(!branch&&history.state?.parentShop===activeTab){history.back();return}
           openMarket(niche??activeTab);
           if(branch&&(!niche||niche[1]==='car-rental'))setShopId(branch.id)
-        }}}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        }}}><GuestRequests.Provider value={true}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           projects:market.projects,
           referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
@@ -3178,6 +3184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </AnimatePresence>
 
           <ConfirmHost />
+          <GuestRequestHost signIn={()=>void handleSignIn()}/>
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             userId={firebaseUser?.uid}
             isOpen={showSosModal}
@@ -3973,7 +3980,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
+        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></GuestRequests.Provider></ShopRoute.Provider>
 
         {browseNav && (
           <div className="sm:hidden">

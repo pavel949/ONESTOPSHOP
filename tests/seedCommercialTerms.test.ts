@@ -33,9 +33,9 @@ test('apply requires explicit consent, a production project id and not an emulat
 test('the documented template runs as-is in plan mode', () => {
   const out = execFileSync(process.execPath, ['--import', 'tsx', 'scripts/seedCommercialTerms.ts', '--file', 'docs/destination-in-a-box/commercial-terms.template.json'], { encoding: 'utf8' });
   const plan = JSON.parse(out);
-  assert.equal(plan.plan.layantara.markupPercent, 20);
+  assert.equal(plan.plan.layantara.markupPercent, 10);
   assert.equal(plan.plan.layantara.rateWindows, 'built-in verified schedule');
-  assert.equal(plan.plan.transfers.markupPercent, 40);
+  assert.equal(plan.plan.transfers.markupPercent, 10);
   assert.equal(out.includes('1400'), false);
 });
 test('describePlan lists markup, counts and dates', () => {

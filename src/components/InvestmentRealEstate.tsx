@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
 import {areaChoices,areaKey} from '../domain/areaNames'
@@ -454,10 +455,11 @@ export default function InvestmentRealEstate({
     }
   };
 
+  const canAsk = React.useContext(GuestRequests) || isAuthenticated;
   const handleAskAdvisor = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedComplex || !onCreateEnquiry) return;
-    if (!isAuthenticated) {
+    if (!canAsk) {
       onRequireAuth();
       return;
     }
@@ -484,6 +486,7 @@ export default function InvestmentRealEstate({
       setInquirySuccess('question');
       setQuestionText('');
     } catch (err) {
+      if (guestCancelled(err)) return;
       console.error('InvestmentRealEstate operation failed');
       setInquiryError(
         t('Не удалось отправить вопрос. Попробуйте ещё раз.', 'Could not send your question. Please try again.')
@@ -1443,7 +1446,7 @@ export default function InvestmentRealEstate({
                       >
                         {inquirySaving
                           ? t('Отправляем…', 'Sending...')
-                          : isAuthenticated
+                          : canAsk
                             ? t('Отправить вопрос брокеру', 'Send Question to Advisor')
                             : t('Войти через Google', 'Sign in with Google')}
                       </button>

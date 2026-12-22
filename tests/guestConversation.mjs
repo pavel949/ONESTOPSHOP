@@ -212,11 +212,12 @@ try {
     const withdraw=ids=>placements.set({id:placements.id,registryType:'taxonomies',updatedAt:new Date(),
       payload:{projects:{'the-title-heritage-bang-tao':{withdrawnResales:ids}}}},{merge:true})
     await withdraw(['H608'])
-    await resale.waitFor({state:'detached'})
+    // The emulator's live listener can back off for up to 90 s on a loaded runner before it delivers the change.
+    await resale.waitFor({state:'detached',timeout:100_000})
     await p.locator('[data-managed-resale="capri-managed"]').waitFor()
     assert.equal((await db.collection('enquiries').where('propertyCode','==','H608').get()).size,1)
     await withdraw([])
-    await resale.waitFor()
+    await resale.waitFor({timeout:100_000})
     console.log('PASS withdraw and restore one resale without losing its enquiry')
     assert.equal((await db.collection('invoices').get()).size,0)
   }, undefined, {inventoryPort: Number(new URL(inventory.origin).port)});

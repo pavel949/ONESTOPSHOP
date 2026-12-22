@@ -13,6 +13,7 @@ import type { Firestore } from 'firebase-admin/firestore';
 import type { DirectInput, DirectOrder } from '../src/domain/direct';
 import type { PartnerAccount } from '../src/types';
 import { DEFAULT_COMMISSIONS_REGISTRY, resolveCommission } from '../src/utils/platformRegistries';
+import { categoryCommissionPct } from '../src/domain/pricing';
 
 const validId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(id);
 
@@ -153,7 +154,8 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         'Listing price changed',
       );
 
-      let override = listing!.commissionOverridePct;
+      const override = listing!.commissionOverridePct;
+      let categoryPct: number | undefined;
       if (source === 'catalogOfferings') {
         check(listing!.managedByInHouseTeam !== true, 'In-house services require platform checkout');
         check(validId(listing!.verticalId), 'Invalid category');
@@ -162,12 +164,12 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         if (listing!.pricingUnit === 'per_person') {
           check(Number.isSafeInteger(listing!.capacity) && quantity <= listing!.capacity, 'Capacity exceeded');
         }
-        if (vertical.commissionRate != null && override == null) {
+        if (vertical.commissionRate != null) {
           check(
             typeof vertical.commissionRate === 'number' && validRate(vertical.commissionRate * 100),
             'Invalid category fee',
           );
-          override = Math.round(vertical.commissionRate * 1000) / 10;
+          categoryPct = categoryCommissionPct(vertical.commissionRate);
         }
       }
 
@@ -190,6 +192,7 @@ export async function createDirectOrder(db: Firestore, uid: string, body: Direct
         grossAmount: amountUsd,
         verticalKey: 'local_service',
         listingOverridePct: override,
+        categoryPct,
         partnerAccount,
         commissionsRegistry: {
           ...DEFAULT_COMMISSIONS_REGISTRY,

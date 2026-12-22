@@ -4,14 +4,14 @@
     "supplier": "Layantara Villa Resort",
     "source": "Partner Daily Net Rates sheet (Google Sheets, ID in server/layantaraSync.ts), Price List tab",
     "verifiedAt": "2026-12-18",
-    "markupPercent": 20,
+    "markupPercent": 10,
     "ratePeriods": null
   },
   "transfers": {
     "supplier": "Phuket transfer partner",
     "source": "Partner tariff agreement (URL or document reference)",
     "verifiedAt": "2026-12-18",
-    "markupPercent": 40,
+    "markupPercent": 10,
     "zones": [
       {
         "sedan": 1000,

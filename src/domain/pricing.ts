@@ -78,14 +78,35 @@ export function rentalVertical(durationUnit: string | undefined, count: number):
 }
 
 /**
- * Which commission rate applies: a listing override beats a partner override, which beats the
- * registry default for the vertical. Mirrors resolveCommission in the browser, which the server
- * must not trust for its own answer.
+ * Which commission rate applies: the offer's own rate, then the partner agreement, then the
+ * catalogue section, then the registry default for the vertical. Mirrors resolveCommission in the
+ * browser, which the server must not trust for its own answer.
  */
-export function expectedCommissionPct(p: { registryDefaultPct: number; partnerOverridePct?: unknown; listingOverridePct?: unknown }): number {
+export function expectedCommissionPct(p: { registryDefaultPct: number; categoryPct?: unknown; partnerOverridePct?: unknown; listingOverridePct?: unknown }): number {
   const ok = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0;
-  const pct = ok(p.listingOverridePct) ? p.listingOverridePct : ok(p.partnerOverridePct) ? p.partnerOverridePct : p.registryDefaultPct;
+  const pct = [p.listingOverridePct, p.partnerOverridePct, p.categoryPct].find(ok) ?? p.registryDefaultPct;
   return Math.min(50, Math.max(0, pct));
+}
+
+/** Invoices issued before the partner agreement took precedence over the catalogue section. */
+export const PARTNER_FIRST_SINCE = Date.parse('2026-12-23T00:00:00Z');
+
+/** Server time an invoice was created: the rules stamp `createdAt`, a buyer cannot backdate it. */
+export const issuedAt = (invoice: unknown): number | undefined => {
+  const at = (invoice as { createdAt?: { toMillis?: () => number } } | null)?.createdAt;
+  return typeof at?.toMillis === 'function' ? at.toMillis() : undefined;
+};
+
+/** Rates an invoice may carry. An older one also matches the order it was issued under (section before partner). */
+export function acceptedCommissionPcts(p: Parameters<typeof expectedCommissionPct>[0], issued: number | undefined): number[] {
+  const current = expectedCommissionPct(p);
+  if (issued === undefined || issued >= PARTNER_FIRST_SINCE) return [current];
+  return [current, expectedCommissionPct({ ...p, partnerOverridePct: p.categoryPct ?? p.partnerOverridePct })];
+}
+
+/** A catalogue section stores its rate as a fraction (0.15). Returns percent (15) or undefined when unset. */
+export function categoryCommissionPct(rate: unknown): number | undefined {
+  return typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? Math.round(rate * 1000) / 10 : undefined;
 }
 
 /** Match the cent fee and two-decimal rate used by resolveCommission. */

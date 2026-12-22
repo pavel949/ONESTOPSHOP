@@ -12,6 +12,7 @@ import { charterGrossUsd } from '../src/domain/checkoutPrice';
 import { minAllowedStayDays, stayRange } from '../src/domain/realEstate';
 import { rentalVertical } from '../src/domain/pricing';
 import { DEFAULT_COMMISSIONS_REGISTRY, resolveCommission } from '../src/utils/platformRegistries';
+import { categoryCommissionPct } from '../src/domain/pricing';
 import { addDaysToIso, calculateAirbnbStayQuote, findOverrideForDate } from '../src/utils/pricingCalendar';
 import type { PartnerAccount } from '../src/types';
 
@@ -142,7 +143,8 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
   );
   const title = listing.title.trim();
   let count = quantity;
-  let override = listing.commissionOverridePct;
+  const override = listing.commissionOverridePct;
+  let categoryPct: number | undefined;
   let capacity = 1;
   let unit: DocumentData | undefined;
   let key = inventoryBase(listingId);
@@ -158,12 +160,12 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
     check(validId(listing.verticalId), 'Missing mobility category');
     const category = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
     check(category?.isActive === true && category.group === 'mobility', 'Mobility category unavailable');
-    if (override == null && category.commissionRate != null) {
+    if (category.commissionRate != null) {
       check(
         typeof category.commissionRate === 'number' && validRate(category.commissionRate * 100),
         'Invalid mobility commission',
       );
-      override = Math.round(category.commissionRate * 1000) / 10;
+      categoryPct = categoryCommissionPct(category.commissionRate);
     }
     const pricing = listing.pricingUnit;
     check(monthly === (pricing === 'monthly'), 'Mobility duration mismatch');
@@ -281,6 +283,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
     grossAmount: amountUsd,
     verticalKey,
     listingOverridePct: override,
+    categoryPct,
     partnerAccount,
     commissionsRegistry: {
       ...DEFAULT_COMMISSIONS_REGISTRY,

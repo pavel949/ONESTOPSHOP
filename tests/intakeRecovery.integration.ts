@@ -23,8 +23,11 @@ it('six channels share one account across restart and concurrent retries',async(
     const recover=()=>recoverIncoming(db,now,async()=>'manager')
     await Promise.all([recover(),registerIncoming(db,'zservice_enquiry','manager')])
     await recover()
-    for(const path of ['crmOpportunities','resortIntake','resortOutbox','users/manager/notifications'])
-      assert.equal((await db.collection(path).get()).size,6,path)
+    assert.equal((await db.collection('crmOpportunities').get()).size,6)
+    // The help request alerts the team too, but never becomes a sales deal.
+    for(const path of ['resortIntake','resortOutbox','leadDesk','users/manager/notifications'])
+      assert.equal((await db.collection(path).get()).size,7,path)
+    assert.equal((await db.doc('crmOpportunities/private').get()).exists,false)
     assert.equal((await db.collection('crmClients').get()).size,1)
     for(const deal of (await db.collection('crmOpportunities').get()).docs){
       assert.equal(deal.get('assigned'),'manager')

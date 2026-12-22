@@ -1,6 +1,8 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
+import {GuestContactFields,replyText,useGuestContact} from './GuestContact';
 import {needsVehicleQuote,providerTariff,serviceTerms,selectedServiceDate} from '../domain/serviceCheckout';
 import {FlowerCheckout} from './FlowerCheckout';
 import {CatalogState} from '../domain/catalogState';
@@ -424,6 +426,12 @@ export default function ServicesMarketplace({
   // the guest picks a standalone order, so the choice can be changed back.
   const [transferOffer,setTransferOffer]=useState('')
   const [transferNote,setTransferNote]=useState('')
+  // Airport transfers can be requested without an account.
+  const guestForm=useGuestContact()
+  const guestTransfer=!!transferReview&&!isAuthenticated
+  const canAsk=React.useContext(GuestRequests)||isAuthenticated
+  const guestAttempt=React.useRef<{body:string;id:string}|null>(null)
+  const [guestReply,setGuestReply]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
   const draftKey=JSON.stringify([destinationId,requestKind,enquiryServiceId])
@@ -446,6 +454,7 @@ export default function ServicesMarketplace({
       setEnquiryEmail(requestProfile?.email || '');
       setEnquiryPhone(requestProfile?.phone || '');
       setBrief({language:'',area:'',time:'',urgent:false});
+      setGuestReply('');guestAttempt.current=null;
       setEnquiryMessage('');setTransferNote('');transferMode(undefined);setTransferBookingId('');setTransferOffer('');
       thread('');setEnquirySent(false);setEnquiryTopic('');answer({});setKind(undefined);
       setEnquiryDate('');setEnquiryError(null);
@@ -794,7 +803,7 @@ export default function ServicesMarketplace({
     partnerId?: string,
     category:string=selectedCategory
   ) => {
-    transferMode(undefined);setTransferBookingId('');setTransferOffer('');setTransferNote('');thread('');setKind(serviceKind(category));
+    transferMode(undefined);setTransferBookingId('');setTransferOffer('');setTransferNote('');setGuestReply('');thread('');setKind(serviceKind(category));
     answer(serviceKind(category)==='vehicle'&&fleetSearch
       ? {start:pickupClock,end:returnClock,returnDate:fleetPeriod?.end||''}
       : {});
@@ -1013,7 +1022,41 @@ export default function ServicesMarketplace({
       setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
       return;
     }
-    if (!isAuthenticated) {
+    if (guestTransfer && transferReview) {
+      if (!guestForm.value) {
+        setEnquiryError(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
+        return;
+      }
+      enquiryLock.current=true;
+      setEnquirySending(true);
+      try {
+        const body=JSON.stringify({guest:guestForm.draft,title:enquiryTopic.trim(),message:enquiryBody,review:transferReview});
+        // The same details reuse one id, so a retry after a lost answer cannot create a second request.
+        if (guestAttempt.current?.body!==body) guestAttempt.current={body,id:crypto.randomUUID()};
+        const response=await fetch('/api/guest/transfer',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({...JSON.parse(body),requestId:guestAttempt.current.id}),signal:AbortSignal.timeout(20000)});
+        if (response.status===409) {
+          setEnquiryError(t('Не удалось подтвердить время или тариф. Вернитесь к поездке и обновите расчёт.','Time or fare could not be confirmed. Edit the trip and refresh the estimate.'));
+          return;
+        }
+        if (response.status===429) {
+          setEnquiryError(t('Слишком много заявок подряд. Напишите нам в WhatsApp.','Too many requests in a row. Please message us on WhatsApp.'));
+          return;
+        }
+        if (!response.ok) throw Error(String(response.status));
+        const {reference}=await response.json() as {reference:string};
+        forgetSchedule('airport-hkt');
+        setGuestReply(replyText(guestForm.value,t)+' · '+t('Заявка','Request')+' '+reference);
+        setEnquirySent(true);
+      } catch {
+        setEnquiryError(t('Не удалось сохранить запрос. Напишите нам в WhatsApp или по электронной почте.','Could not save enquiry. You can message us directly via WhatsApp or Email below.'));
+      } finally {
+        enquiryLock.current=false;
+        setEnquirySending(false);
+      }
+      return;
+    }
+    if (!canAsk) {
       void signIn.signIn();
       return;
     }
@@ -1051,9 +1094,10 @@ export default function ServicesMarketplace({
       if (!signIn.isCurrent()) return;
       forgetSchedule(draftKey)
       if(transferReview)forgetSchedule('airport-hkt')
+      if(!isAuthenticated)setGuestReply(t('Ответим по указанному контакту.','We will reply to the contact you gave.'));
       setEnquirySent(true);
     } catch (err) {
-      if (!signIn.isCurrent()) return;
+      if (!signIn.isCurrent()||guestCancelled(err)) return;
       console.error('ServicesMarketplace operation failed');
       setEnquiryError(
         t(
@@ -2203,10 +2247,10 @@ export default function ServicesMarketplace({
                     <p className="font-display font-semibold text-base text-ink">
                       {t('Запрос отправлен', 'Enquiry Submitted')}
                     </p>
-                    <p className="text-sm text-muted">{t('Консьерж уточнит условия и ответит в переписке.','Your concierge will check the details and reply in Messages.')}</p>
+                    <p className="text-sm text-muted">{guestReply||t('Консьерж уточнит условия и ответит в переписке.','Your concierge will check the details and reply in Messages.')}</p>
                   </div>
                   <div className="flex flex-col gap-2">
-                    <RequestReceipt destinationId={destinationId} id={threadId} title={enquiryTopic} detail={enquiryDate}/>
+                    {!guestReply&&<RequestReceipt destinationId={destinationId} id={threadId} title={enquiryTopic} detail={enquiryDate}/>}
                     <a
                       href={activeEnquiryWhatsappUrl}
                       target="_blank"
@@ -2269,8 +2313,9 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
+                  {guestTransfer&&<GuestContactFields contact={guestForm} id="transfer-guest" busy={enquirySending||signIn.busy} signIn={()=>void signIn.signIn()}/>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                    <div className={guestTransfer?'hidden':undefined}>
                       <label htmlFor="service-enquiry-Name" className="text-muted block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
@@ -2296,7 +2341,7 @@ export default function ServicesMarketplace({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className={guestTransfer?'hidden':'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                     <div>
                       <label htmlFor="service-enquiry-Email" className="text-muted block mb-1">Email</label>
                       <input
@@ -2368,7 +2413,7 @@ export default function ServicesMarketplace({
                     </button>}
                   </div>
 
-                  <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
+                  {!guestTransfer&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button
@@ -2378,7 +2423,7 @@ export default function ServicesMarketplace({
                   >
                     {signIn.busy ? t('Входим…','Signing in…') : enquirySending
                       ? t('Отправляем…', 'Sending...')
-                      : isAuthenticated
+                      : canAsk||guestTransfer
                         ? t('Отправить запрос', 'Submit Service Enquiry')
                         : t('Войти через Google, чтобы отправить запрос', 'Sign in with Google to Submit')}
                   </button>
