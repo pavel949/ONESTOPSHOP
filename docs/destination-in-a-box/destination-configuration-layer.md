@@ -20,7 +20,7 @@ That is a sound start: one source of truth, admin-only writes and validation in 
 | F4 | **National facts are re-entered per city** | Chiang Mai is seeded with `currencyCode: 'USD'` although it is in Thailand (`seedDestinations.ts:253`). Visa, VAT and foreign-ownership rules are national, but each destination copies them. | Facts drift between cities in the same country. The second Thai city is the cheapest expansion, yet it is the one most likely to be wrong. |
 | F5 | **"Language mix" is stored but drives nothing** | `DestinationConfig.languages` is read only by the admin editor (`DestinationConfigLayer.tsx:118`). UI locale (5 bundles) and content language (`AppLang = 'ru' \| 'en'`) are global. | You can't express "Phuket: RU first, EN, TH for staff; Bali: EN first, ID, RU". |
 
-There is also a copy-and-claims problem. The payment method `wise_escrow` (`type: 'escrow'`, "Released in 24h after client sign-off") is an escrow claim. The commercial model in `commercial-terms.md` is agent, not escrow. Configuration must not be able to publish a claim that the operating model doesn't support.
+There is also a copy-and-claims problem. The payment method `wise_escrow` (`type: 'escrow'`, "Released in 24h after client sign-off") is an escrow claim. The commercial model in `commercial-terms.md` is agent, not escrow. Configuration must not be able to publish a claim that the operating model doesn't support. (Fixed with step 0: the type, the field and the wording are gone.)
 
 ---
 
@@ -396,7 +396,7 @@ Each step ships alone and keeps Phuket working. The reader dual-reads (new modul
 
 | Step | Change | Done when |
 |---|---|---|
-| **0. Stop the leak** (done in this PR, except the production scrub) | Remove `commissionRate` from the public partner and payment shapes, the editor and the seed. The save path keeps only allow-listed keys. The rules require `entrySchema: 2`, which refuses older editors that copied rates. `scripts/scrubDestinationTerms.ts` cleans stored documents and backs them up first. `escrowSla` and the `escrow` type are a copy-claims question, left for a separate change. | Unit, rules and editor tests green; production scrub run by the owner |
+| **0. Stop the leak** (done in this PR, except the production scrub) | Remove `commissionRate` from the public partner and payment shapes, the editor and the seed. The save path keeps only allow-listed keys. The rules require `entrySchema: 2`, which refuses older editors that copied rates. `scripts/scrubDestinationTerms.ts` cleans stored documents and backs them up first. The `escrow` payment type, `escrowSla` and other escrow wording are removed too; the scrub drops stored escrow entries. | Unit, rules and editor tests green; production scrub run by the owner |
 | **1. Country profile + resolver** | Add `CountryProfile`, `RegulatoryRule`, `resolveDestination()` with fixtures for TH/Phuket. Legacy fields map into the resolver output. | Resolver output for Phuket equals what the storefront shows today (snapshot test) |
 | **2. Manifest publishing** | Publish endpoint, `destinationManifests`, `destinationIndex`. The client reads the manifest instead of listing all destinations. | Storefront and FAQ render from the manifest; rollback restores the previous hash |
 | **3. Capabilities replace ID branches** | Replace `defaultPolicy`'s Phuket branch, `phuketScope`, the `App.tsx` gates and My Trip filters. `/phuket/*` routes become `/{routeSlug}/*`, with permanent redirects that keep existing URLs. | `grep "=== 'phuket'"` in `src/` returns 0 outside seeds and tests |
