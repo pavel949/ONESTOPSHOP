@@ -1,0 +1,14 @@
+.git
+.github
+node_modules
+dist
+coverage
+.env*
+!.env.example
+docs
+tests
+*.log
+.claude
+.claude-flow
+.swarm
+.media-out
