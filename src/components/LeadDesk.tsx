@@ -78,7 +78,7 @@ export function LeadDesk({open}: {open: () => void}) {
       </li>)}
     </ul>}
     {note && <p role="status">{note}</p>}
-    <Settings key={desk.revision} desk={desk} busy={busy} run={run}/>
+    <div key={desk.revision}><Settings desk={desk} busy={busy} run={run}/></div>
   </section>
 }
 

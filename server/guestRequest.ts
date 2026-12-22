@@ -23,7 +23,7 @@ export const guestIntro = (guest: Guest) =>
   `Гость без аккаунта, ответьте ему напрямую / No account, reply directly · ${channelName[guest.channel]} ${guest.phone}`
 
 /** In-memory brake per address and per phone. Several instances only loosen it. */
-export function createGuestLimiter(perAddress = 8, perPhone = 5, windowMs = 60 * 60000) {
+export function createGuestLimiter(perAddress = 20, perPhone = 10, windowMs = 60 * 60000) {
   const seen = new Map<string, {count: number; until: number}>()
   return (ip: string, uid: string, now = Date.now()) => {
     if (seen.size > 5000) for (const [key, row] of seen) if (row.until <= now) seen.delete(key)

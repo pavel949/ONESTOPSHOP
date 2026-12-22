@@ -96,6 +96,11 @@ test('Telegram buttons work only from the operators group with the secret, and m
   assert.equal((await db.doc('opsSettings/leadDesk/history/1').get()).get('by'), 'staff')
 
   await seed('tap', Date.now())
+  const before: any = await telegramNotice(db, 'tap', true)
+  assert.doesNotMatch(JSON.stringify(before), /callback_data/, 'no dead buttons before the webhook is connected')
+  assert.equal((await post('/api/admin/lead-desk/telegram', {}, {'x-user': 'staff'})).status, 200)
+  assert.equal(telegram.at(-1)!.method, 'setWebhook')
+  assert.equal(telegram.at(-1)!.body.secret_token, webhookSecret('fixture'))
   const notice: any = await telegramNotice(db, 'tap', true)
   const data = notice.reply_markup.inline_keyboard[0][0].callback_data
   assert(data.length <= 64)

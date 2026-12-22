@@ -3250,7 +3250,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </motion.div>
               )}
               {activeTab === 'home' && pilot && (
-                <PilotHome key="pilot_home" openResort={()=>openHomeProject(PILOT_PROJECT)} openTransfer={openPilotTransfer}/>
+                <div key="pilot_home"><PilotHome openResort={()=>openHomeProject(PILOT_PROJECT)} openTransfer={openPilotTransfer}/></div>
               )}
               {activeTab === 'home' && !pilot && (
                 <motion.div

@@ -72,8 +72,10 @@ const link = (id: string) => {
   try { return new URL('/?tab=consoles&desk=crm&thread=' + encodeURIComponent(id), process.env.APP_URL).href } catch { return '' }
 }
 const button = (label: string, action: 'take' | 'done', key: string) => ({text: label, callback_data: action + ':' + key})
-const markup = (lead: Lead) => ({inline_keyboard: [[
-  ...(lead.state === 'open' ? [button('Беру', 'take', lead.key)] : lead.state === 'taken' ? [button('Ответил гостю', 'done', lead.key)] : []),
+// A button does nothing until the webhook is connected, so it is not shown before that.
+const buttonsReady = async (db: Firestore) => (await db.doc('opsSettings/telegram').get()).get('chat') === process.env.RESORT_TELEGRAM_CHAT
+const markup = (lead: Lead, buttons: boolean) => ({inline_keyboard: [[
+  ...(!buttons ? [] : lead.state === 'open' ? [button('Беру', 'take', lead.key)] : lead.state === 'taken' ? [button('Ответил гостю', 'done', lead.key)] : []),
   ...(link(lead.id) ? [{text: 'Открыть', url: link(lead.id)}] : []),
 ]]})
 
@@ -82,7 +84,7 @@ export async function telegramNotice(db: Firestore, id: string, isNew: boolean) 
   const lead = (await leads(db).doc(id).get()).data() as Lead | undefined
   if (!lead) return {text: 'myUNO · CRM ' + id}
   return {text: `${isNew ? 'Новая заявка' : 'Обновление заявки'} · ${kindName[lead.kind]}\nmyUNO · CRM ${id}`,
-    ...(isNew ? {reply_markup: markup(lead)} : {})}
+    ...(isNew ? {reply_markup: markup(lead, await buttonsReady(db))} : {})}
 }
 
 const bot = (method: string, body: unknown) => fetch(`https://api.telegram.org/bot${process.env.RESORT_TELEGRAM_TOKEN}/${method}`, {
@@ -93,8 +95,9 @@ const emailReady = () => !!(process.env.BREVO_API_KEY && process.env.RESORT_MAIL
 
 async function remind(db: Firestore, lead: Lead, s: DeskSettings, owner: string) {
   const text = lead.state === 'open' ? `Заявку никто не взял ${s.takeMinutes * (lead.level + 1)} мин` : `Гость ждёт ответа ${s.replyMinutes} мин · взял(а) ${lead.takenBy}`
+  const buttons = telegramReady() && await buttonsReady(db)
   const sent = await Promise.all([
-    telegramReady() ? bot('sendMessage', {chat_id: process.env.RESORT_TELEGRAM_CHAT, text: `${text} · ${kindName[lead.kind]}\nmyUNO · CRM ${lead.id}`, reply_markup: markup(lead)}) : false,
+    telegramReady() ? bot('sendMessage', {chat_id: process.env.RESORT_TELEGRAM_CHAT, text: `${text} · ${kindName[lead.kind]}\nmyUNO · CRM ${lead.id}`, reply_markup: markup(lead, buttons)}) : false,
     emailReady() ? fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST', redirect: 'error', headers: {'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json'},
       body: JSON.stringify({sender: {email: process.env.RESORT_MAIL_FROM}, to: s.emails.map(email => ({email})), subject: 'myUNO · ' + text, textContent: (link(lead.id) || 'CRM ' + lead.id)}),
@@ -172,7 +175,7 @@ export function registerLeadDesk(app: Express, deps: {
       const lead = id ? (await leads(db).doc(id).get()).data() as Lead : undefined
       await Promise.all([
         bot('answerCallbackQuery', {callback_query_id: query.id, text: answer}),
-        lead ? bot('editMessageText', {chat_id: chat, message_id: query.message.message_id, reply_markup: markup(lead),
+        lead ? bot('editMessageText', {chat_id: chat, message_id: query.message.message_id, reply_markup: markup(lead, true),
           text: `Заявка · ${kindName[lead.kind]} · ${lead.state === 'taken' ? 'взял(а) ' + lead.takenBy : lead.state === 'answered' ? 'ответ дан' + (lead.takenBy ? ' · ' + lead.takenBy : '') : 'ждёт ответственного'}\nmyUNO · CRM ${lead.id}`}) : undefined,
       ])
       return res.json({ok: true})
@@ -227,8 +230,9 @@ export function registerLeadDesk(app: Express, deps: {
       let url = ''
       try { url = new URL('/api/telegram/lead', process.env.APP_URL).href } catch { /* reported below */ }
       if (!telegramReady() || !url.startsWith('https://')) return res.sendStatus(422)
-      return await bot('setWebhook', {url, secret_token: webhookSecret(process.env.RESORT_TELEGRAM_TOKEN!), allowed_updates: ['callback_query']})
-        ? res.json({ok: true}) : res.sendStatus(502)
+      if (!await bot('setWebhook', {url, secret_token: webhookSecret(process.env.RESORT_TELEGRAM_TOKEN!), allowed_updates: ['callback_query']})) return res.sendStatus(502)
+      await db.doc('opsSettings/telegram').set({chat: process.env.RESORT_TELEGRAM_CHAT, by: user.uid, at: FieldValue.serverTimestamp()})
+      return res.json({ok: true})
     }
     return res.sendStatus(404)
   })
