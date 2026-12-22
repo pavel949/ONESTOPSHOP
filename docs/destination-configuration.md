@@ -9,6 +9,14 @@ Use the admin destination editor at `/?tab=destination-config`. Each public Fire
 - Local currency is THB. Display preferences put THB and USD first among active registry currencies. The visitor keeps their selection. The USD ledger, exchange rates, payment recipients and enabled gateways are unchanged.
 - Regional partners are directory entries. Seed entries are illustrative. Adding one does not approve a supplier, grant access or change a payout. Empty lists stay empty.
 
+## Partner and payment entries are public
+
+`destinations/{id}` is listable by anyone, so each partner entry stores only `id, name, category, slaResponseMin` and each payment entry only `id, name, type, provider, settlementTime, escrowSla` (`publicPartner`, `publicPaymentMethod` in `src/domain/destinationPolicy.ts`). Commission, payout and contract terms belong in `commercialTerms`. Writes must carry `entrySchema: 2`. Older editors, which copied commission rates into the document, do not send it and are refused. A per-entry key check in the rules was measured and rejected: over 30 partners and 15 payment methods it exceeds Firestore's 1,000-expression limit.
+
+Existing documents are cleaned with `scripts/scrubDestinationTerms.ts`: plan first, then `--apply` with `SCRUB_DESTINATIONS_APPLY=yes`. It backs up the original entries to a private local file and prints key names, never values.
+
+Deploy order: rules first, then the client, then the scrub. The old rules reject the new `entrySchema` field, so a client deployed before the rules cannot save destinations.
+
 ## Public listing, clock and tax
 
 - `public: true` lists a destination in the public selector. Phuket stays public even on documents without the field (legacy). Any other destination stays hidden until staff check the box in the editor (`src/domain/markets.ts`).

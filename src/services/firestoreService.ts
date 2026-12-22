@@ -17,7 +17,7 @@ import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
-import { validateDestination } from '../domain/destinationPolicy';
+import { validateDestination, publicPartner, publicPaymentMethod } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/demoIds';
 import { commitCrmReply } from './crmThread';
 import { conversationStatus } from '../domain/crmThread';
@@ -159,6 +159,9 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     for (const dest of SEED_DESTINATIONS) {
       batch.set(doc(db, 'destinations', dest.id), {
         ...dest,
+        partners: dest.partners.map(publicPartner),
+        paymentMethods: dest.paymentMethods.map(publicPaymentMethod),
+        entrySchema: 2,
         updatedAt: serverTimestamp(),
       });
     }
@@ -2098,7 +2101,8 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
       ...(config.timeZone ? { timeZone: config.timeZone } : {}),
       visas: (config.visas || []).slice(0, 20),
       ownershipRules: (config.ownershipRules || []).slice(0, 10),
-      paymentMethods: (config.paymentMethods || []).slice(0, 15),
+      // Public document: store only allow-listed keys so no rate or contract term can leak.
+      paymentMethods: (config.paymentMethods || []).slice(0, 15).map(publicPaymentMethod),
       neighborhoods: (config.neighborhoods || []).slice(0, 30),
       pointsOfInterest: (config.pointsOfInterest || []).slice(0, 30),
       languages: (config.languages || ['English']).slice(0, 15),
@@ -2108,7 +2112,9 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
         taxRate: 0,
         disclaimerText: 'Subject to local property regulations.',
       },
-      partners: (config.partners || []).slice(0, 30),
+      partners: (config.partners || []).slice(0, 30).map(publicPartner),
+      // Required by firestore.rules: marks a writer that stores only allow-listed partner and payment keys.
+      entrySchema: 2,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {

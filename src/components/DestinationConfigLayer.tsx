@@ -102,7 +102,6 @@ export default function DestinationConfigLayer({
     type: 'qr' as const,
     provider: '',
     settlementTime: 'Instant',
-    commissionRate: 0.01,
     escrowSla: 'Released after work validation',
   });
 
@@ -311,7 +310,6 @@ export default function DestinationConfigLayer({
         type: newPayment.type,
         provider: newPayment.provider || 'Local Gateway',
         settlementTime: newPayment.settlementTime,
-        commissionRate: newPayment.commissionRate,
         escrowSla: newPayment.escrowSla,
       },
     ]);
@@ -320,8 +318,7 @@ export default function DestinationConfigLayer({
       type: 'qr',
       provider: '',
       settlementTime: 'Instant',
-      commissionRate: 0.01,
-      escrowSla: 'Released after work validation',
+        escrowSla: 'Released after work validation',
     });
   };
 

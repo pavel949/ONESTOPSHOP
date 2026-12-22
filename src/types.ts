@@ -398,13 +398,13 @@ export interface PropertyOwnershipRule {
   legalMechanism: string;
 }
 
+/** Public: stored on destinations/{id}, which anyone can read. Costs and rates belong in commercialTerms. */
 export interface PaymentMethodConfig {
   id: string;
   name: string;
   type: 'qr' | 'bank_transfer' | 'card' | 'crypto' | 'escrow';
   provider: string;
   settlementTime: string;
-  commissionRate: number;
   escrowSla: string;
 }
 
@@ -417,11 +417,11 @@ export interface NeighborhoodConfig {
   averagePricePerMonth: number;
 }
 
+/** Public directory entry. Commission and payout terms belong in commercialTerms, never here. */
 export interface PartnerEcosystemConfig {
   id: string;
   name: string;
   category: 'legal' | 'visa' | 'cleaning' | 'driver' | 'tutor' | 'developer';
-  commissionRate: number;
   slaResponseMin: number;
 }
 
@@ -437,6 +437,8 @@ export interface DestinationConfig {
   public?: boolean;
   /** IANA timezone of the destination; unset falls back to the registered clock for known ids, then UTC. */
   timeZone?: string;
+  /** Set by writers; 2 = partner and payment entries hold only public keys (see firestore.rules). */
+  entrySchema?: 2;
   visas: DestinationVisaConfig[];
   ownershipRules: PropertyOwnershipRule[];
   paymentMethods: PaymentMethodConfig[];

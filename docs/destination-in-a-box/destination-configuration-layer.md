@@ -309,7 +309,7 @@ interface PartnerListing {
 }
 ```
 
-Commission, payout and SLA penalties stay in `commercialTerms/{termsId}`, joined by `supplierId`. A directory listing still approves nothing and pays nothing, as today. The firestore rules for `partners/*` list exact keys with no `commission*`, so a commission field can't be written there at all.
+Commission, payout and SLA penalties stay in `commercialTerms/{termsId}`, joined by `supplierId`. A directory listing still approves nothing and pays nothing, as today. Once partners are one document each, the rules for `partners/*` can list exact keys with no `commission*`, so a commission field can't be written there at all. That check is cheap per document. On today's list field it is not: unrolled over 30 entries it exceeds the 1,000-expression limit, which is why step 0 uses the `entrySchema` marker instead.
 
 ### 4.9 Manifest (machine-written): `destinationManifests/{id}`
 
@@ -396,7 +396,7 @@ Each step ships alone and keeps Phuket working. The reader dual-reads (new modul
 
 | Step | Change | Done when |
 |---|---|---|
-| **0. Stop the leak** (do first, small) | Remove `commissionRate`, `escrowSla` and the `escrow` type from the public destination shape, editor, seed and rules. Move any real rates into `commercialTerms`. Back up `destinations/*` first. | Rules test: no commission key is writable; production docs scrubbed |
+| **0. Stop the leak** (done in this PR, except the production scrub) | Remove `commissionRate` from the public partner and payment shapes, the editor and the seed. The save path keeps only allow-listed keys. The rules require `entrySchema: 2`, which refuses older editors that copied rates. `scripts/scrubDestinationTerms.ts` cleans stored documents and backs them up first. `escrowSla` and the `escrow` type are a copy-claims question, left for a separate change. | Unit, rules and editor tests green; production scrub run by the owner |
 | **1. Country profile + resolver** | Add `CountryProfile`, `RegulatoryRule`, `resolveDestination()` with fixtures for TH/Phuket. Legacy fields map into the resolver output. | Resolver output for Phuket equals what the storefront shows today (snapshot test) |
 | **2. Manifest publishing** | Publish endpoint, `destinationManifests`, `destinationIndex`. The client reads the manifest instead of listing all destinations. | Storefront and FAQ render from the manifest; rollback restores the previous hash |
 | **3. Capabilities replace ID branches** | Replace `defaultPolicy`'s Phuket branch, `phuketScope`, the `App.tsx` gates and My Trip filters. `/phuket/*` routes become `/{routeSlug}/*`, with permanent redirects that keep existing URLs. | `grep "=== 'phuket'"` in `src/` returns 0 outside seeds and tests |
@@ -404,7 +404,7 @@ Each step ships alone and keeps Phuket working. The reader dual-reads (new modul
 | **5. Money split** | `paymentRails/{id}`, `fxRates`; `thbPerUsd` becomes `perUsd.THB`. The ledger is untouched. | Checkout for Phuket is identical; payment tests green |
 | **6. Dry run** | A second destination in `pilot` status, e.g. Koh Samui, to prove inheritance, then a non-TH fixture to prove currency and language. | Readiness report is accurate; no Thai fact appears in the non-TH fixture |
 
-Step 0 is a data-exposure fix and is worth doing this week, independently of the rest.
+Step 0 is a data-exposure fix, done in this PR except the production scrub, which needs production credentials.
 
 ---
 

@@ -1,4 +1,16 @@
-import type { DestinationConfig } from '../types';
+import type { DestinationConfig, PartnerEcosystemConfig, PaymentMethodConfig } from '../types';
+
+// destinations/{id} is publicly listable. Only these keys may be stored per entry; firestore.rules
+// enforces the same lists. Commission, payout and contract terms live in commercialTerms.
+export const PUBLIC_PARTNER_KEYS = ['id', 'name', 'category', 'slaResponseMin'] as const;
+export const PUBLIC_PAYMENT_KEYS = ['id', 'name', 'type', 'provider', 'settlementTime', 'escrowSla'] as const;
+
+export function publicPartner(p: PartnerEcosystemConfig): PartnerEcosystemConfig {
+  return { id: p.id, name: p.name, category: p.category, slaResponseMin: p.slaResponseMin };
+}
+export function publicPaymentMethod(m: PaymentMethodConfig): PaymentMethodConfig {
+  return { id: m.id, name: m.name, type: m.type, provider: m.provider, settlementTime: m.settlementTime, escrowSla: m.escrowSla };
+}
 
 /** Public reference data. Never put credentials or bank details in a destination. */
 export interface DestinationPolicy {
@@ -67,8 +79,7 @@ export function validateDestination(dest: DestinationConfig) {
   const partners = dest.partners ?? [], visas = dest.visas ?? [];
   if (dest.policy !== undefined && !validPolicy(dest.policy)) throw Error('Invalid destination policy');
   if (partners.length > 30 || new Set(partners.map(p => p.id.trim())).size !== partners.length ||
-      partners.some(p => !p.id.trim() || !p.name.trim() || !Number.isFinite(p.commissionRate) ||
-        p.commissionRate < 0 || p.commissionRate > 1 || !Number.isSafeInteger(p.slaResponseMin) || p.slaResponseMin < 0))
+      partners.some(p => !p.id.trim() || !p.name.trim() || !Number.isSafeInteger(p.slaResponseMin) || p.slaResponseMin < 0))
     throw Error('Invalid regional partner');
   if (visas.length > 20 || visas.some(v => !v.label.trim() || !v.duration.trim() ||
       !Number.isFinite(v.costUsd) || v.costUsd < 0)) throw Error('Invalid visa rule');

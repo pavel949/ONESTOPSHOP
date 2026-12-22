@@ -450,16 +450,21 @@ service cloud.firestore {
         && m.presentment.hasAll(['USD',m.localCurrency]);
     }
 
+    // destinations/{id} is publicly listable. entrySchema 2 marks writers that store only allow-listed keys
+    // per partner and payment entry (publicPartner/publicPaymentMethod in src/domain/destinationPolicy.ts), so
+    // commission and contract terms never reach this document; they belong in commercialTerms. Older editors
+    // that copied rates into it do not send the marker and are refused. A per-entry key check is not used:
+    // unrolled over 30 + 15 entries it exceeds the 1000-expression limit for ordinary documents.
     function isValidDestination(d) {
       return d.keys().hasAll([
           'id', 'name', 'country', 'currencyCode', 'currencySymbol',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
-          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
+          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'entrySchema', 'updatedAt'
         ])
         && d.keys().hasOnly([
           'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl', 'policy', 'public', 'timeZone',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
-          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
+          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'entrySchema', 'updatedAt'
         ])
         && isValidId(d.id)
         && strLen(d.name, 1, 100)
@@ -480,6 +485,7 @@ service cloud.firestore {
         && (d.languages.size() == 0 || d.languages[0] is string)
         && d.localizationKeys is map
         && listMax(d.partners, 30)
+        && d.entrySchema == 2
         && d.updatedAt is timestamp;
     }
 
