@@ -1,4 +1,5 @@
 import { rangeAvailability } from './inventoryAvailability';
+import { isBootstrappedAdmin } from '../firebaseErrors';
 import { publicReviews } from '../domain/catalogPresentation';
 import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
@@ -130,6 +131,22 @@ function clampStr(val: string | undefined, max: number, fallback = ''): string {
 }
 
 // 1. Check whether initial catalog has been seeded in Firestore
+/** Asks the server to create the owner's admin record, then confirms it from the database. */
+async function bootstrapOwnerAdmin(user: User): Promise<boolean> {
+  try {
+    const r = await fetch('/api/admin/bootstrap-owner', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + (await user.getIdToken()) },
+      cache: 'no-store',
+    });
+    if (!r.ok) return false;
+    const snap = await getDocFromServer(doc(db, 'admins', user.uid));
+    return snap.exists() && snap.get('active') !== false;
+  } catch {
+    return false;
+  }
+}
+
 export async function checkCatalogSeeded(fromServer = false): Promise<boolean> {
   await sdk();
   const path = 'appMeta/seedState';
@@ -314,7 +331,11 @@ export async function ensureUserAccount(
       getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
     ]);
 
-    const verifiedAdmin = Boolean(user.emailVerified && adminSnap?.exists() && adminSnap.get('active') !== false);
+    let verifiedAdmin = Boolean(user.emailVerified && adminSnap?.exists() && adminSnap.get('active') !== false);
+    // The platform owner's admin record is created by the server on first sign-in.
+    if (!verifiedAdmin && adminSnap && !adminSnap.exists() && isBootstrappedAdmin(user)) {
+      verifiedAdmin = await bootstrapOwnerAdmin(user);
+    }
     let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
     let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
     let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
