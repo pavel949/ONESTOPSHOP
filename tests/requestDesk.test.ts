@@ -2,10 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {guestContact, guestPhone, isGuestUid} from '../src/domain/guestRequest'
 import {defaultDesk, deskStats, nextReminder, readDesk, workingDue, workingMinutes, type Lead} from '../src/domain/leadDesk'
-import {pilotAllows} from '../src/domain/pilot'
-import {categoryCommissionPct, expectedCommissionPct} from '../src/domain/pricing'
+import {acceptedCommissionPcts, categoryCommissionPct, expectedCommissionPct, issuedAt, PARTNER_FIRST_SINCE} from '../src/domain/pricing'
 import {resolveCommission} from '../src/utils/platformRegistries'
-import {buildPilotSitemap} from '../server/seo'
 
 const at = (local: string) => Date.parse(local + ':00+07:00')
 const desk = defaultDesk('desk@example.test')
@@ -62,20 +60,6 @@ test('settings that would stop the clock are refused', () => {
     {operators: [{telegramId: '123', name: 'A', uid: ''}, {telegramId: '123', name: 'B', uid: ''}]}]) assert.throws(() => readDesk({...desk, ...bad}))
 })
 
-test('the pilot opens only what the team can deliver', () => {
-  assert(pilotAllows({tab: 'stays', project: 'layantara-villa-resort'}))
-  assert(!pilotAllows({tab: 'stays', project: 'the-title-heritage-bang-tao'}))
-  assert(!pilotAllows({tab: 'stays', project: null}))
-  assert(pilotAllows({tab: 'services', service: 'transfer'}))
-  assert(!pilotAllows({tab: 'services', service: 'All'}))
-  for (const tab of ['experiences', 'investments', 'relocation']) assert(!pilotAllows({tab}))
-  for (const tab of ['home', 'sos', 'about', 'crm-profile', 'consoles']) assert(pilotAllows({tab}))
-  const map = buildPilotSitemap('https://example.test')
-  assert.match(map, /layantara-villa-resort&amp;lang=ru/)
-  assert.match(map, /phuket\/services\/transfers/)
-  assert.doesNotMatch(map, /tab=experiences|lifestyle|investments/)
-})
-
 test('one commission order everywhere: offer, partner, catalogue section, default', () => {
   const partner = {status: 'approved', commissionOverridePct: 10} as any
   const cases: [number | undefined, number | undefined, number | undefined, number][] = [
@@ -92,4 +76,16 @@ test('one commission order everywhere: offer, partner, catalogue section, defaul
   }
   assert.equal(categoryCommissionPct(0.125), 12.5)
   assert.equal(categoryCommissionPct(undefined), undefined)
+})
+
+test('invoices issued under the old rate order still settle, new ones follow the agreement only', () => {
+  const rates = {registryDefaultPct: 12, categoryPct: 15, partnerOverridePct: 10}
+  assert.deepEqual(acceptedCommissionPcts(rates, PARTNER_FIRST_SINCE), [10])
+  assert.deepEqual(acceptedCommissionPcts(rates, undefined), [10], 'no server timestamp, no exception')
+  assert.deepEqual(acceptedCommissionPcts(rates, PARTNER_FIRST_SINCE - 1), [10, 15])
+  assert.deepEqual(acceptedCommissionPcts({...rates, categoryPct: 5}, 0), [10, 5])
+  assert.deepEqual(acceptedCommissionPcts({...rates, listingOverridePct: 8}, 0), [8, 8])
+  assert.deepEqual(acceptedCommissionPcts({registryDefaultPct: 12, partnerOverridePct: 10}, 0), [10, 10])
+  assert.equal(issuedAt({createdAt: {toMillis: () => 7}}), 7)
+  for (const bad of [{createdAt: '2020-01-01'}, {createdAt: 1}, {}, null]) assert.equal(issuedAt(bad), undefined)
 })

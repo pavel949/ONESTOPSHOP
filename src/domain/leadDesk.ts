@@ -2,17 +2,17 @@
 // Minutes outside working hours do not count, so a request at 23:00 is due the next morning.
 export type LeadState = 'open' | 'taken' | 'answered' | 'closed'
 export type Lead = {
-  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase'; destinationId: string
+  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase' | 'help' | 'partner'; destinationId: string
   state: LeadState; createdAt: number; level: number; nextAt?: number
   takenAt?: number; takenBy?: string; answeredAt?: number; answeredBy?: string
 }
 export type Operator = {telegramId: string; name: string; uid: string}
 export type DeskSettings = {
   takeMinutes: number; replyMinutes: number; open: string; close: string
-  emails: string[]; operators: Operator[]; pilot: boolean
+  emails: string[]; operators: Operator[]
 }
 export const defaultDesk = (email: string): DeskSettings => ({
-  takeMinutes: 15, replyMinutes: 30, open: '09:00', close: '21:00', emails: [email], operators: [], pilot: false,
+  takeMinutes: 15, replyMinutes: 30, open: '09:00', close: '21:00', emails: [email], operators: [],
 })
 
 const MIN = 60000, DAY = 86400000, ZONE = 7 * 3600000
@@ -89,5 +89,5 @@ export function readDesk(value: unknown): DeskSettings {
   })
   if (new Set(people.map(p => p.telegramId)).size !== people.length) throw Error('operators')
   return {takeMinutes: v.takeMinutes, replyMinutes: v.replyMinutes, open: v.open, close: v.close,
-    emails: [...new Set(emails as string[])], operators: people, pilot: v.pilot === true}
+    emails: [...new Set(emails as string[])], operators: people}
 }

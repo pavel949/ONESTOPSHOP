@@ -1,6 +1,6 @@
 import { FieldPath, type Firestore, type Transaction, type DocumentSnapshot, type DocumentReference } from 'firebase-admin/firestore';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
-import { categoryCommissionPct, commissionIsSufficient, expectedCommissionPct, rentalVertical } from '../src/domain/pricing';
+import { acceptedCommissionPcts, categoryCommissionPct, commissionIsSufficient, issuedAt, rentalVertical } from '../src/domain/pricing';
 
 const ID = /^[a-zA-Z0-9_-]{1,128}$/;
 type OrderInvoice = {
@@ -160,7 +160,7 @@ export async function verifyOrderBinding(db: Firestore, invoice: OrderInvoice, s
     } else {
       exact(listing.partnerId, undefined);
     }
-    const ratePct = expectedCommissionPct({ registryDefaultPct: defaults[expectedVertical], categoryPct, partnerOverridePct: partnerOverride, listingOverridePct: listing.commissionOverridePct });
+    const ratePct = Math.min(...acceptedCommissionPcts({ registryDefaultPct: defaults[expectedVertical], categoryPct, partnerOverridePct: partnerOverride, listingOverridePct: listing.commissionOverridePct }, issuedAt(invoice)));
     if (!commissionIsSufficient({ amount: Number(invoice.amount), platformCommission: invoice.platformCommission, ratePct })) fail();
   } catch {
     // Never leak storage paths, snapshots or attacker-supplied identifiers into HTTP errors.

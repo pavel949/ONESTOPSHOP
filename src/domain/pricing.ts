@@ -88,6 +88,22 @@ export function expectedCommissionPct(p: { registryDefaultPct: number; categoryP
   return Math.min(50, Math.max(0, pct));
 }
 
+/** Invoices issued before the partner agreement took precedence over the catalogue section. */
+export const PARTNER_FIRST_SINCE = Date.parse('2026-12-23T00:00:00Z');
+
+/** Server time an invoice was created: the rules stamp `createdAt`, a buyer cannot backdate it. */
+export const issuedAt = (invoice: unknown): number | undefined => {
+  const at = (invoice as { createdAt?: { toMillis?: () => number } } | null)?.createdAt;
+  return typeof at?.toMillis === 'function' ? at.toMillis() : undefined;
+};
+
+/** Rates an invoice may carry. An older one also matches the order it was issued under (section before partner). */
+export function acceptedCommissionPcts(p: Parameters<typeof expectedCommissionPct>[0], issued: number | undefined): number[] {
+  const current = expectedCommissionPct(p);
+  if (issued === undefined || issued >= PARTNER_FIRST_SINCE) return [current];
+  return [current, expectedCommissionPct({ ...p, partnerOverridePct: p.categoryPct ?? p.partnerOverridePct })];
+}
+
 /** A catalogue section stores its rate as a fraction (0.15). Returns percent (15) or undefined when unset. */
 export function categoryCommissionPct(rate: unknown): number | undefined {
   return typeof rate === 'number' && Number.isFinite(rate) && rate >= 0 ? Math.round(rate * 1000) / 10 : undefined;

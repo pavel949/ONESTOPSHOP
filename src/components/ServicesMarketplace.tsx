@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
@@ -428,6 +429,7 @@ export default function ServicesMarketplace({
   // Airport transfers can be requested without an account.
   const guestForm=useGuestContact()
   const guestTransfer=!!transferReview&&!isAuthenticated
+  const canAsk=React.useContext(GuestRequests)||isAuthenticated
   const guestAttempt=React.useRef<{body:string;id:string}|null>(null)
   const [guestReply,setGuestReply]=useState('')
   const [requestKind,setKind]=useState<Kind>()
@@ -1054,7 +1056,7 @@ export default function ServicesMarketplace({
       }
       return;
     }
-    if (!isAuthenticated) {
+    if (!canAsk) {
       void signIn.signIn();
       return;
     }
@@ -1092,9 +1094,10 @@ export default function ServicesMarketplace({
       if (!signIn.isCurrent()) return;
       forgetSchedule(draftKey)
       if(transferReview)forgetSchedule('airport-hkt')
+      if(!isAuthenticated)setGuestReply(t('Ответим по указанному контакту.','We will reply to the contact you gave.'));
       setEnquirySent(true);
     } catch (err) {
-      if (!signIn.isCurrent()) return;
+      if (!signIn.isCurrent()||guestCancelled(err)) return;
       console.error('ServicesMarketplace operation failed');
       setEnquiryError(
         t(
@@ -2410,7 +2413,7 @@ export default function ServicesMarketplace({
                     </button>}
                   </div>
 
-                  {!guestTransfer&&<RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>}
+                  {!guestTransfer&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button
@@ -2420,7 +2423,7 @@ export default function ServicesMarketplace({
                   >
                     {signIn.busy ? t('Входим…','Signing in…') : enquirySending
                       ? t('Отправляем…', 'Sending...')
-                      : isAuthenticated||guestTransfer
+                      : canAsk||guestTransfer
                         ? t('Отправить запрос', 'Submit Service Enquiry')
                         : t('Войти через Google, чтобы отправить запрос', 'Sign in with Google to Submit')}
                   </button>

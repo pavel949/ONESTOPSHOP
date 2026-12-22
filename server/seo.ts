@@ -2,7 +2,6 @@ import { aboutPaths, aboutHref, type AboutId } from '../src/domain/about';
 import { developments } from '../src/data/developments';
 import { languages } from '../src/locales';
 import { marketPath } from '../src/domain/marketHubs';
-import { PILOT_PROJECT, PILOT_SERVICE_PATH } from '../src/domain/pilot';
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
@@ -38,22 +37,6 @@ export function buildRobots(origin: string): string {
     `Sitemap: ${origin}/sitemap.xml`,
     '',
   ].join('\n');
-}
-
-/** While the pilot is on, search engines get only the pages a guest can really order from, plus help and legal pages. */
-export function buildPilotSitemap(origin: string): string {
-  const pages = [
-    `${origin}/`,
-    ...['ru', 'en'].flatMap(lang => [
-      `${origin}/?tab=stays&project=${PILOT_PROJECT}&lang=${lang}`,
-      `${origin}${PILOT_SERVICE_PATH}?lang=${lang}`,
-      `${origin}/phuket/safety?lang=${lang}`,
-      `${origin}/phuket/sos?lang=${lang}`,
-    ]),
-    ...(Object.keys(aboutPaths) as AboutId[]).flatMap(page => (['en', 'ru'] as const).map(lang => origin + aboutHref(page, lang))),
-  ];
-  return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-    pages.map(loc => `  <url><loc>${xmlEscape(loc)}</loc></url>`).join('\n') + '\n</urlset>\n';
 }
 
 type GuideMap = { id: string; updated: number }[];
@@ -133,7 +116,6 @@ export function registerSeoRoutes(
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
   listLifestyle?:(origin:string)=>Promise<LifestyleMap>,
-  pilot?: () => Promise<boolean>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
@@ -144,10 +126,6 @@ export function registerSeoRoutes(
   const SITEMAP_TTL_MS = 5 * 60 * 1000;
   app.get('/sitemap.xml', async (req, res) => {
     const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
-    if (await pilot?.().catch(() => false)) {
-      res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(buildPilotSitemap(origin));
-      return;
-    }
     const cached = sitemapCache.get(origin);
     if (cached && Date.now() - cached.at < SITEMAP_TTL_MS) {
       res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(cached.xml);

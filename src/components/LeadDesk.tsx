@@ -52,7 +52,7 @@ export function LeadDesk({open}: {open: () => void}) {
   </section>
   if (!desk) return null
   const {stats, channels} = desk
-  const kinds = {stay: t('Жильё', 'Stay'), service: t('Услуга', 'Service'), experience: t('Впечатление', 'Experience'), purchase: t('Покупка', 'Purchase')}
+  const kinds = {stay: t('Жильё', 'Stay'), service: t('Услуга', 'Service'), experience: t('Впечатление', 'Experience'), purchase: t('Покупка', 'Purchase'), help: t('Помощь', 'Help'), partner: t('Партнёр', 'Partner')}
   const when = (at: number) => new Date(at).toLocaleString(locale, {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})
   const figure = (label: string, value: string) => <div className="min-w-0"><dt className="text-xs text-muted">{label}</dt><dd className="text-lg font-semibold tabular-nums">{value}</dd></div>
   return <section data-lead-desk="" className="rounded-card border border-line p-4 space-y-3 text-sm">
@@ -88,16 +88,11 @@ function Settings({desk, busy, run}: {desk: Desk; busy: boolean; run: (action: s
   const [emails, setEmails] = useState(desk.settings.emails.join(', '))
   const person = (i: number, patch: Partial<Operator>) => edit({...form, operators: form.operators.map((o, j) => j === i ? {...o, ...patch} : o)})
   return <details>
-    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">{t('Настройки ответов и пилота', 'Response and pilot settings')}</summary>
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold text-brand">{t('Настройки ответов', 'Response settings')}</summary>
     <form className="space-y-4 pt-2" onSubmit={e => {
       e.preventDefault()
       void run('/settings', {revision: desk.revision, value: {...form, emails: emails.split(/[\s,;]+/).filter(Boolean)}}, t('Настройки сохранены.', 'Settings saved.'))
     }}>
-      <label className="flex min-h-11 items-start gap-2 rounded-ctl bg-mist p-3">
-        <input type="checkbox" className="mt-1" checked={form.pilot} onChange={e => edit({...form, pilot: e.target.checked})}/>
-        <span><strong className="block">{t('Режим пилота', 'Pilot mode')}</strong>
-          {t('Гости видят только Layantara и трансфер. Остальные разделы скрыты, данные сохраняются.', 'Guests see only Layantara and transfers. Other sections are hidden; their data stays.')}</span>
-      </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>{t('Взять заявку за, мин', 'Take a request within, min')}<input type="number" required min={1} max={1440} className={field} value={form.takeMinutes || ''} onChange={e => edit({...form, takeMinutes: e.target.valueAsNumber})}/></label>
         <label>{t('Ответить гостю за, мин', 'Answer the guest within, min')}<input type="number" required min={1} max={1440} className={field} value={form.replyMinutes || ''} onChange={e => edit({...form, replyMinutes: e.target.valueAsNumber})}/></label>

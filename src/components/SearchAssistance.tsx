@@ -1,10 +1,11 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import {RequestSignInNote, useRequestSignIn} from './RequestSignIn';
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {RequestFields,describe,BookingDate,type Kind,type Answers} from './RequestFields'
 import {destinationDay} from '../domain/destinationClock'
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
-import React, { useRef, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import type { EnquiryType } from '../types';
 
@@ -58,6 +59,7 @@ function AssistanceForm({
   expand: (next: boolean) => void;
 }) {
   const { t, locale } = useLanguage();
+  const ready = useContext(GuestRequests) || authenticated;
   const [state, set] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
   const [message, edit] = useState('');
   const [thread, setThread] = useState('');
@@ -83,13 +85,13 @@ function AssistanceForm({
         role="status"
         className="rounded-card bg-brand-50 p-4 text-sm text-ink"
       >
-        {t(
+        {authenticated ? t(
           'Заявка на подбор отправлена. Ответ появится в личном кабинете. Бронирование не оформлено.',
           'Request sent. Check your account for a reply. No booking has been made.',
-        )}
-        <a data-request-receipt="" className="mt-2 flex items-center justify-center min-h-12 rounded-ctl bg-brand px-3 text-white font-semibold" href={hub}>
+        ) : t('Заявка отправлена. Ответим по указанному контакту. Бронирование не оформлено.', 'Request sent. We will reply to the contact you gave. No booking has been made.')}
+        {authenticated && <a data-request-receipt="" className="mt-2 flex items-center justify-center min-h-12 rounded-ctl bg-brand px-3 text-white font-semibold" href={hub}>
           {t('Открыть личный кабинет','Open my account')}
-        </a>
+        </a>}
       </p>
     );
   return (
@@ -117,7 +119,7 @@ function AssistanceForm({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!authenticated || invalid || lock.current || (!kind&&message.trim().length < 2)) return;
+            if (!ready || invalid || lock.current || (!kind&&message.trim().length < 2)) return;
             lock.current = true;
             set('sending');
             try {
@@ -132,8 +134,8 @@ function AssistanceForm({
                 message: body,
               });
               forgetSchedule(draftKey);set('sent');
-            } catch {
-              set('error');
+            } catch (error) {
+              set(guestCancelled(error) ? 'idle' : 'error');
               lock.current = false;
             }
           }}
@@ -153,7 +155,7 @@ function AssistanceForm({
               rows={3}
             />
           </label>
-          <RequestSignInNote authenticated={authenticated} review={signIn.review}/>
+          <RequestSignInNote authenticated={ready} review={signIn.review}/>
           <RequestReview title={topic} body={kind || message.trim() ? body : context}
             notice={kind ? undefined : t(
               'Передадим команде параметры выше и ваши пожелания. Заявка не требует оплаты и не закрепляет даты.',
@@ -168,7 +170,7 @@ function AssistanceForm({
               <a href={hub} className="flex min-h-11 items-center underline">{t('Проверить заявки','Check requests')}</a>
             </p>
           )}
-          {!authenticated ? (
+          {!ready ? (
             <button key="login" className="w-full min-h-11 px-4 rounded-ctl border border-brand font-semibold text-brand disabled:opacity-50"
               type="button" disabled={signIn.busy} onClick={signIn.signIn}>
               {signIn.busy ? t('Входим…','Signing in…') : t('Войти, чтобы оставить заявку', 'Sign in to request help')}

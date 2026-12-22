@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
@@ -134,6 +135,7 @@ export default function LifeSituationsHub({
   // Situation Request Modal
   const [activeSituation, setActiveSituation] = useState<LifeSituationItem | null>(null);
   const signIn = useRequestSignIn(!!activeSituation, isAuthenticated, onRequireAuth, 'situations', destinationId);
+  const ready = React.useContext(GuestRequests) || isAuthenticated;
   const requestProfile = signIn.acceptsProfile(profile?.userId) ? profile : null;
   const [reqName, setReqName] = useState(requestProfile?.name || '');
   const [reqEmail, setReqEmail] = useState(requestProfile?.email || '');
@@ -218,7 +220,7 @@ export default function LifeSituationsHub({
       );
       return;
     }
-    if (!isAuthenticated) {
+    if (!ready) {
       void signIn.signIn();
       return;
     }
@@ -240,7 +242,7 @@ export default function LifeSituationsHub({
       });
       if (signIn.isCurrent()) setSentSuccess(true);
     } catch (err) {
-      if (!signIn.isCurrent()) return;
+      if (!signIn.isCurrent() || guestCancelled(err)) return;
       console.error('LifeSituationsHub operation failed');
       setReqError(
         t(
@@ -739,7 +741,7 @@ export default function LifeSituationsHub({
                 </div>
               ) : (
                 <form onSubmit={handleSubmitSituationRequest} className="p-6 space-y-3.5 text-xs">
-                  <RequestSignInNote authenticated={isAuthenticated} review={signIn.review}/>
+                  <RequestSignInNote authenticated={ready} review={signIn.review}/>
                   {reqError && (
                     <div className="p-2.5 rounded-ctl bg-danger-50 border border-danger/35 text-danger flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
@@ -848,7 +850,7 @@ export default function LifeSituationsHub({
                   >
                     {signIn.busy ? t('Входим…','Signing in…') : submitting
                       ? t('Отправляем…', 'Submitting...')
-                      : isAuthenticated
+                      : ready
                         ? t('Отправить заявку', 'Send Request to Coordinator')
                         : t('Войти и продолжить', 'Sign in to continue')}
                   </button>

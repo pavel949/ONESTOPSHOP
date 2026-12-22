@@ -5,7 +5,7 @@ import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {propertyConversation} from '../src/domain/guestThread';
 import {markAnswered} from './leadDesk';
-import {propertyOperator,eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
+import {propertyOperator,needsTeam,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
 import { paymentReference as normalizeReceipt } from '../src/domain/paymentReference';
@@ -32,7 +32,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { fetchImportSource, ImportFetchError } from './importFetch';
 import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
-import { categoryCommissionPct, commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
+import { acceptedCommissionPcts, categoryCommissionPct, commissionIsSufficient, discountWithinSession, issuedAt, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
 import { verifyOrderBinding, dbReader } from './orderBindings';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
@@ -421,7 +421,7 @@ async function commissionViolation(inv: InvoiceDoc): Promise<string | null> {
     const partner = await db.collection('partnerAccounts').doc(partnerId).get();
     if (partner.exists && partner.data()!.status === 'approved') partnerOverride = partner.data()!.commissionOverridePct;
   }
-  const ratePct = expectedCommissionPct({ registryDefaultPct: defaults[vertical], categoryPct, partnerOverridePct: partnerOverride, listingOverridePct: listingOverride });
+  const ratePct = Math.min(...acceptedCommissionPcts({ registryDefaultPct: defaults[vertical], categoryPct, partnerOverridePct: partnerOverride, listingOverridePct: listingOverride }, issuedAt(inv)));
   return commissionIsSufficient({ amount: Number(inv.amount) || 0, platformCommission: inv.platformCommission, ratePct })
     ? null
     : `Platform commission is below the ${ratePct}% owed; sent to manual review`;
@@ -765,10 +765,10 @@ async function confirmTransfer(req: Request, res: Response) {
           }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?exactRouteUsd(order.yachtRoute,session.thbPerUsd):Math.round(price * qty)), 'Listing price changed');
         }
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
-        const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override, categoryPct,
-          partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
+        const accepted = acceptedCommissionPcts({ registryDefaultPct: rates[vertical], listingOverridePct: override, categoryPct,
+          partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined }, issuedAt(i));
         pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
-        checkTransfer(i.verticalKey === vertical && i.platformCommission === commissionUsd(i.amount,rate,CENT_PRECISION),
+        checkTransfer(i.verticalKey === vertical && accepted.some(rate => i.platformCommission === commissionUsd(i.amount,rate,CENT_PRECISION)),
           'Commission mismatch');
         checkTransfer(!(await bookingRuleViolation(i as InvoiceDoc, tx)), 'Availability requires review');
         if (!service) {
@@ -1291,7 +1291,7 @@ function startNotifier(): void {
         // keyed by enquiry ID, independent of the number of messages.
         const resort = ch.doc.get('enquiryType')==='booking_inquiry' &&
           ch.doc.get('propertyId')==='layantara-villa-resort';
-        if (prev === undefined && eligibleIntake(e)) {
+        if (prev === undefined && needsTeam(e)) {
           const db=adminDb!;
           void ownerUid().then(owner=>registerIncoming(db,ch.doc.id,owner))
             .then(()=>drainInbox(db,ch.doc.id)).catch(()=>console.warn('CRM intake pending'));

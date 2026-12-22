@@ -8,7 +8,7 @@ import {getFirestore} from 'firebase-admin/firestore'
 import {createGuestLimiter, guestIdentity, registerGuestRequests} from '../server/guestRequest'
 import {markAnswered, registerLeadDesk, takeLead, telegramNotice, tickLeads, webhookSecret} from '../server/leadDesk'
 import {initLedger} from '../server/ledger'
-import {intake} from '../server/resortInbox'
+import {intake, registerIncoming} from '../server/resortInbox'
 import {resortStep} from '../server/resortFlow'
 
 const projectId = 'demo-lead-desk'
@@ -87,7 +87,7 @@ test('a reply saved while the server slept counts, a closed request is not chase
 test('Telegram buttons work only from the operators group with the secret, and move the CRM card', async () => {
   await db.doc('admins/helper').set({uid: 'helper', active: true})
   await db.doc('opsSettings/leadDesk').delete()
-  const value = {takeMinutes: 15, replyMinutes: 30, open: '09:00', close: '21:00', emails: ['desk@example.test'], operators: [{telegramId: '555', name: 'Helper', uid: 'helper'}], pilot: true}
+  const value = {takeMinutes: 15, replyMinutes: 30, open: '09:00', close: '21:00', emails: ['desk@example.test'], operators: [{telegramId: '555', name: 'Helper', uid: 'helper'}]}
   assert.equal((await post('/api/admin/lead-desk/settings', {revision: 0, value})).status, 403)
   assert.equal((await post('/api/admin/lead-desk/settings', {revision: 0, value}, {'x-user': 'other'})).status, 403)
   assert.equal((await post('/api/admin/lead-desk/settings', {revision: 0, value: {...value, emails: []}}, {'x-user': 'staff'})).status, 400)
@@ -116,7 +116,7 @@ test('Telegram buttons work only from the operators group with the secret, and m
   assert.equal(deal.get('assigned'), 'helper')
   assert.equal(deal.get('event'), 'lead_taken')
   const desk = await (await fetch(origin + '/api/admin/lead-desk', {headers: {'x-user': 'staff'}})).json()
-  assert.equal(desk.settings.pilot, true)
+  assert.equal(desk.settings.operators[0].uid, 'helper')
   assert(desk.waiting.some((l: any) => l.id === 'tap'))
 })
 
@@ -166,4 +166,52 @@ test('staff may record a decision only for a guest without an account and only w
   assert.equal(row.get('status'), 'closed')
   assert.match(row.get('messages').at(-1).text, /WhatsApp 10:15/)
   assert.equal(row.get('messages').at(-1).senderRole, 'admin')
+})
+
+const ask = (enquiry: object, patch: object = {}) => post('/api/guest/enquiry', {guest: {...guest, phone: '+7 916 000-11-22'}, requestId: 'c'.repeat(20),
+  enquiry: {destinationId: 'phuket', enquiryType: 'service_enquiry', subjectTitle: 'Уборка', message: 'Нужна уборка', ...enquiry}, ...patch})
+const saved = async () => (await db.collection('enquiries').where('userId', '==', guestIdentity({...guest, phone: '+79160001122'})!.uid).get()).docs
+
+test('a visitor request goes to the listing supplier, never to a recipient named by the browser', async () => {
+  await db.doc('partnerAccounts/open').set({status: 'approved'})
+  await db.doc('partnerAccounts/shut').set({status: 'suspended'})
+  const listing = {approvalStatus: 'approved', destinationId: 'phuket', ownerId: 'supplier', partnerId: 'open'}
+  await db.doc('serviceProviders/clean').set(listing)
+  await db.doc('serviceProviders/draft').set({...listing, approvalStatus: 'pending'})
+  await db.doc('serviceProviders/far').set({...listing, destinationId: 'bali'})
+  await db.doc('serviceProviders/blocked').set({...listing, partnerId: 'shut'})
+  for (const serviceId of ['draft', 'far', 'blocked']) assert.equal((await ask({serviceId})).status, 409, serviceId)
+  assert.equal((await saved()).length, 0)
+
+  const forged = {serviceId: 'clean', targetOwnerId: 'attacker', partnerId: 'shut', status: 'closed', adminReply: 'x', userId: 'staff', relatedBookingId: 'someone'}
+  const replies = await Promise.all([ask(forged, {email: 'a@example.test'}), ask(forged, {email: 'a@example.test'})])
+  assert.deepEqual(replies.map(r => r.status), [200, 200])
+  const rows = await saved()
+  assert.equal(rows.length, 1)
+  const row = rows[0].data()
+  assert.deepEqual([row.targetOwnerId, row.partnerId, row.status, row.adminReply, row.relatedBookingId, row.clientEmail], ['supplier', 'open', 'new', undefined, undefined, 'a@example.test'])
+  assert.match(row.message, /Telegram \+79160001122\nНужна уборка/)
+  assert.equal((await db.doc('crmOpportunities/' + rows[0].id).get()).exists, true)
+})
+
+test('property questions stay with the team and a help request alerts it without a sales deal', async () => {
+  await db.doc('properties/villa').set({approvalStatus: 'approved', destinationId: 'phuket', ownerId: 'landlord'})
+  assert.equal((await ask({enquiryType: 'property_question', propertyId: 'villa'}, {requestId: 'd'.repeat(20)})).status, 200)
+  assert.equal((await ask({enquiryType: 'life_situation', situationCategory: 'health_safety', urgency: 'urgent'}, {requestId: 'e'.repeat(20)})).status, 200)
+  const rows = await saved()
+  const property = rows.find(r => r.get('enquiryType') === 'property_question')!, help = rows.find(r => r.get('enquiryType') === 'life_situation')!
+  assert.equal(property.get('targetOwnerId'), undefined)
+  assert.equal((await lead(help.id)).kind, 'help')
+  assert.equal((await db.doc('crmOpportunities/' + help.id).get()).exists, false)
+  assert.equal((await db.collection('resortOutbox').where('id', '==', help.id).get()).size, 1)
+  assert.equal((await registerIncoming(db, help.id, 'staff'), await db.collection('resortOutbox').where('id', '==', help.id).get()).size, 1, 'the live listener does not alert twice')
+})
+
+test('malformed visitor requests are refused before anything is read', async () => {
+  const count = (await saved()).length
+  for (const bad of [{enquiryType: 'partner_application'}, {message: ''}, {guests: 0}, {serviceId: '../admins'}, {checkInDate: '20 июня'}, {urgency: 'now'},
+    {experienceParty: {children: 1, departure: '09:00'}}, {buyerBrief: {purpose: 'personal', area: 'Bang Tao', contactAllowed: true}},
+    {enquiryType: 'purchase_inquiry', buyerBrief: {purpose: 'personal', area: 'Bang Tao', contactAllowed: false}}])
+    assert.equal((await ask(bad, {requestId: 'f'.repeat(20)})).status, 400, JSON.stringify(bad))
+  assert.equal((await saved()).length, count)
 })

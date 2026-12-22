@@ -6,7 +6,7 @@ import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {registerGuestRequests} from './server/guestRequest'
-import {registerLeadDesk,deskSettings} from './server/leadDesk'
+import {registerLeadDesk} from './server/leadDesk'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -158,12 +158,6 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
 registerLayantara(app)
 registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
-const pilotMode=async()=>{const db=ledgerDb();return db?(await deskSettings(db)).pilot:false}
-// Which storefront the visitor sees. Separate from public-config so the first screen never waits for payment checks.
-app.get('/api/storefront',async(_req,res)=>{
-  res.set('Cache-Control','no-store')
-  res.json({pilot:await pilotMode().catch(()=>false)})
-})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
@@ -240,7 +234,7 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin), pilotMode);
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;

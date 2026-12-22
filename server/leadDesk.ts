@@ -18,7 +18,7 @@ export async function deskSettings(db: Firestore, fresh = false): Promise<DeskSe
     const saved = await settingsRef(db).get()
     if (saved.exists) value = readDesk(saved.get('value'))
   } catch {
-    // Keep the last good settings: a read failure must not open or close the pilot by itself.
+    // Keep the last good settings: a read failure must not change who is alerted.
     console.warn('[lead desk] settings unavailable')
     return hit?.value ?? value
   }
@@ -26,8 +26,8 @@ export async function deskSettings(db: Firestore, fresh = false): Promise<DeskSe
   return value
 }
 
-const kinds: Record<string, Lead['kind']> = {service_enquiry: 'service', experience_enquiry: 'experience', purchase_inquiry: 'purchase'}
-const kindName: Record<Lead['kind'], string> = {stay: 'Жильё', service: 'Услуга', experience: 'Впечатление', purchase: 'Покупка'}
+const kinds: Record<string, Lead['kind']> = {service_enquiry: 'service', experience_enquiry: 'experience', purchase_inquiry: 'purchase', life_situation: 'help', partner_application: 'partner'}
+const kindName: Record<Lead['kind'], string> = {stay: 'Жильё', service: 'Услуга', experience: 'Впечатление', purchase: 'Покупка', help: 'Помощь', partner: 'Партнёр'}
 
 /** Starts the clock inside the CRM intake transaction. No contact details are copied here. */
 export function openLead(db: Firestore, tx: Transaction, id: string, row: DocumentData, now = Date.now()) {

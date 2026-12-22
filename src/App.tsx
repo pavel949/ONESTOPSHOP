@@ -9,8 +9,7 @@ import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
-import {PilotHome,usePilot} from './components/PilotHome'
-import {pilotAllows,PILOT_PROJECT} from './domain/pilot'
+import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
@@ -517,15 +516,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [serviceCategoryFilter, setServiceCategoryFilter] = useState<ServicesFilterKey>(
     initialParams.svc
   );
-  // Staff keep the full storefront while guests see the pilot.
-  const pilotOn = usePilot();
-  const pilot = pilotOn && !isAdmin;
-  useEffect(() => {
-    if (!pilot || pilotAllows({tab: activeTab, project: activeProjectId, service: serviceCategoryFilter})) return;
-    setActiveTab('home');
-    setHomeMode('all');
-    window.scrollTo(0, 0);
-  }, [pilot, activeTab, activeProjectId, serviceCategoryFilter]);
   const [situationQuery,setSituationQuery]=useState(saved?.marketMode==='situations'?saved.query:'');
   const [situationCategoryFilter, setSituationCategoryFilter] = useState<
     LifeSituationCategoryId | 'all'
@@ -1728,7 +1718,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     guests?: number;
     message: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
+    if (!firebaseUser) {
+      const {onCreated:_thread,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
+      // The server takes the supplier from the listing itself; a visitor cannot choose who receives the request.
+      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail});
+    }
+    if (!firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
@@ -2293,7 +2288,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       )
     );
 
-  const primaryNavItems=[...(pilot?[]:[...hubs,salesHub]).map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
+  const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
     {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const}];
 
   const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
@@ -2363,8 +2358,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     </div>
   }
 
-  const openPilotTransfer=()=>openMarket(niches.find(n=>n[1]==='transfers')!);
-  const browseNav = !pilot && ['home','stays','experiences','services','situations','investments'].includes(activeTab)
+  const browseNav = ['home','stays','experiences','services','situations','investments'].includes(activeTab)
     && !reading && !bundleDrawerOpen && !activeProjectId && !new URLSearchParams(location.search).has('apt');
   function focusBrowseSearch(){
     const selector='main #hero-search-query, main .market-search input, main [data-stay-search], main input[type="search"]';
@@ -2569,7 +2563,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               })}
             </nav>
             <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-              {!pilot&&<a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>}
+              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
               <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
               <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-ctl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
@@ -2577,7 +2571,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               className="phone-prefs inline-flex sm:hidden items-center justify-center gap-1 min-h-11 min-w-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
               <Globe className="hidden min-[450px]:block size-4"/><span>{locale.toUpperCase()} · {currency}</span>
             </button>
-            {activeTab==='home'&&!pilot&&<div className="phone-shortcuts">
+            {activeTab==='home'&&<div className="phone-shortcuts">
               <button type="button" aria-label={t('Поиск','Search')} className="grid place-items-center text-brand size-11" onClick={()=>{
                 const input=document.getElementById('hero-search-query')||document.querySelector<HTMLInputElement>('.intro-query input')
                 input?.scrollIntoView({block:'center'});input?.focus({preventScroll:true})
@@ -2786,7 +2780,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
                       </button>
 
-                      {!pilot&&<button
+                      <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
@@ -2800,7 +2794,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       >
                         <Compass className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Визы и релокация', 'Visas & Relocation')}</span>
-                      </button>}
+                      </button>
 
                       <button
                         type="button"
@@ -3120,7 +3114,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           if(!branch&&history.state?.parentShop===activeTab){history.back();return}
           openMarket(niche??activeTab);
           if(branch&&(!niche||niche[1]==='car-rental'))setShopId(branch.id)
-        }}}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        }}}><GuestRequests.Provider value={true}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           projects:market.projects,
           referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
@@ -3148,7 +3142,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-brand underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
 
-            {!pilot&&<MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>}
+            <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {plannerOpen && <VisitPlanner destination={activeDestinationName} visit={visit} setVisit={setVisit}
@@ -3190,6 +3184,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </AnimatePresence>
 
           <ConfirmHost />
+          <GuestRequestHost signIn={()=>void handleSignIn()}/>
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             userId={firebaseUser?.uid}
             isOpen={showSosModal}
@@ -3260,10 +3255,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   />
                 </motion.div>
               )}
-              {activeTab === 'home' && pilot && (
-                <div key="pilot_home"><PilotHome openResort={()=>openHomeProject(PILOT_PROJECT)} openTransfer={openPilotTransfer}/></div>
-              )}
-              {activeTab === 'home' && !pilot && (
+              {activeTab === 'home' && (
                 <motion.div
                   key="home_tab"
                   onClickCapture={rememberHomeScroll}
@@ -3979,7 +3971,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
-            {!pilot&&<MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>}
+            <MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
             {(activeTab!=='home'||activeDestinationId!=='phuket') && ['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
@@ -3987,8 +3979,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </details>
             )}
           </div>
-          {!demo&&!pilot&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
+          {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
+        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></GuestRequests.Provider></ShopRoute.Provider>
 
         {browseNav && (
           <div className="sm:hidden">
@@ -4133,7 +4125,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </details>
 
             {[
-              ...(pilot?[]:[{title:t('Недвижимость','Real estate'),links:[
+              {title:t('Недвижимость','Real estate'),links:[
                 ...niches.filter(n=>n[0]==='investments').map(n=>({name:t(n[2],n[3]),go:()=>openMarket(n)})),
                 ...(activeDestinationId==='phuket'?[{name:t('Лучшие комплексы для аренды','Best rental projects'),go:()=>{openMarket('stays');setRealEstateView('featured')}},
                   {name:t('Каталог проектов и экскурсия по объекту','Project directory & property viewing'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
@@ -4142,7 +4134,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
                 {name:t('Услуги по переезду','Relocation services'),go:()=>{setActiveTab('relocation');window.scrollTo(0,0)}},
                 {name:t('Семья и образование','Family & education'),go:()=>openSituation('family_kids')},
-                {name:t('Бизнес и финансы','Business & finance'),go:()=>openSituation('business_finance')}]}]),
+                {name:t('Бизнес и финансы','Business & finance'),go:()=>openSituation('business_finance')}]},
               {title:t('Партнёрам','For partners'),links:[
                 {name:t('Стать партнёром','Become a partner'),go:()=>{setActiveTab('become-partner');window.scrollTo(0,0)}},
                 {name:t('Разместить жильё или отель','List a property or hotel'),go:()=>location.assign('/?tab=become-partner&track=property_owner&dest='+activeDestinationId+'&lang='+locale)},

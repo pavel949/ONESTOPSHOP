@@ -1,9 +1,8 @@
-// Guest requests without an account and the pilot storefront, on the compiled client with a mocked API.
+// Guest requests without an account in every section, on the compiled client with a mocked API.
 const assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const {chromium}=require('playwright')
 const root=path.join(process.cwd(),'dist'),shots=process.env.GUEST_SHOTS
 const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'}
-let pilot=false
 const posts=[]
 const villa={code:'V1',total:9000000,fit:'fits'}
 const server=http.createServer((req,res)=>{
@@ -12,10 +11,9 @@ const server=http.createServer((req,res)=>{
     let body='';req.on('data',c=>body+=c).on('end',()=>{
       const json=(value,status=200)=>{res.writeHead(status,{'content-type':'application/json'});res.end(JSON.stringify(value))}
       const input=body?JSON.parse(body):{}
-      if(url.pathname==='/api/storefront')return json({pilot})
       if(url.pathname==='/api/transfers/estimate')return json({night:false,price:{base:980,min:980,max:980}})
       if(url.pathname==='/api/layantara/search')return json({minimum:1,options:[villa],alternative:null})
-      if(url.pathname==='/api/layantara/request'||url.pathname==='/api/guest/transfer'){
+      if(url.pathname==='/api/layantara/request'||url.pathname.startsWith('/api/guest/')){
         posts.push({path:url.pathname,input,auth:req.headers.authorization})
         return json(url.pathname.includes('guest')?{ok:true,reference:'ABCD1234'}:{id:'enq_'+'a'.repeat(40),existing:false})
       }
@@ -86,34 +84,44 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(stay.input.selected.map(v=>v.code),['V1'])
     await page.context().close()
 
-    // Pilot off: the full storefront is untouched.
+    // Real estate: the buyer brief asks for a contact instead of Google, survives Cancel and sends once.
+    for(const width of [390,1440]){
+      page=await open('/phuket/real-estate/sale?lang=ru',width)
+      const brief=page.locator('[data-buyer-brief]').first()
+      await brief.locator('summary').click()
+      await brief.locator('[name=area]').fill('Bang Tao')
+      await brief.locator('[name=permission]').check()
+      await brief.locator('button[type=submit]').click()
+      const dialog=page.locator('[data-guest-request]')
+      await dialog.locator('#guest-request-name').waitFor()
+      await dialog.getByRole('button',{name:'Отмена',exact:true}).click()
+      await dialog.locator('#guest-request-name').waitFor({state:'hidden'})
+      assert.equal(await brief.locator('[name=area]').inputValue(),'Bang Tao')
+      assert.equal(posts.length,0)
+      await brief.locator('button[type=submit]').click()
+      await contact(page,'guest-request')
+      await shot(page,'brief-contact-'+width)
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth)<=width)
+      await dialog.locator('button[type=submit]').click()
+      await dialog.getByText(/ABCD1234/).waitFor()
+      await shot(page,'brief-sent-'+width)
+      await dialog.getByRole('button',{name:'Готово',exact:true}).click()
+      await brief.getByText(/Ответим по указанному контакту/).waitFor()
+      const purchase=posts.pop()
+      assert.equal(posts.length,0)
+      assert.equal(purchase.path,'/api/guest/enquiry')
+      assert.equal(purchase.auth,undefined)
+      assert.equal(purchase.input.enquiry.buyerBrief.area,'Bang Tao')
+      assert.equal(purchase.input.enquiry.enquiryType,'purchase_inquiry')
+      assert.equal('targetOwnerId' in purchase.input.enquiry,false)
+      await page.context().close()
+    }
+
+    // Every section stays on the storefront.
     page=await open('/?tab=home&lang=ru')
     await page.locator('[data-support]').waitFor()
-    assert.equal(await page.locator('[data-pilot-home]').count(),0)
     assert.equal(await page.locator('[data-edition]').count(),1)
     await page.context().close()
-
-    // Pilot on: two offers, and a direct link to a closed section leads home.
-    pilot=true
-    for(const width of [390,1440]){
-      page=await open('/?tab=home&lang=ru',width)
-      await page.locator('[data-pilot-home]').waitFor()
-      assert.equal(await page.locator('[data-edition]').count(),0)
-      await shot(page,'pilot-home-'+width)
-      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
-      await page.getByRole('button',{name:/Трансфер из аэропорта/}).click()
-      await page.locator('[data-transfer]').waitFor()
-      await page.goBack()
-      await page.locator('[data-pilot-home]').waitFor()
-      await page.getByRole('button',{name:/Layantara Villa Resort/}).click()
-      await page.locator('#villa-dates').waitFor()
-      await page.context().close()
-    }
-    for(const url of ['/phuket/experiences?lang=ru','/phuket/real-estate/sale?lang=ru','/?tab=relocation&lang=ru','/phuket/services?lang=ru']){
-      page=await open(url)
-      await page.locator('[data-pilot-home]').waitFor()
-      await page.context().close()
-    }
-    console.log('PASS guest requests and pilot storefront')
+    console.log('PASS guest requests without an account')
   }finally{await browser.close();server.close()}
 })().catch(error=>{console.error(error);process.exit(1)})

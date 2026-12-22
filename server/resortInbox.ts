@@ -143,11 +143,30 @@ export async function intake(
   openLead(db, tx, id, row);
   alertOwner(db,tx,id,owner,"new");
 }
+const addressed = (row: DocumentData) => [row.userId, row.destinationId]
+  .every(value => typeof value === "string" && /^[\w-]{1,128}$/.test(value))
+
+/** Help requests and partner applications: the team must know, but they are not sales deals. */
+export const supportRequest = (row: DocumentData) =>
+  ["life_situation", "partner_application"].includes(row.enquiryType) && row.status === "new" && addressed(row)
+
+/** Starts the response clock and alerts the operator. Creates no CRM contact or deal. */
+export async function openSupport(db: Firestore, tx: Transaction, id: string, row: DocumentData, uid: string) {
+  const marker = db.doc("resortIntake/" + id)
+  if ((await tx.get(marker)).exists) return
+  const owner = /^[a-zA-Z0-9_-]{1,128}$/.test(uid) && uid !== row.userId &&
+    (await tx.get(db.doc("admins/" + uid))).get("active") !== false ? uid : ""
+  tx.create(marker, { at: now() })
+  openLead(db, tx, id, row)
+  alertOwner(db, tx, id, owner, "new")
+}
+export const needsTeam = (row: DocumentData) => eligibleIntake(row) || supportRequest(row)
+
 export function eligibleIntake(row: DocumentData) {
   return commercial(row) && row.status === "new" &&
     (!(row.enquiryType === "booking_inquiry" && row.propertyId === "layantara-villa-resort") ||
       /^enq_[a-f0-9]{64}$/.test(row.id)) &&
-    [row.userId,row.destinationId].every(value => typeof value === "string" && /^[\w-]{1,128}$/.test(value))
+    addressed(row)
 }
 
 export async function registerIncoming(db: Firestore, id: string, uid: string) {
@@ -155,6 +174,7 @@ export async function registerIncoming(db: Firestore, id: string, uid: string) {
   await db.runTransaction(async tx => {
     const row = (await tx.get(db.doc("enquiries/" + id))).data()
     if (row && eligibleIntake(row)) await intake(db, tx, id, row, uid)
+    else if (row && supportRequest(row)) await openSupport(db, tx, id, row, uid)
   })
 }
 
@@ -167,7 +187,7 @@ export async function recoverIncoming(db: Firestore, until: Date, resolveOwner =
   let uid: string | undefined
   let failures = 0
   while (page.size) {
-    const candidates = page.docs.filter(doc => eligibleIntake(doc.data()))
+    const candidates = page.docs.filter(doc => needsTeam(doc.data()))
     if (candidates.length) {
       const markers = await db.getAll(...candidates.map(doc => db.doc("resortIntake/" + doc.id)))
       for (const marker of markers) {
