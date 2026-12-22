@@ -211,13 +211,18 @@ try {
     const placements=db.doc('platformRegistries/projects_phuket')
     const withdraw=ids=>placements.set({id:placements.id,registryType:'taxonomies',updatedAt:new Date(),
       payload:{projects:{'the-title-heritage-bang-tao':{withdrawnResales:ids}}}},{merge:true})
-    await withdraw(['H608'])
-    // The emulator's live listener can back off for up to 90 s on a loaded runner before it delivers the change.
-    await resale.waitFor({state:'detached',timeout:100_000})
+    // The home is painted before the page subscribes, and the emulator can lose a write made in that
+    // moment. Save again until it lands: a live page follows the next save, a dead one still fails here.
+    const publish=async(ids,state)=>{
+      for(let left=8;;left--){
+        await withdraw(ids)
+        try{return await resale.waitFor({state,timeout:5000})}catch(error){if(!left)throw error}
+      }
+    }
+    await publish(['H608'],'detached')
     await p.locator('[data-managed-resale="capri-managed"]').waitFor()
     assert.equal((await db.collection('enquiries').where('propertyCode','==','H608').get()).size,1)
-    await withdraw([])
-    await resale.waitFor({timeout:100_000})
+    await publish([],'visible')
     console.log('PASS withdraw and restore one resale without losing its enquiry')
     assert.equal((await db.collection('invoices').get()).size,0)
   }, undefined, {inventoryPort: Number(new URL(inventory.origin).port)});
