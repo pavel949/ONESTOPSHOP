@@ -5657,5 +5657,13 @@
  "Review and requests": "Prüfung und Anfragen",
  "Service provider workspace": "Bereich für Dienstleister",
  "· Admin access": "· Administratorzugang",
- "Could not refresh the list. Showing the orders loaded last.": "Die Liste konnte nicht aktualisiert werden. Angezeigt werden die zuletzt geladenen Bestellungen."
+ "Could not refresh the list. Showing the orders loaded last.": "Die Liste konnte nicht aktualisiert werden. Angezeigt werden die zuletzt geladenen Bestellungen.",
+ "Super admin": "Superadmin",
+ "Admin panel": "Adminbereich",
+ "Personal": "Persönlich",
+ "Management": "Verwaltung",
+ "View the platform as": "Plattform ansehen als",
+ "You are viewing the platform as": "Sie sehen die Plattform als",
+ "Your admin rights stay the same.": "Ihre Adminrechte bleiben unverändert.",
+ "Back to the admin panel": "Zurück zum Adminbereich"
 }
