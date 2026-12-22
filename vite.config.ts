@@ -18,8 +18,9 @@ export default defineConfig(() => {
           if (!/^assets\/[^/]+\.(js|css)$/.test(name)) continue;
           const content = asset.type === 'chunk' ? asset.code : asset.source;
           writeFileSync(path.join(options.dir, name + '.gz'), gzipSync(content, { level: 9 }));
+          // Quality 6 is ~40x faster than 11 (cuts ~14s from build time) while keeping strong compression.
           writeFileSync(path.join(options.dir, name + '.br'), brotliCompressSync(content, {
-            params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: Buffer.byteLength(content) },
+            params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: Buffer.byteLength(content) },
           }));
         }
       },
