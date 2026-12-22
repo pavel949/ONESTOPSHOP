@@ -9,6 +9,7 @@
 // reviews point at an existing, approved and correctly typed listing, bookings and
 // invoices are bound to their listing and to each other, units have a parent project,
 // and ids are unique across the listing collections. Exit code 1 if any ERROR is found.
+import { readFileSync } from 'node:fs';
 import { initializeApp, applicationDefault, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
@@ -22,13 +23,14 @@ const err = (c, id, msg) => { errors++; report.push(`ERROR ${c}/${id}: ${msg}`);
 const warn = (c, id, msg) => { warns++; report.push(`WARN  ${c}/${id}: ${msg}`); };
 
 const app = initializeApp(process.env.FIRESTORE_EMULATOR_HOST ? { projectId: project } : { projectId: project, credential: applicationDefault() }, 'audit');
-const db = getFirestore(app);
+// Production data lives in a named database; the emulator uses the default one.
+const config = JSON.parse(readFileSync(new URL('../firebase-applet-config.json', import.meta.url), 'utf8'));
+const db = getFirestore(app, process.env.FIRESTORE_EMULATOR_HOST ? '(default)' : config.firestoreDatabaseId || '(default)');
 const all = async (c) => (await db.collection(c).limit(LIMIT).get()).docs.map((d) => ({ id: d.id, ...d.data() }));
 const exists = async (c, id) => !!id && (await db.doc(`${c}/${id}`).get()).exists;
 
-const [verticals, offers, properties, stays, charters, providers, reviews, bookings, invoices, tickets, destinations, terms] =
-  await Promise.all(['catalogVerticals', 'catalogOfferings', 'properties', 'stays', 'charters', 'serviceProviders', 'reviews', 'bookings', 'serviceTickets', 'invoices', 'destinations', 'commercialTerms'].map(async (c) =>
-    c === 'serviceTickets' ? all(c) : all(c)));
+const [verticals, offers, properties, stays, charters, providers, reviews, bookings, tickets, invoices, destinations, terms] =
+  await Promise.all(['catalogVerticals', 'catalogOfferings', 'properties', 'stays', 'charters', 'serviceProviders', 'reviews', 'bookings', 'serviceTickets', 'invoices', 'destinations', 'commercialTerms'].map(all));
 const verticalIds = new Set(verticals.map((v) => v.id));
 const destIds = new Set(destinations.map((d) => d.id));
 const listingIds = new Map();

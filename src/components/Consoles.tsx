@@ -142,6 +142,8 @@ interface ConsolesProps {
   synced:boolean;
   queueReady?:boolean;
   settings:()=>void;
+  /** Grows when the person switches the role; a role restored from the profile does not change it. */
+  roleChoice?: number;
 
   stays: StayListing[];
   providers: ServiceProvider[];
@@ -306,7 +308,7 @@ export default function Consoles({
   onCreateProvider,
   onCreateOffering,
   onReplyEnquiry,
-  onRefresh, synced,queueReady=synced,settings,
+  onRefresh, synced,queueReady=synced,settings,roleChoice=0,
   onCompleteTicket,
   onReleaseBookingEscrow,
   onCreateWorkOrder,
@@ -481,9 +483,17 @@ export default function Consoles({
   const fleetForm = currentUid && <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
 
   const previousRole=React.useRef(activeRole)
+  const previousChoice=React.useRef(roleChoice)
+  // A section opened from the menu or a link. The profile finishes loading later and may bring
+  // another role; that must not throw the person out of the section they are already working in.
+  const picked=React.useRef(requested!==null)
   React.useEffect(()=>{
     if(previousRole.current!==activeRole){
       previousRole.current=activeRole
+      const switched=previousChoice.current!==roleChoice
+      previousChoice.current=roleChoice
+      if(!switched&&picked.current)return
+      picked.current=false
       const url=new URL(location.href)
       if(url.searchParams.get('role')!==activeRole&&url.searchParams.get('tab')==='consoles'){
         url.searchParams.delete('desk')
@@ -507,6 +517,7 @@ export default function Consoles({
   },[])
   function setConsoleView(next:ConsoleSection){
     const section=resolveSection(next)
+    picked.current=true
     if(section!==consoleView){
       history.pushState(history.state,'',consoleUrl(location.href,section))
       requestSection(section)
