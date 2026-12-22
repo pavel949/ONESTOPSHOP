@@ -13,7 +13,7 @@ export function ReferenceImport() {
   const { t } = useLanguage();
   const [progress, set] = useState<number | 'idle' | 'busy' | 'failed'>('idle');
   return (
-    <section className="p-4 bg-white border rounded-xl space-y-3 mb-4">
+    <section className="p-4 bg-white border rounded-card space-y-3 mb-4">
       <PrivateServiceSources />
       <ProjectLinkAdmin />
       <SharedCalendarAdmin />
@@ -30,7 +30,7 @@ export function ReferenceImport() {
       <button
         type="button"
         disabled={progress === 'busy'}
-        className="rounded-xl bg-teal-900 text-white px-4 min-h-11"
+        className="rounded-ctl bg-brand text-white px-4 min-h-11"
         onClick={async () => {
           set('busy');
           try {

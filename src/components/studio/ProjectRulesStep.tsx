@@ -32,7 +32,7 @@ interface ProjectRulesStepProps {
 }
 
 const field =
-  'w-full px-3 py-2 bg-mist border border-line rounded-lg text-ink focus:border-brand outline-none disabled:opacity-60';
+  'w-full px-3 py-2 bg-mist border border-line rounded-ctl text-ink focus:border-brand outline-none disabled:opacity-60';
 
 const STAGES: ConstructionStage[] = ['presale', 'foundation', 'structure', 'finishing', 'handover_ready'];
 
@@ -77,7 +77,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
   return (
     <div className="space-y-6">
       {/* Legal facts */}
-      <section className="border border-ink/[0.1] rounded-xl p-4 bg-mist">
+      <section className="border border-ink/[0.1] rounded-card p-4 bg-mist">
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <Scale className="w-4 h-4 text-brand" />
@@ -138,7 +138,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
         </div>
 
         <div className="mt-3 flex items-start gap-2 text-xs text-muted leading-relaxed">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-[#B7791F] mt-0.5" />
+          <AlertTriangle className="w-4 h-4 shrink-0 text-ochre mt-0.5" />
           <p>
             {minDays <= 1
               ? t(
@@ -196,7 +196,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
             )}
             <div className="space-y-2">
               {phases.map((p) => (
-                <div key={p.id} className="grid grid-cols-12 gap-2 items-end border border-line rounded-lg p-2.5">
+                <div key={p.id} className="grid grid-cols-12 gap-2 items-end border border-line rounded-ctl p-2.5">
                   <label className="col-span-12 sm:col-span-4">
                     <span className="text-xs text-muted block mb-1">{t('Название', 'Name')}</span>
                     <input className={field} value={p.name} onChange={(e) => updatePhase(p.id, { name: e.target.value })} />
@@ -220,7 +220,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                       props.onPhases(phases.filter((x) => x.id !== p.id));
                       props.onBuildings(buildings.map((b) => (b.phaseId === p.id ? { ...b, phaseId: undefined } : b)));
                     }}
-                    className="col-span-1 p-2 text-muted hover:text-[#B42318] cursor-pointer justify-self-end"
+                    className="col-span-1 p-2 text-muted hover:text-danger cursor-pointer justify-self-end"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -256,7 +256,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                 const used = quota ? quotaUsedPct(quota) : 0;
                 const left = quota ? quotaRemainingSqm(quota) : 0;
                 return (
-                  <div key={b.id} className="border border-line rounded-lg p-2.5 space-y-2">
+                  <div key={b.id} className="border border-line rounded-ctl p-2.5 space-y-2">
                     <div className="grid grid-cols-12 gap-2 items-end">
                       <label className="col-span-12 sm:col-span-4">
                         <span className="text-xs text-muted block mb-1">{t('Название', 'Name')}</span>
@@ -279,7 +279,7 @@ export function ProjectRulesStep(props: ProjectRulesStepProps) {
                         type="button"
                         aria-label={t('Удалить корпус', 'Remove building')}
                         onClick={() => props.onBuildings(buildings.filter((x) => x.id !== b.id))}
-                        className="col-span-1 p-2 text-muted hover:text-[#B42318] cursor-pointer justify-self-end"
+                        className="col-span-1 p-2 text-muted hover:text-danger cursor-pointer justify-self-end"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>

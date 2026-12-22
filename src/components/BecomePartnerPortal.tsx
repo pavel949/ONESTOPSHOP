@@ -92,7 +92,7 @@ function PartnerForm({
   onOpenPartnerConsole,
   onSubmitApplication,
  }: BecomePartnerPortalProps & {key?: string, uid: string, handoff: React.MutableRefObject<PartnerDraft | undefined>}) {
-  const { lang, locale, t } = useLanguage();
+  const { locale, t } = useLanguage();
   const isAuthenticated = !!uid;
   const profile = uid && candidate?.userId === uid ? candidate : undefined;
   const myPartnerAccounts = uid && accountsReady ? accounts.filter(a => a.userId === uid) : [];
@@ -326,11 +326,11 @@ function PartnerForm({
             'Apply and agree terms with our team. Once approved, add your first listing and submit it for review.')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="min-h-11 px-4 rounded-xl bg-brand hover:bg-brand-hover text-white font-semibold text-sm"
+          <button type="button" className="min-h-11 px-4 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold text-sm"
             onClick={() => {signal('intent'); document.getElementById('partner-form')?.scrollIntoView({block:'start'});}}>
             {t('Перейти к анкете','Go to application')}
           </button>
-          {!isAuthenticated && <button type="button" onClick={requireAuth} className="min-h-11 px-4 rounded-xl border border-teal-800 text-teal-900 text-sm">
+          {!isAuthenticated && <button type="button" onClick={requireAuth} className="min-h-11 px-4 rounded-ctl border border-brand text-brand text-sm">
             {t('Войти через Google','Sign in with Google')}
           </button>}
           <a href={waDirectUrl} target="_blank" rel="noopener noreferrer"
@@ -341,9 +341,9 @@ function PartnerForm({
       </header>
 
       {saved && (
-        <aside className="flex flex-wrap items-center gap-3 rounded-xl bg-mist p-4 text-sm">
+        <aside className="flex flex-wrap items-center gap-3 rounded-card bg-mist p-4 text-sm">
           <span className="grow font-semibold">{t('Сохранённый черновик', 'Saved draft')} · {lanes[saved.lane].title}</span>
-          <button type="button" disabled={submitting} className="min-h-11 px-3 rounded-xl border border-brand text-brand"
+          <button type="button" disabled={submitting} className="min-h-11 px-3 rounded-ctl border border-brand text-brand"
             onClick={() => void restore(saved)}>{t('Продолжить', 'Resume draft')}</button>
           <button type="button" disabled={submitting} className="min-h-11 px-3 text-danger"
             onClick={discard}>{t('Удалить черновик', 'Discard saved draft')}</button>
@@ -352,7 +352,7 @@ function PartnerForm({
 
       {/* Existing Partner Applications Status (if any) */}
       {myPartnerAccounts.length > 0 && (
-        <div className="bg-white border border-gold/35 rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+        <div className="bg-white border border-gold/35 rounded-card p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-panel text-ink">
@@ -374,7 +374,7 @@ function PartnerForm({
               return (
               <div
                 key={acc.id}
-                className="bg-mist border border-line rounded-xl p-4 space-y-2 text-xs"
+                className="bg-mist border border-line rounded-card p-4 space-y-2 text-xs"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold text-sm text-ink">{acc.companyName}</span>
@@ -411,7 +411,7 @@ function PartnerForm({
                 </div>
             {acc.status==='pending'&&<p>{t('Заявка на проверке. Повторно отправлять её не нужно.','Under review. No need to resubmit.')}</p>}
             {fields&&<><p>{t('Исправьте данные и отправьте заявку на повторную проверку.','Review your details and submit a revised application.')}</p>
-              <button type="button" disabled={submitting} className="min-h-11 rounded-xl border border-brand px-4 text-brand font-semibold" onClick={()=>void restore({...fields,...revisionLane(fields.path, fields.summary)})}>
+              <button type="button" disabled={submitting} className="min-h-11 rounded-ctl border border-brand px-4 text-brand font-semibold" onClick={()=>void restore({...fields,...revisionLane(fields.path, fields.summary)})}>
                 {t('Исправить заявку','Revise application')}
               </button></>}
             {acc.status==='suspended'&&<p>{t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.')}</p>}
@@ -419,7 +419,7 @@ function PartnerForm({
               <button
                 type="button"
                 onClick={() => onOpenPartnerConsole(acc)}
-                className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-sm font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="min-h-11 px-4 py-2 bg-brand hover:bg-brand-hover text-white text-sm font-semibold rounded-ctl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>{t('Открыть кабинет партнёра', 'Open Partner Console')}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -451,14 +451,14 @@ function PartnerForm({
             const first = event.currentTarget.querySelector('input:invalid, textarea:invalid, select:invalid');
             if (first === event.target) signal('blocked');
           }}
-          className="lg:col-span-8 min-w-0 bg-white border border-line rounded-2xl p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
+          className="lg:col-span-8 min-w-0 bg-white border border-line rounded-card p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
         >
           <fieldset className="min-w-0 space-y-4" disabled={submitting}>
             <legend className="text-panel text-ink">1 · {t('Ваше предложение', 'Your offer')}</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="text-sm font-medium text-body min-w-0">
                 {t('Направление партнёрства','Partner category')}
-                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-xl border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
+                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
                   <span aria-hidden="true">{tracks.find(item=>item.id===selectedTrack)?.title}</span>
                   <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
                   <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={selectedTrack}
@@ -469,7 +469,7 @@ function PartnerForm({
               </label>
               {options.length > 1 && <label className="text-sm font-medium text-body min-w-0">
                 {t('Специализация', 'Speciality')}
-                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-xl border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
+                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
                   <span aria-hidden="true">{listing.title}</span>
                   <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
                   <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={lane}
@@ -479,7 +479,7 @@ function PartnerForm({
                 </span>
               </label>}
             </div>
-            <aside aria-live="polite" className="rounded-xl bg-teal-50 p-4 text-sm leading-relaxed text-teal-950">
+            <aside aria-live="polite" className="rounded-card bg-brand-50 p-4 text-sm leading-relaxed text-ink">
               {details.track==='property_owner' && <p className="mb-3" data-property-host="myUNO">
                 {lane==='sales' || lane==='developer' ? t('Команда myUNO проверяет объявления и отвечает на вопросы покупателей. Для сдачи в аренду myUNO остаётся принимающей стороной.', 'Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.')
                   : t('myUNO принимает гостей во всех объектах. Вы указываете точные сведения о жилье, тарифы и доступность. Наша команда проверяет каждое объявление перед публикацией.',
@@ -497,17 +497,17 @@ function PartnerForm({
           {isAuthenticated && !accountsReady &&
             <p role="status" className="text-sm text-brand">{t('Проверяем ваши заявки. До окончания проверки можно сохранить черновик.', 'Checking your existing applications. You can save a draft while we check.')}</p>}
           {submittedNotice && (
-            <div role="status" className="p-3.5 rounded-xl bg-[#ECF7F2] border border-confirmed/25 text-xs text-confirmed flex items-center gap-2 font-medium">
+            <div role="status" className="p-3.5 rounded-card bg-confirmed-50 border border-confirmed/25 text-xs text-confirmed flex items-center gap-2 font-medium">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{submittedNotice}</span>
             </div>
           )}
 
-          {same && <p role="status" className="text-teal-900 text-sm">{same.status === 'pending'
+          {same && <p role="status" className="text-brand text-sm">{same.status === 'pending'
             ? t('Мы уже получили вашу заявку по этому направлению. Повторно отправлять её не нужно.', 'We have your application for this category. No need to reapply.')
             : same.status==='suspended'?t('Доступ приостановлен. Свяжитесь с командой платформы.','Access paused. Contact our team.'): t('Заявка уже одобрена. Откройте кабинет партнёра в списке заявок выше.', 'Already approved. Open the partner workspace above.')}</p>}
           {errorMsg && (
-            <div id="partner-error" tabIndex={-1} role="alert" className="p-3.5 rounded-xl bg-[#FDECEC] border border-danger/25 text-xs text-danger font-medium">
+            <div id="partner-error" tabIndex={-1} role="alert" className="p-3.5 rounded-card bg-danger-50 border border-danger/25 text-xs text-danger font-medium">
               {errorMsg}
             </div>
           )}
@@ -524,7 +524,7 @@ function PartnerForm({
                 required
                 autoComplete="organization" minLength={2} maxLength={160} value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink placeholder:text-subtle focus:border-brand"
               />
             </label>
 
@@ -538,7 +538,7 @@ function PartnerForm({
                 autoComplete="name" maxLength={120} value={contactName}
                 onChange={(e) => setContactName(e.target.value)}
                 placeholder={t('Имя и фамилия', 'Full name')}
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink placeholder:text-subtle focus:border-brand"
               />
             </label>
 
@@ -550,7 +550,7 @@ function PartnerForm({
                 autoComplete="email" maxLength={160} value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="partner@domain.com"
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink placeholder:text-subtle focus:border-brand"
               />
             </label>
 
@@ -567,7 +567,7 @@ function PartnerForm({
 
                 }}
                 placeholder="+66 80 000 0000"
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] font-mono focus:border-brand outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink placeholder:text-subtle font-mono focus:border-brand"
               />
             </label>
 
@@ -576,7 +576,7 @@ function PartnerForm({
                 <span className="text-muted font-medium block">
                   {t('Регион работы', 'Destination Market')}
                 </span>
-                <div className="w-full min-h-11 bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink font-medium flex items-center">
+                <div className="w-full min-h-11 bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink font-medium flex items-center">
                   {localizeDestinationName('phuket', 'Phuket', locale)} ({t('Таиланд', 'Thailand')})
                 </div>
               </div>
@@ -592,7 +592,7 @@ function PartnerForm({
                     setDestinationId(e.target.value);
                     setSelectedDistricts([]);
                   }}
-                  className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink focus:border-brand outline-none"
+                  className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink focus:border-brand"
                 >
                   {destinations.map((dest) => (
                     <option key={dest.id} value={dest.id} className="bg-white text-ink">
@@ -615,7 +615,7 @@ function PartnerForm({
                 max={5000}
                 required step={1} value={Number.isNaN(unitOrServiceCount)?'':unitOrServiceCount}
                 onChange={(e) => setUnitOrServiceCount(e.target.valueAsNumber)}
-                className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink font-mono tabular-nums focus:border-brand outline-none"
+                className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink font-mono tabular-nums focus:border-brand"
               />
             </label>
           </div>
@@ -636,7 +636,7 @@ function PartnerForm({
                       disabled={!active && selectedDistricts.length >= 15}
                       aria-pressed={active}
                       onClick={() => toggleDistrict(n.name)}
-                      className={`min-h-11 px-3 py-1.5 rounded-lg border text-sm transition-colors cursor-pointer ${
+                      className={`min-h-11 px-3 py-1.5 rounded-ctl border text-sm transition-colors cursor-pointer ${
                         active
                           ? 'bg-brand/10 border-brand text-brand font-semibold'
                           : 'bg-mist border-ink/[0.1] text-muted hover:text-ink hover:border-brand/40'
@@ -665,9 +665,9 @@ function PartnerForm({
                 type="button"
                 aria-pressed={calendarPreference === 'platform_owned'}
                 onClick={() => setCalendarPreference('platform_owned')}
-                className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
+                className={`p-3.5 rounded-ctl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'platform_owned'
-                    ? 'bg-[#ECF7F2]/60 border-brand text-ink'
+                    ? 'bg-confirmed-50/60 border-brand text-ink'
                     : 'bg-mist border-ink/[0.1] text-muted hover:border-brand/35'
                 }`}
               >
@@ -687,9 +687,9 @@ function PartnerForm({
                 type="button"
                 aria-pressed={calendarPreference === 'partner_external'}
                 onClick={() => setCalendarPreference('partner_external')}
-                className={`p-3.5 rounded-xl border text-left space-y-1 transition-colors cursor-pointer ${
+                className={`p-3.5 rounded-ctl border text-left space-y-1 transition-colors cursor-pointer ${
                   calendarPreference === 'partner_external'
-                    ? 'bg-[#FDF6E9]/70 border-ochre text-ink'
+                    ? 'bg-ochre-50/70 border-ochre text-ink'
                     : 'bg-mist border-ink/[0.1] text-muted hover:border-ochre/40'
                 }`}
               >
@@ -710,7 +710,7 @@ function PartnerForm({
           </div>
 
           }
-          {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-teal-900 underline" type="button" onClick={()=>{
+          {!portfolioSummary.trim() && <button className="min-h-11 text-sm text-brand underline" type="button" onClick={()=>{
             setPortfolioSummary(template);
             document.getElementById('partner-description')?.focus();
           }}>{t('Вставить шаблон описания', 'Use an outline')}</button>}
@@ -724,12 +724,12 @@ function PartnerForm({
               id="partner-description" minLength={2} maxLength={1500 - prefix.length - (selectedTrack==='management_company' ? managerPrefix.length : 0)} value={portfolioSummary}
               onChange={(e) => setPortfolioSummary(e.target.value)}
               placeholder={template}
-              className="w-full bg-mist border border-ink/[0.14] rounded-xl px-3 py-2 text-ink placeholder:text-[#7C848D] focus:border-brand outline-none"
+              className="w-full bg-mist border border-ink/[0.14] rounded-ctl px-3 py-2 text-ink placeholder:text-subtle focus:border-brand"
             />
           </label>
 
           {isAuthenticated && <div className="flex flex-wrap items-center gap-2 text-sm">
-            <button type="button" className="min-h-11 border border-brand text-brand px-4 rounded-xl" onClick={() => void save()}>
+            <button type="button" className="min-h-11 border border-brand text-brand px-4 rounded-ctl" onClick={() => void save()}>
               {t('Сохранить черновик', 'Save draft')}
             </button>
             <p className="text-muted">{t('С контактами, только в этой вкладке до 24 часов или выхода из аккаунта.', 'Includes contact details. Kept in this tab for up to 24 hours or until sign-out.')}</p>
@@ -750,7 +750,7 @@ function PartnerForm({
             <button
               type="submit"
               disabled={submitting || !!same || (isAuthenticated && !accountsReady)}
-              className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white text-xs font-semibold rounded-ctl inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>
@@ -767,7 +767,7 @@ function PartnerForm({
 
         {/* Right Column: Commercial terms and operator contact */}
         <div className="lg:col-span-4 min-w-0 space-y-5">
-          <div className="rounded-2xl bg-mist p-5 text-sm">
+          <div className="rounded-card bg-mist p-5 text-sm">
             <h3 className="text-subhead">{t('Условия сотрудничества', 'Partner onboarding')}</h3>
             <a href={waDirectUrl} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-2 text-brand min-h-11 hover:underline">
@@ -778,7 +778,7 @@ function PartnerForm({
               <Mail size={16} />{ADMIN_CONTACT_EMAIL}
             </a>
           </div>
-          <div className="bg-white border border-line rounded-2xl p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+          <div className="bg-white border border-line rounded-card p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
             <h3 className="text-subhead text-ink">
               {t('Комиссии', 'Standard commissions')}
             </h3>
@@ -788,8 +788,8 @@ function PartnerForm({
                   ['short_term_rental', t('Краткосрочная аренда', 'Short-Term Rentals')],
                   ['long_term_rental', t('Долгосрочная аренда', 'Long-Term Rentals')],
                   ['property_sale', t('Продажа недвижимости', 'Property Sales')],
-                  ['local_service', t('Услуги', 'Local Services')],
-                  ['experience_charter', t('Впечатления', 'Experiences & Charters')],
+                  ['local_service', t('Услуги на месте', 'Local services')],
+                  ['experience_charter', t('Досуг, экскурсии и чартеры', 'Tours, activities and charters')],
                 ] as const
               ).map(([key, label]) => (
                 <div

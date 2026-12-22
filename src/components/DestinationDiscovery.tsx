@@ -35,7 +35,7 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
    {state==='ready'&&!cards.length&&<p role="status" className="text-sm text-muted">{t('Публикаций пока нет.','No published stories yet.')}</p>}
    {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3">
     {cards.map(({href,title,src,summary,alt,guide,label})=><a key={href} href={href} data-story-kind={guide?'guide':'article'}
-      className="w-[83%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-2xl border border-line hover:border-brand bg-white break-words">
+      className="w-[83%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-ctl border border-line hover:border-brand bg-white break-words">
       {src&&<img key={src} src={src} className="aspect-video object-cover w-full" loading="lazy" alt={alt} onError={e=>e.currentTarget.hidden=true}/>}
       <span className="block text-sm text-brand mx-4 mt-3">{label}</span>
       <h3 className="flex items-center justify-between gap-2 p-4 pt-1 font-semibold">{title}<ChevronRight size={16} className="shrink-0 text-brand"/></h3>

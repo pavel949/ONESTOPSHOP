@@ -29,7 +29,6 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
-  Building2,
   MapPin,
   Star,
   Heart,
@@ -924,7 +923,7 @@ export default function ProjectProfilePage({
               <button
                 type="button"
                 onClick={() => onEditProject(project)}
-                className="px-3 py-1.5 rounded-lg border border-line hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-ctl border border-line hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-brand" />
                 <span>{t('Редактировать проект', 'Edit Project')}</span>
@@ -934,11 +933,11 @@ export default function ProjectProfilePage({
               <button
                 type="button"
                 onClick={onToggleSave}
-                className="px-3 py-1.5 rounded-lg border border-line hover:border-ink/30 text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 rounded-ctl border border-line hover:border-ink/30 text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Heart
                   className={`w-3.5 h-3.5 ${
-                    isSaved ? 'fill-rose-500 text-rose-500' : 'text-muted'
+                    isSaved ? 'fill-danger text-danger' : 'text-muted'
                   }`}
                 />
                 <span>{isSaved ? t('В избранном', 'Saved') : t('Сохранить', 'Save')}</span>
@@ -989,13 +988,13 @@ export default function ProjectProfilePage({
               requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
             }} className={effectiveBookingMode==='buy'
               ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
-              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-xl border border-brand/25 bg-teal-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
+              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
               {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
             </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
               {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                <Star className="w-4 h-4 fill-[#E5B84B] text-brand" aria-hidden="true" />
+                <Star className="w-4 h-4 fill-gold text-brand" aria-hidden="true" />
                 {project.rating.toFixed(2)}
               </span>)}
               <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-brand">
@@ -1014,7 +1013,7 @@ export default function ProjectProfilePage({
           <div className="flex items-center gap-3 shrink-0">
             <a
               href={hasOptions?'#project-available-units':enquiry}
-              className="min-h-11 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-xl inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+              className="min-h-11 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-card inline-flex items-center gap-2 transition-colors whitespace-nowrap"
             >
               <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{hasOptions?t('Сравнить варианты','Compare options'):t('Уточнить в WhatsApp','Ask on WhatsApp')}</span>
@@ -1057,9 +1056,9 @@ export default function ProjectProfilePage({
               <button
                 key={mode}
                 type="button"
-                className={`min-h-11 px-2.5 rounded-lg text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
                   unitTermView === mode
-                    ? 'bg-teal-50 text-brand font-semibold'
+                    ? 'bg-brand-50 text-brand font-semibold'
                     : 'text-muted hover:text-ink hover:bg-mist'
                 }`}
                 onClick={() => {
@@ -1080,11 +1079,11 @@ export default function ProjectProfilePage({
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
         <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-xl">
+          <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
             <button
               type="button"
               onClick={() => setMediaTab('photos')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 mediaTab === 'photos'
                   ? 'bg-brand text-white'
                   : 'text-muted hover:text-ink'
@@ -1099,7 +1098,7 @@ export default function ProjectProfilePage({
               <button
                 type="button"
                 onClick={() => setMediaTab('videos')}
-                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                   mediaTab === 'videos'
                     ? 'bg-brand text-white'
                     : 'text-muted hover:text-ink'
@@ -1126,7 +1125,7 @@ export default function ProjectProfilePage({
         </div>
 
         {(mediaTab === 'photos' || !videos.length) && gallery.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-2xl overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-card overflow-hidden">
             <button
               type="button"
               onClick={() => setLightboxIdx(0)}
@@ -1140,7 +1139,7 @@ export default function ProjectProfilePage({
                 destinationId={project.destinationId}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
-              <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-medium">
+              <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-black/70 text-white text-xs font-medium">
                 {mediaScopeLabel('complex', lang)}
               </span>
             </button>
@@ -1164,9 +1163,9 @@ export default function ProjectProfilePage({
           </div>
         ) : (
           /* Video Walkthrough Stage + Playlist */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white border border-ink/[0.1] rounded-2xl p-4">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white border border-ink/[0.1] rounded-card p-4">
             <div className="lg:col-span-8 space-y-2.5">
-              <div className="aspect-video w-full rounded-xl overflow-hidden bg-mist border border-line">
+              <div className="aspect-video w-full rounded-card overflow-hidden bg-mist border border-line">
                 {activeVideoEmbed?.kind === 'iframe' ? (
                   <iframe
                     src={activeVideoEmbed.src}
@@ -1202,16 +1201,16 @@ export default function ProjectProfilePage({
                       key={v.id}
                       type="button"
                       onClick={() => setActiveVideoIdx(idx)}
-                      className={`w-full p-2.5 rounded-xl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                      className={`w-full p-2.5 rounded-ctl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
                         isCurrent
                           ? 'border-brand bg-brand/10'
                           : 'border-line bg-mist hover:border-ink/25'
                       }`}
                     >
-                      <div className="w-20 h-14 rounded-lg overflow-hidden bg-white relative shrink-0">
+                      <div className="w-20 h-14 rounded-ctl overflow-hidden bg-white relative shrink-0">
                         <img {...responsive(thumb, '80px')} loading="lazy" alt={v.title} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <Play className="w-4 h-4 text-brand fill-[#E5B84B]" />
+                          <Play className="w-4 h-4 text-brand fill-gold" />
                         </div>
                       </div>
                       <div className="min-w-0 flex-1">
@@ -1242,7 +1241,7 @@ export default function ProjectProfilePage({
       {(surroundingsSummary.featured.length > 0 || coreRulesSummary.length > 0) && (
         <section
           aria-label={t('Быстрый обзор локации и правил', 'Quick location and rules summary')}
-          className="bg-mist border border-line rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5"
+          className="bg-mist border border-line rounded-card p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5"
         >
           {surroundingsSummary.featured.length > 0 && (
             <div className="space-y-3 min-w-0">
@@ -1319,7 +1318,7 @@ export default function ProjectProfilePage({
 
           {reference&&<ManagedHomes project={reference.id}/>}
           {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
-          <section id="residence-rules" className="scroll-mt-32 rounded-2xl border border-line p-4 space-y-2.5">
+          <section id="residence-rules" className="scroll-mt-32 rounded-card border border-line p-4 space-y-2.5">
             <h3 className="text-lg font-semibold inline-flex items-center gap-2">
               <PlatformIcon iconKey="rule_default" category="rule" size="md" useTone />
               <span>{t('Общие правила проживания','Property rules')}</span>
@@ -1339,7 +1338,7 @@ export default function ProjectProfilePage({
             <p className="text-sm text-muted">{t('Выберите жильё и дату заезда, чтобы проверить условия аренды.','Choose a unit and arrival date for rental terms.')}</p>
           </section>
           {project.highlights && project.highlights.length > 0 && (
-            <div className="bg-white border border-line rounded-2xl p-5 space-y-2.5">
+            <div className="bg-white border border-line rounded-card p-5 space-y-2.5">
               <h3 className="text-eyebrow text-brand">
                 {t('Преимущества', 'Project Highlights')}
               </h3>
@@ -1357,11 +1356,11 @@ export default function ProjectProfilePage({
 
         {/* Architectural Specs Grid */}
         {facts.length > 0 && (
-          <div className="lg:col-span-5 bg-white border border-line rounded-2xl p-5 space-y-4">
+          <div className="lg:col-span-5 bg-white border border-line rounded-card p-5 space-y-4">
             <h3 className="text-card text-ink">{t('Характеристики комплекса', 'Project specifications')}</h3>
             <dl className="grid grid-cols-2 gap-3 text-xs">
               {facts.map(([label,value]) => (
-                <div key={label} className="bg-mist border border-ink/[0.06] rounded-xl p-3">
+                <div key={label} className="bg-mist border border-ink/[0.06] rounded-card p-3">
                   <dt className="text-xs text-muted">{label}</dt>
                   <dd className="font-medium mt-1 text-ink">{value}</dd>
                 </div>
@@ -1422,14 +1421,14 @@ export default function ProjectProfilePage({
                   onClick={() =>
                     setActiveLandmarkLabel(isSelected ? null : dist.label)
                   }
-                  className={`w-full p-3.5 rounded-xl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                  className={`w-full p-3.5 rounded-ctl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
                     isSelected
                       ? 'border-brand bg-brand/10'
                       : 'border-line bg-white hover:border-ink/25'
                   }`}
                 >
                   <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-lg bg-mist border border-line flex items-center justify-center shrink-0">
+                    <div className="w-9 h-9 rounded-ctl bg-mist border border-line flex items-center justify-center shrink-0">
                       <PlatformIcon iconKey={meta.iconKey} category="surrounding" size="sm" className={meta.color} />
                     </div>
                     <div className="min-w-0">
@@ -1465,7 +1464,7 @@ export default function ProjectProfilePage({
                 href={mapRoute(project)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-lg bg-white border border-line hover:border-brand text-xs text-brand inline-flex items-center gap-1.5"
+                className="px-3 py-1.5 rounded-ctl bg-white border border-line hover:border-brand text-xs text-brand inline-flex items-center gap-1.5"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>{t('Открыть в Google Картах', 'Open on Google Maps')}</span>
@@ -1475,7 +1474,7 @@ export default function ProjectProfilePage({
 
           {project.projectDetails && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-brand block">
                   {t('Территория и режим доступа', 'Gated Access & Security')}
                 </span>
@@ -1496,7 +1495,7 @@ export default function ProjectProfilePage({
                 </div>
               </div>
 
-              <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-confirmed block">
                   {t('Для жильцов и гостей', 'For Guests & Residents')}
                 </span>
@@ -1504,7 +1503,7 @@ export default function ProjectProfilePage({
                   {(project.projectDetails.guestAmenities || []).map((am) => (
                     <span
                       key={am}
-                      className="px-2 py-1 rounded-md bg-mist border border-line text-xs text-body"
+                      className="px-2 py-1 rounded-ctl bg-mist border border-line text-xs text-body"
                     >
                       {t(translateAmenity(am, 'ru'), am)}
                     </span>
@@ -1512,15 +1511,15 @@ export default function ProjectProfilePage({
                 </div>
               </div>
 
-              <div className="bg-white border border-line rounded-2xl p-5 space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#1D5FA8] block">
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-info block">
                   {t('Открыто для посетителей', 'Accessible to Day Visitors')}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {(project.projectDetails.visitorAmenities || []).map((va) => (
                     <span
                       key={va}
-                      className="px-2 py-1 rounded-md bg-mist border border-sky-400/20 text-xs text-[#1D5FA8]"
+                      className="px-2 py-1 rounded-ctl bg-mist border border-info/20 text-xs text-info"
                     >
                       {t(translateAmenity(va, 'ru'), va)}
                     </span>
@@ -1535,7 +1534,7 @@ export default function ProjectProfilePage({
               {project.facilityGroups.map((group) => (
                 <div
                   key={group.category}
-                  className="bg-white border border-line rounded-2xl p-5 space-y-3"
+                  className="bg-white border border-line rounded-card p-5 space-y-3"
                 >
                   <h3 className="text-eyebrow text-brand">
                     {enumLabel(group.category, t)}
@@ -1565,7 +1564,7 @@ export default function ProjectProfilePage({
           <button
             type="button"
             onClick={() => setBulkOpen(true)}
-            className="px-4 py-2 rounded-lg text-sm border border-ink/[0.15] bg-white cursor-pointer"
+            className="px-4 py-2 rounded-ctl text-sm border border-ink/[0.15] bg-white cursor-pointer"
           >
             {t('Добавить несколько квартир', 'Create units in bulk')}
           </button>
@@ -1614,7 +1613,7 @@ export default function ProjectProfilePage({
                     key={`ph-${p.id}`}
                     type="button"
                     onClick={() => setPhaseFilter(p.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer border ${
                       phaseFilter === p.id ? 'bg-ink text-white border-ink' : 'bg-white text-ink border-ink/[0.15]'
                     }`}
                   >
@@ -1627,7 +1626,7 @@ export default function ProjectProfilePage({
                     key={`bd-${b.id}`}
                     type="button"
                     onClick={() => setBuildingFilter(b.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                    className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer border ${
                       buildingFilter === b.id ? 'bg-ink text-white border-ink' : 'bg-white text-ink border-ink/[0.15]'
                     }`}
                   >
@@ -1638,12 +1637,12 @@ export default function ProjectProfilePage({
           )}
 
           {/* Rate Term Switch */}
-          <div className="inline-flex flex-wrap bg-white border border-ink/[0.1] p-1 rounded-xl">
+          <div className="inline-flex flex-wrap bg-white border border-ink/[0.1] p-1 rounded-card">
             {project.dealModes?.includes('rent_long') && (
               <button
                 type="button"
                 onClick={() => setUnitTermView('rent_long')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer transition-colors ${
                   unitTermView === 'rent_long'
                     ? 'bg-brand text-white'
                     : 'text-muted hover:text-ink'
@@ -1656,7 +1655,7 @@ export default function ProjectProfilePage({
               <button
                 type="button"
                 onClick={() => setUnitTermView('rent_short')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer transition-colors ${
                   unitTermView === 'rent_short'
                     ? 'bg-brand text-white'
                     : 'text-muted hover:text-ink'
@@ -1669,7 +1668,7 @@ export default function ProjectProfilePage({
               <button
                 type="button"
                 onClick={() => setUnitTermView('buy')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer transition-colors ${
                   unitTermView === 'buy'
                     ? 'bg-brand text-white'
                     : 'text-muted hover:text-ink'
@@ -1682,10 +1681,10 @@ export default function ProjectProfilePage({
         </div>
 
         {/* Unit Filter Controls */}
-        <div className="bg-white border border-line rounded-xl p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="bg-white border border-line rounded-card p-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             {/* Bedrooms */}
-            <div className="inline-flex bg-mist border border-line rounded-lg p-0.5">
+            <div className="inline-flex bg-mist border border-line rounded-ctl p-0.5">
               {(
                 [
                   { id: 'all', label: t('Любое число спален', 'All BR') },
@@ -1699,7 +1698,7 @@ export default function ProjectProfilePage({
                   key={String(opt.id)}
                   type="button"
                   onClick={() => setUnitBedFilter(opt.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-ctl text-xs font-medium cursor-pointer ${
                     unitBedFilter === opt.id
                       ? 'bg-wash text-brand font-semibold'
                       : 'text-muted hover:text-ink'
@@ -1716,7 +1715,7 @@ export default function ProjectProfilePage({
               onChange={(e) =>
                 setUnitFloorTier(e.target.value as 'all' | 'low' | 'mid' | 'high')
               }
-              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-xs text-ink"
+              className="px-2.5 py-1.5 bg-mist border border-line rounded-ctl text-xs text-ink"
             >
               <option value="all">{t('Любой этаж', 'Any floor')}</option>
               <option value="low">{t('С 1-го по 3-й этаж', 'Low (Fl 1–3)')}</option>
@@ -1736,7 +1735,7 @@ export default function ProjectProfilePage({
               onChange={(e) =>
                 setUnitSort(e.target.value as 'price_asc' | 'area_desc' | 'floor_desc')
               }
-              className="px-2.5 py-1.5 bg-mist border border-line rounded-lg text-xs text-ink"
+              className="px-2.5 py-1.5 bg-mist border border-line rounded-ctl text-xs text-ink"
             >
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
               <option value="area_desc">{t('Сначала с большей площадью', 'Largest Area (m²)')}</option>
@@ -1765,7 +1764,7 @@ export default function ProjectProfilePage({
                 </button>
               </div>
             ) : loadingUnits ? null : filteredUnits.length === 0 ? (
-              <div className="bg-white border border-dashed border-ink/[0.1] rounded-2xl p-8 text-center space-y-2">
+              <div className="bg-white border border-dashed border-ink/[0.1] rounded-card p-8 text-center space-y-2">
                 <p className="text-sm text-ink">
                   {t(
                     'По этим условиям вариантов в каталоге нет.',
@@ -1809,14 +1808,14 @@ export default function ProjectProfilePage({
                       setReceiptId('');setSubmitSuccess(null);
                       setSubmitError(null);
                     }}
-                    className={`rounded-2xl border p-4 transition-all cursor-pointer flex flex-col sm:flex-row gap-4 ${
+                    className={`rounded-card border p-4 transition-all cursor-pointer flex flex-col sm:flex-row gap-4 ${
                       isSelected
-                        ? 'border-brand bg-brand/[0.04] shadow-lg shadow-[#0F4C4C]/10'
+                        ? 'border-brand bg-brand/[0.04] shadow-lg shadow-brand/10'
                         : 'border-line bg-white hover:border-ink/[0.22]'
                     }`}
                   >
                     {/* Unit Thumbnail */}
-                    <div className="sm:w-44 aspect-[4/3] sm:aspect-auto sm:h-36 rounded-xl overflow-hidden bg-mist relative shrink-0">
+                    <div className="sm:w-44 aspect-[4/3] sm:aspect-auto sm:h-36 rounded-card overflow-hidden bg-mist relative shrink-0">
                       <img
                         {...responsive(unitThumb, '(min-width: 640px) 176px, 100vw')}
                         loading="lazy"
@@ -1840,7 +1839,7 @@ export default function ProjectProfilePage({
                             {unit.viewType}
                           </span>
                           <span className="text-confirmed font-medium">
-                            {unit.availableFrom || t('Дату уточните у менеджера', 'Date on request')} (
+                            {unit.availableFrom || t('Дату уточните у специалиста', 'Date on request')} (
                             {unit.availableCount} {t('шт.', 'avail.')})
                           </span>
                         </div>
@@ -1928,7 +1927,7 @@ export default function ProjectProfilePage({
                               setInspectTab('floorplan');
                               setInspectPhotoIdx(0);
                             }}
-                            className="px-3 py-1.5 rounded-lg border border-ink/[0.14] hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                            className="px-3 py-1.5 rounded-ctl border border-ink/[0.14] hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                           >
                             <Eye className="w-3.5 h-3.5 text-brand" />
                             <span>{t('Фото и планировка', 'Photos & Plan')}</span>
@@ -1942,7 +1941,7 @@ export default function ProjectProfilePage({
                               setReceiptId('');setSubmitSuccess(null);
                               setSubmitError(null);
                             }}
-                            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                            className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold transition-colors cursor-pointer ${
                               isSelected
                                 ? 'bg-brand text-white'
                                 : 'bg-wash hover:bg-brand text-ink hover:text-white'
@@ -1962,7 +1961,7 @@ export default function ProjectProfilePage({
           </div>
 
           {/* RIGHT: STICKY INSTANT BOOKING PANEL */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-line rounded-2xl p-5 space-y-5 shadow-2xl text-xs">
+          <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-line rounded-card p-5 space-y-5 shadow-2xl text-xs">
             {submitSuccess ? (
               <div className="py-8 text-center space-y-4">
                 <CheckCircle className="w-11 h-11 text-confirmed mx-auto" />
@@ -1978,7 +1977,7 @@ export default function ProjectProfilePage({
                     <button
                       type="button"
                       onClick={onGoToMyHub}
-                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-xl cursor-pointer"
+                      className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
                       {t('Открыть личный кабинет', 'Open in My Hub')}
                     </button>
@@ -1986,7 +1985,7 @@ export default function ProjectProfilePage({
                   <button
                     type="button"
                     onClick={() => setSubmitSuccess(null)}
-                    className="px-4 py-2 bg-mist border border-line text-ink rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-mist border border-line text-ink rounded-ctl cursor-pointer"
                   >
                     {t('Забронировать ещё одну', 'Book Another Unit')}
                   </button>
@@ -1998,7 +1997,7 @@ export default function ProjectProfilePage({
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-confirmed font-semibold inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-ctl bg-confirmed/15 border border-confirmed/35 text-confirmed font-semibold inline-flex items-center gap-1.5"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
                     <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -2010,7 +2009,7 @@ export default function ProjectProfilePage({
                     )}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-3 py-1.5 rounded-lg bg-mist border border-line text-ink inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 rounded-ctl bg-mist border border-line text-ink inline-flex items-center gap-1.5"
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
                     <span>{ADMIN_CONTACT_EMAIL}</span>
@@ -2020,14 +2019,14 @@ export default function ProjectProfilePage({
             ) : selectedUnit ? (
               <>
                 {onCreateEnquiry && (
-                  <div className="grid grid-cols-2 gap-1.5 p-1 bg-mist border border-line rounded-xl">
+                  <div className="grid grid-cols-2 gap-1.5 p-1 bg-mist border border-line rounded-card">
                     <button
                       type="button"
                       onClick={() => {
                         setPanelMode('book');
                         setSubmitError(null);
                       }}
-                      className={`py-2 rounded-lg font-semibold cursor-pointer transition-colors ${
+                      className={`py-2 rounded-ctl font-semibold cursor-pointer transition-colors ${
                         panelMode === 'book'
                           ? 'bg-brand text-white'
                           : 'text-muted hover:text-ink'
@@ -2041,7 +2040,7 @@ export default function ProjectProfilePage({
                         setPanelMode('question');
                         setSubmitError(null);
                       }}
-                      className={`py-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                      className={`py-2 rounded-ctl font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                         panelMode === 'question'
                           ? 'bg-brand text-white'
                           : 'text-muted hover:text-ink'
@@ -2104,7 +2103,7 @@ export default function ProjectProfilePage({
                         value={questionPhone}
                         onChange={(e) => setQuestionPhone(e.target.value)}
                         placeholder="+66 / +7 ..."
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     <div>
@@ -2120,18 +2119,18 @@ export default function ProjectProfilePage({
                           `Интересует ${selectedUnit.name} в комплексе ${project.title}. Можно ли заехать ${checkInDate}?`,
                           `Hi, is ${selectedUnit.name} at ${project.title} available from ${checkInDate}?`
                         )}
-                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-xl text-ink outline-none focus:border-brand"
+                        className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink focus:border-brand"
                       />
                     </div>
                     {submitError && (
-                      <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
+                      <div className="p-2.5 rounded-ctl bg-danger/10 border border-danger/30 text-danger">
                         {submitError}
                       </div>
                     )}
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full py-3 bg-brand hover:bg-brand-hover text-white font-bold rounded-xl cursor-pointer disabled:opacity-50"
+                      className="w-full py-3 bg-brand hover:bg-brand-hover text-white font-bold rounded-ctl cursor-pointer disabled:opacity-50"
                     >
                       {submitting
                         ? t('Отправляем…', 'Sending...')
@@ -2146,7 +2145,7 @@ export default function ProjectProfilePage({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-confirmed font-semibold text-center inline-flex items-center justify-center gap-1.5"
+                        className="py-2 rounded-ctl bg-confirmed/15 border border-confirmed/35 text-confirmed font-semibold text-center inline-flex items-center justify-center gap-1.5"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -2158,7 +2157,7 @@ export default function ProjectProfilePage({
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="py-2 rounded-lg bg-mist border border-line text-ink font-semibold text-center inline-flex items-center justify-center gap-1.5"
+                        className="py-2 rounded-ctl bg-mist border border-line text-ink font-semibold text-center inline-flex items-center justify-center gap-1.5"
                       >
                         <Mail className="w-3.5 h-3.5 text-brand" />
                         <span>Email</span>
@@ -2174,7 +2173,7 @@ export default function ProjectProfilePage({
                     <button
                       type="button"
                       onClick={() => setUnitTermView('rent_long')}
-                      className={`flex-1 py-2 rounded-lg font-semibold cursor-pointer transition-colors ${
+                      className={`flex-1 py-2 rounded-ctl font-semibold cursor-pointer transition-colors ${
                         effectiveBookingMode === 'rent_long'
                           ? 'bg-brand text-white'
                           : 'bg-mist text-muted hover:text-ink'
@@ -2187,7 +2186,7 @@ export default function ProjectProfilePage({
                     <button
                       type="button"
                       onClick={() => setUnitTermView('rent_short')}
-                      className={`flex-1 py-2 rounded-lg font-semibold cursor-pointer transition-colors ${
+                      className={`flex-1 py-2 rounded-ctl font-semibold cursor-pointer transition-colors ${
                         effectiveBookingMode === 'rent_short'
                           ? 'bg-brand text-white'
                           : 'bg-mist text-muted hover:text-ink'
@@ -2200,7 +2199,7 @@ export default function ProjectProfilePage({
                     <button
                       type="button"
                       onClick={() => setUnitTermView('buy')}
-                      className={`flex-1 py-2 rounded-lg font-semibold cursor-pointer transition-colors ${
+                      className={`flex-1 py-2 rounded-ctl font-semibold cursor-pointer transition-colors ${
                         effectiveBookingMode === 'buy'
                           ? 'bg-brand text-white'
                           : 'bg-mist text-muted hover:text-ink'
@@ -2240,8 +2239,8 @@ export default function ProjectProfilePage({
                   <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180}
                    onArrival={v=>{const n=diffDaysIso(v,addDaysIso(checkInDate,durationNights));setCheckInDate(v);if(n>0&&n<=180)setDurationNights(n)}} onDeparture={v=>setDurationNights(diffDaysIso(checkInDate,v))} onGuests={v=>setGuestsCount(Number(v))}/>
                 ):effectiveBookingMode !== 'buy' && (
-                  <div className="border border-ink/[0.1] rounded-xl divide-y divide-[#14171A]/[0.08] bg-mist">
-                    <div className="grid grid-cols-2 divide-x divide-[#14171A]/[0.08]">
+                  <div className="border border-ink/[0.1] rounded-card divide-y divide-ink/[0.08] bg-mist">
+                    <div className="grid grid-cols-2 divide-x divide-ink/[0.08]">
                       <div className="p-3">
                         <label className="text-xs uppercase tracking-wider text-muted block">
                           {t('Заезд', 'Check-in')}
@@ -2252,7 +2251,7 @@ export default function ProjectProfilePage({
                             type="date" aria-label={t('Заезд','Check-in')} min={destinationDay(project.destinationId)}
                             value={checkInDate}
                             onChange={(e) => {if(e.target.value&&e.target.validity.valid)setCheckInDate(e.target.value)}}
-                            className="w-full min-w-0 bg-transparent text-ink font-mono outline-none [color-scheme:light]"
+                            className="w-full min-w-0 bg-transparent text-ink font-mono [color-scheme:light]"
                           />
                         </div>
                       </div>
@@ -2274,7 +2273,7 @@ export default function ProjectProfilePage({
                               if(!Number.isSafeInteger(val)||val<1||val>(12))return;
                               setDurationMonths(val);
                             }}
-                            className="w-16 bg-white border border-ink/[0.1] rounded px-2 py-0.5 text-ink font-mono outline-none"
+                            className="w-16 bg-white border border-ink/[0.1] rounded px-2 py-0.5 text-ink font-mono"
                           />
 
                         </div>
@@ -2295,7 +2294,7 @@ export default function ProjectProfilePage({
                           type="button"
                           aria-label={t('Уменьшить число гостей','Remove a guest')} disabled={guestsCount<=1}
                           onClick={() => setGuestsCount((g) => Math.max(1, g - 1))}
-                          className="w-11 h-11 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
+                          className="w-11 h-11 rounded-ctl border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
                         >
                           -
                         </button>
@@ -2303,7 +2302,7 @@ export default function ProjectProfilePage({
                           type="button"
                           aria-label={t('Увеличить число гостей','Add a guest')} disabled={guestsCount>=16}
                           onClick={() => setGuestsCount((g) => Math.min(16, g + 1))}
-                          className="w-11 h-11 rounded-md border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
+                          className="w-11 h-11 rounded-ctl border border-ink/[0.15] text-ink flex items-center justify-center cursor-pointer"
                         >
                           +
                         </button>
@@ -2334,7 +2333,7 @@ export default function ProjectProfilePage({
                 )}
 
                 {/* Cost Breakdown */}
-                <div className="bg-mist border border-ink/[0.06] rounded-xl p-3.5 space-y-2">
+                <div className="bg-mist border border-ink/[0.06] rounded-card p-3.5 space-y-2">
                   {effectiveBookingMode === 'rent_short' ? (
                     <>
                       <div className="flex justify-between text-body font-mono tabular-nums">
@@ -2353,7 +2352,7 @@ export default function ProjectProfilePage({
                         </div>
                       )}
                       {bookingCalculation.promoDiscountUsd > 0 && (
-                        <div className="flex justify-between text-[#1D5FA8] font-mono tabular-nums">
+                        <div className="flex justify-between text-info font-mono tabular-nums">
                           <span>{t('Скидка по акции', 'Promo discount')}</span>
                           <span>-{formatPrice(bookingCalculation.promoDiscountUsd)}</span>
                         </div>
@@ -2405,13 +2404,13 @@ export default function ProjectProfilePage({
                 {effectiveBookingMode !== 'buy' && (
                   <p aria-live="polite" className="text-xs">
                     {rentalRange && <span>{rentalRange.start} → {rentalRange.end} · {t('Ночей', 'Nights')} {rentalRange.days}</span>}
-                    {bookingCalculation.belowMinNights && <strong className="block text-red-700">
+                    {bookingCalculation.belowMinNights && <strong className="block text-danger">
                       {rentalRange ? t('Минимум ночей', 'Minimum nights') + ' ' + bookingCalculation.minNightsRequired : t('Проверьте даты', 'Check dates')}
                     </strong>}
                   </p>
                 )}
                 {effectiveBookingMode === 'rent_short' && bookingCalculation.unavailableDates.length > 0 && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/35 text-danger flex items-center gap-2">
+                  <div className="p-2.5 rounded-ctl bg-danger/10 border border-danger/35 text-danger flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0 text-danger" />
                     <span>
                       {t(
@@ -2422,7 +2421,7 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
-                {rentalWarning&&<p role="status" className="text-sm text-rose-800">{rentalWarning}</p>}
+                {rentalWarning&&<p role="status" className="text-sm text-danger">{rentalWarning}</p>}
                 {/* Arrival Add-on & Notes */}
                 <div className="space-y-2.5">
                   <label className="flex items-center gap-2 text-body cursor-pointer">
@@ -2447,7 +2446,7 @@ export default function ProjectProfilePage({
                       'Пожелания по этажу, времени прилёта или просмотру',
                       'Arrival time, lease preferences, or private viewing notes...'
                     )}
-                    className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-xl text-ink placeholder-[#9CA3AF]/60 outline-none focus:border-brand"
+                    className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink placeholder-subtle/60 focus:border-brand"
                   />
                 </div>
 
@@ -2471,7 +2470,7 @@ export default function ProjectProfilePage({
                 )}
 
                 {submitError && (
-                  <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger flex items-center gap-2">
+                  <div className="p-2.5 rounded-ctl bg-danger/10 border border-danger/30 text-danger flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 shrink-0" />
                     <span>{submitError}</span>
                   </div>
@@ -2517,12 +2516,12 @@ export default function ProjectProfilePage({
                 <button
                   type="button"
                   onClick={() => setLightboxIdx(null)}
-                  className="p-2 rounded-lg bg-ink/[0.08] hover:bg-ink/[0.15] text-white cursor-pointer"
+                  className="p-2 rounded-ctl bg-ink/[0.08] hover:bg-ink/[0.15] text-white cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="relative aspect-[16/10] w-full bg-mist rounded-2xl overflow-hidden border border-ink/[0.1]">
+              <div className="relative aspect-[16/10] w-full bg-mist rounded-card overflow-hidden border border-ink/[0.1]">
                 <img
                   src={gallery[lightboxIdx]}
                   alt={`${project.title} photo ${lightboxIdx + 1}`}
@@ -2565,7 +2564,7 @@ export default function ProjectProfilePage({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 12 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white border border-line rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl my-6"
+              className="bg-white border border-line rounded-card max-w-3xl w-full overflow-hidden shadow-2xl my-6"
             >
               <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-4">
                 <div>
@@ -2580,7 +2579,7 @@ export default function ProjectProfilePage({
                 <button
                   type="button"
                   onClick={() => setInspectingUnit(null)}
-                  className="p-2 rounded-lg text-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer"
+                  className="p-2 rounded-ctl text-muted hover:text-ink hover:bg-ink/[0.06] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2589,11 +2588,11 @@ export default function ProjectProfilePage({
               <div className="p-6 space-y-5">
                 {/* Photos / Floorplan Tab Switch */}
                 <div className="flex items-center justify-between gap-3">
-                  <div className="inline-flex bg-mist border border-ink/[0.1] p-1 rounded-xl">
+                  <div className="inline-flex bg-mist border border-ink/[0.1] p-1 rounded-card">
                     <button
                       type="button"
                       onClick={() => setInspectTab('floorplan')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer ${
                         inspectTab === 'floorplan'
                           ? 'bg-brand text-white'
                           : 'text-muted hover:text-ink'
@@ -2604,7 +2603,7 @@ export default function ProjectProfilePage({
                     <button
                       type="button"
                       onClick={() => setInspectTab('photos')}
-                      className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                      className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer ${
                         inspectTab === 'photos'
                           ? 'bg-brand text-white'
                           : 'text-muted hover:text-ink'
@@ -2623,14 +2622,14 @@ export default function ProjectProfilePage({
                 </div>
 
                 {inspectTab === 'floorplan' ? (
-                  <div className="rounded-xl overflow-hidden bg-mist border border-ink/[0.1] p-3">
+                  <div className="rounded-card overflow-hidden bg-mist border border-ink/[0.1] p-3">
                     <img
                       src={resolveFloorplanImage(
                         inspectingUnit.floorplanImage,
                         inspectingUnit.bedrooms
                       )}
                       alt={`${inspectingUnit.name} floorplan`}
-                      className="w-full max-h-[420px] object-contain mx-auto rounded-lg"
+                      className="w-full max-h-[420px] object-contain mx-auto rounded-ctl"
                     />
                   </div>
                 ) : (
@@ -2644,13 +2643,13 @@ export default function ProjectProfilePage({
                         : gallery.slice(0, 3);
                     return (
                       <div className="space-y-3">
-                        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden bg-mist border border-ink/[0.1]">
+                        <div className="relative aspect-[16/10] w-full rounded-card overflow-hidden bg-mist border border-ink/[0.1]">
                           <img
                             src={uPhotos[inspectPhotoIdx % uPhotos.length]}
                             alt={inspectingUnit.name}
                             className="w-full h-full object-cover"
                           />
-                          <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-medium">
+                          <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-black/75 text-white text-xs font-medium">
                             {hasDedicatedUnitPhotos
                               ? mediaScopeLabel('unit', lang)
                               : `${mediaScopeLabel('complex', lang)} (${t('общая галерея', 'representative')})`}
@@ -2663,7 +2662,7 @@ export default function ProjectProfilePage({
                                 key={`${src}_${idx}`}
                                 type="button"
                                 onClick={() => setInspectPhotoIdx(idx)}
-                                className={`w-20 h-14 rounded-lg overflow-hidden border shrink-0 cursor-pointer ${
+                                className={`w-20 h-14 rounded-ctl overflow-hidden border shrink-0 cursor-pointer ${
                                   idx === inspectPhotoIdx % uPhotos.length
                                     ? 'border-brand'
                                     : 'border-ink/[0.1] opacity-65 hover:opacity-100'
@@ -2714,7 +2713,7 @@ export default function ProjectProfilePage({
                       setInspectingUnit(null);
                       setReceiptId('');setSubmitSuccess(null);
                     }}
-                    className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-bold text-xs rounded-xl cursor-pointer shrink-0"
+                    className="px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-bold text-xs rounded-ctl cursor-pointer shrink-0"
                   >
                     {t('Выбрать эту квартиру', 'Select This Unit to Book')}
                   </button>

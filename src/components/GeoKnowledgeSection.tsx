@@ -8,7 +8,7 @@ interface GeoKnowledgeSectionProps {
 }
 
 export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSectionProps) {
-  const { lang, locale, t } = useLanguage();
+  const { locale, t } = useLanguage();
   const destId = destination?.id || 'phuket';
   const name = localizeDestinationName(destId, destination?.name || 'Phuket', locale);
   const country = localizeDestinationCountry(destId, destination?.country || 'Thailand', locale);
@@ -47,7 +47,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         `What arrival fast-track, transfer, and mobility options are available upon landing in ${name}?`
       ),
       a: t(
-        'Можно заказать трансфер из аэропорта, встречу и сопровождение Fast Track, консультацию по прохождению границы до вылета и доставку машины к жилью. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Ориентиры цен указаны в карточках услуг, условия уточните до заказа. Fast Track и консультация не гарантируют въезд.',
+        'Можно заказать трансфер из аэропорта, встречу и сопровождение для быстрого прохода в аэропорту (Fast Track), консультацию по прохождению границы до вылета и доставку машины к жилью. Для морской прогулки можно арендовать яхту или катамаран с лицензированным экипажем. Ориентиры цен указаны в карточках услуг, условия уточните до заказа. Fast Track и консультация не гарантируют въезд.',
         'You can book an airport transfer, a Fast Track meet-and-assist escort, a border entry consultation before you fly, and car delivery to your stay. For a day at sea, licensed crewed yachts and catamarans are available. Reference prices are on each service card; confirm terms before ordering. Neither Fast Track nor the consultation guarantees entry.'
       ),
     },
@@ -92,7 +92,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
   return (
     <section
       aria-label={t(`Жильё и местные правила · ${name}`, `${name} Local Living & Legal Guide`)}
-      className="bg-white border border-line rounded-2xl p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
+      className="bg-white border border-line rounded-card p-6 md:p-8 space-y-6 shadow-[0_2px_16px_rgba(20,23,26,0.04)]"
     >
       <div className="border-b border-line pb-4 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
@@ -117,7 +117,7 @@ export default function GeoKnowledgeSection({ destination }: GeoKnowledgeSection
         {faqs.map((item, idx) => (
           <article
             key={idx}
-            className="bg-mist border border-ink/[0.06] rounded-xl p-5 space-y-2"
+            className="bg-mist border border-ink/[0.06] rounded-card p-5 space-y-2"
           >
             <h3 className="text-subhead text-ink">
               {item.q}

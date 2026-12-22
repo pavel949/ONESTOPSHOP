@@ -63,7 +63,7 @@ export default function MarketSignals({
       <div className="flex gap-2 flex-wrap">
         {[7, 30, 90].map((d) => (
           <button type="button"
-            className="py-3 px-4 border rounded-xl aria-pressed:bg-teal-950 aria-pressed:text-white"
+            className="py-3 px-4 border rounded-ctl aria-pressed:bg-ink aria-pressed:text-white"
             aria-pressed={d === days}
             key={d}
             onClick={() => period(d)}
@@ -112,7 +112,7 @@ export default function MarketSignals({
                     ['Подали заявку из анкеты', a.applied],
                   ] as const
                 ).map(([k, v]) => (
-                  <div key={k} className="rounded-xl p-3 border">
+                  <div key={k} className="rounded-card p-3 border">
                     <strong className="block text-xl">{v}</strong>
                     {k}
                   </div>
@@ -127,7 +127,7 @@ export default function MarketSignals({
                 <h3 className="font-semibold">Конверсия витрин</h3>
                 <p className="text-sm">Сеансы с обращением или заказом на той же витрине. Один сеанс может посетить несколько витрин. Оплата и подтверждение учитываются отдельно.</p>
                 <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                  {snapshot.storefronts.map(row=><article className="border rounded-xl p-3 space-y-1" key={row.id}>
+                  {snapshot.storefronts.map(row=><article className="border rounded-card p-3 space-y-1" key={row.id}>
                     <h4 className="font-semibold">{shopLabel(row.id)}</h4>
                     <strong className="text-xl">{rate(row.converted,row.visits)}</strong>
                     <p className="text-sm">Сеансов {row.visits} · С обращением {row.requests} · С заказом {row.orders}</p>
@@ -145,9 +145,9 @@ export default function MarketSignals({
                         : c.origin}
                   </b>{' '}
                   · {c.requests} из {c.visits} ({rate(c.requests, c.visits)})
-                  <div className="h-2 rounded bg-stone-100">
+                  <div className="h-2 rounded bg-wash">
                     <div
-                      className="h-full rounded bg-teal-800"
+                      className="h-full rounded bg-brand-hover"
                       style={{ width: (100 * c.requests) / c.visits + '%' }}
                     />
                   </div>
@@ -161,7 +161,7 @@ export default function MarketSignals({
             </>
           )}
           {snapshot.onboarding && <OnboardingSignals data={snapshot.onboarding} />}
-          <p className="text-stone-600">
+          <p className="text-muted">
             События браузера могут быть заблокированы или повторены. Поиск
             отражает подсказки главной страницы. Клики и отправка формы не
             подтверждают оплату.

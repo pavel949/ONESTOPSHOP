@@ -43,7 +43,6 @@ import {
   KycDocument,
   RelocationTask,
   PlatformRole,
-  ApprovalStatus,
   CharterListing,
   PropertyComplex,
   PropertyUnit,

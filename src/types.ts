@@ -301,15 +301,6 @@ export type PlatformRole =
   | 'crm'
   | 'finance';
 
-interface UnifiedUser {
-  id: string;
-  name: string;
-  email: string;
-  nationality: string;
-  role: PlatformRole;
-  kycStatus: 'unverified' | 'pending' | 'verified';
-  totalSpend: number;
-}
 
 export interface PhuketAiQuestion {
   question: string;

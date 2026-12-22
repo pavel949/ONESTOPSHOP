@@ -18,10 +18,10 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
   const [failed, fail] = useState(false);
   return (
     <div className="space-y-4">
-      <div className="relative isolate overflow-hidden rounded-3xl bg-teal-950 text-white">
+      <div className="relative isolate overflow-hidden rounded-sheet bg-ink text-white">
         <video
           ref={ref}
-          className="absolute inset-0 w-full h-full object-cover scale-[1.24]"
+          className="absolute inset-0 w-full h-full object-cover"
           onLoadedMetadata={(e) => {
             e.currentTarget.playbackRate = 0.72;
           }}
@@ -30,7 +30,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           playsInline
           loop
           poster="/bang/layantara/hero.jpg"
-          src="/bang/layantara/pool.mp4"
+          src="/bang/layantara/resort-loop.mp4"
           onPlay={() => set(true)}
           onPause={() => set(false)}
           onError={() => fail(true)}
@@ -43,7 +43,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           }}
         />
         <div className="relative flex flex-col justify-end items-start min-h-[420px] md:min-h-[570px] p-6 md:p-12 gap-4">
-          <p className="text-xs uppercase tracking-[.18em] font-medium text-amber-100">
+          <p className="text-xs uppercase tracking-[.18em] font-medium text-ochre-50">
             {t("Лаян · Пхукет · Таиланд", "Layan · Phuket · Thailand")}
           </p>
           <h1 className="font-serif font-normal tracking-tight text-[2.75rem] md:text-7xl leading-none">
@@ -59,14 +59,14 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
           </p>
           <div className="flex gap-2 flex-wrap">
             <button type="button"
-              className="rounded-xl min-h-12 bg-white text-teal-950 font-semibold px-5"
+              className="rounded-ctl min-h-12 bg-white text-ink font-semibold px-5"
               onClick={() => jump("villa-dates")}
             >
               {t("Выбрать виллу", "Choose a villa")}
             </button>
             <button
               type="button"
-              className="rounded-xl min-h-12 border border-white/70 px-4 bg-black/20"
+              className="rounded-ctl min-h-12 border border-white/70 px-4 bg-black/20"
               onClick={() => {
                 resume.current = playing;
                 ref.current?.pause();
@@ -81,7 +81,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
               ▷ {t("Смотреть фильм", "Watch the film")}
             </button>
             <button type="button"
-              className="rounded-xl min-h-12 border border-white/70 px-4"
+              className="rounded-ctl min-h-12 border border-white/70 px-4"
               onClick={gallery}
             >
               {t("Все фото", "All photos")}
@@ -122,7 +122,7 @@ export function LayantaraHero({ gallery }: { gallery: () => void }) {
       </div>
       <dialog
         ref={film}
-        className="m-auto bg-black text-white rounded-xl w-[94vw] max-w-5xl backdrop:bg-black/80"
+        className="m-auto bg-black text-white rounded-card w-[94vw] max-w-5xl backdrop:bg-black/80"
         onClose={() => {
           film.current?.querySelector("video")?.pause();
           if (resume.current) void ref.current?.play().catch(() => {});
@@ -198,7 +198,7 @@ export function ResortGroups({ dates }: { dates: string }) {
   return (
     <section
       id="mice"
-      className="scroll-mt-36 space-y-3 rounded-2xl bg-mist p-5"
+      className="scroll-mt-36 space-y-3 rounded-card bg-mist p-5"
     >
       <h2 className="font-semibold text-xl">
         {t("Группы и MICE", "Groups & MICE")}
@@ -228,7 +228,7 @@ export function ResortGroups({ dates }: { dates: string }) {
           <label key={String(name)}>
             {String(name)}
             <input
-              className="block min-h-11 rounded-xl px-3 w-full"
+              className="block min-h-11 rounded-ctl px-3 w-full"
               type="number"
               min="0"
               value={String(value)}
@@ -270,7 +270,7 @@ export function ResortGroups({ dates }: { dates: string }) {
           href={buildAdminWhatsAppUrl(msg)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center rounded-xl px-4 min-h-11 bg-brand text-white font-semibold"
+          className="inline-flex items-center rounded-card px-4 min-h-11 bg-brand text-white font-semibold"
         >
           {t(
             "Запросить расчёт в WhatsApp",

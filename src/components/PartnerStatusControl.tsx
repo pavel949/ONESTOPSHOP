@@ -62,7 +62,7 @@ export function PartnerStatusControl({ account, disabled, listings }: {
   }
 
   return (
-    <details className="rounded-xl border border-line bg-white px-3 text-sm" open={suspended || undefined}>
+    <details className="rounded-ctl border border-line bg-white px-3 text-sm" open={suspended || undefined}>
       <summary className="flex min-h-11 items-center gap-2 cursor-pointer font-semibold">
         {suspended ? t('Приём заявок приостановлен', 'New requests paused') : t('Приостановка и история', 'Pause and history')}
         <span className="font-normal text-muted">· {t('По договору', 'Linked')} {linked.length}</span>
@@ -74,7 +74,7 @@ export function PartnerStatusControl({ account, disabled, listings }: {
         {linked.length > 0 && <ul className="max-h-36 overflow-auto text-xs">
           {linked.map(item => <li key={item.key}>{item.title} · {item.key}</li>)}
         </ul>}
-        {exceptions.length > 0 && <details className="text-amber-900">
+        {exceptions.length > 0 && <details className="text-ochre">
           <summary className="cursor-pointer">{t('Проверить отдельно', 'Review separately')} · {exceptions.length}</summary>
           <ul className="max-h-36 overflow-auto text-xs">
             {exceptions.map(item => <li key={item.key}>
@@ -86,11 +86,11 @@ export function PartnerStatusControl({ account, disabled, listings }: {
         </details>}
         <label className="block">
           {t('Причина для журнала администраторов', 'Reason for the private admin log')}
-          <textarea className="mt-1 block w-full rounded-lg border p-2" maxLength={1000}
+          <textarea className="mt-1 block w-full rounded-ctl border p-2" maxLength={1000}
             disabled={disabled || busy} value={reason} onChange={event => setReason(event.target.value)} />
         </label>
         <div className="flex flex-wrap gap-3">
-          <button type="button" className="min-h-11 rounded-lg border px-3 font-semibold disabled:opacity-50"
+          <button type="button" className="min-h-11 rounded-ctl border px-3 font-semibold disabled:opacity-50"
             disabled={disabled || busy || !reason.trim()} onClick={() => void submit(false)}>{label}</button>
           <button type="button" className="min-h-11 underline" disabled={disabled || busy} onClick={() => void submit(true)}>
             {t('Последние 20 изменений', 'Last 20 changes')}
@@ -98,7 +98,7 @@ export function PartnerStatusControl({ account, disabled, listings }: {
         </div>
         {error && <p role="alert" className="text-danger">{error}</p>}
         {entries && (entries.length ? <ol className="space-y-2">
-          {entries.map(entry => <li key={entry.id} className="rounded-lg bg-mist p-2">
+          {entries.map(entry => <li key={entry.id} className="rounded-ctl bg-mist p-2">
             <p className="text-xs">{new Date(entry.at).toLocaleString()} · {entry.actor} · {entry.status === 'suspended'
               ? t('Приостановлено', 'Paused') : t('Возобновлено', 'Resumed')}</p>
             <p>{entry.reason}</p>

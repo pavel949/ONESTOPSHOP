@@ -8,7 +8,7 @@ import { fetchPropertyStructure } from '../services/propertyStructure';
 import { fetchMyListings, saveUnitListing, ListingVersionConflict, ListingIdentityConflict } from '../services/unitListings';
 import type { Deal, DocumentRecord, PhysicalUnit, PropertyComplex } from '../types';
 
-const inputCls = 'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
+const inputCls = 'w-full rounded-ctl border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 
 /** After handover: three steps from "keys in hand" to a rental listing, reusing the owner-listing flow. */
 export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Deal; uid: string; projectDocs: DocumentRecord[] }) {
@@ -77,7 +77,7 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
   };
 
   return (
-    <div className="mt-5 rounded-xl border border-brand/20 bg-brand/5 p-4">
+    <div className="mt-5 rounded-card border border-brand/20 bg-brand/5 p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold"><Home className="h-4 w-4" />{t('Сдать квартиру в аренду', 'Rent out your unit')}</h3>
       <ul className="mt-3 space-y-1.5 text-sm">
         {steps.map((s) => (
@@ -101,7 +101,7 @@ export default function RentalOnboarding({ deal, uid, projectDocs }: { deal: Dea
           <label className="text-xs text-muted">{t('Минимальный срок, дней', 'Minimum stay, days')}
             <input type="number" min={30} value={minStay} onChange={(e) => setMinStay(e.target.value)} className={inputCls} />
           </label>
-          <button type="button" disabled={busy} onClick={() => void submit()} className="self-end rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => void submit()} className="self-end rounded-ctl bg-brand px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
             {t('Отправить', 'Submit')}
           </button>
         </div>

@@ -409,7 +409,6 @@ app.post('/api/payments/session', async (req, res) => {
     paymentMethod,
     itemTitle,
     promoCode,
-    customerEmail,
     referenceType,
   } = req.body || {};
 
@@ -870,7 +869,7 @@ async function startServer() {
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
     app.get(
-      /^\/(myuno\.svg|property-visit\.webp|guides\/[\w-]+(\.w480)?\.webp|bang\/(dining|homes|homes\/sudara|flowers|apartments)\/[\w-]+\.webp|bang\/flowers\/style-[a-z]+\.svg|bang\/common\/[\w-]+\/[\w-]+\.webp|bang\/layantara\/[\w-]+\.(jpg|mp4))$/,
+      /^\/(myuno\.svg|property-visit\.webp|guides\/[\w-]+(\.w480)?\.webp|bang\/(dining|homes|homes\/sudara|flowers|apartments)\/[\w-]+\.webp|bang\/flowers\/style-[a-z]+\.svg|bang\/common\/[\w-]+\/[\w-]+\.webp|bang\/layantara\/[\w-]+\.(jpg|mp4)|bang\/layantara\/villas\/[\w-]+\/[\w-]+\.webp)$/,
       (req, res, next) => {
         const target = path.resolve(distPath, '.' + req.path);
         if (!target.startsWith(distPath + path.sep)) return next();

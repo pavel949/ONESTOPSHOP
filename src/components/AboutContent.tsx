@@ -10,8 +10,8 @@ import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import type { Locale } from '../locales';
 import { safetyUrl } from './Safety';
 
-const primary = 'min-h-11 inline-flex items-center justify-center gap-2 rounded-xl bg-brand hover:bg-brand-hover px-4 py-3 font-semibold text-white';
-const secondary = 'min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-white px-4 py-3 font-semibold text-brand hover:border-brand';
+const primary = 'min-h-11 inline-flex items-center justify-center gap-2 rounded-card bg-brand hover:bg-brand-hover px-4 py-3 font-semibold text-white';
+const secondary = 'min-h-11 inline-flex items-center justify-center gap-2 rounded-card border border-line bg-white px-4 py-3 font-semibold text-brand hover:border-brand';
 const link = 'inline-flex items-center gap-1 text-brand underline decoration-brand/30 underline-offset-4 hover:decoration-current min-h-11 font-semibold';
 const section = 'text-2xl tracking-tight font-bold text-ink sm:text-3xl';
 const reading = 'text-body leading-relaxed max-w-[69ch]';
@@ -44,7 +44,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
       {crumbs.map(id=><React.Fragment key={id}><ChevronRight aria-hidden size={14}/><a className="min-h-11 inline-flex items-center hover:underline" href={go(id)}>{c[id].label}</a></React.Fragment>)}
       <ChevronRight aria-hidden size={14}/><span aria-current="page" className="text-brand font-semibold">{item.label}</span>
     </nav>
-    <header className="rounded-3xl bg-teal-50 p-5 sm:p-9 lg:p-12 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center gap-12">
+    <header className="rounded-sheet bg-brand-50 p-5 sm:p-9 lg:p-12 lg:grid lg:grid-cols-[1.1fr_1fr] lg:items-center gap-12">
       <div>
         <p className="flex flex-wrap items-center gap-x-2 text-brand font-semibold text-sm mb-4"><MapPin size={16} aria-hidden/>{ru?'Пхукет, Таиланд':'Phuket, Thailand'} · myUNO</p>
         <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-[1.1] tracking-tight text-balance">{item.heading}</h1>
@@ -73,7 +73,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
         <section id="our-story" tabIndex={-1} className="grid md:grid-cols-[1fr_2fr] gap-4"><h2 className={section}>{about.storyTitle}</h2>
           <div className="space-y-4">{about.story.map(p=><p className={reading} key={p}>{p}</p>)}</div>
         </section>
-        <section id="mission" tabIndex={-1} className="rounded-2xl px-6 py-8 bg-brand text-white sm:p-10">
+        <section id="mission" tabIndex={-1} className="rounded-card px-6 py-8 bg-brand text-white sm:p-10">
           <h2 className="text-sm font-semibold mb-3">{about.missionTitle}</h2>
           <p className="text-xl sm:text-2xl leading-snug tracking-tight font-medium max-w-[55ch]">{about.mission}</p>
         </section>
@@ -102,7 +102,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
       {page==='about'&&<section className="border-t border-line pt-7">
         <h2 className={section}>{team.label}</h2>
         <p className={reading+' mt-3'}>{team.intro}</p>
-        <div className="grid sm:grid-cols-3 gap-3 mt-5">{team.people.map(p=><a className="block rounded-2xl bg-mist p-5 hover:bg-wash" key={p.id}
+        <div className="grid sm:grid-cols-3 gap-3 mt-5">{team.people.map(p=><a className="block rounded-card bg-mist p-5 hover:bg-wash" key={p.id}
           href={p.id==='pavel'?go('founder'):go('team')+(p.id==='olga'?'#olga':'#resort')}>
           <h3 className="font-bold text-brand">{p.name} <ArrowRight className="inline" aria-hidden size={16}/></h3><p className="mt-2 text-sm text-body">{p.role}</p></a>)}</div>
       </section>}
@@ -129,7 +129,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
       </section>}
       {legal&&<div className="divide-y divide-line">{legalCopy[lang][page as typeof legalLinks[number]].map(p=><section key={p.heading} className="grid py-6 gap-3 md:grid-cols-[1fr_2fr] first:pt-0">
         <h2 className="text-xl font-bold">{p.heading}</h2><div className="space-y-3">{p.text.map(t=><p key={t} className={reading}>{t}</p>)}</div></section>)}</div>}
-      {page==='about'&&<section className="p-6 bg-mist rounded-2xl">
+      {page==='about'&&<section className="p-6 bg-mist rounded-card">
         <h2 className={section}>{about.closingTitle}</h2><p className={reading+' mt-3'}>{about.closing}</p>
         <div className="mt-4 flex flex-wrap gap-3 text-sm">{explore}{contactLink}</div>
       </section>}

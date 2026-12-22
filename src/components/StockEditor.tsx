@@ -52,7 +52,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
   return()=>{live=false}
  },[isAdmin,villa,mixed])
  const today=destinationDay('phuket')
- const field='min-h-11 rounded-xl bg-white border border-line px-3 w-full min-w-0'
+ const field='min-h-11 rounded-ctl bg-white border border-line px-3 w-full min-w-0'
  if(!data)return <button type="button" className="text-brand underline py-2" onClick={reload}>{t('Загрузить настройки фонда','Load inventory settings')}</button>
  if(!ids.length)return <p className="text-sm">{t('Выберите объекты для изменения цен или блокировки дат. Для редактирования карточки выберите одну квартиру.','Select units to change rates or close dates. Select one apartment to edit its listing.')}</p>
  const villaRate=villa&&!mixed&&(action==='rate'||action==='reset')
@@ -71,7 +71,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
    catch(e){report((e as Error).message==='409'?t('Данные изменены другим сотрудником. Обновите перед повтором.','Inventory changed. Reload before retrying.'):t('Сохранение не подтверждено. Обновите данные.','Save not confirmed. Please refresh.'))}
    finally{setBusy(false)}
  }
- return <fieldset disabled={busy} className="space-y-3 rounded-xl p-3 bg-mist min-w-0">
+ return <fieldset disabled={busy} className="space-y-3 rounded-card p-3 bg-mist min-w-0">
   <legend className="font-semibold">{t('Выбрано','Selected')} · {ids.length}</legend>
   <p className="text-sm break-words">{ids.join(', ')}</p>
   {unit?.ownershipType==='leasehold'&&<p className="text-sm">{t('Форма владения · Лизхолд','Tenure · Leasehold')}
@@ -82,7 +82,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
    {(['sqm','floor','bedrooms','bathrooms','capacity'] as const).map((key,i)=><label key={key}>{t(['Площадь, м²','Этаж','Спальни','Санузлы','Максимум гостей'][i],['Area, m²','Floor','Bedrooms','Bathrooms','Guest limit'][i])}
     <input className={field} type="number" value={profile[key]??unit[key]??''} onChange={e=>edit({...profile,[key]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}
    {(['ru','en'] as const).map(key=><label key={key}>{t('Описание','Description')} · {key.toUpperCase()}<textarea className={field} maxLength={1500} value={profile[key]??''} onChange={e=>edit({...profile,[key]:e.target.value})}/></label>)}
-   <div className="col-span-full"><p>{t('Обложка','Cover photo')}</p><div className="flex gap-2 overflow-x-auto">{unit.images.map((image,i)=><button type="button" className="shrink-0 border-4 rounded-xl aria-pressed:border-brand" key={image} aria-pressed={(profile.cover??unit.images[0])===image} onClick={()=>edit({...profile,cover:image})}><img src={'/bang/apartments/'+image+'.webp'} alt={String(i+1)} className="w-20 h-24 object-cover"/></button>)}</div></div>
+   <div className="col-span-full"><p>{t('Обложка','Cover photo')}</p><div className="flex gap-2 overflow-x-auto">{unit.images.map((image,i)=><button type="button" className="shrink-0 border-4 rounded-ctl aria-pressed:border-brand" key={image} aria-pressed={(profile.cover??unit.images[0])===image} onClick={()=>edit({...profile,cover:image})}><img src={'/bang/apartments/'+image+'.webp'} alt={String(i+1)} className="w-20 h-24 object-cover"/></button>)}</div></div>
   </div>:<>
    <div className="grid sm:grid-cols-2 gap-2">{[from,until].map((v,i)=><label key={i}>{i?t('Выезд · не включён','Check-out · excluded'):t('Первая ночь','First night')}<input className={field} type="date" min={i?addDaysToIso(from||today,1):today} value={v} onChange={e=>{const day=e.target.value;if(i)setUntil(day);else{setFrom(day);if(day>=until&&day)setUntil(addDaysToIso(day,1))}}}/></label>)}</div>
    {villaRate&&<label className="block">{t('Срок проживания','Length of stay')}
@@ -97,7 +97,7 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
    {action==='rate'&&(mixed?<p>{t('Назначайте нетто вилл и цены квартир отдельно.','Set villa net rates separately from apartment prices.')}</p>:<label className="block">{villa?(isAdmin?(typeof villaMarkup==='number'?t(`Нетто за ночь, THB · гостю +${villaMarkup}%`,`Nightly net THB · guest pays +${villaMarkup}%`):villaMarkup===null?t('Нетто за ночь, THB · условия Layantara не заданы (по запросу)','Nightly net THB · Layantara terms unset (on request)'):t('Нетто за ночь, THB · наценка по условиям Layantara','Nightly net THB · per Layantara terms')):t('Нетто за ночь, THB','Nightly net THB')):t('Цена гостю за ночь, THB','Nightly guest price, THB')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/></label>)}
    <p className="text-sm">{t('Изменения не отменяют бронирования. Снятие блокировки не открывает даты, закрытые курортом.','Existing bookings remain intact. Removing a local block cannot reopen resort closures.')}</p>
   </>}
-  <button type="button" disabled={busy||action==='rate'&&mixed} className="bg-brand rounded-xl text-white px-4 min-h-11 disabled:opacity-50" onClick={save}>{t('Проверить и сохранить','Review and save')}</button>
+  <button type="button" disabled={busy||action==='rate'&&mixed} className="bg-brand rounded-ctl text-white px-4 min-h-11 disabled:opacity-50" onClick={save}>{t('Проверить и сохранить','Review and save')}</button>
   {message&&<p role="alert">{message} <button type="button" className="underline" onClick={reload}>{t('Обновить','Refresh')}</button></p>}
  </fieldset>
 }

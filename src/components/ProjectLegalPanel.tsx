@@ -49,7 +49,7 @@ export default function ProjectLegalPanel({
   const costs = price > 0 ? estimatePurchaseCosts({ price, tenure: activeTenure }) : null;
 
   const tenureLabel: Record<Tenure, string> = {
-    freehold: t('Freehold (собственность)', 'Freehold'),
+    freehold: t('Полная собственность (фрихолд)', 'Freehold'),
     leasehold_30: t('Аренда 30 лет (leasehold)', '30-year leasehold'),
     thai_company: t('Через тайскую компанию', 'Thai company'),
   };
@@ -69,12 +69,12 @@ export default function ProjectLegalPanel({
       </div>
 
       <div className="grid md:grid-cols-2 gap-4">
-        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             {verified ? (
-              <ShieldCheck className="w-4 h-4 text-emerald-600" />
+              <ShieldCheck className="w-4 h-4 text-confirmed" />
             ) : (
-              <ShieldAlert className="w-4 h-4 text-amber-600" />
+              <ShieldAlert className="w-4 h-4 text-ochre" />
             )}
             {minDays <= 1
               ? t('Посуточная аренда разрешена', 'Nightly rental allowed')
@@ -97,7 +97,7 @@ export default function ProjectLegalPanel({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold text-ink">
             {t('Какая форма владения доступна', 'Ownership open to you')}
           </div>
@@ -107,7 +107,7 @@ export default function ProjectLegalPanel({
                 key={o}
                 type="button"
                 onClick={() => setTenure(o)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer border ${
+                className={`px-3 py-1.5 rounded-ctl text-xs font-semibold cursor-pointer border ${
                   o === activeTenure
                     ? 'bg-ink text-white border-ink'
                     : 'bg-white text-ink border-ink/[0.15]'
@@ -134,7 +134,7 @@ export default function ProjectLegalPanel({
       </div>
 
       {costs && (
-        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold text-ink">
             {t('Расходы при покупке', 'Costs on top of the price')} · {formatPrice(price)}
           </div>
@@ -166,7 +166,7 @@ export default function ProjectLegalPanel({
       )}
 
       {(phases.length > 0 || buildings.length > 0) && (
-        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
+        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-ink">
             <Building2 className="w-4 h-4" />
             {t('Фазы и корпуса', 'Phases and buildings')}

@@ -15,7 +15,7 @@ export const HeaderCurrencySelect: React.FC<{destination?: DestinationConfig}> =
       <select
         value={currency}
         onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-        className="h-9 pl-3 pr-7 bg-white border border-line hover:border-brand/40 rounded-full text-xs font-mono font-semibold text-ink appearance-none cursor-pointer outline-none"
+        className="h-9 pl-3 pr-7 bg-white border border-line hover:border-brand/40 rounded-full text-xs font-mono font-semibold text-ink appearance-none cursor-pointer"
       >
         {regionalCurrencies(availableCurrencies, destination).map((c) => (
           <option key={c.code} value={c.code}>

@@ -85,7 +85,7 @@ export function Discover({
                 type="button"
                 key={o.id}
                 onClick={open}
-                className="flex lg:flex-col text-left overflow-hidden rounded-xl border bg-white"
+                className="flex lg:flex-col text-left overflow-hidden rounded-ctl border bg-white"
               >
                 <img
                   src={o.image}
@@ -99,7 +99,7 @@ export function Discover({
                 />
                 <span className="p-3 text-sm break-words min-w-0">
                   <strong>{(lang === 'ru' && o.titleRu) || o.title}</strong>
-                  <span className="block text-teal-800">
+                  <span className="block text-brand">
                     {o.area} · {t('от ', 'from ')}
                     {formatPrice(
                       'priceAmount' in o ? o.priceAmount : o.pricePerDay
@@ -128,7 +128,7 @@ export function Discover({
                   key={id}
                   aria-pressed={section === id}
                   onClick={() => choose(id)}
-                  className="min-h-11 px-3 text-xs font-semibold rounded-full bg-stone-100 aria-pressed:bg-teal-800 aria-pressed:text-white"
+                  className="min-h-11 px-3 text-xs font-semibold rounded-full bg-wash aria-pressed:bg-brand-hover aria-pressed:text-white"
                 >
                   {sections[id]}
                 </button>
@@ -161,7 +161,7 @@ export function Discover({
                 <img
                   src={'/demo/' + h.photo + '.webp'}
                   alt=""
-                  className="aspect-square object-cover rounded-xl mb-2"
+                  className="aspect-square object-cover rounded-card mb-2"
                 />
                 {t(h.ru, h.en)}
               </button>
@@ -258,7 +258,7 @@ export function Suggestions({
                       'Yachts & tours, dining, shows & spa'
                     )
                   : t(
-                      'Трансферы, авто и байки, Fast Track, цветы, уборка',
+                      'Трансферы, авто и байки, быстрый проход в аэропорту, цветы, уборка',
                       'Transfers, cars & scooters, Fast Track, flowers, cleaning'
                     )
               }
@@ -305,7 +305,7 @@ export function Suggestions({
                         {formatPrice(o.priceAmount)}
                       </span>
                       <span className="text-xs font-semibold text-brand">
-                        {t('Подробнее', 'Details')} →
+                        {t('Смотреть', 'Explore')} →
                       </span>
                     </span>
                   </span>

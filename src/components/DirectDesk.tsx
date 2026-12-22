@@ -19,14 +19,21 @@ export default function DirectDesk({ role, account, historyView }: { historyView
     if (!account) return;
     const n = ++generation.current;
     setError(false);
-    try {
-      const rows = await directRows(role);
-      if (generation.current === n) setSnapshot({ account, rows });
-    } catch {
-      if (generation.current === n) {
-        setSnapshot(undefined);
-        setError(true);
+    // A refresh can fail for a moment (window focus on a busy server). Keep the orders already on
+    // screen and try once more, so a supplier never loses the card they are working on.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const rows = await directRows(role);
+        if (generation.current === n) setSnapshot({ account, rows });
+        return;
+      } catch {
+        if (generation.current !== n) return;
+        if (attempt === 0) await new Promise((done) => setTimeout(done, 1500));
       }
+    }
+    if (generation.current === n) {
+      setSnapshot((old) => (old?.account === account ? old : undefined));
+      setError(true);
     }
   }
   useEffect(() => {
@@ -81,13 +88,13 @@ export default function DirectDesk({ role, account, historyView }: { historyView
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const input = 'max-w-full border rounded-lg bg-white p-2';
+  const input = 'max-w-full border rounded-ctl bg-white p-2';
   return (
     <>
     {role==='buyer'&&historyView?.(selected,()=>{setFilter('');setSearch('');setMonth('')})}
     <section
       data-testid={'direct-' + role}
-      className="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 text-sm text-slate-900 min-w-0"
+      className="rounded-card bg-white border border-line p-4 space-y-3 text-sm text-ink min-w-0"
     >
       <div className="flex flex-wrap gap-2 items-center">
         <h2 className="font-semibold mr-auto">{t('Прямые расчёты', 'Direct payments')}</h2>
@@ -95,14 +102,20 @@ export default function DirectDesk({ role, account, historyView }: { historyView
           {t('Обновить заказы', 'Refresh orders')}
         </button>
       </div>
-      {error ? (
+      {error && (
         <p role="alert">
-          {t(
-            'Заказы недоступны. Проверьте вход и обновите список.',
-            'Orders unavailable. Check sign-in and refresh.',
-          )}
+          {rows
+            ? t(
+                'Не удалось обновить список. Показаны последние загруженные заказы.',
+                'Could not refresh the list. Showing the orders loaded last.',
+              )
+            : t(
+                'Заказы недоступны. Проверьте вход и обновите список.',
+                'Orders unavailable. Check sign-in and refresh.',
+              )}
         </p>
-      ) : !rows ? (
+      )}
+      {error && !rows ? null : !rows ? (
         <p>{t('Загружаем…', 'Loading…')}</p>
       ) : (
         <>
@@ -147,7 +160,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
               )}
               <dl className="grid grid-cols-2 lg:grid-cols-4 gap-2">
                 {Object.entries(labels).map(([k, label]) => (
-                  <div key={k} className="bg-slate-50 p-3 rounded-lg">
+                  <div key={k} className="bg-mist p-3 rounded-ctl">
                     <dt>{label}</dt>
                     <dd className="font-bold tabular-nums break-words">{(summary[k] / 100).toFixed(2)} USD</dd>
                   </div>
@@ -161,7 +174,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
                 )}</p>
                 <dl className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                   {Object.entries(depositLabels).map(([key, label]) => (
-                    <div key={key} className="bg-slate-50 rounded-lg p-3">
+                    <div key={key} className="bg-mist rounded-ctl p-3">
                       <dt>{label}</dt>
                       <dd className="font-bold tabular-nums break-words">
                         {(summary[key as keyof typeof depositLabels] / 100).toFixed(2)} USD
@@ -170,7 +183,7 @@ export default function DirectDesk({ role, account, historyView }: { historyView
                   ))}
                 </dl>
                 {summary.depositMismatches > 0 && (
-                  <details className="break-words text-amber-900">
+                  <details className="break-words text-ochre">
                     <summary className="cursor-pointer">
                       {t('Заказы с расхождениями по залогу за всё время', 'Orders with deposit discrepancies, all time')}
                       {' · '}{summary.depositMismatches}

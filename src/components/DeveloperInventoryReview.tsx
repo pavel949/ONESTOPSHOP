@@ -20,11 +20,11 @@ export function DeveloperInventoryReview<T extends StudioInventory>({units,modes
    currency:t('Нужна сверка валют','Different currency'),area:t('Площадь отличается','Area mismatch'),
    changed:t('Есть изменения','Changed'),same:t('Без изменений','Unchanged'),
  }
- return <details className="rounded-xl border border-line p-3 text-sm">
+ return <details className="rounded-card border border-line p-3 text-sm">
    <summary className="cursor-pointer min-h-11 font-semibold">{t('Сверка остатков застройщика','Compare developer inventory')}</summary>
    <p>{t('Вставьте до 600 строк из таблицы с заголовком ниже. Используйте запятые или табуляцию, десятичную точку, THB или USD. Отметьте изменения для черновика. Исходные строки не сохраняются.','Paste up to 600 rows with the header below. Use commas or tabs, decimal points and THB or USD. Select changes for the draft. Pasted rows are never saved.')}</p>
    <code className="block break-all py-2">{inventoryColumns}</code>
-   <textarea value={input} onChange={e=>update(e.target.value)} className="w-full border rounded-xl p-2" rows={4} autoComplete="off" spellCheck={false} aria-label={t('Остатки застройщика','Developer inventory')}/>
+   <textarea value={input} onChange={e=>update(e.target.value)} className="w-full border rounded-ctl p-2" rows={4} autoComplete="off" spellCheck={false} aria-label={t('Остатки застройщика','Developer inventory')}/>
    {input&&!preview&&<p role="alert">{t('Проверьте заголовок и размер таблицы','Check the header and sheet size')}</p>}
    {preview&&<>
      <p>{t('Коды, которых нет в выгрузке, остаются без изменений','Missing codes remain unchanged')} · {preview.missing.join(', ')||'—'}</p>

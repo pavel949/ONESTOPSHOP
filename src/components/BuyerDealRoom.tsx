@@ -9,7 +9,6 @@ import RentalOnboarding from './RentalOnboarding';
 import {
   BUYER_STAGES,
   BUYER_STAGE_HELP,
-  ENTRY_KIND_LABEL,
   ENTRY_STATUS_LABEL,
   buyerStageIndex,
   entriesOfKind,
@@ -92,7 +91,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
   if(error)return <div role="alert">{t('Не удалось загрузить сделки.','Could not load purchases.')} {retryButton}</div>
   if (!deal) {
     return (
-      <div className="rounded-2xl border border-line bg-white p-6 text-sm text-muted">
+      <div className="rounded-card border border-line bg-white p-6 text-sm text-muted">
         <p className="font-semibold text-ink">{t('Здесь появятся ваши сделки', 'Your purchase will appear here')}</p>
         <p className="mt-1">{t('Оставьте заявку на странице проекта. Мы поможем подобрать жильё. Здесь вы сможете следить за ходом строительства, проверять платежи и смотреть документы.', 'Send an enquiry from a project page. We will line up a unit, and here you will follow payments, construction and documents.')}</p>
       </div>
@@ -112,7 +111,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
     ['documents', t('Документы', 'Documents')],
     ['handover', t('Приёмка', 'Handover')],
   ];
-  const card = 'rounded-2xl border border-line bg-white p-5';
+  const card = 'rounded-card border border-line bg-white p-5';
   const muted = 'text-xs text-muted';
 
   return (
@@ -120,7 +119,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
 
       {unlinked&&<p role="status">{t('К этой заявке нет доступной сделки. Выберите другую сделку.','No accessible deal for this enquiry. Select another deal.')}</p>}
       {(unlinked||deals.length > 1) && (
-        <select className="w-full rounded-lg border border-ink/[0.14] bg-white px-3 py-2 text-sm" value={unlinked?'':dealId} onChange={(e) => { missing(false);show(undefined);setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
+        <select className="w-full rounded-ctl border border-ink/[0.14] bg-white px-3 py-2 text-sm" value={unlinked?'':dealId} onChange={(e) => { missing(false);show(undefined);setDealId(e.target.value); setTab('overview'); }} aria-label={t('Выбор сделки', 'Choose a deal')}>
           {unlinked&&<option value="" disabled>{t('Выберите сделку','Choose a deal')}</option>}
           {deals.map((d) => (
             <option key={d.id} value={d.id}>{d.projectTitle}{d.unitName ? ` · ${d.unitName}` : ''}{' · '+d.id.slice(-8)}{d.stage === 'lost' ? t(' · расторгнут', ' · cancelled') : ''}</option>
@@ -144,7 +143,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
             </p>
           </div>
           {onOpenProject && (
-            <button type="button" className="rounded-lg border border-ink/[0.14] px-3 py-2 text-xs font-semibold" onClick={() => onOpenProject(deal.projectId)}>
+            <button type="button" className="rounded-ctl border border-ink/[0.14] px-3 py-2 text-xs font-semibold" onClick={() => onOpenProject(deal.projectId)}>
               {t('Страница проекта', 'Project page')}
             </button>
           )}
@@ -162,16 +161,16 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
         {deal.stage !== 'lost' && <p className="mt-3 text-sm">{BUYER_STAGE_HELP[deal.stage as Exclude<typeof deal.stage, 'lost'>][L]}</p>}
       </header>
 
-      <nav className="flex gap-1 overflow-x-auto rounded-xl bg-ink/[0.04] p-1" role="tablist">
+      <nav className="flex gap-1 overflow-x-auto rounded-card bg-ink/[0.04] p-1" role="tablist">
         {tabs.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-lg px-3.5 py-2 text-xs ${tab === id ? 'bg-brand font-semibold text-white' : 'text-muted'}`}>
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`whitespace-nowrap rounded-ctl px-3.5 py-2 text-xs ${tab === id ? 'bg-brand font-semibold text-white' : 'text-muted'}`}>
             {label}
           </button>
         ))}
       </nav>
 
       {!data?<p role="status">{t('Загружаем данные сделки…','Loading purchase details…')}</p>:<>
-      {(!data.entries||!data.updates||!data.docs)&&<div role="alert" className="rounded-xl bg-amber-50 p-3">
+      {(!data.entries||!data.updates||!data.docs)&&<div role="alert" className="rounded-card bg-ochre-50 p-3">
         {t('Не удалось загрузить','Could not load')} · {[!data.entries&&t('операции и платежи','activity and payments'),!data.updates&&t('ход строительства','construction updates'),!data.docs&&t('документы проекта','project documents')].filter(Boolean).join(', ')} {retryButton}
       </div>}
       {tab === 'overview' && (
@@ -182,7 +181,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
               <>
                 <p className="mt-2 text-2xl font-bold tabular-nums">{formatPrice(pay.next.amountUsd ?? 0)}</p>
                 <p className={muted}>{localizedEntry(pay.next, L).title} · {t('до', 'by')} {pay.next.date}</p>
-                {pay.overdue.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">{t('Есть просроченные платежи. Если хотите обсудить перенос срока, напишите нам.', 'You have overdue payments. Message us if you need to move one.')}</p>}
+                {pay.overdue.length > 0 && <p className="mt-2 rounded-ctl bg-ochre-50 px-3 py-2 text-xs text-ochre">{t('Есть просроченные платежи. Если хотите обсудить перенос срока, напишите нам.', 'You have overdue payments. Message us if you need to move one.')}</p>}
               </>
             ) : (
               <p className={`mt-2 ${muted}`}>{entriesOfKind(entries, 'payment').length ? t('Все платежи по графику внесены.', 'Every scheduled payment is paid.') : t('График платежей появится после подписания договора.', 'The payment schedule appears once the contract is signed.')}</p>
@@ -199,10 +198,10 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
           </section>
           {entriesOfKind(entries, 'note').length > 0 && (
             <section className={`${card} md:col-span-2`}>
-              <h3 className="text-sm font-semibold">{t('Сообщения от менеджера', 'Messages from your manager')}</h3>
+              <h3 className="text-sm font-semibold">{t('Сообщения от специалиста', 'Messages from your manager')}</h3>
               <ul className="mt-2 space-y-2">
                 {sortEntries(entriesOfKind(entries, 'note'), 'newest').slice(0, 3).map((n) => (
-                  <li key={n.id} className="text-sm"><span className={muted}>{n.date}</span><br /><span className="font-medium">{localizedEntry(n, L).title}</span>{localizedEntry(n, L).body && <span className="block text-[#3C434A]">{localizedEntry(n, L).body}</span>}</li>
+                  <li key={n.id} className="text-sm"><span className={muted}>{n.date}</span><br /><span className="font-medium">{localizedEntry(n, L).title}</span>{localizedEntry(n, L).body && <span className="block text-body">{localizedEntry(n, L).body}</span>}</li>
                 ))}
               </ul>
             </section>
@@ -228,7 +227,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-ink/[0.08]" role="progressbar" aria-valuenow={pay.paidPct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full rounded-full bg-brand" style={{ width: `${pay.paidPct}%` }} />
               </div>
-              <ul className="mt-4 divide-y divide-[#14171A]/[0.06]">
+              <ul className="mt-4 divide-y divide-ink/[0.06]">
                 {sortEntries(entriesOfKind(entries, 'payment'), 'soonest').map((p) => {
                   const late = p.status !== 'paid' && p.date < today;
                   return (
@@ -236,7 +235,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
                       <div><p className="font-medium">{localizedEntry(p, L).title}</p><p className={muted}>{p.date}</p></div>
                       <div className="text-right">
                         <p className="font-semibold tabular-nums">{formatPrice(p.amountUsd ?? 0)}</p>
-                        <p className={`text-xs ${p.status === 'paid' ? 'text-emerald-700' : late ? 'text-amber-700' : 'text-muted'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
+                        <p className={`text-xs ${p.status === 'paid' ? 'text-confirmed' : late ? 'text-ochre' : 'text-muted'}`}>{late ? t('Просрочен', 'Overdue') : ENTRY_STATUS_LABEL[p.status ?? 'due'][L]}</p>
                       </div>
                     </li>
                   );
@@ -250,7 +249,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
 
       {tab === 'build' && (
         <section className={`${card} space-y-3`}>
-          {!owner && <p className="rounded-lg bg-ink/[0.04] px-3 py-2 text-xs text-muted">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
+          {!owner && <p className="rounded-ctl bg-ink/[0.04] px-3 py-2 text-xs text-muted">{t('После подписания договора вам станут доступны отчёты для собственников.', 'Owners-only reports open after the contract is signed.')}</p>}
           {data.updates && updates.length === 0 && <p className="text-sm text-muted">{t('Новостей пока нет.', 'No news yet.')}</p>}
           <ul className="space-y-3">
             {updates.map((u) => {
@@ -259,7 +258,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
                 <li key={u.id} className="border-b border-ink/[0.06] pb-3 last:border-0">
                   <p className={muted}>{u.date} · {POST_KIND_LABEL[u.kind][L]}{u.audience === 'owners' ? ` · ${t('для владельцев', 'owners only')}` : ''}</p>
                   <p className="font-medium">{p.title}</p>
-                  {p.body && <p className="mt-1 whitespace-pre-line text-sm text-[#3C434A]">{p.body}</p>}
+                  {p.body && <p className="mt-1 whitespace-pre-line text-sm text-body">{p.body}</p>}
                   {u.attachments?.map((a) => (<a key={a.url} href={a.url} target="_blank" rel="noopener noreferrer" className="mr-3 text-xs font-semibold text-brand underline">{a.name}</a>))}
                 </li>
               );
@@ -275,7 +274,7 @@ export default function BuyerDealRoom({ onOpenProject, requested }: { requested?
             {sortEntries(entriesOfKind(entries, 'meeting'), 'soonest').map((m) => (
               <li key={m.id} className="text-sm">
                 <p className="font-medium">{m.date >= today ? '' : `${t('Прошла', 'Past')} · `}{m.date} · {localizedEntry(m, L).title}</p>
-                {localizedEntry(m, L).body && <p className="text-[#3C434A]">{localizedEntry(m, L).body}</p>}
+                {localizedEntry(m, L).body && <p className="text-body">{localizedEntry(m, L).body}</p>}
                 {m.url && <a href={m.url} target="_blank" rel="noopener noreferrer" className="text-xs font-semibold text-brand underline">{t('Ссылка на встречу', 'Meeting link')}</a>}
               </li>
             ))}

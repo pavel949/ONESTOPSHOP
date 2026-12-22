@@ -36,7 +36,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
     >
       <div className="inline-flex items-center gap-1.5 flex-wrap">
         <div
-          className={`inline-flex items-center rounded-lg border ${
+          className={`inline-flex items-center rounded-ctl border ${
             isDark
               ? 'bg-mist border-ink/[0.1]'
               : 'bg-wash border-line'
@@ -54,7 +54,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 title={`${meta.code} — ${t(meta.labelRu, meta.labelEn)}`}
                 className={`${
                   compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'
-                } font-mono font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                } font-mono font-semibold rounded-ctl transition-colors cursor-pointer whitespace-nowrap ${
                   active
                     ? isDark
                       ? 'bg-brand text-white'
@@ -83,7 +83,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
 
       {typeof usdReferenceAmount === 'number' && usdReferenceAmount > 0 && (
         <div
-          className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-lg p-2 border ${
+          className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-ctl p-2 border ${
             isDark
               ? 'bg-mist/80 border-ink/[0.06]'
               : 'bg-mist border-line'
@@ -96,7 +96,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
                 key={item.code}
                 type="button"
                 onClick={(e) => handleSelect(e, item.code)}
-                className={`text-left px-2 py-1 rounded-md transition-colors cursor-pointer border ${
+                className={`text-left px-2 py-1 rounded-ctl transition-colors cursor-pointer border ${
                   isCurrent
                     ? isDark
                       ? 'bg-brand/15 border-brand/40'
@@ -258,7 +258,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
 
       {open && (
         <div
-          className={`absolute bottom-full mb-2 z-50 w-56 rounded-xl shadow-xl p-2.5 border ${
+          className={`absolute bottom-full mb-2 z-50 w-56 rounded-card shadow-xl p-2.5 border ${
             isDark
               ? 'bg-white border-ink/[0.16]'
               : 'bg-white border-line'
@@ -296,7 +296,7 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
                     setCurrency(item.code);
                     setOpen(false);
                   }}
-                  className={`w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-left transition-colors cursor-pointer border ${
+                  className={`w-full flex items-center justify-between px-2 py-1.5 rounded-ctl text-left transition-colors cursor-pointer border ${
                     isSelected
                       ? isDark
                         ? 'bg-brand/15 text-ink border-brand/40'

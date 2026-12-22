@@ -60,7 +60,7 @@ export function ResortListing({
           signal: c.signal,
         });
         if(r.status===422){
-          if(!c.signal.aborted)set(t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability"));
+          if(!c.signal.aborted)set(t("Даты вне календаря курорта · Уточнить у специалиста","Dates outside the resort calendar · Ask for availability"));
           return;
         }
         if (!r.ok) throw Error();
@@ -120,7 +120,7 @@ export function ResortListing({
     return (
       <article
         data-offer-card=""
-        className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all"
+        className="group relative flex flex-col rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all"
       >
         {onToggleSave && (
           <button
@@ -134,7 +134,7 @@ export function ResortListing({
             className="absolute top-3 right-3 z-10 min-w-11 min-h-11 rounded-full bg-white/92 hover:bg-white grid place-items-center shadow-xs cursor-pointer transition-transform active:scale-95"
           >
             <Heart
-              className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-ink hover:text-rose-500'}`}
+              className={`w-4 h-4 ${saved ? 'fill-danger text-danger' : 'text-ink hover:text-danger'}`}
               strokeWidth={1.75}
             />
           </button>
@@ -186,7 +186,7 @@ export function ResortListing({
       type="button"
       data-offer-card=""
       onClick={open}
-      className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-2xl overflow-hidden hover:shadow-md"
+      className="w-full text-left my-4 sm:flex items-center bg-white border border-line rounded-ctl overflow-hidden hover:shadow-md"
     >
       <img
         className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"

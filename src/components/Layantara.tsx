@@ -17,11 +17,12 @@ import React, { useContext, useEffect, useState } from "react";
 import { GuideContact } from "./GuideContact";
 import { useLanguage } from "../i18n";
 import villas from "../data/layantara.json";
+import photoSets from "../data/layantaraPhotos.json";
 
 const field =
-  "min-w-0 w-full min-h-11 bg-white rounded-xl border border-line px-3";
+  "min-w-0 w-full min-h-11 bg-white rounded-ctl border border-line px-3";
 const button =
-  "bg-brand text-white rounded-xl font-semibold min-h-11 px-4 disabled:opacity-50";
+  "bg-brand text-white rounded-card font-semibold min-h-11 px-4 disabled:opacity-50";
 type Option = VillaOption;
 type Search = { alternative?:{from:string;until:string;code:string;total:number}|null; minimum: number; options: Option[] };
 async function call(action: string, body: unknown = {}, signal?: AbortSignal) {
@@ -161,7 +162,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           show(undefined);
           failLookup(true)
           say(error instanceof Error && error.message === "422"
-            ? t("Даты вне календаря курорта · Уточнить у менеджера","Dates outside the resort calendar · Ask for availability")
+            ? t("Даты вне календаря курорта · Уточнить у специалиста","Dates outside the resort calendar · Ask for availability")
             : unavailable);
         }
       } finally {
@@ -330,10 +331,10 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
   const picker = (
     <div
       id="villa-dates"
-      className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-2xl bg-white shadow-sm items-end text-sm font-medium"
+      className="scroll-mt-36 grid grid-cols-2 md:grid-cols-[1fr_1fr_.7fr_.7fr_auto] gap-3 p-4 border border-line rounded-card bg-white shadow-sm items-end text-sm font-medium"
     >
       <div className="col-span-full flex flex-wrap gap-2">
-        {resume&&contact?.authenticated&&!sent&&!busy&&<div className="w-full bg-mist rounded-xl p-3">
+        {resume&&contact?.authenticated&&!sent&&!busy&&<div className="w-full bg-mist rounded-card p-3">
           <p>{t('Черновик до входа','Before sign-in')} · {resume.from} – {resume.until} · {resume.selected.map(v=>v.code).join(', ')}</p>
           <button type="button" className={button} onClick={()=>{
             const draft=loadDraft(min)
@@ -430,7 +431,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
     <>
       <form
         onSubmit={request}
-        className="rounded-2xl border border-line p-4 space-y-4"
+        className="rounded-card border border-line p-4 space-y-4"
         id="layantara"
         style={{ scrollMarginTop: 144 }}
       >
@@ -462,7 +463,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         />
         <details
           id="villa-terms"
-          className="scroll-mt-36 bg-mist rounded-xl p-4 space-y-2"
+          className="scroll-mt-36 bg-mist rounded-card p-4 space-y-2"
         >
           <summary className="font-semibold cursor-pointer">
             {t(
@@ -484,19 +485,19 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
           <p>
             {t(
-              "Для посуточной аренды депозит — 3 000 THB. Возвратный депозит за питомца — 10 000 THB, размещение согласуйте заранее. До оплаты дождитесь письменного подтверждения.",
+              "Для посуточной аренды залог — 3 000 THB. Возвратный залог за питомца — 10 000 THB, размещение согласуйте заранее. До оплаты дождитесь письменного подтверждения.",
               "Nightly stays require a security deposit of THB 3,000. Pets require prior approval and a refundable THB 10,000 deposit. Wait for written confirmation before paying.",
             )}
           </p>
           <p>
             {t(
-              "От 30 до 89 ночей — 50% при бронировании, остаток до приезда. Предоплата невозвратная, депозит 35 000 THB. При помесячной аренде уборка и смена белья раз в неделю, завтрак не включён. Электричество и вода по счётчику — 8 и 50 THB за единицу соответственно.",
+              "От 30 до 89 ночей — 50% при бронировании, остаток до приезда. Предоплата невозвратная, залог 35 000 THB. При помесячной аренде уборка и смена белья раз в неделю, завтрак не включён. Электричество и вода по счётчику — 8 и 50 THB за единицу соответственно.",
               "For 30–89 nights, 50% is due at booking and the balance before arrival. The prepayment is non-refundable and the deposit is THB 35,000. Monthly stays include weekly cleaning and linen changes. Breakfast is excluded. Metered electricity and water cost THB 8 and 50 per unit respectively.",
             )}
           </p>
           <p>
             {t(
-              "От 3 месяцев первый месяц оплачивается заранее и не возвращается. Дальше оплата ежемесячная. При досрочном выезде предупредите за 30 дней. Депозит — 35 000 THB, от 6 месяцев — месячная аренда. При годовом договоре депозит — два месяца, отмена по договору.",
+              "От 3 месяцев первый месяц оплачивается заранее и не возвращается. Дальше оплата ежемесячная. При досрочном выезде предупредите за 30 дней. Депозит — 35 000 THB, от 6 месяцев — месячная аренда. При годовом договоре залог — два месяца, отмена по договору.",
               "For stays from three months, the first month is prepaid and non-refundable, then rent is paid monthly. Give 30 days’ notice for early departure. The deposit is THB 35,000, rising to one month’s rent from six months. Annual leases require two months’ deposit and contractual cancellation terms.",
             )}
           </p>
@@ -523,7 +524,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
         )}
         {dates && !sent && (
-          <div className="p-3 bg-mist rounded-xl text-sm space-y-1">
+          <div className="p-3 bg-mist rounded-card text-sm space-y-1">
             <strong>
               {t("Ночей", "Nights")} · {duration}
             </strong>
@@ -588,7 +589,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </p>
         )}
         {result?.alternative && !sent && !busy && (
-          <div className="rounded-xl border border-line p-3 space-y-2">
+          <div className="rounded-card border border-line p-3 space-y-2">
             <p>{t("Ближайшие даты для вашей группы","Nearby dates for your party")} · {result.alternative.code}</p>
             <p className="font-semibold">{result.alternative.from} – {result.alternative.until} · {money(result.alternative.total)} {t("за весь срок","per stay")}</p>
             <button type="button" className={button} onClick={()=>{
@@ -599,7 +600,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </div>
         )}
         {available && !sent && !note && (
-          <div className="rounded-xl bg-mist p-3 space-y-2">
+          <div className="rounded-card bg-mist p-3 space-y-2">
             <p role="status">{capacitySummary}</p>
             {!available.length && (
               <button
@@ -645,8 +646,8 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         )}
         <p className="text-xs text-muted">
           {t(
-            "На фото — примеры вилл каждой категории. Обстановка выбранной виллы может отличаться.",
-            "Photos represent each category. Furnishings may vary by villa.",
+            "У каждой категории — фото конкретных вилл: переключайте номер виллы над галереей и листайте снимки. Обстановка может немного отличаться.",
+            "Each category shows photos of specific villas: pick a villa number above the gallery and swipe through. Furnishings may vary slightly.",
           )}
         </p>
         <div
@@ -672,7 +673,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
                           key={o.code}
                           disabled={busy}
                           aria-pressed={active}
-                          className="rounded-xl min-h-11 border border-line p-3 text-left hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
+                          className="rounded-ctl min-h-11 border border-line p-3 text-left hover:border-brand aria-pressed:bg-brand aria-pressed:text-white"
                           onClick={() => {
                             warn("");
                             choose(
@@ -867,7 +868,7 @@ export function ResortDesk({ open }: { open: (id: string) => void }) {
   }
   return (
     <details
-      className="rounded-2xl border border-line p-4 my-4 space-y-3"
+      className="rounded-card border border-line p-4 my-4 space-y-3"
       onToggle={(e) => {
         if (e.currentTarget.open && !data) void run("manage");
       }}
@@ -1040,7 +1041,7 @@ function NightBoard({
   const dates = board?.dates.slice(offset, offset + 7) ?? [];
   return (
     <section
-      className="rounded-2xl bg-mist p-3 min-w-0 space-y-3"
+      className="rounded-card bg-mist p-3 min-w-0 space-y-3"
       id="layantara-calendar"
     >
       <h3 className="font-semibold">
@@ -1083,7 +1084,7 @@ function NightBoard({
               →
             </button>
           </div>
-          <div className="overflow-auto max-h-96 rounded-xl bg-white">
+          <div className="overflow-auto max-h-96 rounded-card bg-white">
             <table className="w-full whitespace-nowrap tabular-nums text-sm">
               <thead className="sticky top-0 bg-white z-10">
                 <tr>
@@ -1113,7 +1114,7 @@ function NightBoard({
                               type="button"
                               disabled={disabled || price === -1}
                               title={r.code + " · " + d}
-                              className="w-full min-h-11 px-3 rounded-lg text-brand bg-teal-50 disabled:bg-stone-100 disabled:text-muted"
+                              className="w-full min-h-11 px-3 rounded-ctl text-brand bg-brand-50 disabled:bg-wash disabled:text-muted"
                               onClick={() => onSelect(d, r.code)}
                             >
                               {price === -1
@@ -1182,7 +1183,133 @@ const details = [
     "The largest villa at Layantara, with open-plan living around a large pool.",
   ],
 ];
+type VillaPhoto = { n: string; w: number; h: number; ru: string; en: string };
+const villaPhotos = photoSets as Record<string, VillaPhoto[]>;
+
 function VillaPhotos({ index }: { index: number }) {
+  const { t } = useLanguage();
+  const villa = villas[index];
+  const units = villa.units.filter((u) => villaPhotos[u]?.length);
+  const [unit, setUnit] = useState(units[0] ?? "");
+  const [photo, set] = useState(0);
+  const strip = React.useRef<HTMLDivElement>(null);
+  const info = (
+    <>
+      <h3 className="font-semibold text-base">{villa.name}</h3>
+      <p>{t(details[index][0], details[index][1])}</p>
+      <p className="text-muted">
+        {villa.area} {t("м²", "m²")} · {villa.units.join(", ")}
+      </p>
+    </>
+  );
+  if (!units.length) return <CategoryPhotos index={index}>{info}</CategoryPhotos>;
+  const list = villaPhotos[unit];
+  const base = "/bang/layantara/villas/" + unit + "/";
+  const go = (next: number) => {
+    const i = (next + list.length) % list.length;
+    set(i);
+    const el = strip.current;
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
+  return (
+    <div className="space-y-2">
+      {units.length > 1 && (
+        <div
+          className="flex flex-wrap gap-2"
+          role="group"
+          aria-label={t("Фото виллы", "Villa photos")}
+        >
+          {units.map((u) => (
+            <button
+              key={u}
+              type="button"
+              aria-pressed={u === unit}
+              className="rounded-full min-h-9 border border-line px-3 text-sm aria-pressed:bg-brand aria-pressed:text-white"
+              onClick={() => {
+                setUnit(u);
+                set(0);
+                strip.current?.scrollTo({ left: 0 });
+              }}
+            >
+              {u}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="relative overflow-hidden rounded-card bg-ink">
+        <div
+          ref={strip}
+          className="flex overflow-x-auto snap-x snap-mandatory [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            const i = Math.round(el.scrollLeft / Math.max(el.clientWidth, 1));
+            if (i !== photo) set(i);
+          }}
+        >
+          {list.map((p, i) => (
+            <a
+              key={unit + p.n}
+              href={base + p.n + "-1200.webp"}
+              target="_blank"
+              rel="noreferrer"
+              className="block w-full shrink-0 snap-center"
+            >
+              <img
+                alt={villa.name + " · " + unit + " · " + t(p.ru, p.en)}
+                className={
+                  "w-full aspect-[3/2] " +
+                  (p.h > p.w ? "object-contain" : "object-cover")
+                }
+                loading={i === 0 ? "eager" : "lazy"}
+                decoding="async"
+                width={p.w}
+                height={p.h}
+                src={base + p.n + "-1200.webp"}
+                srcSet={
+                  base + p.n + "-600.webp 600w, " + base + p.n + "-1200.webp 1200w"
+                }
+                sizes="(min-width: 768px) 45vw, 100vw"
+              />
+            </a>
+          ))}
+        </div>
+        <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-xs text-white">
+          {unit} · {t(list[photo]?.ru ?? "", list[photo]?.en ?? "")}
+        </span>
+        <div className="absolute bottom-2 right-2 flex items-center bg-white rounded-full shadow">
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Предыдущее фото", "Previous photo")}
+            onClick={() => go(photo - 1)}
+          >
+            ←
+          </button>
+          <span>
+            {photo + 1} / {list.length}
+          </span>
+          <button
+            className="h-11 w-11"
+            type="button"
+            aria-label={t("Следующее фото", "Next photo")}
+            onClick={() => go(photo + 1)}
+          >
+            →
+          </button>
+        </div>
+      </div>
+      {info}
+    </div>
+  );
+}
+
+function CategoryPhotos({
+  index,
+  children,
+}: {
+  index: number;
+  children: React.ReactNode;
+}) {
   const { t } = useLanguage();
   const [photo, set] = useState(1);
   const prefix = ["2gr", "2sup", "2gd", "3gr", "3sup", "3gd15", "3gd67", "g8"][
@@ -1192,7 +1319,7 @@ function VillaPhotos({ index }: { index: number }) {
   const src = "/bang/layantara/" + prefix + "-" + photo + ".jpg";
   return (
     <div className="space-y-2">
-      <div className="relative overflow-hidden rounded-xl">
+      <div className="relative overflow-hidden rounded-card">
         <a href={src} target="_blank" rel="noreferrer">
           <img
             alt={villas[index].name + " · " + photo}
@@ -1225,11 +1352,7 @@ function VillaPhotos({ index }: { index: number }) {
           </button>
         </div>
       </div>
-      <h3 className="font-semibold text-base">{villas[index].name}</h3>
-      <p>{t(details[index][0], details[index][1])}</p>
-      <p className="text-muted">
-        {villas[index].area} {t("м²", "m²")} · {villas[index].units.join(", ")}
-      </p>
+      {children}
     </div>
   );
 }

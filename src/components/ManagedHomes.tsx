@@ -2,11 +2,10 @@ import { responsive } from '../utils/responsiveImage';
 import {ArrowRight, Heart} from 'lucide-react'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
-import {stayTotal,type Stock} from '../domain/managedStock'
+import {stayTotal} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
-import {homes} from '../data/bangGuide'
 import { managed, configuredHomes } from '../domain/configuredHomes'
 export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
@@ -59,7 +58,7 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  const move=(delta:number)=>set(i=>(i+delta+total)%total)
  const label=unit.item.name+' '+(unit.label||'90 m²')
  function view(expanded:boolean){
-  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-2xl aspect-[4/3] w-full '+(large?'max-h-[70dvh]':''))}
+  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-card aspect-[4/3] w-full '+(large?'max-h-[70dvh]':''))}
    onTouchStart={e=>start.current=e.touches[0].clientX}
    onTouchEnd={e=>{if(!large&&e.currentTarget.closest('[data-residence-rail]'))return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
    onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}}>
@@ -122,7 +121,7 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
   u.capacity?t('До ','Up to ')+u.capacity+t(' гост.',' guests'):undefined,
   u.sqm&&u.sqm+t(' м²',' m²'),
  ].filter(Boolean).join(' · ')
- return <article data-offer-card="" className="group relative flex flex-col rounded-2xl bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all min-w-0 snap-start">
+ return <article data-offer-card="" className="group relative flex flex-col rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all min-w-0 snap-start">
    {onToggleSave && (
      <button
        type="button"
@@ -134,7 +133,7 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
        }}
        className="absolute top-3 right-3 z-10 min-w-11 min-h-11 rounded-full bg-white/92 hover:bg-white grid place-items-center shadow-xs cursor-pointer transition-transform active:scale-95"
      >
-       <Heart className={`w-4 h-4 ${saved ? 'fill-rose-500 text-rose-500' : 'text-ink hover:text-rose-500'}`} strokeWidth={1.75} />
+       <Heart className={`w-4 h-4 ${saved ? 'fill-danger text-danger' : 'text-ink hover:text-danger'}`} strokeWidth={1.75} />
      </button>
    )}
    <Photos unit={u}/>
@@ -186,7 +185,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
     <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
      {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
-       <img loading="lazy" className="aspect-[3/2] w-full rounded-xl object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
+       <img loading="lazy" className="aspect-[3/2] w-full rounded-card object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
        <strong className="block mt-2 text-sm">{u.item.name} →</strong>
        <span className="text-sm text-muted">{u.item.area}</span>
        <ResidenceCounts id={u.project}/>
@@ -202,7 +201,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
       <ResidenceCounts id={id}/>
       <p className="text-sm text-muted">{item.area} · {t('Под нашим управлением','Managed by our team')} · {items.length}</p>
       {items.length>1?<Rail label={item.name}>{cards(items)}</Rail>:grid(items)}
-      <button type="button" className="rounded-xl border border-line px-4 min-h-11 font-semibold text-brand hover:bg-mist" onClick={()=>open(id)}>{t('Все квартиры комплекса','All apartments in this residence')} →</button>
+      <button type="button" className="rounded-ctl border border-line px-4 min-h-11 font-semibold text-brand hover:bg-mist" onClick={()=>open(id)}>{t('Все квартиры комплекса','All apartments in this residence')} →</button>
     </section>
   }):grid(rows)}
  </section>
@@ -239,21 +238,21 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
     <p className="font-semibold">{details(chosen)}</p>
     {chosen.bedding?<p>{t('Кровать','Bed')} {chosen.bedding[0]}{typeof chosen.bedding[0]==='number'&&t(' см',' cm')}{chosen.id==='oceanstone'&&t(', две кровати по 120 см',', two 120 cm beds')} · {t('Диван','Sofa')}{chosen.bedding[1]?' '+chosen.bedding[1]+t(' см',' cm'):t(' раскладной',' bed')}</p>:<p>{t('Гостиная с кухней и обеденной зоной, спальная зона и ванная комната. Площадь и спальные места уточним.','Living area with kitchen and dining space, sleeping area and bathroom. Contact us for size and sleeping arrangements.')}</p>}
     {chosen.beach&&<p>{t('До пляжа около ','Beach approximately ')}{chosen.beach}{t(' м',' m away')}</p>}
-    <ul className="flex flex-wrap gap-2">{chosen.features?.map(f=><li key={f} className="rounded-xl bg-mist py-1 px-2 text-sm">{t(...features[f])}</li>)}</ul>
+    <ul className="flex flex-wrap gap-2">{chosen.features?.map(f=><li key={f} className="rounded-ctl bg-mist py-1 px-2 text-sm">{t(...features[f])}</li>)}</ul>
 
-    <section className="rounded-2xl p-5 bg-mist space-y-2">
+    <section className="rounded-card p-5 bg-mist space-y-2">
      <h2 className="font-semibold">{t('Мы управляем этой квартирой','Managed by our local team')}</h2>
      <p>{t('Команда на Пхукете уточнит стоимость, условия отмены и заезда. В запросе можно указать, нужен ли трансфер или дополнительная уборка.','Our Phuket team will verify the rate, cancellation and arrival terms. Ask about airport pickup or extra cleaning in your request.')}</p>
     </section>
     <h2 className="text-xl font-semibold">{t('О комплексе','About the residence')}</h2>
     <p>{t(chosen.item.description,chosen.item.en)}</p>
     <button className="w-full text-left space-y-3 text-brand font-semibold" type="button" onClick={openProject}>
-     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-xl" {...responsive(url, '(min-width: 1024px) 15vw, 33vw')} key={url} alt="" loading="lazy"/>)}</span>
+     <span className="grid grid-cols-3 gap-2">{chosen.item.images.slice(0,3).map(url=><img className="aspect-[4/5] w-full object-cover rounded-card" {...responsive(url, '(min-width: 1024px) 15vw, 33vw')} key={url} alt="" loading="lazy"/>)}</span>
      <span>{t('Все фото и удобства комплекса','All residence photos and amenities')} →</span>
     </button>
     <OwnHere project={chosen.project} name={chosen.item.name} unitName={chosen.label||undefined}/>
    </div>
-   <aside ref={form} className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto space-y-3 rounded-2xl border border-line p-3 sm:p-4 scroll-mt-32">
+   <aside ref={form} className="min-w-0 lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto space-y-3 rounded-card border border-line p-3 sm:p-4 scroll-mt-32">
     <h2 className="text-xl font-semibold">{t('Запросить доступность и цену','Request availability and price')}</h2>
     <StayHost compact/>
     <p className="text-sm">{t('Оплата не требуется. Даты остаются открытыми до подтверждения.','No payment required. Dates are not held until confirmation.')}</p>
@@ -263,7 +262,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   {also.length>0&&<ManagedHomes project={chosen.project} units={also}/>}
   {!inView&&<div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,23,26,0.08)] flex items-center justify-between gap-2">
    <span className="text-sm font-semibold"><StockPrice id={chosen.id}/></span>
-   <button type="button" className="min-h-12 px-4 rounded-xl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
+   <button type="button" className="min-h-12 px-4 rounded-ctl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
   </div>}
  </article>
 }

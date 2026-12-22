@@ -19,7 +19,7 @@ export function SlotInvoice({
   const [busy, lock] = useState(false);
   if (row.invoiceId)
     return (
-      <div className="rounded-xl bg-white p-3 break-all">
+      <div className="rounded-card bg-white p-3 break-all">
         <strong>
           {t('Счёт', 'Invoice')} · {row.invoiceId}
         </strong>
@@ -83,7 +83,7 @@ export function SlotInvoice({
       <button
         type="button"
         onClick={() => send()}
-        className="min-h-11 underline text-teal-900"
+        className="min-h-11 underline text-brand"
       >
         {t(
           'Найти оплаченный счёт для этой брони',
@@ -98,13 +98,13 @@ export function SlotInvoice({
                 'Check your order ID. Linking holds supplier payment until confirmation or dispute resolution.',
               )
             : t(
-                'Подходящих счетов нет. Проверьте дату, количество и подтверждение оплаты через менеджера или банк. Если есть спор, обратитесь в поддержку.',
+                'Подходящих счетов нет. Проверьте дату, количество и подтверждение оплаты через специалиста или банк. Если есть спор, обратитесь в поддержку.',
                 'No matching invoice. Check date, quantity and payment confirmation by manager or bank. Contact support for disputes.',
               )}
         </p>
       )}
       {matches?.map((m) => (
-        <div key={m.id} className="p-2 border rounded-xl break-all">
+        <div key={m.id} className="p-2 border rounded-card break-all">
           <p>
             {t('Заказ', 'Order')} · {m.order}
           </p>
@@ -113,7 +113,7 @@ export function SlotInvoice({
           </p>
           <button
             type="button"
-            className="min-h-11 p-2 bg-teal-900 text-white rounded-xl"
+            className="min-h-11 p-2 bg-brand text-white rounded-ctl"
             onClick={() => send(m.id)}
           >
             {t('Привязать счёт', 'Link invoice')} · {m.amount.toFixed(2)} USD

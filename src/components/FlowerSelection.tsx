@@ -7,7 +7,7 @@ export function FlowerSelection({value, change, count, candidates}:{
   value:typeof defaultFlowers; change:(value:typeof defaultFlowers)=>void; count:number; candidates:BangCard[];
 }) {
   const {t}=useLanguage();
-  const field='mt-1 w-full rounded-xl border bg-white px-3 min-h-11';
+  const field='mt-1 w-full rounded-ctl border bg-white px-3 min-h-11';
   return <div className="mb-4 text-sm">
     <label className="block mb-2">{t('Размер букета','Bouquet size')}
       <select className={field+' text-base'} value={value.facets.find(v=>v.startsWith('size-'))||''}
@@ -22,7 +22,7 @@ export function FlowerSelection({value, change, count, candidates}:{
       {[false,true].map(isOccasion=><div key={String(isOccasion)} role="group" aria-label={isOccasion?t('Повод','Occasion'):t('Цветы','Flowers')} className="flex gap-2 overflow-x-auto pb-2">
       {flowerFacets.filter(([key,,,regex])=>occasions.has(key)===isOccasion&&candidates.some(row=>regex.test([...row.tagsEn,...(row.composition||[])].join(' ')))).map(([key,ru,en])=>{
         const selected=value.facets.includes(key)
-        return <button key={key} type="button" aria-pressed={selected} className="min-h-11 px-3 border rounded-full shrink-0 aria-pressed:bg-teal-900 aria-pressed:text-white" onClick={()=>change({...value,facets:selected?value.facets.filter(v=>v!==key):[...value.facets,key]})}>{t(ru,en)}</button>
+        return <button key={key} type="button" aria-pressed={selected} className="min-h-11 px-3 border rounded-full shrink-0 aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>change({...value,facets:selected?value.facets.filter(v=>v!==key):[...value.facets,key]})}>{t(ru,en)}</button>
       })}
       </div>)}
     </div>
@@ -50,6 +50,6 @@ export function FlowerSelection({value, change, count, candidates}:{
     {value.ceiling&&<p className="text-xs mt-2">{t('При выборе бюджета скрыты букеты без цены.','Bouquets awaiting a quote are hidden while a budget is set.')}</p>}
     {!!count&&<p role="status" className="mt-2">{t('Подходящих вариантов','Matching styles')} · {count}</p>}
     {!count&&<p role="status" className="mt-3">{t('Нет примеров с такими параметрами.','No examples match these filters.')}</p>}
-    {(value.order||value.type||value.ceiling||value.facets.length>0)&&<button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>change(defaultFlowers)}>{t('Сбросить фильтры подборки','Reset example filters')}</button>}
+    {(value.order||value.type||value.ceiling||value.facets.length>0)&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>change(defaultFlowers)}>{t('Сбросить фильтры подборки','Reset example filters')}</button>}
   </div>;
 }

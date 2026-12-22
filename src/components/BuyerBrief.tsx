@@ -23,7 +23,7 @@ export function BuyerBrief({signedIn,login,send}:Props){
     off_market:t('Закрытые предложения','Off-market opportunities'),
     quick_sale:t('Срочная продажа от собственника','Motivated sellers')
   }
-  const field="block w-full mt-1 px-3 rounded-xl border border-line bg-white min-h-12 text-base text-ink"
+  const field="block w-full mt-1 px-3 rounded-ctl border border-line bg-white min-h-12 text-base text-ink"
   async function submit(e:React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if(pending.current||receipt)return
@@ -40,7 +40,7 @@ export function BuyerBrief({signedIn,login,send}:Props){
     }catch{fail(t('Не удалось подтвердить отправку. Повторите попытку.','Could not confirm submission. Please try again.'))}
     finally{pending.current=false;working(false)}
   }
-  return <details data-buyer-brief className="group rounded-2xl border border-teal-900/15 bg-mist text-ink">
+  return <details data-buyer-brief className="group rounded-card border border-brand/15 bg-mist text-ink">
     <summary className="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 text-sm font-semibold text-brand min-h-12">
       {title}<span aria-hidden="true" className="text-xl transition-transform group-open:rotate-45">+</span>
     </summary>
@@ -51,9 +51,9 @@ export function BuyerBrief({signedIn,login,send}:Props){
         <label>{t('Цель подбора','Search preference')}<select name="purpose" className={field}>{Object.entries(options).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>{t('Район или проект','Area or project')}<input name="area" required minLength={2} maxLength={100} className={field}/></label>
         <label>{t('Бюджет до, THB (необязательно)','Maximum budget in THB (optional)')}<input type="number" min="1" step="1" max="999999999999" inputMode="numeric" name="maximum" className={field}/></label>
-        <label className="flex gap-3 items-center min-h-12"><input required type="checkbox" name="permission" className="size-5 shrink-0 accent-teal-800"/>{t('Разрешаю команде связаться со мной по этому запросу.','Our team may contact me about this request.')}</label>
+        <label className="flex gap-3 items-center min-h-12"><input required type="checkbox" name="permission" className="size-5 shrink-0 accent-brand"/>{t('Разрешаю команде связаться со мной по этому запросу.','Our team may contact me about this request.')}</label>
         {error&&<p className="sm:col-span-2 text-danger" role="alert">{error}</p>}
-        <button type={signedIn?'submit':'button'} onClick={signedIn?undefined:login} disabled={busy} className="min-h-12 bg-brand text-white px-5 font-semibold rounded-xl disabled:opacity-60 sm:col-span-2">
+        <button type={signedIn?'submit':'button'} onClick={signedIn?undefined:login} disabled={busy} className="min-h-12 bg-brand text-white px-5 font-semibold rounded-ctl disabled:opacity-60 sm:col-span-2">
           {busy?t('Отправляем…','Sending…'):signedIn?t('Запросить подбор','Request a property search'):t('Войти для отправки','Sign in to submit')}
         </button>
       </form>}

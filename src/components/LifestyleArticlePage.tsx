@@ -30,10 +30,10 @@ function Asset({media:m,lang,lead}:{media:Media;lang:Language;lead?:boolean}) {
   if(!src)return null;
   const embed=m.kind==='video'&&player(src);
   return <figure className="my-7">
-    {m.kind==='image'?<img className="w-full rounded-2xl max-h-[70vh] object-contain bg-mist" src={src} alt={m.alt} loading={lead?'eager':'lazy'}/>:
+    {m.kind==='image'?<img className="w-full rounded-card max-h-[70vh] object-contain bg-mist" src={src} alt={m.alt} loading={lead?'eager':'lazy'}/>:
       m.kind==='pdf'?<a className="ed-link" href={src} target="_blank" rel="noopener noreferrer">PDF · {m.alt}<ArrowUpRight size={16}/></a>:<>
-        {embed&&(play?<iframe title={m.alt} className="w-full aspect-video rounded-xl" sandbox="allow-scripts allow-same-origin allow-presentation" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin" src={embed}/>:
-          <button onClick={()=>setPlay(true)} className="w-full rounded-xl bg-ink text-white aspect-video relative flex items-center justify-center overflow-hidden">
+        {embed&&(play?<iframe title={m.alt} className="w-full aspect-video rounded-card" sandbox="allow-scripts allow-same-origin allow-presentation" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin" src={embed}/>:
+          <button onClick={()=>setPlay(true)} className="w-full rounded-ctl bg-ink text-white aspect-video relative flex items-center justify-center overflow-hidden">
             {m.poster&&safeLifestyleUrl(m.poster)&&<img loading="lazy" className="absolute w-full h-full object-cover opacity-50" alt="" src={m.poster}/>}
             <span className="relative flex gap-2 items-center font-semibold"><CirclePlay size={30}/>{ru?'Смотреть':'Watch'}{m.durationSeconds?' · '+Math.floor(m.durationSeconds/60)+':'+String(m.durationSeconds%60).padStart(2,'0'):''}</span>
           </button>)}
@@ -118,8 +118,8 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
         </button>
       </div>
     </div>
-    {showUrl&&<input className="w-full border rounded-lg p-2" aria-label={t('Ссылка','Link')} readOnly value={url} onFocus={e=>e.target.select()}/>}
-    {a.locale!==locale&&<p className="mt-4 bg-mist rounded-xl p-4">{t('Перевода пока нет. Статья доступна на английском.','This story is available in Russian. An English edition has not been published.')}</p>}
+    {showUrl&&<input className="w-full border rounded-ctl p-2" aria-label={t('Ссылка','Link')} readOnly value={url} onFocus={e=>e.target.select()}/>}
+    {a.locale!==locale&&<p className="mt-4 bg-mist rounded-card p-4">{t('Перевода пока нет. Статья доступна на английском.','This story is available in Russian. An English edition has not been published.')}</p>}
     {sensitive&&destination==='phuket'&&<a className="ed-link mt-3" href={safetyUrl(locale)}>{t('Экстренные номера и помощь на Пхукете','Phuket emergency numbers and help')} →</a>}
     <header className="pt-6 sm:pt-10">
       <a href={editionHref(destination,locale,section,itinerary)} className="ed-kicker">{sections[section][ru?0:1]}</a>
@@ -132,27 +132,27 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
         <span>{t('Проверено','Checked')} <time dateTime={a.checkedAt}>{date(a.checkedAt)}</time></span>
       </div>
       {a.disclosure&&<p className="border-l-2 border-ochre pl-3 mt-4 text-sm font-medium">{a.disclosure}</p>}
-      {(overdue||a.eventPast)&&<p className="rounded-xl bg-mist p-4 mt-4 text-ochre font-semibold">
+      {(overdue||a.eventPast)&&<p className="rounded-card bg-mist p-4 mt-4 text-ochre font-semibold">
         {a.eventPast?t('Событие завершилось','This event has ended'):t('Информация требует повторной проверки. Сверьтесь с первоисточниками.','This guide is due for review. Check the original sources before acting.')}</p>}
     </header>
     {lead&&<Asset media={lead} lang={locale} lead/>}
     <div className="max-w-[68ch] mx-auto mt-7 leading-relaxed">
-      {(a.event||a.cost||a.venue||map)&&<section className="rounded-xl p-5 bg-teal-50 mb-6 space-y-2 text-body">
+      {(a.event||a.cost||a.venue||map)&&<section className="rounded-card p-5 bg-brand-50 mb-6 space-y-2 text-body">
         {a.event&&<p className="font-semibold">{date(a.event.startsAt)}{a.event.endsAt!==a.event.startsAt?' – '+date(a.event.endsAt):''} · {destination==='phuket'?'UTC+7':'UTC+8'}</p>}
         {a.venue&&<p>{a.venue}</p>}{a.cost&&<p>{a.cost}</p>}
         {map&&<a className="ed-link" href={map} target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}><MapPin size={17}/>{t('Открыть карту','Open map')}</a>}
       </section>}
-      <div lang={a.locale} className="space-y-5 text-[17px] text-body">
+      <div lang={a.locale} className="space-y-5 text-lg text-body">
         {a.body.split(/\n\s*\n/).map((p,i)=>p.startsWith('## ')?<h2 key={i} className="text-2xl text-ink font-bold mt-8">{p.slice(3)}</h2>:<p className="whitespace-pre-line" key={i}>{p}</p>)}
       </div>
       {a.media.filter(m=>m!==lead).map((m,i)=><div key={i}><Asset media={m} lang={locale}/></div>)}
       {a.correction&&<p className="mt-6 border-l-2 border-brand pl-3 text-body"><strong>{t('Уточнение','Correction')} · </strong>{a.correction}</p>}
       <h2 className="mt-9 text-xl font-bold">{t('Источники','Sources')}</h2>
       <ul>{a.sources.filter(s=>safeLifestyleUrl(s.url)).map((s,i)=><li key={i}><a href={s.url} className="ed-link underline underline-offset-4" target="_blank" rel="noopener noreferrer">{s.title}<ArrowUpRight size={16}/></a></li>)}</ul>
-      {links.length>0&&<nav className="bg-mist rounded-2xl my-6 p-5" aria-label={t('Связанные разделы','Related marketplace categories')}>
+      {links.length>0&&<nav className="bg-mist rounded-card my-6 p-5" aria-label={t('Связанные разделы','Related marketplace categories')}>
         <h2 className="text-xl font-bold">{t('Спланируйте следующий шаг','Plan your next step')}</h2>
         <p className="mt-1 text-sm text-body">{t('Уточняйте цены и наличие в каталоге. При бронировании myUNO может получить комиссию.','Check prices and availability in the catalogue. myUNO may earn a commission on bookings.')}</p>
-        <div className="flex flex-wrap gap-3 mt-4">{links.map(link=>link&&<a className="ed-link rounded-xl bg-white border border-line px-4" key={link.href} href={link.href} onClick={()=>editionAction(destination,link.href.includes('become-partner')?'supply':'market',a)}>{link.label} →</a>)}</div>
+        <div className="flex flex-wrap gap-3 mt-4">{links.map(link=>link&&<a className="ed-link rounded-card bg-white border border-line px-4" key={link.href} href={link.href} onClick={()=>editionAction(destination,link.href.includes('become-partner')?'supply':'market',a)}>{link.label} →</a>)}</div>
       </nav>}
       <div className="flex flex-wrap gap-x-5 mt-5 border-t border-line py-2 text-sm">
         <a className="ed-link" href={buildAdminWhatsAppUrl(t('Уточнение к статье','Correction to')+' '+url)}>{t('Сообщить об изменении','Report a change')} ↗</a>

@@ -25,7 +25,7 @@ import {
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 
-const inputCls = 'w-full rounded-lg border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
+const inputCls = 'w-full rounded-ctl border border-ink/[0.15] bg-white px-3 py-2 text-sm text-ink';
 const PAGE = 30;
 
 type Row = { unit: PhysicalUnit; badge?: string };
@@ -360,7 +360,7 @@ export default function ProjectListingsPanel({
             type="button"
             disabled={busy}
             onClick={() => !isAuthenticated ? onRequireAuth?.() : showForm ? setShowForm(false) : openEditor()}
-            className="px-4 py-2 rounded-lg text-sm bg-ink text-white cursor-pointer"
+            className="px-4 py-2 rounded-ctl text-sm bg-ink text-white cursor-pointer"
           >
             {showForm ? t('Закрыть форму', 'Close form') : isOperator ? t('Добавить предложение', 'Add offer') : t('Разместить мою квартиру', 'List my apartment')}
           </button>
@@ -370,14 +370,14 @@ export default function ProjectListingsPanel({
       {development&&<DevelopmentOffers title={project.title} propertyId={project.id}
         offers={comparison} verified={verified} loading={catalog==='loading'||(!loadFailed&&!refreshed)}/>}
       {!development && !loadFailed && rows.some(({unit})=>unit.offers.some(o=>o.mode==='sale'&&o.kind==='resale'&&o.price>0))&&
-        <details open className="rounded-2xl bg-mist p-4">
+        <details open className="rounded-card bg-mist p-4">
           <summary className="cursor-pointer font-semibold">{t('Предложения собственников','Owner offers')}</summary>
           <div className="mt-3 grid gap-3 md:grid-cols-2">
           {rows.flatMap(({unit,badge})=>unit.offers.map((offer,i)=>{
             if(offer.mode!=='sale'||offer.kind!=='resale'||!(offer.price>0))return null
             const perSqm=quotedAreaRate(offer.price,unit.areaSqm??0)
             const subtitle=[saleLabel(offer),buildings.find(b=>b.id===unit.buildingId)?.name,unit.unitCode,unit.areaSqm&&unit.areaSqm+' '+t('м²','m²')].filter(Boolean).join(' · ')
-            return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-xl border border-line p-4 bg-white space-y-2">
+            return <article key={(badge?'listing':'registry')+unit.id+'-'+i} className="rounded-card border border-line p-4 bg-white space-y-2">
               <h3 className="font-semibold">{subtitle}</h3>
               <p className="text-lg text-brand font-semibold">{salePrice(offer.price,!!badge)}</p>
               {!!perSqm&&<p className="text-sm">{salePrice(perSqm,!!badge)} / {t('м²','m²')}</p>}
@@ -385,13 +385,13 @@ export default function ProjectListingsPanel({
             </article>
           }))}</div>
         </details>}
-      {loadFailed && <div role="alert" className="text-sm text-red-800">
+      {loadFailed && <div role="alert" className="text-sm text-danger">
         {t('Не удалось обновить список квартир.', 'Could not refresh the apartment list.')}
         <button type="button" className="ml-2 underline" disabled={busy} onClick={() => void reload()}>{t('Повторить', 'Retry')}</button>
       </div>}
-      {notice && <p role="alert" className="text-sm text-red-800">{notice}</p>}
+      {notice && <p role="alert" className="text-sm text-danger">{notice}</p>}
       {showForm && isAuthenticated && (
-        <div ref={editor} tabIndex={-1} className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-3">
+        <div ref={editor} tabIndex={-1} className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-3">
           {editing && <p className="text-sm">{t('После сохранения объявление снова пройдёт проверку.', 'Editing this listing. Saving returns it to review.')}</p>}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {field(t('Номер квартиры', 'Unit number'), 'unitCode', { readOnly: !!editing })}
@@ -416,7 +416,7 @@ export default function ProjectListingsPanel({
                 ? t('Выберите квартиру из списка. Мы заполним характеристики, а вы укажете цены и условия.', 'Choose a unit to fill in its details. Add your own terms below.')
                 : t('Квартира не найдена. После проверки её добавят в реестр.', 'No matches yet. New units are registered only after review.')}</p>
               {suggestions.map(u => (
-                <button key={u.id} type="button" className="block px-3 min-h-11 border rounded-lg disabled:opacity-60" disabled={u.status !== 'available'}
+                <button key={u.id} type="button" className="block px-3 min-h-11 border rounded-ctl disabled:opacity-60" disabled={u.status !== 'available'}
                   onClick={() => setF({...f,unitCode:u.unitCode,buildingId:u.buildingId || '',floor:String(u.floor??''),
                     bedrooms:String(u.bedrooms??''),bathrooms:String(u.bathrooms??''),areaSqm:String(u.areaSqm??''),viewType:u.viewType??''})}>
                   {[buildings.find(b=>b.id===u.buildingId)?.name, u.unitCode, u.areaSqm && u.areaSqm+t(' м²',' m²'),
@@ -449,22 +449,22 @@ export default function ProjectListingsPanel({
             {field(t('Цена за ночь, ฿ (только с лицензией)', 'Per night, ฿ (licensed only)'), 'pricePerNight')}
           </div>
           {editing && Number(f.salePrice) > 0 && !tenureOptions.includes(f.tenure) &&
-            <p role="alert" className="text-xs text-red-800">{errorText.tenure_not_allowed}</p>}
-          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+            <p role="alert" className="text-xs text-danger">{errorText.tenure_not_allowed}</p>}
+          {error && <p role="alert" className="text-xs text-danger">{error}</p>}
           <p className="text-xs text-muted">
             {t(
               'Объявление появится в каталоге, если его одобрит управляющий проектом или администратор.',
               'The apartment goes live after the developer or an admin approves it.'
             )}
           </p>
-          <button type="button" disabled={busy} onClick={submit} className="px-4 py-2 rounded-lg text-sm bg-ink text-white disabled:opacity-40 cursor-pointer">
+          <button type="button" disabled={busy} onClick={submit} className="px-4 py-2 rounded-ctl text-sm bg-ink text-white disabled:opacity-40 cursor-pointer">
             {busy ? '…' : t('Отправить на проверку', 'Submit for review')}
           </button>
         </div>
       )}
 
       {myListings.length > 0 && (
-        <div className="rounded-2xl border border-ink/[0.1] bg-white p-4 space-y-2">
+        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold">{t('Мои объявления в этом комплексе', 'My apartments here')}</div>
           {myListings.map((l) => (
             <div key={l.id} className="space-y-2 text-xs">
@@ -479,7 +479,7 @@ export default function ProjectListingsPanel({
                 </button>
               </div>
               {removal === l && (
-                <fieldset disabled={busy} className="space-y-3 rounded-xl border border-red-300 bg-red-50 p-3 text-red-950"
+                <fieldset disabled={busy} className="space-y-3 rounded-card border border-danger/30 bg-danger-50 p-3 text-danger"
                   onKeyDown={event => {
                     if (event.key === 'Escape' && !busy) {
                       event.stopPropagation();
@@ -501,10 +501,10 @@ export default function ProjectListingsPanel({
                   {deleteError && <p role="alert">{t('Не удалось удалить объявление. Обновите список и проверьте права доступа.',
                     'Deletion could not be confirmed. Refresh the list and check your permissions before retrying.')}</p>}
                   <div className="flex flex-wrap gap-3">
-                    <button type="button" className="rounded-lg border px-4 py-3 bg-white" onClick={() => selectRemoval(null)}>
+                    <button type="button" className="rounded-ctl border px-4 py-3 bg-white" onClick={() => selectRemoval(null)}>
                       {t('Отмена', 'Cancel')}
                     </button>
-                    <button type="button" disabled={!canRemove(l)} className="rounded-lg bg-red-800 text-white px-4 py-3 disabled:opacity-50"
+                    <button type="button" disabled={!canRemove(l)} className="rounded-ctl bg-danger text-white px-4 py-3 disabled:opacity-50"
                       onClick={() => void confirmRemoval(l)}>
                       {busy ? t('Подождите…', 'Please wait…') : t('Удалить навсегда', 'Delete permanently')}
                     </button>
@@ -517,7 +517,7 @@ export default function ProjectListingsPanel({
       )}
 
       {isOperator && pending.length > 0 && (
-        <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 space-y-2">
+        <div className="rounded-card border border-ochre/30 bg-ochre-50 p-4 space-y-2">
           <div className="text-sm font-semibold">{t('На проверке', 'Waiting for review')}: {pending.length}</div>
           {pending.map((l) => (
             <div key={l.id} className="flex flex-wrap justify-between gap-3 text-xs">
@@ -536,7 +536,7 @@ export default function ProjectListingsPanel({
       )}
 
       {rows.length > 0 && (
-        <div className="rounded-2xl border border-ink/[0.1] bg-white overflow-x-auto">
+        <div className="rounded-card border border-ink/[0.1] bg-white overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="text-left text-muted">
               <tr>
