@@ -199,11 +199,17 @@ export function resolveCommission(params: {
   verticalKey: CommissionVerticalKey;
   listingOverridePct?: number | null;
   partnerAccount?: PartnerAccount | null;
+  /** Rate of the catalogue section. Applies only when neither the offer nor the partner has its own. */
+  categoryPct?: number | null;
   commissionsRegistry?: CanonicalCommissionsRegistry | null;
 }): ResolvedCommission {
   const registry = params.commissionsRegistry || DEFAULT_COMMISSIONS_REGISTRY;
   let ratePct = registry.verticalDefaults[params.verticalKey] ?? 12;
   let source: CommissionSource = 'vertical_default';
+
+  if (typeof params.categoryPct === 'number' && Number.isFinite(params.categoryPct) && params.categoryPct >= 0) {
+    ratePct = params.categoryPct;
+  }
 
   if (
     typeof params.partnerAccount?.commissionOverridePct === 'number' &&

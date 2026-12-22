@@ -193,6 +193,8 @@ type ActionProps = {
   disabled: boolean;
   mode: "request" | "invoice" | "pay" | "partner" | "viewing";
   hours?: number;
+  /** No account: the answer goes to a messenger, not to the inbox. */
+  guest?: boolean;
   onClick?: () => void;
 };
 export function BookingAction({
@@ -202,6 +204,7 @@ export function BookingAction({
   disabled,
   mode,
   hours,
+  guest,
   onClick,
 }: ActionProps) {
   const request = mode === "request";
@@ -232,7 +235,10 @@ export function BookingAction({
     <div className="space-y-2">
       {request && (
         <p className="text-xs text-muted">
-          {t(
+          {guest ? t(
+            "Сейчас платить не нужно. Проверим даты и напишем вам.",
+            "No payment now. We’ll check the dates and write to you.",
+          ) : t(
             "Сейчас платить не нужно. После проверки дат вы получите предложение в сообщениях.",
             "No payment now. We’ll send an offer to your inbox after checking availability.",
           )}

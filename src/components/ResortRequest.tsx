@@ -33,6 +33,8 @@ export function ResortRequest({
     [error, warn] = useState(false),
     [options, list] = useState<any[]>(),
     [fields, change] = useState<Record<string, string>>({});
+  // A guest without an account cannot open this page: staff record the answer given in a messenger.
+  const guest = admin && data?.guestWithoutAccount === true;
   if (!resortThread(row)) return null;
   async function run(step: string) {
     if (busy) return;
@@ -181,6 +183,13 @@ export function ResortRequest({
           {s==="cancelling"&&<p>{t("Ждём подтверждения курорта. Возврат средств рассматривается отдельно.","Awaiting resort confirmation. Refunds are handled separately.")}</p>}
           {admin && (
             <div className="space-y-2">
+              {guest && <div className="rounded-ctl bg-mist p-3 space-y-1">
+                <p className="font-semibold">{t("Гость без аккаунта. Переписка на сайте ему не видна.","Guest without an account. They cannot see this conversation.")}</p>
+                <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
+                  href={"https://wa.me/"+row.clientPhone.replace(/\D/g,"")+"?text="+encodeURIComponent(["myUNO · "+row.clientName,summary].join("\n"))}>
+                  {t("Отправить условия в WhatsApp","Send the terms on WhatsApp")} · {row.clientPhone}
+                </a>
+              </div>}
               {data.manager && <p>{t("Ответственный за бронирование","Reservation manager")} · {data.manager}</p>}
               {data.managedByOther && <p>{t("Для смены ответственного откройте «Передача смены» в CRM.","Use Shift handover in CRM to change the reservation manager.")}</p>}
               <p>
@@ -246,6 +255,19 @@ export function ResortRequest({
                   {field("note", "Условия оплаты и отмены для гостя")}
                   {action("offer", "Отправить предложение гостю")}
                 </>
+              )}
+              {guest && s === "offered" && (
+                <>
+                  {field("note", t("Где и когда гость согласился", "Where and when the guest agreed"))}
+                  {action("accept", t("Гость принял предложение", "Guest accepted the offer"))}
+                </>
+              )}
+              {guest && !["cancelled","declined","cancelling"].includes(s) && (
+                <details>
+                  <summary>{t("Гость отказался","Guest declined")}</summary>
+                  {field("note", t("Где и когда гость сообщил", "Where and when the guest told you"))}
+                  {action("withdraw", t("Записать отказ гостя", "Record the guest's decision"))}
+                </details>
               )}
               {s === "accepted" && (
                 <>

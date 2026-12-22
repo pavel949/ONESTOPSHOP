@@ -10,6 +10,7 @@ import {
 import { initial, draft, campaign } from "../src/domain/crm";
 import { createHash, randomUUID } from "node:crypto";
 import { getApps } from "firebase-admin/app";
+import { openLead, deskSettings, telegramNotice } from "./leadDesk";
 export const recipient = "pavel@ignatevestate.com";
 const now = () => FieldValue.serverTimestamp();
 const clean = (x: unknown, n: number) =>
@@ -139,6 +140,7 @@ export async function intake(
     tx.create(deal.collection("history").doc("intake"), data);
   }
   tx.create(marker, { at: now() });
+  openLead(db, tx, id, row);
   alertOwner(db,tx,id,owner,"new");
 }
 export function eligibleIntake(row: DocumentData) {
@@ -289,7 +291,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
         },
         body: JSON.stringify({
           sender: { email: RESORT_MAIL_FROM },
-          to: [{ email: recipient }],
+          to: (await deskSettings(db)).emails.map(email => ({ email })),
           subject: r.isNew?"myUNO · Новая заявка":"myUNO · Обновление заявки",
           textContent: "Откройте заявку в CRM / Open in CRM: " + r.id,
           headers: { idempotencyKey: task.id },
@@ -316,7 +318,7 @@ export async function drainInbox(db: Firestore, id?: string, retryBy?: string) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             chat_id: RESORT_TELEGRAM_CHAT,
-            text: "myUNO · CRM " + r.id,
+            ...(await telegramNotice(db, r.id, !!r.isNew)),
           }),
           signal: AbortSignal.timeout(8000),
         },

@@ -10,7 +10,7 @@ import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
 import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
-import { rentalVertical } from '../domain/pricing';
+import { categoryCommissionPct, rentalVertical } from '../domain/pricing';
 import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
@@ -3281,11 +3281,8 @@ export async function bookCatalogOffering(params: {
   const resolved = resolveCommission({
     grossAmount: totalAmount,
     verticalKey,
-    listingOverridePct:
-      offering.commissionOverridePct ??
-      (typeof vertical?.commissionRate === 'number'
-        ? Math.round(vertical.commissionRate * 1000) / 10
-        : undefined),
+    listingOverridePct: offering.commissionOverridePct,
+    categoryPct: categoryCommissionPct(vertical?.commissionRate),
     partnerAccount,
     commissionsRegistry,
   });

@@ -4,6 +4,7 @@ import {exactRouteUsd} from '../src/domain/yachtOptions'
 import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {propertyConversation} from '../src/domain/guestThread';
+import {markAnswered} from './leadDesk';
 import {propertyOperator,eligibleIntake,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
@@ -31,7 +32,7 @@ import firebaseConfig from '../firebase-applet-config.json';
 import { fetchImportSource, ImportFetchError } from './importFetch';
 import { stayRange } from '../src/domain/realEstate';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
-import { commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
+import { categoryCommissionPct, commissionIsSufficient, discountWithinSession, expectedCommissionPct, minimumLongStayTotal, minimumShortStayTotal, rentalVertical, splitIsConsistent } from '../src/domain/pricing';
 import { verifyOrderBinding, dbReader } from './orderBindings';
 
 type PaymentMethod = 'card' | 'promptpay_qr' | 'apple_pay' | 'bank_wire' | 'manager_invoice';
@@ -402,11 +403,14 @@ async function commissionViolation(inv: InvoiceDoc): Promise<string | null> {
   if (!(vertical in defaults)) return 'Unknown commission category';
 
   let listingOverride: unknown;
+  let categoryPct: number | undefined;
   if (listingId) {
     for (const col of ['properties', 'stays', 'charters', 'catalogOfferings', 'serviceProviders']) {
       const snap = await db.collection(col).doc(listingId).get();
       if (snap.exists) {
         listingOverride = snap.data()!.commissionOverridePct;
+        if (col === 'catalogOfferings' && snap.get('verticalId'))
+          categoryPct = categoryCommissionPct((await db.collection('catalogVerticals').doc(snap.get('verticalId')).get()).get('commissionRate'));
         break;
       }
     }
@@ -417,7 +421,7 @@ async function commissionViolation(inv: InvoiceDoc): Promise<string | null> {
     const partner = await db.collection('partnerAccounts').doc(partnerId).get();
     if (partner.exists && partner.data()!.status === 'approved') partnerOverride = partner.data()!.commissionOverridePct;
   }
-  const ratePct = expectedCommissionPct({ registryDefaultPct: defaults[vertical], partnerOverridePct: partnerOverride, listingOverridePct: listingOverride });
+  const ratePct = expectedCommissionPct({ registryDefaultPct: defaults[vertical], categoryPct, partnerOverridePct: partnerOverride, listingOverridePct: listingOverride });
   return commissionIsSufficient({ amount: Number(inv.amount) || 0, platformCommission: inv.platformCommission, ratePct })
     ? null
     : `Platform commission is below the ${ratePct}% owed; sent to manual review`;
@@ -724,7 +728,8 @@ async function confirmTransfer(req: Request, res: Response) {
         const qty = service ? (order.quantity ?? 1) : order.durationMonths;
         checkTransfer(Number.isSafeInteger(qty) && qty > 0 && (!service || qty <= 60), 'Invalid quantity');
         const base = cents(i.amount) + cents(i.discountAmount ?? 0);
-        let override = listing.commissionOverridePct;
+        const override = listing.commissionOverridePct;
+        let categoryPct: number | undefined;
         let vertical = service ? 'local_service' : 'experience_charter';
         if (col === 'properties' || col === 'stays') {
           vertical = rentalVertical(order.durationUnit ?? 'months', qty);
@@ -745,7 +750,7 @@ async function confirmTransfer(req: Request, res: Response) {
             checkTransfer(listing.verticalId !== 'restaurants', 'Restaurant requests are not payable');
             const category = (await tx.get(db.collection('catalogVerticals').doc(listing.verticalId))).data();
             checkTransfer(category?.isActive && (category.group === 'services') === service, 'Invalid catalog category');
-            if (typeof category.commissionRate === 'number') override ??= Math.round(category.commissionRate * 1000) / 10;
+            categoryPct = categoryCommissionPct(category.commissionRate);
           }
           if (col === 'charters' && order.guestsCount !== undefined) {
             checkTransfer(Number.isSafeInteger(order.guestsCount) && order.guestsCount > 0 &&
@@ -760,7 +765,7 @@ async function confirmTransfer(req: Request, res: Response) {
           }else checkTransfer(base === cents(col==='charters'&&order.yachtRoute?exactRouteUsd(order.yachtRoute,session.thbPerUsd):Math.round(price * qty)), 'Listing price changed');
         }
         const partner = listing.partnerId ? (await tx.get(db.collection('partnerAccounts').doc(listing.partnerId))).data() : null;
-        const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override,
+        const rate = expectedCommissionPct({ registryDefaultPct: rates[vertical], listingOverridePct: override, categoryPct,
           partnerOverridePct: partner?.status === 'approved' ? partner.commissionOverridePct : undefined });
         pillars.add(service?'services':vertical==='experience_charter'?'experiences':'stays');
         checkTransfer(i.verticalKey === vertical && i.platformCommission === commissionUsd(i.amount,rate,CENT_PRECISION),
@@ -1303,6 +1308,7 @@ function startNotifier(): void {
         const last = e.messages?.[count - 1] as { senderRole?: string; text?: string; sentAtText?: string } | undefined;
         // A case first seen after startup: only a message sent today is news, not a status edit.
         if (prev === undefined && last?.sentAtText !== new Date().toISOString().slice(0, 10)) continue;
+        if (last && last.senderRole !== 'client') void markAnswered(adminDb!, ch.doc.id, 'crm').catch(() => console.warn('[lead desk] reply not recorded'));
         const recipient = last?.senderRole === 'client' ? e.targetOwnerId : e.userId;
         // Initial intake already creates the operator bell. Follow-ups on host
         // threads have no supplier recipient and need the verified CRM operator.

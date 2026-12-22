@@ -12,7 +12,7 @@ The markup applies to every Layantara price path: public search, nearby dates, t
 
 Guests receive only the final price. The net, the markup and the supplier never leave the server. The public calendar shows a guest price per night and `null` when no markup is saved.
 
-**Missing or invalid terms mean every Layantara price is shown on request.** There is no built-in 20% any more. Before deploying this change, fill the terms in the admin (or load a reviewed JSON file through the editor's "Load from a JSON file"), save, and check one search with dates. The existing commercial question from the source check of 18 December 2026 (net + 20% is about 8% above Layantara's own public rate) is now a one-field decision in this editor.
+**Missing or invalid terms mean every Layantara price is shown on request.** There is no built-in markup any more. Before deploying this change, fill the terms in the admin (or load a reviewed JSON file through the editor's "Load from a JSON file"), save, and check one search with dates. The existing commercial question from the source check of 18 December 2026 (net + 20% is about 8% above Layantara's own public rate) is now a one-field decision in this editor.
 
 `LAYANTARA_RATE_PERIODS` is no longer read. Remove it from the service configuration after the periods are saved in the admin.
 

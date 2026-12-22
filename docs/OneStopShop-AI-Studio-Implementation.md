@@ -163,7 +163,7 @@ Use existing StayFields, calendar, booking actions and payment services. Follow 
 - Configure low, shoulder, high, peak, festive and custom seasons with date exceptions, weekdays, minimum/maximum duration, lead time, cutoff, turnover buffer, weekly/monthly discounts, deposits and applicable fees. Expose price origin and resolved policy per calendar night. Preserve exact THB inputs.
 - Inspect current inheritance first. Where undefined, propose physical-unit exception → category exception → property exception → seasonal rule → base. Never change previously contracted pricing silently. Show before/after preview, conflicts and selected units. Save rule version and rollback record. Test more than 30 exceptions, leap years and New Year crossings.
 - Use calendar months for monthly terms. Do not treat every month as 30 days. Respect local legal eligibility. Separate short/long cancellation terms and snapshot the policy accepted at checkout. Existing bookings retain their agreed terms.
-- For Layantara, use integer satang. Per night, public = round(net × 120 / 100). Sum rounded nightly amounts. Platform commission amount = public − net. The 20% markup is approximately 16.67% of gross. Never apply it twice. Keep net, commission and supplier settlement private. Ignore client totals for financial decisions.
+- For Layantara, use integer satang. Per night, public = round(net × (100 + markup) / 100). Sum rounded nightly amounts. Platform commission amount = public − net. The markup is stored in the admin, not here.67% of gross. Never apply it twice. Keep net, commission and supplier settlement private. Ignore client totals for financial decisions.
 - Revalidate before accepting a request, collecting money and finalizing. Missing one nightly price makes the whole stay unpriced. Show refundable deposits separately. If FX is displayed, store original currency, conversion source, timestamp and rounding. Never round through USD to derive THB.
 - Staff calendar shows unit occupancy as a single bar per stay, per-night effective prices and blocked dates. Public calendars omit guest identities. Bulk changes must not alter unrelated inventory or completed agreements.
 
@@ -351,7 +351,7 @@ Use synthetic records in emulator projects. For genuine live checks use separate
 | A04 | Four-person policy, five guests, then unknown policy | First excluded, second enquiry-only. Direct API cannot bypass the policy |
 | A05 | Two villas with sufficient aggregate capacity but impossible child/adult allocation | Reject the allocation and request a valid alternative |
 | A06 | Five nights at 5,500.25 THB public per night | Exactly 27,501.25 THB before separately disclosed extras |
-| A07 | Net 53,010 THB with exact nightly amounts, 20% uplift | 63,612 customer total and 10,602 private commission. Test fractional satang separately using per-night rounding |
+| A07 | A net amount with exact nightly amounts and the saved markup | Customer total and private commission match the per-night rounding. Test fractional satang separately |
 | A08 | Overnight transfer return at 22:00 versus 06:00, missing Chalong van daytime price | Correct boundary and request-only missing tariff |
 | A09 | Guest opens results then supplier blocks one night or changes rate | Revalidation rejects stale quote and preserves input. No automatic charge |
 | A10 | Two users race last unit, one retries, delayed payment arrives | No oversell or duplicate settlement. Conflict enters review |
