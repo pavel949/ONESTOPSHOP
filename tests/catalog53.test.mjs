@@ -389,16 +389,16 @@ test('OSS-20 open catalog reacts to locks and release only on June 2', async t =
     assert.equal(latest, null);
     offline = false;
     await waitFor(0);
-    const batch = writeBatch(db);
-    for (const base of resources)
-      await admin.stageInventoryLocks({
-        base,
-        batch,
-        nights: [dateFilter],
+    // The server holds these dates: a browser may hold them only together with a new booking.
+    const server = getFirestore(adminApp);
+    await Promise.all(resources.map((resourceId) =>
+      server.doc('inventoryLocks/' + resourceId + '__' + dateFilter).create({
+        resourceId,
+        slot: dateFilter,
         bookingId: reference,
         userId: adminId,
-      });
-    await batch.commit();
+        createdAt: new Date(),
+      })));
     await waitFor(2);
     assert.deepEqual(matching(latest), []);
     for (const base of resources)
