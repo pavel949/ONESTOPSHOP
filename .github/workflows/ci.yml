@@ -280,9 +280,18 @@ jobs:
           key: firebase-emulators-${{ runner.os }}-${{ runner.arch }}-${{ steps.firebase-version.outputs.version }}-${{ github.job }}
       - run: npm run test:acceptance
 
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      # Same Dockerfile the Cloud Build trigger deploys. The image build runs
+      # scripts/container-start.mjs, so a server that cannot start fails here.
+      - name: Build the Cloud Run image
+        run: docker build --tag onestopshop-ci .
+
   build:
     runs-on: ubuntu-latest
-    needs: [compile, domain, inventory, storefront, editorial, commerce, acceptance]
+    needs: [compile, domain, inventory, storefront, editorial, commerce, acceptance, container]
     if: ${{ always() }}
     steps:
       - name: Require every CI job to succeed
@@ -290,4 +299,4 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
         run: |
           echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$RESULTS" | jq -e 'length == 7 and all(.[]; .result == "success")' > /dev/null
+          echo "$RESULTS" | jq -e 'length == 8 and all(.[]; .result == "success")' > /dev/null

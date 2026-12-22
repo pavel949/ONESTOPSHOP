@@ -20,7 +20,7 @@ const dir = (process.argv[2] === '--check' && process.env.OSS_STAGE) || mkdtempS
 cpSync('dist', join(dir,'dist'), {recursive:true});
 cpSync('scripts/container-start.mjs',join(dir,'container-start.mjs'));
 for (const file of ['package.json','package-lock.json']) cpSync(file, join(dir,file));
-writeFileSync(join(dir,'Dockerfile'), `FROM node:22-bookworm-slim
+writeFileSync(join(dir,'Dockerfile'), `FROM node:24-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends poppler-utils ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --chown=node:node package*.json ./
