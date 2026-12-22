@@ -1,0 +1,355 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeftRight, Check, ChevronDown } from 'lucide-react';
+import { CurrencyCode, useCurrency } from '../currency';
+import { useLanguage } from '../i18n';
+
+interface CurrencyConverterWidgetProps {
+  compact?: boolean;
+  usdReferenceAmount?: number;
+  showRateHint?: boolean;
+  tone?: 'light' | 'dark';
+  className?: string;
+}
+
+export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = ({
+  compact = false,
+  usdReferenceAmount,
+  showRateHint = false,
+  tone = 'light',
+  className = '',
+}) => {
+  const { currency, availableCurrencies, setCurrency, formatPrice, getAllConversions, ratesPerUsd } =
+    useCurrency();
+  const { t } = useLanguage();
+
+  const handleSelect = (e: React.MouseEvent, code: CurrencyCode) => {
+    e.stopPropagation();
+    setCurrency(code);
+  };
+
+  const isDark = tone === 'dark';
+
+  return (
+    <div
+      className={`inline-flex flex-col gap-1.5 ${className}`}
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="inline-flex items-center gap-1.5 flex-wrap">
+        <div
+          className={`inline-flex items-center rounded-ctl border ${
+            isDark
+              ? 'bg-mist border-ink/[0.1]'
+              : 'bg-wash border-line'
+          } ${compact ? 'p-0.5' : 'p-1'}`}
+          role="group"
+          aria-label={t('Валюта расчёта', 'Display currency')}
+        >
+          {availableCurrencies.map((meta) => {
+            const active = currency === meta.code;
+            return (
+              <button
+                key={meta.code}
+                type="button"
+                onClick={(e) => handleSelect(e, meta.code)}
+                title={`${meta.code} — ${t(meta.labelRu, meta.labelEn)}`}
+                className={`${
+                  compact ? 'px-2 py-0.5 text-xs' : 'px-2.5 py-1 text-xs'
+                } font-mono font-semibold rounded-ctl transition-colors cursor-pointer whitespace-nowrap ${
+                  active
+                    ? isDark
+                      ? 'bg-brand text-white'
+                      : 'bg-brand text-white shadow-xs'
+                    : isDark
+                      ? 'text-muted hover:text-ink'
+                      : 'text-muted hover:text-ink'
+                }`}
+              >
+                {meta.symbol} {meta.code}
+              </button>
+            );
+          })}
+        </div>
+
+        {showRateHint && currency !== 'USD' && ratesPerUsd[currency] && (
+          <span
+            className={`text-xs font-mono tabular-nums whitespace-nowrap ${
+              isDark ? 'text-muted' : 'text-muted'
+            }`}
+          >
+            1 USD ≈ {ratesPerUsd[currency]} {currency}
+          </span>
+        )}
+      </div>
+
+      {typeof usdReferenceAmount === 'number' && usdReferenceAmount > 0 && (
+        <div
+          className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-ctl p-2 border ${
+            isDark
+              ? 'bg-mist/80 border-ink/[0.06]'
+              : 'bg-mist border-line'
+          }`}
+        >
+          {getAllConversions(usdReferenceAmount).map((item) => {
+            const isCurrent = item.code === currency;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                onClick={(e) => handleSelect(e, item.code)}
+                className={`text-left px-2 py-1 rounded-ctl transition-colors cursor-pointer border ${
+                  isCurrent
+                    ? isDark
+                      ? 'bg-brand/15 border-brand/40'
+                      : 'bg-brand/[0.08] border-brand/30'
+                    : isDark
+                      ? 'hover:bg-ink/[0.04] border-transparent'
+                      : 'hover:bg-white border-transparent'
+                }`}
+              >
+                <div
+                  className={`text-xs font-mono uppercase tracking-wider ${
+                    isDark ? 'text-muted' : 'text-muted'
+                  }`}
+                >
+                  {item.code}
+                </div>
+                <div
+                  className={`text-xs font-mono font-semibold tabular-nums ${
+                    isCurrent
+                      ? isDark
+                        ? 'text-brand'
+                        : 'text-brand'
+                      : isDark
+                        ? 'text-ink'
+                        : 'text-ink'
+                  }`}
+                >
+                  {item.formatted}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {showRateHint && typeof usdReferenceAmount === 'number' && currency !== 'USD' && (
+        <div className={`text-xs ${isDark ? 'text-muted' : 'text-muted'}`}>
+          {t(
+            `Ориентировочно, по курсу платформы · ${formatPrice(usdReferenceAmount, 'USD')}`,
+            `Indicative canonical FX · settlement baseline ${formatPrice(usdReferenceAmount, 'USD')}`
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+interface InstantPriceConverterProps {
+  usdAmount: number;
+  suffix?: string;
+  prefix?: string;
+  secondaryUsdAmount?: number;
+  secondarySuffix?: string;
+  priceClassName?: string;
+  align?: 'left' | 'right';
+  compact?: boolean;
+  tone?: 'light' | 'dark';
+  /** Per-price currency menu. Off by default: the header picker sets the currency app-wide. */
+  interactive?: boolean;
+}
+
+export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
+  usdAmount,
+  suffix = '',
+  prefix = '',
+  secondaryUsdAmount,
+  secondarySuffix = '',
+  priceClassName = 'text-base font-mono font-bold text-ink tabular-nums',
+  align = 'left',
+  compact = false,
+  tone = 'light',
+  interactive = false,
+}) => {
+  const { currency, availableCurrencies, setCurrency, formatPrice, getAllConversions } =
+    useCurrency();
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isDark = tone === 'dark';
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [open]);
+
+  const conversions = getAllConversions(usdAmount);
+  const codeStrip = availableCurrencies
+    .slice(0, 4)
+    .map((c) => c.code)
+    .join('·');
+
+  return (
+    <div
+      ref={containerRef}
+      className="relative inline-flex flex-col"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <div className="inline-flex items-baseline gap-1.5 flex-wrap">
+        <span className={priceClassName}>
+          {prefix}
+          {formatPrice(usdAmount, currency)}
+        </span>
+        {suffix && (
+          <span
+            className={`text-xs font-sans font-normal ${
+              isDark ? 'text-muted' : 'text-muted'
+            }`}
+          >
+            {suffix}
+          </span>
+        )}
+        {interactive && <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setOpen((prev) => !prev);
+          }}
+          title={t('Конвертер валют', 'Instant currency converter')}
+          className={`inline-flex items-center gap-0.5 ${
+            compact ? 'px-1.5 py-0.5 text-xs' : 'px-1.5 py-0.5 text-xs'
+          } font-mono font-semibold rounded border transition-colors cursor-pointer ${
+            isDark
+              ? 'text-brand bg-mist border-line hover:border-brand/60'
+              : 'text-brand bg-wash border-line hover:border-brand/40'
+          }`}
+        >
+          <ArrowLeftRight className="w-2.5 h-2.5" strokeWidth={1.75} />
+          <span>{currency}</span>
+          <ChevronDown
+            className={`w-2.5 h-2.5 transition-transform ${open ? 'rotate-180' : ''}`}
+            strokeWidth={1.75}
+          />
+        </button>}
+      </div>
+
+      {typeof secondaryUsdAmount === 'number' && secondaryUsdAmount > 0 && (
+        <div
+          className={`text-xs font-mono tabular-nums ${
+            isDark ? 'text-muted' : 'text-muted'
+          }`}
+        >
+          {formatPrice(secondaryUsdAmount, currency)}
+          {secondarySuffix}
+        </div>
+      )}
+
+      {open && (
+        <div
+          className={`absolute bottom-full mb-2 z-50 w-56 rounded-card shadow-xl p-2.5 border ${
+            isDark
+              ? 'bg-white border-ink/[0.16]'
+              : 'bg-white border-line'
+          } ${align === 'right' ? 'right-0' : 'left-0'}`}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div
+            className={`flex items-center justify-between pb-1.5 mb-1.5 border-b ${
+              isDark ? 'border-line' : 'border-line'
+            }`}
+          >
+            <span
+              className={`text-xs font-mono uppercase tracking-wider ${
+                isDark ? 'text-muted' : 'text-muted'
+              }`}
+            >
+              {t('Конвертер', 'Instant converter')}
+            </span>
+            <span
+              className={`text-xs font-mono ${isDark ? 'text-muted' : 'text-muted'}`}
+            >
+              {codeStrip}
+            </span>
+          </div>
+          <div className="space-y-1 max-h-52 overflow-y-auto">
+            {conversions.map((item) => {
+              const isSelected = item.code === currency;
+              const meta = availableCurrencies.find((c) => c.code === item.code);
+              return (
+                <button
+                  key={item.code}
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurrency(item.code);
+                    setOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-2 py-1.5 rounded-ctl text-left transition-colors cursor-pointer border ${
+                    isSelected
+                      ? isDark
+                        ? 'bg-brand/15 text-ink border-brand/40'
+                        : 'bg-brand/[0.08] text-ink border-brand/30'
+                      : isDark
+                        ? 'text-body hover:bg-ink/[0.05] border-transparent'
+                        : 'text-ink hover:bg-mist border-transparent'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-xs font-mono font-bold w-8 ${
+                        isDark ? 'text-brand' : 'text-brand'
+                      }`}
+                    >
+                      {item.code}
+                    </span>
+                    <span
+                      className={`text-xs truncate max-w-[68px] ${
+                        isDark ? 'text-muted' : 'text-muted'
+                      }`}
+                    >
+                      {meta
+                        ? t(meta.labelRu.split(' ')[0], meta.labelEn.split(' ')[0])
+                        : item.code}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={`text-xs font-mono font-semibold tabular-nums ${
+                        isDark ? 'text-ink' : 'text-ink'
+                      }`}
+                    >
+                      {item.formatted}
+                    </span>
+                    {isSelected && (
+                      <Check
+                        className={`w-3 h-3 ${isDark ? 'text-brand' : 'text-brand'}`}
+                        strokeWidth={2}
+                      />
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default CurrencyConverterWidget;
+
+// Kept in its own module so the header does not pull the converter widgets into the entry chunk.
+export { HeaderCurrencySelect } from './HeaderCurrencySelect';

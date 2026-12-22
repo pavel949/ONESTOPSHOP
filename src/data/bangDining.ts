@@ -1,0 +1,123 @@
+import type { BangCard } from './bangTypes';
+
+// Editorial preview only. Business contacts and menus belong in the private supplier directory.
+// Opening times are local to Phuket and do not indicate live availability.
+export const dining: BangCard[] = [
+  {
+    id: 'dining-catch-beach-club',
+    cuisine: ['Mediterranean', 'Thai', 'Fusion'],
+    openingHours:
+      'Daily 07:30–00:00 (club). Breakfast 07:30–10:30. Kitchen from 12:00, last orders 22:30. Special menus Fri and Sun.',
+    name: 'Catch Beach Club',
+    diningPlaces: ['Bangtao', 'Choeng Thale'],
+    diningOccasions: ['Beachfront', 'Brunch', 'Breakfast', 'Special occasion'],
+    address: '202/88 Bang Tao Beach, Choeng Thale, Thalang, Phuket 83110',
+    description:
+      'В пляжном ресторане подают блюда средиземноморской и тайской кухни. Завтрак — каждый день с 07:30 до 10:30. По пятницам с 19:00 до 22:00 готовят барбекю, по воскресеньям с 12:00 до 15:00 устраивают бранч.',
+    en: 'Mediterranean and Thai dishes on the beach. Breakfast runs daily from 07:30 to 10:30. Join the Friday barbecue from 19:00 to 22:00 or Sunday brunch from 12:00 to 15:00.',
+    tags: [
+      'У моря',
+      'Завтраки',
+      'Средиземноморская кухня',
+      'Тайская кухня',
+      'Клуб открыт ежедневно с 07:30 до 00:00',
+    ],
+    tagsEn: [
+      'Beachfront',
+      'Breakfast',
+      'Mediterranean',
+      'Thai',
+      'Club open daily 07:30–00:00',
+    ],
+    images: [
+      '/bang/dining/catch-beach-club.webp',
+      '/bang/dining/catch-beach-club-2.webp',
+      '/bang/dining/catch-beach-club-3.webp',
+    ],
+    source: '',
+  },
+  {
+    id: 'dining-baan-talay',
+    cuisine: ['Thai'],
+    openingHours: 'Daily 12:00–15:00 and 18:00–22:30 (last orders 22:00)',
+    name: 'Baan Talay',
+    diningPlaces: ['Laguna', 'Choeng Thale'],
+    diningOccasions: ['Dinner', 'Lunch'],
+    address:
+      'Angsana Laguna Phuket, 10 Moo 4, Srisoonthorn Road, Cherngtalay, Thalang, Phuket 83110',
+    description:
+      'В ресторане Angsana Laguna Phuket готовят блюда разных регионов Таиланда. В меню — курица, запечённая в бамбуке, и кисло-острый карри с сибасом и пхукетским ананасом. Заказы принимают до 22:00.',
+    en: 'Regional Thai cooking at Angsana Laguna Phuket. Try chicken roasted in bamboo or the spicy southern sour curry with sea bass and Phuket pineapple. Last orders at 22:00.',
+    tags: ['Тайская кухня', 'Лагуна', 'Обед 12:00–15:00', 'Ужин 18:00–22:30'],
+    tagsEn: ['Thai', 'Laguna', 'Lunch 12:00–15:00', 'Dinner 18:00–22:30'],
+    images: [
+      '/bang/dining/baan-talay.webp',
+      '/bang/dining/baan-talay-2.webp',
+      '/bang/dining/baan-talay-3.webp',
+    ],
+    source: '',
+  },
+  {
+    id: 'dining-little-roma',
+    cuisine: ['Italian'],
+    openingHours: 'Daily 11:00–23:30',
+    name: 'Little Roma',
+    diningPlaces: ['Porto de Phuket', 'Choeng Thale'],
+    diningOccasions: ['Lunch', 'Dinner', 'Pizza night'],
+    address:
+      'Porto de Phuket, 19/2 Bandon-Cherngtalay Road, Choeng Thale, Phuket 83110',
+    description:
+      'Итальянский ресторан в торговом центре Porto de Phuket. Здесь пекут пиццу в дровяной печи и готовят домашнюю пасту. Можно зайти на обед после покупок или на поздний ужин.',
+    en: 'Italian restaurant at Porto de Phuket serving wood-fired pizza and homemade pasta. Stop by for lunch after shopping or a late dinner.',
+    tags: ['Пицца', 'Итальянская кухня', 'Паста', 'Ежедневно 11:00–23:30'],
+    tagsEn: ['Pizza', 'Italian', 'Pasta', 'Daily 11:00–23:30'],
+    images: [
+      '/bang/dining/little-roma.webp',
+      '/bang/dining/little-roma-2.webp',
+      '/bang/dining/little-roma-3.webp',
+    ],
+    source: '',
+    lat: 7.991525,
+    lng: 98.306035,
+  },
+  {
+    id: 'dining-the-palm-cuisine',
+    cuisine: ['Thai', 'International'],
+    openingHours: 'Daily 06:30–10:30 and 11:00–22:00',
+    name: 'The Palm Cuisine',
+    diningPlaces: ['Bangtao', 'Choeng Thale'],
+    diningOccasions: ['Breakfast'],
+    address:
+      'Mövenpick Phuket Bangtao, 35 Moo 4, Cherngtalay, Thalang, Phuket 83110',
+    description:
+      'Тайский ресторан в отеле Mövenpick. При заказе скажите, насколько острым сделать блюдо. По просьбе гостей повара приготовят и блюда международной кухни. Между завтраком и обедом ресторан закрыт.',
+    en: 'Thai restaurant at Mövenpick. Ask the team to adjust the spice level or prepare an international dish. The restaurant closes briefly between breakfast and lunch.',
+    tags: ['Тайская кухня', 'Завтраки', 'Ежедневно 06:30–10:30 и 11:00–22:00'],
+    tagsEn: ['Thai', 'Breakfast', 'Daily 06:30–10:30 and 11:00–22:00'],
+    images: [
+      '/bang/dining/the-palm-cuisine.webp',
+      '/bang/dining/the-palm-cuisine-2.webp',
+    ],
+    source: '',
+  },
+  {
+    id: 'dining-bella-ciao',
+    cuisine: ['Italian'],
+    openingHours: 'Tue–Sun 16:00–22:30 (closed Mon)',
+    name: 'Bella Ciao',
+    diningPlaces: ['Laguna', 'Choeng Thale'],
+    diningOccasions: ['Sunset', 'Date night', 'Special occasion', 'Dinner'],
+    address: 'Laguna, 37 Lagoon Road, Choeng Thale, Thalang, Phuket 83110',
+    description:
+      'Итальянское бистро у лагуны. Пасту здесь делают вручную. Если хотите поужинать у воды на закате, заранее уточните, есть ли свободные столики. По понедельникам бистро закрыто.',
+    en: 'Italian bistro by the lagoon with handmade pasta. For a sunset dinner, ask ahead for a table overlooking the water. Closed on Mondays.',
+    tags: ['Итальянская кухня', 'У лагуны', 'Паста', 'Вт–вс 16:00–22:30'],
+    tagsEn: ['Italian', 'Lagoon view', 'Pasta', 'Tue–Sun 16:00–22:30'],
+    images: [
+      '/bang/dining/bella-ciao.webp',
+      '/bang/dining/bella-ciao-2.webp',
+      '/bang/dining/bella-ciao-3.webp',
+    ],
+    source: '',
+  },
+];

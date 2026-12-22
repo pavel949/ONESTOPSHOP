@@ -1,0 +1,668 @@
+{
+  "plans": [
+    {
+      "block": "A",
+      "name": "1 Bedroom Standard",
+      "area": 52,
+      "id": "18wheEws960ygXILRfeb8_3jZNWM68EeD",
+      "image": "/bang/homes/sudara/18wheEws960ygXILRfeb8_3jZNWM68EeD.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "A",
+      "name": "1 Bedroom Pool",
+      "area": 78,
+      "id": "1iRZ64hMgckLl9_PPbu4UOlrBEY62mXHx",
+      "image": "/bang/homes/sudara/1iRZ64hMgckLl9_PPbu4UOlrBEY62mXHx.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Standard",
+      "area": 80,
+      "id": "1ReQTIHVFR_SwL6ytCAFJQTA0THNYXRgV",
+      "image": "/bang/homes/sudara/1ReQTIHVFR_SwL6ytCAFJQTA0THNYXRgV.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Garden",
+      "area": 98,
+      "id": "1ViwKRobh-HVho5qaaikEogMMyzuADEaN",
+      "image": "/bang/homes/sudara/1ViwKRobh-HVho5qaaikEogMMyzuADEaN.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Type A Special",
+      "area": 99,
+      "id": "1eHJDgnM4l7PS9-Kx-5ql1UcRDoWDyRYz",
+      "image": "/bang/homes/sudara/1eHJDgnM4l7PS9-Kx-5ql1UcRDoWDyRYz.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Type B Special Garden",
+      "area": 108,
+      "id": "1Xx5MyPnHYzYdUuQDfP0VJNZz-iOXNYVp",
+      "image": "/bang/homes/sudara/1Xx5MyPnHYzYdUuQDfP0VJNZz-iOXNYVp.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "A",
+      "name": "3 Bedroom Standard",
+      "area": 110,
+      "id": "1c7NlQjck0w9iMcP35zDlGOB0w-GfD6tt",
+      "image": "/bang/homes/sudara/1c7NlQjck0w9iMcP35zDlGOB0w-GfD6tt.webp",
+      "bedrooms": 3
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Pool",
+      "area": 117,
+      "id": "14XtVZLUh78xqscJDvrbbHVfPvlTZ1iRj",
+      "image": "/bang/homes/sudara/14XtVZLUh78xqscJDvrbbHVfPvlTZ1iRj.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "A",
+      "name": "3 Bedroom Special",
+      "area": 124,
+      "id": "1oLhePRGDUmB1Cum8acvmHRwh-Dey8TmD",
+      "image": "/bang/homes/sudara/1oLhePRGDUmB1Cum8acvmHRwh-Dey8TmD.webp",
+      "bedrooms": 3
+    },
+    {
+      "block": "A",
+      "name": "2 Bedroom Type A Special Pool",
+      "area": 144,
+      "id": "1nQTF6lKngTc9G0XCl0g_PfuzBYy1JhOm",
+      "image": "/bang/homes/sudara/1nQTF6lKngTc9G0XCl0g_PfuzBYy1JhOm.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "B",
+      "name": "1 Bedroom Standard",
+      "area": 52,
+      "id": "1p-4KcPUedfKKFfsGpmChlFum8fsayNCe",
+      "image": "/bang/homes/sudara/1p-4KcPUedfKKFfsGpmChlFum8fsayNCe.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "B",
+      "name": "1 Bedroom Garden",
+      "area": 65,
+      "id": "1p3oYXJcUBKumWG2M_9zM6jMdcm85kpoR",
+      "image": "/bang/homes/sudara/1p3oYXJcUBKumWG2M_9zM6jMdcm85kpoR.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "B",
+      "name": "1 Bedroom Pool",
+      "area": 78,
+      "id": "14qjhbcypuTZSQuTBueiq5TfIybTTX0pz",
+      "image": "/bang/homes/sudara/14qjhbcypuTZSQuTBueiq5TfIybTTX0pz.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "B",
+      "name": "2 Bedroom Standard",
+      "area": 80,
+      "id": "1n0npYCuIkx8Cep8TzM55TKWfMyEm7M6h",
+      "image": "/bang/homes/sudara/1n0npYCuIkx8Cep8TzM55TKWfMyEm7M6h.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "B",
+      "name": "2 Bedroom End Corner",
+      "area": 81,
+      "id": "1fzpvmMtlfXnz_7CaKEVhnh446zimDdQq",
+      "image": "/bang/homes/sudara/1fzpvmMtlfXnz_7CaKEVhnh446zimDdQq.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "B",
+      "name": "2 Bedroom Garden",
+      "area": 98,
+      "id": "1mD0HUrX8kAzRFmB1liwoeDQqHvhIs232",
+      "image": "/bang/homes/sudara/1mD0HUrX8kAzRFmB1liwoeDQqHvhIs232.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "B",
+      "name": "3 Bedroom Standard",
+      "area": 110,
+      "id": "1y638B1u8M1GR8s3PS1m-dVGx6J4wMGs3",
+      "image": "/bang/homes/sudara/1y638B1u8M1GR8s3PS1m-dVGx6J4wMGs3.webp",
+      "bedrooms": 3
+    },
+    {
+      "block": "B",
+      "name": "2 Bedroom Pool",
+      "area": 117,
+      "id": "10IkawzQNFMsczPKgCfENDpl3rrydC9dZ",
+      "image": "/bang/homes/sudara/10IkawzQNFMsczPKgCfENDpl3rrydC9dZ.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "B",
+      "name": "2 Bedroom End Corner Pool",
+      "area": 123,
+      "id": "1UeH0QEO7FqZ_rXpyk3oaePPbzIlr-rY4",
+      "image": "/bang/homes/sudara/1UeH0QEO7FqZ_rXpyk3oaePPbzIlr-rY4.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "C",
+      "name": "1 Bedroom Standard",
+      "area": 52,
+      "id": "1s1XxPwG82RYEk3HQzUfNR-nGKrBsnbJm",
+      "image": "/bang/homes/sudara/1s1XxPwG82RYEk3HQzUfNR-nGKrBsnbJm.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "C",
+      "name": "1 Bedroom Garden",
+      "area": 65,
+      "id": "1KyPLAo9sHSX_Dlp9OCuTgxKwtkJhvnl0",
+      "image": "/bang/homes/sudara/1KyPLAo9sHSX_Dlp9OCuTgxKwtkJhvnl0.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "C",
+      "name": "1 Bedroom Pool",
+      "area": 78,
+      "id": "1rwKde0PBAXfwzFyBL_4QIZYjsHph4LCh",
+      "image": "/bang/homes/sudara/1rwKde0PBAXfwzFyBL_4QIZYjsHph4LCh.webp",
+      "bedrooms": 1
+    },
+    {
+      "block": "C",
+      "name": "2 Bedroom Standard",
+      "area": 80,
+      "id": "1aZ0FHdBxUbVXh-aj4YQyF-vv3AsXjrmZ",
+      "image": "/bang/homes/sudara/1aZ0FHdBxUbVXh-aj4YQyF-vv3AsXjrmZ.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "C",
+      "name": "2 Bedroom Garden",
+      "area": 98,
+      "id": "1FRJcoYFzSxGDTa8itX4LxX_jWMEe-Opz",
+      "image": "/bang/homes/sudara/1FRJcoYFzSxGDTa8itX4LxX_jWMEe-Opz.webp",
+      "bedrooms": 2
+    },
+    {
+      "block": "C",
+      "name": "3 Bedroom Standard",
+      "area": 110,
+      "id": "1_RxiELi2P170gLHH6mSeuoI_1AUEfYLF",
+      "image": "/bang/homes/sudara/1_RxiELi2P170gLHH6mSeuoI_1AUEfYLF.webp",
+      "bedrooms": 3
+    },
+    {
+      "block": "C",
+      "name": "2 Bedroom Pool",
+      "area": 117,
+      "id": "1Qr5KBHwFW4kmbvJDqx0cfp2GBoeaKUeg",
+      "image": "/bang/homes/sudara/1Qr5KBHwFW4kmbvJDqx0cfp2GBoeaKUeg.webp",
+      "bedrooms": 2
+    }
+  ],
+  "docs": {
+    "terms": "12Tiu3Q3imCQyoC53FnKeeVGXYoBiqX58",
+    "extended": "1DB1qUNxUaXrjee7rDPD9_Cwi_Sh13R6J",
+    "brochure": "14eZYZH1mpy0wv3QtNgaDPoqZnQjojQSO",
+    "brochureRu": "1fUcPEuSVuxAVnWNOaJ4n9fhbknHPoCNs",
+    "faqRu": "1L1JO7zC3YrjXdUZmpBbaOyewVqkoNzDl",
+    "faq": "1l66dOVtfkJps5FNtFeDivzHdp-5SnyiZ",
+    "A": "1jnqat5t9PFUNvNxOV_tnruwzS6ffoU7i",
+    "B": "13-kw9Heoe9FkugPqhXOe7ppVLgCUJMwF",
+    "C": "1BgWZIxYJdnnDaBlpcUQWOrt4Jw8nf2Wa",
+    "packages": "1ro9BX4eYaBXG3549o01ecjbjvTSWA_oj",
+    "lkf": "1xJ9V2712Rw_2iMBKEyg3UHzELNAbx6LK",
+    "andara": "1CnPQqT72mRjM_MA5lOwFLOgcS0BN1IRu",
+    "wellness": "1zs9Es9w5BMVO1N0I8xwyLr45NMMg0RLa",
+    "overviewRu": "1s0nN0gepgvoVNWWBQ2Pit6RMk9CCOfH2",
+    "overview": "1OOvHP-BkUnRvyw_-zEyl9bGTgFQHsVXd",
+    "tours": "10BlZ4WYAxbydzcdBnQA1zR9trvwz3qB7",
+    "awards": "1JTL97JjBN-SzXZtldmwmEgKj4xlCKVky"
+  },
+  "units": [
+    {
+      "code": "A-201",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "A-217",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 24457125,
+      "baths": "3",
+      "layout": "Garden"
+    },
+    {
+      "code": "A-317",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 24749340,
+      "baths": "3",
+      "layout": "Garden"
+    },
+    {
+      "code": "A-517",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 25486230,
+      "baths": "3",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-103",
+      "beds": 1,
+      "sqm": 78,
+      "furniture": 858000,
+      "houseware": 91000,
+      "price": 22541869,
+      "baths": "1",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "B-105",
+      "beds": 1,
+      "sqm": 78,
+      "furniture": 858000,
+      "houseware": 91000,
+      "price": 22541869,
+      "baths": "1",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "B-108",
+      "beds": 2,
+      "sqm": 98,
+      "furniture": 1176000,
+      "houseware": 169000,
+      "price": 26973177,
+      "baths": "2",
+      "layout": "Priv. Gdn + Pool View"
+    },
+    {
+      "code": "B-201",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 24457125,
+      "baths": "3",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-207",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-301",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 24749340,
+      "baths": "3",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-503",
+      "beds": 2,
+      "sqm": 80,
+      "furniture": 960000,
+      "houseware": 169000,
+      "price": 18535440,
+      "baths": "2",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-509",
+      "beds": 2,
+      "sqm": 80,
+      "furniture": 960000,
+      "houseware": 169000,
+      "price": 18535440,
+      "baths": "2",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-601",
+      "beds": 2,
+      "sqm": 80,
+      "furniture": 960000,
+      "houseware": 169000,
+      "price": 19089840,
+      "baths": "2",
+      "layout": "Garden"
+    },
+    {
+      "code": "B-707",
+      "beds": 2,
+      "sqm": 80,
+      "furniture": 960000,
+      "houseware": 169000,
+      "price": 19662720,
+      "baths": "2",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-101",
+      "beds": 1,
+      "sqm": 65,
+      "furniture": 715000,
+      "houseware": 91000,
+      "price": 17890373,
+      "baths": "1",
+      "layout": "Private Garden"
+    },
+    {
+      "code": "C-102",
+      "beds": 1,
+      "sqm": 78,
+      "furniture": 858000,
+      "houseware": 91000,
+      "price": 21468447,
+      "baths": "1",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-103",
+      "beds": 1,
+      "sqm": 65,
+      "furniture": 715000,
+      "houseware": 91000,
+      "price": 17890373,
+      "baths": "1",
+      "layout": "Private Garden"
+    },
+    {
+      "code": "C-105",
+      "beds": 1,
+      "sqm": 65,
+      "furniture": 715000,
+      "houseware": 91000,
+      "price": 17890373,
+      "baths": "1",
+      "layout": "Private Garden"
+    },
+    {
+      "code": "C-106",
+      "beds": 2,
+      "sqm": 117,
+      "furniture": 1287000,
+      "houseware": 169000,
+      "price": 30669210,
+      "baths": "2",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-107",
+      "beds": 2,
+      "sqm": 98,
+      "furniture": 1176000,
+      "houseware": 169000,
+      "price": 25688740,
+      "baths": "2",
+      "layout": "Private Garden"
+    },
+    {
+      "code": "C-108",
+      "beds": 1,
+      "sqm": 78,
+      "furniture": 858000,
+      "houseware": 91000,
+      "price": 21468447,
+      "baths": "1",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-109",
+      "beds": 2,
+      "sqm": 117,
+      "furniture": 1287000,
+      "houseware": 169000,
+      "price": 30669210,
+      "baths": "2",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-110",
+      "beds": 2,
+      "sqm": 117,
+      "furniture": 1287000,
+      "houseware": 169000,
+      "price": 30669210,
+      "baths": "2",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-112",
+      "beds": 2,
+      "sqm": 117,
+      "furniture": 1287000,
+      "houseware": 169000,
+      "price": 30669210,
+      "baths": "2",
+      "layout": "Priv. Gdn + Plunge Pool"
+    },
+    {
+      "code": "C-205",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-207",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-209",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-211",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 12139628,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-308",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 13541203,
+      "baths": "1",
+      "layout": "Pool"
+    },
+    {
+      "code": "C-703",
+      "beds": 1,
+      "sqm": 52,
+      "furniture": 702000,
+      "houseware": 91000,
+      "price": 14359193,
+      "baths": "1",
+      "layout": "Garden"
+    },
+    {
+      "code": "C-706",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 28395675,
+      "baths": "3",
+      "layout": "Pool"
+    },
+    {
+      "code": "C-708",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 28395675,
+      "baths": "3",
+      "layout": "Pool"
+    },
+    {
+      "code": "C-710",
+      "beds": 3,
+      "sqm": 110,
+      "furniture": 1210000,
+      "houseware": 260000,
+      "price": 28395675,
+      "baths": "3",
+      "layout": "Pool"
+    }
+  ],
+  "videos": [
+    {
+      "name": "2 BR · Show unit (EN)",
+      "id": "1un27z481YsNkynRgu3Ax2TTpWQs9V0mX"
+    },
+    {
+      "name": "2 BR · Garden · Highlights",
+      "id": "1LuK-dj6896Zlcxl4ZM5qGYuyHg3-3ROq"
+    },
+    {
+      "name": "2 BR · Garden",
+      "id": "1Dcx2wO5-sho9raEnwdRjqpWhhJvCo7RM"
+    },
+    {
+      "name": "1 BR · Pool",
+      "id": "1msf56j7y1q0iNHmrvoGs6baZ_kwsUTsN"
+    }
+  ],
+  "tours": [
+    {
+      "name": "1 Bedroom Garden",
+      "url": "https://storage.net-fs.com/hosting/6596533/37/"
+    },
+    {
+      "name": "2 Bedroom Garden",
+      "url": "https://storage.net-fs.com/hosting/6596533/38/"
+    },
+    {
+      "name": "2 Bedroom Type A Special",
+      "url": "https://storage.net-fs.com/hosting/6596533/57/"
+    },
+    {
+      "name": "2 Bedroom Type A Special Pool",
+      "url": "https://storage.net-fs.com/hosting/6596533/49/"
+    },
+    {
+      "name": "3 Bedroom Standard",
+      "url": "https://storage.net-fs.com/hosting/6596533/35/"
+    },
+    {
+      "name": "3 Bedroom Special",
+      "url": "https://storage.net-fs.com/hosting/6596533/55/"
+    }
+  ],
+  "asOf": "2026-12-18",
+  "pricing": "https://www.sudaraphuket.com/pricing",
+  "ranges": [
+    {
+      "beds": 1,
+      "low": 52,
+      "high": 78,
+      "price": 12139628
+    },
+    {
+      "beds": 2,
+      "low": 80,
+      "high": 144,
+      "price": 18535440
+    },
+    {
+      "beds": 3,
+      "low": 110,
+      "high": 124,
+      "price": 24457125
+    }
+  ],
+  "phase": 1,
+  "siteSqm": 15800,
+  "completionMonth": "2027-03",
+  "handoverQuarter": "2027-Q3",
+  "termsDate": "2026-08-28",
+  "tenures": [
+    "Freehold",
+    "Leasehold"
+  ],
+  "reservationTHB": 200000,
+  "maintenanceTHBPerSqmMonth": 95,
+  "sinkingFundTHBPerSqm": 700,
+  "feesDate": "2025-02-27",
+  "paymentSchedule": [
+    35,
+    20,
+    20,
+    25
+  ],
+  "extendedLeaseSchedule": [
+    35,
+    5,
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+  ],
+  "permit": "207/2567",
+  "eia": "TorSor 1009.5/10353",
+  "parking": 210,
+  "masterplan": "/bang/homes/sudara-17.webp",
+  "clubImage": "/bang/homes/sudara-9.webp",
+  "areaMap": "/bang/homes/sudara-21.webp",
+  "interiors": [
+    "/bang/homes/sudara-11.webp",
+    "/bang/homes/sudara-12.webp"
+  ]
+}

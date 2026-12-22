@@ -1,0 +1,10 @@
+{
+  "firestore": {
+    "database": "ai-studio-phuketonestopabr-9a165891-a3a0-4714-909a-fa8da1e5fe9c",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  }
+}

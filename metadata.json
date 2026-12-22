@@ -1,0 +1,8 @@
+{
+  "name": "myUNO — Stays, Experiences & Local Services",
+  "description": "myUNO: accommodation, experiences, local services and real estate in Phuket, with one concierge for the whole stay. Make life abroad feel local.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,225 @@
+// Stable public links reuse the existing catalogues, booking flows and query keys.
+import {marketNames} from './marketCopy';
+export const hubs = [
+  {
+    id: 'stays',
+    slug: 'real-estate',
+    ...marketNames.stays,
+    photo: 'c15',
+  },
+  {
+    id: 'experiences',
+    slug: 'experiences',
+    ...marketNames.experiences,
+    photo: 'p08',
+  },
+  {
+    id: 'services',
+    slug: 'services',
+    ...marketNames.services,
+    photo: 'p00',
+  },
+] as const;
+export const salesHub = {id:'investments', slug:'real-estate', ru:'Покупка недвижимости', en:'Homes for sale'} as const;
+export type Hub = 'investments' | (typeof hubs)[number]['id'];
+export function parentHub(tab: string) {
+  return tab === 'investments' ? salesHub : hubs.find(h => h.id === tab);
+}
+export const niches = [
+  [
+    'stays',
+    'rentals',
+    'Аренда жилья',
+    'Rentals',
+    'reMode',
+    'rent_short',
+    'c16',
+  ],
+  [
+    'investments',
+    'new-developments',
+    'Новостройки',
+    'Off-plan projects',
+    'inv',
+    'new_builds',
+    'c17',
+  ],
+  [
+    'investments',
+    'resale',
+    'Вторичное жильё',
+    'Secondary market',
+    'inv',
+    'resale',
+    'c15',
+  ],
+  ['investments','projects','Все комплексы','All projects','inv','directory','c16'],
+  [
+    'investments',
+    'developers',
+    'Застройщики',
+    'Developers',
+    'inv',
+    'developers',
+    'c18',
+  ],
+  [
+    'experiences',
+    'yachts',
+    'Яхты и катамараны',
+    'Yachts & catamarans',
+    'exp',
+    'hub:yachts',
+    'p09',
+  ],
+  ['experiences', 'tours', 'Экскурсии', 'Tours', 'exp', 'hub:tours', 'c08'],
+  [
+    'experiences',
+    'restaurants',
+    'Рестораны',
+    'Restaurants',
+    'exp',
+    'restaurants',
+    'c10',
+  ],
+  [
+    'experiences',
+    'shows',
+    'Шоу и билеты',
+    'Shows & tickets',
+    'exp',
+    'shows_events',
+    'c09',
+  ],
+  [
+    'services',
+    'car-rental',
+    'Авто и байки',
+    'Cars & bikes',
+    'svc',
+    'auto_rental',
+    'p04',
+  ],
+  [
+    'services',
+    'fast-track',
+    'Fast Track',
+    'Fast Track',
+    'svc',
+    'fast_track',
+    'c24',
+  ],
+  ['services', 'flowers', 'Цветы', 'Flowers', 'svc', 'flowers', 'p12'],
+  ['services', 'legal', 'Юристы', 'Legal help', 'svc', 'legal', 'c04'],
+  ['services', 'visas', 'Визы', 'Visas', 'svc', 'visa', 'c02'],
+  ['services', 'cleaning', 'Уборка', 'Cleaning', 'svc', 'cleaning', 'c00'],
+  ['services', 'transfers', 'Трансферы', 'Transfers', 'svc', 'transfer', 'c01'],
+] as const;
+export const monthly = ['stays','monthly','Помесячная аренда','Monthly rentals','reMode','rent_long','c16'] as const;
+export type Niche = (typeof niches)[number] | typeof monthly;
+const regions = ['phuket', 'chiang_mai', 'bali', 'bangkok'];
+const routeNiches = [...niches, monthly];
+export function marketRoute(path: string) {
+  const [, dest, slug, leaf, extra] = path.replace(/\/$/, '').split('/');
+  const hub = hubs.find((h) => h.slug === slug);
+  if (!hub || !regions.includes(dest) || extra !== undefined) return;
+  if (hub.id === 'stays' && leaf === 'sale') return { dest, tab: salesHub.id, hub: salesHub, niche: undefined };
+  const niche = routeNiches.find((n) => n[1] === (leaf==='assignments'?'new-developments':leaf) && parentHub(n[0])?.slug === hub.slug);
+  if (leaf && !niche) return;
+  return { dest, tab: niche?.[0] ?? hub.id, hub: niche ? parentHub(niche[0])! : hub, niche };
+}
+export function marketPath(p: URLSearchParams) {
+  const tab = p.get('tab') || '';
+  if (tab === 'sos') return '/phuket/sos';
+  const dest = p.get('dest') || 'phuket';
+  const hub = parentHub(tab);
+  if (!hub || !regions.includes(dest) || p.has('project')) return '/';
+  const niche = routeNiches.find(n => n[0] === tab && n[5] === (
+    n[4] === 'inv' && p.get('inv') === 'assignments' ? 'new_builds' : p.get(n[4])
+  ));
+  const leaf = niche?.[1] ?? (tab === 'investments' ? 'sale' : undefined);
+  return '/' + dest + '/' + hub.slug + (leaf ? '/' + leaf : '');
+}
+export function marketParams(path: string, search: string) {
+  const p = new URLSearchParams(search);
+  if (/^\/phuket\/sos\/?$/.test(path)) {
+    p.set('tab', 'sos');
+    p.set('dest', 'phuket');
+    p.delete('project');
+    p.delete('view');
+    return p;
+  }
+  const route = marketRoute(path);
+  if (route) {
+    p.set('tab', route.tab);
+    p.set('dest', route.dest);
+    // Legacy project links live at /. A copied query must not replace a
+    // destination's catalogue with an unrelated project or another hub.
+    const searchHasProject = p.has('project');
+    p.delete('project');
+    if (route.tab !== 'stays' || searchHasProject) p.delete('view');
+    for (const [tab, key] of [
+      ['services', 'svc'],
+      ['experiences', 'exp'],
+      ['investments', 'inv'],
+      ['stays', 'reMode'],
+    ]) {
+      if (route.tab !== tab) p.delete(key);
+    }
+    if (route.niche) {
+      const [, , , , key, value] = route.niche;
+      // Existing bookmarks select the nested off-plan channel, as do canonical filtered URLs.
+      if (key==='inv' && value==='new_builds' && (p.get(key)==='assignments'||/\/assignments\/?$/.test(path)))
+        p.set(key,'assignments');
+      else if (
+        value !== 'rent_short' || p.get(key) !== 'rent_long'
+      )
+        p.set(key, value);
+    }
+  }
+  if (p.get('tab') === 'charters') p.set('tab', 'experiences');
+  if (p.get('project') && !p.get('tab')) p.set('tab', 'stays');
+  if (p.get('tab') === 'stays' && p.get('reMode') === 'buy' && !p.has('project')) {
+    p.set('tab','investments');
+    p.set('inv','resale');
+    p.delete('reMode');
+    p.delete('view');
+  }
+  return p;
+}
+
+export function marketCanonicalHref(p: URLSearchParams, locale: string) {
+  const path = marketPath(p);
+  const query = new URLSearchParams();
+  if (path === '/') {
+    const tab = p.get('tab');
+    if (tab && tab !== 'home') query.set('tab', tab);
+    const project = p.get('project');
+    if (project) query.set('project', project);
+    const dest = p.get('dest');
+    if (dest && dest !== 'phuket') query.set('dest', dest);
+  }
+  query.set('lang', locale);
+  return path + '?' + query;
+}
+
+// Distinguish a project named "rentals" from the rental catalogue. Keep the
+// tab prefix used when carrying an existing search into a project detail.
+export function marketPageKey(params: URLSearchParams) {
+  const tab = params.get('tab') || 'home';
+  if (tab === 'sos') return 'sos|["phuket"]';
+  const destination = params.get('dest') || 'phuket';
+  const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
+  const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];
+  return tab + '|' + JSON.stringify([destination, project, niche, tab === 'stays' && !project && params.get('view') === 'featured' ? 'featured' : null,...(params.has('shop')?[params.get('shop')]:[])]);
+}
+
+// Exact category queries can open a collection. Keep specific names as search filters.
+export function experienceCollection(query:string) {
+  const q=query.trim().toLowerCase().replace(/\s+/g,' ');
+  if (/^(яхты?|яхту|аренда яхты|яхты и катамараны|yachts?|yacht rental|yachts & catamarans)$/.test(q)) return {vertical:'hub:yachts',query:''};
+  if (/^(катамаран[ы]?|catamarans?)$/.test(q)) return {vertical:'hub:yachts',query:query.trim()};
+  if (/^(restaurants?|ресторан[ы]?)$/.test(q)) return {vertical:'restaurants',query:''};
+  if (/^(экскурсии|tours)$/.test(q)) return {vertical:'hub:tours',query:''};
+  return undefined;
+}
