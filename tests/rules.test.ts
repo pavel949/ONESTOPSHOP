@@ -198,6 +198,28 @@ describe('inventory locks (anti-overbooking)', () => {
     await assertFails(setDoc(doc(guest(), 'inventoryLocks', 'stay_1__2027-01-01'), lock('2027-01-01', 'bk_1', 'guestB')));
   });
 
+  it('dates cannot be held without a booking created in the same commit', async () => {
+    const mine = guest();
+    const hold = (id: string, extra = {}) => ({ ...lock('2027-01-01', id), ...extra });
+    // No booking at all.
+    await assertFails(setDoc(doc(mine, 'inventoryLocks', 'stay_1__2027-01-01'), hold('made_up')));
+    // A booking of another listing cannot hold this one, nor one with a similar id.
+    for (const resourceId of ['stay_2', 'stay_10']) {
+      const batch = writeBatch(mine);
+      batch.set(doc(mine, 'bookings', 'bk_1'), booking('pending'));
+      batch.set(doc(mine, 'inventoryLocks', resourceId + '__2027-01-01'), hold('bk_1', { resourceId }));
+      await assertFails(batch.commit());
+    }
+    // One unit of the booked listing can be held.
+    const unit = writeBatch(mine);
+    unit.set(doc(mine, 'bookings', 'bk_1'), booking('pending'));
+    unit.set(doc(mine, 'inventoryLocks', 'stay_1_u2__2027-01-01'), hold('bk_1', { resourceId: 'stay_1_u2' }));
+    await assertSucceeds(unit.commit());
+    // An earlier booking cannot collect more dates later.
+    await assertFails(setDoc(doc(mine, 'inventoryLocks', 'stay_1_u2__2027-01-02'),
+      { ...lock('2027-01-02'), resourceId: 'stay_1_u2' }));
+  });
+
   it('owner can release locks only after the booking is cancelled', async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'bookings', 'bk_1'), { ...booking('pending'), createdAt: new Date(), updatedAt: new Date() });

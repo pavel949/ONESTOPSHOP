@@ -70,6 +70,7 @@ import {
   DistanceCategory,
   EnquiryType,
   PaymentMethodId,
+  PlatformPromotion,
   PropertyComplex,
   PropertyUnit,
   PropertyUnitSummary,
@@ -119,6 +120,7 @@ interface ProjectProfilePageProps {
   purchaseContext?: boolean;
   initialStay?: {nightly?:boolean;unitId?:string;from:string;until:string;guests:number;update?:(from:string,until:string,guests:number)=>void};
   project: PropertyComplex;
+  promotions?: PlatformPromotion[];
   bookings?: BookingRecord[];
   destinationName: string;
   isAuthenticated: boolean;
@@ -215,6 +217,7 @@ export default function ProjectProfilePage({
   initialStay,
   purchaseContext = false,
   project: rawProject,
+  promotions,
   bookings = [],
   destinationName,
   isAuthenticated,
@@ -702,7 +705,7 @@ export default function ProjectProfilePage({
           )
         );
       } else if (effectiveBookingMode === 'rent_short') {
-        const promoPct = resolvePromoDiscountPct(promoCode);
+        const promoPct = resolvePromoDiscountPct(promoCode, promotions);
         const payment = await verifyAndConfirmPayment({
           grossAmountUsd: bookingCalculation.totalUsd,
           paymentMethod,
@@ -743,7 +746,7 @@ export default function ProjectProfilePage({
               )
         );
       } else {
-        const promoPct = resolvePromoDiscountPct(promoCode);
+        const promoPct = resolvePromoDiscountPct(promoCode, promotions);
         const payment = await verifyAndConfirmPayment({
           grossAmountUsd: bookingCalculation.totalUsd,
           paymentMethod,
@@ -2469,6 +2472,7 @@ export default function ProjectProfilePage({
                     onChangePaymentMethod={setPaymentMethod}
                     promoCode={promoCode}
                     onPromoChange={(code) => setPromoCode(code)}
+                    promotions={promotions}
                   />
                 )}
 
