@@ -289,6 +289,13 @@ jobs:
       # scripts/container-start.mjs, so a server that cannot start fails here.
       - name: Build the Cloud Run image
         run: docker build --tag onestopshop-ci .
+      # AI Studio refuses to publish an app over 250 MB; assume node_modules counts.
+      # Browser and build packages belong in devDependencies.
+      - name: Keep runtime dependencies small
+        run: |
+          size=$(docker run --rm onestopshop-ci du -sm node_modules | cut -f1)
+          echo "node_modules: ${size} MB"
+          test "$size" -le 150
 
   build:
     runs-on: ubuntu-latest
