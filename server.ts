@@ -14,7 +14,7 @@ import {previewSources,sourceKey,startDevelopmentWatch} from "./server/developer
 import {registerResolution} from './server/resolution';
 import {quoteLifetimeMs} from './server/basketQuote';
 import { registerKyc } from './server/kyc';
-import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, promoCodePct, type PromoRecord, validCheckoutPromo } from './src/domain/checkoutPricing';
+import { checkoutTotals, MAX_CHECKOUT_PERCENT, promoCodePct, type PromoRecord, validCheckoutPromo } from './src/domain/checkoutPricing';
 import {linkContact} from './server/crmContactLink';
 import {requireUser as verifiedActor} from './server/ledger';
 import {runCampaignQueue} from './server/campaignQueue';
@@ -248,20 +248,20 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
   if (cached && Date.now() - cached.at < 60_000 && new Date(cached.at).toISOString().slice(0, 10) === today) return cached.pct;
   const adminDb = ledgerDb();
   if (adminDb) {
-    // The Promo Manager decides every code it holds, including built-in ones it has switched off.
+    // Only the Promo Manager defines codes, their rates and their dates.
     let pct: number;
     try {
       const snap = await adminDb.collection('promotions').where('promoCode', '==', code).limit(10).get();
-      pct = promoCodePct(code, snap.docs.map((d) => d.data() as PromoRecord), today);
+      pct = promoCodePct(snap.docs.map((d) => d.data() as PromoRecord), today);
     } catch {
-      console.warn('Promo lookup failed; applying only a built-in rate:');
-      pct = promoCodePct(code, [], today);
+      // Not cached, so the code works again as soon as the database answers.
+      console.warn('Promo lookup failed; no discount applied');
+      return 0;
     }
     promoCache.set(code, { pct, at: Date.now() });
     return pct;
   }
-  // Without the admin database inactive records are not visible, so keep the earlier order.
-  if (Object.hasOwn(BUILTIN_PROMO_RATES, code)) return BUILTIN_PROMO_RATES[code];
+  // Without the admin database only active records are visible.
   let pct = 0;
   try {
     const snap = await liteGetDocs(

@@ -2,14 +2,6 @@ import type { PlatformPromotion } from '../types';
 
 export const MAX_CHECKOUT_PERCENT = 40;
 
-export const BUILTIN_PROMO_RATES: Readonly<Record<string, number>> = {
-  PHUKET12: 12,
-  YACHT10: 10,
-  BALI10: 10,
-  VIP5: 5,
-  RESIDENT8: 8,
-};
-
 // One manually entered code, optionally preceded by the bundle marker.
 // Never silently truncate a second code or turn invalid input into a valid promo.
 export function validCheckoutPromo(code: string) {
@@ -36,7 +28,7 @@ export function promoForDisplay(
   const records = promotions.filter(
     (p) => p.promoCode?.trim().toUpperCase() === code,
   );
-  return Math.min(MAX_CHECKOUT_PERCENT, Math.round(promoCodePct(code, records, today)));
+  return Math.min(MAX_CHECKOUT_PERCENT, Math.round(promoCodePct(records, today)));
 }
 
 export type PromoRecord = Partial<
@@ -44,17 +36,13 @@ export type PromoRecord = Partial<
 >;
 
 /**
- * Percentage for one code. When the Promo Manager holds any record for the code
- * (active or not), the records decide, so an admin can change or switch off a code.
- * The built-in rate applies only to a code with no record at all.
+ * Percentage for one code, from its Promo Manager records only. No record, no discount:
+ * the code base holds no promo codes of its own.
  */
 export function promoCodePct(
-  code: string,
   records: PromoRecord[],
   today: string,
 ): number {
-  if (!records.length)
-    return Object.hasOwn(BUILTIN_PROMO_RATES, code) ? BUILTIN_PROMO_RATES[code] : 0;
   let best = 0;
   for (const p of records) {
     if (

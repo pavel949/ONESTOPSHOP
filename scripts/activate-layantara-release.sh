@@ -101,7 +101,7 @@ if $resume; then
 else
 echo '3/5 Deploying private service'
 envs="LAYANTARA_READER=$reader,LAYANTARA_ENABLED=true,LAYANTARA_CRM_SYNC=false,ALLOW_SIMULATED_PAYMENTS=false"
-run deploy "$svc" "${opts[@]}" --source="$stage" --service-account="$sa" --no-allow-unauthenticated --min-instances=0 --max-instances=5 --memory=1Gi --update-labels=layantara=direct --update-env-vars="$envs"
+run deploy "$svc" "${opts[@]}" --source="$stage" --service-account="$sa" --no-allow-unauthenticated --min-instances=1 --max-instances=5 --memory=1Gi --update-labels=layantara=direct --update-env-vars="$envs"
 url=$(run services describe "$svc" --format='value(status.url)')
 [[ $url =~ ^https://[a-z0-9.-]+\.run\.app$ ]] || stop 'Missing service URL'
 run services update "$svc" --update-env-vars="APP_URL=$url"
