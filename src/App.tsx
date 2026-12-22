@@ -443,7 +443,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
-  const [roleChoice, chooseRole] = useState(0);
   const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
   const [sosTopic, setSosTopic] = useState<SosTopicId>(initialParams.sosTopic);
@@ -1092,7 +1091,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const safeRole: PlatformRole =
       !isAdmin && (role === 'admin' || role === 'finance' || role === 'crm') ? 'tourist' : role;
     setActiveRole(safeRole);
-    chooseRole(n => n + 1);
 
     if (firebaseUser && firebaseUser.emailVerified && profile) {
       await switchUserActiveRole(firebaseUser.uid, safeRole, profile.activeRoles, isAdmin);
@@ -3845,7 +3843,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
                       setAgreementId(account.id);
                       setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
-                      chooseRole(n => n + 1);
                       setActiveTab('consoles');
                       window.scrollTo(0,0);
                     }}
@@ -3891,7 +3888,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   <Consoles
                     activeAgreementId={activeAgreement?.id}
                     queueReady={queueReady}
-                    roleChoice={roleChoice}
                     synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}
                     settings={()=>{setActiveTab('destination-config');window.scrollTo(0,0)}}
                     key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}

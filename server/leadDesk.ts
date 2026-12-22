@@ -69,7 +69,7 @@ export async function markAnswered(db: Firestore, id: string, by: string, at = D
 }
 
 const link = (id: string) => {
-  try { return new URL('/?tab=consoles&desk=crm&thread=' + encodeURIComponent(id), process.env.APP_URL).href } catch { return '' }
+  try { return new URL('/?tab=consoles&role=admin&desk=crm&thread=' + encodeURIComponent(id), process.env.APP_URL).href } catch { return '' }
 }
 const button = (label: string, action: 'take' | 'done', key: string) => ({text: label, callback_data: action + ':' + key})
 // A button does nothing until the webhook is connected, so it is not shown before that.
