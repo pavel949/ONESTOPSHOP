@@ -5662,5 +5662,13 @@
  "Release the payout to the supplier?": "โอนเงินให้ผู้ให้บริการหรือไม่?",
  "Release payout": "โอนเงินให้ผู้ให้บริการ",
  "Local payment methods for leases and settlement.": "ช่องทางชำระเงินในพื้นที่สำหรับค่าเช่าและการชำระบัญชี",
- "Lease and deposit terms check": "ตรวจสัญญาเช่าและเงื่อนไขเงินมัดจำ"
+ "Lease and deposit terms check": "ตรวจสัญญาเช่าและเงื่อนไขเงินมัดจำ",
+ "Super admin": "ผู้ดูแลระบบสูงสุด",
+ "Admin panel": "แผงผู้ดูแลระบบ",
+ "Personal": "ส่วนตัว",
+ "Management": "การจัดการ",
+ "View the platform as": "ดูแพลตฟอร์มในฐานะ",
+ "You are viewing the platform as": "คุณกำลังดูแพลตฟอร์มในฐานะ",
+ "Your admin rights stay the same.": "สิทธิ์ผู้ดูแลระบบของคุณยังคงเหมือนเดิม",
+ "Back to the admin panel": "กลับไปที่แผงผู้ดูแลระบบ"
 }

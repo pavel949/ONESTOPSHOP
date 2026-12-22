@@ -5,6 +5,9 @@ import {registerLifestyleCms} from './server/lifestyleCms';
 import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
+import {registerGuestRequests} from './server/guestRequest'
+import {registerLeadDesk} from './server/leadDesk'
+import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
 import {previewSources,sourceKey,startDevelopmentWatch} from "./server/developerSources";
@@ -25,6 +28,7 @@ import {registerBusinessContracts} from './server/businessContracts';
 import {registerBusinessTasks} from './server/businessTasks';
 import {registerBusinessStaff} from './server/businessStaff';
 import {registerPartnerStatus} from './server/partnerStatus';
+import {registerAdminBootstrap} from './server/adminBootstrap';
 import {startGuideDelivery} from './server/guideDelivery';
 import {deliverGuestMessages,startGuestMessages} from './server/guestMessages';
 import {registerOwnerCrm} from './server/ownerCrm';
@@ -153,6 +157,8 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
   return res.json(estimate)
 })
 registerLayantara(app)
+registerGuestRequests(app)
+registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
@@ -174,6 +180,7 @@ registerBusinessContracts(app);
 registerBusinessTasks(app);
 registerBusinessStaff(app);
 registerPartnerStatus(app);
+registerAdminBootstrap(app);
 registerReviewWorkflow(app);
 registerResolution(app);
 registerOffline(app);

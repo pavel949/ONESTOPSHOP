@@ -1,4 +1,5 @@
 import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
+import { isBootstrappedAdmin } from './firebaseErrors';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
@@ -9,6 +10,7 @@ import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
+import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
 import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
@@ -441,6 +443,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [linkedBookingIdForOrder, setLinkedBookingIdForOrder] = useState<string | null>(null);
 
   const [activeRole, setActiveRole] = useState<PlatformRole>(initialParams.role);
+  // A role named in the link (a console deep link) or picked in this session wins over the role
+  // stored in the profile, which only arrives after the account loads. Without this the console
+  // jumps from the requested desk to the stored one seconds after opening.
+  const chosenRole = useRef<PlatformRole | null>(
+    new URLSearchParams(window.location.search).has('role') && initialParams.role !== 'tourist' ? initialParams.role : null,
+  );
   const [reading,setReading]=useState(()=>initialParams.tab !== 'about' && new URLSearchParams(window.location.search).has('read'))
   const [activeTab, setActiveTabRaw] = useState<AppTab>(initialParams.tab);
   const [sosTopic, setSosTopic] = useState<SosTopicId>(initialParams.sosTopic);
@@ -786,7 +794,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setIsAdmin(verifiedAdmin);
           setProfile(accountState.profile);
           setRelocationChecklist(accountState.relocationTasks);
-          setActiveRole(accountState.profile.currentRole);
+          const pinned = chosenRole.current;
+          setActiveRole(pinned && (verifiedAdmin || !['admin', 'finance', 'crm'].includes(pinned))
+            ? pinned : accountState.profile.currentRole);
 
           let fsStays = initialStays;
           let fsProviders = initialProviders;
@@ -1079,6 +1089,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleRoleSwitch = async (role: PlatformRole, keepCurrentTab = false) => {
     const safeRole: PlatformRole =
       !isAdmin && (role === 'admin' || role === 'finance' || role === 'crm') ? 'tourist' : role;
+    chosenRole.current = safeRole;
     setActiveRole(safeRole);
 
     if (firebaseUser && firebaseUser.emailVerified && profile) {
@@ -1708,7 +1719,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     guests?: number;
     message: string;
   }) => {
-    if (!firebaseUser || !firebaseUser.emailVerified) {
+    if (!firebaseUser) {
+      const {onCreated:_thread,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
+      // The server takes the supplier from the listing itself; a visitor cannot choose who receives the request.
+      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail});
+    }
+    if (!firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
@@ -1781,6 +1797,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleToggleRole = async (role: PlatformRole) => {
     if (!firebaseUser || !firebaseUser.emailVerified || !profile) return;
+    // Removing the pinned role hands the choice back to the profile.
+    if (chosenRole.current === role && profile.activeRoles.includes(role)) chosenRole.current = null;
     await toggleProfileRole(firebaseUser.uid, role, profile.activeRoles, isAdmin);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
@@ -2417,6 +2435,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     { id: 'provider', label: t('Партнёр', 'Provider') },
     ...(isAdmin ? [{ id: 'admin' as PlatformRole, label: t('Админ', 'Admin') }] : []),
   ];
+  const platformOwner = isAdmin && isBootstrappedAdmin(firebaseUser);
+  const adminBadge = platformOwner ? t('Суперадмин', 'Super admin') : t('Админ', 'Admin');
+  // An administrator looks at the platform through another role without changing it.
+  // Only the screen changes: the stored role and every server and rules check stay admin.
+  const previewing = isAdmin && !['admin', 'finance', 'crm'].includes(activeRole);
+  const previewLabel = perspectiveRoles.find((r) => r.id === activeRole)?.label ?? activeRole;
+  const previewAs = (role: PlatformRole) => {
+    chosenRole.current = role;
+    setActiveRole(role);
+    setActiveTab(role === 'owner' || role === 'provider' ? 'consoles' : role === 'investor' ? 'investments' : role === 'expat' ? 'relocation' : 'stays');
+    window.scrollTo(0, 0);
+  };
+  const openAdminPanel = () => {
+    if (activeRole === 'admin') {
+      setActiveTab('consoles');
+      window.scrollTo(0, 0);
+    } else void handleRoleSwitch('admin');
+  };
 
   const catalogNotice = preview ? (
     <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
@@ -2646,9 +2682,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         </div>
                         <div className="text-xs text-muted break-words mt-0.5">
                           {isAuthenticated
-                            ? `${firebaseUser?.email}${isAdmin ? ' · Admin' : ''}`
+                            ? firebaseUser?.email
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
                         </div>
+                        {isAdmin && (
+                          <span className="mt-1.5 inline-flex rounded-ctl bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand">
+                            {adminBadge}
+                          </span>
+                        )}
                       </div>
                       {isAuthenticated ? (
                         <button
@@ -2678,7 +2719,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     </div>
 
                     {/* Marketplace Directory (compact viewports < xl) */}
-                    <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
+                    {!isAdmin && <div className="grid grid-cols-1 gap-0.5 pb-2.5 border-b border-line lg:hidden">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
                         {t('Разделы платформы', 'Marketplaces')}
                       </div>
@@ -2697,10 +2738,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </button>
                         );
                       })}
-                    </div>
+                    </div>}
 
                     <div className="grid gap-1 pb-2 border-b border-line">
-                      {activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-ctl text-left text-sm font-medium text-brand hover:bg-mist">
+                      {!isAdmin&&activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-ctl text-left text-sm font-medium text-brand hover:bg-mist">
                         {t('Журнал о Пхукете','Phuket journal')}</a>}
                       <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
@@ -2717,7 +2758,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     {/* Personal & Concierge Workspace */}
                     <div className="grid grid-cols-1 gap-0.5">
                       <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
-                        {t('Кабинет и сервисы', 'Account & services')}
+                        {isAdmin ? t('Личное', 'Personal') : t('Кабинет и сервисы', 'Account & services')}
                       </div>
 
                       <button
@@ -2763,6 +2804,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
                       </button>
 
+                      {!isAdmin && <>
                       <button
                         type="button"
                         onClick={() => {
@@ -2846,18 +2888,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Стать партнёром', 'Become a Partner')}</span>
                       </button>
+                      </>}
                     </div>
 
                     {hasOperatorOrPartnerAccess && (
                       <div className="pt-2.5 border-t border-line grid grid-cols-1 gap-0.5">
                         <div className="px-3 pb-1 text-xs font-semibold text-muted select-none">
-                          {t('Управление и операции', 'Operations')}
+                          {isAdmin ? t('Управление', 'Management') : t('Управление и операции', 'Operations')}
                         </div>
                         <button
                           type="button"
                           onClick={() => {
                             setAccountMenuOpen(false);
-                            setActiveTab('consoles');
+                            if (isAdmin) openAdminPanel();
+                            else setActiveTab('consoles');
                           }}
                           className={`w-full min-h-11 px-3 py-2 rounded-ctl flex items-center gap-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
                             activeTab === 'consoles'
@@ -2868,7 +2912,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <Briefcase className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                           <span>
                             {isAdmin
-                              ? t('Панель администратора', 'Admin & Operations OS')
+                              ? t('Админ-панель', 'Admin panel')
                               : t('Кабинет партнёра или владельца', 'Owner & Partner Portal')}
                           </span>
                         </button>
@@ -2948,10 +2992,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       {hasOperatorOrPartnerAccess && (
                         <div className="space-y-1.5 px-1">
                           <span className="text-xs font-semibold text-muted block">
-                            {t('Выберите роль', 'View perspective')}
+                            {isAdmin ? t('Посмотреть платформу как', 'View the platform as') : t('Выберите роль', 'View perspective')}
                           </span>
                           <div className="flex flex-wrap gap-1 p-1 rounded-card bg-mist border border-line/70">
-                            {perspectiveRoles.map((role) => {
+                            {perspectiveRoles.filter((role) => !isAdmin || role.id !== 'admin').map((role) => {
                               const isRoleActive = activeRole === role.id;
                               return (
                                 <button
@@ -2959,7 +3003,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                                   type="button"
                                   onClick={() => {
                                     setAccountMenuOpen(false);
-                                    void handleRoleSwitch(role.id);
+                                    if (isAdmin) previewAs(role.id);
+                                    else void handleRoleSwitch(role.id);
                                   }}
                                   className={`px-2.5 py-1 rounded-ctl text-xs font-semibold transition-colors cursor-pointer ${
                                     isRoleActive
@@ -3097,7 +3142,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           if(!branch&&history.state?.parentShop===activeTab){history.back();return}
           openMarket(niche??activeTab);
           if(branch&&(!niche||niche[1]==='car-rental'))setShopId(branch.id)
-        }}}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
+        }}}><GuestRequests.Provider value={true}><Publications.Provider value={publications}><AccountShelf.Provider value={shelf}><GuideContact.Provider value={{openDevelopments:()=>openMarket(niches.find(n=>n[1]==='new-developments')!),authenticated:isAuthenticated,signIn:handleSignIn,send:handleCreateEnquiry,
           projects:market.projects,
           referenceId:id=>Object.keys(guideLinks).find(k=>guideLinks[k]?.propertyId===id),
           linkedProject: id => {
@@ -3105,7 +3150,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}><main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-card bg-ochre-50 p-4 text-sm text-ochre">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3167,6 +3212,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </AnimatePresence>
 
           <ConfirmHost />
+          <GuestRequestHost signIn={()=>void handleSignIn()}/>
           {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
             userId={firebaseUser?.uid}
             isOpen={showSosModal}
@@ -3827,7 +3873,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       if ((await firebase()).auth.currentUser?.uid!==account.userId || destinationRef.current!==account.destinationId) return;
                       // Select this agreement only in this visit. Keep profile permissions and other workspaces intact.
                       setAgreementId(account.id);
-                      setActiveRole(account.track === 'property_owner' ? 'owner' : 'provider');
+                      chosenRole.current = account.track === 'property_owner' ? 'owner' : 'provider';
+                      setActiveRole(chosenRole.current);
                       setActiveTab('consoles');
                       window.scrollTo(0,0);
                     }}
@@ -3961,7 +4008,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             )}
           </div>
           {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
-        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></ShopRoute.Provider>
+        </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></GuestRequests.Provider></ShopRoute.Provider>
 
         {browseNav && (
           <div className="sm:hidden">

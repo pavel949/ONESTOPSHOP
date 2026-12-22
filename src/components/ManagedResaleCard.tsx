@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import React, { useContext, useRef, useState } from 'react';
 import { ArrowRight, Heart } from 'lucide-react';
@@ -125,6 +126,8 @@ export function ManagedResaleCard({
 export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: string }) {
   const { t } = useLanguage();
   const guide = useContext(GuideContact);
+  const ready = useContext(GuestRequests) || !!guide?.authenticated;
+  const [guestDone, finishGuest] = useState(false);
   const [receipt, setReceipt] = useState('');
   const [sending, busy] = useState(false);
   const [failed, error] = useState(false);
@@ -134,8 +137,8 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
   const [image, select] = useState(0);
   const photos = unit.images.length ? unit.images : unit.home.images;
   async function request() {
-    if (!guide || pending.current || receipt) return;
-    if (!guide.authenticated) {
+    if (!guide || pending.current || receipt || guestDone) return;
+    if (!ready) {
       await guide.signIn();
       return;
     }
@@ -157,8 +160,9 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
           'Leasehold',
         ].join(' · '),
       });
-    } catch {
-      error(true);
+      if (!guide.authenticated) finishGuest(true);
+    } catch (cause) {
+      error(!guestCancelled(cause));
     } finally {
       pending.current = false;
       busy(false);
@@ -237,7 +241,9 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
               'We’ll check the asking price, remaining lease term and viewing times with the seller.',
             )}
           </p>
-          {receipt ? (
+          {guestDone ? (
+            <p role="status" className="font-semibold">{t('Запрос на просмотр отправлен. Время согласуем по указанному контакту.', 'Viewing requested. We will arrange a time using the contact you gave.')}</p>
+          ) : receipt ? (
             <RequestReceipt
               id={receipt}
               title={t('Запрос на просмотр отправлен', 'Viewing requested')}
@@ -254,7 +260,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
                 >
                   {sending
                     ? t('Отправляем…', 'Sending…')
-                    : guide.authenticated
+                    : ready
                       ? action
                       : t('Войти и запросить просмотр', 'Sign in to request a viewing')}
                 </button>

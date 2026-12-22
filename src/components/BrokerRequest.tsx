@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import {RequestReceipt} from './RequestFields'
 import {useContext,useRef,useState} from 'react'
 import {GuideContact} from './GuideContact'
@@ -7,6 +8,7 @@ import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{title:string;propertyId:string;selection:string;unitName?:string;assignment?:boolean}){
   const {t}=useLanguage()
   const contact=useContext(GuideContact)
+  const ready=useContext(GuestRequests)||!!contact?.authenticated
   const [state,set]=useState<'ready'|'busy'|'sent'|'error'>('ready')
   const lock=useRef(false)
   const [threadId,thread]=useState('')
@@ -18,10 +20,10 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
     lock.current=true
     set('busy')
     try{
-      if(!contact.authenticated){await contact.signIn();set('ready');return}
+      if(!ready){await contact.signIn();set('ready');return}
       await contact.send({onCreated:thread,subjectTitle,propertyId,message,...(unitName?{unitName}:{}),enquiryType:assignment===undefined?'property_question':'purchase_inquiry'})
       set('sent')
-    }catch{set('error')}finally{lock.current=false}
+    }catch(error){set(guestCancelled(error)?'ready':'error')}finally{lock.current=false}
   }
   return <div className="flex flex-wrap gap-2 items-center text-sm">
     <label className="w-full">{t('Что вас интересует?','How can we help?')}
@@ -33,7 +35,7 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
     <RequestReceipt id={threadId}/>
     <a href={buildAdminWhatsAppUrl(message)} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-card bg-brand px-4 font-semibold text-white">WhatsApp</a>
     {contact&&<button type="button" className="min-h-11 text-brand px-3 font-semibold" disabled={state==='busy'||state==='sent'} onClick={request}>
-      {state==='sent'?t('Заявка отправлена','Request sent'):state==='busy'?'…':contact.authenticated?t('Отправить заявку','Send request'):t('Войти и оставить заявку','Sign in to enquire')}
+      {state==='sent'?t('Заявка отправлена','Request sent'):state==='busy'?'…':ready?t('Отправить заявку','Send request'):t('Войти и оставить заявку','Sign in to enquire')}
     </button>}
     {state==='error'&&<p role="alert">{t('Не удалось отправить заявку. Попробуйте ещё раз.','Could not send your request. Please try again.')}</p>}
   </div>

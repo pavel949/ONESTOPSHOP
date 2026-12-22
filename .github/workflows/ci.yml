@@ -159,6 +159,7 @@ jobs:
           node tests/storefrontQuery.mjs
           node tests/homeRails.cjs
           node tests/mobileTop.cjs
+          node tests/guestRequests.cjs
 
   editorial:
     runs-on: ubuntu-latest

@@ -5662,5 +5662,13 @@
  "Release the payout to the supplier?": "Auszahlung an den Anbieter freigeben?",
  "Release payout": "Auszahlung freigeben",
  "Local payment methods for leases and settlement.": "Lokale Zahlungsmethoden für Mieten und Abrechnung.",
- "Lease and deposit terms check": "Prüfung von Mietvertrag und Kaution"
+ "Lease and deposit terms check": "Prüfung von Mietvertrag und Kaution",
+ "Super admin": "Superadmin",
+ "Admin panel": "Adminbereich",
+ "Personal": "Persönlich",
+ "Management": "Verwaltung",
+ "View the platform as": "Plattform ansehen als",
+ "You are viewing the platform as": "Sie sehen die Plattform als",
+ "Your admin rights stay the same.": "Ihre Adminrechte bleiben unverändert.",
+ "Back to the admin panel": "Zurück zum Adminbereich"
 }

@@ -1,3 +1,4 @@
+import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import {supportsProjectIntent,saleReference} from '../domain/projectIntent'
@@ -792,6 +793,7 @@ export default function ProjectProfilePage({
     }
   };
 
+  const canAsk = React.useContext(GuestRequests) || isAuthenticated;
   const handleSubmitProjectQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitError(null);
@@ -799,7 +801,7 @@ export default function ProjectProfilePage({
       setSubmitError(t('Напишите, что вы хотите узнать.', 'Please enter your question.'));
       return;
     }
-    if (!isAuthenticated) {
+    if (!canAsk) {
       onRequireAuth();
       return;
     }
@@ -823,13 +825,14 @@ export default function ProjectProfilePage({
         message: questionMessage.trim(),
       });
       setSubmitSuccess(
-        t(
+        !isAuthenticated ? t('Вопрос отправлен. Ответим по указанному контакту.','Question sent. We will reply to the contact you gave.') : t(
           `Вопрос о проекте ${projectCode} отправлен. Ответ можно посмотреть в личном кабинете. Также можно написать нам в WhatsApp по номеру ${ADMIN_WHATSAPP_DISPLAY}.`,
           `Your question regarding ${projectCode} has been sent to myUNO. Track replies in My Hub or connect on WhatsApp ${ADMIN_WHATSAPP_DISPLAY}.`
         )
       );
       setQuestionMessage('');
     } catch (err: unknown) {
+      if (guestCancelled(err)) return;
       setSubmitError(
         err instanceof Error
           ? err.message
@@ -2134,7 +2137,7 @@ export default function ProjectProfilePage({
                     >
                       {submitting
                         ? t('Отправляем…', 'Sending...')
-                        : !isAuthenticated
+                        : !canAsk
                           ? t('Войти через Google и задать вопрос', 'Sign In to Ask Question')
                           : t('Отправить вопрос координатору', 'Send Question')}
                     </button>

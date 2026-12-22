@@ -15,6 +15,7 @@ import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
 import React, { useContext, useEffect, useState } from "react";
 import { GuideContact } from "./GuideContact";
+import {GuestContactFields,replyText,useGuestContact} from "./GuestContact";
 import { useLanguage } from "../i18n";
 import villas from "../data/layantara.json";
 import photoSets from "../data/layantaraPhotos.json";
@@ -67,7 +68,8 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
     [selection, choose] = useState<Option[]>([]);
   const [note, say] = useState(""),
     [busy, lock] = useState(false),
-    [sent, done] = useState<{id:string;summary:string}|null>(null);
+    [sent, done] = useState<{id:string;summary:string;guest?:string}|null>(null);
+  const guestForm=useGuestContact();
   const [preferred, prefer] = useState("");
   const [beds, filter] = useState(stay?.bedrooms===3?3:0);
   const [split,setSplit]=useState<Record<string,{adults?:string;children?:string}>>({})
@@ -273,15 +275,18 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
     if (!contact || !selected.length || busy || invalidSplit || (selected.length===1&&selected[0].fit==="exceeds")) return;
     if(!freshLookup(checkedAt.current)){retryLookup();return}
     lock(true);
+    let keepPlace = false;
     try {
-      if (!contact.authenticated) {
-        saveDraft({from,until,adults:Number(adults),children:Number(children),beds,selected,allocation,created:Date.now()})
-        show(undefined)
-        await contact.signIn();
+      const guest = contact.authenticated ? undefined : guestForm.value;
+      if (guest === null) {
+        document.querySelector('#villa-request [data-guest-contact]')?.scrollIntoView({block:'center'});
+        warn(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
+        keepPlace = true;
         return;
       }
       const receipt = await call("request", {
         repeatOf,
+        ...(guest ? { guest: guestForm.draft } : {}),
         from,
         until,
         selected,
@@ -295,7 +300,7 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         return
       }
       if (!receipt?.id) throw Error("missing confirmation");
-      clearDraft();setResume(null);done({id:receipt.id,summary:quoteText});
+      clearDraft();setResume(null);done({id:receipt.id,summary:quoteText,guest:guest&&replyText(guest,t)});
       say(
         (receipt.existing?t('Такая заявка уже есть. Проверьте её статус в переписке.','You already have this request. Open it to check the current status.'):t(
           "Запрос отправлен. Дождитесь подтверждения курорта до оплаты.",
@@ -313,6 +318,8 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         choose([]);
         show(undefined);
         warn(changed);
+      } else if ((error as Error).message === "429") {
+        warn(t("Слишком много заявок подряд. Напишите нам в WhatsApp.","Too many requests in a row. Please message us on WhatsApp."));
       } else {
         warn(
           t(
@@ -322,11 +329,16 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
         );
       }
     } finally {
-      document
+      if (!keepPlace) document
         .getElementById("villa-results")
         ?.scrollIntoView({ block: "start" });
       lock(false);
     }
+  }
+  async function signInInstead() {
+    if (!contact || busy) return;
+    saveDraft({from,until,adults:Number(adults),children:Number(children),beds,selected,allocation,created:Date.now()})
+    await contact.signIn();
   }
   const picker = (
     <div
@@ -577,7 +589,11 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
           </button>
         )}
         {sent && <div className="grid gap-2">
-          <RequestReceipt id={sent.id} title="Layantara Villa Resort" detail={note}/>
+          {sent.guest ? <div data-request-receipt="" className="rounded-card bg-mist p-3 space-y-1">
+            <strong className="block">Layantara Villa Resort</strong>
+            <span className="block">{note}</span>
+            <span className="block font-semibold">{sent.guest}</span>
+          </div> : <RequestReceipt id={sent.id} title="Layantara Villa Resort" detail={note}/>}
           <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
             href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+sent.id,sent.summary].join("\n"))}>
             {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
@@ -759,10 +775,12 @@ export function Layantara({onEnquiry}:{onEnquiry?:(value:ResortEnquiry|undefined
               </div>)}
               <p role="status">{invalidSplit?t('Распределите всех гостей, минимум один взрослый на виллу.','Assign all guests with at least one adult per villa.'):t('Распределение должен подтвердить курорт.','The resort must confirm the allocation.')}</p>
             </fieldset>}
+            {contact&&!contact.authenticated&&<GuestContactFields contact={guestForm} id="villa-guest" busy={busy} signIn={()=>void signInInstead()}/>}
+            {problem&&!contact?.authenticated&&<p role="alert">{problem}</p>}
             <div data-request-actions="" className="space-y-2">
             {selected.length===1&&selected[0].fit==='exceeds'?<p role="alert">{t('Нужна ещё одна вилла или меньшая группа','Select another villa or reduce the group')}</p>:
             repeatOf?<button type="submit" className={button} disabled={busy||!contact||!validParty||invalidSplit}>{t("Отправить новую заявку","Send a new request")}</button>:
-            <BookingAction t={t} signedIn={!!contact?.authenticated} busy={busy} disabled={!contact||!validParty||invalidSplit} mode="request"/>}
+            <BookingAction t={t} signedIn guest={!contact?.authenticated} busy={busy} disabled={!contact||!validParty||invalidSplit} mode="request"/>}
             {!validParty && (
               <p role="alert">
                 {t(

@@ -8,6 +8,7 @@ import {layantaraMarkup,loadLayantaraTerms} from './layantaraTerms'
 import {parseCapacity,partyFit,allocationFit,allocationFor} from '../src/domain/resortCapacity'
 import {intake,ownerUid,drainInbox} from "./resortInbox";
 import {resortStep} from "./resortFlow";
+import {guestIdentity,guestAllowed,guestIntro} from './guestRequest';
 import type { Express } from "express";
 import { createHash } from "node:crypto";
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
@@ -200,8 +201,12 @@ export function registerLayantara(app: Express) {
       } catch {
         return res.sendStatus(400);
       }
-      const user = action === "request" ? await requireUser(req) : null;
-      if (action === "request" && !user) return res.sendStatus(401);
+      // A visitor may ask without an account: a name and a phone are enough to answer.
+      const member = action === "request" ? await requireUser(req) : null;
+      const guest = action === "request" && !member ? guestIdentity(input.guest) : null;
+      if (action === "request" && !member && !guest) return res.sendStatus(401);
+      if (guest && !guestAllowed(clientIp(req), guest.uid)) return res.sendStatus(429);
+      const user = member ?? guest;
       const [base, sourceInventory, config] = await Promise.all([
         getRates(db, !!user),
         user ? refresh() : browse(),
@@ -265,11 +270,11 @@ export function registerLayantara(app: Express) {
           .digest("hex")
           .slice(0, 40);
       const rootQuote = db.collection("layantaraQuotes").doc(rootId);
-      const profile = await db.collection("users").doc(user.uid).get();
+      const profile = guest ? null : await db.collection("users").doc(user.uid).get();
       const clientName = String(
-        profile.get("name") || user.email || "Guest",
+        guest?.name || profile?.get("name") || member?.email || "Guest",
       ).slice(0, 120);
-      const message = [
+      const message = (guest ? guestIntro(guest) + "\n" : "") + [
         "Layantara Villa Resort",
         units,
         from + " – " + until,
@@ -318,9 +323,9 @@ export function registerLayantara(app: Express) {
             checkInDate: from,
             checkOutDate: until,
             guests: adults + children,
-            clientEmail: user.email ?? "",
+            clientEmail: member?.email ?? "",
             clientName,
-            clientPhone: String(profile.get("phone") ?? "").slice(0, 60),
+            clientPhone: guest?.phone ?? String(profile?.get("phone") ?? "").slice(0, 60),
             message,
             messages: [
               {

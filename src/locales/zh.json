@@ -5662,5 +5662,13 @@
  "Release the payout to the supplier?": "是否向供应商结算款项？",
  "Release payout": "结算款项",
  "Local payment methods for leases and settlement.": "当地租赁与结算支付方式。",
- "Lease and deposit terms check": "租约与押金条款核查"
+ "Lease and deposit terms check": "租约与押金条款核查",
+ "Super admin": "超级管理员",
+ "Admin panel": "管理后台",
+ "Personal": "个人",
+ "Management": "管理",
+ "View the platform as": "以以下身份查看平台",
+ "You are viewing the platform as": "您正在以此身份查看平台：",
+ "Your admin rights stay the same.": "您的管理员权限保持不变。",
+ "Back to the admin panel": "返回管理后台"
 }
