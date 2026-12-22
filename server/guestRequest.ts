@@ -41,6 +41,10 @@ export function createGuestLimiter(perAddress = 20, perPhone = 10, windowMs = 60
 }
 export const guestAllowed = createGuestLimiter()
 
+/** Two taps at once compete for the same rows, and the loser may give up although the request is saved.
+ * Saving is idempotent, so one more run returns the saved request instead of an error. */
+const settled = <T>(save: () => Promise<T>) => save().catch(save)
+
 const text = (value: unknown, max: number) => typeof value === 'string' ? value.trim().slice(0, max) : ''
 
 const ID = /^[\w-]{1,128}$/, DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, TIME = /^(([01]\d|2[0-3]):[0-5]\d)?$/
@@ -150,7 +154,8 @@ export function registerGuestRequests(app: Express) {
     if (!guest || !fields || !/^[A-Za-z0-9-]{16,64}$/.test(requestId)) return res.sendStatus(400)
     if (!guestAllowed(clientIp(req), guest.uid)) return res.sendStatus(429)
     try {
-      const id = await saveGuestEnquiry(db, {guest, fields, requestId, email: input.email, touch: input.touch}, await ownerUid())
+      const owner = await ownerUid()
+      const id = await settled(() => saveGuestEnquiry(db, {guest, fields, requestId, email: input.email, touch: input.touch}, owner))
       if (!id) return res.sendStatus(409)
       await drainInbox(db, id).catch(() => {})
       return res.json({ok: true, reference: id.slice(4, 12).toUpperCase()})
@@ -188,7 +193,7 @@ export function registerGuestRequests(app: Express) {
       ].join('\n').slice(0, 2000)
       const owner = await ownerUid()
       const now = FieldValue.serverTimestamp()
-      await db.runTransaction(async tx => {
+      await settled(() => db.runTransaction(async tx => {
         const ref = db.doc('enquiries/' + id)
         if ((await tx.get(ref)).exists) return // a retry after a lost response
         const enquiry = {
@@ -200,7 +205,7 @@ export function registerGuestRequests(app: Express) {
         }
         await intake(db, tx, id, enquiry, owner)
         tx.create(ref, enquiry)
-      })
+      }))
       await drainInbox(db, id).catch(() => {})
       return res.json({ok: true, reference: id.slice(4, 12).toUpperCase()})
     } catch {
