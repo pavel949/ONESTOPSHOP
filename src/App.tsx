@@ -2482,7 +2482,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className={activeTab === 'home' ? 'main-markets hidden' : 'main-markets hidden lg:flex items-center gap-3'}
+              className={activeTab === 'home' ? 'main-markets hidden' : 'main-markets hidden lg:flex items-center gap-3 min-w-0'}
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -2493,7 +2493,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 return (
                   <div
                     key={item.id}
-                    className="relative flex items-center"
+                    className="relative flex items-center min-w-0"
                     onMouseEnter={() => {
                       if (menuKey) setOpenNavMenu(menuKey);
                     }}
@@ -2507,19 +2507,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       aria-expanded={menuKey?isMenuOpen:undefined}
                       onKeyDown={e=>{if(menuKey&&e.key==='ArrowDown'){e.preventDefault();setOpenNavMenu(menuKey)}}}
                       onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                      className={`relative min-h-16 text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer inline-flex items-center gap-1 ${
+                      className={`relative min-h-16 min-w-0 text-left leading-tight [text-wrap:balance] text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
                     >
-                      <span>{item.label}</span>
-                      {menuKey && (
+                      {/* Long names (Russian) wrap to two lines when the bar is short of room; the chevron follows the last word. */}
+                      <span>{item.label}{menuKey && (
                         <ChevronDown
-                          className={`w-3.5 h-3.5 transition-transform duration-150 ${
+                          aria-hidden="true"
+                          className={`inline ml-1 -mt-0.5 w-3.5 h-3.5 transition-transform duration-150 ${
                             isMenuOpen ? 'rotate-180 text-brand' : 'opacity-65'
                           }`}
                           strokeWidth={1.75}
                         />
-                      )}
+                      )}</span>
                       <span
                         className={`absolute inset-x-0 bottom-0 h-[2px] bg-brand transition-transform duration-200 origin-left ${
                           isActive ? 'scale-x-100' : 'scale-x-0'
