@@ -118,7 +118,7 @@ export function editionLink(key:string,destination:Destination,lang:Language,are
   if(context&&(tab==='stays'||tab==='experiences')){
     editionTrip(context,destination,tab).forEach((v,k)=>url.searchParams.set(k,v));
   }
-  const label=niche?niche[ru?2:3]:key==='stays'?(ru?'Посмотреть жильё':'Find stays'):key==='services'?(ru?'Услуги':'Services'):key==='experiences'?(ru?'Впечатления':'Experiences'):(ru?'Купить недвижимость':'Homes for sale');
+  const label=niche?niche[ru?2:3]:key==='stays'?(ru?'Посмотреть жильё':'Find stays'):key==='services'?(ru?'Услуги на месте':'Local services'):key==='experiences'?(ru?'Досуг и экскурсии':'Tours and activities'):(ru?'Купить недвижимость':'Homes for sale');
   return {href:url.pathname+url.search,label};
 }
 

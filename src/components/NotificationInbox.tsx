@@ -50,7 +50,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
       >
         <Bell className="w-4 h-4 text-ink" strokeWidth={1.75} />
         {unread.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B4442C] text-white text-xs font-bold tabular-nums flex items-center justify-center">
+          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-xs font-bold tabular-nums flex items-center justify-center">
             {unread.length > 9 ? '9+' : unread.length}
           </span>
         )}
@@ -58,7 +58,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
       {open && (
         <div
           role="menu"
-          className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-24px)] bg-white border border-line rounded-2xl shadow-[0_12px_40px_rgba(20,23,26,0.12)] overflow-hidden z-50"
+          className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-24px)] bg-white border border-line rounded-card shadow-[0_12px_40px_rgba(20,23,26,0.12)] overflow-hidden z-50"
         >
           <div className="flex items-center justify-between px-4 py-3 border-b border-ink/[0.06]">
             <span className="text-panel text-ink">{t('Уведомления', 'Notifications')}</span>
@@ -72,7 +72,7 @@ export default function NotificationInbox({ uid, notifications, onOpen }: Props)
               </button>
             )}
           </div>
-          <ul className="max-h-[380px] overflow-y-auto divide-y divide-[#14171A]/[0.05]">
+          <ul className="max-h-[380px] overflow-y-auto divide-y divide-ink/[0.05]">
             <GuestOffers key={uid} uid={uid} />
             {notifications.length === 0 && (
               <li className="px-4 py-8 text-center text-sm text-ink/55">

@@ -20,7 +20,7 @@ test('each bundle localizes all four markets and preserves unknown user copy',as
  for(const code of ['fr','de','th','zh'] as const){
  const dict=await dictionary(code)
  assert.ok(Object.keys(dict).length>4500)
- for(const label of ['Stays','Experiences','Services','Special situations','Resolution center'])assert.ok(dict[label])
+ for(const label of ['Places to stay','Tours and activities','Local services','Help and safety','Special situations','Resolution center'])assert.ok(dict[label])
  assert.equal(localText(dict,'  Stays '),'  '+dict.Stays+' ')
  assert.equal(localText(dict,'Booking QZ-09'),'Booking QZ-09')
  }

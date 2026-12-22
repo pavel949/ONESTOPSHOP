@@ -62,7 +62,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
       <span className="text-sm text-brand">{t('Посмотреть проект','Explore project')} →</span>
      </span>
    </button>)}
-   {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist"
+   {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-ctl overflow-hidden flex flex-col hover:bg-mist"
      onClick={()=>contact?.openBuyerProject?.(s.project)}>
      {(s.images[0]||s.home.images[0])&&<img loading="lazy" {...responsive(s.images[0]||s.home.images[0], '(min-width: 1024px) 420px, 80vw')} alt="" className="w-full aspect-[16/10] object-cover"/>}
      <span className="p-3 flex flex-col gap-1 w-full grow">
@@ -78,7 +78,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
    {cards.map(({p,lane,unit})=>{
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
      return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
-      className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-2xl overflow-hidden flex flex-col hover:bg-mist">
+      className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-ctl overflow-hidden flex flex-col hover:bg-mist">
       {photo&&<img {...responsive(photo, '(min-width: 1024px) 420px, 80vw')} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
       <span className="p-3 flex flex-col gap-1 w-full grow">
        <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>

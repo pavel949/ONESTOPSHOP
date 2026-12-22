@@ -188,16 +188,6 @@ export function matchesBilingualQuery(haystack: string, rawQuery: string): boole
   });
 }
 
-function formatRuDate(dateStr: string, lang: AppLang): string {
-  if (!dateStr) return '—';
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return dateStr;
-  return d.toLocaleDateString(lang === 'ru' ? 'ru-RU' : 'en-US', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
 
 const AMENITY_RU_MAP: Record<string, string> = {
   'Pool': 'Бассейн',

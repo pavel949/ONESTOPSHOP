@@ -83,7 +83,7 @@ export function ResortRequest({
     <button
       type="button"
       disabled={busy}
-      className="rounded-xl bg-brand px-3 py-2 text-white disabled:opacity-50"
+      className="rounded-ctl bg-brand px-3 py-2 text-white disabled:opacity-50"
       onClick={() => run(step)}
     >
       {label}
@@ -93,7 +93,7 @@ export function ResortRequest({
     <label className="block">
       {title}
       <input
-        className="block w-full border rounded-lg p-2"
+        className="block w-full border rounded-ctl p-2"
         value={fields[key] || ""}
         onChange={(e) => change({ ...fields, [key]: e.target.value })}
       />
@@ -117,7 +117,7 @@ export function ResortRequest({
       .join("\n");
   return (
     <details
-      className="rounded-xl bg-white border border-line p-3 text-sm space-y-2"
+      className="rounded-card bg-white border border-line p-3 text-sm space-y-2"
       onToggle={(e) => {
         if (e.currentTarget.open) run("view");
       }}
@@ -192,7 +192,7 @@ export function ResortRequest({
                 {data.paymentRef}
               </p>
               <p role="status">
-                {t("Уведомление менеджеру","Manager notification")} · {data.bell ? "✓" : t("в очереди","queued")} · Email{" "}
+                {t("Уведомление специалисту","Manager notification")} · {data.bell ? "✓" : t("в очереди","queued")} · Email{" "}
                 {data.email ? t("принято провайдером","accepted by provider") : t("не подтверждено","unconfirmed")}
               </p>
               {data.deliveryIssues?.length > 0 && <>
@@ -224,7 +224,7 @@ export function ResortRequest({
                     <textarea
                       readOnly
                       onFocus={(e) => e.target.select()}
-                      className="block w-full border rounded-lg p-2"
+                      className="block w-full border rounded-ctl p-2"
                       value={[
                         "Please verify and reserve",
                         data.units,

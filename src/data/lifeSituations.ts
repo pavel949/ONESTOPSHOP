@@ -29,7 +29,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'arrival_everyday',
     labelRu: 'Подготовка к поездке',
-    labelEn: 'Plan your arrival',
+    labelEn: 'Before your trip',
     subtitleRu: 'Жильё на время отпуска, аренда авто, трансфер, Fast Track и консультации по въезду',
     subtitleEn: 'Vacation stays, car rental, transfers, Fast Track, entry advice and first days',
     icon: Home,
@@ -37,7 +37,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'family_kids',
     labelRu: 'Семья и дети',
-    labelEn: 'Family & Kids',
+    labelEn: 'Family and children',
     subtitleRu: 'Школы, детские сады, няни, педиатр на дом и безопасность детей',
     subtitleEn: 'International schools, vetted nannies, on-call pediatricians & pool safety',
     icon: Baby,
@@ -45,23 +45,23 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'events_celebrations',
     labelRu: 'События и праздники',
-    labelEn: 'Events & Celebrations',
+    labelEn: 'Events and celebrations',
     subtitleRu: 'Дни рождения, ужины с шеф-поваром, вечеринки на яхте, свадьбы и VIP-билеты',
     subtitleEn: 'Birthdays, private villa chef dinners, yacht celebrations & VIP event access',
     icon: PartyPopper,
   },
   {
     id: 'relocation_pmzh',
-    labelRu: 'Переезд за границу',
-    labelEn: 'Relocation & Long-Stay',
-    subtitleRu: 'Визы DTV и LTR, разрешение KITAS, уведомление TM30, банковский счёт и водительские права',
-    subtitleEn: 'DTV/LTR/KITAS visas, TM30 filing, local bank accounts, driver licenses & setup',
+    labelRu: 'Переезд и долгое проживание',
+    labelEn: 'Moving and long stays',
+    subtitleRu: 'Долгосрочные визы, уведомление TM30, банковский счёт и водительские права',
+    subtitleEn: 'Long-term visas, TM30 notification, bank accounts and driving licences',
     icon: Compass,
   },
   {
     id: 'health_safety',
     labelRu: 'Здоровье и страховка',
-    labelEn: 'Health & Insurance',
+    labelEn: 'Health and insurance',
     subtitleRu: 'Врач на дом, переводчик в клинике, медицинская страховка и консультация по замене лекарств',
     subtitleEn: 'Doctor house calls, bilingual hospital escort, insurance selection & pharmacy',
     icon: HeartPulse,
@@ -69,7 +69,7 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'legal_property_protection',
     labelRu: 'Юридическая помощь',
-    labelEn: 'Legal Protection',
+    labelEn: 'Legal help',
     subtitleRu: 'Возврат залога, проверка договоров и документов на землю (Chanote), помощь при ДТП',
     subtitleEn: 'Deposit disputes, lease & title audits, traffic/police support & passport loss',
     icon: Scale,
@@ -77,9 +77,9 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
   {
     id: 'business_finance',
     labelRu: 'Бизнес и финансы',
-    labelEn: 'Business & Finance',
-    subtitleRu: 'Открытие компании (Co. Ltd, PMA), программа BOI, ВНЖ, налоги и расчёты',
-    subtitleEn: 'Company setup (Co. Ltd/BOI/PMA), work permits, tax residency & cross-border',
+    labelEn: 'Business and finance',
+    subtitleRu: 'Открытие компании, льготы BOI, разрешение на работу и налоги',
+    subtitleEn: 'Company setup, BOI incentives, work permits and taxes',
     icon: Briefcase,
   },
   {
@@ -239,7 +239,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     priceGuideEn: 'from $320 dinner',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Шеф-повара в разделе «Впечатления»',
+      labelRu: 'Шеф-повара в разделе «Досуг и экскурсии»',
       labelEn: 'View Culinary & Chefs',
       tab: 'experiences',
       experienceVerticalId: 'food_culture',
@@ -503,7 +503,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     },
   },
 
-  // 8. Экстренные ситуации SOS 24/7
+  // 8. Экстренные ситуации SOS (справка и связь с командой, не круглосуточно)
   {
     id: 'sit_sos_medical_police',
     category: 'emergency_24_7',
@@ -511,23 +511,23 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     titleRu: 'Больница, ДТП, полиция или потеря паспорта',
     titleEn: 'Hospital, Traffic Accident, Police or Lost Passport',
     problemRu:
-      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Координатору можно оставить запрос на помощь переводчика или юриста.',
+      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Потом напишите нам: поможем найти переводчика или юриста.',
     problemEn:
-      'In immediate danger call local emergency services first. You can request an interpreter or lawyer through the coordinator.',
+      'In immediate danger call local emergency services first. Then message us for help finding an interpreter or lawyer.',
     deliverablesRu: [
-      'Проверка, кто из специалистов сейчас свободен',
-      'Выезд переводчика в больницу, полицию или на место ДТП',
-      'Оформление справок для консульства и страховой компании',
+      'Подскажем, что делать и куда обращаться',
+      'Поможем найти переводчика или юриста, если они свободны',
+      'Подскажем, какие справки нужны консульству и страховой',
     ],
     deliverablesEn: [
-      'Check coordinator availability',
-      'On-site translator & counsel at ER or police station',
-      'Consulate & insurer documentation coordination',
+      'Advice on what to do and where to go',
+      'Help finding an interpreter or lawyer, subject to availability',
+      'Which papers your consulate and insurer need',
     ],
     responseTimeRu: 'Время ответа уточняйте',
     responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Срочный выезд по запросу',
-    priceGuideEn: 'Urgent assistance on request',
+    priceGuideRu: 'Услуги специалистов — по их тарифу, назовём заранее',
+    priceGuideEn: 'Specialists charge their own rates, quoted upfront',
     actionType: 'sos',
   },
   {

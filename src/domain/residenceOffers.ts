@@ -37,3 +37,18 @@ export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'u
     matchingInventory(units,'buy_resale').reduce((sum,u)=>sum+u.availableCount,0):0
   return {rent:codes.size+[...rentals.values()].reduce((sum,n)=>sum+n,0),sale:sale+managedSalesFor(id,p,withdrawn).length}
 }
+
+/**
+ * What a guest staying in a residence can buy there today: the number of homes for sale and the
+ * lowest asking price in US dollars (directory prices are kept in dollars, managed resales in baht,
+ * converted at `thbPerUsd`). Both come from the same records as the "For sale" count, so the
+ * bridge from a stay to a purchase never shows a home the directory does not list.
+ */
+export function residenceSaleSummary(id:string,thbPerUsd:number,p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>,withdrawn:string[]=[]){
+  const {sale}=residenceOffers(id,p,withdrawn)
+  const listed=p?.dealModes.some(m=>m.startsWith('buy_'))?
+    matchingInventory(p.unitSummaries||[],'buy_resale').map(u=>u.salePrice):[]
+  const resales=thbPerUsd>0?managedSalesFor(id,p,withdrawn).map(s=>s.salePriceTHB/thbPerUsd):[]
+  const prices=[...listed,...resales].filter(n=>Number.isFinite(n)&&n>0)
+  return {count:sale,fromUsd:prices.length?Math.min(...prices):null}
+}

@@ -202,7 +202,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       ? [
           {
             id: 'manager_invoice' as const,
-            label: t('Через менеджера', 'Via manager'),
+            label: t('Через специалиста', 'Via manager'),
             sub: t('Касса платформы · USD', 'Platform cashier · USD'),
             icon: FileText,
           },
@@ -241,7 +241,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
   return (
     <div
-      className={`rounded-xl border p-3.5 space-y-3 text-xs ${
+      className={`rounded-card border p-3.5 space-y-3 text-xs ${
         isDark
           ? 'bg-mist border-ink/[0.1] text-ink'
           : 'bg-mist border-ink/[0.1] text-ink'
@@ -274,7 +274,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               aria-pressed={active}
               type="button"
               onClick={() => onChangePaymentMethod(rail.id)}
-              className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
+              className={`p-2 rounded-ctl border text-left transition-all cursor-pointer ${
                 active
                   ? isDark
                     ? 'border-brand bg-brand/15 text-ink'
@@ -308,14 +308,14 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
       {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не переводите деньги.', 'Test mode. Do not send money.')}</p>}
       {!first && (
-        <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-950">
+        <div className="rounded-card bg-brand-50 p-3 text-sm text-ink">
           <p role="status">{t(
             'Сейчас оплатить здесь нельзя. Напишите нам, чтобы уточнить наличие и условия. Сообщение не подтверждает бронь.',
             'Payment is unavailable here. Contact us to check availability and terms. A message does not confirm a booking.'
           )}</p>
           <a className="inline-flex min-h-11 items-center font-semibold underline" target="_blank" rel="noopener noreferrer"
             href={buildAdminWhatsAppUrl(t('Здравствуйте. Помогите, пожалуйста, оформить заказ.', 'Hello, could you help me place an order?'))}>
-            {t('Написать менеджеру в WhatsApp', 'Contact a manager on WhatsApp')}
+            {t('Написать специалисту в WhatsApp', 'Contact a manager on WhatsApp')}
           </a>
         </div>
       )}
@@ -335,7 +335,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                 value={promoDraft}
                 onChange={(e) => setPromoDraft(e.target.value.toUpperCase())}
                 placeholder={t('Промокод', 'Promo code')}
-                className={`w-full pl-8 pr-2.5 py-1.5 rounded-lg border font-mono text-xs outline-none ${
+                className={`w-full pl-8 pr-2.5 py-1.5 rounded-ctl border font-mono text-xs outline-none ${
                   isDark
                     ? 'bg-white border-line text-ink focus:border-brand'
                     : 'bg-white border-ink/[0.14] text-ink focus:border-brand'
@@ -350,7 +350,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
                   setPromoError(null);
                   onPromoChange('', 0);
                 }}
-                className={`px-2.5 py-1.5 rounded-lg border text-xs inline-flex items-center gap-1 cursor-pointer ${
+                className={`px-2.5 py-1.5 rounded-ctl border text-xs inline-flex items-center gap-1 cursor-pointer ${
                   isDark
                     ? 'border-ink/[0.15] text-muted hover:text-white'
                     : 'border-ink/[0.14] text-muted hover:text-ink'
@@ -363,9 +363,9 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               <button
                 type="button"
                 onClick={handleApplyPromo}
-                className={`px-3 py-1.5 rounded-lg font-semibold text-xs cursor-pointer whitespace-nowrap ${
+                className={`px-3 py-1.5 rounded-ctl font-semibold text-xs cursor-pointer whitespace-nowrap ${
                   isDark
-                    ? 'bg-wash hover:bg-[#E9E4DA] text-brand'
+                    ? 'bg-wash hover:bg-sand text-brand'
                     : 'bg-white hover:bg-wash border border-ink/[0.14] text-brand'
                 }`}
               >
@@ -381,13 +381,13 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
               <span className="font-mono tabular-nums">-{discountUsd} USD</span>
             </div>
           )}
-          {promoError && <p className="text-xs text-rose-500">{promoError}</p>}
+          {promoError && <p className="text-xs text-danger">{promoError}</p>}
         </div>
       )}
 
       <p className={`text-xs leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
         {selected && (paymentMethod === 'manager_invoice'
-          ? t('Когда счёт будет готов, согласуйте с менеджером оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
+          ? t('Когда счёт будет готов, согласуйте со специалистом оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
               'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')
           : paymentMethod === 'bank_wire'
             ? t('Дождитесь счёта и реквизитов платформы. Перевод в USD проверим отдельно. Бронь пока не подтверждена.',

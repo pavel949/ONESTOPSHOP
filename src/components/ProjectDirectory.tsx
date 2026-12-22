@@ -24,7 +24,7 @@ export function useProjects(region:string,projects:PropertyComplex[]){
  const contact=useContext(GuideContact)
  return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items])
 }
-const btn="min-h-11 px-3 py-2 rounded-xl border border-line text-sm font-semibold hover:bg-mist"
+const btn="min-h-11 px-3 py-2 rounded-ctl border border-line text-sm font-semibold hover:bg-mist"
 function Editor({row}:{key?:string;row:ProjectRow}){
  const {region,loaded}=useContext(Publications)
  const [value,set]=useState<Placement>(row.setting)
@@ -53,7 +53,7 @@ function Editor({row}:{key?:string;row:ProjectRow}){
      report(t('Сохранено','Saved'))
    }catch{report(t('Не удалось сохранить. Обновите данные и проверьте доступ.','Save failed. Refresh and check access.'))}finally{busy(false)}
  }
- return <div className="grid gap-2 p-3 bg-mist rounded-xl">
+ return <div className="grid gap-2 p-3 bg-mist rounded-card">
  <label>{t('Пляж','Beach')} <input className={btn} value={value.beach??row.beach} onChange={e=>set({...value,beach:e.target.value})}/></label>
  {managedResales.filter(u=>u.project===row.id).map(u=><label key={u.id} className="flex gap-2 items-center min-h-11">
    <input type="checkbox" checked={!value.withdrawnResales?.includes(u.id)}
@@ -161,15 +161,15 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  <h2 className="text-2xl font-semibold">{name(company)}</h2>
  <p>{dev?t(dev.trackRecordSummaryRu||dev.trackRecordSummary,dev.trackRecordSummary):list[0]?.h?.project?.developerDescriptionEn&&t(list[0].h.project.developerDescription,list[0].h.project.developerDescriptionEn)}</p>
  <a className="text-brand font-semibold" href={buildAdminWhatsAppUrl(t('Интересуют проекты компании ','I am interested in projects by ')+name(company))}>WhatsApp →</a></>}
- {builds&&<div role="group" aria-label={t('Тип продажи','Sale channel')} className="flex gap-1 rounded-2xl bg-mist p-1 w-full sm:w-fit">
+ {builds&&<div role="group" aria-label={t('Тип продажи','Sale channel')} className="flex gap-1 rounded-card bg-mist p-1 w-full sm:w-fit">
    {(['all','developer','assignment'] as const).map(key=><button type="button" key={key} aria-pressed={channel===key}
      onClick={()=>changeChannel(key)} aria-label={key==='all'?t('Все новостройки','All new builds'):key==='developer'?t('От застройщика','From developer'):t('Переуступки','Assignments')}
-     className={'min-h-11 min-w-0 grow px-1 sm:px-4 rounded-xl text-[13px] sm:text-sm font-semibold leading-tight [overflow-wrap:anywhere] transition-colors '+(channel===key?'bg-brand text-white':'text-brand hover:bg-white')}>
+     className={'min-h-11 min-w-0 grow px-1 sm:px-4 rounded-ctl text-sm sm:text-sm font-semibold leading-tight [overflow-wrap:anywhere] transition-colors '+(channel===key?'bg-brand text-white':'text-brand hover:bg-white')}>
      {key==='all'?t('Все','All'):key==='developer'?t('От застройщика','From developer'):t('Переуступки','Assignments')}
    </button>)}
  </div>}
  <div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'flex gap-2 flex-wrap'}>
- <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-xl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
+ <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-ctl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
  {!grid&&<select className={btn} aria-label={t('Район','Area')} value={area} onChange={e=>choose(e.target.value)}><option value="">{t('Все районы','All areas')}</option>{[...new Set(list.map(r=>r.area).filter(Boolean))].map(a=><option key={a}>{a}</option>)}</select>}
  {!grid&&<>
  <select className={btn} aria-label={t('Пляж','Beach')} value={beach} onChange={e=>coast(e.target.value)}><option value="">{t('Все пляжи','All beaches')}</option>{[...new Set(list.map(r=>r.beach).filter(Boolean))].sort().map(a=><option key={a}>{a}</option>)}</select>

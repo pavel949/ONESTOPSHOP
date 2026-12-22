@@ -54,7 +54,7 @@ export default function MarketAdvice({
                     key={id}
                     type="button"
                     onClick={() => open(link)}
-                    className="min-h-11 px-4 rounded-xl text-brand bg-teal-50 text-sm font-semibold hover:underline"
+                    className="min-h-11 px-4 rounded-ctl text-brand bg-brand-50 text-sm font-semibold hover:underline"
                   >
                     {t(link[2],link[3])} →
                   </button>

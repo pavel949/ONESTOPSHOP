@@ -12,16 +12,12 @@ const server = await createServer({
 let code = 1;
 try {
   await server.listen();
-  const focused = process.argv.includes('--market-choices');
-  if (focused) code = 0;
-  else {
   const test = spawn('npx', ['tsx', '--test', '--test-concurrency=1', 'tests/e2e/smoke.test.ts', 'tests/e2e/lifestyle.browser.test.ts'], {
     stdio: 'inherit',
     env: { ...process.env, E2E_BASE_URL: `http://localhost:${PORT}` },
   });
   code = await new Promise<number>((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
-  }
-  for(const file of focused ? ['marketChoices'] : ['shopRoutes','marketChoices','housingPanels','shopMatrix','marketBack','resortLookupTimeout']){
+  for(const file of ['shopRoutes','marketChoices','housingPanels','shopMatrix','marketBack','resortLookupTimeout']){
     if(code!==0)break
     const acceptance=spawn(process.execPath,['tests/'+file+'.cjs'],{
       stdio:'inherit',env:{...process.env,E2E_BASE_URL:'http://localhost:'+PORT,CHROMIUM_PATH:process.env.E2E_CHROMIUM||process.env.CHROMIUM_PATH}

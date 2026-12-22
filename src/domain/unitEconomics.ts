@@ -2,7 +2,7 @@ import {results,type Results,type Model} from './businessResults'
 
 export const verticalNames:Record<string,string>={
  short_term_rental:'Посуточная аренда',long_term_rental:'Долгосрочная аренда',property_sale:'Продажа недвижимости',
- local_service:'Услуги',experience_charter:'Впечатления и чартеры',transfer:'Трансферы',flowers:'Цветы',yacht:'Яхты',
+ local_service:'Услуги',experience_charter:'Досуг, экскурсии и чартеры',transfer:'Трансферы',flowers:'Цветы',yacht:'Яхты',
  restaurants:'Рестораны',tours:'Экскурсии',auto_rental:'Авто и байки',cleaning:'Уборка',legal:'Юристы',
 }
 export const verticalLabel=(id:string)=>Object.hasOwn(verticalNames,id)?verticalNames[id]:id||'Без вертикали'

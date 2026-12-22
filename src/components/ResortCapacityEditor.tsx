@@ -3,9 +3,9 @@ import {useLanguage} from '../i18n'
 import villas from '../data/layantara.json'
 import {parseCapacity,editCapacity,type CapacityDraft} from '../domain/resortCapacity'
 
-const input='block min-h-11 w-full min-w-0 px-3 rounded-xl bg-white border border-line'
-const secondary='px-3 min-h-11 text-brand font-semibold rounded-xl border border-line'
-const primary='px-4 min-h-11 rounded-xl bg-brand text-white font-semibold disabled:opacity-50'
+const input='block min-h-11 w-full min-w-0 px-3 rounded-ctl bg-white border border-line'
+const secondary='px-3 min-h-11 text-brand font-semibold rounded-ctl border border-line'
+const primary='px-4 min-h-11 rounded-card bg-brand text-white font-semibold disabled:opacity-50'
 const blank:CapacityDraft={key:'',start:'',end:'',people:'',adults:'',children:'',source:''}
 type Props={csv:string;saved:string;busy:boolean;change:(next:string)=>void;save:()=>void}
 
@@ -31,7 +31,7 @@ export function ResortCapacityEditor({csv,saved,busy,change,save}:Props){
   <summary className="cursor-pointer">{t('Подтверждённая вместимость','Verified occupancy limits')}</summary>
   <p>{t('Правила виллы могут только снизить лимиты категории. Без подтверждённых данных принимаем запросы.','Villa rules can only lower category limits. Missing limits require resort review.')}</p>
   <fieldset disabled={busy} className="space-y-3 min-w-0">
-   {draft?<div className="space-y-3 bg-mist rounded-xl p-3">
+   {draft?<div className="space-y-3 bg-mist rounded-card p-3">
     <label className="block">{t('Категория или вилла','Category or villa')}
      <select className={input} value={draft.key} onChange={e=>setDraft({...draft,key:e.target.value})}>
       <option value="">{t('Выбрать','Select')}</option>
@@ -53,7 +53,7 @@ export function ResortCapacityEditor({csv,saved,busy,change,save}:Props){
      <button type="button" className={secondary} onClick={()=>setDraft(null)}>{t('Отмена','Cancel')}</button>
     </div>
    </div>:<>
-    {rules?.map((r,i)=><div key={r.key+r.start} className="rounded-xl border border-line p-3 space-y-1 break-words">
+    {rules?.map((r,i)=><div key={r.key+r.start} className="rounded-card border border-line p-3 space-y-1 break-words">
      <strong>{villas.find(v=>v.id===r.key)?.name||r.key} · {r.start} – {r.end}</strong>
      <p>{t('Всего','Total')} {r.people} · {t('Взрослые','Adults')} {r.adults} · {t('Дети','Children')} {r.children}</p>
      <p>{r.source}</p>

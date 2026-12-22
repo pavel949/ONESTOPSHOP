@@ -109,7 +109,7 @@ function EmergencySession({
     if(cancelling)return
     cancel(id);showCancelError('')
     try {await onCancelRequest(id)}
-    catch {showCancelError(t('Не удалось подтвердить отмену. Свяжитесь с координатором.', 'Cancellation not confirmed. Contact the team.'))}
+    catch {showCancelError(t('Не удалось подтвердить отмену. Напишите нам в WhatsApp.', 'Cancellation not confirmed. Message us on WhatsApp.'))}
     finally {cancel('')}
   }
 
@@ -165,10 +165,10 @@ function EmergencySession({
             transition={{ duration: 0.16 }}
             role="dialog" aria-modal="true" aria-labelledby="sos-heading"
             onKeyDown={e=>{if(e.key==='Escape'&&!e.defaultPrevented)onClose()}}
-            className="bg-white border border-rose-500/30 rounded-xl max-w-xl w-full overflow-hidden my-6 text-xs"
+            className="bg-white border border-danger/30 rounded-card max-w-xl w-full overflow-hidden my-6 text-xs"
           >
             {/* Header */}
-            <div className="px-6 py-4 bg-[#FDECEC] border-b border-rose-500/20 flex items-center justify-between">
+            <div className="px-6 py-4 bg-danger-50 border-b border-danger/20 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <AlertTriangle className="w-5 h-5 text-danger shrink-0" />
                 <div>
@@ -195,7 +195,7 @@ function EmergencySession({
                 <PhuketHelp/>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   {onGuide&&<button type="button" className="text-brand font-semibold underline min-h-11 text-left cursor-pointer" onClick={onGuide}>{t('Инструкции при ДТП, болезни и других происшествиях','Guides for accidents, illness and other emergencies')} →</button>}
-                  {onOpenSosRoute&&<button type="button" onClick={()=>onOpenSosRoute()} className="min-h-11 px-3.5 py-2 rounded-xl bg-[#FDECEC] text-danger font-semibold hover:bg-[#FDECEC]/80 transition-colors cursor-pointer">{t('Открыть экран SOS (/phuket/sos)','Open full SOS hub (/phuket/sos)')} →</button>}
+                  {onOpenSosRoute&&<button type="button" onClick={()=>onOpenSosRoute()} className="min-h-11 px-3.5 py-2 rounded-ctl bg-danger-50 text-danger font-semibold hover:bg-danger-50/80 transition-colors cursor-pointer">{t('Открыть экран SOS (/phuket/sos)','Open full SOS hub (/phuket/sos)')} →</button>}
                 </div>
                 {onOpenSosRoute&&(
                   <div className="space-y-2 pt-1 border-t border-line">
@@ -206,7 +206,7 @@ function EmergencySession({
                           key={topic.id}
                           type="button"
                           onClick={() => onOpenSosRoute(topic.id)}
-                          className="min-h-11 px-3 py-1.5 rounded-xl border border-line bg-mist hover:border-danger/45 hover:bg-[#FDECEC]/50 text-ink font-semibold text-xs transition-colors cursor-pointer"
+                          className="min-h-11 px-3 py-1.5 rounded-ctl border border-line bg-mist hover:border-danger/45 hover:bg-danger-50/50 text-ink font-semibold text-xs transition-colors cursor-pointer"
                         >
                           {t(topic.titleRu, topic.titleEn)}
                         </button>
@@ -225,13 +225,13 @@ function EmergencySession({
                   {activeUserTickets.map((req) => (
                     <div
                       key={req.id}
-                      className="p-3.5 rounded-lg border border-ink/[0.1] bg-mist space-y-2"
+                      className="p-3.5 rounded-ctl border border-ink/[0.1] bg-mist space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-ink">
                           {getCategoryLabel(req.category, lang)}
                         </span>
-                        <span className="px-2 py-0.5 rounded bg-rose-500/15 text-danger font-medium capitalize">
+                        <span className="px-2 py-0.5 rounded bg-danger/15 text-danger font-medium capitalize">
                           {enumLabel(req.status, t)}
                         </span>
                       </div>
@@ -239,10 +239,10 @@ function EmergencySession({
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted pt-1 border-t border-ink/[0.06]">
                         <span>
                           {req.assignedStaffName
-                            ? t(`Ваш координатор: ${req.assignedStaffName}`, `Assigned: ${req.assignedStaffName}`)
+                            ? t(`Отвечает: ${req.assignedStaffName}`, `Handled by: ${req.assignedStaffName}`)
                             : t(
-                                'Ожидаем назначения координатора',
-                                'Waiting for a coordinator'
+                                'Ждём ответа команды',
+                                'Waiting for our team to reply'
                               )}
                         </span>
                         {req.status === 'new' && (
@@ -257,7 +257,7 @@ function EmergencySession({
                       </div>
                       {req.dispatchNotes && (
                         <p className="text-xs text-confirmed">
-                          {t('Комментарий координатора:', 'Dispatcher note:')} {req.dispatchNotes}
+                          {t('Комментарий команды:', 'Team note:')} {req.dispatchNotes}
                         </p>
                       )}
                     </div>
@@ -267,7 +267,7 @@ function EmergencySession({
 
               {cancelError&&<p role="alert" className="text-danger">{cancelError}</p>}
               {submittedOk && (
-                <div role="status" tabIndex={-1} ref={feedback} className="p-4 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center gap-2.5 text-confirmed">
+                <div role="status" tabIndex={-1} ref={feedback} className="p-4 rounded-ctl bg-confirmed/10 border border-confirmed/30 flex items-center gap-2.5 text-confirmed">
                   <CheckCircle className="w-5 h-5 text-confirmed shrink-0" />
                   <span>
                     {t(
@@ -280,13 +280,13 @@ function EmergencySession({
 
               {submittedOk&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>setSubmittedOk(false)}>{t('Новое обращение','New request')}</button>}
               {submitErr && (
-                <div role="alert" ref={feedback} tabIndex={-1} className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-danger">
+                <div role="alert" ref={feedback} tabIndex={-1} className="p-3 rounded-ctl bg-danger/10 border border-danger/30 text-danger">
                   {submitErr}
                 </div>
               )}
 
               {!isAuthenticated ? (
-                <div className="p-6 rounded-lg border border-ink/[0.1] bg-mist text-center space-y-3">
+                <div className="p-6 rounded-ctl border border-ink/[0.1] bg-mist text-center space-y-3">
                   <ShieldCheck className="w-8 h-8 text-brand mx-auto" />
                   <h3 className="text-subhead text-ink">
                     {t(
@@ -304,7 +304,7 @@ function EmergencySession({
                     <button
                       type="button"
                       onClick={onRequireAuth}
-                      className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer"
+                      className="px-5 py-2.5 bg-danger hover:bg-danger text-white font-semibold rounded-ctl cursor-pointer"
                     >
                       {t('Войти и продолжить', 'Sign in for a request')}
                     </button>
@@ -312,7 +312,7 @@ function EmergencySession({
                       href={buildAdminWhatsAppUrl(`URGENT SOS (${destinationName}): Please contact me immediately.`)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-md inline-flex items-center gap-1.5"
+                      className="px-4 py-2.5 bg-confirmed hover:bg-confirmed text-white font-semibold rounded-ctl inline-flex items-center gap-1.5"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -329,7 +329,7 @@ function EmergencySession({
                       <select id="sos-category"
                         value={category}
                         onChange={(e) => setCategory(e.target.value as EmergencyCategory)}
-                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       >
                         {(
                           ['medical', 'legal', 'property_emergency', 'airport_crisis', 'general_sos'] as EmergencyCategory[]
@@ -349,7 +349,7 @@ function EmergencySession({
                         onChange={(e) =>
                           setUrgency(e.target.value as EmergencyRequest['urgency'])
                         }
-                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       >
                         <option value="critical">
                           {t('Очень срочно', 'Critical')}
@@ -376,7 +376,7 @@ function EmergencySession({
                         placeholder="+66 8X XXX XXXX"
                         value={contactPhone}
                         onChange={(e) => setContactPhone(e.target.value)}
-                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink font-mono"
+                        className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink font-mono"
                       />
                     </div>
                     <div>
@@ -384,7 +384,7 @@ function EmergencySession({
                         <MapPin className="w-3.5 h-3.5" />{' '}
                         {t('Где вы находитесь? *', 'Exact Location / Villa *')}
                       </label>
-                      <React.Suspense fallback={<input id="sos-location" required maxLength={240} value={locationText} onChange={e=>setLocationText(e.target.value)} className="w-full min-h-11 text-base border rounded-md px-3"/>}><GooglePlacesSearchInput id="sos-location"
+                      <React.Suspense fallback={<input id="sos-location" required maxLength={240} value={locationText} onChange={e=>setLocationText(e.target.value)} className="w-full min-h-11 text-base border rounded-ctl px-3"/>}><GooglePlacesSearchInput id="sos-location"
                         destinationId={destinationId}
                         required
                         enableGps
@@ -392,7 +392,7 @@ function EmergencySession({
                         value={locationText}
                         onChange={setLocationText}
                         onSelectPlace={(place) => setLocationText(place.formattedAddress || place.name)}
-                        inputClassName="w-full min-h-11 text-base px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                        inputClassName="w-full min-h-11 text-base px-3 py-2 pl-9 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       /></React.Suspense>
                     </div>
                   </div>
@@ -414,7 +414,7 @@ function EmergencySession({
                       )}
                       value={description}
                       onChange={(e) => setDescription(e.target.value)}
-                      className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-md text-ink"
+                      className="w-full min-h-11 text-base px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                     />
                   </div>
 
@@ -422,7 +422,7 @@ function EmergencySession({
                     <div className="flex flex-wrap items-center gap-3">
                       <span className="text-muted inline-flex items-center gap-1.5">
                         <Clock className="w-3.5 h-3.5 text-danger" />
-                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Requests do not dispatch emergency services')}
+                        {t('Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.','Goes to our team only. Call emergency services directly.')}
                       </span>
                       <a
                         href={buildAdminWhatsAppUrl(
@@ -439,7 +439,7 @@ function EmergencySession({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="px-5 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-md cursor-pointer disabled:opacity-60"
+                      className="px-5 py-2.5 bg-danger hover:bg-danger text-white font-semibold rounded-ctl cursor-pointer disabled:opacity-60"
                     >
                       {submitting
                         ? t('Отправляем…', 'Sending...')

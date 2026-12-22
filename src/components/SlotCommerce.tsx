@@ -19,8 +19,8 @@ export type BouquetInventory = {
   parts?: Part[];
 };
 type Control = { disabled: boolean; saved: () => void };
-const input = 'w-full min-w-0 bg-white rounded-xl border p-2 min-h-11';
-const cta = 'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50';
+const input = 'w-full min-w-0 bg-white rounded-ctl border p-2 min-h-11';
+const cta = 'p-3 rounded-card bg-brand text-white disabled:opacity-50';
 function useRequest(saved: () => void) {
   const [busy, set] = useState(false);
   const [error, say] = useState('');
@@ -63,7 +63,7 @@ export function BouquetStock({
     change(parts.map((p, i) => (i === index ? { ...p, ...patch } : p)));
   const [note, edit] = useState('');
   return (
-    <details className="p-3 border rounded-xl">
+    <details className="p-3 border rounded-card">
       <summary>
         {t('Свободные букеты для доставки', 'Available bouquets for delivery')}{' '}
         · {stock.available ?? t('Учёт выключен', 'Not tracked')}
@@ -106,7 +106,7 @@ export function BouquetStock({
         {parts.map((p, i) => (
           <div
             key={i}
-            className="rounded-xl border p-2 grid gap-2 sm:grid-cols-2"
+            className="rounded-card border p-2 grid gap-2 sm:grid-cols-2"
           >
             <label className="sm:col-span-2">
               {t('Название', 'Name')}
@@ -247,7 +247,7 @@ export function VisitBill({
   return (
     <fieldset
       disabled={busy || disabled}
-      className="min-w-0 p-3 my-2 bg-white rounded-xl space-y-2"
+      className="min-w-0 p-3 my-2 bg-white rounded-card space-y-2"
     >
       <legend>{t('Счёт ресторана', 'Restaurant bill')}</legend>
       <p>

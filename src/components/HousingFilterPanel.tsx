@@ -30,7 +30,7 @@ export function HousingFilterPanel({open,close,id,children,reset,total}:{open:bo
      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-4 [&_input]:text-base [&_select]:text-base">{children}</div>
      <div className="border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-3">
        {reset&&<button type="button" onClick={reset} className="text-brand underline min-h-11">{t('Сбросить','Reset')}</button>}
-       <button type="button" onClick={close} className="flex-1 bg-brand text-white rounded-xl font-semibold min-h-12">
+       <button type="button" onClick={close} className="flex-1 bg-brand text-white rounded-ctl font-semibold min-h-12">
          <span aria-live="polite" aria-atomic="true">{t('К результатам','View results')}{total!==undefined&&' · '+total}</span>
        </button>
      </div>

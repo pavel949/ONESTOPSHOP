@@ -33,7 +33,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
   const mode=perMonth?'months':'days';
   const range=stayRange(start,count,mode);
   const valid=range&&start>=today&&Number.isSafeInteger(guests)&&guests>=1&&count<=(perMonth?12:180)&&(perMonth||range.end===end);
-  const input='mt-1 block w-full min-w-0 rounded-lg border bg-white p-2.5';
+  const input='mt-1 block w-full min-w-0 rounded-ctl border bg-white p-2.5';
   const policies={
     flexible:t('Гибкая · 24 ч','Flexible · 24h'), moderate:t('Умеренная · 5 дней','Moderate · 5 days'),
     strict:t('Строгая · 14 дней','Strict · 14 days'),non_refundable:t('Невозвратный тариф','Non-refundable')
@@ -49,7 +49,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
     onChange(result);
     setNotice(t('Тариф добавлен в черновик. Проверьте итог и сохраните объект.','Draft rates updated. Review totals and save the property.'));
   }
-  return <details className="rounded-2xl border bg-white p-4 text-sm text-slate-900">
+  return <details className="rounded-card border bg-white p-4 text-sm text-ink">
     <summary className="cursor-pointer py-2 font-semibold">{nightly?t('Расчёт для гостя и групповые тарифы','Guest quote and bulk rates'):t('Расчёт помесячной аренды','Monthly lease preview')}</summary>
     <div className="space-y-3 pt-3" onChange={()=>setNotice('')}>
       {nightly&&monthly&&<select className={input} aria-label={t('Срок аренды','Term')} value={mode} onChange={e=>setPerMonth(e.target.value==='months')}>
@@ -68,14 +68,14 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
         <button type="button" className="py-2 underline" onClick={()=>{setNotice('');setSelection(selected.length===options.length?[]:options.map(o=>o.id))}}>
           {selected.length===options.length?t('Снять выбор','Clear selection'):t('Выбрать все','Select all')}
         </button>
-        <div className="grid gap-2 sm:grid-cols-2">{options.map(o=><label className="flex items-center gap-2 rounded-lg border p-3 break-words" key={o.id}>
+        <div className="grid gap-2 sm:grid-cols-2">{options.map(o=><label className="flex items-center gap-2 rounded-ctl border p-3 break-words" key={o.id}>
           <input type="checkbox" checked={selection.includes(o.id)} onChange={e=>setSelection(e.target.checked?[...selection,o.id]:selection.filter(x=>x!==o.id))}/>{o.label}
         </label>)}</div>
       </fieldset>
       {!perMonth&&<div className="flex flex-wrap items-end gap-2">
         <label>{t('Валюта тарифа','Rate currency')}<select className={input} value={rateCurrency} onChange={e=>{setPrice('');setRateCurrency(e.target.value as 'USD'|'THB')}}><option>USD</option><option>THB</option></select></label>
         <label>{t('Цена за ночь в ','Nightly rate in ')}{rateCurrency}<input className={input} inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)}/></label>
-        <button type="button" className="rounded-lg bg-teal-900 p-3 text-white disabled:opacity-50" disabled={!valid||!selected.length||!price}
+        <button type="button" className="rounded-ctl bg-brand p-3 text-white disabled:opacity-50" disabled={!valid||!selected.length||!price}
           onClick={apply}>{t('Применить в черновике','Apply to draft')} ({selected.length})</button>
       </div>}
       <p role="status">{notice}</p>
@@ -85,7 +85,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
         const quote=perMonth||!(rate>0)?null:calculateAirbnbStayQuote({checkInDate:start,nights:count,guestsCount:guests,
           baseNightlyRate:rate,rateCard:card,unitId:id,unitName:unit.name,unitInventoryCount:unit.availableCount,propertyId,bookings});
         const unavailable=issue||!(rate>0)||range.days<minimum||guests>(unit.maxGuests??Infinity)||quote?.belowMinNights||quote?.aboveMaxNights||quote?.violatesAdvanceNotice||quote?.unavailableDates.length;
-        return <section key={id} className="space-y-1 rounded-xl bg-teal-50 p-3">
+        return <section key={id} className="space-y-1 rounded-card bg-brand-50 p-3">
           <strong>{label}</strong>
           {unavailable?<p>{t('Проверьте цену, ограничения срока, вместимость и доступность.','Check rate, term restrictions, capacity and availability.')}</p>:<>
             {quote&&<>
@@ -97,7 +97,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
         </section>;
       })}
       <p>{t('Залог по карточке','Listed deposit')} {formatPrice(card.securityDeposit??0)} · {t('Отмена','Cancellation')} · {policies[card.cancellationPolicy??'moderate']}</p>
-      <p className="text-xs text-slate-600">{t('Предварительный расчёт до промокода. Наличие проверяется при заказе. При прямой оплате залог согласуют отдельно. Сумму возврата сверяйте с условиями заказа и полученными платежами.','Estimate before coupon. Availability is checked at booking. Direct deposits are agreed separately. Verify refunds against order terms and payments received.')}</p>
+      <p className="text-xs text-muted">{t('Предварительный расчёт до промокода. Наличие проверяется при заказе. При прямой оплате залог согласуют отдельно. Сумму возврата сверяйте с условиями заказа и полученными платежами.','Estimate before coupon. Availability is checked at booking. Direct deposits are agreed separately. Verify refunds against order terms and payments received.')}</p>
     </div>
   </details>;
 }

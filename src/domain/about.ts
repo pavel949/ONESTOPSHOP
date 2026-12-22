@@ -6,10 +6,13 @@ export { aboutCopy, type AboutLang };
 export const aboutPaths = {
   about:'/about', how:'/how-it-works', team:'/about/team',
   founder:'/about/pavel-ignatev', trust:'/about/trust',
+  terms:'/legal/terms', privacy:'/legal/privacy', company:'/legal/company',
 } as const;
 export type AboutId = keyof typeof aboutPaths;
 export const linkedIn = 'https://www.linkedin.com/in/pavelignatiev/';
 export const aboutLinks: AboutId[] = ['about','how','team','trust'];
+export const legalLinks = ['terms','privacy','company'] as const satisfies readonly AboutId[];
+export const isLegal = (id: AboutId) => (legalLinks as readonly AboutId[]).includes(id);
 // Only published language editions may be selected; add new editions to aboutCopy first.
 export const aboutLanguage = (locale?: string|null): AboutLang =>
   (resolveContentLocale(locale, Object.keys(aboutCopy) as AboutLang[]) ?? 'en') as AboutLang;

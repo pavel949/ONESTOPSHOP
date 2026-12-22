@@ -1,4 +1,5 @@
 import { rangeAvailability } from './inventoryAvailability';
+import { publicReviews } from '../domain/catalogPresentation';
 import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
@@ -9,6 +10,7 @@ import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
 import { checkedCoordinates } from '../domain/propertyStudio';
 import {stayRange} from '../domain/realEstate';
+import { rentalVertical } from '../domain/pricing';
 import {bookingNotice,rentalSnapshot} from '../domain/residenceTerms';
 import { profilePhone } from '../domain/profilePhone';
 import {attribution} from '../domain/attribution';
@@ -32,6 +34,7 @@ import {
   InvestmentProperty,
   ServiceTicket,
   BookingRecord,
+  BookingCheckoutReceipt,
   InvestmentInquiry,
   WorkOrder,
   Invoice,
@@ -40,7 +43,6 @@ import {
   KycDocument,
   RelocationTask,
   PlatformRole,
-  ApprovalStatus,
   CharterListing,
   PropertyComplex,
   PropertyUnit,
@@ -700,11 +702,52 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
   }
 }
 
+// Read only the buyer's own records. A scoped query can return an empty result
+// when a previous write did not commit, without relaxing rules for document reads.
+async function savedBookingCheckout(uid: string, bookingId: string, invoiceId: string) {
+  const owned = (path: string, id: string) => getDocsFromServer(query(
+    collection(db, path), where('userId', '==', uid), where(documentId(), '==', id),
+  ));
+  const booking = (await owned('bookings', bookingId)).docs[0]?.data() as BookingRecord | undefined;
+  if (!booking) return;
+  const invoice = (await owned('invoices', invoiceId)).docs[0]?.data() as Invoice | undefined;
+  if (!invoice || invoice.referenceId !== bookingId || invoice.paymentReference !== booking.paymentReference) {
+    throw new Error('Booking saved. Check your account for the associated invoice.');
+  }
+  return { booking, invoice };
+}
+
+async function acknowledgeBooking({ id, status, paymentReference, receiptNumber }: BookingCheckoutReceipt): Promise<BookingCheckoutReceipt> {
+  if (status === 'unpaid') await settleWithLedger(paymentReference);
+  return { id, status, paymentReference, receiptNumber };
+}
+
+async function bookingCheckoutIds(uid: string, prefix: string, key: string, bundleKey?: string) {
+  const toIds = (id: string) => ({
+    bookingId: sanitizeId(`${prefix}_${id}`),
+    invoiceId: sanitizeId(`inv_${id}`),
+  });
+  if (bundleKey !== undefined) return { ...toIds(bundleKey), existing: undefined };
+  const attempt = operation(key);
+  const ids = toIds(attempt.id);
+  const saved = attempt.reused ? await savedBookingCheckout(uid, ids.bookingId, ids.invoiceId) : undefined;
+  if (saved?.booking.status === 'cancelled') {
+    return { ...toIds(operation(key, true).id), existing: undefined };
+  }
+  return { ...ids, existing: saved?.invoice };
+}
+
+async function recoverBookingWrite(uid: string, bookingId: string, invoiceId: string) {
+  const saved = await savedBookingCheckout(uid, bookingId, invoiceId).catch(() => undefined);
+  if (saved && saved.booking.status !== 'cancelled') return acknowledgeBooking(saved.invoice);
+}
+
 // 6. Real Stay Booking & Escrow Flow
 export async function createStayBooking(params: {
   bundleLine?: import('../domain/bundle').BundleLine;
   stay: StayListing;
   durationMonths: number;
+  durationUnit?: 'days' | 'months';
   checkInDate: string;
   notes?: string;
   profile: UnifiedUserProfile;
@@ -715,11 +758,12 @@ export async function createStayBooking(params: {
   receiptNumber?: string;
   promoCode?: string;
   discountAmount?: number;
-}): Promise<void> {
+}): Promise<BookingCheckoutReceipt | void> {
   await sdk();
   const {
     stay,
     durationMonths,
+    durationUnit = 'months',
     checkInDate,
     notes,
     profile,
@@ -732,17 +776,17 @@ export async function createStayBooking(params: {
     discountAmount = 0,
   } = params;
   const uid = sanitizeId(userId);
-  // Stable per stay + dates + guest: a retry after a failed confirmation targets the same pair.
-  const checkoutKey = params.bundleLine?.key ?? operation(`stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}`).id;
-  const bookingId = sanitizeId(`bk_${checkoutKey}`);
-  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
+  const key = `stay:${uid}:${stay.id}:${checkInDate}:${durationMonths}${durationUnit === 'days' ? ':days' : ''}`;
+  const { bookingId, invoiceId, existing } = await bookingCheckoutIds(uid, 'bk', key, params.bundleLine?.key);
+  if (existing) return acknowledgeBooking(existing);
+  const rate = durationUnit === 'days' ? stay.pricePerNight : stay.pricePerMonth;
   const grossAmount =
     typeof totalAmountOverride === 'number' && totalAmountOverride > 0
       ? Math.round(totalAmountOverride)
-      : stay.pricePerMonth * durationMonths;
+      : durationUnit === 'days' ? Math.round(rate * durationMonths) : rate * durationMonths;
   const safeDiscount = Math.min(Math.max(0, Math.round(discountAmount)), Math.max(0, grossAmount - 1));
   const totalAmount = Math.max(1, grossAmount - safeDiscount);
-  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: 'long_term_rental' });
+  const resolved = resolveCommission({ grossAmount: totalAmount, verticalKey: rentalVertical(durationUnit, durationMonths) });
   const commission = resolved.platformCommissionAmount;
   const providerPayout = resolved.providerPayoutAmount;
   const today = new Date().toISOString().split('T')[0];
@@ -763,8 +807,8 @@ export async function createStayBooking(params: {
       clientName: clampStr(profile.name, 120, 'Member'),
       clientEmail: clampStr(profile.email, 160, 'member@example.com'),
       durationMonths,
-      durationUnit: "months",
-      monthlyRate: stay.pricePerMonth,
+      durationUnit,
+      monthlyRate: rate,
       totalAmount,
       status: 'pending',
       checkInDate: clampStr(checkInDate || today, 32),
@@ -816,30 +860,29 @@ export async function createStayBooking(params: {
       escrowLocked: increment(0),
       lifecycleStagePerRole: {
         ...profile.lifecycleStagePerRole,
-        expat: 'Active Long-Stay Lessee',
+        ...(durationUnit === 'months' ? { expat: 'Active Long-Stay Lessee' } : {}),
       },
       updatedAt: serverTimestamp(),
     });
 
-    const leaseTaskId = sanitizeId(`rel_lease_${stay.destinationId}`);
+    const leaseTaskId = sanitizeId(durationUnit === 'days' ? `rel_tm30_${bookingId}` : `rel_lease_${stay.destinationId}`);
     batch.set(doc(db, 'users', uid, 'relocationTasks', leaseTaskId), {
       id: leaseTaskId,
       userId: uid,
       destinationId: stay.destinationId,
-      title: clampStr(`TM30 & Registered Lease: ${stay.title}`, 200),
+      title: clampStr(`${durationUnit === 'days' ? 'TM30' : 'TM30 & Registered Lease'}: ${stay.title}`, 200),
       category: 'housing',
       // Filing TM30 / registered lease happens after staff confirmation, not at booking creation.
       status: 'pending',
       dueDate: today,
-      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} months). Fill after staff confirms the booking.`,
+      details: `Booking ${bookingId} (${invoiceStatus}, ${durationMonths} ${durationUnit}). Fill after staff confirms the booking.`,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
 
     const leadId = sanitizeId(`lead_${uid}`);
     batch.update(doc(db, 'crmLeads', leadId), {
-      role: 'expat',
-      lifecycleStage: 'engaged_long_stayer',
+      ...(durationUnit === 'months' ? { role: 'expat', lifecycleStage: 'engaged_long_stayer' } : {}),
       dealSize: increment(totalAmount),
       updatedAt: serverTimestamp(),
     });
@@ -848,16 +891,20 @@ export async function createStayBooking(params: {
       reserved:params.bundleLine?.locks,
       batch,
       base: inventoryResourceId(stay.id),
-      nights: nightsFor(checkInDate || today, durationMonths, 'months'),
+      nights: nightsFor(checkInDate || today, durationMonths, durationUnit),
       bookingId,
       userId: uid,
     });
     if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
-    await settleWithLedger(paymentReference);
   } catch (err) {
+    if (!params.bundleLine) {
+      const saved = await recoverBookingWrite(uid, bookingId, invoiceId);
+      if (saved) return saved;
+    }
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
+  return acknowledgeBooking({ id: invoiceId, status: invoiceStatus, paymentReference, receiptNumber });
 }
 
 // 6b. High-Ticket Yacht & Automotive Charter Booking (Atomic Escrow)
@@ -885,7 +932,7 @@ export async function createCharterBooking(params: {
   receiptNumber?: string;
   promoCode?: string;
   discountAmount?: number;
-}): Promise<void> {
+}): Promise<BookingCheckoutReceipt | void> {
   await sdk();
   const {
     charter,
@@ -903,9 +950,9 @@ export async function createCharterBooking(params: {
   } = params;
   const delivery = deliveryFields(params.deliveryPoint);
   const uid = sanitizeId(userId);
-  const checkoutKey = params.bundleLine?.key ?? operation(`charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`).id;
-  const bookingId = sanitizeId(`chbk_${checkoutKey}`);
-  const invoiceId = sanitizeId(`inv_${checkoutKey}`);
+  const key = `charter:${uid}:${charter.id}:${startDate}:${durationDays}:${params.guestsCount ?? 1}`;
+  const { bookingId, invoiceId, existing } = await bookingCheckoutIds(uid, 'chbk', key, params.bundleLine?.key);
+  if (existing) return acknowledgeBooking(existing);
   const days = Math.max(1, Math.min(60, Math.round(durationDays)));
   const grossAmount = params.yachtRoute ? routeUsd(params.yachtRoute) :
     days >= 7 ? Math.round((charter.pricePerWeek/7)*days) : Math.round(charter.pricePerDay*days);
@@ -1005,10 +1052,14 @@ export async function createCharterBooking(params: {
     });
     if (params.bundleLine) return params.bundleLine.stage(totalAmount);
     await batch.commit();
-    await settleWithLedger(paymentReference);
   } catch (err) {
+    if (!params.bundleLine) {
+      const saved = await recoverBookingWrite(uid, bookingId, invoiceId);
+      if (saved) return saved;
+    }
     handleFirestoreError(err, OperationType.WRITE, `bookings/${bookingId}`);
   }
+  return acknowledgeBooking({ id: invoiceId, status: invoiceStatus, paymentReference, receiptNumber });
 }
 
 // 7. Real Service Order & Escrow Release
@@ -1457,7 +1508,13 @@ export async function createStayListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const stayId = sanitizeId(`stay_${Date.now()}`);
+  const pricePerNight = input.pricePerNight ?? 0;
+  const pricePerMonth = input.pricePerMonth ?? 1000;
+  if (!Number.isFinite(pricePerNight) || pricePerNight < 0 || pricePerNight > 100000 ||
+      !Number.isFinite(pricePerMonth) || pricePerMonth <= 0 || pricePerMonth > 1000000) {
+    throw Error('invalid-price');
+  }
+  const stayId = `stay_${doc(collection(db, 'stays')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'stays', stayId), {
@@ -1466,8 +1523,8 @@ export async function createStayListing(
       title: clampStr(input.title, 160),
       type: input.type,
       area: clampStr(input.area, 80),
-      pricePerNight: Math.max(0, Number(input.pricePerNight) || 0),
-      pricePerMonth: Math.max(1, Number(input.pricePerMonth) || 1000),
+      pricePerNight,
+      pricePerMonth,
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
@@ -1513,7 +1570,7 @@ export async function createServiceProviderListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const providerId = sanitizeId(`prov_${Date.now()}`);
+  const providerId = `prov_${doc(collection(db, 'serviceProviders')).id}`;
   const uid = sanitizeId(userId);
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
@@ -1548,7 +1605,11 @@ export async function createInvestmentPropertyListing(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const propertyId = sanitizeId(`inv_${Date.now()}`);
+  const purchasePrice = input.purchasePrice ?? 200000;
+  if (!Number.isFinite(purchasePrice) || purchasePrice <= 0 || purchasePrice > 100000000) {
+    throw Error('invalid-price');
+  }
+  const propertyId = `inv_${doc(collection(db, 'investmentProperties')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'investmentProperties', propertyId), {
@@ -1556,7 +1617,7 @@ export async function createInvestmentPropertyListing(
       destinationId: sanitizeId(input.destinationId),
       title: clampStr(input.title, 160),
       area: clampStr(input.area, 80),
-      purchasePrice: Math.max(1, Number(input.purchasePrice) || 200000),
+      purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
       occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
       adr: Math.max(0, Number(input.adr ?? 150)),
@@ -1583,7 +1644,7 @@ export async function createCharterListing(
 ): Promise<string> {
   await sdk();
   const prefix = input.category === 'yacht' ? 'ch_yacht' : 'ch_car';
-  const charterId = sanitizeId(`${prefix}_${Date.now()}`);
+  const charterId = `${prefix}_${doc(collection(db, 'charters')).id}`;
   const uid = sanitizeId(userId);
   try {
     await setDoc(doc(db, 'charters', charterId), {
@@ -1609,30 +1670,41 @@ export async function createCharterListing(
   }
 }
 
+export type ModerationCollection = 'stays' | 'serviceProviders' | 'investmentProperties' | 'charters' | 'properties' | 'catalogOfferings';
+export type ModerationSnapshot = {
+  id: string;
+  destinationId: string;
+  ownerId?: string;
+  updatedAt?: import('firebase/firestore').Timestamp;
+};
+
 export async function moderateListing(
-  collectionName:
-    | 'stays'
-    | 'serviceProviders'
-    | 'investmentProperties'
-    | 'charters'
-    | 'properties'
-    | 'catalogOfferings',
+  collectionName: ModerationCollection,
   docId: string,
-  approvalStatus: ApprovalStatus
+  approvalStatus: 'approved' | 'rejected',
+  reviewed?: ModerationSnapshot
 ): Promise<void> {
   await sdk();
-  try {
-    const patch: Record<string, unknown> = {
+  const ref = doc(db, collectionName, docId);
+  await runTransaction(db, async transaction => {
+    const current = await transaction.get(ref);
+    const updatedAt = current.get('updatedAt') as ModerationSnapshot['updatedAt'];
+    if (current.get('approvalStatus') !== 'pending' ||
+        (reviewed && (current.get('id') !== reviewed.id || current.get('destinationId') !== reviewed.destinationId ||
+          current.get('ownerId') !== reviewed.ownerId ||
+          (reviewed.updatedAt ? !updatedAt?.isEqual(reviewed.updatedAt) : updatedAt !== undefined)))) {
+      throw Error('stale-publication');
+    }
+    if (approvalStatus === 'approved' && collectionName === 'catalogOfferings') {
+      const category = await transaction.get(doc(db, 'catalogVerticals', current.get('verticalId')));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+    }
+    transaction.update(ref, {
       approvalStatus,
       updatedAt: serverTimestamp(),
-    };
-    if (collectionName === 'serviceProviders' && approvalStatus === 'approved') {
-      patch.verifiedBadge = true;
-    }
-    await updateDoc(doc(db, collectionName, docId), patch);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.UPDATE, `${collectionName}/${docId}`);
-  }
+      ...(collectionName === 'serviceProviders' ? { verifiedBadge: approvalStatus === 'approved' } : {}),
+    });
+  });
 }
 
 // 10. Work Orders (Persisted in Firestore)
@@ -2098,8 +2170,8 @@ export async function createPropertyComplex(params: {
   const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
   const legalClean = complex.legal ? cleanLegal(complex.legal, isAdmin) : undefined;
   const uid = sanitizeId(userId);
-  const stamp = Date.now();
-  const propertyId = sanitizeId(`prop_${stamp}`);
+  const stamp = doc(collection(db, 'properties')).id;
+  const propertyId = `prop_${stamp}`;
 
   if(units && units.length>20)throw Error('Use import for more than 20 units');
   const rawUnits =
@@ -3113,30 +3185,37 @@ export async function createCatalogOffering(
   isAdmin: boolean
 ): Promise<string> {
   await sdk();
-  const offeringId = sanitizeId(`off_${Date.now()}`);
+  if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
+  const capacity = input.capacity ?? 4;
+  if (!Number.isInteger(capacity) || capacity < 1 || capacity > 500) throw Error('invalid-capacity');
+  const offeringId = `off_${doc(collection(db, 'catalogOfferings')).id}`;
   const uid = sanitizeId(userId);
   try {
-    await setDoc(doc(db, 'catalogOfferings', offeringId), {
-      ...(input.offerType ? {offerType:input.offerType} : {}),
-      id: offeringId,
-      destinationId: sanitizeId(input.destinationId),
-      verticalId: sanitizeId(input.verticalId),
-      subcategory: clampStr(input.subcategory, 80, 'Featured'),
-      title: clampStr(input.title, 160),
-      area: clampStr(input.area, 80, 'Phuket'),
-      pricingUnit: input.pricingUnit || 'per_trip',
-      priceAmount: Math.max(1, Number(input.priceAmount) || 100),
-      durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
-      capacity: Math.min(500, Math.max(1, Number(input.capacity) || 4)),
-      highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
-      customAttributes: input.customAttributes || {},
-      managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
-      image: listingImage(input.image) || `local://${offeringId}`,
-      description: clampStr(input.description, 2000, 'Curated offering'),
-      ownerId: uid,
-      approvalStatus: isAdmin ? 'approved' : 'pending',
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    await runTransaction(db, async transaction => {
+      const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
+      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      transaction.set(doc(db, 'catalogOfferings', offeringId), {
+        ...(input.offerType ? {offerType:input.offerType} : {}),
+        id: offeringId,
+        destinationId: sanitizeId(input.destinationId),
+        verticalId: sanitizeId(input.verticalId),
+        subcategory: clampStr(input.subcategory, 80, 'Featured'),
+        title: clampStr(input.title, 160),
+        area: clampStr(input.area, 80, 'Phuket'),
+        pricingUnit: input.pricingUnit,
+        priceAmount: input.priceAmount,
+        durationLabel: clampStr(input.durationLabel, 60, '2 Hours'),
+        capacity,
+        highlights: (input.highlights || []).slice(0, 10).map((h) => clampStr(h, 80)),
+        customAttributes: input.customAttributes || {},
+        managedByInHouseTeam: isAdmin ? Boolean(input.managedByInHouseTeam) : false,
+        image: listingImage(input.image) || `local://${offeringId}`,
+        description: clampStr(input.description, 2000, 'Curated offering'),
+        ownerId: uid,
+        approvalStatus: isAdmin ? 'approved' : 'pending',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
     });
     return offeringId;
   } catch (err) {
@@ -4123,7 +4202,7 @@ export async function fetchReviews(): Promise<ReviewRecord[]> {
   await sdk();
   try {
     const rows = await getAllPages<ReviewRecord>('reviews');
-    return rows.map(row => row.data);
+    return publicReviews(rows.map(row => row.data));
   } catch {
     return [];
   }
@@ -4179,7 +4258,7 @@ export async function saveCatalogTranslation(
   await sdk();
   const patch: Record<string, unknown> = { updatedAt: serverTimestamp() };
   for (const [key, value] of Object.entries(fields)) {
-    if (typeof value === 'string') patch[key] = value.trim().slice(0, key === 'descriptionRu' ? 1500 : 160);
+    if (typeof value === 'string') patch[key] = value.trim().slice(0, key !== 'descriptionRu' ? 160 : collectionName === 'serviceProviders' ? 1500 : 2000);
   }
   try {
     await updateDoc(doc(db, collectionName, docId), patch);
@@ -4192,4 +4271,30 @@ async function checkSupplierAvailability(id: string, date: string) {
   await sdk();
   const locks = await rangeAvailability(id, date, date);
   if (locks.some(lock => lock.supplierBlock === true)) throw new Error('Supplier unavailable on this date');
+}
+
+// --- Admin offer editing ----------------------------------------------------------------
+
+/** Public admin edits to bundled enquiry cards, keyed by card id. */
+export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
+  await sdk();
+  const snap = await getDocs(collection(db, 'offerEdits'));
+  const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
+  snap.docs.forEach((d: QueryDocumentSnapshot) => {
+    const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;
+    out[d.id] = edit;
+  });
+  return out;
+}
+
+/** Replaces the edit for one bundled card; an empty edit restores the reviewed default. */
+export async function saveOfferEdit(cardId: string, edit: import('../domain/offerEdits').OfferEdit, adminUid: string): Promise<void> {
+  await sdk();
+  const ref = doc(db, 'offerEdits', cardId);
+  try {
+    if (!Object.keys(edit).length) await deleteDoc(ref);
+    else await setDoc(ref, { ...edit, id: cardId, updatedBy: adminUid, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `offerEdits/${cardId}`);
+  }
 }

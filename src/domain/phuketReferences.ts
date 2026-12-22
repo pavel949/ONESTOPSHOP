@@ -1,12 +1,12 @@
-import { phuketServices } from '../data/phuketServices';
+import { shownServices, type PhuketService } from '../data/phuketServices';
 import { under, pathText, type Path } from './marketTree';
 import { SERVICE_GROUPS_META } from '../utils/platformRegistries';
 import { matchesStorefront, type ServiceSort } from './storefrontSearch';
-export type LocalService = (typeof phuketServices)[number];
+export type LocalService = PhuketService;
 export function phuketScope(destination: string, category: string) {
   return destination !== 'phuket'
     ? []
-    : phuketServices.filter((s) => {
+    : shownServices().filter((s) => {
         if (category === 'All') return true;
         if (category === 'flowers' || s.path[0].id === 'flowers')
           return category === s.path[0].id;

@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react'
-import {doc,getDoc,serverTimestamp,setDoc} from 'firebase/firestore'
+import {doc,getDocFromServer,type DocumentSnapshot} from 'firebase/firestore'
+import {saveCommercialTerms} from '../services/commercialTerms'
 import {db} from '../firebase'
 import {useLanguage} from '../i18n'
 import {routes} from '../domain/airportTransfer'
@@ -27,8 +28,8 @@ const fromForm=(f:Form)=>readTransferTerms({
  childSeatNet:f.seatMin.trim()===''&&f.seatMax.trim()===''?null:{min:num(f.seatMin),max:num(f.seatMax)},
  tariffs:f.tariffs,
 })
-const cell='w-24 min-h-11 rounded-xl border bg-white px-2 text-sm'
-const wide='w-full min-h-11 rounded-xl border bg-white px-2 text-sm'
+const cell='w-24 min-h-11 rounded-ctl border bg-white px-2 text-sm'
+const wide='w-full min-h-11 rounded-ctl border bg-white px-2 text-sm'
 
 export default function TransferTermsEditor(){
  const {t,lang}=useLanguage()
@@ -37,18 +38,19 @@ export default function TransferTermsEditor(){
  const [message,setMessage]=useState('')
  const [paste,setPaste]=useState('')
  const [busy,setBusy]=useState(false)
+ const [reviewed,setReviewed]=useState<DocumentSnapshot>()
  useEffect(()=>{
   let live=true
-  getDoc(ref()).then(s=>{
+  getDocFromServer(ref()).then(s=>{
    if(!live)return
    let next=emptyForm()
    try{if(s.exists())next=toForm(readTransferTerms(s.get('terms')))}catch{setMessage(t('Сохранённые условия не прошли проверку. Исправьте и сохраните заново.','Stored terms failed validation. Correct and save them again.'))}
-   setForm(next);setState('ready')
+   setReviewed(s);setForm(next);setState('ready')
   },()=>live&&setState('failed'))
   return()=>{live=false}
  },[])
  if(state==='loading')return <p role="status" className="text-sm text-muted">{t('Загружаем условия трансфера…','Loading transfer terms…')}</p>
- if(state==='failed'||!form)return <p role="alert" className="text-sm text-red-700">{t('Не удалось загрузить условия трансфера.','Could not load transfer terms.')}</p>
+ if(state==='failed'||!form)return <p role="alert" className="text-sm text-danger">{t('Не удалось загрузить условия трансфера.','Could not load transfer terms.')}</p>
  const markup=Number(form.markup)
  const preview=(s:string)=>{const n=num(s);return n!==null&&Number.isSafeInteger(n)&&n>0&&Number.isInteger(markup)&&markup>=0?guestFare({markupPercent:markup},n):null}
  const guest=(s:string)=>{const p=preview(s);return p===null?t('по запросу','on request'):p.toLocaleString('ru-RU')+' ฿'}
@@ -58,15 +60,32 @@ export default function TransferTermsEditor(){
    <div className="text-xs text-muted">{t('гостю','guest')}: {guest(value[kind])}</div>
   </td>)
  async function save(){
+  if(busy||!reviewed)return
   setMessage('')
   let terms:TransferTerms
-  try{terms=fromForm(form!)}catch(e){setMessage(t('Не сохранено: ','Not saved: ')+(e as Error).message);return}
+  try{
+   if(form!.markup.trim()==='')throw Error(t('Укажите наценку.','Enter a markup.'))
+   terms=fromForm(form!)
+  }catch(e){setMessage(t('Не сохранено: ','Not saved: ')+(e as Error).message);return}
   setBusy(true)
   try{
-   await setDoc(ref(),{terms,updatedAt:serverTimestamp()})
-   setForm(toForm(terms))
+   await saveCommercialTerms(db,reviewed,terms)
+   setReviewed(undefined)
+   try{
+    const latest=await getDocFromServer(ref())
+    setForm(toForm(readTransferTerms(latest.get('terms'))))
+    setReviewed(latest)
+   }catch{
+    setMessage(t('Условия сохранены. Обновите страницу перед следующей правкой.','Terms saved. Reload the page before editing again.'))
+    return
+   }
    setMessage(t('Сохранено. Гости увидят новые цены примерно через минуту.','Saved. Guests see the new prices within about a minute.'))
-  }catch{setMessage(t('Не сохранено: нет доступа или нет связи.','Not saved: no access or no connection.'))}
+  }catch(error){
+   if(error instanceof Error&&error.message==='stale-terms'){
+    setReviewed(undefined)
+    setMessage(t('Условия уже изменены. Скопируйте свои правки и обновите страницу перед сохранением.','Terms have changed. Copy your edits and reload the page before saving.'))
+   }else setMessage(t('Не сохранено: нет доступа или нет связи.','Not saved: no access or no connection.'))
+  }
   finally{setBusy(false)}
  }
  function load(){
@@ -74,8 +93,9 @@ export default function TransferTermsEditor(){
   try{setForm(toForm(readTransferTerms(JSON.parse(paste))));setPaste('');setMessage(t('Данные подставлены в форму. Проверьте и сохраните.','Loaded into the form. Review and save.'))}
   catch(e){setMessage(t('Файл не подошёл: ','File rejected: ')+(e as Error).message)}
  }
- return <details data-transfer-terms className="mt-4 rounded-2xl border bg-mist p-4">
+ return <details data-transfer-terms className="mt-4 rounded-card border bg-mist p-4">
   <summary className="cursor-pointer font-semibold">{t('Тарифы трансфера (только для команды)','Transfer tariffs (staff only)')}</summary>
+  <fieldset disabled={busy} className="min-w-0">
   <p className="mt-2 text-sm text-muted">{t('Нетто поставщика, наша наценка и доплаты. Гость видит только итоговую цену. Пустое поле означает «цена по запросу».','Supplier nets, our markup and supplements. Guests see only the final price. An empty field means price on request.')}</p>
   <div className="mt-3 grid gap-2 sm:grid-cols-2">
    <label className="text-sm">{t('Поставщик','Supplier')}<input className={wide} value={form.supplier} onChange={e=>setForm({...form,supplier:e.target.value})}/></label>
@@ -96,14 +116,15 @@ export default function TransferTermsEditor(){
     </tbody>
    </table>
   </div>
-  {form.tariffs.length>0&&<p className="mt-2 text-sm text-amber-800">{t(`Действует реестр по датам (${form.tariffs.length} строк). Он заменяет таблицу зон и сохраняется без изменений.`,`A dated register is active (${form.tariffs.length} rows). It replaces the zone table and is kept as is.`)}</p>}
+  {form.tariffs.length>0&&<p className="mt-2 text-sm text-ochre">{t(`Действует реестр по датам (${form.tariffs.length} строк). Он заменяет таблицу зон и сохраняется без изменений.`,`A dated register is active (${form.tariffs.length} rows). It replaces the zone table and is kept as is.`)}</p>}
   <details className="mt-3"><summary className="cursor-pointer text-sm">{t('Загрузить из файла JSON','Load from a JSON file')}</summary>
-   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-xl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
-   <button type="button" className="min-h-11 rounded-xl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
+   <textarea aria-label={t('Условия в формате JSON','Terms as JSON')} className="mt-2 h-28 w-full rounded-ctl border bg-white p-2 font-mono text-xs" value={paste} onChange={e=>setPaste(e.target.value)}/>
+   <button type="button" className="min-h-11 rounded-ctl border px-3 text-sm" onClick={load} disabled={!paste.trim()}>{t('Подставить в форму','Load into form')}</button>
   </details>
   <div className="mt-3 flex items-center gap-3">
-   <button type="button" className="min-h-11 rounded-xl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
+   <button type="button" className="min-h-11 rounded-ctl bg-ink px-4 text-sm text-white disabled:opacity-50" onClick={save} disabled={busy||!reviewed}>{busy?t('Сохраняем…','Saving…'):t('Сохранить условия','Save terms')}</button>
    {message&&<p role="status" className="text-sm">{message}</p>}
   </div>
+  </fieldset>
  </details>
 }

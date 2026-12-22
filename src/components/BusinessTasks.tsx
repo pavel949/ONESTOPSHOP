@@ -39,9 +39,9 @@ type Props = {
   admin: boolean;
   destination: string;
 };
-const field = 'p-2 rounded-lg border bg-white w-full min-h-11 text-sm';
+const field = 'p-2 rounded-ctl border bg-white w-full min-h-11 text-sm';
 const button =
-  'p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50 text-sm';
+  'p-3 rounded-card bg-brand text-white disabled:opacity-50 text-sm';
 const date = (v: string) =>
   new Date(v).toLocaleString('ru-RU', {
     dateStyle: 'short',
@@ -225,7 +225,7 @@ function AttentionBoard({
   const list =
     report?.items.filter((r) => !filter || r.reasons.includes(filter)) || [];
   return (
-    <section className="space-y-3 p-4 border rounded-xl mb-3 text-sm [overflow-wrap:anywhere]">
+    <section className="space-y-3 p-4 border rounded-card mb-3 text-sm [overflow-wrap:anywhere]">
       <h3 className="font-semibold text-lg">Требуют внимания</h3>
       <p>
         Проверьте все страницы открытых обращений отдела продаж и рабочих
@@ -265,7 +265,7 @@ function AttentionBoard({
           {list.slice(0, limit).map((r) => (
             <button
               type="button"
-              className="block w-full rounded-xl text-left bg-amber-50 p-3"
+              className="block w-full rounded-ctl text-left bg-ochre-50 p-3"
               key={r.kind + r.id}
               onClick={() => select(r)}
             >
@@ -370,7 +370,7 @@ function Board({ admin, destination, focus }: Props & { key?: string }) {
   function assignment(task?: Task) {
     return (
       <form
-        className="grid gap-3 p-3 border rounded-xl sm:grid-cols-2"
+        className="grid gap-3 p-3 border rounded-card sm:grid-cols-2"
         onSubmit={(e) => {
           e.preventDefault();
           const form = e.currentTarget;
@@ -448,7 +448,7 @@ function Board({ admin, destination, focus }: Props & { key?: string }) {
   return (
     <section
       aria-label="Рабочие задания"
-      className="space-y-3 p-3 rounded-xl border bg-white text-sm min-w-0 mb-3"
+      className="space-y-3 p-3 rounded-card border bg-white text-sm min-w-0 mb-3"
     >
       <h3 className="font-semibold text-lg">
         {admin ? 'Рабочие задания' : 'Мои задания'}
@@ -588,7 +588,7 @@ function Ticket({
     );
   }
   return (
-    <article className="rounded-xl bg-stone-50 p-3 space-y-2 [overflow-wrap:anywhere]">
+    <article className="rounded-card bg-mist p-3 space-y-2 [overflow-wrap:anywhere]">
       <div className="font-semibold">
         {t.title} · {stages[t.status]}
       </div>
@@ -597,7 +597,7 @@ function Ticket({
       </p>
       <p>
         {open(t) && Date.parse(t.due) < Date.now() && (
-          <b className="text-red-800">Просрочено · </b>
+          <b className="text-danger">Просрочено · </b>
         )}
         {date(t.due)} {t.assignedEmail}
       </p>
@@ -759,7 +759,7 @@ export function SalesBoard({
       (filter === 'free' && !r.taken),
   );
   return (
-    <section className="p-3 space-y-3 rounded-xl border bg-white text-sm [overflow-wrap:anywhere]">
+    <section className="p-3 space-y-3 rounded-card border bg-white text-sm [overflow-wrap:anywhere]">
       <h3 className="font-semibold text-lg">Обращения отдела продаж</h3>
       <p>
         {supervisor
@@ -792,7 +792,7 @@ export function SalesBoard({
         {visible.map((r) => (
           <article
             key={r.id + '_' + r.revision}
-            className="space-y-2 p-3 rounded-xl border"
+            className="space-y-2 p-3 rounded-card border"
           >
             <h4 className="font-semibold">
               {subjects[r.type]} ·{' '}
@@ -815,7 +815,7 @@ export function SalesBoard({
             ))}
             {r.due && (
               <p
-                className={Date.parse(r.due) < Date.now() ? 'text-red-800' : ''}
+                className={Date.parse(r.due) < Date.now() ? 'text-danger' : ''}
               >
                 Связаться до {date(r.due)}
               </p>

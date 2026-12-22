@@ -82,13 +82,13 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       icon: <CheckCircle2 className="w-5 h-5 text-confirmed" />,
       title: t('Оплата получена', 'Payment received'),
       body: t('Проверьте статус брони в кабинете.', 'Check booking status in your account.'),
-      tone: 'border-confirmed/25 bg-[#ECF7F2]',
+      tone: 'border-confirmed/25 bg-confirmed-50',
     },
     pending: {
       icon: <Clock className="w-5 h-5" />,
       title: t('Ждём подтверждения оплаты', 'Waiting for payment confirmation'),
       body: t('Не платите повторно. Проверьте статус счёта в кабинете.', 'Do not pay again. Check your invoice in your account.'),
-      tone: 'border-amber-300 bg-amber-50',
+      tone: 'border-ochre/30 bg-ochre-50',
     },
     awaiting_payment: {
       icon: <CreditCard className="w-5 h-5 text-brand" />,
@@ -97,31 +97,31 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
       tone: 'border-brand/20 bg-white',
     },
     awaiting_transfer: {
-      icon: <Clock className="w-5 h-5 text-[#B7791F]" />,
+      icon: <Clock className="w-5 h-5 text-ochre" />,
       title: t('Счёт не оплачен. Заявка ожидает подтверждения.', 'Unpaid invoice. Request pending confirmation.'),
       body: rails.demo
         ? t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')
         : cash
-          ? t('Согласуйте с менеджером оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
+          ? t('Согласуйте со специалистом оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
               'Arrange payment in USD at the platform cashier with a manager. Provide the reference and keep your receipt.')
           : wire
             ? t('Переведите сумму на счёт платформы в USD. В назначении платежа укажите весь код счёта. Дождитесь сверки.',
                 'Transfer USD to the platform account. Include the full reference in the transfer memo. Allow time for verification.')
             : t('Не платите до уточнения способа оплаты в кабинете.', 'Verify payment details in your account before paying.'),
-      tone: 'border-[#B7791F]/25 bg-[#FDF6E9]',
+      tone: 'border-ochre/25 bg-ochre-50',
     },
     review: {
       icon: <ShieldAlert className="w-5 h-5 text-danger" />,
-      title: t('Заказ на проверке у менеджера', 'Order is under manager review'),
+      title: t('Заказ на проверке у специалиста', 'Order is under manager review'),
       body: t('Проверьте статус в кабинете перед повторной заявкой или оплатой.', 'Check your account before submitting again or paying.'),
-      tone: 'border-danger/20 bg-[#FDECEC]',
+      tone: 'border-danger/20 bg-danger-50',
     },
   };
   const view = copy[state] || copy.review;
 
   return (
     <div role="status" className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[90] max-h-[80dvh] overflow-y-auto w-[min(560px,calc(100vw-32px))]">
-      <div className={`rounded-2xl border shadow-[0_12px_36px_rgba(20,23,26,0.12)] p-4 flex gap-3 items-start ${view.tone}`}>
+      <div className={`rounded-card border shadow-[0_12px_36px_rgba(20,23,26,0.12)] p-4 flex gap-3 items-start ${view.tone}`}>
         <div className="mt-0.5 shrink-0">{view.icon}</div>
         <div className="flex-1 min-w-0 space-y-1">
           <p className="text-subhead text-ink">{view.title}</p>

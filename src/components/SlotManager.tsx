@@ -38,7 +38,7 @@ interface Props {
   vertical: string;
 }
 const clock = (h: number) => String(h).padStart(2, '0') + ':00';
-const control = 'w-full min-w-0 p-2 rounded-lg border bg-white';
+const control = 'w-full min-w-0 p-2 rounded-ctl border bg-white';
 export function SlotManager({
   source,
   listingId,
@@ -148,7 +148,7 @@ export function SlotManager({
       <button
         type="button"
         aria-expanded={open}
-        className="font-semibold text-teal-800 py-2"
+        className="font-semibold text-brand py-2"
         onClick={async () => {
           if (!dirty || (await askConfirm(t('Сбросить правки?', 'Discard edits?'))))
             toggle(!open);
@@ -219,7 +219,7 @@ export function SlotManager({
               {rows.map((b) => (
                 <article
                   key={b.id}
-                  className="p-3 bg-stone-50 rounded-lg break-words"
+                  className="p-3 bg-mist rounded-ctl break-words"
                 >
                   <strong>
                     {clock(b.hour)}–{clock(b.hour + 1)} ·{' '}
@@ -239,14 +239,14 @@ export function SlotManager({
                    b.status === 'fulfilled' ? t('Ожидаем подтверждения клиента', 'Awaiting customer confirmation') :
                    b.status === 'confirmed' && (date < destinationDay(destinationId) ||
                      (date === destinationDay(destinationId) && b.hour <= Number(new Intl.DateTimeFormat('en-GB', {timeZone:destinationZone(destinationId),hour:'2-digit',hourCycle:'h23'}).format(new Date())))) ? (
-                     <button type="button" disabled={busy || dirty || b.substitution?.state==='pending'} className="py-3 underline text-teal-900" onClick={()=>submit(b.id,true)}>
+                     <button type="button" disabled={busy || dirty || b.substitution?.state==='pending'} className="py-3 underline text-brand" onClick={()=>submit(b.id,true)}>
                        {flowers ? t('Букет доставлен','Flowers delivered') : table ? t('Гости обслужены','Guests served') : t('Услуга оказана','Service delivered')}
                      </button>
                    ) : b.status === 'confirmed' ? (
                     <button
                       type="button"
                       disabled={busy || dirty}
-                      className="py-2 underline text-red-800"
+                      className="py-2 underline text-danger"
                       onClick={() => submit(b.id)}
                     >
                       {t('Отменить бронь', 'Cancel booking')}
@@ -276,7 +276,7 @@ export function SlotManager({
                   <fieldset
                     key={i}
                     disabled={busy}
-                    className="border p-3 rounded-lg grid grid-cols-1 gap-2 min-w-0"
+                    className="border p-3 rounded-ctl grid grid-cols-1 gap-2 min-w-0"
                   >
                     <legend>
                       {label} {i + 1}
@@ -329,8 +329,8 @@ export function SlotManager({
                             className={
                               'rounded py-3 ' +
                               (checked
-                                ? 'bg-teal-900 text-white'
-                                : 'bg-stone-100')
+                                ? 'bg-brand text-white'
+                                : 'bg-wash')
                             }
                             onClick={() =>
                               update(i, {
@@ -351,7 +351,7 @@ export function SlotManager({
                       <div className="flex flex-wrap gap-2 mt-2">
                         {r.hours.map(h=>{
                           const closed=!acceptsShift(r,date,h)
-                          return <button key={h} type="button" className="min-h-11 px-3 border rounded-xl aria-pressed:bg-rose-50"
+                          return <button key={h} type="button" className="min-h-11 px-3 border rounded-ctl aria-pressed:bg-danger-50"
                             aria-pressed={closed} disabled={date===today&&h<=currentHour}
                             onClick={()=>update(i,{closedShifts:toggleShift(r,date,h)})}>
                             {clock(h)} · {closed?t('Закрыто','Closed'):t('Открыто','Open')}
@@ -361,7 +361,7 @@ export function SlotManager({
                     </div>}
                     <button
                       type="button"
-                      className="text-red-800 p-2"
+                      className="text-danger p-2"
                       onClick={() => edit(draft.filter((_, j) => j !== i))}
                     >
                       {t('Убрать из расписания', 'Remove from schedule')}
@@ -401,7 +401,7 @@ export function SlotManager({
                 {dirty && (
                   <button
                     disabled={!valid || busy}
-                    className="w-full rounded-lg bg-teal-900 text-white p-3 disabled:opacity-50"
+                    className="w-full rounded-ctl bg-brand text-white p-3 disabled:opacity-50"
                   >
                     {t('Сохранить расписание', 'Save schedule')}
                   </button>

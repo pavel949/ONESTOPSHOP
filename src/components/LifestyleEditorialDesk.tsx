@@ -462,7 +462,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                     key={item.id}
                     aria-label={title(item)}
                     className={
-                      'text-left w-full p-3 rounded-xl text-sm hover:bg-mist ' +
+                      'text-left w-full p-3 rounded-ctl text-sm hover:bg-mist ' +
                       (item.id === article?.id ? 'bg-mist' : '')
                     }
                     disabled={busy}
@@ -489,7 +489,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
             </div>
           </aside>
           {!article ? (
-            <div className="rounded-2xl bg-mist p-6 space-y-3">
+            <div className="rounded-card bg-mist p-6 space-y-3">
               <h2 className="text-xl font-bold">{t('В работе сегодня', 'Due today')}</h2>
               <p>
                 {t(
@@ -519,7 +519,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                 </p>
                 <h2 className="text-xl font-bold">{title(article)}</h2>
                 {article.reviewNote && (
-                  <p className="p-4 rounded-xl bg-amber-50">
+                  <p className="p-4 rounded-card bg-ochre-50">
                     {t('Замечания редактора', 'Editor feedback')} · {article.reviewNote}
                   </p>
                 )}
@@ -588,7 +588,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                 </div>
                 {history.length > 0 && (
                   <ol
-                    className="rounded-xl bg-mist p-3 text-sm max-h-48 overflow-y-auto"
+                    className="rounded-card bg-mist p-3 text-sm max-h-48 overflow-y-auto"
                     aria-label={t('История изменений', 'Revision history')}
                   >
                     {history.map((r) => (
@@ -627,7 +627,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                 </>
               )}
               {!editing && (
-                <div className="border border-line rounded-xl p-4 space-y-3 text-sm">
+                <div className="border border-line rounded-card p-4 space-y-3 text-sm">
                   <h3 className="text-base font-semibold">{t('Для редакции', 'For the editorial team')}</h3>
                   {article.owner && (
                     <p>
@@ -685,7 +685,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
               <section
                 id="desk-release"
                 tabIndex={-1}
-                className="scroll-mt-36 p-4 rounded-2xl bg-mist space-y-3"
+                className="scroll-mt-36 p-4 rounded-card bg-mist space-y-3"
               >
                 <h3 className="font-bold">{t('Проверка и выпуск', 'Review and release')}</h3>
                 {article.media.some((m) => m.assetId) && (
@@ -798,7 +798,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
             .filter((x) => x.kind === 'event')
             .sort((a, b) => (a.event?.startsAt || '').localeCompare(b.event?.startsAt || ''))
             .map((item) => (
-              <article className="border border-line p-4 rounded-xl" key={item.id}>
+              <article className="border border-line p-4 rounded-card" key={item.id}>
                 <h3 className="font-semibold">{title(item)}</h3>
                 <p>
                   {item.event?.startsAt} — {item.event?.endsAt} · {status(item)}

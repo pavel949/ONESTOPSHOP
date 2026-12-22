@@ -89,12 +89,12 @@ export function PhuketServiceCards({
         key={row.id}
         data-offer-card=""
         data-service-reference={row.id}
-        className="flex flex-col rounded-2xl border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
+        className="flex flex-col rounded-card border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
       >
         <div className="relative aspect-[4/3] w-full overflow-hidden bg-wash">
-          {photoCode ? (
+          {row.image || photoCode ? (
             <img
-              src={`/demo/${photoCode}.webp`}
+              src={row.image ?? `/demo/${photoCode}.webp`}
               alt=""
               loading="lazy"
               className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
@@ -109,7 +109,7 @@ export function PhuketServiceCards({
             aria-pressed={saved}
             aria-label={t('В избранное', 'Save') + ' · ' + title}
             onClick={() => toggle(row.id)}
-            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-teal-900 shadow-xs hover:bg-white transition-colors cursor-pointer"
+            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white transition-colors cursor-pointer"
           >
             <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
           </button>
@@ -124,7 +124,7 @@ export function PhuketServiceCards({
             {t(row.detailRu, row.detailEn)}
           </p>
 
-          <div className="flex items-center justify-between gap-2 pt-3 mt-1 border-t border-stone-100">
+          <div className="flex items-center justify-between gap-2 pt-3 mt-1 border-t border-line-soft">
             <span className="text-sm font-semibold text-ink tabular-nums">
               {priceDisplay ? (
                 <>
@@ -143,7 +143,7 @@ export function PhuketServiceCards({
               data-offer-action=""
               aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
               onClick={() => ask(title, row.id, askCategory)}
-              className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-xl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-ctl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <span>{t('Проверить даты', 'Check dates')}</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />

@@ -4,7 +4,7 @@ import { authHeaders } from '../services/ledgerClient';
 import { balanceInput } from '../domain/monthBooks';
 const usd = (x: number) =>
   (x / 100).toLocaleString('ru-RU', { style: 'currency', currency: 'USD' });
-const field = 'p-2 rounded-xl border block w-full min-w-0';
+const field = 'p-2 rounded-card border block w-full min-w-0';
 export function AgentPayments87({
   report,
   refresh,
@@ -84,7 +84,7 @@ export function AgentPayments87({
     }
   }
   return (
-    <details style={{overflowWrap:"anywhere",minWidth:0}} className="p-4 border rounded-2xl space-y-3 [overflow-wrap:anywhere]">
+    <details style={{overflowWrap:"anywhere",minWidth:0}} className="p-4 border rounded-card space-y-3 [overflow-wrap:anywhere]">
       <summary className="font-semibold cursor-pointer">
         Выплаты агентам и туроператорам
       </summary>
@@ -205,7 +205,7 @@ export function AgentPayments87({
                 </label>
               )}
               <button
-                className="p-3 rounded-xl bg-teal-900 text-white disabled:opacity-50"
+                className="p-3 rounded-ctl bg-brand text-white disabled:opacity-50"
                 type="button"
                 disabled={(!!token && !attest) || !day || !reference || !raw}
                 onClick={() => void submit()}

@@ -47,14 +47,14 @@ export function StorefrontEditor() {
   const [changed, mark] = useState(false);
   const [m, select] = useState<Market>('stays');
   return (
-    <details className="border border-line rounded-2xl p-4 bg-white text-sm">
+    <details className="border border-line rounded-card p-4 bg-white text-sm">
       <summary className="cursor-pointer font-semibold py-2">
         Витрины маркетплейсов · {id}
       </summary>
       <label>
         Раздел{' '}
         <select
-          className="border p-2 rounded-lg my-3"
+          className="border p-2 rounded-ctl my-3"
           value={m}
           onChange={async (e) => {
             if (
@@ -139,7 +139,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
   return (
     <fieldset
       disabled={busy}
-      className="min-w-0 space-y-4 [&_button]:border [&_button]:rounded-xl [&_button]:px-3 [&_button]:min-h-11"
+      className="min-w-0 space-y-4 [&_button]:border [&_button]:rounded-card [&_button]:px-3 [&_button]:min-h-11"
     >
       <p>
         Настройки действуют только для выбранной локации. Перед сменой раздела
@@ -159,7 +159,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
                   <textarea
                     maxLength={600}
                     rows={3}
-                    className="w-full border p-2 rounded-lg"
+                    className="w-full border p-2 rounded-ctl"
                     value={s[k][l]}
                     onChange={(e) =>
                       update({ [k]: { ...s[k], [l]: e.target.value } })
@@ -229,7 +229,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
           <label>
             Где показывать{' '}
             <select
-              className="rounded-lg border p-2"
+              className="rounded-ctl border p-2"
               value={s.source}
               onChange={(e) => update({ source: e.target.value })}
             >
@@ -247,7 +247,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
             {' '}
             Лимит{' '}
             <select
-              className="border p-2 rounded-lg"
+              className="border p-2 rounded-ctl"
               value={s.limit}
               onChange={(e) => update({ limit: Number(e.target.value) })}
             >

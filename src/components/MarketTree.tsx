@@ -1,5 +1,4 @@
 import {BrowseContext} from './Discover'
-import {NicheLinks} from './MarketplaceGrid'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
 import {Facet} from './Facet';
@@ -99,13 +98,13 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     if(id==='near'&&!areas.length&&!near)return null;
     if(id==='near'&&areas.length)return <Fragment key={id}>{areaPicker}</Fragment>;
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
-    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-xl border border-stone-200 px-2 text-xs font-medium '+(active?'bg-teal-900 text-white':'bg-white')}
+    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-ctl border border-line px-2 text-xs font-medium '+(active?'bg-brand text-white':'bg-white')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
 
     {panel==='price' && <label className="block">{t('Максимальная цена за единицу, ','Maximum unit price, ')+currency}
-      <input type="number" min="0" step="any" className="block w-full border rounded-lg p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
+      <input type="number" min="0" step="any" className="block w-full border rounded-ctl p-2" value={limit} onChange={e=>setLimit(e.target.valueAsNumber<0?'':e.target.value)}/>
     </label>}
     <div className="flex flex-wrap gap-2 empty:hidden">
       {[
@@ -113,7 +112,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
         {label:limit&&t('До ','Up to ')+limit+' '+currency,clear:()=>setLimit('')},
         {label:only&&t('Только избранное','Saved only'),clear:()=>filter(false)},
         {label:date&&date.split('-').reverse().join('.'),clear:()=>setDate('')},
-      ].map(({label,clear},i)=>label&&<button key={i} type="button" className="min-h-11 px-3 rounded-xl bg-teal-50 text-brand" aria-label={t('Убрать фильтр','Remove filter')+' '+label} onClick={clear}>{label} ×</button>)}
+      ].map(({label,clear},i)=>label&&<button key={i} type="button" className="min-h-11 px-3 rounded-ctl bg-brand-50 text-brand" aria-label={t('Убрать фильтр','Remove filter')+' '+label} onClick={clear}>{label} ×</button>)}
     </div>
     {service&&date&&<p role="status">{locks?.date!==date?t('Проверяем даты…','Checking dates…'):!locks.busy?t('Календарь недоступен','Calendar unavailable'):t('На эту дату нет отметок о занятости. Точное время согласуйте с исполнителем.','No closure recorded. Supplier confirms time.')}</p>}
     {warning&&<p role="status">{t('После обновления страницы избранное может не сохраниться','Saved items available until reload only')}</p>}
@@ -142,7 +141,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function heart(row:Listing){
     const key=keyOf(row),active=ids.includes(key);
-    return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-teal-900 self-end" aria-pressed={active}
+    return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-brand self-end" aria-pressed={active}
       aria-label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
   }
   const criteria={trail,districts,categories,types,only,limit,currency};
@@ -193,14 +192,14 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
   const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(r.area)).slice(0,4);
   function section(title:string,reason:string,list:Listing[]){
     if(!list.length)return null;
-    return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-slate-600">{reason}</p>
-      <div className="mt-2 flex gap-2 overflow-x-auto">{list.map(r=><button key={keyOf(r)} type="button" className="min-w-40 max-w-56 shrink-0 rounded-xl border bg-white p-3 text-left text-sm" onClick={()=>{
+    return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-muted">{reason}</p>
+      <div className="mt-2 flex gap-2 overflow-x-auto">{list.map(r=><button key={keyOf(r)} type="button" className="min-w-40 max-w-56 shrink-0 rounded-ctl border bg-white p-3 text-left text-sm" onClick={()=>{
         const card=document.getElementById(keyOf(r));card?.focus();card?.scrollIntoView({block:'center'});
-      }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-teal-900">{publishedPrice(price(r))?formatPrice(price(r)):t('Цена по запросу','Price on request')} →</strong></button>)}</div>
+      }}>{'name' in r?(lang==='ru'&&r.nameRu||r.name):(lang==='ru'&&r.titleRu||r.title)}<strong className="block text-brand">{publishedPrice(price(r))?formatPrice(price(r)):t('Цена по запросу','Price on request')} →</strong></button>)}</div>
     </section>
   }
   return <>
-    {matched.length>1&&<details className="rounded-xl border border-line px-3">
+    {matched.length>1&&<details className="rounded-ctl border border-line px-3">
       <summary className="cursor-pointer min-h-11 py-3 font-semibold text-brand">{t('Сравнить избранное','Compare saved listings')} · {matched.length}</summary>
       <p className="text-xs">{t('Базовые цены в этой выдаче. Проверьте единицу расчёта.','Base prices in this list. Check the pricing unit.')}</p>
       <div className="overflow-x-auto py-3">
@@ -221,7 +220,7 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
     {section(t('Рекомендуем вам','Recommended for you'),t('В тех же районах, что и ваши избранные предложения','In your saved areas'),suggested)}</>
 }
 import {useLanguage} from '../i18n';
-import {type Path,label,services,formats,under} from '../domain/marketTree';
+import {type Path,services,formats,under} from '../domain/marketTree';
 
 export function MarketTree({compact=false,paths,trail,choose,roots=primaryServices,scope='services'}:{compact?:boolean;scope?:'services'|'experiences';roots?:Branch[];paths:(Path|[Branch,Branch])[];trail:string[];choose:(value:string[])=>void}){
   const {lang,t}=useLanguage();
@@ -258,15 +257,15 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
       if((route?.root&&nodes.size===1&&!trail[i])||!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
       return <div key={i} role="group" aria-label={name}>
         <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
-        {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-11 text-sm font-semibold text-teal-900" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
-          {trail[i]&&<button type="button" className="min-h-11 text-teal-900 underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
+        {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-11 text-sm font-semibold text-brand" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
+          {trail[i]&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
         <div className={i||compact?'flex overflow-x-auto gap-2 [&>button]:shrink-0 [&>button]:max-w-[80%]':'market-photos grid grid-cols-3 gap-2 '+(expanded?'':'market-strip ')+(visible.length===5?'market-five':'')}>
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>!i&&route?route.enter(n):choose(active?prefix:[...prefix,n.id])}
-              className={'min-h-11 min-w-0 break-words rounded-2xl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-teal-900 bg-teal-900 text-white':'bg-white border-stone-200 text-slate-800 hover:border-teal-700')}>
+              className={'min-h-11 min-w-0 break-words rounded-ctl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-brand bg-brand text-white':'bg-white border-line text-ink hover:border-brand')}>
               <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
               <span className="px-1">{caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en)}</span>
             </button>
@@ -279,10 +278,10 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
 }
 
 export function OfferType({category,value,onChange}:{category?:string;value:string;onChange:(v:string)=>void}){
-  const {lang,t}=useLanguage();
+  const {t}=useLanguage();
   const items=services.filter(s=>s.category===category);
   return <label className="block text-sm">{t('Тип предложения','Offer type')}
-    <select className="block w-full min-w-0 rounded-lg border p-2" value={value} onChange={e=>onChange(e.target.value)}>
+    <select className="block w-full min-w-0 rounded-ctl border p-2" value={value} onChange={e=>onChange(e.target.value)}>
       {category===undefined ? <>
         <option value="">{t('Программа','Experience')}</option>
         {formats.map(f=><option key={f.id} value={f.id}>{t(f.ru,f.en)}</option>)}

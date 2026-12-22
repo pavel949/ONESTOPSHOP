@@ -814,8 +814,8 @@ test('page titles follow the interface language and carry one name per page', ()
   const ru = pageMeta('stays', 'ru', 'Пхукет', 'Таиланд');
   const en = pageMeta('stays', 'en', 'Phuket', 'Thailand');
   assert.equal(ru.title, 'Аренда жилья · Пхукет | myUNO');
-  assert.doesNotMatch(ru.title, /Stays|Experiences/);
-  assert.equal(en.title, 'Stays · Phuket | myUNO');
+  assert.doesNotMatch(ru.title, /Stays|Places to stay|Tours and activities/);
+  assert.equal(en.title, 'Places to stay · Phuket | myUNO');
   assert.doesNotMatch(en.description, /[А-Яа-я]/);
   assert.match(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд', 'Aria Residences').title, /^Aria Residences/);
 });

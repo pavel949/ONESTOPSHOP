@@ -1,15 +1,11 @@
 import {localMarkets} from '../domain/localMarkets';
-import { defaultPolicy } from '../domain/destinationPolicy';
 import { withSeedRu } from './seedRu';
 import {
-  DestinationConfig,
   StayListing,
   ServiceProvider,
   InvestmentProperty,
-  RelocationTask,
   CharterListing,
   PropertyComplex,
-  PropertyUnit,
   CatalogVertical,
   CatalogOffering,
   StaffMember,
@@ -1510,10 +1506,6 @@ export function buildSeedProperties(ownerId: string): PropertyComplex[] {
   return buildSeedStructure(ownerId).properties;
 }
 
-/** Unit types (room categories and layouts); phases, buildings and units come from buildSeedStructure. */
-function buildSeedPropertyUnits(ownerId: string): PropertyUnit[] {
-  return buildSeedStructure(ownerId).unitTypes;
-}
 
 const SEED_LOOKUP_MAP: Record<string, PropertyComplex> = Object.fromEntries(
   buildSeedProperties('catalog_preview').map((p) => [p.id, p])

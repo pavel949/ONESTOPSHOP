@@ -6,17 +6,18 @@ export async function fingerprint(value: unknown): Promise<string> {
 }
 
 const memory = new Map<string, string>();
-export function operation(key: string) {
+export function operation(key: string, renew = false) {
   const storageKey = 'osa:pending:' + key;
   let saved = memory.get(storageKey);
   try { saved = sessionStorage.getItem(storageKey) ?? saved; } catch { /* private mode */ }
   const [previous, expiry] = saved?.split(':') ?? [];
-  const id = previous && Number(expiry) > Date.now() ? previous : crypto.randomUUID();
+  const existing = !renew && Number(expiry) > Date.now() ? previous : undefined;
+  const id = existing || crypto.randomUUID();
   function store(ms: number) {
     const value = id + ':' + (Date.now() + ms);
     memory.set(storageKey, value);
     try { sessionStorage.setItem(storageKey, value); } catch { /* in-memory fallback */ }
   }
   store(24 * 60 * 60 * 1000);
-  return { id, complete: () => store(60_000) };
+  return { id, reused: !!existing, complete: () => store(60_000) };
 }

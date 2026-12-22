@@ -11,7 +11,6 @@ import type {
   LegalProfile,
   PropertyClass,
   RentOffer,
-  SaleOffer,
   Tenure,
   UnitOffer,
 } from '../types';
@@ -209,9 +208,6 @@ export function offersForIntent(offers: UnitOffer[], intent: Intent): UnitOffer[
   return offers.filter((o) => offerMatchesIntent(o, intent));
 }
 
-function saleOfferTenures(o: SaleOffer): Tenure[] {
-  return o.tenures.length ? o.tenures : ['leasehold_30'];
-}
 
 /**
  * Builds the offers of one unit type from the plain price fields the studio edits.

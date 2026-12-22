@@ -85,12 +85,12 @@ export default function ProjectStatusPanel({
   if (kind === 'unknown' && !developer && !forSale) return null;
 
   return (
-    <section className="space-y-4 rounded-2xl border border-ink/[0.1] bg-white p-5" aria-label={t('Статус проекта', 'Project status')}>
+    <section className="space-y-4 rounded-card border border-ink/[0.1] bg-white p-5" aria-label={t('Статус проекта', 'Project status')}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-1">
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-              kind === 'ready' ? 'bg-[#E3F4EC] text-confirmed' : 'bg-[#FFF3D6] text-[#8A5A00]'
+              kind === 'ready' ? 'bg-confirmed-50 text-confirmed' : 'bg-ochre-50 text-ochre'
             }`}
           >
             <HardHat className="h-3.5 w-3.5" />
@@ -136,16 +136,16 @@ export default function ProjectStatusPanel({
       {specs?.sources&&<DeveloperMaterials data={specs.sources}/>}
       {forSale&&(!asOf||units.some(u=>!u.syncedAt)||ownerSaleIds.length>0)&&<p className="text-xs text-muted">{t('Не все предложения сверены. Уточните наличие и условия до резерва.', 'Some listings require verification. Confirm availability and terms before reserving.')}</p>}
       {asOf && forSale && (
-        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-amber-700' : 'text-muted'}`}>
+        <p className={`text-xs ${asOfDays !== undefined && asOfDays > 14 ? 'text-ochre' : 'text-muted'}`}>
           {t(`Последнее обновление ${asOf}`, `Latest inventory update ${asOf}`)}
-          {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у менеджера', ' — please confirm with our team') : ''}
+          {asOfDays !== undefined && asOfDays > 14 ? t(' — уточняйте у специалиста', ' — please confirm with our team') : ''}
         </p>
       )}
 
       {steps.length > 0 && (
         <div>
           <h3 className="mb-2 text-sm font-semibold text-ink">{t('План платежей', 'Payment plan')}</h3>
-          <ol className="divide-y divide-[#14171A]/[0.06] rounded-xl border border-line text-sm">
+          <ol className="divide-y divide-ink/[0.06] rounded-card border border-line text-sm">
             {steps.map((s, i) => (
               <li key={`${s.stage}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2">
                 <span>
@@ -168,11 +168,11 @@ export default function ProjectStatusPanel({
             {offers.map((u) => {
               const text = localizedPost(u, L);
               return (
-                <li key={u.id} className="rounded-xl border border-[#E5B84B]/60 bg-[#FFF9E8] p-3 text-sm">
+                <li key={u.id} className="rounded-card border border-gold/60 bg-ochre-50 p-3 text-sm">
                   <p className="font-semibold text-ink">{text.title}</p>
                   {text.body && <p className="whitespace-pre-line text-body">{text.body}</p>}
                   {u.validUntil && (
-                    <p className="mt-1 text-xs text-[#8A5A00]">
+                    <p className="mt-1 text-xs text-ochre">
                       {t('Действует до', 'Valid until')} {u.validUntil}
                     </p>
                   )}
@@ -190,7 +190,7 @@ export default function ProjectStatusPanel({
             {shownUpdates.map((u) => {
               const text = localizedPost(u, L);
               return (
-                <li key={u.id} className="rounded-xl border border-line p-3 text-sm">
+                <li key={u.id} className="rounded-card border border-line p-3 text-sm">
                   <p className="text-xs text-muted">
                     {u.date} · {POST_KIND_LABEL[u.kind][L]}
                     {u.stage ? ` · ${STAGE[u.stage][L]}` : ''}
@@ -202,7 +202,7 @@ export default function ProjectStatusPanel({
                   {u.photos && u.photos.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {u.photos.slice(0, 4).map((src) => (
-                        <img key={src} src={src} alt="" loading="lazy" className="h-20 w-28 rounded-lg object-cover" />
+                        <img key={src} src={src} alt="" loading="lazy" className="h-20 w-28 rounded-ctl object-cover" />
                       ))}
                     </div>
                   )}
@@ -235,12 +235,12 @@ export default function ProjectStatusPanel({
           <ul className="grid gap-2 md:grid-cols-2">
             {documents.map((d) => (
               <li key={d.id}>
-                <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-xl border border-line px-3 py-2 text-sm hover:border-brand/40">
+                <a href={d.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-ctl border border-line px-3 py-2 text-sm hover:border-brand/40">
                   <span>
                     <span className="text-xs text-muted">{DOC_TYPE_LABEL[d.docType][L]} · </span>
                     {d.title}
                   </span>
-                  {d.audience === 'owners' && <span className="text-xs text-[#8A5A00]">{t('владельцам', 'owners')}</span>}
+                  {d.audience === 'owners' && <span className="text-xs text-ochre">{t('владельцам', 'owners')}</span>}
                 </a>
               </li>
             ))}
@@ -249,7 +249,7 @@ export default function ProjectStatusPanel({
       )}
 
       {developer && (
-        <div className="rounded-xl bg-[#F6F8F8] p-4">
+        <div className="rounded-card bg-mist p-4">
           <div className="flex items-start gap-3">
             <Building2 className="mt-0.5 h-5 w-5 text-brand" />
             <div className="space-y-1 text-sm">

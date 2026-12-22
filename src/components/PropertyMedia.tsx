@@ -21,7 +21,7 @@ function SavedPhotos({ photos, title, className }: PropertyMediaProps & { photos
   const src = photos.find(photo => !failed.includes(photo));
   if (!src) {
     return (
-      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-stone-100 text-stone-700 text-sm">
+      <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-wash text-body text-sm">
         <Building2 aria-hidden="true" className="size-7" />
         {t('Фото пока нет', 'No photo available')}
       </div>
@@ -61,7 +61,7 @@ export default function PropertyMedia({
 
   if (hasError) {
     return (
-      <div className="w-full h-full bg-gradient-to-br from-[#181B20] via-[#121418] to-[#0B0C0E] flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-full h-full bg-gradient-to-br from-ink via-ink to-ink flex flex-col items-center justify-center p-6 text-center">
         <Building2 className="w-8 h-8 text-brand/70 mb-2" />
         <span className="text-xs font-medium text-ink/80 line-clamp-1">{title}</span>
         {area && <span className="text-xs text-muted mt-0.5">{area}</span>}

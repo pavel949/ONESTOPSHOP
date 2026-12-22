@@ -60,20 +60,20 @@ export function SourceEditor({data,change,describe,projectId}:{projectId:string;
   return ()=>{token.current++;clearTimeout(timer)}
  },[signature,data.watch,projectId])
  const rows=draft?[...new Map([...current,...draft.materials].map(m=>[m.url,m])).values()]:current
- return <section className="rounded-2xl border border-line p-4 space-y-3 text-sm bg-white">
+ return <section className="rounded-card border border-line p-4 space-y-3 text-sm bg-white">
   <h3 className="font-semibold">{t('Источники застройщика','Developer sources')}</h3>
   <p>{t('Только общедоступные ссылки. После сохранения их увидят покупатели.','Use public links only. Buyers will see them after saving.')}</p>
   {!fields.some(k=>data[k])&&<label className="block">{t('Взять ссылки из справочника','Use directory links')}
-   <select className="block rounded-lg p-2 w-full border" defaultValue="" onChange={e=>{
+   <select className="block rounded-ctl p-2 w-full border" defaultValue="" onChange={e=>{
     const preset=homes.find(h=>h.id===e.target.value)?.sourceDefaults
     if(preset)change({...data,...preset})
    }}><option value="">{t('Выберите проект','Select a project')}</option>{homes.filter(h=>h.sourceDefaults).map(h=><option key={h.id} value={h.id}>{h.name}</option>)}</select>
   </label>}
   <div className="grid gap-3 sm:grid-cols-2">{fields.map(k=><label key={k}>{labels[k]}
-   <input type="url" maxLength={1500} placeholder="https://" className="mt-1 w-full rounded-xl border p-3" value={data[k]||''} onChange={e=>change({...data,[k]:e.target.value.trim(),digest:'',checkedAt:''})}/>
+   <input type="url" maxLength={1500} placeholder="https://" className="mt-1 w-full rounded-ctl border p-3" value={data[k]||''} onChange={e=>change({...data,[k]:e.target.value.trim(),digest:'',checkedAt:''})}/>
   </label>)}</div>
   <label className="flex gap-2"><input type="checkbox" checked={!!data.watch} onChange={e=>change({...data,watch:e.target.checked})}/>{t('Проверять при открытии редактора, если прошли сутки','Check on opening the editor after 24 hours')}</label>
-  <button className="bg-brand text-white rounded-xl min-h-11 px-4 disabled:opacity-50" type="button" disabled={!valid||busy} onClick={()=>refresh()}>{busy?t('Проверяем…','Checking…'):t('Проверить источники','Check sources')}</button>
+  <button className="bg-brand text-white rounded-ctl min-h-11 px-4 disabled:opacity-50" type="button" disabled={!valid||busy} onClick={()=>refresh()}>{busy?t('Проверяем…','Checking…'):t('Проверить источники','Check sources')}</button>
   <FactReview data={data} change={change}/>
   {data.checkedAt&&<p>{t('Последняя сверка','Last reviewed')} · {data.checkedAt.slice(0,10)}</p>}
   {failed&&<p role="alert">{t('Не удалось прочитать источники. Проверьте публичный доступ. Сохранённые данные остались без изменений.','Sources unavailable. Check public access. Saved data is unchanged.')}</p>}
@@ -122,7 +122,7 @@ function FactReview({data,change}:{data:DeveloperSources;change:(value:Developer
  return <details className="border-t pt-2"><summary className="cursor-pointer font-semibold py-2">{t('Факты из PDF','Facts from PDF')} · {facts.length}/30</summary>
   <p>{t('Отправьте публичный PDF из Google Drive до 5 МБ в Gemini. Сверьте цифры и переводы с оригиналом.','Send a public Google Drive PDF up to 5 MB to Gemini. Check figures and translations against the original.')}</p>
   {!!files.length&&<select disabled={pending} className="max-w-full border p-2" value={url} onChange={e=>{set(e.target.value);show([])}}><option value="">Google Drive</option>{files.map(f=><option key={f.url} value={f.url}>{f.title}</option>)}</select>}
-  <input aria-label="Google Drive PDF" placeholder="https://drive.google.com/file/d/…" className="w-full rounded-lg border p-3" disabled={pending} value={url} onChange={e=>{set(e.target.value.trim());show([])}}/>
+  <input aria-label="Google Drive PDF" placeholder="https://drive.google.com/file/d/…" className="w-full rounded-ctl border p-3" disabled={pending} value={url} onChange={e=>{set(e.target.value.trim());show([])}}/>
   <button type="button" disabled={pending||!publicLink(url).startsWith('https://drive.google.com/file/d/')} className={btn+' disabled:opacity-50'} onClick={read}>{pending?t('Читаем документ…','Reading document…'):t('Разобрать PDF в Gemini','Analyze PDF with Gemini')}</button>
   {error&&<p role="alert">{t('Не удалось прочитать PDF. Проверьте доступ, размер и настройку Gemini.','Cannot read PDF. Check permissions, size and Gemini configuration.')}</p>}
   {[...facts,...results].map((f,i)=>{

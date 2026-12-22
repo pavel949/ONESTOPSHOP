@@ -65,7 +65,7 @@ export default function WeekBookingBars({
             className={
               'min-w-0 flex items-center justify-center gap-0.5 px-1 h-9 text-xs font-semibold border focus-visible:outline-2 aria-pressed:ring-2 aria-pressed:ring-brand ' +
               (pending
-                ? 'border-dashed border-amber-700 bg-amber-50 text-amber-950'
+                ? 'border-dashed border-ochre bg-ochre-50 text-ochre'
                 : 'bg-brand text-white border-brand') +
               (fromPrevious ? '' : ' rounded-l-full') +
               (toNext ? '' : ' rounded-r-full')
@@ -86,7 +86,7 @@ export default function WeekBookingBars({
       })}
       {current && (
         <p
-          className="col-span-full text-xs p-2 rounded-xl bg-white text-ink break-words"
+          className="col-span-full text-xs p-2 rounded-card bg-white text-ink break-words"
           aria-live="polite"
         >
           {details(current)}

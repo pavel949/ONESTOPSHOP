@@ -119,6 +119,8 @@ export interface ServiceTicket {
   discountAmount?: number;
 }
 
+export type BookingCheckoutReceipt = Pick<Invoice, 'id' | 'status' | 'paymentReference' | 'receiptNumber'>;
+
 export interface BookingRecord {
   createdAt?: { toMillis(): number };
   deliveryPoint?: DeliveryPoint;
@@ -299,15 +301,6 @@ export type PlatformRole =
   | 'crm'
   | 'finance';
 
-interface UnifiedUser {
-  id: string;
-  name: string;
-  email: string;
-  nationality: string;
-  role: PlatformRole;
-  kycStatus: 'unverified' | 'pending' | 'verified';
-  totalSpend: number;
-}
 
 export interface PhuketAiQuestion {
   question: string;
@@ -1084,6 +1077,8 @@ export type OfferingPricingUnit =
   | 'monthly';
 
 export interface CatalogOffering {
+  /** Synthetic showcase data, not a supplier offer. */
+  sample?: boolean;
   offerType?: string;
   id: string;
   destinationId: string;
@@ -1316,6 +1311,7 @@ export interface PlatformPromotion {
 
 export interface ReviewRecord {
   id: string;
+  sample?: boolean;
   userId: string;
   authorName: string;
   targetType: 'property' | 'service' | 'experience';

@@ -20,7 +20,7 @@ import {
   Compass,
   Navigation,
 } from 'lucide-react';
-import { DistanceCategory, PropertyComplex, ProjectDistanceItem } from '../types';
+import { DistanceCategory, PropertyComplex } from '../types';
 import { resolvePropertyGallery } from '../assets/media';
 import { useLanguage } from '../i18n';
 import { inventoryCount } from '../domain/projectInventory';
@@ -60,43 +60,43 @@ const CATEGORY_STYLE: Record<
   }
 > = {
   beach: {
-    bg: 'bg-sky-500/95',
-    border: 'border-sky-300',
+    bg: 'bg-info/95',
+    border: 'border-info/30',
     text: 'text-white',
     labelRu: 'Пляж',
     labelEn: 'Beach',
   },
   airport: {
-    bg: 'bg-indigo-500/95',
-    border: 'border-indigo-300',
+    bg: 'bg-info/95',
+    border: 'border-info/30',
     text: 'text-white',
     labelRu: 'Аэропорт',
     labelEn: 'Airport',
   },
   school: {
-    bg: 'bg-emerald-500/95',
-    border: 'border-emerald-300',
+    bg: 'bg-confirmed/95',
+    border: 'border-confirmed/30',
     text: 'text-white',
     labelRu: 'Школа',
     labelEn: 'School',
   },
   shopping: {
-    bg: 'bg-amber-400/95',
-    border: 'border-amber-200',
+    bg: 'bg-ochre/95',
+    border: 'border-ochre/30',
     text: 'text-white',
     labelRu: 'Шопинг',
     labelEn: 'Shopping',
   },
   hospital: {
-    bg: 'bg-rose-500/95',
-    border: 'border-rose-300',
+    bg: 'bg-danger/95',
+    border: 'border-danger/30',
     text: 'text-white',
     labelRu: 'Клиника',
     labelEn: 'Medical',
   },
   dining: {
-    bg: 'bg-orange-400/95',
-    border: 'border-orange-200',
+    bg: 'bg-ochre/95',
+    border: 'border-ochre/30',
     text: 'text-white',
     labelRu: 'Рестораны',
     labelEn: 'Dining',
@@ -268,7 +268,7 @@ export default function ProjectInteractiveMap({
 
     return (
       <div
-        className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden bg-teal-50 border border-ink/[0.1]`}
+        className={`relative w-full ${heightClassName} rounded-card overflow-hidden bg-brand-50 border border-ink/[0.1]`}
       >
         <div
           className="absolute inset-0 opacity-20"
@@ -278,7 +278,7 @@ export default function ProjectInteractiveMap({
             backgroundSize: '36px 36px',
           }}
         />
-        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-lg bg-mist/90 border border-ink/[0.1] text-xs text-muted flex items-center gap-2">
+        <div className="absolute top-3 left-3 z-10 px-3 py-1.5 rounded-ctl bg-mist/90 border border-ink/[0.1] text-xs text-muted flex items-center gap-2">
           <Compass className="w-3.5 h-3.5 text-brand" />
           <span>{t('Схема по координатам', 'Coordinate view')}</span>
           {mode==='single'&&project&&<a href={mapRoute(project)} target="_blank" rel="noopener noreferrer" className="underline">{t('Маршрут','Directions')}</a>}
@@ -305,7 +305,7 @@ export default function ProjectInteractiveMap({
                   }
                 }}
                 style={{ left: `${xPct}%`, top: `${yPct}%` }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-lg border text-left transition-all cursor-pointer shadow-lg ${
+                className={`absolute -translate-x-1/2 -translate-y-1/2 px-2.5 py-1.5 rounded-ctl border text-left transition-all cursor-pointer shadow-lg ${
                   isPrimary || item.isSelected
                     ? 'bg-brand text-white border-ink z-20 scale-105'
                     : 'bg-white text-ink border-ink/[0.18] hover:border-brand z-10'
@@ -327,7 +327,7 @@ export default function ProjectInteractiveMap({
         </div>
 
         {mode === 'directory' && activeDirectoryProject && (
-          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-white border border-ink/[0.14] rounded-xl p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
+          <div className="absolute bottom-3 left-3 right-3 sm:right-auto sm:w-80 bg-white border border-ink/[0.14] rounded-card p-3 shadow-2xl z-30 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-ink truncate">
                 {activeDirectoryProject.title}
@@ -340,7 +340,7 @@ export default function ProjectInteractiveMap({
               <button
                 type="button"
                 onClick={() => onOpenProject(activeDirectoryProject.id)}
-                className="px-3 py-1.5 bg-brand text-white font-semibold text-xs rounded-lg shrink-0 cursor-pointer"
+                className="px-3 py-1.5 bg-brand text-white font-semibold text-xs rounded-ctl shrink-0 cursor-pointer"
               >
                 {t('Открыть', 'Open')}
               </button>
@@ -353,10 +353,10 @@ export default function ProjectInteractiveMap({
 
   return (
     <div
-      className={`relative w-full ${heightClassName} rounded-2xl overflow-hidden border ${
+      className={`relative w-full ${heightClassName} rounded-card overflow-hidden border ${
         isLight
           ? 'bg-wash border-ink/[0.1]'
-          : 'bg-teal-50 border-ink/[0.1]'
+          : 'bg-brand-50 border-ink/[0.1]'
       }`}
     >
       <APIProvider
@@ -401,7 +401,7 @@ export default function ProjectInteractiveMap({
                   onClick={() => onSelectProject?.(proj.id)}
                 >
                   <div
-                    className={`px-2.5 py-1.5 rounded-lg border shadow-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+                    className={`px-2.5 py-1.5 rounded-ctl border shadow-xl transition-all cursor-pointer flex items-center gap-1.5 ${
                       isHighlighted
                         ? isLight
                           ? 'bg-brand text-white border-white scale-110'
@@ -443,12 +443,12 @@ export default function ProjectInteractiveMap({
               onCloseClick={() => onSelectProject?.(null)}
             >
               <div
-                className={`w-64 rounded-lg overflow-hidden p-1 ${
+                className={`w-64 rounded-ctl overflow-hidden p-1 ${
                   isLight ? 'bg-white text-ink' : 'bg-white text-ink'
                 }`}
               >
                 <div
-                  className={`aspect-[16/9] w-full rounded-md overflow-hidden mb-2 ${
+                  className={`aspect-[16/9] w-full rounded-ctl overflow-hidden mb-2 ${
                     isLight ? 'bg-wash' : 'bg-mist'
                   }`}
                 >
@@ -515,7 +515,7 @@ export default function ProjectInteractiveMap({
                 zIndex={60}
                 onClick={() => onSelectLandmark?.(null)}
               >
-                <div className="px-3 py-1.5 rounded-lg bg-brand text-white border-2 border-white shadow-2xl flex items-center gap-1.5 cursor-pointer">
+                <div className="px-3 py-1.5 rounded-ctl bg-brand text-white border-2 border-white shadow-2xl flex items-center gap-1.5 cursor-pointer">
                   <Building2 className="w-4 h-4 shrink-0" />
                   <span className="text-xs font-bold whitespace-nowrap max-w-[180px] truncate">
                     {project.title}
@@ -536,7 +536,7 @@ export default function ProjectInteractiveMap({
                     }
                   >
                     <div
-                      className={`px-2 py-1 rounded-md border shadow-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                      className={`px-2 py-1 rounded-ctl border shadow-lg transition-all cursor-pointer flex items-center gap-1.5 ${
                         style.bg
                       } ${style.border} ${style.text} ${
                         isSelected ? 'scale-110 ring-2 ring-white' : 'opacity-90 hover:opacity-100'
@@ -557,7 +557,7 @@ export default function ProjectInteractiveMap({
                   pixelOffset={[0, -30]}
                   onCloseClick={() => onSelectLandmark?.(null)}
                 >
-                  <div className="bg-white text-ink p-2.5 rounded-lg min-w-[200px] space-y-1">
+                  <div className="bg-white text-ink p-2.5 rounded-ctl min-w-[200px] space-y-1">
                     <div className="text-xs font-mono uppercase tracking-wider text-brand">
                       {t(
                         CATEGORY_STYLE[activeLandmark.category]?.labelRu??activeLandmark.label,
@@ -580,7 +580,7 @@ export default function ProjectInteractiveMap({
 
       {/* Subtle Floating Coordinate Badge (Single Mode) */}
       {mode === 'single' && project?.coordinates && (
-        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-md bg-mist/85 border border-line text-xs font-mono text-muted tabular-nums flex items-center gap-1.5">
+        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-mist/85 border border-line text-xs font-mono text-muted tabular-nums flex items-center gap-1.5">
           <Navigation className="w-3 h-3 text-brand" />
           <span>
             {project.coordinates.lat.toFixed(4)}, {project.coordinates.lng.toFixed(4)}

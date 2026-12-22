@@ -22,7 +22,7 @@ interface Props {
   refresh: () => Promise<void>;
 }
 
-const button = 'min-h-11 rounded-xl border border-stone-300 px-4 py-2 font-medium disabled:opacity-50';
+const button = 'min-h-11 rounded-card border border-line px-4 py-2 font-medium disabled:opacity-50';
 
 export default function SupplierImport(props: Props) {
   return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
@@ -37,6 +37,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   const [busy,setBusy] = useState(false);
   const [plan,setPlan] = useState<SupplierPlan>();
   const [message,setMessage] = useState('');
+  const [receipt,setReceipt] = useState<SupplierPlan['rows']>([]);
   const scope = {uid,destinationId,verticals,listings:[...providers,...offerings]};
   const modes = {
     service:thai?'เพิ่มบริการ':t('Новые услуги','New services'),
@@ -77,6 +78,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     try {
       const batch=supplierBatch(plan);
       await commitSupplierImport(db,batch,uid,destinationId);
+      if (mode !== 'prices') setReceipt(rows => [...new Map([...rows, ...batch.rows].map(row => [row.listing.id, row])).values()]);
       const remaining=plan.rows.slice(batch.rows.length);
       if(remaining.length) setPlan({...plan,rows:remaining});
       else reset('');
@@ -92,22 +94,22 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         'Import not confirmed. Refresh and check the data before retrying.'));
     } finally { setBusy(false); }
   }
-  return <details className="lg:col-span-3 min-w-0 rounded-2xl bg-white border border-stone-200 px-4 py-2 text-sm">
-    <summary className="cursor-pointer py-3 font-semibold text-teal-900">
+  return <details className="lg:col-span-3 min-w-0 rounded-card bg-white border border-line px-4 py-2 text-sm">
+    <summary className="cursor-pointer py-3 font-semibold text-brand">
       {thai?'นำเข้าบริการและกิจกรรมจากตาราง':t('Загрузка услуг и впечатлений из таблицы','Import services and experiences from a spreadsheet')}
     </summary>
     <fieldset disabled={busy} className="space-y-3 min-w-0 pb-3">
       <p>{destinationId} · {t('CSV или вставка из таблицы.','CSV or paste from spreadsheet.')} {errors.limits}</p>
-      <p className="rounded-lg bg-amber-50 p-3 text-sm">{thai
+      <p className="rounded-ctl bg-ochre-50 p-3 text-sm">{thai
         ? 'เลือกไฟล์ CSV แบบ UTF-8 หรือวางข้อมูลจาก Google Sheets ใช้ราคาเป็นจำนวนเต็ม USD เท่านั้น (ไม่ใช่บาท) ใช้เลขไทยได้ ห้ามเปลี่ยนหัวตาราง ตรวจสอบข้อมูลก่อนยืนยัน'
         : t('Цены в таблице — целые USD, не баты. Не меняйте заголовки.','Use whole USD amounts, not THB. Keep column headers unchanged.')}</p>
-      <details className="rounded-lg bg-mist px-3">
+      <details className="rounded-ctl bg-mist px-3">
         <summary className="min-h-11 cursor-pointer py-3 font-medium">{t('Что можно импортировать','What you can import')}</summary>
         <p className="pb-3">{t('Предпросмотр ничего не сохраняет. Добавляйте данные для гостя и подтверждённую розничную цену. Нетто-тариф, SLA, источник и разрешения держите отдельно.',
           'Preview does not save. Include guest-facing information and a confirmed retail price. Keep net rates, SLA, source and permissions separate.')}</p>
       </details>
       <label className="block">{thai?'เลือกการทำรายการ':t('Операция','Action')}
-        <select value={mode} className="block w-full mt-1 rounded-lg border bg-white px-3 min-h-11"
+        <select value={mode} className="block w-full mt-1 rounded-ctl border bg-white px-3 min-h-11"
           onChange={e=>{setMode(e.target.value as ImportMode);reset('');}}>
           {Object.entries(modes).map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select>
@@ -160,7 +162,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
       </div>
       {mode!=='prices'&&!busy&&<CatalogIntake key={mode} admin={admin} service={mode==='service'} batch={rows=>reset(header+'\n'+catalogCsv(mode,rows,true))}/>}
       <textarea aria-label={t('Таблица CSV','CSV data')} value={raw} placeholder={header}
-        onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-xl border p-3 text-base font-mono"/>
+        onChange={e=>reset(e.target.value)} rows={5} className="block w-full rounded-ctl border p-3 text-base font-mono"/>
       <button type="button" className={button} onClick={()=>preview()} disabled={!raw.trim()}>{thai?'ตรวจสอบข้อมูลก่อนบันทึก':t('Проверить таблицу','Preview changes')}</button>
       <button type="button" className={button} onClick={()=>preview(true)} disabled={!raw.trim()}>
         {thai?'นำเข้าต่อจากครั้งก่อน':t('Продолжить прерванный импорт','Resume interrupted import')}
@@ -169,7 +171,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         'Select the original file and operation to resume. We compare with the server, skip matching rows and show remaining changes for review.')}</p>
       {plan && <>
         {!!plan.matched?.length && <p>{t('Уже совпадает, повторно не запишем','Already matched, skipped')} · {plan.matched.length}</p>}
-        {plan.errors.length > 0 && <ul role="alert" className="text-red-800 max-h-40 overflow-auto">
+        {plan.errors.length > 0 && <ul role="alert" className="text-danger max-h-40 overflow-auto">
           {plan.errors.map(e=><li key={e.line}>#{e.line} · {errors[e.reason]}</li>)}
         </ul>}
         {!plan.errors.length && !plan.rows.length && <p>{t('Нет изменений','No changes')}</p>}
@@ -180,10 +182,22 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
             {' · '}{'name' in listing ? listing.category : listing.area+' · '+listing.subcategory+' · '+listing.capacity}
           </li>)}
         </ul>
-        <button type="button" className={button+' bg-teal-900 text-white'} disabled={!!plan.errors.length || !plan.rows.length}
+        <button type="button" className={button+' bg-brand text-white'} disabled={!!plan.errors.length || !plan.rows.length}
           onClick={apply}>{mode==='prices'?thai?'บันทึกราคา':t('Сохранить цены','Save prices'):thai?'ส่งให้ตรวจสอบ':t('На модерацию','Submit for review')} ({Math.min(maxSupplierRows,plan.rows.length)} / {plan.rows.length})</button>
       </>}
     </fieldset>
     <p role="status">{busy?thai?'กำลังดำเนินการ…':t('Подождите…','Working…'):message}</p>
+    {!!receipt.length && <details className="mb-3 bg-mist px-3">
+      <summary className="min-h-11 cursor-pointer py-3 font-medium">
+        {t('Отправлено на модерацию в этой сессии','Submitted for review in this session')} · {receipt.length}
+      </summary>
+      <p>{t('Регион','Region')}: {destinationId}. {t('Карточки созданы от текущего аккаунта. При сохранении они не показаны гостям. В админке откройте «Модерация услуг и программ» и найдите карточку по ID.',
+        'Listings are owned by the current account. They are not visible to guests when saved. In admin, open Service and experience moderation and search by ID.')}</p>
+      <ul className="mt-2 max-h-56 overflow-auto divide-y break-words">
+        {receipt.map(({line,listing}) => <li key={listing.id} className="py-2">
+          #{line} · {supplierTitle(listing)} · {'name' in listing ? t('Услуга','Service') : t('Впечатление','Experience')} · <code className="break-all select-all">{listing.id}</code>
+        </li>)}
+      </ul>
+    </details>}
   </details>;
 }
