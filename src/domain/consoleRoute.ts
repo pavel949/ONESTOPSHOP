@@ -21,3 +21,16 @@ export function consoleUrl(href:string,section:ConsoleSection){
   url.searchParams.set('desk',section)
   return url
 }
+
+/** Roles that only a verified administrator may hold. */
+export const STAFF_ROLES = ['admin','finance','crm'] as const
+export const isStaffRole=(role:string)=>(STAFF_ROLES as readonly string[]).includes(role)
+/**
+ * The role to show once the account has loaded. A role named in the link (?role=provider) or chosen
+ * in this visit stays pinned over the role stored in the profile; otherwise a new supplier, whose
+ * profile still says 'tourist', is moved to the owner desk seconds after the page opened.
+ * Staff roles stay pinned only for a verified administrator.
+ */
+export function roleAfterAccountLoad<R extends string>(pinned:R|null,verifiedAdmin:boolean,stored:R):R{
+  return pinned&&(verifiedAdmin||!isStaffRole(pinned))?pinned:stored
+}

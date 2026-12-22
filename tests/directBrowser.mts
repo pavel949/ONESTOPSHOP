@@ -489,6 +489,7 @@ try {
   for (const [actor, page] of pages) {
     console.log(
       actor,
+      page.url(),
       (
         await page
           .locator('body')

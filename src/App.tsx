@@ -2,6 +2,7 @@ import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
 import { isBootstrappedAdmin } from './firebaseErrors';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
+import { roleAfterAccountLoad } from './domain/consoleRoute';
 import {editionTrip,withEditionTrip} from './domain/editionTrip';
 import {ShopRoute,readShopId,resolveShop,nicheFor} from './components/ShopRoute';
 import {clearSchedules} from './domain/requestDraft'
@@ -795,8 +796,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setProfile(accountState.profile);
           setRelocationChecklist(accountState.relocationTasks);
           const pinned = chosenRole.current;
-          setActiveRole(pinned && (verifiedAdmin || !['admin', 'finance', 'crm'].includes(pinned))
-            ? pinned : accountState.profile.currentRole);
+          setActiveRole(roleAfterAccountLoad(pinned, verifiedAdmin, accountState.profile.currentRole));
 
           let fsStays = initialStays;
           let fsProviders = initialProviders;
