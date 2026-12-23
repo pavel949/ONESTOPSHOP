@@ -6,7 +6,8 @@ import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {registerGuestRequests} from './server/guestRequest'
-import {registerLeadDesk} from './server/leadDesk'
+import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
+import {registerOwnerAlerts} from './server/ownerAlerts'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -141,6 +142,11 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Платёжный реестр':await paymentBackendReady(),
     'Stripe':Boolean(stripeConfig()),
     'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    'Уведомления в Telegram':telegramReady(),
+    'Уведомления на почту':emailReady(),
+    'Аккаунт владельца платформы':Boolean(await ownerUid()),
+    'Адрес сайта для ссылок':/^https:\/\//.test(process.env.APP_URL||''),
+    'Банковские реквизиты':Boolean(bankWireDetails()),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
     'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
@@ -159,6 +165,7 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
 registerLayantara(app)
 registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
+registerOwnerAlerts(app,{db:ledgerDb,user:requireUser,owner:ownerUid})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()

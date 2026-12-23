@@ -26,6 +26,8 @@ export type BusinessRow = {
   firstReceiptAt?: string;
   originalFeeCents?: number;
   payoutBlocked?: boolean;
+  /** Supplier share kept by the company because the listing is its own. */
+  retainedCents?: number;
   dueAt?: string;
   disputed?: boolean;
   feeUsd: number;
@@ -305,6 +307,7 @@ export async function readBooks(db:Firestore,destination:string,tx:Transaction,m
           if (line.returned) row.refundedUsd = (line.refundAmount ?? line.amount) / 100;
           if (line.originalFee !== undefined) row.originalFeeCents = line.originalFee;
           if (line.payoutBlocked) row.payoutBlocked = true;
+          if (line.retained) row.retainedCents = line.retained;
           if (line.released) {
             row.feeUsd = line.fee / 100;
             row.date = day(line.released);

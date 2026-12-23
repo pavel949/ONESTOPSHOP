@@ -259,6 +259,8 @@ export interface Invoice {
   partialRefundUsd?: number;
   payoutBlocked?: boolean;
   payoutSentAt?: unknown;
+  /** The listing is the company's own: the supplier share stayed with it. */
+  payoutRetainedAt?: unknown;
   payoutVersion?: number;
   reviewRequired?: boolean;
   serviceReviewId?: string;

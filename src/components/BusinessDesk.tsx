@@ -558,6 +558,23 @@ function Connections() {
       );
     }
   }
+  async function sendTest() {
+    note('Отправляем проверочное уведомление…');
+    try {
+      const r = await fetch('/api/admin/owner-alerts/test', {
+        method: 'POST',
+        headers: await authHeaders(),
+        signal: AbortSignal.timeout(20000),
+      });
+      if (r.status === 403) return note('Проверочное уведомление может отправить только владелец платформы.');
+      if (!r.ok) throw Error();
+      const sent: Record<string, boolean | null> = await r.json();
+      const word = (v: boolean | null) => (v === null ? 'не настроен' : v ? 'отправлено' : 'ошибка');
+      note(`Telegram: ${word(sent.telegram)} · Почта: ${word(sent.email)} · В приложении: ${word(sent.bell)}`);
+    } catch {
+      note('Не удалось отправить уведомление. Проверьте подключение к серверу.');
+    }
+  }
   return (
     <details className="border rounded-card p-3">
       <summary className="font-semibold cursor-pointer">
@@ -568,6 +585,9 @@ function Connections() {
       </p>
       <button type="button" className={button + ' flex gap-2 items-center'} onClick={inspect}>
         <ShieldCheck size={16} /> Проверить настройки
+      </button>
+      <button type="button" className="ml-3 min-h-11 underline" onClick={sendTest}>
+        Отправить проверочное уведомление
       </button>
       <p role="status">{status}</p>
       {Object.entries(checks ?? {}).map(([k, v]) => (

@@ -5719,5 +5719,15 @@
  "Venue": "Veranstaltungsort",
  "Instructor": "Trainer",
  "Courses": "Gänge",
- "Sleeps up to": "Schlafplätze: bis zu"
+ "Sleeps up to": "Schlafplätze: bis zu",
+ "This record is no longer in the list. It may already be handled.": "Dieser Eintrag ist nicht mehr in der Liste. Möglicherweise wurde er bereits bearbeitet.",
+ "No payout needed": "Keine Auszahlung nötig",
+ "Close this order with no supplier payout?": "Diesen Auftrag ohne Auszahlung an einen Anbieter abschließen?",
+ "Confirm that the listing belongs to the company and nobody else is owed for this order. If a supplier did the work, assign the listing to them under Partners first. A refund cannot be recorded in the app after closing.": "Bestätigen Sie, dass das Angebot dem Unternehmen gehört und für diesen Auftrag niemand sonst Geld erhält. Hat ein Anbieter die Leistung erbracht, ordnen Sie ihm das Angebot zuerst unter „Partner“ zu. Nach dem Abschluss kann in der App keine Erstattung mehr erfasst werden.",
+ "Order closed. No payout is needed.": "Auftrag abgeschlossen. Keine Auszahlung nötig.",
+ "Order not closed. Check that payment is confirmed, the order is completed and the listing is not assigned to a partner.": "Auftrag nicht abgeschlossen. Prüfen Sie, ob die Zahlung bestätigt, der Auftrag erledigt und das Angebot keinem Partner zugeordnet ist.",
+ "Close, no payout": "Ohne Auszahlung abschließen",
+ "Kept by the company": "Beim Unternehmen verblieben",
+ "Approve this partner and give them access?": "Diesen Partner freigeben und ihm Zugang geben?",
+ "standard": "Standard"
 }

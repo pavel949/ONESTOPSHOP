@@ -2,7 +2,7 @@ import { it, after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { initializeApp as init, deleteApp as close } from 'firebase/app';
 import { getAuth as clientAuth, connectAuthEmulator, signInWithEmailAndPassword } from 'firebase/auth';
@@ -15,6 +15,7 @@ import {
 } from 'firebase/firestore';
 import { offlineSummary, offlineCsv } from '../src/domain/offlineReport';
 import type { OfflineRow } from '../server/offline';
+import { BOOTSTRAPPED_ADMIN_EMAIL } from '../src/firebaseErrors';
 
 const projectId = 'demo-onestop';
 const host = process.env.FIRESTORE_EMULATOR_HOST!,
@@ -450,4 +451,48 @@ it('87 disputed, cancelled or unprovided slots cannot be paid; verified recovery
  const key=(await db.doc('invoices/'+invoiceId).get()).get('recoveryId');
  await db.doc('auditLog/'+key).update({amountCents:8700});
  assert.equal((await report()).find(x=>x.id===invoiceId)?.state,'review');
+});
+it('the platform owner closes an order on a company listing alone, and nobody else can', async () => {
+  const company = init({ projectId, apiKey: 'demo-test' }, 'company');
+  const listing = db.doc('serviceProviders/cleaning');
+  const previous = ids[1], previousToken = tokens[1];
+  try {
+    const email = BOOTSTRAPPED_ADMIN_EMAIL, password = crypto.randomUUID();
+    ids[1] = (await getAuth(app).createUser({ email, password, emailVerified: true })).uid;
+    const a = clientAuth(company);
+    connectAuthEmulator(a, 'http://' + authHost, { disableWarnings: true });
+    tokens[1] = await (await signInWithEmailAndPassword(a, email, password)).user.getIdToken();
+    await listing.update({ ownerId: ids[1] });
+    const { invoiceId, ticketId, receipt } = await order();
+    const own = { invoiceId, companyOwned: true }, release = 'ledger/release';
+    await call(1, release, own, 409);
+    await call(2, 'ledger/confirm-transfer', receipt);
+    await call(1, release, own, 409);
+    await call(1, 'ledger/fulfill', { invoiceId, ticketId, action: 'accept' });
+    await call(1, 'ledger/fulfill', { invoiceId, ticketId, action: 'complete' });
+    await call(1, release, { invoiceId }, 403);
+    await listing.update({ partnerId: 'prt_other' });
+    await call(1, release, own, 409);
+    await listing.update({ partnerId: FieldValue.delete() });
+    assert.equal((await call(1, release, own)).retained, true);
+    const row = (await report()).find((r) => r.id === invoiceId)!;
+    assert.equal(row.state, 'closed');
+    assert.equal(row.retained, 8800);
+    assert.equal(offlineSummary([row]).due, 0);
+    assert.equal((await db.doc('payouts/' + invoiceId).get()).get('status'), 'retained');
+    assert.equal((await db.doc('auditLog/retained_' + invoiceId).get()).get('by'), ids[1]);
+    assert.equal((await call(1, release, own)).retained, true, 'repeating is harmless');
+    await call(2, 'ledger/record-payout', { invoiceId, amountUsd: 88, currency: 'USD', payeeId: ids[1], reference: 'P-own' }, 409);
+    // The guest accepted first: the queued payout is closed the same way.
+    const second = await order();
+    await call(2, 'ledger/confirm-transfer', second.receipt);
+    for (const action of ['accept', 'complete']) await call(1, 'ledger/fulfill', { invoiceId: second.invoiceId, ticketId: second.ticketId, action });
+    await call(0, release, { invoiceId: second.invoiceId });
+    assert.equal((await call(1, release, { invoiceId: second.invoiceId, companyOwned: true })).retained, true);
+  } finally {
+    ids[1] = previous;
+    tokens[1] = previousToken;
+    await listing.update({ ownerId: previous });
+    await close(company);
+  }
 });

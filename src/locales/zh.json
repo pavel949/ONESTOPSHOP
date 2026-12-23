@@ -5719,5 +5719,15 @@
  "Venue": "场地",
  "Instructor": "教练",
  "Courses": "菜品道数",
- "Sleeps up to": "最多可住"
+ "Sleeps up to": "最多可住",
+ "This record is no longer in the list. It may already be handled.": "该记录已不在列表中，可能已经处理完毕。",
+ "No payout needed": "无需付款",
+ "Close this order with no supplier payout?": "是否关闭此订单且不向供应商付款？",
+ "Confirm that the listing belongs to the company and nobody else is owed for this order. If a supplier did the work, assign the listing to them under Partners first. A refund cannot be recorded in the app after closing.": "请确认该房源或服务归公司所有，且此订单无需向其他人付款。如由供应商提供服务，请先在“合作伙伴”中将其分配给供应商。关闭后无法在应用中登记退款。",
+ "Order closed. No payout is needed.": "订单已关闭，无需付款。",
+ "Order not closed. Check that payment is confirmed, the order is completed and the listing is not assigned to a partner.": "订单未关闭。请确认付款已核实、订单已完成，且该项目未分配给合作伙伴。",
+ "Close, no payout": "关闭，无需付款",
+ "Kept by the company": "公司留存",
+ "Approve this partner and give them access?": "是否批准该合作伙伴并开通访问权限？",
+ "standard": "标准"
 }

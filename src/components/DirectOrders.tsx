@@ -676,7 +676,7 @@ export default function DirectOrders({ role, rows, run }: Props) {
       </p>
       {!rows.length && <p className="text-sm">{t('Заказов пока нет.', 'No orders yet.')}</p>}
       {rows.map((row) => (
-        <div key={role + ':' + row.id}>
+        <div key={role + ':' + row.id} data-record={row.id}>
           <OrderCard role={role} row={row} run={run} />
         </div>
       ))}

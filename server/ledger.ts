@@ -5,6 +5,8 @@ import {childTotal} from '../src/domain/tourPrograms'
 import {marketAvailability} from './marketAvailability';
 import {propertyConversation} from '../src/domain/guestThread';
 import {markAnswered} from './leadDesk';
+import {companyListing, retainPayout} from "./ownSettlement";
+import {queueAlert, startOwnerAlerts} from "./ownerAlerts";
 import {propertyOperator,needsTeam,recoverIncoming,registerIncoming,ownerUid,drainInbox} from "./resortInbox";
 import {basketInWindow} from './basketQuote';
 import { isDemoDocument } from '../src/data/seedPaths';
@@ -1150,7 +1152,15 @@ export function registerLedgerRoutes(app: Express): void {
       const admin = await isLedgerAdmin(user);
       if (invSnap.get('stripeReviewId')) return res.status(409).json({error:'Stripe reconciliation required'});
       if (invSnap.get('refundStartedAt')) return res.status(409).json({error:'Refund in progress'});
-      if (inv.payeeId === user.uid) return res.status(403).json({ error: 'Cannot release your own payout' });
+      // Company listings have no supplier to pay, so the platform owner may close them alone, explicitly.
+      const own = inv.payeeId === user.uid;
+      if (own) {
+        if (req.body?.companyOwned !== true || inv.userId === user.uid || user.uid !== await ownerUid()) return res.status(403).json({ error: 'Cannot release your own payout' });
+        if (!(await companyListing(db, invSnap.data()!, user.uid))) return res.status(409).json({ error: 'This listing is linked to a partner' });
+        if (inv.status === 'paid') {
+          return await retainPayout(db, user.uid, invoiceId) ? res.json({ released: true, retained: true }) : res.status(409).json({ error: 'Payout cannot be closed now' });
+        }
+      }
       if (!admin && inv.userId !== user.uid) return res.status(403).json({ error: 'Only the payer or an administrator can release funds' });
       if (inv.status !== 'escrow') return res.status(409).json({ error: `Only an escrowed invoice can be released (status: ${inv.status})` });
       if ((inv as { reviewRequired?: boolean }).reviewRequired) return res.status(409).json({ error: 'Invoice is under review' });
@@ -1201,7 +1211,7 @@ export function registerLedgerRoutes(app: Express): void {
         by: user.uid,
         at: FieldValue.serverTimestamp(),
       });
-      if (inv.payeeId) {
+      if (inv.payeeId && !own) {
         batch.set(db.collection('users').doc(inv.payeeId).collection('notifications').doc(`payout_${invoiceId}`), {
           id: `payout_${invoiceId}`,
           kind: 'payout_queued',
@@ -1213,6 +1223,8 @@ export function registerLedgerRoutes(app: Express): void {
         });
       }
       await batch.commit();
+      // A separate step with its own checks. If it cannot finish, the payout stays queued and can be closed later.
+      if (own) return res.json({ released: true, payoutUsd: payout, retained: await retainPayout(db, user.uid, invoiceId).catch(() => false) });
       return res.json({ released: true, payoutUsd: payout });
     } catch (err) {
       if ([6, 9].includes((err as {code?: number}).code ?? 0)) {
@@ -1315,6 +1327,11 @@ function startNotifier(): void {
         const followUp = !recipient && last?.senderRole === 'client' && propertyConversation(ch.doc.get('enquiryType'))
           ? propertyOperator(adminDb!, e.userId)
           : Promise.resolve(recipient);
+        // Every customer follow-up also reaches the platform owner's phone.
+        if (last?.senderRole === 'client') void Promise.all([followUp, ownerUid()]).then(([uid, owner]) => owner === e.userId ? undefined
+          : queueAlert(adminDb!, ownerUid, {kind: 'message', ref: ch.doc.id, once: `${ch.doc.id}:${count}`, desk: 'admin',
+            destinationId: ch.doc.get('destinationId'), bell: uid !== owner}))
+          .catch(() => console.warn('[owner alerts] message pending'));
         void followUp.then(uid => notify(uid, `msg_${ch.doc.id}_${count}`, {
           kind: 'enquiry_message', referenceId: ch.doc.id,
           titleRu: 'Новое сообщение', titleEn: 'New message',
@@ -1343,5 +1360,6 @@ export async function startLedger(): Promise<void> {
     return;
   }
   startNotifier();
+  void startOwnerAlerts(adminDb!, ownerUid).catch(() => console.warn('[owner alerts] not started'));
   setInterval(() => sweepExpiredHolds(adminDb!).catch((e) => console.warn('[ledger] sweep failed')), 5 * 60_000);
 }

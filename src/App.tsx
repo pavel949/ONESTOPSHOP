@@ -23,6 +23,7 @@ import {getPropertyDisplayCode} from './utils/contactRouting';
 import {DatePicker} from "./components/DatePicker";
 import {languages,type Locale} from './locales';
 import {openCenter} from './domain/resolution';
+import {caseFromNote,caseFromSearch,type CaseTarget} from './domain/consoleRoute';
 import {Pages,usePages} from './components/Storefront'
 import {normalize,type Market} from './domain/storefront'
 import MarketAdvice from './components/MarketAdvice';
@@ -437,6 +438,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [crmLeads, setCrmLeads] = useState<CrmLead[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [enquiries, setEnquiries] = useState<CustomerEnquiry[]>([]);
+  // An alert link or the bell names one record. It is kept here until the console shows it.
+  const [caseTarget, setCaseTarget] = useState<CaseTarget | null>(() => caseFromSearch(window.location.search));
   const [storedDevelopers, setStoredDevelopers] = useState<DeveloperProfile[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [pendingKycUsers, setPendingKycUsers] = useState<AdminKycReviewItem[]>([]);
@@ -2631,7 +2634,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     if(n.kind==='resolution')openCenter('',n.link || '')
                     else if(n.kind==='guide'&&n.link&&/^\/phuket\/guides\/[a-zA-Z0-9_-]+$/.test(n.link))location.assign(n.link)
                     else if(isAdmin&&n.kind==='guide-watch'&&n.link&&/^https:\/\/thailand\.prd\.go\.th\/en\/content\/category\/detail\/id\/2078\/iid\/\d+$/.test(n.link))window.open(n.link,'_blank','noopener,noreferrer')
-                    else setActiveTab('crm-profile')
+                    else {
+                      const target=isAdmin&&firebaseUser?caseFromNote(n,firebaseUser.uid,enquiries):null
+                      if(!target)return setActiveTab('crm-profile')
+                      setCaseTarget(target)
+                      if(target.dest&&destinations.some(d=>d.id===target.dest))void handleDestinationSwitch(target.dest)
+                      openAdminPanel()
+                    }
                   }}
                 />
               )}
@@ -3919,6 +3928,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   <Consoles
+                    target={caseTarget}
+                    onTargetShown={()=>setCaseTarget(null)}
                     activeAgreementId={activeAgreement?.id}
                     queueReady={queueReady}
                     synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}

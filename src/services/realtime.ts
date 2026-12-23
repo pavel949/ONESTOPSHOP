@@ -28,6 +28,10 @@ export interface AppNotification {
   bodyEn?: string;
   kind?: string;
   link?: string;
+  /** The record this is about, and for owner alerts the console section that shows it. */
+  referenceId?: string;
+  desk?: string;
+  destinationId?: string;
   read: boolean;
   createdAt?: string;
 }

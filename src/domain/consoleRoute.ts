@@ -21,3 +21,24 @@ export function consoleUrl(href:string,section:ConsoleSection){
   url.searchParams.set('desk',section)
   return url
 }
+
+/** One record to show inside a console section. Held in memory only, never in browser history. */
+export type CaseTarget={desk:string,id:string,dest:string}
+const recordId=(v:unknown):v is string=>typeof v==='string'&&/^[\w-]{1,160}$/.test(v)
+/** Reads the record from an alert link such as `/?tab=consoles&desk=admin&thread=…`. */
+export function caseFromSearch(search:string):CaseTarget|null{
+  const p=new URLSearchParams(search),id=p.get('thread')??''
+  return p.get('tab')==='consoles'&&recordId(id)?{desk:p.get('desk')??'',id,dest:p.get('dest')??''}:null
+}
+type Note={kind?:string,referenceId?:string,desk?:string,destinationId?:string}
+/** Where an operator's notification leads. `null` keeps the personal account page. */
+export function caseFromNote(n:Note,uid:string,threads:readonly {id:string,userId:string}[]):CaseTarget|null{
+  const id=recordId(n.referenceId)?n.referenceId:'',dest=n.destinationId??''
+  if(n.kind==='owner_alert')return n.desk?{desk:n.desk,id,dest}:null
+  if(n.kind==='enquiry_new')return id.startsWith('enq_prt_')?{desk:'partners',id:id.slice(4),dest}:{desk:'admin',id,dest}
+  // The same kind is used for replies to the operator's own questions, which stay in the account.
+  if(n.kind==='enquiry_message'){const row=threads.find(r=>r.id===id);return row&&row.userId!==uid?{desk:'admin',id,dest}:null}
+  if(n.kind==='booking_new')return {desk:'owner',id,dest}
+  if(['payout_queued','payout_sent','payout_change'].includes(n.kind??''))return {desk:'finance',id:'',dest}
+  return null
+}
