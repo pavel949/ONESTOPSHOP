@@ -2,9 +2,8 @@ import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
   requireUser,
-  isLedgerAdmin,
   ledgerDb,
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
 } from './ledger';
 import { createRateLimiter, clientIp } from './security';
 import { readBooks } from './businessReport';
@@ -53,8 +52,7 @@ export async function agentPayment(db: Firestore, actor: Actor, body: any) {
   const marker = db.doc('auditLog/offline_' + id);
   return db.runTransaction(async (tx) => {
     if (
-      actor.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-      !(await isLedgerAdmin(actor, tx)) ||
+      !(await isPlatformOwner(actor, tx)) ||
       actor.uid === partner
     )
       throw Error('access');

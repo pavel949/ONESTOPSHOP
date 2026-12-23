@@ -5,7 +5,7 @@ import {
   isLedgerAdmin,
   ledgerDb,
   requireUser,
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
 } from './ledger';
 import { checkedCosts } from './businessCosts';
 import { readBooks } from './businessReport';
@@ -23,8 +23,7 @@ export function registerBusinessOverview(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         if (
-          user.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-          !(await isLedgerAdmin(user))
+          !(await isPlatformOwner(user))
         )
           return res.sendStatus(403);
         const destination = req.query.destination;

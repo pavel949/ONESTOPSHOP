@@ -16,6 +16,7 @@ import {
 import { offlineSummary, offlineCsv } from '../src/domain/offlineReport';
 import type { OfflineRow } from '../server/offline';
 import { BOOTSTRAPPED_ADMIN_EMAIL } from '../src/firebaseErrors';
+import { consoleMenu } from './consoleMenu.mjs';
 
 const projectId = 'demo-onestop';
 const host = process.env.FIRESTORE_EMULATOR_HOST!,
@@ -292,7 +293,7 @@ if (process.env.OFFLINE_CHROMIUM)
       );
       await login(2);
       await page.goto('http://127.0.0.1:5397/?lang=ru&tab=consoles&role=admin');
-      await page.locator('select[aria-label*="консоли"]').selectOption('finance');
+      await consoleMenu(page).selectOption('finance');
       await page.getByPlaceholder('Счёт, заказ, поставщик, статус или код платежа').fill(session);
       await page.getByRole('button', { name: 'Сверить поступление' }).click();
       const form = page.locator('form:has(input[name="reference"])');

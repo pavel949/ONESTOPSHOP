@@ -43,7 +43,7 @@ export function pageMeta(
     experiences: [[marketNames.experiences.ru, marketNames.experiences.en]],
     services: [[marketNames.services.ru, marketNames.services.en]],
     situations: [[marketNames.situations.ru, marketNames.situations.en]],
-    sos: [['Экстренная помощь SOS', 'Emergency SOS']],
+    sos: [['Экстренная помощь', 'Emergency help']],
     relocation: [['Переезд и визы', 'Visas and relocation']],
     investments: [[salesName.ru, salesName.en]],
     'become-partner': [['Стать партнёром', 'Become a partner'], ''],

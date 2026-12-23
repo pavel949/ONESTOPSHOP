@@ -539,6 +539,7 @@ export default function CrmProfileHub({
   };
 
   const humanizeStatus = (status: string) => {
+    if (status === 'new') return t('Новая заявка', 'New request');
     if (status === 'pending') return t('Ждёт подтверждения', 'Pending SLA Confirmation');
     if (status === 'escrow') return t('Оплачено', 'Paid');
     if (status === 'active') return t('Проживание', 'Checked In · Active');
@@ -579,7 +580,7 @@ export default function CrmProfileHub({
         {onOpenSos && <button type="button" onClick={onOpenSos}
           className="inline-flex items-center gap-2 min-h-11 px-3 rounded-ctl bg-danger-50 text-danger font-semibold text-sm">
           <AlertTriangle size={17} aria-hidden />
-          <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Срочная помощь','SOS Help')}</span>
+          <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Экстренная помощь','Emergency help')}</span>
         </button>}
       </header>
       {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand sm:hidden"

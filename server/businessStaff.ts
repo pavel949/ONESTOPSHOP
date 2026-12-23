@@ -3,7 +3,7 @@ import { getApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
   isLedgerAdmin,
   ledgerDb,
   requireUser,
@@ -25,8 +25,7 @@ export function registerBusinessStaff(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         if (
-          user.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-          !(await isLedgerAdmin(user))
+          !(await isPlatformOwner(user))
         )
           return res.sendStatus(403);
         const {

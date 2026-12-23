@@ -29,7 +29,6 @@ import {
   LifeBuoy,
   PhoneCall,
   MessageCircle,
-  X,
 } from 'lucide-react';
 import { GuideContact } from './GuideContact';
 import { useProjects } from './ProjectDirectory';
@@ -67,13 +66,10 @@ import {
   type SearchSources,
 } from '../utils/federatedSearch';
 import {
-  SOS_TOPICS,
   matchSosTopics,
-  sosHref,
   type SosTopicId,
 } from '../domain/sosTopics';
 import {
-  ADMIN_WHATSAPP_DISPLAY,
   buildAdminWhatsAppUrl,
 } from '../utils/contactRouting';
 
@@ -120,8 +116,7 @@ interface FirstScreenConciergeProps {
   onOpenQuiz: () => void;
   /** Open the trip workflow; the link falls back to the public transfers page. */
   onOpenBookedStay?: () => void;
-  onOpenSos: () => void;
-  onOpenSosRoute?: (topic?: SosTopicId) => void;
+  onOpenSosRoute: (topic?: SosTopicId) => void;
   onOpenMarketHub?: (hub: Hub | 'situations') => void;
   activeMode?: HeroSearchPayload['marketMode'];
   onModeChange?: (mode: HeroSearchPayload['marketMode']) => void;
@@ -178,7 +173,6 @@ export default function FirstScreenConcierge({
   planReady,
   onOpenQuiz,
   onOpenBookedStay,
-  onOpenSos,
   onOpenSosRoute,
   onOpenMarketHub,
   activeMode,
@@ -222,7 +216,6 @@ export default function FirstScreenConcierge({
     initialSearch?.buy ?? EMPTY_BUY_CRITERIA
   );
   const [menu, showMenu] = useState(false);
-  const [sosTrayOpen, setSosTrayOpen] = useState(false);
 
   const queries = React.useRef<Partial<Record<MarketMode, string>>>({});
   const recentKey = 'recentSearch:' + destId;
@@ -262,15 +255,12 @@ export default function FirstScreenConcierge({
       setMarketMode(mode);
       onModeChange?.(mode);
     }
-    if (mode !== 'situations') setSosTrayOpen(false);
     showMenu(false);
   }
 
   function jumpToMarketplace(mode: MarketMode) {
     if (mode === 'situations') {
-      if (onOpenSosRoute) onOpenSosRoute();
-      else if (onOpenMarketHub) onOpenMarketHub('situations');
-      else onOpenSos();
+      onOpenSosRoute();
       return;
     }
     const hubMap: Partial<Record<MarketMode, Hub>> = {
@@ -745,12 +735,6 @@ export default function FirstScreenConcierge({
   }
   const activeModeLabel =
     searchModes.find((m) => m.id === marketMode)?.label || '';
-  const emergencyTeamWhatsapp = buildAdminWhatsAppUrl(
-    t(
-      `SOS Пхукет · Нужна срочная связь с дежурным координатором (${destName}).`,
-      `SOS Phuket · Need urgent contact with on-duty coordinator (${destName}).`
-    )
-  );
 
   return (
     <section
@@ -963,7 +947,7 @@ export default function FirstScreenConcierge({
               >
                 <span>
                   {marketMode === 'situations'
-                    ? t('Открыть экран SOS', 'Open SOS hub')
+                    ? t('Экстренная помощь', 'Emergency help')
                     : t('Открыть полный каталог', 'Open full catalog')}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1482,124 +1466,20 @@ export default function FirstScreenConcierge({
                 <button
                   type="button"
                   data-capsule-sos
-                  aria-label={t('Экстренная связь 24/7 · SOS', '24/7 Emergency · SOS')}
-                  aria-expanded={sosTrayOpen}
-                  onClick={() => setSosTrayOpen((prev) => !prev)}
-                  className={`min-h-10 sm:min-h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
-                    sosTrayOpen
-                      ? 'bg-danger border-danger text-white'
-                      : 'bg-white hover:bg-danger-50/60 border-line hover:border-danger/35 text-ink'
-                  }`}
+                  aria-label={t('Экстренная помощь', 'Emergency help') + ' · SOS'}
+                  onClick={() => onOpenSosRoute()}
+                  className="min-h-11 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap bg-white hover:bg-danger-50/60 border-line hover:border-danger/35 text-ink"
                 >
                   <LifeBuoy
-                    className={`w-3.5 h-3.5 shrink-0 ${
-                      sosTrayOpen ? 'text-white' : 'text-danger'
-                    }`}
+                    className="w-3.5 h-3.5 shrink-0 text-danger"
                     strokeWidth={2}
                   />
                   <span>
-                    {phuketHome ? 'SOS' : t('Экстренная связь 24/7 · SOS', '24/7 Emergency · SOS')}
+                    {phuketHome ? 'SOS' : t('Экстренная помощь', 'Emergency help') + ' · SOS'}
                   </span>
                 </button>
               </div>
             )}
-          </div>
-        )}
-
-        {/* Expandable 7-Category SOS Quick-Dispatcher (on-demand only, zero visual noise at rest) */}
-        {sosTrayOpen && (
-          <div
-            data-capsule-sos-tray
-            role="region"
-            aria-label={t(
-              'Быстрый выбор экстренной ситуации',
-              'Quick emergency category picker'
-            )}
-            className="rounded-card bg-mist border border-line p-3.5 sm:p-4 space-y-3"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="space-y-0.5">
-                <p className="text-sm font-bold text-ink">
-                  {t(
-                    'Что случилось? Выберите ситуацию для прямой связи и инструкции',
-                    'What happened? Select a situation for direct contact & guide'
-                  )}
-                </p>
-                <p className="text-xs text-muted">
-                  {t(
-                    'Экстренные службы Таиланда: 1669 скорая · 191 полиция · 1155 турполиция · 1178 иммиграция',
-                    'Thailand hotlines: 1669 Ambulance · 191 Police · 1155 Tourist Police · 1178 Immigration'
-                  )}{' '}
-                  ·{' '}
-                  <a
-                    href={sosHref(undefined, locale)}
-                    onClick={(e) => {
-                      if (onOpenSosRoute) {
-                        e.preventDefault();
-                        setSosTrayOpen(false);
-                        onOpenSosRoute();
-                      }
-                    }}
-                    className="font-semibold text-danger hover:underline"
-                  >
-                    {t('Открыть страницу SOS →', 'Open SOS hub →')}
-                  </a>
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSosTrayOpen(false)}
-                aria-label={t('Свернуть панель SOS', 'Collapse SOS panel')}
-                className="min-w-10 min-h-10 rounded-ctl hover:bg-white grid place-items-center text-muted hover:text-ink cursor-pointer shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              {SOS_TOPICS.map((topic) => (
-                <button
-                  key={topic.id}
-                  type="button"
-                  data-capsule-sos-topic={topic.id}
-                  onClick={() => {
-                    setSosTrayOpen(false);
-                    if (onOpenSosRoute) onOpenSosRoute(topic.id);
-                    else onOpenSos();
-                  }}
-                  className="min-h-12 px-3 py-2 rounded-ctl bg-white border border-line hover:border-danger/50 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
-                >
-                  <span className="min-w-0">
-                    <span className="block text-xs sm:text-sm font-semibold text-ink leading-snug">
-                      {t(topic.titleRu, topic.titleEn)}
-                    </span>
-                    <span className="block text-xs text-muted mt-0.5 leading-snug">
-                      {t(topic.shortRu, topic.shortEn)}
-                    </span>
-                  </span>
-                  <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
-                    {topic.hotline}
-                  </span>
-                </button>
-              ))}
-
-              <a
-                href={emergencyTeamWhatsapp}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-12 px-3 py-2 rounded-ctl bg-confirmed hover:opacity-95 text-white flex items-center justify-between gap-2 transition-opacity"
-              >
-                <span className="min-w-0">
-                  <span className="block text-xs sm:text-sm font-bold leading-snug">
-                    {t('Дежурный WhatsApp', 'On-duty WhatsApp')}
-                  </span>
-                  <span className="block text-xs text-white/90 mt-0.5 font-mono tabular-nums">
-                    {ADMIN_WHATSAPP_DISPLAY}
-                  </span>
-                </span>
-                <MessageCircle className="w-4 h-4 shrink-0" />
-              </a>
-            </div>
           </div>
         )}
 
@@ -1711,7 +1591,7 @@ export default function FirstScreenConcierge({
           {matchedSosTopics.length > 0 && (
             <section
               data-sos-search-hit
-              aria-label={t('Экстренная помощь SOS', 'Emergency SOS assistance')}
+              aria-label={t('Экстренная помощь', 'Emergency help')}
               className="mt-2 rounded-card bg-danger-50/80 border border-danger/35 p-4 space-y-3"
             >
               {matchedSosTopics.slice(0, 2).map((sosTopic) => {
@@ -1773,25 +1653,18 @@ export default function FirstScreenConcierge({
                       >
                         <MessageCircle className="w-4 h-4 shrink-0" />
                         <span>
-                          {t(
-                            'Экстренная связь · WhatsApp',
-                            'Emergency team WhatsApp'
-                          )}
+                          {t('Написать команде · WhatsApp', 'Message our team · WhatsApp')}
                         </span>
                       </a>
                       <button
                         type="button"
                         onClick={() => {
-                          if (onOpenSosRoute) onOpenSosRoute(sosTopic.id);
-                          else onOpenSos();
+                          onOpenSosRoute(sosTopic.id);
                         }}
                         className="min-h-11 px-3.5 py-2 rounded-ctl bg-white border border-danger/30 text-danger text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <span>
-                          {t(
-                            'Инструкция и заявка с GPS',
-                            'Full guide & GPS dispatch'
-                          )}
+                          {t('Инструкция и заявка команде', 'Steps and a request to our team')}
                         </span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>

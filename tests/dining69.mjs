@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
@@ -46,11 +47,11 @@ try {
       );
     await login(email);
     const btn = (name) => p.getByRole('button', { name, exact: true });
-    const menu = p.locator('select[aria-label*="консоли"]');
+    const menu = consoleMenu(p);
     const consoleTab = async (value) => {
       await open('consoles&role=admin');
       await menu
-        .locator('option[value=developers]')
+        .option('developers')
         .waitFor({ state: 'attached' });
       await menu.selectOption(value);
     };

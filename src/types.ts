@@ -48,8 +48,7 @@ export type LifeSituationCategoryId =
   | 'arrival_everyday'
   | 'health_safety'
   | 'legal_property_protection'
-  | 'business_finance'
-  | 'emergency_24_7';
+  | 'business_finance';
 
 export type SituationUrgency = 'urgent' | 'planned' | 'relocation';
 

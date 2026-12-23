@@ -1,9 +1,8 @@
 import { useLanguage } from '../i18n';
-import {TeamContact} from './TeamContact';
 import {EmergencySource,emergencyPhones} from './Safety';
-/** `team={false}` when the page already shows the team contact block next to it. */
-export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
-  const { t,locale } = useLanguage();
+/** The numbers themselves, first on the emergency page: one tap to call, no reading required. */
+export function EmergencyCalls() {
+  const { t } = useLanguage();
   const labels = {
     ambulance: [t('Скорая помощь', 'Ambulance · injury, crash'), 'รถพยาบาล'],
     police: [t('Полиция', 'Police · danger, crash'), 'ตำรวจ'],
@@ -11,36 +10,34 @@ export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
     tourist: [t('Туристическая полиция', 'Tourist police'), 'ตำรวจท่องเที่ยว'],
     border: [t('Иммиграционная полиция', 'Immigration Police'), 'ตำรวจตรวจคนเข้าเมือง'],
   };
-  const contacts=emergencyPhones.map(([number,key])=>[number,...labels[key]]);
+  return (
+    <div data-sos-calls className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+      {emergencyPhones.map(([number, key]) => (
+        <a
+          key={number}
+          href={'tel:' + number}
+          className="rounded-ctl bg-danger text-white px-3 py-2 text-xs font-semibold max-sm:first:col-span-2"
+        >
+          <strong className="block text-2xl tabular-nums">{number}</strong>
+          {labels[key][0]}
+          <span lang="th" className="block font-normal">{labels[key][1]}</span>
+        </a>
+      ))}
+    </div>
+  );
+}
+
+/** How to make the call useful, the airport phrase and the source of the numbers. */
+export function PhuketHelp() {
+  const { t,locale } = useLanguage();
   return (
     <section className="rounded-card border border-danger/30 p-3 space-y-3 bg-white text-ink text-sm">
       <h2 className="font-bold">
         {t(
-          'Пхукет · экстренные службы Таиланда',
-          'Phuket · Thai emergency services',
+          'Что сказать по телефону',
+          'What to say on the call',
         )}
       </h2>
-      <p>
-        {t(
-          'При угрозе жизни звоните сразу. Не ждите ответа в чате.',
-          'In danger, call now. Do not wait for a chat reply.',
-        )}
-      </p>
-      <div className="grid grid-cols-2 gap-2">
-        {contacts.map(([number, label, thai]) => (
-          <a
-            key={number}
-            href={'tel:' + number}
-            className="rounded-ctl bg-danger text-white p-2 text-xs font-semibold"
-          >
-            <strong className="block text-2xl">{number}</strong>
-            {label}
-            <span lang="th" className="block">
-              {thai}
-            </span>
-          </a>
-        ))}
-      </div>
       <p>
         {t(
           'Назовите район и ближайший ориентир. Расскажите, что произошло и сколько человек пострадало. При ДТП отойдите от проезжей части, если это безопасно. Если не удаётся дозвониться, попросите кого-нибудь рядом вызвать помощь.',
@@ -61,14 +58,7 @@ export function PhuketHelp({ team = true }: { team?: boolean } = {}) {
           ขอล่ามและขอทราบเหตุผลที่ต้องรอได้ไหม
         </p>
       </details>
-      <p>
-        {t(
-          'Поможем с переводом и подскажем, куда обратиться. Время ответа зависит от ситуации.',
-          'We help with translation and tell you where to go. Reply time varies.',
-        )}
-      </p>
       <EmergencySource locale={locale}/>
-      {team && <TeamContact locale={locale}/>}
     </section>
   );
 }

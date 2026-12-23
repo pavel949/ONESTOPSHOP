@@ -350,6 +350,3 @@ export const InstantPriceConverter: React.FC<InstantPriceConverterProps> = ({
 };
 
 export default CurrencyConverterWidget;
-
-// Kept in its own module so the header does not pull the converter widgets into the entry chunk.
-export { HeaderCurrencySelect } from './HeaderCurrencySelect';

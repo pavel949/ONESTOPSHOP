@@ -43,18 +43,33 @@ test('another destination does not inherit Thai hotlines or leak a personal sear
  assert.doesNotMatch(html,/href="[^"]*guestPrivate123/)
 })
 
-import EmergencySosModal from '../src/components/EmergencySosModal'
+import SosEmergencyHub from '../src/components/SosEmergencyHub'
+import {marketParams,marketPath} from '../src/domain/marketHubs'
 test('SOS calls before login, scoped private tickets after login, no guaranteed response time',()=>{
- const modal=(isAuthenticated:boolean)=>renderToStaticMarkup(createElement(EmergencySosModal,{
-   isOpen:true,onClose:noop,destinationId:'phuket',destinationName:'Phuket',isAuthenticated,
-   userName:'Example',userPhone:'',staffRoster:[],onRequireAuth:noop,onSubmitEmergency:async()=>{},onCancelRequest:async()=>{},
-   myRequests:['phuket','bali'].map(destinationId=>({id:destinationId,destinationId,description:'case-'+destinationId,category:'medical',status:'new',slaTargetMinutes:10})) as any
+ const page=(isAuthenticated:boolean,destinationId='phuket')=>renderToStaticMarkup(createElement(SosEmergencyHub,{
+   selectedTopicId:'medical',onSelectTopic:noop,onBackHome:noop,destinationId,destinationName:destinationId,isAuthenticated,
+   userName:'Example',userPhone:'',onRequireAuth:noop,onSubmitEmergency:async()=>{},onCancelRequest:async()=>{},
+   myRequests:['phuket','bali'].map(id=>({id,destinationId:id,description:'case-'+id,category:'medical',status:'new',slaTargetMinutes:10,dispatchNotes:'note-'+id})) as any
  }))
- const guest=modal(false)
+ const guest=page(false)
  assert.ok(guest.includes('tel:1669')&&guest.includes('tel:199')&&guest.includes('tel:191'))
  assert.ok(!guest.includes('case-phuket'))
- const member=modal(true)
- assert.ok(member.includes('case-phuket')&&!member.includes('case-bali'))
+ const member=page(true)
+ assert.ok(member.includes('case-phuket')&&member.includes('note-phuket')&&!member.includes('case-bali'))
  assert.ok(!member.includes('10 минут')&&!member.includes('SLA'))
- assert.ok(member.includes('role="dialog"')&&member.includes('id="sos-phone"'))
+ assert.ok(member.includes('id="sos-hub-phone"'))
+ // Thai numbers are useless in Indonesia: the page keeps the team contact and says to call local services.
+ const bali=page(true,'bali')
+ assert.doesNotMatch(bali,/tel:1\d\d/)
+ assert.ok(bali.includes('местные экстренные службы')&&bali.includes('case-bali')&&bali.includes('data-sos-team'))
+})
+test('every former emergency address opens the one page',()=>{
+ for(const [path,search] of [['/phuket/sos','?topic=medical'],['/phuket/safety','?lang=th'],['/','?tab=sos'],['/','?read=safety'],['/','?tab=situations&sit=emergency_24_7&dest=phuket']]){
+   const p=marketParams(path,search)
+   assert.equal(p.get('tab'),'sos',path+search)
+   assert.equal(marketPath(p),'/phuket/sos')
+   assert.ok(!p.has('sit')&&!p.has('read'))
+ }
+ assert.equal(marketPath(marketParams('/bali/sos','')),'/bali/sos')
+ assert.equal(marketParams('/','?tab=situations&sit=family_kids').get('tab'),'situations')
 })

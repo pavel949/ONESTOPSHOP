@@ -1,8 +1,7 @@
 import type { Express } from 'express';
 import { FieldPath } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
-  isLedgerAdmin,
+  isPlatformOwner,
   ledgerDb,
   requireUser,
 } from './ledger';
@@ -56,8 +55,7 @@ export function registerOwnerCrm(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         if (
-          user.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-          !(await isLedgerAdmin(user))
+          !(await isPlatformOwner(user))
         )
           return res.sendStatus(403);
         const { source, uid, cursor } = req.body ?? {};

@@ -7,6 +7,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { chromium, type Page, type Browser } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
+import { consoleMenu } from './consoleMenu.mjs';
 
 const projectId = 'demo-onestop';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
@@ -82,8 +83,8 @@ async function show(actor: Actor) {
   await p.goto(
     base + (actor === 'buyer' ? 'crm-profile' : 'consoles&role=' + (actor === 'admin' ? 'admin' : 'provider')),
   );
-  if (actor === 'supplier') await p.locator('select[aria-label*="консоли"]').selectOption('provider');
-  if (actor === 'admin' && phone) await p.locator('select[aria-label*="консоли"]').selectOption('finance');
+  if (actor === 'supplier') await consoleMenu(p).selectOption('provider');
+  if (actor === 'admin' && phone) await consoleMenu(p).selectOption('finance');
   if (actor === 'admin' && !phone) await p.locator('aside').getByRole('button', { name: 'Финансы и выплаты' }).click();
   const card = p
     .getByTestId('direct-' + actor)
@@ -313,7 +314,7 @@ try {
     }
     await catalog(false);
     await admin.goto(base+'consoles&role=admin');
-    await admin.locator('select[aria-label*="консоли"]').selectOption('admin');
+    await consoleMenu(admin).selectOption('admin');
     const entry = admin.locator('article').filter({hasText:name});
     await entry.getByRole('button',{name:'Verify & Publish'}).tap();
     await admin.getByText('Изменение сохранено.',{exact:true}).first().waitFor();
@@ -343,7 +344,7 @@ try {
     }
     await batch.commit();
     await admin.goto(base+'consoles&role=admin');
-    const choose=admin.locator('select[aria-label*="консоли"]');
+    const choose=consoleMenu(admin);
     await choose.selectOption('owner');
     await admin.getByText(/Подтверждены, включая завершённые · 3 · USD 303.00/).waitFor();
     await choose.selectOption('finance');
@@ -357,8 +358,8 @@ try {
     for (const actor of ['supplier','admin'] as const) {
       const page = pages.get(actor)!;
       await show(actor);
-      const picker = page.locator('select[aria-label*="консоли"]');
-      const sections = await picker.locator('option').evaluateAll(nodes => nodes.map(n => (n as HTMLOptionElement).value));
+      const picker = consoleMenu(page);
+      const sections = await picker.sections();
       assert.ok(sections.includes(actor === 'supplier' ? 'provider' : 'crm'));
       for (const width of [360,390,430]) {
         await page.setViewportSize({width,height:844});
@@ -366,7 +367,7 @@ try {
           await picker.selectOption(section);
           await page.waitForTimeout(250);
           assert.equal(await picker.inputValue(),section);
-          const rect = await picker.boundingBox();
+          const rect = await picker.current.boundingBox();
           assert.ok(rect && rect.height>=44 && rect.x>=0 && rect.x+rect.width<=width);
           const issues = await page.evaluate(()=>Array.from(document.querySelectorAll('button,input,select,textarea')).filter(el=>{
             const r=el.getBoundingClientRect();

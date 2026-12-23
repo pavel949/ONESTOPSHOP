@@ -4,6 +4,7 @@ import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 const desktop=process.argv.includes('--desktop');
@@ -49,12 +50,12 @@ try {
       try{await fn();console.log('PASS',name)}
       catch(e){process.exitCode=1;console.log('FAIL',name,e.message.slice(0,280), await p.locator('[role=alert]').allTextContents())}
     };
-    const menu=p.locator('select[aria-label*="консоли"]');
+    const menu=consoleMenu(p);
     const consoleTab=async value=>{
       await open('consoles&role=admin');
-      await menu.locator('option[value=developers]').waitFor({state:'attached'});
+      await menu.option('developers').waitFor({state:'attached'});
       if(!desktop) return menu.selectOption(value);
-      const label=(await menu.locator('option[value='+value+']').textContent()).replace(/\s+\(\d+\)$/,'').trim();
+      const label=(await menu.option(value).textContent()).replace(/\d+$/,'').trim();
       const button=p.locator('aside nav button').filter({has:p.getByText(label,{exact:true})});
       await button.click();
       await p.locator('aside nav button[aria-current=page]').filter({has:p.getByText(label,{exact:true})}).waitFor();
@@ -73,14 +74,14 @@ try {
     });
     await run('dispatch',async()=>{
       await open('home');
-      await btn('SOS').last()[action]();
+      await btn('SOS').first()[action]();await p.waitForURL(/\/phuket\/sos/);
       const address='Synthetic '+uid;
       await p.getByPlaceholder('+66 8X XXX XXXX').fill('+12025550123');
-      await p.getByPlaceholder(/Адрес, название отеля/).fill(address);
+      await p.getByPlaceholder(/Район, отель, аэропорт Пхукета/).fill(address);
       const form=p.locator('form').filter({has:p.getByPlaceholder('+66 8X XXX XXXX')});
       await form.locator('textarea').fill('Synthetic check only');
       await form.locator('button[type=submit]')[action]();
-      await p.getByText(/Обращение отправлено/).waitFor();
+      await p.getByText(/Заявка у команды/).waitFor();
       const rows=await db.collection('emergencyRequests').where('userId','==',uid).get();
       assert.equal(rows.size,1);
       await consoleTab('dispatch');
@@ -170,7 +171,7 @@ try {
     await run('promos',async()=>{
       await consoleTab('promos');
       await p.getByText('promo583',{exact:true}).waitFor();
-      assert.match(await menu.locator('option[value=promos]').innerText(),/\(1\)/);
+      assert.match(await menu.option('promos').innerText(),/1$/);
       for(const title of ['Активна','Пауза','Завершена','Запланирована'])assert.equal(await btn(title).count(),1,title);
     });
     await run('campaign',async()=>{
@@ -209,7 +210,7 @@ try {
       await rate.waitFor();
       assert.equal(await p.locator('a[href="https://wa.me/12025550123"]').count(),1);
       const pending=await db.collection('partnerAccounts').where('status','==','pending').get();
-      assert.ok((await menu.locator('option[value=partners]').innerText()).includes('('+pending.size+')'));
+      assert.ok((await menu.option('partners').innerText()).endsWith(String(pending.size)));
       await rate.fill('51');
       await btn('Одобрить')[action]();
       await p.getByText(/Укажите комиссию/).waitFor();

@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
@@ -57,9 +58,9 @@ try {
     p.on('dialog', (d) => d.accept());
     p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
     await open('consoles&role=admin');
-    const nav = p.locator('select[aria-label*="консоли"]');
+    const nav = consoleMenu(p);
     await nav
-      .locator('option[value=developers]')
+      .option('developers')
       .waitFor({ state: 'attached' });
     await p.locator('[data-desk]').waitFor();
     await p.locator('[data-desk]').getByText('Требуют внимания').waitFor();
