@@ -1472,9 +1472,7 @@ export default function ExperiencesAndCatalog({
                       }}
                       className={MARKET_CTA_CLASS}
                     >
-                      {publishedPrice(off.priceAmount)
-                        ? t('Выбрать время', 'Choose time')
-                        : t('Подробнее', 'Details')}
+                      {t('Запросить столик', 'Request table')}
                     </button>
                   }
                 />
