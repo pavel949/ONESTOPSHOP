@@ -1,3 +1,4 @@
+import {areaKey} from '../domain/areaNames';
 import {matchesStayType} from '../domain/residenceOffers'
 import { facts } from './bangFacts';
 import { homes as residences } from './bangHomes';
@@ -22,8 +23,7 @@ export const bangGuide = { homes, dining, flowers };
 export type Section = keyof typeof bangGuide;
 export const reviewedOn = '2026-12-13';
 export function includesDistrict(card: BangCard, district: string) {
-  return district === 'all' || (card.area ?? 'Bangtao') === district ||
-    !!card.searchAreas?.includes(district);
+  return district === 'all' || [card.area ?? 'Bangtao', ...(card.searchAreas ?? [])].some(area => areaKey(area) === areaKey(district));
 }
 
 export function districtKeywords(card: BangCard) {

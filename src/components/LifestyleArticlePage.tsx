@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {editionTrip} from '../domain/editionTrip';
 import React, {useEffect, useState} from 'react';
 import {ArrowLeft, ArrowUpRight, Bookmark, CirclePlay, Link2, MapPin} from 'lucide-react';
@@ -123,7 +124,7 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
     {sensitive&&destination==='phuket'&&<a className="ed-link mt-3" href={safetyUrl(locale)}>{t('Экстренные номера и помощь на Пхукете','Phuket emergency numbers and help')} →</a>}
     <header className="pt-6 sm:pt-10">
       <a href={editionHref(destination,locale,section,itinerary)} className="ed-kicker">{sections[section][ru?0:1]}</a>
-      <span className="ed-kicker"> · {formats[a.kind]?.[ru?0:1]}{a.area?' · '+a.area:''}</span>
+      <span className="ed-kicker"> · {formats[a.kind]?.[ru?0:1]}{a.area?' · '+areaLabel(a.area,t):''}</span>
       <h1 lang={a.locale} className="mt-3 text-3xl sm:text-5xl font-extrabold tracking-tight text-balance leading-[1.1]">{a.title}</h1>
       <p lang={a.locale} className="max-w-[65ch] my-5 text-lg sm:text-xl text-body leading-relaxed">{a.summary}</p>
       <div className="flex gap-x-4 gap-y-1 flex-wrap text-sm text-muted">

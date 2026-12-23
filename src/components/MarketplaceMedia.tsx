@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import React, { useState } from 'react';
 import { Anchor, Briefcase, Car, Compass } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -38,7 +39,7 @@ export default function MarketplaceMedia({ kind, listing }: Props) {
     <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 px-4 text-center bg-brand-50 text-brand">
       <Icon aria-hidden="true" className="w-7 h-7 opacity-80 shrink-0" strokeWidth={1.5} />
       <span className="text-xs font-semibold text-ink truncate max-w-full">
-        {listing.area || t('Пхукет', 'Phuket')}
+        {areaLabel(listing.area,t) || t('Пхукет', 'Phuket')}
       </span>
       <span className="text-xs text-muted">{t('Фото пока нет', 'No photo yet')}</span>
     </div>

@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ArrowRight,
-  Bike,
   Car,
   Flower2,
   Headset,
@@ -10,7 +9,6 @@ import {
   PlaneLanding,
   Sailboat,
   ShieldCheck,
-  Ship,
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -29,12 +27,10 @@ const SERVICE_CHIPS: Array<{
   slug?: string;
   urgent?: boolean;
 }> = [
-  { id: 'yachts', ru: 'Яхты', en: 'Yachts', Icon: Sailboat, slug: 'yachts' },
-  { id: 'speedboats', ru: 'Катера', en: 'Speedboats', Icon: Ship, slug: 'yachts' },
+  { id: 'yachts', ru: 'Яхты и катера', en: 'Yachts & speedboats', Icon: Sailboat, slug: 'yachts' },
   { id: 'transfers', ru: 'Трансфер из аэропорта', en: 'Airport transfer', Icon: PlaneLanding, slug: 'transfers' },
   { id: 'flowers', ru: 'Цветы', en: 'Flowers', Icon: Flower2, slug: 'flowers' },
-  { id: 'car-rental', ru: 'Аренда авто', en: 'Car rental', Icon: Car, slug: 'car-rental' },
-  { id: 'bike-rental', ru: 'Аренда байков', en: 'Bike rental', Icon: Bike, slug: 'car-rental' },
+  { id: 'car-rental', ru: 'Авто и байки', en: 'Cars & motorbikes', Icon: Car, slug: 'car-rental' },
   { id: 'urgent', ru: 'Срочная помощь', en: 'Urgent help', Icon: LifeBuoy, urgent: true },
 ];
 
@@ -56,8 +52,8 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
   const trustItems = [
     {
       Icon: Users,
-      ru: 'Команда 40+ на Пхукете',
-      en: 'A team of 40+ in Phuket',
+      ru: 'Местная команда на Пхукете',
+      en: 'A local team in Phuket',
     },
     {
       Icon: Languages,

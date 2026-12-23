@@ -170,7 +170,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     priceGuideEn: 'from $45 / session',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Раздел «Дом и быт»',
+      labelRu: 'Раздел «Дом и семья»',
       labelEn: 'Home & Care Catalog',
       tab: 'services',
       serviceFilter: 'group:home_care',
@@ -361,7 +361,7 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
     priceGuideEn: 'from $75 / visit',
     actionType: 'enquiry',
     linkedMarketplace: {
-      labelRu: 'Открыть «Дом и быт»',
+      labelRu: 'Открыть «Дом и семья»',
       labelEn: 'Open Home Care',
       tab: 'services',
       serviceFilter: 'group:home_care',

@@ -69,7 +69,7 @@ export default function IslandLibrary({
   function label(value:string){
     if(!i)return value
     for(const [keys,values] of [
-      [areas,'All Phuket|Bangtao / Layan|Kamala|Surin|Nai Yang|Thep Krasattri|Patong|Karon|Kata|Kata Noi|Mai Khao|Nai Thon|Nai Harn|Rawai|Chalong|Phuket Town|Cape Panwa|Kathu|Wichit|Koh Kaew'],
+      [areas,'All Phuket|Bang Tao / Layan|Kamala|Surin|Nai Yang|Thep Krasattri|Patong|Karon|Kata|Kata Noi|Mai Khao|Nai Thon|Nai Harn|Rawai|Chalong|Phuket Town|Cape Panwa|Kathu|Wichit|Koh Kaew'],
       [topics,'Areas|Emergency help|Healthcare|Relocation|Schools|Buying a home|Renting|Owners|Business|Events|Transport|Leisure|Documents|Legislation|Yachts|Restaurants|Delivery'],
       [kinds,'Article|Video|Collection|Development plans|Area guide|Playbook|News|Rule change|Directory']
     ] as const)if(keys.includes(value))return values.split('|')[keys.indexOf(value)]||value
@@ -265,7 +265,7 @@ export default function IslandLibrary({
             <input
               className="w-full min-h-12 border border-line rounded-ctl p-3 text-base bg-white"
               aria-label={t('Поиск по гидам','Search guides')}
-              placeholder={t('Например, школа или Бангтао','Try school or Bangtao')}
+              placeholder={t('Например, школа или Бангтао','Try school or Bang Tao')}
               value={text}
               onChange={(e) => search(e.target.value)}
             />

@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { HomeRail } from './HomeRail';
 import { CardImage } from './CardImage';
 import { niches } from '../domain/marketHubs';
@@ -101,7 +102,7 @@ export function Discover({
                 <span className="p-3 text-sm break-words min-w-0">
                   <strong>{(lang === 'ru' && o.titleRu) || o.title}</strong>
                   <span className="block text-brand">
-                    {o.area} · {t('от ', 'from ')}
+                    {areaLabel(o.area,t)} · {t('от ', 'from ')}
                     {formatPrice(
                       'priceAmount' in o ? o.priceAmount : o.pricePerDay
                     )}
@@ -177,12 +178,12 @@ export function Discover({
 const PHUKET_NICHE_SHOWCASE: Record<string, { image?: string; kickerRu: string; kickerEn: string; pillRu: string; pillEn: string; titleRu: string; titleEn: string }> = {
   yachts: { image: '/demo/p09.webp', kickerRu: 'Чалонг и Ао По', kickerEn: 'Chalong & Ao Po', pillRu: 'Чартер · 8 ч', pillEn: 'Charter · 8 hrs', titleRu: 'Яхты и катамараны', titleEn: 'Yachts & catamarans' },
   tours: { image: '/demo/c08.webp', kickerRu: 'Острова и природа', kickerEn: 'Islands & nature', pillRu: 'Природа · Полдня', pillEn: 'Nature · Half day', titleRu: 'Экскурсии по Пхукету', titleEn: 'Tours & day trips' },
-  restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Банг-Тао и Раваи', kickerEn: 'Bang Tao & Rawai', pillRu: 'Ресторан · Вечер', pillEn: 'Dining · Evening', titleRu: 'Рестораны и пляжные клубы', titleEn: 'Dining & beach clubs' },
+  restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Бангтао и Раваи', kickerEn: 'Bang Tao & Rawai', pillRu: 'Ресторан · Вечер', pillEn: 'Dining · Evening', titleRu: 'Рестораны и пляжные клубы', titleEn: 'Dining & beach clubs' },
   shows: { image: '/demo/c09.webp', kickerRu: 'Вечером', kickerEn: 'Evenings', pillRu: 'Шоу · Вечер', pillEn: 'Show · Evening', titleRu: 'Шоу и билеты', titleEn: 'Shows & tickets' },
   transfers: { image: '/demo/c01.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Трансфер · 24/7', pillEn: 'Transfer · 24/7', titleRu: 'Трансферы', titleEn: 'Transfers' },
   'car-rental': { image: '/demo/p04.webp', kickerRu: 'Подача к отелю', kickerEn: 'Hotel delivery', pillRu: 'Аренда · Сутки+', pillEn: 'Rental · Daily+', titleRu: 'Авто и байки', titleEn: 'Cars & scooters' },
   'fast-track': { image: '/demo/c24.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Аэропорт · VIP', pillEn: 'Airport · Fast', titleRu: 'Fast Track', titleEn: 'Fast Track' },
-  flowers: { image: '/bang/flowers/sensational-love.webp', kickerRu: 'Банг-Тао и остров', kickerEn: 'Bangtao & island-wide', pillRu: 'Доставка · В день', pillEn: 'Delivery · Same day', titleRu: 'Цветы с доставкой', titleEn: 'Flower delivery' },
+  flowers: { image: '/bang/flowers/sensational-love.webp', kickerRu: 'Бангтао и остров', kickerEn: 'Bang Tao & island-wide', pillRu: 'Доставка · В день', pillEn: 'Delivery · Same day', titleRu: 'Цветы с доставкой', titleEn: 'Flower delivery' },
   cleaning: { image: '/demo/c03.webp', kickerRu: 'Дом и семья', kickerEn: 'Home & family', pillRu: 'Дом · По запросу', pillEn: 'Home · On demand', titleRu: 'Уборка и быт', titleEn: 'Home care' },
 };
 
@@ -317,7 +318,7 @@ export function Suggestions({
                         {(lang === 'ru' && o.titleRu) || o.title}
                       </strong>
                       <span className="block text-sm text-muted truncate">
-                        {o.area}
+                        {areaLabel(o.area,t)}
                       </span>
                       {(() => {
                         const r = ratings.get(`${experiences ? 'experience' : 'service'}:${o.id}`);

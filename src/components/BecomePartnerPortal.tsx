@@ -23,7 +23,7 @@ import {
 } from '../types';
 import { useLanguage, localizeDestinationName } from '../i18n';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildMailtoUrl,
   buildWhatsAppUrl,
@@ -119,7 +119,6 @@ function PartnerForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const sending = useRef(false);
   const selectedDest = destinations.find(d => d.id === destinationId);
-  const vDefaults = registries.commissions.verticalDefaults;
   const tracks: {id: ApplicationPath, title: string}[] = [
     {id: 'property_owner', title: t('Собственник, брокер или застройщик', 'Property owner, broker or developer')},
     {id: 'management_company', title: t('Управляющая компания', 'Property management company')},
@@ -822,42 +821,12 @@ function PartnerForm({
             </a>
             <a href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
               className="flex items-center gap-2 text-brand min-h-11 hover:underline">
-              <Mail size={16} />{ADMIN_CONTACT_EMAIL}
+              <Mail size={16} />{PUBLIC_CONTACT_EMAIL}
             </a>
-          </div>
-          <div className="bg-field border border-line rounded-card p-5 space-y-4 shadow-card lg:sticky lg:top-28">
-            <h3 className="text-subhead text-ink">
-              {t('Комиссии', 'Standard commissions')}
-            </h3>
-            <div className="space-y-2 text-xs">
-              {(
-                [
-                  ['short_term_rental', t('Краткосрочная аренда', 'Short-Term Rentals')],
-                  ['long_term_rental', t('Долгосрочная аренда', 'Long-Term Rentals')],
-                  ['property_sale', t('Продажа недвижимости', 'Property Sales')],
-                  ['local_service', t('Услуги на месте', 'Local services')],
-                  ['experience_charter', t('Досуг, экскурсии и чартеры', 'Tours, activities and charters')],
-                ] as const
-              ).map(([key, label]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between py-2 border-b border-line-soft last:border-none"
-                >
-                  <span className="text-body">{label}</span>
-                  <span className="font-mono font-semibold text-ochre tabular-nums">
-                    {vDefaults[key]}%
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="text-xs text-muted leading-relaxed">
-              {t(
-                'Для эксклюзивных объектов, застройщиков и крупных операторов можем согласовать особую комиссию.',
-                'Exclusive portfolios, developers, and volume operators can receive custom partner-level or listing-level commission overrides.'
-              )}
+            <p className="mt-2 text-xs text-muted leading-relaxed">
+              {t('Комиссию согласуем письменно до публикации.', 'We agree the commission in writing before anything is published.')}
             </p>
           </div>
-
         </div>
       </div>
     </div>

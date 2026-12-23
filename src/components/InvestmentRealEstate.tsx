@@ -1,7 +1,7 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
-import {areaChoices,areaKey} from '../domain/areaNames'
+import {areaLabel,areaChoices,areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
@@ -59,7 +59,7 @@ import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConver
 import type { StudioUnitDraft } from './AdminPropertyStudioModal';
 const AdminPropertyStudioModal = lazy(() => import('./AdminPropertyStudioModal'));
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -236,8 +236,8 @@ export default function InvestmentRealEstate({
   },[saleComplexes,activeSection,settings,eligibleProjects,criteria.kinds])
 
   const areaFacetChoices = useMemo(
-    () => areaChoices([...saleComplexes.map((p) => p.area), ...managed.map((u) => u.home.area ?? '')]),
-    [saleComplexes, managed]
+    () => areaChoices([...saleComplexes.map((p) => p.area), ...managed.map((u) => u.home.area ?? '')], t),
+    [saleComplexes, managed, t]
   );
   const areaOptions = useMemo(() => ['All', ...areaFacetChoices.map(([id]) => id)], [areaFacetChoices]);
 
@@ -657,7 +657,7 @@ export default function InvestmentRealEstate({
       )}
 
       {/* Compact Section Pills + Filters */}
-      <div className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center justify-between gap-2">
+      <div className="sticky top-14 sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center justify-between gap-2">
         <nav
           aria-label={t('Категории недвижимости', 'Property categories')}
           className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
@@ -827,7 +827,7 @@ export default function InvestmentRealEstate({
                   className="text-left rounded-ctl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer"
                 >
                   <div className="text-sm font-semibold text-ink">{item.title}</div>
-                  <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
+                  <div className="text-xs text-muted">{areaLabel(item.area,t)} · {formatPrice(getEffectiveSalePrice(item))}</div>
                   <div className="flex flex-wrap gap-1">
                     {reasons.map((r) => (
                       <span key={r} className="px-2 py-0.5 rounded-full bg-gold/30 text-xs font-semibold text-ochre">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
@@ -966,7 +966,7 @@ export default function InvestmentRealEstate({
                       id={p.id}
                       imageSrc={p.galleryImages?.[0]}
                       title={p.title}
-                      area={p.area}
+                      area={areaLabel(p.area,t)}
                       destinationId={destinationId}
                       className="w-full h-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
                     />
@@ -997,7 +997,7 @@ export default function InvestmentRealEstate({
                       />
                     </>
                   }
-                  eyebrow={`${p.area} · ${ownershipLabel(p.ownershipType)}`}
+                  eyebrow={`${areaLabel(p.area,t)} · ${ownershipLabel(p.ownershipType)}`}
                   title={p.title}
                   onTitleClick={(e) => {
                     e.stopPropagation();
@@ -1064,7 +1064,7 @@ export default function InvestmentRealEstate({
                       }}
                     />
                   }
-                  eyebrow={`${r.area} · ${r.offPlan ? t('Новостройка', 'New development') : t('Комплекс', 'Project')}`}
+                  eyebrow={`${areaLabel(r.area,t)} · ${r.offPlan ? t('Новостройка', 'New development') : t('Комплекс', 'Project')}`}
                   title={r.title}
                   onTitleClick={(e) => {
                     e.stopPropagation();
@@ -1362,7 +1362,7 @@ export default function InvestmentRealEstate({
                           className="flex-1 py-2.5 px-3 bg-mist border border-ink/[0.14] hover:border-brand text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Mail className="w-3.5 h-3.5 text-brand" />
-                          <span>{ADMIN_CONTACT_EMAIL}</span>
+                          <span>{PUBLIC_CONTACT_EMAIL}</span>
                         </a>
                       </div>
                     </div>
@@ -1446,7 +1446,7 @@ export default function InvestmentRealEstate({
                         className="text-brand font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{ADMIN_CONTACT_EMAIL}</span>
+                        <span>{PUBLIC_CONTACT_EMAIL}</span>
                       </a>
                     </div>
                   </div>

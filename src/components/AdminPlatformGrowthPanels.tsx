@@ -650,7 +650,7 @@ export default function AdminPlatformGrowthPanels({
                 type="text"
                 required
                 placeholder={t(
-                  'Например, «Скидка 15 % при раннем бронировании виллы в Банг-Тао»',
+                  'Например, «Скидка 15 % при раннем бронировании виллы в Бангтао»',
                   'e.g. Early-Season Bang Tao Villa Privilege -15% + Fast-Track'
                 )}
                 value={promoDraft.title}

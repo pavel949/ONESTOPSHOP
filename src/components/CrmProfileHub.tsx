@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {MyPhuketTrip} from './MyPhuketTrip';
 import {prepareArrival} from '../domain/arrivalTransfer';
 import {isAirportRequest} from '../domain/tripContinuity';
@@ -78,7 +79,7 @@ import { AttachToCaseButton, MessageAttachments } from './CaseAttachments';
 import { formatSize, uploadFile as uploadToStorage, validateUpload } from '../services/uploads';
 import { InstantPriceConverter } from './CurrencyConverterWidget';
 import {
-  ADMIN_CONTACT_EMAIL, HAS_PUBLIC_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL, HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -1515,7 +1516,7 @@ export default function CrmProfileHub({
                   className="px-3.5 py-2 bg-mist hover:bg-wash border border-ink/[0.14] text-ink rounded-ctl text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
                   <Mail className="w-3.5 h-3.5 text-brand" />
-                  <span>{ADMIN_CONTACT_EMAIL}</span>
+                  <span>{PUBLIC_CONTACT_EMAIL}</span>
                 </a>}
               </div>
             </div>
@@ -1883,7 +1884,7 @@ export default function CrmProfileHub({
                           id={prop.id}
                           photos={[...(Array.isArray(prop.galleryImages) ? prop.galleryImages : []), prop.image]}
                           title={prop.title}
-                          area={prop.area}
+                          area={areaLabel(prop.area,t)}
                           destinationId={prop.destinationId}
                           className="w-full h-full object-cover"
                         />
@@ -1901,7 +1902,7 @@ export default function CrmProfileHub({
                       <div className="p-4 space-y-1.5">
                         <div className="flex items-center justify-between gap-2 text-xs text-muted">
                           <span>
-                            {prop.area} · {prop.propertyClass}
+                            {areaLabel(prop.area,t)} · {prop.propertyClass}
                           </span>
                           <span className="font-mono text-xs font-semibold text-ochre">
                             {getPropertyDisplayCode(prop)}
@@ -1956,7 +1957,7 @@ export default function CrmProfileHub({
                           id={st.id}
                           photos={[st.image]}
                           title={st.title}
-                          area={st.area}
+                          area={areaLabel(st.area,t)}
                           destinationId={st.destinationId}
                           className="w-full h-full object-cover"
                         />
@@ -1973,7 +1974,7 @@ export default function CrmProfileHub({
                       </div>
                       <div className="p-4 space-y-1.5">
                         <span className="text-xs text-muted">
-                          {st.area} · {st.type.replace('_', ' ')}
+                          {areaLabel(st.area,t)} · {st.type.replace('_', ' ')}
                         </span>
                         <h4 className="text-subhead text-ink">
                           {st.title}

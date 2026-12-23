@@ -74,7 +74,7 @@ describe('public pages', () => {
       const arrive = form.getByLabel('Заезд', { exact: true });
       const depart = form.getByLabel('Выезд', { exact: true });
       const main = page.locator('main');
-      await main.getByRole('heading', { name: 'Ваше проживание на Пхукете', level: 1 }).waitFor();
+      await main.getByRole('heading', { name: 'Виллы и жильё на Пхукете с местной командой', level: 1 }).waitFor();
       assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
       await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
@@ -178,7 +178,7 @@ describe('public pages', () => {
       // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
       await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
-      for(const label of ['Places to stay','Tours and activities','Local services','Homes for sale','Help and safety']){
+      for(const label of ['Rent','Buy','Experiences','Services','Help']){
         const control=nav.getByRole('button',{name:label,exact:true});
         await control.press('ArrowDown');
         const submenu=control.locator('..').locator('.site-submenu');
@@ -329,7 +329,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
   try{
     await open(page,'tab=stays&lang=en');
     const nav=page.locator('nav[aria-label="Primary navigation"]');
-    await nav.getByRole('button',{name:'Places to stay',exact:true}).hover();
+    await nav.getByRole('button',{name:'Rent',exact:true}).hover();
     const menu=nav.locator('.site-submenu');
     await menu.getByText('Best rental projects').waitFor();
     assert.doesNotMatch(await menu.innerText(),/developers|secondary market/i);
@@ -338,7 +338,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     for(const title of ['Heritage','Legendary','Oceanstone','Layantara']){
       await page.locator('main [data-offer-card]').filter({hasText:title}).first().waitFor();
     }
-    await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
+    await nav.getByRole('button',{name:'Buy',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
     await page.getByRole('navigation',{name:'Property categories'}).getByText('Resale',{exact:true}).first().waitFor();
   }finally{await page.close()}
@@ -398,17 +398,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/В справочнике\s*·\s*5/)
+    if(slug==='restaurants')assert.match(before,/Найдено:\s*5/)
     else assert.match(before,/Найдено:\s*[1-9]/)
     await search.fill('zzqnoresult998')
-    await main.getByText(slug==='restaurants'?/В справочнике\s*·\s*0/:/Найдено:\s*0/).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*0/:/Найдено:\s*0/)
+    await main.getByText(/Найдено:\s*0/).first().waitFor()
+    assert.match(await main.innerText(),/Найдено:\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})
@@ -453,7 +453,10 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await card.getByText('Layantara Villa Resort',{exact:true}).click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
-    for(const code of ['V1','V7'])await page.getByRole('button',{name:new RegExp('^'+code+' ·')}).first().click()
+    // Several villas of one category are free: its card opens the list, and both are ticked there.
+    await page.locator('#villa-types').getByRole('button',{name:'Выбрать виллу',exact:true}).click()
+    for(const code of ['V1','V7'])await page.locator('dialog[open]').getByRole('button',{name:new RegExp('^'+code+' .*฿')}).click()
+    await page.locator('dialog[open]').getByRole('button',{name:'Готово',exact:true}).click()
     const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
     await allocation.getByText(/Распределите всех гостей/).waitFor()
     await allocation.getByLabel('V1 Взрослые').fill('2')

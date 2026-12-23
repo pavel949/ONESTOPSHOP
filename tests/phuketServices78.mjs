@@ -58,7 +58,7 @@ try {
     await page
       .locator('input')
       .evaluateAll((inputs) =>
-        inputs.some((i) => i.value.includes('пляж Банг-Тао')),
+        inputs.some((i) => i.value.includes('пляж Бангтао')),
       ),
   );
   console.log('PASS search and selected enquiry');

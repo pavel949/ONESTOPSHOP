@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import {availableResales} from '../domain/managedResales'
 import {useProjects} from './ProjectDirectory'
@@ -66,7 +67,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
        overlay={
          r.area ? (
            <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-             {r.area}
+             {areaLabel(r.area,t)}
            </span>
          ) : undefined
        }
@@ -87,7 +88,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
        alt={[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}
        overlay={
          <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-           {s.home.area||'Bangtao'}
+           {areaLabel(s.home.area||'Bangtao',t)}
          </span>
        }
      />
@@ -112,7 +113,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
         overlay={
           p.area ? (
             <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-              {p.area}
+              {areaLabel(p.area,t)}
             </span>
           ) : undefined
         }

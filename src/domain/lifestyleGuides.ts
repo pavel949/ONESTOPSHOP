@@ -16,10 +16,10 @@ export interface LifestyleGuide {
 type Copy = [ru: string, en: string]
 type Setting = { name: Copy, alt: Copy }
 const districts: Record<string, Setting> = {
-  bang: { name:['Бангтао', 'Bangtao'], alt:['Парусная лодка у пляжа Бангтао', 'A sailing boat on Bangtao Beach'] },
+  bang: { name:['Бангтао', 'Bang Tao'], alt:['Парусная лодка у пляжа Бангтао', 'A sailing boat on Bang Tao Beach'] },
   kamala: { name:['Камала', 'Kamala'], alt:['Дома на склоне у бухты Камала', 'Hillside homes by Kamala Bay'] },
   surin: { name:['Сурин', 'Surin'], alt:['Берег у пляжа Сурин', 'The shore at Surin Beach'] },
-  nai: { name:['Най Янг', 'Nai Yang'], alt:['Пляж Най Янг', 'Nai Yang Beach'] },
+  nai: { name:['Найянг', 'Nai Yang'], alt:['Пляж Найянг', 'Nai Yang Beach'] },
   rawai: { name:['Раваи', 'Rawai'], alt:['Лодки на мелководье у Раваи', 'Boats in the shallows off Rawai'] },
   patong: { name:['Патонг', 'Patong'], alt:['Побережье Патонга', 'The Patong coastline'] },
   kata: { name:['Ката', 'Kata'], alt:['Волны у песчаного пляжа Ката', 'Waves breaking on Kata Beach'] },
@@ -30,11 +30,11 @@ const districts: Record<string, Setting> = {
 const livingPhotos: Record<string, {image:string, alt:Copy}> = {
   'phuket-school-shortlist': {
     image:'/bang/common/the-title-heritage-bang-tao/324.webp',
-    alt:['Дорожка между жилыми корпусами в Бангтао', 'A walkway between residential buildings in Bangtao']
+    alt:['Дорожка между жилыми корпусами в Бангтао', 'A walkway between residential buildings in Bang Tao']
   },
   'phuket-neighbourhood-trial': {
     image:'/bang/common/the-title-heritage-bang-tao/320.webp',
-    alt:['Двор с бассейном в Бангтао', 'A residential courtyard with a pool in Bangtao']
+    alt:['Двор с бассейном в Бангтао', 'A residential courtyard with a pool in Bang Tao']
   },
   'phuket-rental-handover': {
     image:'/bang/apartments/100.webp',
@@ -43,7 +43,7 @@ const livingPhotos: Record<string, {image:string, alt:Copy}> = {
   'phuket-business-before-lease': {image:'/guides/oldtown.webp', alt:districts.oldtown.alt},
   'phuket-home-bills': {
     image:'/bang/common/the-title-heritage-bang-tao/320.webp',
-    alt:['Жилые корпуса в Бангтао', 'Apartment buildings in Bangtao']
+    alt:['Жилые корпуса в Бангтао', 'Apartment buildings in Bang Tao']
   },
   'phuket-car-rental-return': {image:'/guides/nai.webp', alt:districts.nai.alt}
 }
