@@ -40,7 +40,9 @@ test('fractional THB quote, seasonal discount, promo, USD commission and refund 
   });
   assert.equal(stay.totalThb, 34651.57);
   assert.equal(stay.totalUsd, 1082.86);
-  const quote = checkoutTotals(stay.totalUsd, promoForDisplay('phuket12'));
+  const quote = checkoutTotals(stay.totalUsd, promoForDisplay('phuket12', [
+    { promoCode: 'PHUKET12', isActive: true, discountPct: 12 } as PlatformPromotion,
+  ]));
   assert.deepEqual(quote, { discountUsd: 129.94, netAmountUsd: 952.92 });
   assert.deepEqual(checkoutFx(quote.netAmountUsd, true), {
     thbPerUsd: 32,
@@ -181,8 +183,9 @@ test('only a single manual promotion and one distinct bundle marker are permitte
     ),
     0,
   );
-  // A Promo Manager record decides a built-in code: an admin can change it or switch it off.
-  assert.equal(promoForDisplay('VIP5', [], '2030-01-05'), 5);
+  // Codes exist only as Promo Manager records. The former built-in codes give nothing without one.
+  for (const code of ['PHUKET12', 'YACHT10', 'BALI10', 'VIP5', 'RESIDENT8'])
+    assert.equal(promoForDisplay(code, [], '2030-01-05'), 0, code);
   assert.equal(
     promoForDisplay('VIP5', [{ ...offer, promoCode: 'VIP5', discountPct: 7 }], '2030-01-05'),
     7,
@@ -199,11 +202,10 @@ test('only a single manual promotion and one distinct bundle marker are permitte
     promoForDisplay('PHUKET12', [{ ...offer, promoCode: 'phuket12 ' }], '2030-01-07'),
     0,
   );
-  assert.equal(promoCodePct('RESIDENT8', [], '2030-01-05'), 8);
-  assert.equal(promoCodePct('NOPE', [], '2030-01-05'), 0);
-  assert.equal(promoCodePct('X', [{ isActive: true, discountPct: 95 }], '2030-01-05'), 80);
+  assert.equal(promoCodePct([], '2030-01-05'), 0);
+  assert.equal(promoCodePct([{ isActive: true, discountPct: 95 }], '2030-01-05'), 80);
   assert.equal(
-    promoCodePct('X', [{ isActive: false, discountPct: 20 }, { isActive: true, discountPct: 10 }], '2030-01-05'),
+    promoCodePct([{ isActive: false, discountPct: 20 }, { isActive: true, discountPct: 10 }], '2030-01-05'),
     10,
   );
 });

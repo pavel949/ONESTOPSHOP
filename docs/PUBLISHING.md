@@ -45,6 +45,9 @@ Edits made inside AI Studio land on `aistudio`. Bring them to `main` through a p
 
 ## Rules
 
+- AI Studio refuses to publish an app over 250 MB; assume `node_modules` counts. `dependencies` holds only what
+  the running server loads from disk; browser and build packages go in `devDependencies`, and
+  `scripts/build.mjs` bundles any of them the server imports. CI fails above 150 MB of runtime packages.
 - Add a new photo directory under `public/bang/`; it is picked up by both sync and rewrite.
   A new top-level media directory needs its name in `MEDIA_PREFIXES`.
 - To change a photo everywhere at once, give it a new filename. Objects are cached for a day.

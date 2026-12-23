@@ -79,7 +79,7 @@ setting GCP_WIF_PROVIDER "$provider/providers/github"
 setting GCP_DEPLOY_ACCOUNT "$publisher"
 dir=$(mktemp -d)
 OSS_STAGE="$dir" node scripts/publish104.mjs --check
-cloud run deploy "$service" --region="$region" --source="$dir" --service-account="$runtime" --no-allow-unauthenticated --min-instances=0 --max-instances=5 --memory=1Gi --update-secrets=PAYMENT_SIGNING_SECRET=oss-signing:latest
+cloud run deploy "$service" --region="$region" --source="$dir" --service-account="$runtime" --no-allow-unauthenticated --min-instances=1 --max-instances=5 --memory=1Gi --update-secrets=PAYMENT_SIGNING_SECRET=oss-signing:latest
 url=$(cloud run services describe "$service" --region="$region" --format='value(status.url)')
 cloud run services update "$service" --region="$region" --update-env-vars="APP_URL=$url"
 echo "Private service ready: $url. Public access and automatic releases remain disabled."

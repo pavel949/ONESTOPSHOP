@@ -1421,6 +1421,7 @@ export default function RealEstateHub({
         <ProjectProfilePage purchaseContext={purchaseContext} initialStay={purchaseContext?undefined:{...dates,nightly:marketMode==='rent_short'||profileChoice?.id===selectedFullProject.id,
           unitId:profileChoice?.id===selectedFullProject.id?profileChoice.unitId:stayMatches.get(selectedFullProject.id)?.unitId}}
           project={selectedFullProject}
+          promotions={promotions}
           bookings={bookings}
           destinationName={destinationName}
           isAuthenticated={isAuthenticated}

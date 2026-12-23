@@ -3036,7 +3036,15 @@ service cloud.firestore {
         && incoming().userId == me()
         && incoming().slot is string && incoming().slot.matches('^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$')
         && lockId == incoming().resourceId + '__' + incoming().slot
-        && stamped('createdAt');
+        && stamped('createdAt')
+        && lockMatchesBooking(getAfterD('bookings', incoming().bookingId).data);
+      // Dates are held only by a booking created in the same commit, and only on its own listing.
+      // Resource ids start with the first 80 characters of the listing id (services/inventory.ts).
+      function lockMatchesBooking(b) {
+        let base = b.stayId.size() > 80 ? b.stayId[0:80] : b.stayId;
+        return b.userId == me() && b.status == 'pending' && b.createdAt == request.time
+          && (incoming().resourceId == base || incoming().resourceId.matches(base + '_.+'));
+      }
       allow update: if false;
       allow delete: if !('direct' in existing()) && (isAdmin()
         || (isVerifiedUser() && existing().userId == me()

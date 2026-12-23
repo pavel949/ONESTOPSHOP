@@ -326,12 +326,23 @@ test('131 the 801st occupied date remains visible in a long calendar',async()=>{
   assert.equal(full.size,801);
 });
 test('132–134 concurrent writes, role restrictions and cancellation release', async()=>{
-  const base='unit'+suffix, nights=buyer.nightsFor(date,3,'days');
-  const stage=async(actor,id)=>{
+  const boat=listing('unit',{pricePerDay:100,pricePerWeek:600,capacity:1});
+  const base=boat.id, nights=buyer.nightsFor(date,3,'days');
+  await db.doc('charters/'+base).set(boat);
+  const stage=async(actor,id,withBooking=true)=>{
     const batch=writeBatch(actor.store);
+    if(withBooking) batch.set(doc(actor.store,'bookings',id),{
+      id,stayId:base,userId:actor.uid,stayTitle:boat.title,stayOwnerId:owner.uid,destinationId:'phuket',
+      clientName:'Guest',clientEmail:'guest@example.test',durationMonths:3,durationUnit:'days',
+      monthlyRate:100,totalAmount:300,status:'pending',checkInDate:date,
+      createdAt:serverTimestamp(),updatedAt:serverTimestamp(),
+    });
     await actor.stageInventoryLocks({batch,base,nights,bookingId:id,userId:actor.uid});
     return batch;
   };
+  // Dates cannot be held under a booking number that does not exist.
+  await assert.rejects((await stage(buyer,'phantom'+suffix,false)).commit(),{code:'permission-denied'});
+  assert.equal(await locks('phantom'+suffix),0);
   const candidates=await Promise.all([stage(buyer,'first'+suffix),stage(buyer,'second'+suffix)]);
   const results=await Promise.allSettled(candidates.map(batch=>batch.commit()));
   assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
@@ -340,7 +351,7 @@ test('132–134 concurrent writes, role restrictions and cancellation release', 
   assert.equal(buyer.isPermissionConflict(new Error('Network error')),false);
   const id=(await lookup('inventoryLocks/'+base+'__'+date)).bookingId;
   assert.equal(await locks(id),3);
-  await db.doc('bookings/'+id).create({status:'cancelled',userId:buyer.uid});
+  await db.doc('bookings/'+id).update({status:'cancelled'});
   await owner.releaseInventoryLocks(id);
   assert.equal(await locks(id),3);
   await buyer.releaseInventoryLocks(id);
