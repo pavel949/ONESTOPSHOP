@@ -36,7 +36,7 @@ test('Phuket guide actions retain real links and stay isolated from other destin
 test('urgent Phuket searches show assistance even without results and suppress upsells',()=>{
   assert.match(render([],'police'),/tel:191/)
   const html=render([storyItem(story)],'hospital')
-  assert.match(html,/phuket\/safety/)
+  assert.match(html,/phuket\/sos/)
   assert.doesNotMatch(html,/restaurants/)
   assert.doesNotMatch(render([],'police','bali'),/tel:191/)
 })

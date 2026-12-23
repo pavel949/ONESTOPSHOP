@@ -635,6 +635,8 @@ export function registerDirect(app: Express) {
       return res.json(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     } catch (err) {
       const status = err instanceof Failure ? err.status : (err as { code?: unknown })?.code ? 503 : 409;
+      // The caller only learns "refused"; without the database code an outage cannot be told from contention.
+      if (status === 503) console.warn('[ledger] direct request unavailable:', op, String((err as { code?: unknown })?.code ?? 'configuration'));
       return res.status(status).json({ error: 'Direct order request refused' });
     }
   }
