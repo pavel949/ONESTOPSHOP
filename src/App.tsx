@@ -3771,10 +3771,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                 >
                   {liveUid && profile?.userId===liveUid ? (
-                    <><button type="button" className="mb-3 text-brand font-semibold min-h-11 px-4 rounded-ctl border border-line" onClick={()=>openCenter()}>{t('Мои обращения · Центр урегулирования','My cases · Resolution center')}</button>
+                    <><button type="button" className="mb-3 text-brand font-semibold min-h-11 px-4 rounded-ctl border border-line" onClick={()=>openCenter()}>{t('Проблема с заказом? Откройте обращение','Problem with an order? Open a case')}</button>
                     <CrmProfileHub key={JSON.stringify([liveUid,activeDestinationId])}
                       destinationId={activeDestinationId}
-                      staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/><EmployeeDesk uid={liveUid}/></Suspense>}
+                      staffTools={!isAdmin&&<Suspense fallback={null}><OperatorTasks admin={false} uid={liveUid} destination={activeDestinationId}/></Suspense>}
+                      editorAccess={!isAdmin&&<Suspense fallback={null}><EmployeeDesk uid={liveUid}/></Suspense>}
                       otherSaved={savedTripOffers}
                       profile={profile}
                       activeRole={activeRole}
@@ -4007,7 +4008,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </details>
             )}
           </div>
-          {!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
+          {isAdmin&&!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
         </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></GuestRequests.Provider></ShopRoute.Provider>
 
         {browseNav && (

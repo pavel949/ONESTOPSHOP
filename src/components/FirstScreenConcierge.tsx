@@ -724,7 +724,7 @@ export default function FirstScreenConcierge({
     },
     {
       id: 'situations',
-      title: t('Помощь 24/7', 'Help & SOS'),
+      title: t('Помощь', 'Help & SOS'),
       Icon: LifeBuoy,
       isSos: true,
     },
@@ -830,7 +830,7 @@ export default function FirstScreenConcierge({
               }}
               className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline sm:text-sm"
             >
-              {t('У меня уже есть бронирование', 'I already have a booking')}
+              {t('Уже есть жильё? Закажите трансфер', 'Already have a place? Book a transfer')}
               <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
             </a>
             {customerView && (

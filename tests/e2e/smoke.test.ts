@@ -97,9 +97,9 @@ describe('public pages', () => {
 
   it('keeps Phuket booking and trip links available in each tested locale', async () => {
     for (const [lang, booked, myTrip] of [
-      ['en', 'I already have a booking', 'My trip'],
-      ['fr', 'J’ai déjà une réservation', 'Mon voyage'],
-      ['ru', 'У меня уже есть бронирование', 'Моя поездка'],
+      ['en', 'Already have a place? Book a transfer', 'My trip'],
+      ['fr', 'Déjà un logement ? Réservez un transfert', 'Mon voyage'],
+      ['ru', 'Уже есть жильё? Закажите трансфер', 'Моя поездка'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {

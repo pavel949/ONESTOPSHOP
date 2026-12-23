@@ -440,7 +440,7 @@ export default function Consoles({
   const consoleView = resolveSection(requested)
   const ownerOnlyView=(['results','signals','customers'] as string[]).includes(consoleView)
   const deniedKind=(ownerOnlyView&&!platformOwner)?'owner'
-    :(consoleView==='developers'&&!(isAdmin&&currentUid))?'admin'
+    :((consoleView==='developers'&&!(isAdmin&&currentUid))||(consoleView==='verticals'&&!isAdmin))?'admin'
     :(consoleView==='content'&&activeDestinationId!=='phuket')?'destination':null
   const viewDenied=deniedKind!==null
   const [consoleNotice, setConsoleNotice] = React.useState<{kind:'error'|'success'; text:string}|null>(null);
@@ -749,7 +749,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
     ] },
     { title: t('Витрина', 'Storefront'), items: [
       ...nav(isAdmin, 'promos', t('Акции и скидки', 'Offers and discounts'), Megaphone, activePromosCount),
-      ...nav(true, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
+      ...nav(isAdmin, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
       ...nav(isAdmin && activeDestinationId === 'phuket', 'content', t('Библиотека гидов', 'Guide library'), Megaphone),
     ] },
     { title: t('Команда', 'Team'), items: [
@@ -879,9 +879,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
           )}
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
-            <p className="text-xs font-medium text-brand">
-              {t('Управление заказами', 'Order management')} {isAdmin ? t('· Доступ администратора', '· Admin access') : ''}
-            </p>
             <h2 className="text-section text-ink">
               {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
@@ -891,14 +888,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView==='content'&&t('Библиотека гидов','Guide library')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service provider workspace')}
-              {consoleView === 'dispatch' && t('Экстренные обращения и дежурная команда', 'Emergency response team')}
+              {consoleView === 'dispatch' && (isAdmin ? t('Экстренные обращения и дежурная команда', 'Emergency response team') : t('Мои обращения SOS', 'My SOS requests'))}
               {consoleView === 'verticals' && t('Разделы каталога', 'Catalogue sections')}
               {consoleView === 'partners' && t('Партнёры и условия комиссии', 'Partners and commission terms')}
               {consoleView === 'promos' && t('Акции, скидки и спецпредложения', 'Offers, discounts and featured listings')}
               {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commissions and booking confirmation times')}
               {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, deals and construction progress')}
               {consoleView === 'admin' && t('Проверка объявлений, документов и заявок', 'Listing, document and request review')}
-              {consoleView === 'crm' && t('Обращения и клиенты', 'Enquiries and customers')}
+              {consoleView === 'crm' && (isAdmin ? t('Обращения и клиенты', 'Enquiries and customers') : t('Мои сделки', 'My deals'))}
               {consoleView === 'finance' && t('Финансы и выплаты', 'Finance and payouts')}
             </h2>
             <p className="text-sm text-muted">
@@ -912,7 +909,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   'Отслеживайте оплаченные заказы и подтверждайте оказание услуг.',
                   'Track paid service orders and confirm delivery.'
                 )}
-              {consoleView === 'dispatch' &&
+              {consoleView === 'dispatch' && isAdmin &&
                 t(
                   'Назначайте ответственных за срочные обращения и следите за сроками ответа.',
                   'Route live 24/7 medical, legal, and property SOS tickets to duty leads and manage shift capacity.'
@@ -942,7 +939,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   'Проверяйте предложения перед публикацией и отвечайте на вопросы клиентов.',
                   'Approve newly submitted complexes, experiences, stays, partners, and manage acquisition inquiries.'
                 )}
-              {consoleView === 'crm' &&
+              {consoleView === 'crm' && isAdmin &&
                 t(
                   'Откройте обращение, чтобы посмотреть переписку и ответить клиенту.',
                   'Open an enquiry to read the conversation and reply.'
@@ -1002,8 +999,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 </div>
               ) : (
                 <div className="rounded-card border border-dashed border-line p-3" data-agreement-none="">
-                  <p className="font-semibold text-ink">{t('Личный кабинет без выбранного согласования', 'Personal desk without a selected agreement')}</p>
-                  <p className="mt-1 text-muted">{t('Вы видите только собственные записи. Заказы и выплаты по согласованным партнёрам появятся после одобрения заявки.','You see your own records only. Orders and payouts for approved partners appear once an application is approved.')}</p>
+                  <p className="font-semibold text-ink">{t('Здесь только ваши записи', 'Only your own records are shown here')}</p>
+                  <p className="mt-1 text-muted">{t('Заказы и выплаты партнёра появятся после одобрения заявки.','Partner orders and payouts appear once your application is approved.')}</p>
                   <a href="?tab=become-partner" className="mt-2 inline-flex min-h-11 items-center font-semibold text-brand underline">{t('Стать партнёром','Become a partner')}</a>
                 </div>
               ))}
@@ -1174,14 +1171,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   className="px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-50 text-white rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>{submittingWo ? 'Saving...' : 'Add Task'}</span>
+                  <span>{submittingWo ? t('Сохраняем…','Saving…') : t('Добавить задачу','Add task')}</span>
                 </button>
               </form>
 
               <div className="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
                 {workOrders.length === 0 ? (
                   <p className="text-xs text-muted py-6 text-center border border-dashed border-ink/[0.1] rounded-ctl">
-                    No maintenance work orders logged yet.
+                    {t('Заявок пока нет.','No maintenance requests yet.')}
                   </p>
                 ) : (
                   workOrders.map((wo) => (
@@ -1192,12 +1189,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       <div>
                         <span className="font-medium text-sm text-ink block">{wo.task}</span>
                         <span className="text-xs text-muted capitalize">
-                          {wo.propertyTitle} · Priority: {wo.priority}
+                          {wo.propertyTitle} · {t('Приоритет','Priority')}: {wo.priority==='low'?t('Низкий','Low'):wo.priority==='medium'?t('Средний','Medium'):t('Высокий','High')}
                         </span>
                       </div>
                       {wo.status === 'completed' ? (
                         <span className="text-confirmed text-xs font-medium inline-flex items-center gap-1 shrink-0">
-                          <CheckCircle className="w-3.5 h-3.5" /> Completed
+                          <CheckCircle className="w-3.5 h-3.5" /> {t('Выполнено','Completed')}
                         </span>
                       ) : (
                         <button
@@ -1205,7 +1202,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onClick={() => onCompleteWorkOrder(wo.id)}
                           className="px-3 py-1.5 bg-ink hover:bg-ink text-white font-semibold rounded-ctl text-xs transition-colors shrink-0 cursor-pointer"
                         >
-                          Mark Fixed
+                          {t('Отметить выполненной','Mark as done')}
                         </button>
                       )}
                     </div>
@@ -1985,10 +1982,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <ShieldAlert className="w-5 h-5 text-brand shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <span className="font-semibold text-sm text-ink block">
-                    Admin Authorization Required for Global Moderation
+                    {t('Раздел доступен только администратору.','This section is available to administrators only.')}
                   </span>
                   <p className="text-muted">
-                    Your current listings are visible under their respective sections while awaiting Admin review. Sign in with the platform administrator account to approve third-party listings and moderate platform inquiries.
+                    {t('Ваши объявления на проверке видны в разделах «Мои объекты» и «Мои услуги».','Your listings under review are in My properties and My services.')}
                   </p>
                 </div>
               </div>
@@ -2003,14 +2000,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 <div className="lg:col-span-3 bg-white border border-brand/25 p-6 rounded-card space-y-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
-                      <span className="text-xs font-semibold uppercase tracking-wider text-brand">
-                        Admin Public Publishing Hub · {destinationName}
-                      </span>
                       <h3 className="text-card text-ink mt-0.5">
-                        Publish Properties, Services &amp; Experiences Live
+                        {t('Опубликовать предложение','Publish a listing')} · {destinationName}
                       </h3>
                       <p className="text-xs text-muted mt-0.5">
-                        Listings created by Admin publish immediately to the public marketplace. Enquiries route to {ADMIN_CONTACT_EMAIL} &amp; WhatsApp {ADMIN_WHATSAPP_DISPLAY}.
+                        {t('Объявления администратора сразу видны гостям. Заявки приходят на','Listings from administrators go live at once. Enquiries go to')} {ADMIN_CONTACT_EMAIL} · WhatsApp {ADMIN_WHATSAPP_DISPLAY}
                       </p>
                     </div>
                   </div>
@@ -2029,10 +2023,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
                         <div>
                           <span className="font-semibold text-sm text-ink block">
-                            + Publish Property
+                            {t('Жильё','Property')}
                           </span>
                           <span className="text-muted block mt-0.5">
-                            Unified Rental &amp; Sale Studio with unique Property ID &amp; rate cards
+                            {t('Аренда и продажа, код объекта и тарифы','Rentals and sales, property ID and rates')}
                           </span>
                         </div>
                       </button>
@@ -2052,10 +2046,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
                         <div>
                           <span className="font-semibold text-sm text-ink block">
-                            + Publish Service
+                            {t('Услуга','Service')}
                           </span>
                           <span className="text-muted block mt-0.5">
-                            Fast-Track, Transfers, Visa, Legal, Cleaning &amp; Villa Care
+                            {t('Fast Track, трансферы, визы, юристы, уборка','Fast Track, transfers, visas, legal, cleaning')}
                           </span>
                         </div>
                       </button>
@@ -2076,10 +2070,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         </div>
                         <div>
                           <span className="font-semibold text-sm text-ink block">
-                            + Publish Experience
+                            {t('Впечатление','Experience')}
                           </span>
                           <span className="text-muted block mt-0.5">
-                            Yacht charters, Sea programs, Chefs, Golf &amp; VIP shows
+                            {t('Яхты, морские туры, шеф-повара, гольф, шоу','Yachts, sea tours, chefs, golf and shows')}
                           </span>
                         </div>
                       </button>
@@ -2093,7 +2087,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {t('Прочие заявки на публикацию', 'Other listing applications')} ({pendingOther})
                     </h3>
                     <p className="text-xs text-muted mt-0.5">
-                      Review submissions from property owners, agencies, and service partners before public publication.
+                      {t('Проверьте заявки владельцев и партнёров до публикации.','Check submissions from owners and partners before they go live.')}
                     </p>
                   </div>
 
@@ -2335,7 +2329,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'in_review')}
                                 className="px-3 py-1 bg-wash hover:bg-sand text-ink rounded text-xs cursor-pointer"
                               >
-                                Move to Review
+                                {t('Взять в работу','Start review')}
                               </button>
                             )}
                             {inq.status !== 'reserved' && inq.status !== 'closed' && (
@@ -2344,7 +2338,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'reserved', inq.propertyId)}
                                 className="px-3 py-1 bg-brand hover:bg-brand-hover text-white font-semibold rounded text-xs cursor-pointer"
                               >
-                                Reserve Unit
+                                {t('Зарезервировать','Reserve home')}
                               </button>
                             )}
                             {inq.status !== 'closed' && (
@@ -2798,8 +2792,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               }}/>}
             {!isAdmin && (
               <div className="space-y-2 text-sm text-ink" data-crm-own-only="">
-                <p className="font-semibold">{t('Единая CRM-очередь доступна только администратору.','The shared CRM queue is available to administrators only.')}</p>
-                <p className="text-muted">{t('Здесь показаны ваши собственные обращения и заказы. Свои обращения и переписку смотрите в личном кабинете.','This console shows your own enquiries and orders. Your cases and conversations live in your account hub.')}</p>
+                <p className="text-muted">{t('Переписка с клиентами и ваши обращения — в личном кабинете.','Customer conversations and your cases are in your account.')}</p>
                 <a href="?tab=crm-profile&section=enquiries" className="inline-flex min-h-11 items-center font-semibold text-brand underline">
                   {t('Мои обращения и сообщения','My cases and messages')}
                 </a>
@@ -3287,7 +3280,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             </div>
 
             {/* 40+ Phuket Team Shift Roster */}
-            <div className="lg:col-span-5 bg-white border border-line p-6 rounded-card space-y-4">
+            {(isAdmin || staffRoster.length > 0) && <div className="lg:col-span-5 bg-white border border-line p-6 rounded-card space-y-4">
               <div>
                 <h3 className="text-card text-ink flex items-center gap-2">
                   <Users className="w-4 h-4 text-brand" />
@@ -3346,12 +3339,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
                 ))}
               </div>
-            </div>
+            </div>}
           </motion.div>
         )}
 
         {/* 7. ADMIN VERTICAL BUILDER (EXTENSIBLE PLUGIN ARCHITECTURE) */}
-        {consoleView === 'verticals' && (
+        {consoleView === 'verticals' && isAdmin && (
           <motion.div
             key="verticals"
             initial={{ opacity: 0, y: 6 }}
@@ -3429,7 +3422,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </h3>
               {!isAdmin ? (
                 <p className="text-muted">
-                  Sign in with an Admin account to create or modify platform verticals.
+                  {t('Раздел доступен только администратору.','This section is available to administrators only.')}
                 </p>
               ) : (
                 <form

@@ -129,7 +129,7 @@ try {
     for(const [verticalId,subcategory,unit] of [['restaurants','Seafood','per_person'],['flowers','Bouquet delivery','per_visit']]){
       if(verticalId==='restaurants'){
         await consoleTab('admin');
-        await p.getByRole('button',{name:/Publish Experience/}).first().tap();
+        await p.getByRole('button',{name:/^Впечатление/}).first().tap();
       }else{
         await consoleTab('verticals');
         await btn('Добавить услугу из каталога').first().tap();

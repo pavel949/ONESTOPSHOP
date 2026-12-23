@@ -230,6 +230,19 @@ function parseDurationHours(label: string): number {
   return value + Number(minutes?.[1] || 0) / 60;
 }
 
+/** Public names for the extra fields a guest can use. Other keys are internal and stay hidden. */
+const ATTRIBUTE_LABELS: Record<string, [ru: string, en: string]> = {
+  marinaPier: ['Причал', 'Pier'],
+  vesselLengthFt: ['Длина судна, футов', 'Vessel length, ft'],
+  captainIncluded: ['Капитан включён', 'Captain included'],
+  transferIncluded: ['Трансфер включён', 'Transfer included'],
+  equipmentIncluded: ['Снаряжение включено', 'Equipment included'],
+  venueName: ['Площадка', 'Venue'],
+  instructor: ['Инструктор', 'Instructor'],
+  cuisineStyle: ['Кухня', 'Cuisine'],
+  coursesCount: ['Подач в меню', 'Courses'],
+};
+
 function hasIncludedTransfer(off: CatalogOffering): boolean {
   const included = off.customAttributes?.transferIncluded;
   if (included != null) return included === true || included === 'true';
@@ -668,6 +681,9 @@ export default function ExperiencesAndCatalog({
   const familyRequest=tourRequest&&!trip?.tickets&&bookingOffering
     ?scheduledParty(bookingOffering,requestGuests,kids,childAges,trip):undefined
   const estimate=familyRequest&&bookingOffering?experienceEstimate(bookingOffering,requestGuests,kids,familyRequest.estimate):undefined
+  /** Section owners name their own fields; anything without a name is internal. */
+  const attributeLabel=(key:string)=>ATTRIBUTE_LABELS[key]?t(...ATTRIBUTE_LABELS[key])
+    :verticals.find(v=>v.id===bookingOffering?.verticalId)?.attributeSchema?.find(f=>f.key===key)?.label
   const estimateText=estimate?estimate.usd+' USD · '+(estimate.unit==='group'?t('за группу','per group'):
     estimate.unit==='family'?t('семейный тариф','family rate'):requestGuests+' × '+bookingOffering?.priceAmount+' USD'):''
   const guideAvailable=!preferredGuide||!!trip?.languages.includes(preferredGuide)
@@ -1385,22 +1401,16 @@ export default function ExperiencesAndCatalog({
                 <div>
                   <MarketplaceMedia kind="experience" listing={off} />
                   <div className="p-5 space-y-2.5">
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-                      <span className="text-ochre font-semibold">
-                        {getSubcategoryLabel(off.subcategory)}
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                      <span className="font-semibold text-brand">
+                        {[getSubcategoryLabel(off.subcategory), off.area].filter(Boolean).join(' · ')}
                       </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{off.area}</span>
                       {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-ctl bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно',' and older')}</span>}
                       {off.managedByInHouseTeam && (
-                        <>
-                          <span aria-hidden="true">·</span>
                           <span className="text-confirmed font-medium">
                             {t('С сопровождением нашей команды', 'On-island crew')}
                           </span>
-                        </>
                       )}
-                      <span aria-hidden="true">·</span>
                       <span className={`inline-flex items-center gap-1 font-medium ${publishedPrice(off.priceAmount) && off.verticalId !== 'restaurants' ? 'text-confirmed' : 'text-brand'}`}>
                         <PlatformIcon iconKey={publishedPrice(off.priceAmount) && off.verticalId !== 'restaurants' ? 'instant_book' : 'on_request'} category="mode" size="xs" />
                         <span>{publishedPrice(off.priceAmount) && off.verticalId !== 'restaurants' ? t('Онлайн-бронь', 'Online booking') : t('По запросу', 'By request')}</span>
@@ -1449,7 +1459,7 @@ export default function ExperiencesAndCatalog({
                       </span>
                       {vert && (
                         <span className="text-brand font-medium">
-                          {t(`Срок ответа — до${vert.slaMinutes} мин`, `Confirm in ${vert.slaMinutes} min`)}
+                          {t(`Срок ответа — до ${vert.slaMinutes} мин`, `Confirm in ${vert.slaMinutes} min`)}
                         </span>
                       )}
                       {(() => {
@@ -1827,7 +1837,7 @@ export default function ExperiencesAndCatalog({
               ) : (
                 <>
                   {((bookingOffering.highlights && bookingOffering.highlights.length > 0) ||
-                    Object.keys(bookingOffering.customAttributes || {}).length > 0) && (
+                    Object.keys(bookingOffering.customAttributes || {}).some((k) => attributeLabel(k))) && (
                     <div className="bg-mist border border-line rounded-card p-3 space-y-2">
                       {bookingOffering.highlights && bookingOffering.highlights.length > 0 && (
                         <div className="space-y-1">
@@ -1835,7 +1845,7 @@ export default function ExperiencesAndCatalog({
                             {t('Что включено в программу', "What's Included")}
                           </span>
                           <div className="grid grid-cols-1 gap-1 text-xs text-body">
-                            {bookingOffering.highlights.map((hl) => (
+                            {pickList(lang, bookingOffering.highlights, bookingOffering.highlightsRu).map((hl) => (
                               <span key={hl} className="inline-flex items-start gap-1.5">
                                 <CheckCircle className="w-3 h-3 text-confirmed shrink-0 mt-0.5" />
                                 <span>{hl}</span>
@@ -1844,11 +1854,11 @@ export default function ExperiencesAndCatalog({
                           </div>
                         </div>
                       )}
-                      {Object.keys(bookingOffering.customAttributes || {}).length > 0 && (
+                      {Object.keys(bookingOffering.customAttributes || {}).some((k) => attributeLabel(k)) && (
                         <div className="pt-1.5 border-t border-ink/[0.06] flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                          {Object.entries(bookingOffering.customAttributes).map(([k, v]) => (
-                            <span key={k} className="font-mono">
-                              <span className="text-subtle">{k.replace(/_/g, ' ')}:</span>{' '}
+                          {Object.entries(bookingOffering.customAttributes).filter(([k]) => attributeLabel(k)).map(([k, v]) => (
+                            <span key={k}>
+                              <span className="text-subtle">{attributeLabel(k)}:</span>{' '}
                               <span className="text-ink font-medium">
                                 {typeof v === 'boolean' ? (v ? t('Да', 'Yes') : t('Нет', 'No')) : String(v)}
                               </span>
@@ -1932,7 +1942,7 @@ export default function ExperiencesAndCatalog({
                       </>}
                       {tourRequest&&<>
                         {!scheduled&&<p>{t('Без предоплаты. Организатор подтвердит наличие мест и цену.','No advance payment. The operator will confirm availability and price.')}</p>}
-                        <label>{t('Число гостей','Party size')}<input required className="block w-full min-h-11 border rounded-ctl" type="number" min="1" max={Math.min(100,bookingOffering.capacity)} value={requestGuests||''} onChange={e=>{
+                        <label>{t('Число гостей','Party size')}<input required className="block w-full min-h-11 border rounded-ctl px-3" type="number" min="1" max={Math.min(100,bookingOffering.capacity)} value={requestGuests||''} onChange={e=>{
                           const n=Number(e.target.value)
                           if(scheduled||bookingOffering.pricingUnit==='per_person')setQuantity(n)
                           else setTripGuests(n)
@@ -1960,7 +1970,7 @@ export default function ExperiencesAndCatalog({
                           </label>}
                           <p role="status" className="text-sm font-medium">{familyRequest?
                             <>{t('Взрослые','Adults')} · {familyRequest.adults} · {t('Дети','Children')} · {kids}
-                              <span className="block">{estimate?t('Ориентир за группу','Estimated group total')+' · '+estimateText+' · '+formatPrice(estimate.usd):t('Итоговую цену уточним у организатора.','The operator will confirm the final price.')}</span></>:
+                              <span className="block">{estimate?t('Ориентир за группу','Estimated group total')+' · '+formatPrice(estimate.usd):t('Итоговую цену уточним у организатора.','The operator will confirm the final price.')}</span></>:
                             t('Нужен минимум один взрослый. Проверьте число детей и указанные возрасты.','Include at least one adult. Check child count and ages.')}</p>
                         </>}
                       </>}

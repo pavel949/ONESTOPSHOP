@@ -28,7 +28,7 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
  }
  return <section data-magazine className="space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-section">{t('Журнал о Пхукете','Phuket journal')} · {dest==='phuket'?t('Пхукет','Phuket'):t('Бали','Bali')}</h2>
+    <h2 className="text-section">{dest==='phuket'?t('Журнал о Пхукете','Phuket journal'):t('Журнал о Бали','Bali journal')}</h2>
     <a data-open-edition className="home-tool text-sm min-h-11" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
    {state==='error'&&<p role="status" className="text-sm text-muted">{cards.length?t('Не удалось загрузить свежие статьи. Путеводители по Пхукету доступны.','Latest stories couldn’t load. Phuket guides are still available.'):t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}

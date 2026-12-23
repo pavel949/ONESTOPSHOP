@@ -1377,6 +1377,7 @@ export default function RealEstateHub({
     return picked;
   }, [requestHomes, showResort]);
   const countResort=showResort && (verifiedResort===resortKey)
+  const totalResults=visibleItems.length+requestHomes.length+Number(countResort)
   const resortCard=showResort?<ResortListing compactCard saved={savedIds.includes(resortId)} onToggleSave={onToggleSave?()=>onToggleSave(resortId):undefined} t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
   if(activeApt){
     const closeApartment=()=>{
@@ -1757,7 +1758,7 @@ export default function RealEstateHub({
 
         <HousingFilterPanel open={showFiltersPanel} close={()=>setShowFiltersPanel(false)} id="stay-more-filters"
          reset={resetAllFilters}
-         total={catalogState==='ready'?visibleItems.length+requestHomes.length+Number(countResort):(requestHomes.length||undefined)}>
+         total={totalResults||(catalogState==='ready'?0:undefined)}>
         <div hidden={!showFiltersPanel} className="rounded-card border border-line bg-mist/60 p-4 space-y-4 [&_select]:text-base">
           {currentHubView==='listings' && (
             <div className="space-y-1.5">
@@ -1857,12 +1858,9 @@ export default function RealEstateHub({
           <span role="status" aria-live="polite" className="text-xs sm:text-sm text-muted tabular-nums">
             {catalogState === 'loading'
               ? t('Проверяем даты…', 'Checking availability…')
-              : visibleItems.length > 0
-                ? <strong className="font-semibold text-ink">{t('Найдено','Results')} · {visibleItems.length}</strong>
-                : requestHomes.length > 0
-                  ? t(`${requestHomes.length} объектов по запросу`, `${requestHomes.length} homes on request`)
-                  : t('Наличие по запросу', 'Availability on request')}
-            {showResort && ` · ${t('39 вилл Layantara', '39 villas at Layantara')}`}
+              : totalResults > 0
+                ? <strong className="font-semibold text-ink">{t('Найдено','Results')} · {totalResults}</strong>
+                : t('Наличие по запросу', 'Availability on request')}
           </span>
 
           {catalogState === 'error' && onRetryCatalog && (
@@ -2208,7 +2206,7 @@ export default function RealEstateHub({
                         <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
                         <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')} · {t('Гостей','Guests')} {guestsCount}</p>
                       </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
-                        <span>{t('О комплексе', 'Project details')}</span>
+                        <span>{t('Цена по запросу','Price on request')}</span>
                       ) : showSalePrice ? (
                         <div className="space-y-0.5">
                           <InstantPriceConverter
@@ -2244,7 +2242,6 @@ export default function RealEstateHub({
                     <p className="text-xs text-subtle truncate">
                       {!selling ? <>
                         <StayHost compact/>
-                        {item.managedByTeam && t('Местная команда','Local team')}
                       </> : item.highlights[0]
                         ? t(translateAmenity(item.highlights[0], 'ru'), item.highlights[0])
                         : getOwnershipLabel(item.ownershipType, t)}
@@ -2263,10 +2260,7 @@ export default function RealEstateHub({
                 </div>
 
                 <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
-                      <span className="text-xs font-mono text-subtle break-all">
-                        {item.propertyCode}
-                      </span>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex w-full items-center justify-between gap-2">
                     {item.kind === 'complex' && (
                       <button
                         type="button"
@@ -2326,7 +2320,6 @@ export default function RealEstateHub({
                       <Star className="w-3.5 h-3.5 fill-gold text-gold" />
                       {pdpRating.toFixed(1)}
                     </span>)}
-                    <span>·</span>
                     <span>
                       {canonicalArea(pdpArea)}, {destinationName}
                     </span>
@@ -2350,7 +2343,7 @@ export default function RealEstateHub({
                       className="px-3 py-1.5 rounded-ctl bg-brand/10 border border-brand/25 hover:bg-brand text-brand hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Compass className="w-3.5 h-3.5" />
-                      <span>{t('Смотреть →', 'Explore →')}</span>
+                      <span>{t('О комплексе', 'Project details')}</span>
                     </button>
                   )}
 
@@ -2546,14 +2539,14 @@ export default function RealEstateHub({
                               >
                                 <div className="font-semibold text-sm text-ink">{u.name}</div>
                                 <div className="text-muted mt-1 font-mono tabular-nums">
-                                  {u.bedrooms} {t('сп.', 'BR')} · {u.areaSqm} {t('м²', 'm²')} ·{' '}
-                                  {u.availableCount} {t('своб.', 'avail.')}
+                                  {u.bedrooms > 0 ? `${t('Спален: ','Bedrooms: ')}${u.bedrooms}` : t('Студия','Studio')} · {u.areaSqm} {t('м²', 'm²')} ·{' '}
+                                  {t('Вариантов','Homes')}: {u.availableCount}
                                 </div>
                                 <div className="text-brand mt-1.5 font-mono tabular-nums font-semibold">
                                   {modalActionMode==='rent_short' && u.pricePerNight > 0 &&
-                                    `${formatPrice(u.pricePerNight)}${t('/н', '/nt')} `}
+                                    `${formatPrice(u.pricePerNight)}${t('/ ночь', '/ night')} `}
                                   {modalActionMode==='rent_long' && u.pricePerMonth > 0 &&
-                                    `${formatPrice(u.pricePerMonth)}${t('/мес', '/mo')} `}
+                                    `${formatPrice(u.pricePerMonth)}${t('/ мес', '/ month')} `}
                                   {modalActionMode==='buy' && u.salePrice > 0 &&
                                     `· ${t('Купить', 'Buy')} ${formatPrice(u.salePrice)}`}
                                 </div>

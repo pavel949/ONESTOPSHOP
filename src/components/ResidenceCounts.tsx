@@ -25,7 +25,7 @@ export function ResidenceCounts({id}:{id:string}){
   const {rent,sale}=residenceOffers(canonical,live,withdrawn)
   const isResortSize=canonical===resortKey&&sale===0
   return <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium tabular-nums text-brand" data-inventory={canonical}>
-    {!isResortSize&&(ready||sale>0) ? <><span>{t('В аренду','For rent')} · {rent}</span>
-    <span>{t('На продажу','For sale')} · {sale}</span></> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}
+    {!isResortSize&&(ready||sale>0) ? <>{rent>0&&<span>{t('В аренду','For rent')} · {rent}</span>}
+    {sale>0&&<span>{t('На продажу','For sale')} · {sale}</span>}</> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}
   </span>
 }

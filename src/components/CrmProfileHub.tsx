@@ -18,6 +18,7 @@ import { activeAssistanceRequests } from '../domain/crmRequests';
 import DirectDesk from './DirectDesk';
 import { usePaymentRails } from '../services/paymentRails';
 import ServiceFulfillment from './ServiceFulfillment';
+import { relocationTaskCopy } from '../data/relocationTasks';
 import React, { useState } from 'react';
 import BuyerDealRoom from './BuyerDealRoom';
 import { motion } from 'motion/react';
@@ -95,6 +96,7 @@ interface QuickNavTarget {
 
 interface CrmProfileHubProps {
   staffTools?: React.ReactNode;
+  editorAccess?: React.ReactNode;
   otherSaved?: {kind:'services'|'experiences'; id:string; title?:string; remove:()=>void}[];
 
   profile: UnifiedUserProfile;
@@ -200,7 +202,7 @@ const DISTRICT_CHOICES = [
 ];
 
 export default function CrmProfileHub({
-  staffTools,otherSaved=[],
+  staffTools,editorAccess,otherSaved=[],
   profile,
   activeRole,
   isAdmin,
@@ -2003,20 +2005,11 @@ export default function CrmProfileHub({
               </span>
             </div>
           </div>
-
-          <span className="hidden sm:inline text-ink/15">|</span>
-
-          <div>
-            <span className="text-muted block">{t('Оплата', 'Payment')}</span>
-            <span className="text-ink font-medium">
-              {t('Способ оплаты указан в заказе', 'See the order for payment method')}
-            </span>
-          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        {profile.activeRoles.length > 1 && <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-muted mr-1">{t('Роль:', 'Active role:')}</span>
-          {(profile.activeRoles.length > 0 ? profile.activeRoles : (['tourist'] as PlatformRole[])).map(
+          {profile.activeRoles.map(
             (r) => (
               <button
                 key={r}
@@ -2032,7 +2025,7 @@ export default function CrmProfileHub({
               </button>
             )
           )}
-        </div>
+        </div>}
       </div>
 
       {staffTools}
@@ -2647,9 +2640,9 @@ export default function CrmProfileHub({
                               done ? 'line-through text-subtle' : 'text-ink'
                             }`}
                           >
-                            {task.title}
+                            {relocationTaskCopy(task, t).title}
                           </span>
-                          <span className="text-xs text-muted">{task.details}</span>
+                          <span className="text-xs text-muted">{relocationTaskCopy(task, t).details}</span>
                         </div>
                       </div>
                       <span className="text-xs font-mono text-muted shrink-0">
@@ -2835,6 +2828,7 @@ export default function CrmProfileHub({
           </div>
         </div>
       )}
+      {hubTab === 'documents' && editorAccess}
     </div>
   );
 }
