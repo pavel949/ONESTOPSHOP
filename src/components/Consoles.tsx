@@ -5,7 +5,7 @@ import { adminOrderScope } from '../domain/adminOrderScope';
 import { manualConversation, resortThread } from '../domain/guestThread';
 import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
-import {consoleSection,consoleUrl,type ConsoleSection} from '../domain/consoleRoute';
+import {consoleSection,consoleUrl,type CaseTarget,type ConsoleSection} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
 import {LeadDesk} from './LeadDesk';
 import { askConfirm } from './ConfirmDialog';
@@ -51,9 +51,9 @@ import StripeReviews from './StripeReviews';
 import PaymentPolicySettings from './PaymentPolicySettings';
 import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
-import { authHeaders as offlineHeaders } from '../services/ledgerClient';
+import { authHeaders as offlineHeaders, settleOwnListing } from '../services/ledgerClient';
 import OfflineDesk from './OfflineDesk';
-import { needsCalendarReview, bookingCommitments, invoiceView, invoiceReportingStatus, invoiceUsd, reportableInvoice } from '../domain/financialSummary';
+import { needsCalendarReview, bookingCommitments, invoiceView, invoiceReportingStatus, invoiceUsd, reportableInvoice, retainedUsd } from '../domain/financialSummary';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -266,6 +266,9 @@ interface ConsolesProps {
     invoice: Invoice;
     nextStatus: 'paid' | 'refunded';
   }) => Promise<void>;
+  /** One record an alert asked to show. */
+  target?: CaseTarget | null;
+  onTargetShown?: () => void;
 }
 
 function eligibleForPaymentPolicy(row: {
@@ -278,6 +281,8 @@ function eligibleForPaymentPolicy(row: {
 }
 
 export default function Consoles({
+  target = null,
+  onTargetShown,
   stays,
   providers,
   properties,
@@ -565,6 +570,47 @@ export default function Consoles({
     setConfirmedOnly(!!date&&!id);
     requestAnimationFrame(()=>document.getElementById('host-journal')?.scrollIntoView());
   };
+
+  // Opens the record named by an alert. Lists load in stages, so keep looking for a few seconds.
+  React.useEffect(()=>{
+    if(!target||!isAdmin||!synced||(target.dest&&target.dest!==activeDestinationId))return;
+    if(target.desk==='resolution'){openCenter('',target.id);onTargetShown?.();return}
+    const {id}=target;
+    // Boats and activities are not stays, so they open as an order in the CRM.
+    const inJournal=target.desk==='owner'&&journal.some(b=>b.id===id);
+    const section=resolveSection(target.desk==='owner'&&!inJournal?'crm':target.desk);
+    if(section!==consoleView){setConsoleView(section);return}
+    if(!id){onTargetShown?.();return}
+    if(target.desk==='owner'){
+      if(inJournal){showBookings('','arrival');setBookingFilter(id)}
+      else{
+        if(bookings.some(b=>b.id===id))focusOrder(id);
+        else notify(t('Этой записи больше нет в списке. Возможно, её уже обработали.','This record is no longer in the list. It may already be handled.'));
+        onTargetShown?.();
+        return;
+      }
+    }
+    let tries=0;
+    const timer=window.setInterval(()=>{
+      const node=document.querySelector<HTMLElement>(`[data-record="${CSS.escape(id)}"]`);
+      if(node){
+        node.tabIndex=-1;
+        node.focus({preventScroll:true});
+        node.scrollIntoView({block:'center'});
+        node.style.outline='2px solid var(--color-brand)';
+        window.setTimeout(()=>{node.style.outline=''},6000);
+        // Sections above may still be loading and push the record away.
+        for(const wait of [700,1500,3000])window.setTimeout(()=>{
+          const box=node.getBoundingClientRect();
+          if(document.activeElement===node&&(box.bottom<0||box.top>window.innerHeight))node.scrollIntoView({block:'center'});
+        },wait);
+      }else if(++tries<40)return;
+      else notify(t('Этой записи больше нет в списке. Возможно, её уже обработали.','This record is no longer in the list. It may already be handled.'));
+      window.clearInterval(timer);
+      onTargetShown?.();
+    },250);
+    return ()=>window.clearInterval(timer);
+  },[target,isAdmin,synced,activeDestinationId,consoleView]);
 
   const commitments = bookingCommitments(ownerBookings.filter(confirmedStay));
   // Transport is a booking, not a service ticket or an accommodation arrival.
@@ -1448,6 +1494,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={bk.id}
+                        data-record={bk.id}
                         className="p-4 border border-line rounded-ctl bg-mist flex flex-col justify-between gap-3 text-xs"
                       >
                         <div className="space-y-1">
@@ -1760,6 +1807,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   providerTickets.map((ticket) => (
                     <div
                       key={ticket.id}
+                      data-record={ticket.id}
                       className="p-4 border border-line rounded-ctl flex flex-col sm:flex-row justify-between sm:items-center gap-3 bg-mist"
                     >
                       <div className="space-y-1">
@@ -2303,6 +2351,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                       {inquiries.map((inq) => (
                         <div
                           key={inq.id}
+                          data-record={inq.id}
                           className="p-4 border border-line rounded-ctl bg-mist space-y-2.5 text-xs"
                         >
                           <div className="flex justify-between items-start gap-2">
@@ -2520,6 +2569,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         return (
                           <div
                             key={enq.id}
+                            data-record={enq.id}
                             tabIndex={-1}
                             ref={node=>{
                               if(node && caseFocus===enq.id){
@@ -2883,6 +2933,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {invoiceUsd(statement.totals.payable)}
                 </span>
                 <p className="text-xs text-muted mt-1">{t('До банковской сверки', 'Subject to bank reconciliation')}</p>
+                {retainedUsd(statement.rows) > 0 && <p className="text-xs text-muted mt-1">{t('Осталось в компании', 'Kept by the company')} · {invoiceUsd(retainedUsd(statement.rows))}</p>}
               </div>
 
               <div className="bg-white p-5 border border-line rounded-card">
@@ -2931,6 +2982,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         if (!reportableInvoice(inv)) return <tr key={inv.id}><td colSpan={7}>{inv.id} · {t('Требуется сверка счёта', 'Invoice reconciliation needed')}</td></tr>;
                         const canManageInv = Boolean(onReleaseOrRefundInvoice) && !inv.reviewRequired && !inv.cancelledAt &&
                           inv.payeeId !== currentUid && (isAdmin || inv.userId === currentUid);
+                        // The company's own listing: no supplier to pay, so the owner closes it alone.
+                        const ownInv = platformOwner && inv.payeeId === currentUid && inv.userId !== currentUid && !inv.reviewRequired && !inv.cancelledAt;
                         const service = inv.billingType === 'service';
                         const order = service ? tickets.find(ticket => ticket.id === inv.referenceId) : undefined;
                         const offlineBooking = !service && ['bank_wire','manager_invoice'].includes(inv.paymentMethod);
@@ -2938,7 +2991,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         const canRefund = !service || order?.status === 'pending' || order?.status === 'assigned' ||
                           (order?.status === 'completed' && Boolean(inv.serviceReviewResolvedAt));
                         return (
-                          <tr key={inv.id} className="hover:bg-ink/[0.02] transition-colors">
+                          <tr key={inv.id} data-record={inv.id} className="hover:bg-ink/[0.02] transition-colors">
                             <td className="py-3.5 pr-4 font-mono text-ink tabular-nums">
                               <span className="block">{inv.id}</span>
                               {inv.receiptNumber && (
@@ -2980,7 +3033,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <td className="py-3.5 text-right">
                               <div className="inline-flex items-center justify-end gap-1.5">
                                 {inv.payoutBlocked&&<span>{t('Выплата приостановлена','Payout on hold')}</span>}
-                                {!inv.payoutSentAt&&!inv.payoutBlocked&&inv.status==='paid'&&inv.providerPayout>0&&
+                                {inv.payoutRetainedAt&&<span>{t('Выплата не нужна','No payout needed')}</span>}
+                                {!inv.payoutSentAt&&!inv.payoutRetainedAt&&!inv.payoutBlocked&&inv.status==='paid'&&inv.providerPayout>0&&
                                   ['bank_wire','manager_invoice'].includes(inv.paymentMethod)&&
                                   (inv.userId===currentUid||inv.payeeId===currentUid)&&
                                   <button type="button" className="underline p-2" disabled={busyInvoiceId===inv.id} onClick={async()=>{
@@ -3022,6 +3076,33 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     {t('Начислить поставщику', 'Queue payout')}
                                   </button>
                                 )}
+                                {ownInv && !inv.payoutSentAt && !inv.payoutRetainedAt && !inv.payoutBlocked &&
+                                  ((canRelease && inv.status === 'escrow') || inv.status === 'paid') && (
+                                  <button
+                                    type="button"
+                                    disabled={busyInvoiceId === inv.id}
+                                    onClick={async () => {
+                                      if (!(await askConfirm(t('Закрыть заказ без выплаты поставщику?', 'Close this order with no supplier payout?') + '\n' +
+                                        invoiceUsd(inv.amount) + ' · ' + inv.clientName + '\n' +
+                                        t('Подтвердите, что объявление принадлежит компании и по этому заказу никому не нужно платить. Если услугу оказал поставщик, сначала передайте ему объявление в разделе «Партнёры». Возврат через приложение после закрытия оформить нельзя.',
+                                          'Confirm that the listing belongs to the company and nobody else is owed for this order. If a supplier did the work, assign the listing to them under Partners first. A refund cannot be recorded in the app after closing.')))) return;
+                                      setBusyInvoiceId(inv.id);
+                                      try {
+                                        await settleOwnListing(inv.id);
+                                        window.dispatchEvent(new Event('offline-ledger-updated'));
+                                        await onRefresh();
+                                        notify(t('Заказ закрыт, выплата не нужна.', 'Order closed. No payout is needed.'), 'success');
+                                      } catch {
+                                        notify(t('Заказ не закрыт. Проверьте, что оплата подтверждена, заказ выполнен и объявление не закреплено за партнёром.', 'Order not closed. Check that payment is confirmed, the order is completed and the listing is not assigned to a partner.'));
+                                      } finally {
+                                        setBusyInvoiceId(null);
+                                      }
+                                    }}
+                                    className="px-2 py-1 rounded bg-confirmed/15 hover:bg-confirmed/25 border border-confirmed/35 text-confirmed text-xs font-semibold cursor-pointer whitespace-nowrap disabled:opacity-50"
+                                  >
+                                    {t('Закрыть без выплаты', 'Close, no payout')}
+                                  </button>
+                                )}
                                 {canManageInv&&inv.status==='unpaid'&&inv.id.startsWith('inv_trip_')&&
                                   ['manager_invoice','bank_wire'].includes(inv.paymentMethod)&&
                                   invoices.some(other=>other.id!==inv.id&&other.paymentReference===inv.paymentReference&&!other.cancelledAt)&&
@@ -3042,7 +3123,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                     }catch{notify(t('Обновите счета. Если условия изменились или применён отдельный промокод, обратитесь в поддержку.','Refresh invoices. Contact support for changed terms or custom promo codes.'))}
                                     finally{setBusyInvoiceId(null)}
                                   }}>{t('Отменить позицию','Cancel item')}</button>}
-                                {canManageInv && canRefund && isAdmin && (inv.status === 'escrow' || inv.status === 'unpaid') && (
+                                {(canManageInv || (ownInv && !!onReleaseOrRefundInvoice && inv.status === 'escrow')) && canRefund && isAdmin && (inv.status === 'escrow' || inv.status === 'unpaid') && (
                                   <button
                                     type="button"
                                     disabled={busyInvoiceId === inv.id}
@@ -3144,6 +3225,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     return (
                       <div
                         key={sos.id}
+                        data-record={sos.id}
                         className="p-4 border border-line rounded-ctl bg-mist space-y-3 text-xs"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
@@ -3617,6 +3699,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             >
               {isAdmin && consoleView==='partners' && <InviteLinks destination={activeDestinationId}/>}
               <AdminPlatformGrowthPanels
+                focusPartnerId={target?.desk==='partners'?target.id:undefined}
                 charters={charters}
                 onOpenModeration={()=>setConsoleView('admin')}
                 synced={synced}

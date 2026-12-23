@@ -5719,5 +5719,15 @@
  "Venue": "สถานที่",
  "Instructor": "ผู้สอน",
  "Courses": "จำนวนคอร์ส",
- "Sleeps up to": "พักได้สูงสุด"
+ "Sleeps up to": "พักได้สูงสุด",
+ "This record is no longer in the list. It may already be handled.": "รายการนี้ไม่อยู่ในรายการแล้ว อาจมีการดำเนินการไปแล้ว",
+ "No payout needed": "ไม่ต้องจ่ายเงินออก",
+ "Close this order with no supplier payout?": "ปิดคำสั่งซื้อนี้โดยไม่จ่ายเงินให้ผู้ให้บริการใช่ไหม",
+ "Confirm that the listing belongs to the company and nobody else is owed for this order. If a supplier did the work, assign the listing to them under Partners first. A refund cannot be recorded in the app after closing.": "โปรดยืนยันว่าประกาศนี้เป็นของบริษัทและไม่มีผู้อื่นที่ต้องได้รับเงินจากคำสั่งซื้อนี้ หากผู้ให้บริการเป็นผู้ทำงาน ให้มอบประกาศให้เขาในหัวข้อพาร์ทเนอร์ก่อน หลังปิดแล้วจะบันทึกการคืนเงินในแอปไม่ได้",
+ "Order closed. No payout is needed.": "ปิดคำสั่งซื้อแล้ว ไม่ต้องจ่ายเงินออก",
+ "Order not closed. Check that payment is confirmed, the order is completed and the listing is not assigned to a partner.": "ยังไม่ได้ปิดคำสั่งซื้อ โปรดตรวจสอบว่ายืนยันการชำระเงินแล้ว งานเสร็จแล้ว และประกาศไม่ได้มอบให้พาร์ทเนอร์",
+ "Close, no payout": "ปิดโดยไม่จ่ายเงินออก",
+ "Kept by the company": "คงไว้ที่บริษัท",
+ "Approve this partner and give them access?": "อนุมัติพาร์ทเนอร์รายนี้และให้สิทธิ์เข้าถึงใช่ไหม",
+ "standard": "มาตรฐาน"
 }

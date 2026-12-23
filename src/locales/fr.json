@@ -5719,5 +5719,15 @@
  "Venue": "Lieu",
  "Instructor": "Instructeur",
  "Courses": "Plats",
- "Sleeps up to": "Voyageurs : jusqu’à"
+ "Sleeps up to": "Voyageurs : jusqu’à",
+ "This record is no longer in the list. It may already be handled.": "Cet élément ne figure plus dans la liste. Il a peut-être déjà été traité.",
+ "No payout needed": "Aucun versement nécessaire",
+ "Close this order with no supplier payout?": "Clôturer cette commande sans versement au prestataire ?",
+ "Confirm that the listing belongs to the company and nobody else is owed for this order. If a supplier did the work, assign the listing to them under Partners first. A refund cannot be recorded in the app after closing.": "Confirmez que l’annonce appartient à l’entreprise et que personne d’autre ne doit être payé pour cette commande. Si un prestataire a réalisé le travail, attribuez-lui d’abord l’annonce dans « Partenaires ». Après la clôture, aucun remboursement ne peut être enregistré dans l’application.",
+ "Order closed. No payout is needed.": "Commande clôturée. Aucun versement n’est nécessaire.",
+ "Order not closed. Check that payment is confirmed, the order is completed and the listing is not assigned to a partner.": "Commande non clôturée. Vérifiez que le paiement est confirmé, que la commande est terminée et que l’annonce n’est pas attribuée à un partenaire.",
+ "Close, no payout": "Clôturer sans versement",
+ "Kept by the company": "Conservé par l’entreprise",
+ "Approve this partner and give them access?": "Approuver ce partenaire et lui donner accès ?",
+ "standard": "standard"
 }

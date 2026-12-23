@@ -5,7 +5,7 @@ export function invoiceReportingStatus(invoice: Pick<Invoice, 'status' | 'cancel
   return invoice.status === 'unpaid' && invoice.cancelledAt ? 'cancelled' : invoice.status;
 }
 
-type LedgerLine = Pick<Invoice, 'partialRefundUsd' | 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout'> & {
+type LedgerLine = Pick<Invoice, 'partialRefundUsd' | 'status' | 'cancelledAt' | 'amount' | 'platformCommission' | 'providerPayout' | 'payoutRetainedAt'> & {
   currency?: string;
   currencyCode?: string;
 };
@@ -62,11 +62,18 @@ export function financialSummary(invoices: readonly LedgerLine[]) {
       totals.paid-=refunded;
       totals.refunded+=refunded;
       totals.commission += Math.round(invoice.platformCommission * 100);
-      totals.payable += Math.round(invoice.providerPayout * 100);
+      // Kept on the company's own listings, so nobody is owed it.
+      if (!invoice.payoutRetainedAt) totals.payable += Math.round(invoice.providerPayout * 100);
     }
   }
   for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] /= 100;
   return totals;
+}
+
+/** Supplier share kept because the listing belongs to the company. */
+export function retainedUsd(invoices: readonly LedgerLine[]) {
+  return invoices.filter(i => i.status === 'paid' && i.payoutRetainedAt && reportableInvoice(i))
+    .reduce((sum, i) => sum + Math.round(i.providerPayout * 100), 0) / 100;
 }
 
 // Historic commitments include completed stays, never cancelled or unconfirmed requests.
