@@ -12,9 +12,11 @@ import {StayDates} from './ResortListing'
 import {StayFields} from './StayFields'
 import { ManagedHomes } from './ManagedHomes'
 import { configuredHomes } from '../domain/configuredHomes'
-import {LayantaraHero} from './LayantaraHero'
-import {DevelopmentSummary,DevelopmentContact} from './Development'
+import { Layantara } from './Layantara';
+import { LayantaraHero } from './LayantaraHero';
+import { DevelopmentSummary, DevelopmentContact } from './Development';
 import React, { useState } from 'react';
+import { MapPin, ExternalLink, Compass } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { directions, homes } from '../data/bangGuide';
 import type { BangCard } from '../data/bangTypes';
@@ -78,7 +80,20 @@ export default function ResidenceLanding({
       <button type="button" onClick={catalog || back} className="text-brand min-h-11">
         ← {returning ? t('К результатам поиска','Back to results') : purchaseContext ? t('К покупке недвижимости','Back to homes for sale') : catalog ? t('Новостройки','New developments') : t('Все комплексы', 'All residences')}
       </button>
-      {resort?<LayantaraHero gallery={()=>{show(0);expand(true)}}/>:<>
+      {resort ? (
+        <LayantaraHero
+          images={item.images}
+          onOpenImage={(idx) => {
+            show(idx);
+            expand(true);
+          }}
+          gallery={() => {
+            show(0);
+            expand(true);
+          }}
+        />
+      ) : (
+        <>
       <header>
         <p className="text-sm text-brand mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
@@ -134,7 +149,7 @@ export default function ResidenceLanding({
           </button>
         ))}
       </section>
-      </>}
+      </>)}
       {item.development&&<nav className="flex gap-2 flex-wrap" aria-label={item.name}>
         {Object.entries({plans:t('Планировки','Floor plans'),prices:t('Цены','Prices'),broker:t('Сравнить предложения','Compare offers'),terms:t('Условия покупки','Purchase terms'),location:t('Построить маршрут','Directions'),media:t('Видео и 360°','Videos & 360°'),...(item.sourceDefaults?.construction?{progress:t('Ход строительства','Construction progress')}:{}),documents:t('Документы застройщика','Developer documents'),consult:t('Запросить просмотр','Request viewing')}).map(([id,label])=>
          <button key={id} type="button" className={'min-h-11 px-4 rounded-ctl text-sm font-semibold '+(id==='consult'?'bg-brand text-white':'bg-mist text-brand')} onClick={()=>{
@@ -205,6 +220,178 @@ export default function ResidenceLanding({
         {!!apartments.length&&!matches.length&&<a href="#consult" className="block font-semibold text-brand">{t('Запросить индивидуальный подбор','Request help finding a stay')} →</a>}
         <ManagedHomes project={item.id} units={all?apartments:matches}/>
       </section>}
+      {resort ? (
+        <Layantara
+          onEnquiry={setResortEnquiry}
+          overview={
+            <div className="space-y-8">
+              <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] items-start">
+                <section id="resort-overview" className="scroll-mt-24 space-y-6 min-w-0">
+                  <div className="space-y-3">
+                    <h2 className="text-2xl font-semibold tracking-tight text-ink">
+                      {t('О курорте', 'About the resort')}
+                    </h2>
+                    <p className="text-sm sm:text-base text-body leading-relaxed">
+                      {t(item.description, item.en)}
+                    </p>
+                    <p className="text-xs sm:text-sm text-muted">
+                      {(lang === 'ru' ? item.tags : item.tagsEn.map((x) => t(x, x))).join(' · ')}
+                    </p>
+                    {item.project?.details?.map((d) => (
+                      <p key={d.en} className="text-sm text-body leading-relaxed">
+                        {t(d.ru, d.en)}
+                      </p>
+                    ))}
+                  </div>
+
+                  {item.project && (
+                    <div className="grid gap-6 sm:grid-cols-2 pt-5 border-t border-line">
+                      <div className="space-y-2.5">
+                        <h3 className="text-sm font-semibold text-ink">
+                          {t('Инфраструктура комплекса', 'Facilities')}
+                        </h3>
+                        <ul className="space-y-1.5 text-sm text-body">
+                          {(lang === 'ru'
+                            ? item.project.amenities
+                            : item.project.amenitiesEn.map((x) => t(x, x))
+                          ).map((a) => (
+                            <li key={a} className="flex items-center gap-2">
+                              <span className="text-brand" aria-hidden="true">·</span>
+                              <span>{a}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div className="space-y-2.5">
+                        <h3 className="text-sm font-semibold text-ink">
+                          {t('Сервис и питание', 'Services & dining')}
+                        </h3>
+                        <ul className="space-y-1.5 text-sm text-body">
+                          {[
+                            t('Шаттл до пляжа Лаян (~7 мин)', 'Shuttle to Layan Beach (~7 min)'),
+                            t('Консьерж 24/7', '24/7 on-site concierge'),
+                            t('Завтрак и ежедневная уборка (до 29 ночей)', 'Breakfast & daily housekeeping (up to 29 nights)'),
+                            t('Ресторан на территории', 'On-site restaurant'),
+                            t('Доп. кровать и питомцы по согласованию', 'Extra bed & pets on prior request'),
+                          ].map((line) => (
+                            <li key={line} className="flex items-center gap-2">
+                              <span className="text-brand" aria-hidden="true">·</span>
+                              <span>{line}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  )}
+
+                  {item.project && (
+                    <div className="pt-5 border-t border-line space-y-1.5">
+                      <h3 className="text-sm font-semibold text-ink">
+                        {t('Оператор', 'Operator')} ·{' '}
+                        <a
+                          href={item.project.developerWebsite}
+                          rel="noreferrer"
+                          target="_blank"
+                          className="text-brand hover:underline"
+                        >
+                          {item.project.developerOrBrand}
+                        </a>
+                      </h3>
+                      <p className="text-sm text-body leading-relaxed">
+                        {t(item.project.developerDescription, item.project.developerDescriptionEn)}
+                      </p>
+                    </div>
+                  )}
+                </section>
+
+                <aside
+                  id="consult"
+                  className="rounded-card border border-line bg-white p-5 space-y-3 lg:sticky lg:top-24 scroll-mt-24"
+                >
+                  {purchaseContext ? (
+                    <>
+                      <p className="text-sm text-body">
+                        {verified
+                          ? t('Виллы доступны для запроса аренды.', 'Villa rentals are available on request.')
+                          : t('Не удалось проверить предложения продажи.', 'Sale listings could not be verified.')}
+                      </p>
+                      <a
+                        className="inline-flex items-center min-h-11 text-sm text-brand font-semibold underline"
+                        href={'/?lang=' + locale + '&tab=stays&view=projects&project=' + item.id + trip}
+                      >
+                        {t('Выбрать виллу для аренды', 'Browse villa rentals')} →
+                      </a>
+                    </>
+                  ) : (
+                    <>
+                      <h2 className="font-semibold text-xl text-ink">
+                        {t('Связаться с хостом', 'Contact your host')}
+                      </h2>
+                      <StayHost compact />
+                      <p className="text-sm text-muted leading-relaxed">
+                        {t(
+                          'Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.',
+                          'Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.',
+                        )}
+                      </p>
+                      <GuideRequest
+                        resortEnquiry={resortEnquiry}
+                        selection={selection}
+                        item={item}
+                        intent={intent}
+                      />
+                    </>
+                  )}
+                </aside>
+              </div>
+
+              <section id="location" className="scroll-mt-24 pt-6 border-t border-line space-y-4">
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div className="space-y-1">
+                    <h2 className="text-2xl font-semibold tracking-tight text-ink">
+                      {t('Локация и рядом', 'Location & nearby')}
+                    </h2>
+                    <p className="text-sm text-muted inline-flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                      <span>{item.address}</span>
+                    </p>
+                  </div>
+                  <a
+                    href={directions(item)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 min-h-10 px-4 rounded-ctl border border-line hover:border-brand text-sm font-medium text-brand transition-colors whitespace-nowrap"
+                  >
+                    <Compass className="w-4 h-4" aria-hidden="true" />
+                    <span>{t('Построить маршрут', 'Directions')}</span>
+                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                  </a>
+                </div>
+
+                <div className="grid gap-3 sm:grid-cols-3 text-sm tabular-nums">
+                  {[
+                    [t('Пляж Лаян', 'Layan Beach'), t('~7 мин на шаттле', '~7 min by shuttle')],
+                    [t('Лагуна и Банг-Тао', 'Laguna & Bang Tao'), t('~10 мин на машине', '~10 min by car')],
+                    [t('Аэропорт Пхукета', 'Phuket Airport'), t('~25 мин на машине', '~25 min by car')],
+                  ].map(([place, time]) => (
+                    <div key={place} className="rounded-card bg-mist p-4">
+                      <strong className="block font-semibold text-ink">{place}</strong>
+                      <span className="text-xs text-muted">{time}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {item.project && (
+                  <p className="text-xs text-muted">
+                    {t('Рядом', 'Nearby')}:{' '}
+                    {(lang === 'ru' ? item.project.nearby : item.project.nearbyEn.map((x) => t(x, x))).join(' · ')}
+                  </p>
+                )}
+              </section>
+            </div>
+          }
+        />
+      ) : (
       <div className={buyingResale?"min-w-0":"grid gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)] items-start"}>
         <div className="space-y-5 min-w-0">
           <h2 className="text-xl font-semibold">
@@ -233,13 +420,9 @@ export default function ResidenceLanding({
               {t('Построить маршрут', 'Directions')} ↗
             </span>
           </a>
-          {resort && <div className="grid grid-cols-5 gap-1.5">{item.images.slice(0,5).map((src,i)=>
-            <button type="button" key={src} className="rounded-ctl overflow-hidden" onClick={()=>{show(i);expand(true)}}>
-              <img {...responsive(src, '(min-width: 768px) 20vw, 33vw')} alt={item.name+' · '+(i+1)} loading="lazy" className="w-full aspect-square object-cover"/>
-            </button>)}</div>}
 
           <ProfileFields item={item} onChoice={setSelection} onResortEnquiry={setResortEnquiry} />
-          {intent==='rent'&&!item.development&&!resort&&<><h2 className="text-lg font-semibold">
+          {intent==='rent'&&!item.development&&<><h2 className="text-lg font-semibold">
             {t('Правила проживания', 'House rules')}
           </h2>
           <p>
@@ -250,8 +433,7 @@ export default function ResidenceLanding({
           </p></>}
         </div>
         {!buyingResale&&<aside id="consult" className="rounded-card p-4 border space-y-3 lg:sticky lg:top-32 scroll-mt-36">
-          {resort&&purchaseContext?<><p>{verified?t('Виллы доступны для запроса аренды.','Villa rentals are available on request.'):t('Не удалось проверить предложения продажи.','Sale listings could not be verified.')}</p>
-          <a className="inline-flex items-center min-h-11 text-brand font-semibold underline" href={'/?lang='+locale+'&tab=stays&view=projects&project='+item.id+trip}>{t('Выбрать виллу для аренды','Browse villa rentals')} →</a></>:resort?<><h2 className="font-semibold text-xl">{t('Связаться с хостом','Contact your host')}</h2><p>{t('Укажите предпочтения по кроватям и возраст детей. Если нужно несколько вилл рядом, мы проверим их расположение.','Tell us your bedding preferences and children’s ages. If you need several villas together, we’ll check their locations.')}</p></>:item.development?<DevelopmentContact item={item} selection={selection}/>:<>
+          {item.development?<DevelopmentContact item={item} selection={selection}/>:<>
           <h2 className="font-semibold text-xl">
             {t('Предложения в комплексе', 'Listings')}
           </h2>
@@ -287,31 +469,55 @@ export default function ResidenceLanding({
                 )}
           </p>
           </>}
-          {!(resort&&purchaseContext)&&<GuideRequest resortEnquiry={resortEnquiry} selection={selection} item={item} intent={intent} />}
+          <GuideRequest resortEnquiry={resortEnquiry} selection={selection} item={item} intent={intent} />
         </aside>}
       </div>
-      <section className="space-y-3">
-        <h2 className="text-xl font-semibold">
+      )}
+      <section className="space-y-4 pt-6 border-t border-line">
+        <h2 className="text-xl font-semibold text-ink">
           {t('Другие комплексы на Пхукете', 'More residences in Phuket')}
         </h2>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-3">
           {homes
-            .filter((h) => h.id !== item.id).sort((a,b)=>Number(b.area===item.area)-Number(a.area===item.area))
+            .filter((h) => h.id !== item.id)
+            .sort((a, b) => Number(b.area === item.area) - Number(a.area === item.area))
             .slice(0, 3)
             .map((h) => (
               <a
+                className="group block rounded-card bg-white border border-line hover:border-brand/40 hover:shadow-md overflow-hidden transition-all"
                 href={
-                  '/?lang=' + locale + (intent==='buy'?'&tab=investments&inv=directory&project=':'&tab=stays&view=projects&project=') + h.id + (intent==='buy'?'':trip)
+                  '/?lang=' +
+                  locale +
+                  (intent === 'buy'
+                    ? '&tab=investments&inv=directory&project='
+                    : '&tab=stays&view=projects&project=') +
+                  h.id +
+                  (intent === 'buy' ? '' : trip)
                 }
                 key={h.id}
               >
-                <img
-                  alt=""
-                  loading="lazy"
-                  {...responsive(h.images[0], '(min-width: 768px) 25vw, 50vw')}
-                  className="aspect-[2/1] w-full rounded-card object-cover mb-2"
-                />
-                {h.name}
+                <div className="aspect-[4/3] w-full overflow-hidden bg-mist">
+                  <img
+                    alt={h.name}
+                    loading="lazy"
+                    decoding="async"
+                    {...responsive(h.images[0], '(min-width: 768px) 33vw, 100vw')}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </div>
+                <div className="p-3.5 space-y-1">
+                  <p className="text-xs text-muted">
+                    {h.area === 'Bangtao'
+                      ? t('Банг-Тао / Лаян', 'Bang Tao / Layan')
+                      : h.area}
+                  </p>
+                  <strong className="block text-sm font-semibold text-ink group-hover:text-brand transition-colors">
+                    {h.name}
+                  </strong>
+                  <p className="text-xs text-muted truncate">
+                    {(lang === 'ru' ? h.tags : h.tagsEn).slice(0, 2).join(' · ')}
+                  </p>
+                </div>
               </a>
             ))}
         </div>

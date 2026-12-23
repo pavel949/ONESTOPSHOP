@@ -1,4 +1,5 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
+import { ConciergeRequestRail } from './ConciergeRequestRail';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
@@ -1305,8 +1306,8 @@ export default function ServicesMarketplace({
                         }}
                         className={`shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'bg-brand border-brand text-white'
-                            : 'bg-white border-line text-ink hover:border-brand/50'
+                            ? 'bg-ocean-50 border-ocean text-ocean-ink font-semibold'
+                            : 'bg-field border-line text-ink hover:border-ocean'
                         }`}
                       >
                         <PlatformIcon iconKey={chip.iconKey} category="sector" size="xs" />
@@ -1338,7 +1339,7 @@ export default function ServicesMarketplace({
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
-          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-card p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
+          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-field border border-line rounded-card p-3.5 shadow-card space-y-2.5 text-sm">
             {selectedCategory === 'All' && (
               <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ink/[0.06]">
                 {browse.quick}
@@ -1435,6 +1436,10 @@ export default function ServicesMarketplace({
             <button className="min-h-11 px-3 underline text-brand" type="button" onClick={rentalAvailability.retry}>{t('Повторить проверку','Retry')}</button>
           </div>}
           {ready&&<Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>}
+          <ConciergeRequestRail
+            layout="bar"
+            contextLabel={t('Услуги и консьерж', 'Services & concierge')}
+          />
           <div className="flex flex-wrap gap-2">
           {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
           {canPublish && (

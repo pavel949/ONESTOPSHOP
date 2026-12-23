@@ -1652,14 +1652,14 @@ export default function RealEstateHub({
         </div>
 
         {/* Single Quick Filter Strip + Pinned Filters Drawer Trigger */}
-        <div className="flex items-center gap-2">
+        <div className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center gap-2">
           <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] py-0.5">
             {propertyTypeChoices}
             <button
               type="button"
               aria-pressed={poolOnly}
               onClick={() => setPoolOnly(!poolOnly)}
-              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
             >
               {t('Бассейн', 'Pool')}
             </button>
@@ -1673,7 +1673,7 @@ export default function RealEstateHub({
                 onModeChange?.(next);
                 setBudgetInput('');
               }}
-              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
             >
               {t('Помесячно', 'Monthly')}
             </button>
@@ -1686,8 +1686,8 @@ export default function RealEstateHub({
             aria-controls="stay-more-filters"
             className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               showFiltersPanel || activeFiltersCount > 0
-                ? 'border-brand bg-brand-50 text-brand'
-                : 'border-line bg-white text-ink hover:border-brand/40'
+                ? 'border-ocean bg-ocean-50 text-ocean-ink'
+                : 'border-line bg-field text-ink hover:border-ocean'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
@@ -1891,14 +1891,18 @@ export default function RealEstateHub({
               aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")}
               aria-pressed={split}
               onClick={()=>setMapVisible(!split)}
-              className="inline-flex gap-1 items-center min-h-11 px-3 rounded-full border border-line bg-white text-xs font-semibold text-brand hover:border-brand cursor-pointer"
+              className={`inline-flex gap-1.5 items-center min-h-11 px-3.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
+                split
+                  ? 'border-navy-surface bg-navy-surface text-white'
+                  : 'border-line bg-field text-ink hover:border-ocean hover:text-ocean'
+              }`}
             >
               <MapPin size={15}/>
               <span>{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</span>
             </button>
           )}
           <div className="relative min-h-11 flex items-center gap-1.5">
-            <ArrowUpDown className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.75} />
+            <ArrowUpDown className="w-3.5 h-3.5 text-ocean shrink-0" strokeWidth={1.75} />
             <label htmlFor="re-sort-select" className="sr-only">
               {t('Сортировка', 'Sort by')}
             </label>
@@ -1906,7 +1910,7 @@ export default function RealEstateHub({
               id="re-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="max-sm:max-w-36 min-h-11 bg-white border border-line rounded-full px-3 py-1.5 text-xs text-ink font-medium cursor-pointer"
+              className="max-sm:max-w-36 min-h-11 bg-field border border-line rounded-full px-3 py-1.5 text-xs text-ink font-medium cursor-pointer"
             >
               <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
@@ -1982,8 +1986,8 @@ export default function RealEstateHub({
           <Discover initial="homes"/>
         </div>
       ) : (
-        <div className={split?'grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5':''}>
-          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 min-w-0">
+        <div className={split?'grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start gap-5':''}>
+          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-28 min-w-0">
             <RentalResultsMap mode="directory" destinationId={destinationId} projects={mapped}
               markerLabel={p=>{
                 const quote=stayMatches.get(p.id);
@@ -1997,9 +2001,9 @@ export default function RealEstateHub({
               selectedProjectId={pin} onSelectProject={setPin}
               heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
               onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
-            <p className="text-xs text-muted py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
+            <p className="font-mono text-xs text-muted tabular-nums py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
           </aside>}
-          <div className={'grid items-start grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
+          <div className={'grid items-stretch grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
           {visibleItems.map((original) => {
             const selection=stayMatches.get(original.id);
             const item=selection?{...original,bedrooms:selection.bedrooms,areaSqm:selection.areaSqm,maxGuests:selection.maxGuests}:original;
@@ -2057,7 +2061,7 @@ export default function RealEstateHub({
                     openStayPdp(item.stay);
                   }
                 }}
-                className="group min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-brand cursor-pointer flex flex-col justify-between rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-ink/[0.15] overflow-visible transition-all duration-200"
+                className="group h-full min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-ocean data-[selected=true]:border-ocean cursor-pointer flex flex-col justify-between rounded-card bg-field border border-line shadow-card hover:shadow-raised hover:border-ocean/50 overflow-visible transition-all duration-200"
               >
                 <div>
                   {/* Carousel Media Container */}

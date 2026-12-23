@@ -739,12 +739,12 @@ export default function FirstScreenConcierge({
   return (
     <section
       aria-label={t('Главный экран и поиск', 'Hero & Search')}
-      className="destination-intro pt-2 sm:pt-4 pb-2 border-b border-line/75"
+      className="destination-intro pt-3 sm:pt-5 pb-2"
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         <div className={showcase
-          ? 'relative isolate flex min-h-[176px] flex-col justify-end overflow-hidden rounded-sheet bg-ink px-4 py-4 text-white sm:min-h-[222px] sm:px-7 sm:py-6'
-          : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-1'}>
+          ? 'relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-sheet bg-navy-surface px-5 py-6 text-white sm:min-h-[340px] sm:justify-center sm:px-10 sm:py-10'
+          : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'}>
           {showcase && (
             <>
               {/* Same files and srcset as the preload in index.html and the server shell: one download, no swap. */}
@@ -757,31 +757,44 @@ export default function FirstScreenConcierge({
                 decoding="async"
                 className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_62%]"
               />
-              <div className="absolute inset-0 -z-10 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent sm:bg-gradient-to-r" />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-surface/95 via-navy-surface/75 to-navy-surface/35 sm:bg-gradient-to-r sm:from-navy-surface/95 sm:via-navy-surface/75 sm:to-navy-surface/30"
+              />
               <a
                 href={HERO_PHOTO_CREDIT.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="absolute right-3 bottom-2 text-xs leading-none text-white/75 hover:text-white"
+                className="hidden sm:inline absolute right-4 bottom-3 text-xs leading-none text-white/75 hover:text-white"
               >
                 {t('Пляж Сурин', 'Surin Beach')} · {HERO_PHOTO_CREDIT.author}, {HERO_PHOTO_CREDIT.license}
               </a>
             </>
           )}
-          <h1 className={showcase
-            ? 'max-w-[15em] text-page text-balance'
-            : 'text-page text-ink text-balance'}>
-            {phuketHome
-              ? t('Ваше проживание на Пхукете', 'Your stay in Phuket')
-              : t('Отдых и жизнь · ', 'Explore ') + destName}
-          </h1>
+          <div className={showcase ? 'max-w-xl space-y-2.5' : ''}>
+            <h1 className={showcase
+              ? 'text-page text-white text-balance line-clamp-2'
+              : 'text-page text-ink text-balance'}>
+              {phuketHome
+                ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
+                : t('Отдых и жизнь · ', 'Explore ') + destName}
+            </h1>
+            {showcase && (
+              <p className="text-sm sm:text-base text-navy-muted leading-relaxed text-pretty">
+                {t(
+                  'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.',
+                  'Rent or buy a home, book island experiences, and get everyday errands handled in one place.'
+                )}
+              </p>
+            )}
+          </div>
           {showcase ? (
             <button
               type="button"
               data-find-stay
               aria-controls="hero-marketplace-search"
               onClick={openStaySearch}
-              className="mt-3 inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-bold text-brand hover:bg-brand-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="mt-4 sm:hidden inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-semibold text-navy-surface hover:bg-ocean-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
             >
               <Calendar className="size-4 shrink-0" aria-hidden="true" />
               {t('Выбрать даты', 'Pick dates')}
@@ -790,7 +803,7 @@ export default function FirstScreenConcierge({
             <button
               type="button"
               onClick={onOpenQuiz}
-              className="hidden sm:inline-flex min-h-9 items-center gap-1 text-xs sm:text-sm font-semibold text-brand hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>
                 {planReady
@@ -802,87 +815,91 @@ export default function FirstScreenConcierge({
           )}
         </div>
 
-        {showcase && (
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-0 -my-1 px-1" data-phuket-stay-entry>
-            <a
-              data-booked-stay
-              href={bookedStayUrl}
-              onClick={(e) => {
-                if (!onOpenBookedStay || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-                e.preventDefault();
-                onOpenBookedStay();
-              }}
-              className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand hover:underline sm:text-sm"
-            >
-              {t('Уже есть жильё? Закажите трансфер', 'Already have a place? Book a transfer')}
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </a>
-            {customerView && (
-              <a
-                data-open-my-trip
-                href={myTripUrl}
-                className="inline-flex min-h-11 items-center text-xs font-semibold text-brand hover:underline sm:text-sm"
-              >
-                {t('Моя поездка', 'My trip')}
-              </a>
-            )}
-            <button
-              type="button"
-              onClick={onOpenQuiz}
-              className="hidden sm:ml-auto sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand hover:underline cursor-pointer"
-            >
-              {planReady ? t('Мой план поездки', 'My trip plan') : t('Подобрать под мои даты', 'Plan my trip')}
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-            </button>
-          </div>
-        )}
-
-        {/* 2. Clean Airbnb-Style Icon Switcher Row (1 click updates search + live showcase below) */}
-        <div
-          data-marketplace-deck
-          role="tablist"
-          aria-label={t('Выбор раздела платформы', 'Choose marketplace')}
-          className="flex items-center gap-1 sm:gap-2 overflow-x-auto border-b border-line/80 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {deckTabs.map(({ id, title, Icon, isSos }) => {
-            const active = marketMode === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                data-deck-card={id}
-                aria-selected={active}
-                onClick={() => {
-                  chooseMode(id);
-                }}
-                className={`group relative min-h-11 px-2.5 sm:px-3.5 py-2 border-b-2 inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                  active
-                    ? isSos
-                      ? 'border-danger text-danger font-semibold'
-                      : 'border-brand text-ink font-semibold'
-                    : 'border-transparent text-muted hover:text-ink hover:border-line font-medium'
-                }`}
-              >
-                <Icon
-                  className={`w-4 h-4 shrink-0 transition-colors ${
-                    isSos
-                      ? active
-                        ? 'text-danger'
-                        : 'text-danger/75 group-hover:text-danger'
-                      : active
-                        ? 'text-brand'
-                        : 'text-muted group-hover:text-brand'
+        {/* Elevated Floating Search Card */}
+        <div className={showcase
+          ? 'relative z-10 sm:-mt-10 sm:mx-6 rounded-card border border-line bg-field p-4 sm:p-5 shadow-raised space-y-4'
+          : 'space-y-3'}>
+        {/* 2. Clean Pill Tab Switcher Row with "Ask our Phuket team →" on the right */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            data-marketplace-deck
+            role="tablist"
+            aria-label={t('Выбор раздела платформы', 'Choose marketplace')}
+            className="inline-flex items-center gap-1 overflow-x-auto rounded-full border border-line bg-mist p-1 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {deckTabs.map(({ id, title, Icon, isSos }) => {
+              const active = marketMode === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  data-deck-card={id}
+                  aria-selected={active}
+                  onClick={() => {
+                    chooseMode(id);
+                  }}
+                  className={`group relative min-h-10 px-3 sm:px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    active
+                      ? isSos
+                        ? 'bg-danger text-white font-semibold'
+                        : 'bg-navy-surface text-navy-ink font-semibold'
+                      : isSos
+                        ? 'text-danger hover:bg-danger-50/70 font-medium'
+                        : 'text-muted hover:text-ink font-medium'
                   }`}
-                  strokeWidth={active ? 2 : 1.75}
-                />
-                <span className="text-xs sm:text-sm">{title}</span>
-              </button>
-            );
-          })}
+                >
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      active
+                        ? 'text-current'
+                        : isSos
+                          ? 'text-danger'
+                          : 'text-muted group-hover:text-ink'
+                    }`}
+                    strokeWidth={active ? 2 : 1.75}
+                  />
+                  <span className="text-xs sm:text-sm">{title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {showcase && (
+            <div className="hidden sm:flex items-center gap-4 shrink-0" data-phuket-stay-entry>
+              <a
+                data-booked-stay
+                href={bookedStayUrl}
+                onClick={(e) => {
+                  if (!onOpenBookedStay || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                  e.preventDefault();
+                  onOpenBookedStay();
+                }}
+                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ocean hover:underline"
+              >
+                {t('Уже есть жильё? Трансфер', 'Need a transfer?')}
+              </a>
+              {customerView && (
+                <a
+                  data-open-my-trip
+                  href={myTripUrl}
+                  className="inline-flex min-h-11 items-center text-xs font-semibold text-muted hover:text-ocean hover:underline"
+                >
+                  {t('Моя поездка', 'My trip')}
+                </a>
+              )}
+              <a
+                href="#how-we-work"
+                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand whitespace-nowrap"
+              >
+                <span>{t('Спросить команду на Пхукете', 'Ask our Phuket team')}</span>
+                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
 
-        {/* 3. Single-Row Airbnb Search Pill (expands cleanly only when vertical filters apply) */}
+        {/* 3. Search Bar / Card */}
         <form
           id="hero-marketplace-search"
           ref={searchForm}
@@ -899,10 +916,10 @@ export default function FirstScreenConcierge({
               showRecent(false);
           }}
           onSubmit={handleSubmitSearch}
-          className={`intro-search relative bg-white border border-line shadow-[0_6px_22px_rgba(23,35,33,0.07)] ${
+          className={`intro-search relative bg-mist border border-line ${
             compact
-              ? 'rounded-full p-1 sm:p-1.5'
-              : 'rounded-card p-2 sm:p-2.5 space-y-2'
+              ? 'rounded-ctl p-1.5 sm:p-2'
+              : 'rounded-card p-3 sm:p-4 space-y-3'
           }`}
           data-compact={compact}
         >
@@ -926,8 +943,8 @@ export default function FirstScreenConcierge({
               onClick={() => showMenu(true)}
               className={
                 compact
-                  ? 'size-11 rounded-full bg-mist hover:bg-brand-50 text-brand grid place-items-center transition-colors cursor-pointer shrink-0'
-                  : 'min-w-0 inline-flex items-center gap-1.5 bg-brand-50/90 hover:bg-brand-50 rounded-ctl min-h-11 px-3 font-semibold text-brand text-xs sm:text-sm transition-colors cursor-pointer'
+                  ? 'size-11 rounded-ctl bg-field border border-line hover:bg-wash text-ink grid place-items-center transition-colors cursor-pointer shrink-0'
+                  : 'min-w-0 inline-flex items-center gap-1.5 bg-field border border-line hover:bg-wash rounded-ctl min-h-11 px-3 font-semibold text-ink text-xs sm:text-sm transition-colors cursor-pointer'
               }
             >
               <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
@@ -943,7 +960,7 @@ export default function FirstScreenConcierge({
               <button
                 type="button"
                 onClick={() => jumpToMarketplace(marketMode)}
-                className="inline-flex min-h-11 items-center gap-1 px-2.5 text-xs sm:text-sm font-semibold text-brand hover:underline cursor-pointer whitespace-nowrap"
+                className="inline-flex min-h-11 items-center gap-1 px-2.5 text-xs sm:text-sm font-semibold text-ocean hover:underline cursor-pointer whitespace-nowrap"
               >
                 <span>
                   {marketMode === 'situations'
@@ -969,21 +986,21 @@ export default function FirstScreenConcierge({
           )}
 
           <div
-            className={`intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-2 items-center ${
-              compact ? '' : 'pt-1 border-t border-ink/[0.06]'
+            className={`intro-fields grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3 items-stretch ${
+              compact ? '' : 'pt-2 border-t border-line-soft'
             }`}
           >
             {/* 3a. Live Search Input */}
             <div
-              className={`${querySpan} flex items-center gap-2 px-2.5 ${
-                compact ? 'py-1' : 'py-1.5 rounded-ctl hover:bg-mist/80'
+              className={`${querySpan} flex items-center gap-2.5 px-3 ${
+                compact ? 'py-1' : 'py-2.5 rounded-ctl bg-field border border-line'
               } transition-colors min-w-0`}
             >
               <Search
                 className="w-4 h-4 text-muted shrink-0 hidden sm:block"
                 strokeWidth={1.9}
               />
-              <div className="intro-query min-w-0 flex-1">
+              <div className="intro-query min-w-0 flex-1 space-y-1">
                 <label
                   htmlFor="hero-search-query"
                   className={
@@ -1121,12 +1138,12 @@ export default function FirstScreenConcierge({
             </>
 
             {ui.date && (
-              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3 py-1.5 rounded-ctl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-3 flex items-center gap-2.5 px-3.5 py-2.5 rounded-ctl bg-field border border-line transition-colors">
                 <Calendar
-                  className="w-4 h-4 text-brand shrink-0"
+                  className="w-4 h-4 text-ocean shrink-0"
                   strokeWidth={1.75}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <label
                     htmlFor="hero-exp-date"
                     className="text-xs font-semibold text-muted block"
@@ -1145,19 +1162,19 @@ export default function FirstScreenConcierge({
                       if (next && checkOutDate <= next)
                         setCheckOutDate(nextDay(next, 5));
                     }}
-                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-brand mt-0.5"
+                    className="w-full min-w-0 bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-ocean"
                   />
                 </div>
               </div>
             )}
 
             {ui.guests && !ui.dates && (
-              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3 py-1.5 rounded-ctl hover:bg-mist transition-colors xl:border-l xl:border-line">
+              <div className="intro-extra xl:col-span-2 flex items-center gap-2.5 px-3.5 py-2.5 rounded-ctl bg-field border border-line transition-colors">
                 <Users
-                  className="w-4 h-4 text-brand shrink-0"
+                  className="w-4 h-4 text-ocean shrink-0"
                   strokeWidth={1.75}
                 />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <label
                     htmlFor="hero-guests"
                     className="text-xs font-semibold text-muted block"
@@ -1168,7 +1185,7 @@ export default function FirstScreenConcierge({
                     id="hero-guests"
                     value={guests}
                     onChange={(e) => setGuests(Number(e.target.value))}
-                    className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-brand mt-0.5 cursor-pointer"
+                    className="w-full bg-transparent text-sm font-medium text-ink focus-visible:ring-2 focus-visible:ring-ocean cursor-pointer"
                   >
                     {Array.from({ length: 16 }, (_, i) => i + 1).map((num) => (
                       <option key={num} value={num}>
@@ -1189,13 +1206,13 @@ export default function FirstScreenConcierge({
               <button
                 type="submit"
                 aria-label={copy.cta}
-                className={`w-full ${showcase ? 'bg-brand-50 hover:bg-mist text-brand' : 'bg-brand hover:bg-brand-hover text-white'} active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
+                className={`w-full bg-navy-surface hover:bg-navy-panel text-navy-ink active:translate-y-px text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap min-h-11 ${
                   compact
-                    ? 'min-h-11 px-5 rounded-full'
-                    : 'px-3.5 py-3 rounded-ctl'
+                    ? 'px-5 rounded-full'
+                    : 'h-full px-4 py-3 rounded-ctl'
                 }`}
               >
-                <Search className="w-4 h-4" strokeWidth={2} />
+                <Search className="w-4 h-4 shrink-0" strokeWidth={2} />
                 <span>{copy.cta}</span>
               </button>
             </div>
@@ -1422,6 +1439,7 @@ export default function FirstScreenConcierge({
             </div>
           )}
         </form>
+        </div>
 
         {/* 4. ONE Single Sub-Category Shortcut Rail + ONE Calm 24/7 Emergency Contact Trigger */}
         {!query.trim() && (

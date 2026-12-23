@@ -904,7 +904,7 @@ export default function ProjectProfilePage({
   return (
     <div className="space-y-10 pb-24 md:pb-0">
       {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-field/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur md:hidden">
         <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
       </div>
       {/* Top Navigation Breadcrumb & Project Header */}
@@ -1022,7 +1022,7 @@ export default function ProjectProfilePage({
       </div>
 
       <nav
-        className="sticky top-0 z-20 -mx-1 px-2 bg-white/95 backdrop-blur-sm border-b border-line flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
+        className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
         aria-label={t('Разделы комплекса','Residence sections')}
       >
         <div className="flex items-center gap-1 shrink-0">
@@ -1040,7 +1040,7 @@ export default function ProjectProfilePage({
                 onClick={() => jumpToSection(id)}
                 className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   activeAnchor === id
-                    ? 'border-brand text-brand font-semibold'
+                    ? 'border-ocean text-ocean font-semibold'
                     : 'border-transparent text-muted hover:text-ink font-medium'
                 }`}
               >
@@ -1055,9 +1055,9 @@ export default function ProjectProfilePage({
               <button
                 key={mode}
                 type="button"
-                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer font-mono tabular-nums ${
                   unitTermView === mode
-                    ? 'bg-brand-50 text-brand font-semibold'
+                    ? 'bg-ocean-50 text-ocean-ink font-semibold'
                     : 'text-muted hover:text-ink hover:bg-mist'
                 }`}
                 onClick={() => {
@@ -1960,7 +1960,7 @@ export default function ProjectProfilePage({
           </div>
 
           {/* RIGHT: STICKY INSTANT BOOKING PANEL */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-line rounded-card p-5 space-y-5 shadow-2xl text-xs">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 bg-field border border-line rounded-card p-5 sm:p-6 space-y-5 shadow-raised text-xs">
             {submitSuccess ? (
               <div className="py-8 text-center space-y-4">
                 <CheckCircle className="w-11 h-11 text-confirmed mx-auto" />

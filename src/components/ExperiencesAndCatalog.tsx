@@ -1,4 +1,6 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
+import { MARKET_CHIP_CLASS, MARKET_CTA_CLASS, MARKET_GRID_CLASS, UnifiedMarketCard } from './UnifiedMarketCard';
+import { ConciergeRequestRail } from './ConciergeRequestRail';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import {experienceEstimate,sameProgramTerms,charterEstimate,scheduledParty, validDeparturePreference, validExperienceDate} from '../domain/experiencePreferences'
@@ -618,9 +620,8 @@ export default function ExperiencesAndCatalog({
   const directory=restaurantNiche&&destinationId==='phuket'?findCards('dining',''):[]
   const venues=restaurantNiche?[...directory.map(directoryVenue),...nicheOfferings.map(o=>liveVenue(o,ratesPerUsd.THB))]:[]
   const guideIds=new Set(directory.length?findCards('dining',searchQuery).filter(c=>fitsDining(directoryVenue(c),diningFilters)).map(c=>c.id):[])
-  // A request can carry date and party preferences even without online inventory.
-  const diningResults=diningCounts(filteredOfferings.length,guideIds.size,
-    activeCriteria>Number(!!searchQuery.trim())+Number(!!dateFilter)+Number(minGuests>0))
+  // Directory venues remain visible when date/party/sort are set; availability is confirmed via concierge.
+  const diningResults=diningCounts(filteredOfferings.length,guideIds.size,false)
   const tripCards=findTrips({destination:destinationId,niche:selectedVerticalId,query:searchQuery,sub:selectedSubcategory,
     trail:browse.trail,duration:durationFilter,pricing:pricingScopeFilter,limit:browse.maxTHB,order:sortBy,transfer:transferOnly,
     withKids,blocked:boatOnly||tourFilter || capacityFilter!=='all' || inHouseOnly || !!browse.near}).filter(r=>browse.accepts(r.root,r.sub)&&(r.id!=='hkt_trip_sailing'||guests<=15)&&(!browse.only||browse.ids.includes('trip-'+r.id)));
@@ -998,8 +999,38 @@ export default function ExperiencesAndCatalog({
   return (
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
       {browse.header(destinationName,heading)}
-
-
+      {browseNav && (
+        <nav aria-label={t('Разделы впечатлений', 'Experience sections')} className="flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            aria-pressed={selectedVerticalId === 'all'}
+            onClick={() => { resetVertical?.(); setSelectedVerticalId('all'); }}
+            className={MARKET_CHIP_CLASS}
+          >
+            {t('Все', 'All')}
+          </button>
+          {([
+            ['yachts', t('Яхты', 'Yachts'), 'hub:yachts'],
+            ['tours', t('Экскурсии', 'Tours'), 'hub:tours'],
+            ['restaurants', t('Рестораны', 'Restaurants'), 'restaurants'],
+            ['shows', t('Шоу', 'Shows'), 'shows_events'],
+          ] as const).map(([slug, label, targetId]) => {
+            const target = niches.find((n) => n[0] === 'experiences' && n[1] === slug);
+            if (!target) return null;
+            return (
+              <button
+                key={slug}
+                type="button"
+                aria-pressed={selectedVerticalId === targetId}
+                onClick={() => browseNav.open(target)}
+                className={MARKET_CHIP_CLASS}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+      )}
       <>
       <StorefrontQuery
         value={searchQuery}
@@ -1083,14 +1114,31 @@ export default function ExperiencesAndCatalog({
       </div>}
       {restaurantNiche?<>
         <MobileFilters quick={<>
-          <BookingDate type="date" aria-label={t('Выбрать дату','Choose date')} value={dateFilter} min={today} onChange={e=>setDateFilter(e.target.value)}/>
-          {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-ctl border border-line bg-white" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
-          <select aria-label={t('Гостей за столом','Guests at the table')} value={minGuests}
-            className="min-h-11 rounded-ctl border border-line bg-white px-2 text-sm font-medium"
-            onChange={e=>{setMinGuests(+e.target.value);setCapacityFilter('all')}}>
-            <option value={0}>{t('Гости','Guests')}</option>
-            {Array.from({length:100},(_,idx)=>idx+1).map(n=><option key={n} value={n}>{n} {t(n%10===1&&n%100!==11?'гость':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'гостя':'гостей',n===1?'guest':'guests')}</option>)}
-          </select>
+          {(['occasion','cuisine','place'] as const).flatMap(group => {
+            const avail = [...new Set(venues.flatMap(v => v[group]))];
+            const preferred = group === 'occasion'
+              ? ['Dinner', 'Sunset', 'Beachfront', 'Breakfast']
+              : group === 'cuisine'
+                ? ['Thai', 'Seafood', 'Italian']
+                : ['Bangtao', 'Laguna'];
+            return preferred.filter(id => avail.includes(id)).map(id => {
+              const pressed = diningFilters[group].includes(id);
+              return (
+                <button
+                  key={`${group}:${id}`}
+                  type="button"
+                  aria-pressed={pressed}
+                  onClick={() => setDiningFilters({
+                    ...diningFilters,
+                    [group]: pressed ? diningFilters[group].filter(x => x !== id) : [...diningFilters[group], id],
+                  })}
+                  className={MARKET_CHIP_CLASS}
+                >
+                  {diningChipLabel(group, id, t)}
+                </button>
+              );
+            });
+          })}
         </>} activeCount={activeCriteria+diningCount} resultCount={resultCount} onClear={()=>resetAllFilters(false)}>
           <DiningFacets value={diningFilters} change={setDiningFilters} venues={venues}/>
         </MobileFilters>
@@ -1100,7 +1148,7 @@ export default function ExperiencesAndCatalog({
             return <button key={`${group}:${id}`} type="button"
               aria-label={`${t('Убрать','Remove')} ${label}`}
               onClick={()=>setDiningFilters({...diningFilters,[group]:diningFilters[group].filter(x=>x!==id)})}
-              className="min-h-9 inline-flex items-center gap-1.5 rounded-ctl border border-line bg-white px-2.5 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors">
+              className="min-h-9 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3 text-xs font-medium text-ink hover:border-brand hover:text-brand transition-colors cursor-pointer">
               <span>{label}</span><span aria-hidden="true">×</span>
             </button>
           }))}
@@ -1113,24 +1161,24 @@ export default function ExperiencesAndCatalog({
               <button
                 type="button"
                 onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'yachts')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <PlatformIcon iconKey="yachts" category="sector" size="xs" className="text-brand" />
+                <PlatformIcon iconKey="yachts" category="sector" size="xs" className="text-ocean" />
                 <span>{t('Яхты', 'Yachts')}</span>
               </button>
               <button
                 type="button"
                 onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'restaurants')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <PlatformIcon iconKey="restaurants" category="surrounding" size="xs" className="text-brand" />
+                <PlatformIcon iconKey="restaurants" category="surrounding" size="xs" className="text-ocean" />
                 <span>{t('Рестораны', 'Dining')}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={browse.trail[0] === 'food_culture'}
                 onClick={() => browse.choose(browse.trail[0] === 'food_culture' ? [] : ['food_culture'])}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
               >
                 <PlatformIcon iconKey="culture" category="sector" size="xs" />
                 <span>{t('Культура', 'Culture')}</span>
@@ -1138,9 +1186,9 @@ export default function ExperiencesAndCatalog({
               <button
                 type="button"
                 onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'tours')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <PlatformIcon iconKey="tours" category="sector" size="xs" className="text-brand" />
+                <PlatformIcon iconKey="tours" category="sector" size="xs" className="text-ocean" />
                 <span>{t('Экскурсии', 'Tours')}</span>
               </button>
             </>
@@ -1149,7 +1197,7 @@ export default function ExperiencesAndCatalog({
             type="button"
             aria-pressed={withKids}
             onClick={() => setWithKids(!withKids)}
-            className="min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+            className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
           >
             <PlatformIcon iconKey="kids" category="sector" size="xs" />
             <span>{t('С детьми', 'With kids')}</span>
@@ -1323,10 +1371,18 @@ export default function ExperiencesAndCatalog({
         setSelectedSubcategory('All');browse.choose(trail);
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>}</>}
-          {restaurantNiche&&<p role="status" className="text-sm font-medium">
-            {t('С запросом столика','Table requests')} · {diningResults.offers}　{t('В справочнике','Directory')} · {diningResults.guides}
+          {restaurantNiche&&<p role="status" className="text-sm text-muted tabular-nums">
+            {t('Запрос столика онлайн','Online table requests')}: <strong className="text-ink font-semibold">{diningResults.offers}</strong>
+            <span aria-hidden="true"> · </span>
+            {t('Справочник через консьержа','Directory via concierge')}: <strong className="text-ink font-semibold">{diningResults.guides}</strong>
           </p>}
       <Picks rows={[...offers,...(showChartersSection?boats:[])]} ids={browse.ids} reviews={reviews}/>
+      {!restaurantNiche && (
+        <ConciergeRequestRail
+          layout="bar"
+          contextLabel={t('Впечатления и консьерж', 'Experiences & concierge')}
+        />
+      )}
       {canPublish && (
           <button
             type="button"
@@ -1381,8 +1437,77 @@ export default function ExperiencesAndCatalog({
 
       </>
       {/* Unified Experiences Grid */}
-      {filteredOfferings.length > 0 && (
-        <div className={restaurantNiche?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
+      {filteredOfferings.length > 0 && restaurantNiche && (
+        <section className="space-y-3" aria-label={t('Запрос столика онлайн', 'Online table requests')}>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-panel text-ink">
+              {t('Запрос столика онлайн', 'Online table requests')}
+            </h2>
+            <span className="text-xs text-muted tabular-nums">{filteredOfferings.length}</span>
+          </div>
+          <div className={MARKET_GRID_CLASS}>
+            {offers.map((off) => {
+              const offReviews = reviews.filter((r) =>
+                r.targetType === 'experience' && r.targetId === off.id
+              );
+              const avgRating = offReviews.length > 0
+                ? (offReviews.reduce((acc, r) => acc + r.rating, 0) / offReviews.length).toFixed(1)
+                : null;
+              const openVenue = () => chooseExperience(off);
+              const eyebrow = [off.area, getSubcategoryLabel(off.subcategory)].filter(Boolean).join(' · ');
+              const facts = [
+                t('Запрос столика', 'Table request'),
+                off.capacity > 0 && t('до ', 'up to ') + off.capacity + t(' гост.', ' guests'),
+              ].filter(Boolean).join(' · ');
+              return (
+                <UnifiedMarketCard
+                  key={off.id}
+                  id={'offer-' + off.id}
+                  tabIndex={-1}
+                  onCardClick={openVenue}
+                  media={<MarketplaceMedia kind="experience" listing={off} />}
+                  heart={browse.heart(off)}
+                  eyebrow={eyebrow}
+                  rating={avgRating}
+                  title={pickText(lang, off.title, off.titleRu)}
+                  onTitleClick={(e) => {
+                    e.stopPropagation();
+                    openVenue();
+                  }}
+                  facts={facts}
+                  price={
+                    publishedPrice(off.priceAmount) ? (
+                      <InstantPriceConverter
+                        usdAmount={off.priceAmount}
+                        suffix={`/ ${PRICING_LABELS[off.pricingUnit]}`}
+                        compact
+                        priceClassName="font-bold text-sm text-ink font-mono tabular-nums"
+                      />
+                    ) : undefined
+                  }
+                  action={
+                    <button
+                      type="button"
+                      data-offer-action=""
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openVenue();
+                      }}
+                      className={MARKET_CTA_CLASS}
+                    >
+                      {publishedPrice(off.priceAmount)
+                        ? t('Выбрать время', 'Choose time')
+                        : t('Подробнее', 'Details')}
+                    </button>
+                  }
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+      {filteredOfferings.length > 0 && !restaurantNiche && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {offers.map((off) => {
             const vert = verticals.find((v) => v.id === off.verticalId);
             const info=programs[off.id]
@@ -1394,7 +1519,7 @@ export default function ExperiencesAndCatalog({
             const isPerGuest = off.pricingUnit === 'per_person';
             return (
               <article
-                data-offer-card="" data-layout={restaurantNiche?"dining":undefined} key={off.id} id={'offer-'+off.id} tabIndex={-1}
+                data-offer-card="" key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-card overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
                   {browse.heart(off)}
@@ -1536,10 +1661,19 @@ export default function ExperiencesAndCatalog({
       )}
 
       {results.more('offers',filteredOfferings.length)}
-      {diningResults.guides>0&&<section>
-        <h2 className="font-semibold text-lg">{t('Справочник ресторанов','Restaurant directory')}</h2>
-        <p className="text-sm text-muted">{t('В этих заведениях столик уточняет консьерж. Свободные места онлайн не показываются.','Ask the concierge about these venues. Live availability is not shown.')}</p>
-        <div className="contents" key={JSON.stringify([destinationId,dateFilter,minGuests])}><BangGuide pager={results} destinationId={destinationId} section="dining" query={searchQuery} diningPrefs={{ids:guideIds,day:dateFilter,party:minGuests}}/></div>
+      {diningResults.guides>0&&<section className={`space-y-3 ${filteredOfferings.length > 0 ? 'pt-6 mt-2 border-t border-line' : ''}`}>
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-panel text-ink">{t('Справочник · через консьержа','Directory · via concierge')}</h2>
+            <span className="text-xs text-muted tabular-nums">{diningResults.guides}</span>
+          </div>
+          <p className="text-sm text-muted">
+            {dateFilter || minGuests > 0
+              ? t('Свободные места на выбранную дату и состав гостей уточняет консьерж.', 'Our concierge confirms availability for your selected date and party size.')
+              : t('В этих заведениях столик уточняет консьерж. Свободные места онлайн не показываются.', 'Ask the concierge about these venues. Live availability is not shown.')}
+          </p>
+        </div>
+        <div className="contents" key={JSON.stringify([destinationId,dateFilter,minGuests])}><BangGuide embedded pager={results} destinationId={destinationId} section="dining" query={searchQuery} diningPrefs={{ids:guideIds,day:dateFilter,party:minGuests}}/></div>
       </section>}
       {/* Integrated Marine Yacht Fleet (Cars live strictly in Services -> Auto Rental) */}
       {showChartersSection && scopedCharters.length > 0 && (
@@ -1974,20 +2108,54 @@ export default function ExperiencesAndCatalog({
                             t('Нужен минимум один взрослый. Проверьте число детей и указанные возрасты.','Include at least one adult. Check child count and ages.')}</p>
                         </>}
                       </>}
-                      {dining&&<>
-                        <p>{t('Предоплата не нужна. Дождитесь подтверждения от ресторана.','No prepayment. This request does not guarantee a table.')}</p>
-                        <p>{t('Часовой пояс','Time zone')} · {destinationZone(destinationId)} · {t('Гостей до','Max guests')} {Math.min(100,bookingOffering.capacity)}</p>
-                        <label className="block">{t('Местное время','Local time')}<input required type="time" className="border rounded-ctl p-3 block" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
+                      {dining&&<div className="space-y-3">
+                        <p className="text-xs text-body leading-relaxed">
+                          {pickText(lang, bookingOffering.description, bookingOffering.descriptionRu)}
+                          <LocalTranslation text={pickText(lang, bookingOffering.description, bookingOffering.descriptionRu)} />
+                        </p>
+                        {quantity > 0 && publishedPrice(bookingOffering.priceAmount) && (
+                          <div className="flex items-center justify-between gap-2 rounded-card bg-mist border border-line px-3 py-2 text-xs">
+                            <span className="text-muted">{t('Ориентир на группу','Estimated group spend')} · {quantity}</span>
+                            <InstantPriceConverter usdAmount={bookingOffering.priceAmount * quantity} suffix="" compact />
+                          </div>
+                        )}
+                        <div className="contents" key={JSON.stringify([bookingOffering.id, scheduledDate, quantity])}>
+                          <CustomerSlots
+                            requestWaitlist={onCreateEnquiry ? (date, party, message) => onCreateEnquiry({
+                              enquiryType: 'experience_enquiry',
+                              subjectTitle: 'Waitlist · ' + bookingOffering.title,
+                              serviceId: bookingOffering.id,
+                              targetOwnerId: bookingOffering.ownerId,
+                              partnerId: bookingOffering.partnerId,
+                              checkInDate: date,
+                              guests: party,
+                              message,
+                            }) : undefined}
+                            ownerId={bookingOffering.ownerId}
+                            listingId={bookingOffering.id}
+                            source="catalogOfferings"
+                            kind="restaurant"
+                            title={pickText(lang, bookingOffering.title, bookingOffering.titleRu)}
+                            destinationId={destinationId}
+                            guests={quantity || guests}
+                            initialDate={scheduledDate || dateFilter}
+                            buyer={isAuthenticated ? profile : null}
+                            onSignIn={onRequireAuth}
+                          />
+                        </div>
+                        <p className="text-muted">{t('Предоплата не нужна. Дождитесь подтверждения от ресторана.','No prepayment. This request does not guarantee a table.')}</p>
+                        <p className="text-muted">{t('Часовой пояс','Time zone')} · {destinationZone(destinationId)} · {t('Гостей до','Max guests')} {Math.min(100,bookingOffering.capacity)}</p>
+                        <label className="block">{t('Местное время','Local time')}<input required type="time" className="border border-line rounded-ctl p-3 block w-full" value={tableTime} onChange={e=>setTableTime(e.target.value)}/></label>
                         <label className="block">{t('Пожелание по размещению (по возможности)','Seating preference (subject to availability)')}
-                          <select value={seating} onChange={e=>setSeating(e.target.value)} className="border rounded-ctl p-3 block w-full">
+                          <select value={seating} onChange={e=>setSeating(e.target.value)} className="border border-line rounded-ctl p-3 block w-full">
                             <option value="">{t('Без предпочтений','No preference')}</option>
                             <option value="inside">{t('В помещении','Indoors')}</option>
                             <option value="outside">{t('На открытом воздухе','Outdoors')}</option>
                             <option value="accessible">{t('Без ступеней','Step-free access')}</option>
                           </select>
                         </label>
-                        <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border rounded-ctl p-3 block" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
-                      </>}
+                        <label className="block">{t('Число гостей','Party size')}<input required type="number" min="1" max={Math.min(100,bookingOffering.capacity)} className="border border-line rounded-ctl p-3 block w-full" value={quantity||''} onChange={e=>setQuantity(Number(e.target.value))}/></label>
+                      </div>}
                       <div>
                         <label className="text-muted font-medium block mb-1">
                           {dining||tourRequest?t('Пожелания','Special requests'):t('Ваш вопрос *', 'Your question *')}

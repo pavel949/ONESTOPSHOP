@@ -7,11 +7,9 @@ import {publishedPrice} from '../domain/catalogPresentation';
 import './storefront.css';
 import {AccountShelf} from './AccountShelf';
 import {Fragment,useContext} from 'react';
-import {photoFor} from '../data/photos';
-import {CategoryArt} from './CategoryArt';
 import {useShelf} from './Shelf';
 import {useEffect,useState} from 'react';
-import {Heart} from 'lucide-react';
+import {MarketHeartButton} from './UnifiedMarketCard';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import {districtFilter,primaryServices,type Branch} from '../domain/marketTree';
 import type {ServiceProvider,CatalogOffering,CharterListing,ReviewRecord} from '../types';
@@ -141,8 +139,11 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function heart(row:Listing){
     const key=keyOf(row),active=ids.includes(key);
-    return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-brand self-end" aria-pressed={active}
-      aria-label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
+    return <MarketHeartButton
+      saved={active}
+      label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)}
+      onClick={(e)=>{e.stopPropagation();toggle(key)}}
+    />
   }
   const criteria={trail,districts,categories,types,only,limit,currency};
   function restore(value:typeof criteria){
@@ -244,7 +245,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
     </div>
   ) : null;
   const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
-  return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
+  return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-2.5">
     {names.slice(0,trail.length+1).map((name,i)=>{
       if(!i&&(route?.root||(route?.slug&&route.slug!=='car-rental')))return null
       const prefix=trail.slice(0,i);
@@ -255,23 +256,26 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
       const limit=scope==="services"?9:6;
       const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<limit||n.id===trail[i]);
       if((route?.root&&nodes.size===1&&!trail[i])||!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
-      return <div key={i} role="group" aria-label={name}>
-        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
-        {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-11 text-sm font-semibold text-brand" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
-          {trail[i]&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
-        <div className={i||compact?'flex overflow-x-auto gap-2 [&>button]:shrink-0 [&>button]:max-w-[80%]':'market-photos grid grid-cols-3 gap-2 '+(expanded?'':'market-strip ')+(visible.length===5?'market-five':'')}>
+      return <div key={i} role="group" aria-label={name} className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted">
+          <span>{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}</span>
+          <div className="flex items-center gap-3">
+            {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-9 text-xs font-semibold text-brand hover:underline cursor-pointer" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории','All categories')}</button>}
+            {trail[i]&&<button type="button" className="min-h-9 text-xs font-semibold text-brand hover:underline cursor-pointer" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] py-0.5 sm:flex-wrap">
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);
+            const chipText=caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en);
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>!i&&route?route.enter(n):choose(active?prefix:[...prefix,n.id])}
-              className={'min-h-11 min-w-0 break-words rounded-ctl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-brand bg-brand text-white':'bg-white border-line text-ink hover:border-brand')}>
-              <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
-              <span className="px-1">{caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en)}</span>
+              className={'shrink-0 inline-flex items-center justify-center min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap '+(active?'border-brand bg-brand text-white font-semibold':'bg-white border-line text-ink hover:border-brand/50')}>
+              <span>{chipText}</span>
             </button>
           })}
         </div>
-
       </div>
     })}
   </nav>

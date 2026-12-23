@@ -436,8 +436,55 @@ function PartnerForm({
         </div>
       )}
 
+      {/* 3-Step Partner Onboarding Overview */}
+      <ol
+        aria-label={t('Как подключиться к myUNO', 'How onboarding works')}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      >
+        {[
+          {
+            step: '1',
+            ru: 'Выберите направление',
+            en: 'Choose your track',
+            descRu: 'Укажите объект, услуги или туры без лишних документов.',
+            descEn: 'Share your property, service, or experience details.',
+          },
+          {
+            step: '2',
+            ru: 'Проверка командой Пхукета',
+            en: 'Local team review',
+            descRu: 'Уточняем тарифы, доступность и формат подтверждения.',
+            descEn: 'We verify pricing, availability, and booking flow.',
+          },
+          {
+            step: '3',
+            ru: 'Запуск и первые заявки',
+            en: 'Go live & receive requests',
+            descRu: 'Публикуем карточку и передаём проверенные запросы.',
+            descEn: 'Listings go live and verified requests arrive directly.',
+          },
+        ].map((item) => (
+          <li
+            key={item.step}
+            className="flex items-start gap-3 rounded-card border border-line bg-field p-4 shadow-card"
+          >
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ocean text-white font-mono text-sm font-bold tabular-nums">
+              {item.step}
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-display text-sm font-semibold text-ink">
+                {t(item.ru, item.en)}
+              </p>
+              <p className="text-xs leading-relaxed text-muted">
+                {t(item.descRu, item.descEn)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
       {/* Structured Partner Application Form */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form
           id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
@@ -451,7 +498,7 @@ function PartnerForm({
             const first = event.currentTarget.querySelector('input:invalid, textarea:invalid, select:invalid');
             if (first === event.target) signal('blocked');
           }}
-          className="lg:col-span-8 min-w-0 bg-white border border-line rounded-card p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
+          className="lg:col-span-8 min-w-0 bg-field border border-line rounded-card p-4 sm:p-6 shadow-card space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
         >
           <fieldset className="min-w-0 space-y-4" disabled={submitting}>
             <legend className="text-panel text-ink">1 · {t('Ваше предложение', 'Your offer')}</legend>
@@ -479,7 +526,7 @@ function PartnerForm({
                 </span>
               </label>}
             </div>
-            <aside aria-live="polite" className="rounded-card bg-brand-50 p-4 text-sm leading-relaxed text-ink">
+            <aside aria-live="polite" className="rounded-card bg-ocean-50/70 border border-ocean/20 p-4 text-sm leading-relaxed text-ink">
               {details.track==='property_owner' && <p className="mb-3" data-property-host="myUNO">
                 {lane==='sales' || lane==='developer' ? t('Команда myUNO проверяет объявления и отвечает на вопросы покупателей. Для сдачи в аренду myUNO остаётся принимающей стороной.', 'Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.')
                   : t('myUNO принимает гостей во всех объектах. Вы указываете точные сведения о жилье, тарифы и доступность. Наша команда проверяет каждое объявление перед публикацией.',
@@ -778,7 +825,7 @@ function PartnerForm({
               <Mail size={16} />{ADMIN_CONTACT_EMAIL}
             </a>
           </div>
-          <div className="bg-white border border-line rounded-card p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
+          <div className="bg-field border border-line rounded-card p-5 space-y-4 shadow-card lg:sticky lg:top-28">
             <h3 className="text-subhead text-ink">
               {t('Комиссии', 'Standard commissions')}
             </h3>
@@ -794,7 +841,7 @@ function PartnerForm({
               ).map(([key, label]) => (
                 <div
                   key={key}
-                  className="flex items-center justify-between py-2 border-b border-ink/[0.06] last:border-none"
+                  className="flex items-center justify-between py-2 border-b border-line-soft last:border-none"
                 >
                   <span className="text-body">{label}</span>
                   <span className="font-mono font-semibold text-ochre tabular-nums">

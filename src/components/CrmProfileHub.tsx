@@ -574,21 +574,56 @@ export default function CrmProfileHub({
     <div id="my-abroad-hub" className={hubTab==='trips'?'space-y-4 text-ink sm:space-y-6':'space-y-6 text-ink'}>
       <header className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-brand">{destinationName}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ocean">{destinationName}</p>
+          <h1 className="text-page text-ink">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
         </div>
         {onOpenSos && <button type="button" onClick={onOpenSos}
-          className="inline-flex items-center gap-2 min-h-11 px-3 rounded-ctl bg-danger-50 text-danger font-semibold text-sm">
+          className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full bg-danger-50 text-danger font-semibold text-sm cursor-pointer">
           <AlertTriangle size={17} aria-hidden />
           <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Экстренная помощь','Emergency help')}</span>
         </button>}
       </header>
-      {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-brand sm:hidden"
+
+      {/* Glanceable account summary metrics */}
+      <div className="grid grid-cols-3 gap-3">
+        <button
+          type="button"
+          onClick={() => setHubTab('trips')}
+          className="text-left rounded-card border border-line bg-field p-4 shadow-card hover:border-ocean transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-medium text-muted truncate">{t('Заказы', 'Bookings')}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+            {myBookings.length + myTickets.length}
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setHubTab('enquiries')}
+          className="text-left rounded-card border border-line bg-field p-4 shadow-card hover:border-ocean transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-medium text-muted truncate">{t('Сообщения', 'Messages')}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+            {myEnquiries.length}
+          </p>
+        </button>
+        <button
+          type="button"
+          onClick={() => setHubTab('saved')}
+          className="text-left rounded-card border border-line bg-field p-4 shadow-card hover:border-ocean transition-colors cursor-pointer"
+        >
+          <p className="text-xs font-medium text-muted truncate">{t('Избранное', 'Saved')}</p>
+          <p className="mt-1 font-mono text-2xl font-bold text-ink tabular-nums">
+            {savedTotal + otherSaved.length}
+          </p>
+        </button>
+      </div>
+
+      {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ocean sm:hidden cursor-pointer"
         aria-expanded={tripNavOpen} aria-controls="crm-account-sections" onClick={()=>setTripNavOpen(open=>!open)}>
         {t('Разделы кабинета','Account sections')} <span aria-hidden className={tripNavOpen?'rotate-180':''}>⌄</span>
       </button>}
       <nav id="crm-account-sections" aria-label={t('Разделы кабинета','Account sections')}
-        className={(hubTab==='trips'&&!tripNavOpen?'hidden ':'grid ')+'grid-cols-2 gap-1 rounded-card bg-mist p-1 sm:flex sm:flex-wrap'}>
+        className={(hubTab==='trips'&&!tripNavOpen?'hidden ':'grid ')+'grid-cols-2 gap-1.5 rounded-card border border-line-soft bg-mist p-1.5 sm:flex sm:flex-wrap'}>
         {[
           {
             id:'trips' as const,label:t('Моя поездка','My trip'),
@@ -605,9 +640,9 @@ export default function CrmProfileHub({
           const Icon = {trips:Calendar,enquiries:MessageSquare,purchase:Building2,saved:Heart,documents:User}[tab.id];
           return <button key={tab.id} type="button" aria-pressed={hubTab===tab.id}
             onClick={() => setHubTab(tab.id)}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-ctl border border-transparent min-h-12 px-1 py-2 text-sm sm:text-sm font-medium text-muted hover:text-brand aria-pressed:bg-white aria-pressed:border-line aria-pressed:text-brand aria-pressed:font-bold">
-            <Icon aria-hidden size={17} className="shrink-0" />
-            {tab.label}
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-ctl border border-transparent min-h-11 px-2.5 py-2 text-xs sm:text-sm font-medium text-muted hover:text-ink cursor-pointer transition-colors aria-pressed:bg-navy-surface aria-pressed:border-navy-surface aria-pressed:text-white aria-pressed:font-semibold">
+            <Icon aria-hidden size={16} className="shrink-0" />
+            <span className="truncate">{tab.label}</span>
           </button>
         })}
       </nav>
@@ -627,30 +662,30 @@ export default function CrmProfileHub({
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'transfer' })}
-            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-ctl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
           >
-            <PlaneLanding className="w-3.5 h-3.5 text-brand" />
+            <PlaneLanding className="w-3.5 h-3.5 text-ocean" />
             <span>{t('Трансфер', 'Airport Transfer')}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'cleaning' })}
-            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-ctl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
           >
-            <Wrench className="w-3.5 h-3.5 text-brand" />
+            <Wrench className="w-3.5 h-3.5 text-ocean" />
             <span>{t('Уборка и уход за домом', 'Cleaning & home care')}</span>
           </button>
           <button
             type="button"
             onClick={() => onNavigateAction?.({ tab: 'experiences' })}
-            className="px-3.5 py-2 bg-white hover:bg-mist border border-line rounded-ctl text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
           >
             <Sparkles className="w-3.5 h-3.5 text-ochre" />
             <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
           </button>
         </div>
-        {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-brand font-semibold underline" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
-        {unpaidInvoicesCount>0 && <p className="text-sm">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
+        {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-ocean font-semibold underline cursor-pointer" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
+        {unpaidInvoicesCount>0 && <p className="font-mono text-sm tabular-nums">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
         <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[
           ...myBookings.map(b=>({key:'booking-'+b.id,group:t('Бронирования','Bookings'),title:b.stayTitle,date:b.checkInDate,status:humanizeStatus(b.status)})),
           ...myTickets.map(b=>({key:'ticket-'+b.id,group:t('Услуги','Services'),title:b.providerName,date:b.dateScheduled,status:humanizeStatus(b.status)})),
@@ -670,7 +705,7 @@ export default function CrmProfileHub({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-6">
             {/* Active & Upcoming Stays */}
-            <div className="bg-white border border-line rounded-card p-6 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.03)]">
+            <div className="bg-field border border-line rounded-card p-6 space-y-4 shadow-card">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="text-card text-ink">

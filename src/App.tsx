@@ -13,6 +13,13 @@ import {HomeRentals} from './components/HomeRail'
 import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
 import {HomeTrust} from './components/HomeTrust';
+import {HeaderPreferences,useThemePreference} from './components/HeaderPreferences';
+import {HomeNeighbourhoods} from './components/HomeNeighbourhoods';
+import {HomePopularServices} from './components/HomePopularServices';
+import {HomeHowWeWork} from './components/HomeHowWeWork';
+import {HomeFaq} from './components/HomeFaq';
+import {StorageNotice,STORAGE_NOTICE_KEY} from './components/StorageNotice';
+import {emptyRental} from './components/RentalFilters';
 import {Brand} from './components/Brand';
 import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
@@ -26,7 +33,7 @@ import {caseFromNote,caseFromSearch,type CaseTarget} from './domain/consoleRoute
 import {Pages,usePages} from './components/Storefront'
 import {normalize,type Market} from './domain/storefront'
 import MarketAdvice from './components/MarketAdvice';
-import {marketFooter, marketLabel} from './domain/marketCopy';
+import {marketFooter} from './domain/marketCopy';
 import {marketNames} from './domain/marketCopy';
 import {withPreviewMedia} from './assets/media';
 import {guestCatalogOfferings} from './domain/guestCatalog';
@@ -46,7 +53,7 @@ import type { BuyCriteria } from './domain/buySearch';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
-  House, Heart, Search, UserRound,
+  House, Search, UserRound,
   RotateCw,
   MapPin,
   UserCheck,
@@ -70,6 +77,8 @@ import {
   ShoppingBag,
   MessageCircle,
   Mail,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import { describeSignInError } from './domain/authMessages';
 import type { User } from 'firebase/auth';
@@ -258,7 +267,7 @@ import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type V
 import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
-import {experienceCollection,salesHub,hubs,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
+import {experienceCollection,salesHub,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
 import { getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
 const SosEmergencyHub = lazy(() => import('./components/SosEmergencyHub'));
 import SettlementBanner from './components/SettlementBanner';
@@ -378,6 +387,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const { lang, locale, setLang, t } = useLanguage();
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies,currency } = useCurrency();
+  const { dark, toggleDark } = useThemePreference();
+  const [storageNoticeVisible, setStorageNoticeVisible] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(STORAGE_NOTICE_KEY) !== '1';
+    } catch {
+      return false;
+    }
+  });
+  const dismissStorageNotice = useCallback(() => {
+    setStorageNoticeVisible(false);
+    try {
+      window.localStorage.setItem(STORAGE_NOTICE_KEY, '1');
+    } catch {}
+  }, []);
   const mobilePreferences=useRef<HTMLDialogElement>(null)
   const {
     items: bundleItems,
@@ -2287,8 +2311,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       )
     );
 
-  const primaryNavItems=[...[...hubs,salesHub].map(h=>({id:h.id,label:t(h.ru,h.en),hasSubmenu:h.id})),
-    {id:'situations' as const,label:t(marketNames.situations.ru,marketNames.situations.en),hasSubmenu:'situations' as const}];
+  const primaryNavItems=[
+    {id:'stays' as const,label:t('Аренда','Rent'),hasSubmenu:'stays' as const},
+    {id:'investments' as const,label:t('Покупка','Buy'),hasSubmenu:'investments' as const},
+    {id:'experiences' as const,label:t('Впечатления','Experiences'),hasSubmenu:'experiences' as const},
+    {id:'services' as const,label:t('Услуги','Services'),hasSubmenu:'services' as const},
+    {id:'situations' as const,label:t('Помощь','Help'),hasSubmenu:'situations' as const},
+  ];
 
   const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
   const magazineHref=withEditionTrip('/lifestyle'+edition+'?lang='+lang,
@@ -2309,11 +2338,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     const itemBase="group/item w-full px-3 min-h-11 rounded-ctl flex items-center justify-between gap-2 text-left text-sm transition-colors cursor-pointer";
     const itemClass=(active:boolean)=>`${itemBase} ${active?'bg-brand-50 text-brand font-semibold':'text-ink font-medium hover:bg-brand-50/70 hover:text-brand'}`;
     const headings={
-      stays:marketLabel(t,'stays'),
-      experiences:marketLabel(t,'experiences'),
-      services:marketLabel(t,'services'),
-      investments:marketLabel(t,'investments'),
-      situations:marketLabel(t,'situations'),
+      stays:t('Аренда жилья','Places to stay'),
+      investments:t('Покупка недвижимости','Homes for sale'),
+      experiences:t('Впечатления','Experiences'),
+      services:t('Услуги','Local services'),
+      situations:t('Помощь и безопасность','Help and safety'),
     };
     const all={
       stays:t('Всё жильё','All stays'),
@@ -2359,24 +2388,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const browseNav = ['home','stays','experiences','services','situations','investments'].includes(activeTab)
     && !reading && !bundleDrawerOpen && !activeProjectId && !new URLSearchParams(location.search).has('apt');
-  function focusBrowseSearch(){
-    const selector='main #hero-search-query, main .market-search input, main [data-stay-search], main input[type="search"]';
-    const field=document.querySelector<HTMLInputElement>(selector);
-    if(field){
-      field.focus({preventScroll:true});
-      field.scrollIntoView({block:'center'});
-      return;
-    }
-    if(activeTab==='investments') openMarket('investments');
-    else if(activeTab==='stays') openMarket('stays');
-    else setActiveTab('home');
-    window.scrollTo({top:0,behavior:'instant'});
-    requestAnimationFrame(()=>{
-      const search=document.querySelector<HTMLInputElement>(selector);
-      search?.focus({preventScroll:true});
-      search?.scrollIntoView({block:'center'});
-    });
-  }
   const buyingProject=activeTab==='investments' && !!activeProjectId;
   const viewingDevelopment=activeTab==='stays' && !!activeProjectId && (!!editorialDevelopment(activeProjectId)||window.history.state?.fromSales);
   const activeHub=viewingDevelopment?salesHub:parentHub(activeTab);
@@ -2478,14 +2489,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     <CatalogState.Provider value={dbLoading || retryingCatalog ? 'loading' : catalogError && !(preview && catalogVerticals.length) ? 'error' : 'ready'}>
     <MotionConfig reducedMotion="user">
       <DatePicker/>
-      <div className="min-h-screen bg-white text-ink font-sans flex flex-col overflow-x-clip">
+      <div className="min-h-screen bg-cream text-ink font-sans flex flex-col overflow-x-clip">
         {/* Keyboard users reach the page content in one step (design-and-voice §10, §12 item 7). */}
-        <a href="#main" data-skip-link className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-ctl focus:bg-white focus:px-4 focus:font-semibold focus:text-brand focus:shadow-lg">
+        <a href="#main" data-skip-link className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-ctl focus:bg-field focus:px-4 focus:font-semibold focus:text-brand focus:shadow-lg">
           {t('Перейти к содержимому','Skip to content')}
         </a>
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
-        <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-white">
-          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-14 sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
+        <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-field border-b border-line">
+          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-[60px] sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -2504,11 +2515,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <Brand />
             </button>
 
-            {/* Zone 2: Clean single-line navigation links + structured dropdown submenus (hidden on Home where hero tabs lead) */}
+            {/* Zone 2: Clean single-line navigation links + structured dropdown submenus (always visible across all pages) */}
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className={activeTab === 'home' ? 'main-markets hidden' : 'main-markets hidden lg:flex items-center gap-3 min-w-0'}
+              className="main-markets hidden lg:flex items-center gap-4 xl:gap-6 min-w-0"
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -2519,7 +2530,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 return (
                   <div
                     key={item.id}
-                    className="relative flex items-center min-w-0"
+                    className="relative flex items-center shrink-0"
                     onMouseEnter={() => {
                       if (menuKey) setOpenNavMenu(menuKey);
                     }}
@@ -2533,20 +2544,20 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       aria-expanded={menuKey?isMenuOpen:undefined}
                       onKeyDown={e=>{if(menuKey&&e.key==='ArrowDown'){e.preventDefault();setOpenNavMenu(menuKey)}}}
                       onClick={()=>item.id==='situations'?openSituation('all'):openMarket(item.id)}
-                      className={`relative min-h-16 min-w-0 text-left leading-tight [text-wrap:balance] text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-1 ${
+                      className={`relative min-h-11 px-1 whitespace-nowrap shrink-0 text-sm font-medium transition-colors cursor-pointer inline-flex items-center gap-1 ${
                         isActive ? 'text-brand font-semibold' : 'text-muted hover:text-ink'
                       }`}
                     >
-                      {/* Long names (Russian) wrap to two lines when the bar is short of room; the chevron follows the last word. */}
-                      <span>{item.label}{menuKey && (
+                      <span>{item.label}</span>
+                      {menuKey && (
                         <ChevronDown
                           aria-hidden="true"
-                          className={`inline ml-1 -mt-0.5 w-3.5 h-3.5 transition-transform duration-150 ${
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
                             isMenuOpen ? 'rotate-180 text-brand' : 'opacity-65'
                           }`}
                           strokeWidth={1.75}
                         />
-                      )}</span>
+                      )}
                       <span
                         className={`absolute inset-x-0 bottom-0 h-[2px] bg-brand transition-transform duration-200 origin-left ${
                           isActive ? 'scale-x-100' : 'scale-x-0'
@@ -2561,7 +2572,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           animate={{ opacity: 1, y: 0, scale: 1 }}
                           exit={{ opacity: 0, y: 4, scale: 0.98 }}
                           transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-                          className="site-submenu absolute top-full left-0 -mt-1 w-76 max-h-[75vh] overflow-y-auto overscroll-contain bg-white border border-line rounded-card shadow-[0_18px_44px_rgba(23,35,33,0.12)] p-2.5 z-50 text-xs"
+                          className="site-submenu absolute top-full left-0 -mt-1 w-76 max-h-[75vh] overflow-y-auto overscroll-contain bg-field border border-line rounded-card shadow-raised p-2.5 z-50 text-xs"
                         >
                           {marketMenu(menuKey)}
                         </motion.div>
@@ -2570,6 +2581,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   </div>
                 );
               })}
+              <button
+                type="button"
+                aria-current={activeTab === 'become-partner' ? 'page' : undefined}
+                onClick={() => { setOpenNavMenu(null); setActiveTab('become-partner'); window.scrollTo(0, 0); }}
+                className={`relative hidden xl:inline-flex min-h-11 px-1 whitespace-nowrap shrink-0 text-sm font-medium transition-colors cursor-pointer items-center ${
+                  activeTab === 'become-partner' ? 'text-ocean font-semibold' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {t('Партнёрам', 'Partners')}
+                <span
+                  className={`absolute inset-x-0 bottom-0 h-[2px] bg-ocean transition-transform duration-200 origin-left ${
+                    activeTab === 'become-partner' ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+              </button>
             </nav>
             <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
               <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
@@ -2595,12 +2621,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 className={`phone-bag ${bundleItems.length?"":"phone-empty"} relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
-                    : 'bg-white text-ink border-line hover:border-brand/40'
+                    : 'bg-field text-ink border-line hover:border-brand/40'
                 }`}
               >
                 <ShoppingBag className="size-5 shrink-0" strokeWidth={1.75} />
                 {bundleItems.length > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] grid place-items-center px-1 rounded-full bg-brand text-white border border-white text-xs font-mono font-bold tabular-nums leading-none">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] grid place-items-center px-1 rounded-full bg-brand text-white border border-field text-xs font-mono font-bold tabular-nums leading-none">
                     {bundleItems.length}
                   </span>
                 )}
@@ -2611,7 +2637,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 )}
               </button>
 
-              <div className="wide-prefs hidden sm:flex items-center gap-1">{preferences}</div>
+              <div className="wide-prefs hidden sm:flex items-center gap-1">
+                <HeaderPreferences destination={activeDestination} dark={dark} onToggleTheme={toggleDark} />
+              </div>
 
               {liveUid && (
                 <NotificationInbox
@@ -2641,7 +2669,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     : t('Меню и вход', 'Menu & Sign In')}
                   aria-expanded={accountMenuOpen}
                   aria-haspopup="menu"
-                  className="phone-menu inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-white border border-line hover:border-brand/40 rounded-full shadow-[0_1px_4px_rgba(20,23,26,0.06)] transition-all cursor-pointer whitespace-nowrap"
+                  className="phone-menu inline-flex items-center justify-center min-h-11 min-w-11 gap-1 sm:gap-2.5 px-2 sm:pl-3.5 py-1.5 bg-field border border-line hover:border-brand/40 rounded-full shadow-xs transition-all cursor-pointer whitespace-nowrap"
                 >
                   {accountMenuOpen ? (
                     <X className="w-4 h-4 text-ink" strokeWidth={1.75} />
@@ -2649,12 +2677,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     <Menu className="w-4 h-4 text-ink" strokeWidth={1.75} />
                   )}
                    {!isAuthenticated&&<span className="phone-login sm:hidden text-xs font-semibold text-brand">{t('Войти','Sign in')}</span>}
-                  <span className="text-xs font-semibold text-ink sr-only">
+                  <span className={`text-xs font-semibold text-ink ${isAuthenticated ? 'hidden xl:inline max-w-[100px] truncate' : 'sr-only'}`}>
                     {isAuthenticated
                       ? profile?.name?.split(' ')[0] || t('Кабинет', 'Account')
                       : t('Меню и вход', 'Menu & Sign In')}
                   </span>
-                  <span className={`w-7 h-7 rounded-full bg-brand text-white text-xs font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
+                  <span className={`w-7 h-7 rounded-full bg-navy-surface text-white text-xs font-bold items-center justify-center ${isAuthenticated ? "flex" : "hidden sm:flex"}`}>
                     {isAuthenticated ? userInitials : <LogIn className="w-3.5 h-3.5" strokeWidth={1.75} />}
                   </span>
                 </button>
@@ -2666,7 +2694,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 6, scale: 0.98 }}
                     transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute right-0 mt-2 w-[min(340px,calc(100vw-24px))] sm:w-[356px] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain bg-white border border-line rounded-card shadow-[0_18px_46px_rgba(23,35,33,0.14)] p-3.5 space-y-3 z-50 text-xs"
+                    className="absolute right-0 mt-2 w-[min(340px,calc(100vw-24px))] sm:w-[356px] max-h-[calc(100dvh-76px)] overflow-y-auto overscroll-contain bg-field border border-line rounded-card shadow-raised p-3.5 space-y-3 z-50 text-xs"
                   >
                     {/* Account Identity Header */}
                     <div className="flex items-center justify-between gap-3 pb-3 border-b border-line">
@@ -3012,13 +3040,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
           </div>
 
-          <dialog ref={mobilePreferences} aria-label={t('Язык и валюта','Language and currency')} className="m-auto w-[90vw] max-w-sm p-5 rounded-card backdrop:bg-black/40" onClick={e=>{if(e.target===e.currentTarget)mobilePreferences.current?.close()}}>
+          <dialog ref={mobilePreferences} aria-label={t('Язык, валюта и тема','Language, currency and theme')} className="m-auto w-[90vw] max-w-sm p-5 rounded-card bg-field text-ink border border-line backdrop:bg-black/40" onClick={e=>{if(e.target===e.currentTarget)mobilePreferences.current?.close()}}>
             <div className="space-y-4"><div className="flex items-center justify-between">
-              <strong>{t('Язык и валюта','Language and currency')}</strong>
+              <strong>{t('Язык, валюта и тема','Language, currency and theme')}</strong>
               <button className="size-11 text-xl" aria-label={t('Закрыть','Close')} type="button" onClick={()=>mobilePreferences.current?.close()}>×</button>
             </div>
             <div className="flex justify-around items-center rounded-ctl bg-mist py-2">{preferences}</div>
-            <button type="button" className="min-h-11 rounded-ctl bg-brand text-white w-full" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
+            <div className="flex items-center justify-between rounded-ctl bg-mist px-3 py-2">
+              <span className="text-sm font-medium text-ink">{t('Тема оформления','Appearance')}</span>
+              <button type="button" aria-pressed={dark} onClick={toggleDark} className="inline-flex min-h-10 items-center gap-2 rounded-full border border-line bg-field px-3.5 text-xs font-semibold text-ink cursor-pointer">
+                {dark ? <><Sun className="size-3.5 text-ocean" aria-hidden="true"/><span>{t('Светлая','Light')}</span></> : <><Moon className="size-3.5 text-brand" aria-hidden="true"/><span>{t('Тёмная','Dark')}</span></>}
+              </button>
+            </div>
+            <button type="button" className="min-h-11 rounded-ctl bg-brand text-white font-semibold w-full cursor-pointer" onClick={()=>mobilePreferences.current?.close()}>{t('Готово','Done')}</button></div>
           </dialog>
         </header>
 
@@ -3135,7 +3169,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className="flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-6 w-full outline-none focus-visible:outline-none" style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className={`flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 ${browseNav && storageNoticeVisible ? 'pb-[calc(132px+env(safe-area-inset-bottom))] sm:pb-12' : browseNav ? 'pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-12' : storageNoticeVisible ? 'pb-[calc(64px+env(safe-area-inset-bottom))] sm:pb-12' : 'pb-12'} w-full outline-none focus-visible:outline-none`} style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-card bg-ochre-50 p-4 text-sm text-ochre">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3369,6 +3403,26 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           />
                         )}
 
+                        {activeDestinationId === 'phuket' && (homeMode === 'all' || homeMode === 'rent') && (
+                          <HomeNeighbourhoods
+                            onSelectArea={(area) =>
+                              routeHeroSearch({
+                                marketMode: 'rent',
+                                query: '',
+                                checkInDate: '',
+                                checkOutDate: '',
+                                guests: 2,
+                                rental: { ...emptyRental, areas: [area] },
+                                timestamp: Date.now(),
+                              })
+                            }
+                            onAllAreas={() => {
+                              openMarket('stays');
+                              setRealEstateView('projects');
+                            }}
+                          />
+                        )}
+
                         {(homeMode === 'all' || homeMode === 'experiences' || homeMode === 'services') && (
                           <Suggestions
                             items={shelf.items}
@@ -3378,6 +3432,17 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             only={homeMode === 'experiences' ? 'experiences' : homeMode === 'services' ? 'services' : undefined}
                             search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                           />
+                        )}
+
+                        {homeMode === 'all' && (
+                          <HomePopularServices
+                            onOpen={openMarket}
+                            onOpenSos={() => openSosRoute()}
+                          />
+                        )}
+
+                        {homeMode === 'all' && (
+                          <HomeHowWeWork destinationName={activeDestinationName} />
                         )}
 
                         {(homeMode === 'all' || homeMode === 'buy') && (
@@ -3401,7 +3466,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                               <strong className="block text-base text-danger">{t('Экстренная помощь', 'Emergency help')} · SOS →</strong>
                               <span className="block mt-1 text-sm text-ink">{t('ДТП, врач, граница, полиция, потеря паспорта, авария дома', 'Accident, doctor, border, police, lost passport, home breakdown')}</span>
                             </button>
-                            <button type="button" onClick={() => openSituation('all')} className="p-4 rounded-card bg-white border border-line hover:border-brand text-left cursor-pointer">
+                            <button type="button" onClick={() => openSituation('all')} className="p-4 rounded-card bg-field border border-line hover:border-brand text-left cursor-pointer">
                               <strong className="block text-base text-brand">{t('Все справочники и ситуации →', 'All island guides & situations →')}</strong>
                               <span className="block mt-1 text-sm text-muted">{t('Переезд, визы, школы, бизнес и праздники', 'Moving, visas, schools, business and events')}</span>
                             </button>
@@ -3409,15 +3474,16 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         )}
 
                         {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<Suspense fallback={null}><DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/></Suspense>}
+                        {homeMode === 'all' && <HomeFaq />}
                         {homeMode === 'all' && <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>}
                         {activeDestinationId==='phuket' && homeMode === 'all' && <HomeTrust locale={locale}/>}
-                        {!canPublish && homeMode === 'all' && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-card p-4 border border-line hover:border-brand">
+                        {!canPublish && homeMode === 'all' && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-card p-4 bg-field border border-line hover:border-ocean">
                           <span className="font-semibold text-ink">{t('Сдаёте жильё, проводите экскурсии или оказываете услуги?','Have a property, activity or service to offer?')}</span>
-                          <span className="min-h-11 inline-flex items-center rounded-card px-4 bg-mist text-brand font-bold group-hover:underline">{t('Стать партнёром','Become a partner')} →</span>
+                          <span className="min-h-11 inline-flex items-center rounded-full px-4 bg-mist text-brand font-bold group-hover:underline">{t('Стать партнёром','Become a partner')} →</span>
                         </a>}
-                        <section data-support className="rounded-card bg-mist px-4 py-3 flex flex-wrap items-center gap-x-5 text-sm">
+                        <section data-support className="rounded-card border border-line bg-mist px-4 py-3 flex flex-wrap items-center gap-x-5 text-sm">
                           <h2 className="font-semibold text-ink mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
-                          <a className="inline-flex items-center gap-1.5 text-brand font-medium min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
+                          <a className="inline-flex items-center gap-1.5 text-ocean font-semibold min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
                           <a href={sosHref(undefined, locale, activeDestinationId)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренная помощь','Emergency help')} →</a>
                         </section>
                       </MarketplaceGrid>
@@ -3917,39 +3983,48 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {isAdmin&&!demo&&(activeTab==='services'||activeTab==='experiences')&&<a className="block w-fit my-4 text-sm text-brand underline py-3" href={'?tab='+activeTab+'&lang='+locale+'&demo=1'}>{t('Посмотреть демокаталог','Explore demo catalog')}</a>}
         </main></RequestMember.Provider></BrowseContext.Provider></ShelfProvider></Pages.Provider></GuideContact.Provider></AccountShelf.Provider></Publications.Provider></GuestRequests.Provider></ShopRoute.Provider>
 
+        <StorageNotice
+          visible={storageNoticeVisible}
+          onDismiss={dismissStorageNotice}
+          hasBottomNav={browseNav}
+        />
+
         {browseNav && (
           <div className="sm:hidden">
             <nav data-mobile-browse="" aria-label={t('Быстрая навигация','Quick navigation')}
-              className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-white border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
+              className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-field border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
               {([
-                [House,t('Главная','Home'),'home'],
-                [Search,t('Поиск','Search'),'search'],
-                [Heart,t('Избранное','Favorites'),'saved'],
-                [MessageCircle,t('Сообщения','Messages'),'enquiries'],
-                [UserRound,t('Профиль','Profile'),'documents'],
-              ] as const).map(([Icon,label,target])=>(
-                <button key={target} type="button" aria-current={target===(activeTab==='home'?'home':'search')?'page':undefined}
-                  className="min-h-16 min-w-11 flex-auto min-[380px]:flex-1 flex flex-col items-center justify-center gap-1 text-xs max-[359px]:text-xs font-semibold aria-[current=page]:text-brand"
-                  onClick={()=>{
-                    if(target==='search'){
-                      focusBrowseSearch();
-                      return;
-                    }
-                    if(target==='home'){
-                      setActiveTab('home');
-                    }else{
-                      const url=new URL(location.href);
-                      url.searchParams.set('section',target);
-                      if(target!=='enquiries')url.searchParams.delete('thread');
-                      window.history.replaceState(history.state,'',url);
-                      window.dispatchEvent(new Event('hub:navigate'));
-                      setActiveTab('crm-profile');
-                    }
-                    window.scrollTo(0,0);
-                  }}>
-                  <Icon size={21} aria-hidden="true"/>{label}
-                </button>
-              ))}
+                [Compass,t('Обзор','Explore'),'home'],
+                [House,t('Аренда','Rent'),'stays'],
+                [Briefcase,t('Услуги','Services'),'services'],
+                [Building2,t('Покупка','Buy'),'investments'],
+                [UserRound,isAuthenticated?t('Профиль','Profile'):t('Войти','Sign in'),'auth'],
+              ] as const).map(([Icon,label,target])=>{
+                const isCurrent = target !== 'auth' && activeTab === target;
+                return (
+                  <button key={target} type="button" aria-current={isCurrent?'page':undefined}
+                    className="min-h-[60px] min-w-11 flex-1 flex flex-col items-center justify-center gap-1 px-1 text-xs font-semibold cursor-pointer aria-[current=page]:text-ocean"
+                    onClick={()=>{
+                      if(target==='home'){
+                        setActiveTab('home');
+                        setHomeMode('all');
+                        setActiveProjectId(null);
+                      }else if(target==='auth'){
+                        if(isAuthenticated){
+                          setActiveTab('crm-profile');
+                        }else{
+                          void handleSignIn();
+                        }
+                      }else{
+                        openMarket(target);
+                      }
+                      window.scrollTo(0,0);
+                    }}>
+                    <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
             </nav>
           </div>
         )}
@@ -4003,23 +4078,23 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* Editorial footer */}
-        <footer className={`site-footer border-t border-line bg-mist shrink-0 ${browseNav?"pb-[calc(68px+env(safe-area-inset-bottom))] sm:pb-0":""} ${activeTab==="home"?"":"mt-8"}`}>
-          <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-2 md:py-5 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-muted">
+        <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(128px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
+          <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 py-4 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:block lg:col-span-12 space-y-4">
               <div>
-                <div className="font-display font-extrabold text-lg text-ink">
+                <div className="font-display font-extrabold text-lg text-navy-ink">
                   <Brand />
                 </div>
-                <p className="mt-1 text-sm font-medium text-brand">{lang==='ru' ? 'Помогать людям чувствовать себя за рубежом как дома.' : 'Make life abroad feel local.'}</p>
-                <p className="text-xs text-muted mt-1.5 leading-relaxed max-w-sm">
+                <p className="mt-1 text-sm font-medium text-ocean">{lang==='ru' ? 'Помогать людям чувствовать себя за рубежом как дома.' : 'Make life abroad feel local.'}</p>
+                <p className="text-xs text-navy-muted mt-1.5 leading-relaxed max-w-sm">
                   {footerCopy?t(footerCopy.ru,footerCopy.en):t(...marketFooter(activeTab))}
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-semibold text-ink bg-mist border border-line rounded-ctl px-2.5 py-1.5 inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-brand" />
+                <span className="text-xs font-semibold text-navy-ink bg-navy-panel border border-navy-panel rounded-ctl px-2.5 py-1.5 inline-flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-ocean" />
                   <span>
                     {activeDestinationName}, {activeDestinationCountry}
                   </span>
@@ -4050,7 +4125,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     <button
                       type="button"
                       onClick={link.onClick}
-                      className="hover:text-brand transition-colors cursor-pointer text-left"
+                      className="text-navy-muted hover:text-white transition-colors cursor-pointer text-left"
                     >
                       {link.label}
                     </button>
@@ -4080,24 +4155,24 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             ].map(group=><details key={group.title} aria-label={group.title} className="lg:col-span-2">
               <summary>{group.title}</summary>
               {group.links.map(l=>'href' in l
-                ? <a key={l.name} href={l.href} className="block text-left py-2 hover:text-brand">{l.name}</a>
-                : <button key={l.name} type="button" className="block text-left py-2 hover:text-brand" onClick={l.go}>{l.name}</button>)}
+                ? <a key={l.name} href={l.href} className="block text-left py-2 text-navy-muted hover:text-white">{l.name}</a>
+                : <button key={l.name} type="button" className="block text-left py-2 text-navy-muted hover:text-white cursor-pointer" onClick={l.go}>{l.name}</button>)}
             </details>)}
             <details className="lg:col-span-2">
               <summary>{aboutCopy[aboutLanguage(locale)].links.about}</summary>
-              {[...aboutLinks,...legalLinks].map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 hover:text-brand focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
+              {[...aboutLinks,...legalLinks].map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 text-navy-muted hover:text-white focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
             </details>
             <details className="lg:col-span-2">
               <summary>
                 {t('Помощь и контакты', 'Help & contacts')}
               </summary>
               <div className="space-y-1.5">
-                <button type="button" className="block text-left py-2 text-brand font-semibold" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
+                <button type="button" className="block text-left py-2 text-ocean hover:text-white font-semibold cursor-pointer" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
                   href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-ink hover:text-brand font-semibold"
+                  className="flex items-center gap-2 text-navy-ink hover:text-white font-semibold"
                 >
                   <MessageCircle className="w-3.5 h-3.5 text-confirmed" />
                   <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
@@ -4105,19 +4180,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {HAS_PUBLIC_CONTACT_EMAIL && (
                   <a
                     href={buildAdminMailtoUrl(`myUNO Concierge (${activeDestinationName})`, "")}
-                    className="flex items-center gap-2 text-muted hover:text-brand"
+                    className="flex items-center gap-2 text-navy-muted hover:text-white"
                   >
-                    <Mail className="w-3.5 h-3.5 text-brand" />
+                    <Mail className="w-3.5 h-3.5 text-ocean" />
                     <span>{ADMIN_CONTACT_EMAIL}</span>
                   </a>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
+              <div className="flex flex-wrap items-center gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => openSosRoute()}
-                  className="px-3.5 py-2 rounded-ctl bg-danger-50 border border-danger/30 hover:bg-danger text-danger hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-ctl bg-navy-panel border border-danger/40 hover:bg-danger text-navy-ink hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
                   <span>{t('Экстренная помощь', 'Emergency help')} · SOS</span>
@@ -4128,7 +4203,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     type="button"
                     disabled={seedingCatalog}
                     onClick={handleSeedCatalog}
-                    className="px-3 py-2 rounded-ctl border border-gold/50 text-ochre hover:bg-ochre-50 transition-colors text-xs font-semibold cursor-pointer"
+                    className="px-3 py-2 rounded-ctl border border-gold/50 text-gold hover:bg-navy-panel transition-colors text-xs font-semibold cursor-pointer"
                   >
                     {seedingCatalog
                       ? t('Обновляем…', 'Syncing...')
@@ -4140,8 +4215,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           </div>
 
           {/* Sub-Footer Legal & Auth Strip */}
-          <div className="border-t border-ink/[0.06] bg-mist/70">
-            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-subtle">
+          <div className="border-t border-navy-panel bg-navy-surface">
+            <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-navy-muted">
               <span>
                 © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd. ·{' '}
                 {t(
@@ -4164,14 +4239,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               {isAuthenticated ? (
                 <span>
                   {t('Аккаунт:', 'Signed in:')}{' '}
-                  <strong className="text-ink">{firebaseUser?.email}</strong>
+                  <strong className="text-navy-ink">{firebaseUser?.email}</strong>
                   {isAdmin ? ' · Admin' : ''}
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={handleSignIn}
-                  className="text-brand font-semibold hover:underline cursor-pointer"
+                  className="text-ocean hover:text-white font-semibold hover:underline cursor-pointer"
                 >
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>

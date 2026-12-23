@@ -2,6 +2,7 @@ import {useTripBundle} from '../tripBundle';
 import {tripChecklist,tripQuestion} from '../domain/bundle';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
+import { IslandLifeComparisons } from './IslandLifeComparisons';
 import {
   Send,
   CheckSquare,
@@ -251,8 +252,12 @@ export default function RelocationHub({
         </div>
       </div>
 
+      {destinationId === 'phuket' && (
+        <IslandLifeComparisons showNeighbourhoods showEmergency />
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-white rounded-card border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-field rounded-card border border-line shadow-card overflow-hidden flex flex-col justify-between">
           <div>
             <div className="p-6 space-y-4 border-b border-line bg-mist">
               <div className="flex justify-between items-center text-xs">

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { IslandLifeComparisons } from './IslandLifeComparisons';
 import {
   ArrowLeft,
   Car,
@@ -247,7 +248,9 @@ export default function SosEmergencyHub({
         </button>
       </div>
 
-      <div className="rounded-sheet bg-gradient-to-b from-danger-50/80 via-danger-50/35 to-white border border-danger/20 p-5 sm:p-7 space-y-5">
+      {thai && <IslandLifeComparisons showNeighbourhoods={false} showEmergency />}
+
+      <div className="rounded-sheet bg-field border border-danger/25 p-5 sm:p-7 space-y-5 shadow-card">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <h1 id="sos-page-heading" className="text-page text-ink">

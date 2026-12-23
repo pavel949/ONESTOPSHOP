@@ -56,8 +56,8 @@ export function StayFields({
     : "";
   const valid = validStart && nights > 0 && (!maxNights || nights <= maxNights);
   const input =
-    "w-full min-w-0 max-w-full bg-white border border-line rounded-ctl min-h-11 px-2 text-sm text-ink focus:ring-2 focus:ring-brand";
-  const label = "min-w-0 grid gap-1 text-xs font-medium text-muted";
+    "w-full min-w-0 max-w-full bg-field border border-line rounded-ctl min-h-11 px-3 text-sm font-medium text-ink focus:ring-2 focus:ring-ocean";
+  const label = "min-w-0 grid gap-1.5 text-xs font-semibold text-muted";
   const attrs = { form, disabled: busy, required: true };
   function count(
     title: string,
@@ -107,18 +107,18 @@ export function StayFields({
   return (
     <div
       className={
-        "grid grid-cols-2 gap-2 min-w-0 " +
+        "grid gap-3 min-w-0 " +
         (hero
-          ? "intro-extra md:col-span-2 xl:col-span-5 xl:grid-cols-[1fr_1fr_4rem]"
+          ? "intro-extra grid-cols-1 sm:grid-cols-2 md:col-span-2 xl:col-span-5 xl:grid-cols-[1fr_1fr_5rem]"
           : wide
-            ? "col-span-full md:grid-cols-4"
-            : "")
+            ? "grid-cols-1 sm:grid-cols-2 col-span-full md:grid-cols-4"
+            : "grid-cols-2")
       }
     >
       <label className={label}>
         {t("Заезд", "Check-in")}
-        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-brand"}>
-          <span aria-hidden="true">{display(from)}</span>
+        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-ocean"}>
+          <span aria-hidden="true" className="truncate tabular-nums">{display(from)}</span>
           <input
           {...attrs}
           type="date" aria-label={t("Заезд","Check-in")}
@@ -133,8 +133,8 @@ export function StayFields({
       </label>
       <label className={label}>
         {t("Выезд", "Check-out")}
-        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-brand"}>
-          <span aria-hidden="true">{display(until)}</span>
+        <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-ocean"}>
+          <span aria-hidden="true" className="truncate tabular-nums">{display(until)}</span>
           <input
           {...attrs}
           type="date" aria-label={t("Выезд","Check-out")}
@@ -167,8 +167,8 @@ export function StayFields({
         aria-live="polite"
         className={
           (hero
-            ? "self-end rounded-ctl bg-mist text-sm px-2 py-3 " + (issue || invalidParty ? "xl:col-span-full" : "xl:hidden ")
-            : "self-end rounded-ctl bg-mist text-sm px-2 py-3 ") +
+            ? "self-end rounded-ctl bg-mist text-xs font-medium text-muted px-3 py-2.5 " + (issue || invalidParty ? "sm:col-span-full" : "xl:hidden sm:col-span-full")
+            : "self-end rounded-ctl bg-mist text-sm px-3 py-2.5 ") +
           (onChildren ? "col-span-full" : "")
         }
       >

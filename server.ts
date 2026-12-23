@@ -77,7 +77,7 @@ import { readStayBrief, validStayRequest } from './server/stayBrief';
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
-import { MEDIA_PREFIXES, parseMediaOrigin } from './scripts/mediaOrigin';
+import { MEDIA_PREFIXES, mediaOrigin, parseMediaOrigin } from './scripts/mediaOrigin';
 
 dotenv.config();
 
@@ -844,6 +844,11 @@ ${voiceInstruction(lang)}`;
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const media = mediaOrigin();
+    if (media) app.get(new RegExp('^/(' + MEDIA_PREFIXES.join('|') + ')/[\\w./-]+$'), (req, res) => {
+      if (req.path.includes('..')) return notFound(req, res);
+      res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },

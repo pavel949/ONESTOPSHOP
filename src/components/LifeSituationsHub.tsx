@@ -1,4 +1,5 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
+import { IslandLifeComparisons } from './IslandLifeComparisons';
 import { marketLabel } from '../domain/marketCopy';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
@@ -288,6 +289,10 @@ export default function LifeSituationsHub({
           message: contactText,
         }}
       />
+
+      {destinationId === 'phuket' && selectedCategory === 'all' && !topics.length && (
+        <IslandLifeComparisons showNeighbourhoods showEmergency={false} />
+      )}
 
       {destinationId === 'phuket' && (
         <aside
