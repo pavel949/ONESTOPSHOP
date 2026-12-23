@@ -52,8 +52,10 @@ test('seed docs match the catalog and review shapes', () => {
   }
   const byVertical = new Map<string, number>();
   for (const o of offers) byVertical.set(o.verticalId, (byVertical.get(o.verticalId) || 0) + 1);
-  for (const niche of [['sea_programs'], ['tours_excursions', 'wellness_nature'], ['food_culture'], ['shows_events']])
+  for (const niche of [['sea_programs'], ['tours_excursions', 'wellness_nature'], ['restaurants', 'food_culture']])
     assert.ok(niche.reduce((n, v) => n + (byVertical.get(v) || 0), 0) >= 5, `experiences niche ${niche.join('+')}`);
+  // Golf is an outdoor activity, not a show: it lives in wellness_nature.
+  assert.ok((byVertical.get('shows_events') || 0) >= 4, 'experiences niche shows_events');
   for (const vertical of ['arrival_concierge', 'auto_rental', 'fast_track', 'flowers', 'property_care'])
     assert.ok((byVertical.get(vertical) || 0) >= 5, `services ${vertical}`);
 

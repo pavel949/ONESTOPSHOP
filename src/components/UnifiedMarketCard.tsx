@@ -7,7 +7,7 @@ import { useLanguage } from '../i18n';
  * (Stays, Buy, Experiences, Services) per design-and-voice.md §2.6 / §7.6.
  */
 export const MARKET_GRID_CLASS =
-  'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6 items-stretch';
+  'grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 lg:gap-6 items-stretch';
 
 export const MARKET_CARD_CLASS =
   'group relative flex flex-col h-full min-w-0 rounded-card bg-field border border-line overflow-hidden shadow-card hover:shadow-raised hover:border-ocean/50 transition-all duration-200';

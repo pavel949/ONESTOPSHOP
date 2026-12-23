@@ -13,11 +13,12 @@ import {useStock} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
-import {ApartmentPage,ManagedHomeCard,ManagedHomes,managedMatches} from './ManagedHomes'
+import {ApartmentPage,ManagedHomeCard,managedMatches} from './ManagedHomes'
 import {configuredHomes} from '../domain/configuredHomes'
-import {areaKey,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
+import {canonicalArea,homeInDistricts,inDistricts,decodeDistricts,rentalDistricts} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
+import {homes as referenceHomes} from '../data/bangGuide';
 import {RentalFilters} from './RentalFilters';
 import {useProjects} from './ProjectDirectory';
 import {StayFields,BookingAction} from './StayFields'
@@ -356,6 +357,8 @@ function diffDays(startIso: string, endIso: string): number {
   return Math.max(1, raw);
 }
 
+const resortHome=referenceHomes.find(home=>home.id===resortId)!;
+
 export default function RealEstateHub({
   complexes,
   sourceProjects = complexes,
@@ -490,6 +493,7 @@ export default function RealEstateHub({
   const [editingStay, setEditingStay] = useState(false);
   const [categoryTab, setCategoryTab] = useState<CategoryTab>('all');
   const [mapVisible,setMapVisible] = useState<boolean|null>(null);
+  const [allHomes,setAllHomes] = useState(false);
   const [wide,setWide] = useState(false);
   useEffect(()=>{
     const screen=window.matchMedia('(min-width:1024px)');
@@ -662,7 +666,7 @@ export default function RealEstateHub({
   },[marketMode,unifiedItems,checkInDate,checkOutDate,guestsCount,minBedrooms,poolOnly,bookings]);
   const filteredItems = useMemo(() => {
     const list = unifiedItems.filter((item) => {
-      if(areas.length&&!areas.some(a=>areaKey(a)===areaKey(item.area)))return false;
+      if(!inDistricts(item.area,areas))return false;
       if(classes.length&&!matchesStayType(classes,item.propertyClass,item.id))return false;
       if (searchArea.trim()) {
         const hay = `${item.propertyCode} ${item.id} ${item.title} ${item.area} ${item.developerOrBrand || ''} ${item.address || ''} ${item.propertyClass} ${item.ownershipType} ${item.description} ${item.amenities.join(' ')}`;
@@ -771,13 +775,12 @@ export default function RealEstateHub({
     destinationId,
   ]);
 
-  const mapped = useMemo(()=>filteredItems.flatMap(item=>{
+  const mappedComplexes = useMemo(()=>filteredItems.flatMap(item=>{
     if(item.kind!=='complex')return [];
     const point=item.complex.coordinates;
     return validPoint(point)
       ? [item.complex] : [];
   }),[filteredItems]);
-  const split = (mapVisible ?? wide) && mapped.length>0;
 
   function useNightlyDates() {
     if(marketMode==='rent_short')return;
@@ -1334,7 +1337,7 @@ export default function RealEstateHub({
   }}
   const featuredRentals=directory.filter(c=>c.visible&&c.rent&&matchesStayType(classes,c.p?.propertyClass??c.h?.project?.propertyClass??'condo',c.h?.id??c.id))
   const propertyTypeChoices=(<div role="group" aria-label={t('Тип жилья','Property type')} className="flex items-center gap-2 max-sm:[&>button]:shrink-0">
-        {([['condo',t('Кондо','Condos')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')],['all',t('Все типы','All types')]] as const).map(([id,label])=>{
+        {([['all',t('Все типы','All types')],['condo',t('Кондо','Condos')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
           const active=id==='all'?!classes.length:id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id)
           return <button key={id} type="button" aria-pressed={active}
             className={`min-h-11 px-3.5 text-xs sm:text-sm rounded-full font-medium border border-line bg-white text-ink hover:border-brand/50 hover:bg-brand-50/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold aria-pressed:shadow-xs ${id==='all'?'sm:order-first':''}`}
@@ -1344,8 +1347,7 @@ export default function RealEstateHub({
         })}
       </div>)
   const hasInstantBookListings=useMemo(()=>unifiedItems.some(item=>item.instantBook),[unifiedItems]);
-  const compatible=(v:string)=>/bang[ -]?tao|layan|thep krasattri|банг[ -]?тао|лаян/i.test(canonicalArea(v))
-  const showResort=destinationId==='phuket'&&(!savedOnly||savedIds.includes(resortId))&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&minBedrooms<=3&&(!areas.length||areas.some(compatible))&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
+  const showResort=destinationId==='phuket'&&(!savedOnly||savedIds.includes(resortId))&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&minBedrooms<=3&&homeInDistricts(resortHome,areas)&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
   const requestHomes=(destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
     ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
@@ -1355,27 +1357,13 @@ export default function RealEstateHub({
     () => (savedOnly ? filteredItems.filter((item) => savedIds.includes(item.id)) : filteredItems),
     [filteredItems, savedOnly, savedIds]
   );
-  const showcaseUnits = useMemo(() => {
-    const need = showResort ? 2 : 3;
-    const seen = new Set<string>();
-    const picked: typeof requestHomes = [];
-    for (const u of requestHomes) {
-      if (!seen.has(u.project)) {
-        seen.add(u.project);
-        picked.push(u);
-        if (picked.length >= need) break;
-      }
-    }
-    if (picked.length < need) {
-      for (const u of requestHomes) {
-        if (!picked.some((p) => p.id === u.id)) {
-          picked.push(u);
-          if (picked.length >= need) break;
-        }
-      }
-    }
-    return picked;
-  }, [requestHomes, showResort]);
+  // Homes let through our own team sit beside live listings: one list, and one map with each residence once.
+  const homeProjects=[...new Map(requestHomes.map(u=>[u.project,u.item])).entries()].flatMap(([id,item])=>
+    item.lat&&item.lng&&!mappedComplexes.some(p=>p.id===id)
+      ? [{...item.project,id,title:item.name,area:item.area??'Bangtao',destinationId,galleryImages:item.images,coordinates:{lat:item.lat,lng:item.lng}} as unknown as PropertyComplex] : []);
+  const mapped=[...mappedComplexes,...homeProjects];
+  const split = (mapVisible ?? wide) && mapped.length>0;
+  const shownHomes=allHomes?requestHomes:requestHomes.slice(0,8);
   const countResort=showResort && (verifiedResort===resortKey)
   const totalResults=visibleItems.length+requestHomes.length+Number(countResort)
   const resortCard=showResort?<ResortListing compactCard saved={savedIds.includes(resortId)} onToggleSave={onToggleSave?()=>onToggleSave(resortId):undefined} t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
@@ -1920,44 +1908,8 @@ export default function RealEstateHub({
         </div>
       </div>
 
-      {/* First Screen 3-Column Showcase Row (Visible immediately above the fold) */}
-      {(visibleItems.length === 0 && (showResort || showcaseUnits.length > 0)) && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {resortCard}
-          <StayDates.Provider value={dates}>
-            {showcaseUnits.map((unit) => (
-              <ManagedHomeCard
-                key={unit.id}
-                unit={unit}
-                saved={savedIds.includes(unit.project) || savedIds.includes(unit.id)}
-                onToggleSave={onToggleSave}
-              />
-            ))}
-          </StayDates.Provider>
-        </div>
-      )}
 
-      {visibleItems.length > 0 && resortCard && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {resortCard}
-        </div>
-      )}
-
-      {destinationId==='phuket'&&marketMode!=='buy'?<StayDates.Provider value={dates}><StayMatcher openResort={()=>openProjectProfile(resortId)}/></StayDates.Provider>:<TeamHelperStrip
-        title={t('Хотите помощь с выбором жилья?', 'Want help choosing a home?')}
-        description={t(
-          'Подскажите даты и пожелания — команда на Пхукете проверит наличие и условия напрямую в комплексе.',
-          'Tell us your dates and what matters to you. Our Phuket team can check with the property.'
-        )}
-        message={t(
-          'Здравствуйте. Помогите, пожалуйста, подобрать жильё на Пхукете.',
-          'Hello! Could you help me choose a place to stay in Phuket?'
-        )}
-      />}
-
-      {requestHomes.length>0&&<StayDates.Provider value={dates}><ManagedHomes units={requestHomes} open={openProjectProfile} flat={sortBy!=='recommended'} savedIds={savedIds} onToggleSave={onToggleSave}/></StayDates.Provider>}
-
-      {visibleItems.length === 0 && (showResort||requestHomes.length>0)?null:visibleItems.length === 0 ? (
+      {visibleItems.length === 0 && !showResort && !requestHomes.length ? (
         <div className="bg-mist border border-line rounded-[20px] p-5 sm:p-8 text-center space-y-3">
           <Building2 className="w-8 h-8 text-subtle mx-auto" strokeWidth={1.5} />
           <p className="text-sm font-semibold text-ink">
@@ -2000,10 +1952,11 @@ export default function RealEstateHub({
               }}
               selectedProjectId={pin} onSelectProject={setPin}
               heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
-              onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
-            <p className="font-mono text-xs text-muted tabular-nums py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
+              onOpenProject={id=>{const project=mappedComplexes.find(p=>p.id===id);if(project)void openComplexPdp(project);else openProjectProfile(id)}}/>
+            <p className="font-mono text-xs text-muted tabular-nums py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length+new Set(requestHomes.map(u=>u.project)).size}</p>
           </aside>}
           <div className={'grid items-stretch grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
+          {resortCard}
           {visibleItems.map((original) => {
             const selection=stayMatches.get(original.id);
             const item=selection?{...original,bedrooms:selection.bedrooms,areaSqm:selection.areaSqm,maxGuests:selection.maxGuests}:original;
@@ -2285,9 +2238,29 @@ export default function RealEstateHub({
               </article>
             );
           })}
+          <StayDates.Provider value={dates}>
+            {shownHomes.map((unit) => (
+              <ManagedHomeCard key={unit.id} unit={unit} saved={savedIds.includes(unit.project) || savedIds.includes(unit.id)} onToggleSave={onToggleSave} />
+            ))}
+          </StayDates.Provider>
+          {shownHomes.length<requestHomes.length&&<button type="button" onClick={()=>setAllHomes(true)}
+            className="col-span-full min-h-12 rounded-ctl border border-line bg-field text-sm font-semibold text-ink hover:border-ocean hover:text-ocean cursor-pointer">
+            {t('Показать ещё','Show more')} · {requestHomes.length-shownHomes.length}
+          </button>}
           </div>
         </div>
       )}
+      {destinationId==='phuket'&&marketMode!=='buy'?<StayDates.Provider value={dates}><StayMatcher openResort={()=>openProjectProfile(resortId)}/></StayDates.Provider>:<TeamHelperStrip
+        title={t('Хотите помощь с выбором жилья?', 'Want help choosing a home?')}
+        description={t(
+          'Подскажите даты и пожелания — команда на Пхукете проверит наличие и условия напрямую в комплексе.',
+          'Tell us your dates and what matters to you. Our Phuket team can check with the property.'
+        )}
+        message={t(
+          'Здравствуйте. Помогите, пожалуйста, подобрать жильё на Пхукете.',
+          'Hello! Could you help me choose a place to stay in Phuket?'
+        )}
+      />}
         </>
       )}
 

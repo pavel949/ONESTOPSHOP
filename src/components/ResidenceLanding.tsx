@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import type {ResortEnquiry} from '../domain/resortLookup'
@@ -97,9 +98,7 @@ export default function ResidenceLanding({
       <header>
         <p className="text-sm text-brand mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
-          {item.area === 'Bangtao'
-            ? t('Банг-Тао / Лаян', 'Bang Tao / Layan')
-            : item.area}
+          {item.area}
         </p>
         <h1 className="font-semibold text-2xl md:text-4xl tracking-tight">
           {item.name}
@@ -114,7 +113,7 @@ export default function ResidenceLanding({
           choose('buy')
           requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}))
         }}>
-          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString(locale)} ฿ →
+          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {thb(u.salePriceTHB)} →
         </a>)}
         {buyingResale&&portfolio.length>0&&<button type="button" onClick={()=>choose('rent')} className="block min-h-11 text-brand underline">{t('Посмотреть аренду','View rentals')}</button>}
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
@@ -507,9 +506,7 @@ export default function ResidenceLanding({
                 </div>
                 <div className="p-3.5 space-y-1">
                   <p className="text-xs text-muted">
-                    {h.area === 'Bangtao'
-                      ? t('Банг-Тао / Лаян', 'Bang Tao / Layan')
-                      : h.area}
+                    {h.area}
                   </p>
                   <strong className="block text-sm font-semibold text-ink group-hover:text-brand transition-colors">
                     {h.name}

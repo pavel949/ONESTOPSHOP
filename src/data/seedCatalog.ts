@@ -1658,7 +1658,7 @@ export function buildSeedCatalogVerticals(): CatalogVertical[] {
       descriptionRu: 'Приватные чартеры, парусные катамараны, маршруты на Пхи-Пхи, Симиланы и острова.',
       commissionRate: 0.15,
       slaMinutes: 20,
-      subcategories: ['Private Yachts', 'Sailing Catamarans', 'Island Excursions', 'Fishing Charters', 'Diving & Snorkeling'],
+      subcategories: ['Private Yachts', 'Sailing Catamarans', 'Speedboats', 'Island Excursions', 'Fishing Charters', 'Diving & Snorkeling'],
       attributeSchema: [
         { key: 'marinaPier', label: 'Departure Pier / Marina', type: 'text', placeholder: 'Ao Po Grand Marina' },
         { key: 'vesselLengthFt', label: 'Vessel Length (ft)', type: 'number', placeholder: '55' },
@@ -1729,7 +1729,7 @@ export function buildSeedCatalogVerticals(): CatalogVertical[] {
       description: '40+ on-island maintenance crews for housekeeping, AC & MEP engineering, pool care, and pest control.',
       commissionRate: 0.1,
       slaMinutes: 45,
-      subcategories: ['Deep Cleaning', 'Engineering & AC Repair', 'Pest Control', 'Pool & Garden', 'Turnkey Care'],
+      subcategories: ['Cleaning', 'Deep Cleaning', 'Engineering & AC Repair', 'Pest Control', 'Pool & Garden', 'Turnkey Care', 'Nanny'],
       attributeSchema: [
         { key: 'serviceFrequency', label: 'Frequency / Warranty', type: 'text', placeholder: 'One-off or Monthly SLA' },
         { key: 'inHouseCrew', label: '40+ Phuket Crew Dispatched', type: 'boolean' },
@@ -1745,7 +1745,7 @@ export function buildSeedCatalogVerticals(): CatalogVertical[] {
       description: 'HKT meet and assist, border entry consultations, airport transfers, visas, TM30 and school tours.',
       commissionRate: 0.1,
       slaMinutes: 15,
-      subcategories: ['Airport Fast-Track', 'Executive Transfers', 'Car & Motorbike Rental', 'Boat & Yacht Transfers', 'Visa & Legal Filing'],
+      subcategories: ['Airport Fast-Track', 'Airport Transfer', 'Executive Transfers', 'Chauffeur', 'Car & Motorbike Rental', 'Boat & Yacht Transfers', 'Visa & Legal Filing'],
       attributeSchema: [
         { key: 'terminalOrZone', label: 'Terminal / Coverage Zone', type: 'text', placeholder: 'HKT International' },
         { key: 'bilingualEscort', label: 'EN / RU / TH Escort', type: 'boolean' },

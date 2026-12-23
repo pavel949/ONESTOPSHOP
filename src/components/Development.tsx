@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {DevelopmentOffers} from './DevelopmentOffers'
 import {BuyerService} from './BrokerRequest'
 import {CatalogState} from '../domain/catalogState'
@@ -29,7 +30,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
  const plans=kit.plans.filter(p=>p.block===block&&(!beds||p.bedrooms===beds))
  const [id,show]=useState('')
  const plan=plans.find(p=>p.id===id)||plans[0]
- const money=(value:number)=>Number.isFinite(value)&&value>=0?value.toLocaleString(locale)+' ฿':t('Уточнить','On request')
+ const money=(value:number)=>Number.isFinite(value)&&value>=0?thb(value):t('Уточнить','On request')
  const area=t('м²','m²')
  const docs=kit.docs
  const ru=locale==='ru'
@@ -159,7 +160,7 @@ export function DevelopmentContact({item,selection}:{item:BangCard;selection?:st
 }
 
 export function DevelopmentSummary({item}:{item:BangCard}) {
- const {locale,t}=useLanguage()
+ const {t}=useLanguage()
  const {currency,ratesPerUsd,formatPrice}=useCurrency()
  const kit=item.development
  if(!kit?.ranges.length)return null
@@ -167,7 +168,7 @@ export function DevelopmentSummary({item}:{item:BangCard}) {
  const span=(values:number[])=>[...new Set([Math.min(...values),Math.max(...values)])].join('–')
  return <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-card bg-mist text-sm">
    <div><dt>{t('По прайсу от','Indicative price from')}</dt>
-     <dd className="text-brand font-semibold text-lg">{min.toLocaleString(locale)} ฿</dd>
+     <dd className="text-brand font-semibold text-lg">{thb(min)}</dd>
      {currency!=='THB'&&ratesPerUsd.THB>0&&<dd>≈ {formatPrice(min/ratesPerUsd.THB)}</dd>}
    </div>
    <div><dt>{t('Спальни','Bedrooms')}</dt><dd className="text-lg font-semibold">{span(kit.ranges.map(r=>r.beds))}</dd></div>

@@ -312,12 +312,12 @@ function PartnerForm({
 
   return (
     <div className="space-y-5 text-ink [overflow-wrap:anywhere]">
-      <header className="border-b border-line pb-5 space-y-3">
+      <header data-page-band="" className="bg-field py-5 sm:py-6 space-y-3">
         <p className="text-sm font-semibold text-brand">
           {t('Партнёрам myUNO', 'Partner with myUNO')} · {market}
           {lane!=='stays' && lane!=='managed' && <span className="block sm:inline sm:before:content-['·_'] sm:ml-1">{subject}</span>}
         </p>
-        <h1 className="text-page text-ink">
+        <h1 className="text-section text-ink">
           {lane === 'managed' ? t('Подключите объекты под управлением','List your managed properties')
             : t('Разместите своё предложение', 'List your property, service or experience')}
         </h1>
@@ -503,17 +503,22 @@ function PartnerForm({
           <fieldset className="min-w-0 space-y-4" disabled={submitting}>
             <legend className="text-panel text-ink">1 · {t('Ваше предложение', 'Your offer')}</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="text-sm font-medium text-body min-w-0">
-                {t('Направление партнёрства','Partner category')}
-                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
-                  <span aria-hidden="true">{tracks.find(item=>item.id===selectedTrack)?.title}</span>
-                  <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
-                  <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={selectedTrack}
+              <div className="min-w-0 sm:col-span-2">
+                <p className="text-sm font-medium text-body">{t('Направление партнёрства','Partner category')}</p>
+                {/* The select is the control for keyboards and screen readers; the tiles are the same choice for a pointer. */}
+                <div className="relative mt-2 grid grid-cols-1 gap-2 rounded-card sm:grid-cols-3 focus-within:ring-2 focus-within:ring-ocean focus-within:ring-offset-2">
+                  <select aria-label={t('Направление партнёрства','Partner category')} className="sr-only" value={selectedTrack}
                     onChange={e => choose(supplyIntent(e.target.value, undefined).supply)}>
                     {tracks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
                   </select>
-                </span>
-              </label>
+                  {tracks.map(item => <button key={item.id} type="button" aria-hidden="true" tabIndex={-1} data-track={item.id}
+                    onClick={() => choose(supplyIntent(item.id, undefined).supply)}
+                    className={'min-h-14 rounded-card border px-4 py-3 text-left text-sm font-semibold cursor-pointer transition-colors ' + (item.id === selectedTrack
+                      ? 'border-navy-surface bg-navy-surface text-white' : 'border-line bg-mist text-ink hover:border-ocean')}>
+                    {item.title}
+                  </button>)}
+                </div>
+              </div>
               {options.length > 1 && <label className="text-sm font-medium text-body min-w-0">
                 {t('Специализация', 'Speciality')}
                 <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">

@@ -1,5 +1,5 @@
 import {matchesStayType} from '../src/domain/residenceOffers';
-import {areaKey} from '../src/domain/areaNames';
+import {areaKey,homeInDistricts,inDistricts} from '../src/domain/areaNames';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
@@ -50,7 +50,7 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
     const districts=districtFilter([...(input.scopedProviders||[]) as any[],...(input.scopedOfferings||[]) as any[],...(input.carCharters||[]) as any[]],Array.isArray(input.areaFilter)?input.areaFilter:[String(input.areaFilter)]);
     const result = runInNewContext(code + '\n' + target, {
       activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
-      SERVICE_GROUPS_META,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
+      SERVICE_GROUPS_META,inDistricts,homeInDistricts,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
       topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:Number(input.browseCount??0)},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
@@ -200,7 +200,7 @@ cases('services', services, [
 
 import {saleSlice,eligibleSales} from '../src/domain/projectShowcase'
 const sales = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties'], {
-  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,
+  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,inDistricts,homeInDistricts,
   saleComplexes:[149999,150000,299999,300000,599999,600000,1199999,1200000].map((price,i)=>({
     ...home,id:'p'+i,minSalePrice:price,dealModes:[i % 2 ? 'buy_resale':'buy_new'],developerOrBrand:'Acme',
     newDevelopmentSpecs:{downPaymentPct:i===1 ? 10 : 100},
@@ -297,7 +297,7 @@ cases('198 property classes', sales, [
 ]);
 
 const recommendations = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','filteredProperties','advised'],{
-  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,
+  saleSlice,eligibleSales,settings:new Map(),isBuyCriteriaEmpty,areaKey,inDistricts,homeInDistricts,
   saleComplexes: [
     {...classes[0],id:'yield',projectedYield:9},
     {...classes[1],id:'plan',projectedYield:8,newDevelopmentSpecs:{downPaymentPct:25}},

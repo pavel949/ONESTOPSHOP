@@ -651,7 +651,7 @@ export default function AdminPlatformGrowthPanels({
                 required
                 placeholder={t(
                   'Например, «Скидка 15 % при раннем бронировании виллы в Банг-Тао»',
-                  'e.g. Early-Season Bang Tao Villa Privilege -15% + Fast-Track'
+                  'e.g. Early-Season Bangtao Villa Privilege -15% + Fast-Track'
                 )}
                 value={promoDraft.title}
                 onChange={(e) => setPromoDraft({ ...promoDraft, title: e.target.value })}

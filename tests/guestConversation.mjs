@@ -198,7 +198,7 @@ try {
       assert.equal(row.propertyId,propertyId)
       assert.equal(row.enquiryType,'purchase_inquiry')
       assert.equal(row.userId,g.uid)
-      assert(row.message.includes(amount+' ฿')&&row.message.includes('Leasehold'))
+      assert(row.message.includes('THB '+amount)&&row.message.includes('Leasehold'))
       assert(!row.checkInDate&&!row.checkOutDate)
       await detail.getByRole('link',{name:/Открыть переписку/}).tap()
       await p.getByLabel('Ваш ответ').first().waitFor()

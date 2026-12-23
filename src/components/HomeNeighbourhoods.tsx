@@ -6,7 +6,7 @@ const AREAS = [
   { id: 'laguna', ru: 'Лагуна', en: 'Laguna', query: 'Laguna' },
   { id: 'kamala', ru: 'Камала', en: 'Kamala', query: 'Kamala' },
   { id: 'surin', ru: 'Сурин', en: 'Surin', query: 'Surin' },
-  { id: 'bangtao', ru: 'Банг-Тао', en: 'Bang Tao', query: 'Bangtao' },
+  { id: 'bangtao', ru: 'Банг-Тао', en: 'Bangtao', query: 'Bangtao' },
 ] as const;
 
 interface HomeNeighbourhoodsProps {
@@ -35,7 +35,7 @@ export const HomeNeighbourhoods: React.FC<HomeNeighbourhoodsProps> = ({
           onClick={onAllAreas}
           className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand shrink-0 cursor-pointer"
         >
-          <span>{t('Все районы', 'All areas')}</span>
+          <span>{t('Все комплексы', 'All projects')}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </button>
       </div>
@@ -57,7 +57,7 @@ export const HomeNeighbourhoods: React.FC<HomeNeighbourhoodsProps> = ({
                   {t(area.ru, area.en)}
                 </span>
                 <span className="hidden sm:block text-xs font-medium text-muted">
-                  {t('Обзор района', 'Area guide')}
+                  {t('Жильё в районе', 'Homes in this area')}
                 </span>
               </span>
             </span>

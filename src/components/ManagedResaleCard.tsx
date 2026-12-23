@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import React, { useContext, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ function saleTitle(u: ManagedResale) {
   return [u.home.name, u.label].filter(Boolean).join(' · ');
 }
 
-const amountThb = (u: ManagedResale) => u.salePriceTHB.toLocaleString('en-US') + ' ฿';
+const amountThb = (u: ManagedResale) => thb(u.salePriceTHB);
 
 function Features({ unit: u }: { unit: ManagedResale }) {
   const { t } = useLanguage();
@@ -104,7 +105,7 @@ export function ManagedResaleCard({
         e.stopPropagation();
         open(unit.project);
       }}
-      facts={factsLine}
+      facts={`${factsLine} · ${t('Лизхолд', 'Leasehold')}`}
       price={
         <span title={convertedHint || undefined} className="tabular-nums">
           {thbText}

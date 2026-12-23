@@ -1,3 +1,4 @@
+import {areaKey} from '../domain/areaNames'
 import {BrowseContext} from './Discover'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
@@ -189,8 +190,8 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
   }
   const score=(r:Listing)=>counts.get(r.destinationId+'/'+r.id)?.size||0;
   const popular=rows.filter(score).sort((a,b)=>score(b)-score(a)).slice(0,4);
-  const areas=new Set(rows.filter(r=>ids.includes(keyOf(r))).map(r=>r.area).filter(Boolean));
-  const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(r.area)).slice(0,4);
+  const areas=new Set(rows.filter(r=>ids.includes(keyOf(r))).map(r=>areaKey(r.area||'')).filter(Boolean));
+  const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(areaKey(r.area||''))).slice(0,4);
   function section(title:string,reason:string,list:Listing[]){
     if(!list.length)return null;
     return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-muted">{reason}</p>
@@ -238,7 +239,7 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   const browse=useContext(BrowseContext)
   const landing=browse&&route&&!route.root&&!route.slug&&!trail.length
   if(landing&&!expanded)return paths.length ? (
-    <div className="flex justify-end">
+    <div data-all-categories="" className="relative -mt-11 flex justify-end">
       <button type="button" className="min-h-10 text-xs sm:text-sm text-brand font-semibold hover:underline cursor-pointer" aria-expanded={false} onClick={()=>expand(true)}>
         {t('Все категории','All categories')} ›
       </button>

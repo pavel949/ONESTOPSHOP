@@ -60,7 +60,7 @@ export function LayantaraHero({
         />
         <div className="relative flex flex-col justify-end items-start min-h-[380px] md:min-h-[480px] p-6 md:p-10 lg:p-12 gap-4">
           <p className="text-xs font-medium tracking-[0.14em] text-ochre-50">
-            {t("Лаян · Пхукет · Таиланд", "Layan · Phuket · Thailand")}
+            {t("Теп Красаттри · Пхукет · Таиланд", "Thep Krasattri · Phuket · Thailand")}
           </p>
           <h1 className="font-serif font-normal tracking-tight text-[2.5rem] md:text-6xl leading-[1.02] text-balance">
             Layantara Villa Resort

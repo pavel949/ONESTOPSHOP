@@ -42,6 +42,7 @@ import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
+import {subcategoryLabel} from '../domain/catalogTaxonomy';
 import {label, primaryServices, carPath, pathText, serviceNode, servicePath} from '../domain/marketTree';
 import { useListingClosed } from '../services/useListingClosed';
 import { MobileFilters } from './MobileFilters';
@@ -204,20 +205,6 @@ interface ServicesMarketplaceProps {
   profile?: UnifiedUserProfile | null;
   loading: boolean;
 }
-
-const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
-  'Deep Cleaning': 'Генеральная уборка вилл',
-  'Engineering & AC Repair': 'Электрика, сантехника и ремонт кондиционеров',
-  'Pest Control': 'Дезинсекция и защита от термитов',
-  'Pool & Garden': 'Бассейн и сад',
-  'Turnkey Care': 'Ежемесячный уход за домом',
-  'Airport Fast-Track': 'Fast Track в аэропорту',
-  'Executive Transfers': 'Трансферы с водителем',
-  'Visa & Legal Filing': 'Визы и юридическое сопровождение',
-  'Company Registration (Co. Ltd / PMA)': 'Регистрация компании (Co. Ltd / PMA)',
-  'BOI & Work Permits': 'Поддержка BOI и разрешения на работу',
-  'Corporate Accounting & Tax': 'Бухгалтерия и налоговое резидентство',
-};
 
 const PRICING_UNIT_RU: Record<string, string> = {
   per_visit: 'за визит',
@@ -1210,7 +1197,7 @@ export default function ServicesMarketplace({
                     >
                       <option value="">{t('Любой район', 'Any area')}</option>
                       <option value="airport">{t('Аэропорт Пхукета', 'Phuket Airport')}</option>
-                      <option value="bangtao">{t('Банг-Тао', 'Bang Tao')}</option>
+                      <option value="bangtao">{t('Банг-Тао', 'Bangtao')}</option>
                       <option value="kamala">{t('Камала', 'Kamala')}</option>
                       <option value="patong">{t('Патонг', 'Patong')}</option>
                       <option value="kata">{t('Ката', 'Kata')}</option>
@@ -1436,10 +1423,6 @@ export default function ServicesMarketplace({
             <button className="min-h-11 px-3 underline text-brand" type="button" onClick={rentalAvailability.retry}>{t('Повторить проверку','Retry')}</button>
           </div>}
           {ready&&<Picks service rows={[...offers,...people,...(showCarsSection?cars:[])]} ids={browse.ids} reviews={reviews}/>}
-          <ConciergeRequestRail
-            layout="bar"
-            contextLabel={t('Услуги и консьерж', 'Services & concierge')}
-          />
           <div className="flex flex-wrap gap-2">
           {!tickets.length&&isAuthenticated&&onGoToMyHub&&<button type="button" onClick={onGoToMyHub} className="min-h-11 text-sm text-brand px-3 underline">{t('Мои заказы','My orders')}</button>}
           {canPublish && (
@@ -1452,13 +1435,29 @@ export default function ServicesMarketplace({
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
           </button>
           )}</div>
+          {!hasActiveFilters && (
+            <MarketTree
+              compact={selectedCategory !== 'All'}
+              scope="services"
+              paths={paths}
+              roots={primaryServices.filter((r) => paths.some((p) => p[0].id === r.id))}
+              trail={browse.trail}
+              choose={(trail) => {
+                browse.choose(trail);
+                setCarCapacityFilter('all');
+                setGear('all');
+              }}
+            />
+          )}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <div className="min-w-0 space-y-4">
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
             {ready&&offers.length>0&&<h2 className="text-lg font-semibold">{t('Предложения поставщиков','Supplier listings')}</h2>}
             {ready&&offers.map((off) => {
               const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
               const subLabel =
-                lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
+                subcategoryLabel(off.subcategory, lang);
               const unitSuffix =
                 lang === 'ru'
                   ? `/ ${PRICING_UNIT_RU[off.pricingUnit] || off.pricingUnit}`
@@ -1743,20 +1742,9 @@ export default function ServicesMarketplace({
             }
           />
           {results.more('local',localRows.length)}
-          {!hasActiveFilters && (
-            <MarketTree
-              compact={selectedCategory !== 'All'}
-              scope="services"
-              paths={paths}
-              roots={primaryServices.filter((r) => paths.some((p) => p[0].id === r.id))}
-              trail={browse.trail}
-              choose={(trail) => {
-                browse.choose(trail);
-                setCarCapacityFilter('all');
-                setGear('all');
-              }}
-            />
-          )}
+          </div>
+          <ConciergeRequestRail type="service_enquiry" destinationId={destinationId} authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
+          </div>
         </div>
 
         {/* Assistance and existing orders */}

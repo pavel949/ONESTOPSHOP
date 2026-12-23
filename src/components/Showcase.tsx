@@ -1,3 +1,4 @@
+import {areaChoices, inDistricts} from '../domain/areaNames'
 import { marketLabel } from '../domain/marketCopy';
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -203,7 +204,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
   const visible = rows
     .filter(
       (r) =>
-        (!area || area === r.area) &&
+        (!area || inDistricts(r.area, [area])) &&
         (!size || (flower ? r.size <= +size : r.size >= +size)) &&
         query
           .toLowerCase()
@@ -263,8 +264,8 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           onChange={(e) => place(e.target.value)}
         >
           <option value="">{t('Район', 'Area')}</option>
-          {[...new Set(rows.map((r) => r.area))].map((a) => (
-            <option key={a}>{a}</option>
+          {areaChoices(rows.map((r) => r.area)).map(([a, name]) => (
+            <option key={a} value={a}>{name}</option>
           ))}
         </select>
         {group !== 'home' && (

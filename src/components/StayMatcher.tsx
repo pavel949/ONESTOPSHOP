@@ -9,7 +9,7 @@ import { StayDates } from './ResortListing';
 import { apartmentUrl } from './ManagedHomes';
 
 const examples = [
-  ['Нас двое, хотим у пляжа в Банг Тао, нужно рабочее место', 'Two of us, near the beach in Bang Tao, need a workspace'],
+  ['Нас двое, хотим у пляжа в Банг Тао, нужно рабочее место', 'Two of us, near the beach in Bangtao, need a workspace'],
   ['Семья, 2 взрослых и 2 ребёнка, вилла с бассейном', 'Family of 2 adults and 2 kids, villa with a pool'],
   ['Квартира на месяц до 2500 бат за ночь', 'Apartment for a month, up to 2,500 baht a night'],
 ] as const;

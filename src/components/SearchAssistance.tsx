@@ -25,6 +25,8 @@ export function requestedParty(initial:number|undefined,answers:Answers){
 type AssistanceProps = {
   key?: string;
   serviceId?:string; owner?:string; partner?:string;
+  /** Several things in one request: asks for a date and party size, the note is optional. */
+  plan?:boolean;
   specific?:boolean; initialGuests?:number; kind?:Kind; initialDate?:string; departureDate?:string;
   destinationId: string;
   topic: string;
@@ -45,7 +47,7 @@ export function SearchAssistance(props: AssistanceProps) {
 }
 
 function AssistanceForm({
-  specific,kind,initialGuests,initialDate,departureDate,serviceId,owner,partner,
+  plan,specific,kind,initialGuests,initialDate,departureDate,serviceId,owner,partner,
   destinationId,
   topic,
   criteria,
@@ -66,11 +68,13 @@ function AssistanceForm({
   const lock = useRef(false);
   const [answers,change]=useState<Answers>({})
   const [chosen,pick]=useState('')
+  const [size,resize]=useState(initialGuests?String(initialGuests):'')
+  const free=!!kind||!!plan
   const draftKey=JSON.stringify([destinationId,kind,serviceId])
   const date=chosen||initialDate||''
   const today=destinationDay(destinationId)
-  const guests=requestedParty(initialGuests,answers)
-  const partyLabel=guests&&initialGuests?t('Гостей','Guests')+' · '+guests:''
+  const guests=requestedParty(plan?Number(size)||undefined:initialGuests,answers)
+  const partyLabel=guests&&(plan||initialGuests)?t('Гостей','Guests')+' · '+guests:''
   if (!send) return null;
   const dates = departureDate ? [date,departureDate].join(' — ') : date;
   const context = [criteria.filter(Boolean).join(' · ').slice(0,450),dates,partyLabel,describe(kind,answers,t)].filter(Boolean).join('\n');
@@ -99,10 +103,14 @@ function AssistanceForm({
       open={expanded} onToggle={e=>expand(e.currentTarget.open)} data-assistance
       className={specific?'w-full space-y-2 text-sm text-left text-ink':'rounded-card border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
     >
-      <summary className={specific?'min-h-11 py-3 cursor-pointer font-semibold bg-brand hover:bg-brand-hover text-white rounded-ctl text-center':'cursor-pointer font-semibold py-3'}>
-        {kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
+      <summary className={specific?'min-h-11 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-semibold bg-brand hover:bg-brand-hover text-white rounded-full text-center':'cursor-pointer font-semibold py-3'}>
+        {plan?t('Отправить всё одной заявкой','Send as one request'):kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
       </summary>
       {!specific && <p>{topic}</p>}
+      {plan&&expanded&&<div className="grid grid-cols-2 gap-2">
+        <label className="block">{t('Желаемая дата','Preferred date')}<BookingDate min={today} value={date} onChange={e=>pick(e.target.value)}/></label>
+        <label className="block">{t('Гостей','Guests')}<input type="number" inputMode="numeric" min={1} max={100} value={size} onChange={e=>resize(e.target.value)} className="block w-full min-h-11 rounded-ctl border border-line bg-white px-3 text-base"/></label>
+      </div>}
       {kind&&expanded&&<>
         {serviceId&&<ScheduleDraft key={draftKey} id={draftKey} today={today} data={{...answers,date}} apply={({date,...rest})=>{pick(date||'');change({...answers,...rest})}}/>}
         <label className="block mt-3">{t('Желаемая дата','Preferred date')}<BookingDate min={today} value={date} onChange={e=>pick(e.target.value)}/></label>
@@ -119,7 +127,7 @@ function AssistanceForm({
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (!ready || invalid || lock.current || (!kind&&message.trim().length < 2)) return;
+            if (!ready || invalid || lock.current || (!free&&message.trim().length < 2)) return;
             lock.current = true;
             set('sending');
             try {
@@ -140,7 +148,7 @@ function AssistanceForm({
             }
           }}
         >
-          {!message && !kind && <button type="button" className="min-h-11 underline text-left"
+          {!message && !free && <button type="button" className="min-h-11 underline text-left"
             onClick={() => edit(suggestion)}>{specific?t('Вставить вопрос о цене и датах','Insert question about price and dates'):t('Вставить запрос вариантов и цен','Insert a request for options and prices')}</button>}
           <label>
             {t('Что важно учесть?', 'What matters to you?')}
@@ -149,15 +157,15 @@ function AssistanceForm({
               disabled={state === 'sending'}
               value={message}
               onChange={(e) => edit(e.target.value)}
-              required={!kind}
+              required={!free}
               minLength={2}
               maxLength={Math.max(1,1799-context.length)}
               rows={3}
             />
           </label>
           <RequestSignInNote authenticated={ready} review={signIn.review}/>
-          <RequestReview title={topic} body={kind || message.trim() ? body : context}
-            notice={kind ? undefined : t(
+          <RequestReview title={topic} body={free || message.trim() ? body : context}
+            notice={free ? undefined : t(
               'Передадим команде параметры выше и ваши пожелания. Заявка не требует оплаты и не закрепляет даты.',
               'Our team will receive these search details and your preferences. No payment or reservation is made.',
             )}/>
@@ -177,7 +185,7 @@ function AssistanceForm({
             </button>
           ) : <button
             key="send" type="submit"
-            disabled={invalid||(!kind&&message.trim().length < 2) || state === 'sending'}
+            disabled={invalid||(!free&&message.trim().length < 2) || state === 'sending'}
             className="w-full rounded-ctl bg-brand text-white px-4 mt-2 min-h-11 disabled:opacity-50"
           >
             {state === 'sending'

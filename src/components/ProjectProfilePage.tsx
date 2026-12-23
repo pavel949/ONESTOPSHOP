@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
@@ -988,7 +989,7 @@ export default function ProjectProfilePage({
             }} className={effectiveBookingMode==='buy'
               ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
               : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
-              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
+              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {thb(u.salePriceTHB)} →
             </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">

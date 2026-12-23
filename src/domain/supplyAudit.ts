@@ -1,3 +1,4 @@
+import {canonicalArea,inDistricts} from './areaNames'
 import type {EvidenceProblem,EvidenceScope} from './supplyEvidence'
 import {catalogTrack,charterTrack} from './partnerScope'
 import {isDemoDocument} from '../data/demoIds'
@@ -72,8 +73,8 @@ export function supplyAudit(data:SupplyInput,area=''){
   if(!row.id||row.destinationId!==data.destinationId||!['pending','approved'].includes(row.approvalStatus))return
   const source=key.startsWith('catalog:')?'catalogOfferings':key.startsWith('service:')?'serviceProviders':key.startsWith('fleet:')?'charters':'properties'
   if(isDemoDocument(source,row.id))return
-  if(row.area)areas.add(row.area)
-  if(area&&row.area!==area)return
+  if(row.area)areas.add(canonicalArea(row.area))
+  if(area&&!inDistricts(row.area,[area]))return
   const id=JSON.stringify([key,row.id])
   if(seen.has(id))return
   seen.add(id)

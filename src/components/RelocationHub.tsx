@@ -253,7 +253,7 @@ export default function RelocationHub({
       </div>
 
       {destinationId === 'phuket' && (
-        <IslandLifeComparisons showNeighbourhoods showEmergency />
+        <IslandLifeComparisons />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Browser checks run without the media bucket, so test builds serve photos from the checkout.
+env:
+  MEDIA_ORIGIN: local
+
 # Independent runners avoid emulator/port cross-talk. The stable build and
 # acceptance check names remain required; build is the fail-closed aggregate.
 jobs:

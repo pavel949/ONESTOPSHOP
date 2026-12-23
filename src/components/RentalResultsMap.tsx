@@ -54,7 +54,7 @@ function CoordinatePlot({
     else groups.push({ x, y, items: [project] });
   }
 
-  const activePhoto = resolvePropertyGallery(active)[0];
+  const activePhoto = resolvePropertyGallery(active.id, active.area, active.destinationId, active.galleryImages)[0];
 
   return (
     <div className={`flex flex-col overflow-hidden rounded-card border border-line bg-ocean-50 shadow-card min-h-64 ${heightClassName}`}>

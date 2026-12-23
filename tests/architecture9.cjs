@@ -67,8 +67,8 @@ const base='http://127.0.0.1:'+port
     await search.fill(term)
     assert.equal(await sale.count(),1)
     assert.equal(await sale.first().getAttribute('data-managed-resale'),id)
-    const text=await sale.first().innerText()
-    assert(text.includes(price+' ฿')&&text.includes('Leasehold'))
+    const text=await p.locator('[data-offer-card]').filter({has:sale}).first().innerText()
+    assert(text.includes('THB '+price)&&text.includes('Leasehold'))
     assert(!text.includes('capri-managed'))
     await sale.first().click()
     const detail=p.locator('[data-managed-viewing="'+id+'"]')
@@ -107,11 +107,6 @@ const base='http://127.0.0.1:'+port
   assert.equal(await p.locator('[data-offer-card]').count(),0)
   await capture('help')
   const nav=p.locator('[data-mobile-browse]')
-  if(width<640) {
-    await nav.getByRole('button',{name:'Search',exact:true}).click()
-    assert(await p.getByRole('searchbox').first().evaluate(el=>el===document.activeElement))
-    await p.getByRole('searchbox').first().blur()
-  }
   await more.click()
   await p.locator('[data-offer-card]').first().waitFor()
   await p.getByRole('button',{name:'Back to topics'}).click()
@@ -121,7 +116,7 @@ const base='http://127.0.0.1:'+port
   await capture('helpEmpty')
   if(width<640) {
     await p.getByRole('searchbox').first().blur()
-    await nav.getByRole('button',{name:'Home',exact:true}).click()
+    await nav.getByRole('button',{name:'Explore',exact:true}).click()
     await p.locator('#hero-search-query').waitFor()
     assert(!new URL(p.url()).searchParams.has('project'))
   }

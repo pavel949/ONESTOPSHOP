@@ -144,13 +144,18 @@ export function ResortListing({
             />
           ) : undefined
         }
-        eyebrow={t('Банг Тао · Вилла-курорт', 'Bang Tao · Villa resort')}
+        eyebrow={'Thep Krasattri · '+t('Вилла-курорт', 'Villa resort')}
         title="Layantara Villa Resort"
         onTitleClick={(e) => {
           e.stopPropagation();
           open();
         }}
-        facts={t('39 вилл с бассейном · 2 или 3 спальни', '39 pool villas · 2 or 3 bedrooms')}
+        facts={
+          <>
+            {t('39 вилл с бассейном · 2 или 3 спальни', '39 pool villas · 2 or 3 bedrooms')}
+            {!resortPrice && <span aria-live="polite" className="block whitespace-normal font-medium text-ink">{summary}</span>}
+          </>
+        }
         price={resortPrice}
         action={
           <button

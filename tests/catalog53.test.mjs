@@ -1,6 +1,6 @@
 import {matchesStayType} from '../src/domain/residenceOffers';
 import { EMPTY_BUY_CRITERIA, isForSale, isBuyCriteriaEmpty } from '../src/domain/buySearch';
-import {areaKey} from '../src/domain/areaNames';
+import {areaKey,homeInDistricts,inDistricts} from '../src/domain/areaNames';
 import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
@@ -117,6 +117,7 @@ import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
 import {anyDining,fitsDining,liveVenue} from '../src/domain/diningDiscovery'
 import {getThbPerUsd} from '../src/domain/seasonRules'
 import {departureTimes,requestSessions,offersChildFare} from '../src/domain/tourPrograms'
+import {subcategoryLabel} from '../src/domain/catalogTaxonomy.ts';
 import * as treeNodes from '../src/domain/marketTree';
 import { cuisines } from '../src/domain/localMarkets';
 import {projectForMarket} from '../src/domain/projectInventory.ts';
@@ -147,7 +148,7 @@ function extract(file, names) {
   const code = ts.transpile(names.map((n) => expr.get(n)).join('\n'), { target: ts.ScriptTarget.ES2022 });
   return (values) => {
     const context = {
-      isForSale,isBuyCriteriaEmpty,areaKey,saleSlice,eligibleSales,vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
+      isForSale,isBuyCriteriaEmpty,areaKey,inDistricts,homeInDistricts,saleSlice,eligibleSales,vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
       boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
@@ -156,6 +157,7 @@ function extract(file, names) {
       guestCatalogOfferings,
       preview: false,
       getPropertyDisplayCode,
+      subcategoryLabel,
       matchesBilingualQuery,
       enumLabel,
       ...values,
@@ -181,7 +183,7 @@ const buy = extract('InvestmentRealEstate', ['saleComplexes','settings','eligibl
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
   'hasIncludedTransfer',
-  'experienceVerticals','verticalById','SUBCATEGORY_RU_TITLES','getSubcategoryLabel','guests','tourPath','fleetPath',
+  'experienceVerticals','verticalById','getSubcategoryLabel','guests','tourPath','fleetPath',
   'scopedOfferings',
   'nicheOfferings',
   'fleetNiche','localYachts','toursOnly','boatOnly','restaurantNiche',

@@ -2,6 +2,7 @@ import {CatalogState} from '../domain/catalogState'
 import {matchesStayType,residenceOffers} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {Discover} from './Discover';
+import {areaChoices, inDistricts} from '../domain/areaNames';
 import {findCards, homes, includesDistrict, districtKeywords} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
 import React, { useMemo, useState } from 'react';
@@ -99,12 +100,10 @@ export default function ProjectsDirectoryView({
   );
 
   const districts = useMemo(() => {
-    const set = new Set<string>();
-    if(destinationId==='phuket')homes.forEach(h=>set.add(h.area||'Bangtao'));
-    enrichedProjects.forEach((p) => {
-      if (p.area) set.add(p.area);
-    });
-    return Array.from(set);
+    return areaChoices([
+      ...(destinationId === 'phuket' ? homes.map((h) => h.area || 'Bangtao') : []),
+      ...enrichedProjects.map((p) => p.area || ''),
+    ]).map(([, name]) => name);
   }, [enrichedProjects, destinationId]);
 
   const contact=React.useContext(GuideContact);
@@ -128,7 +127,7 @@ export default function ProjectsDirectoryView({
         if (!matchesBilingualQuery(hay + keywords, reference ? query.replaceAll('/', ' ') : query)) return false;
       }
 
-      if (districtFilter !== 'all' && proj.area !== districtFilter &&
+      if (districtFilter !== 'all' && !inDistricts(proj.area, [districtFilter]) &&
           !(reference && includesDistrict(reference, districtFilter))) return false;
       if (!matchesStayType(classes,proj.propertyClass,reference?.id??proj.id)) return false;
       if (dealFilter !== 'all' && !proj.dealModes.includes(dealFilter)) return false;
@@ -426,7 +425,7 @@ export default function ProjectsDirectoryView({
               <option value="all">{t('Все районы', 'All districts')}</option>
               {districts.map((d) => (
                 <option key={d} value={d}>
-                  {d === 'Bangtao' && destinationId === 'phuket' ? t('Банг-Тао / Лаян', 'Bang Tao / Layan') : d}
+                  {d}
                 </option>
               ))}
             </select>

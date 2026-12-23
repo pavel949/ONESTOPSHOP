@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { IslandLifeComparisons } from './IslandLifeComparisons';
 import {
   ArrowLeft,
   Car,
@@ -247,8 +246,6 @@ export default function SosEmergencyHub({
           <span>{t('На главную и к поиску', 'Back to search & home')}</span>
         </button>
       </div>
-
-      {thai && <IslandLifeComparisons showNeighbourhoods={false} showEmergency />}
 
       <div className="rounded-sheet bg-field border border-danger/25 p-5 sm:p-7 space-y-5 shadow-card">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

@@ -1,7 +1,7 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
-import {areaChoices,areaKey} from '../domain/areaNames'
+import {areaChoices,areaKey,homeInDistricts,inDistricts} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
@@ -265,7 +265,7 @@ export default function InvestmentRealEstate({
       ) {
         return false;
       }
-      if (effectiveSelectedArea !== 'All' && areaKey(p.area) !== areaKey(effectiveSelectedArea)) return false;
+      if (effectiveSelectedArea !== 'All' && !inDistricts(p.area, [effectiveSelectedArea])) return false;
       if (!q) return true;
       const code = getPropertyDisplayCode(p).toLowerCase();
       return matchesBilingualQuery([code, p.title, p.area, p.developerOrBrand].join(' '), q);
@@ -287,7 +287,7 @@ export default function InvestmentRealEstate({
     if(minBedCount>0&&(!u.bedrooms||u.bedrooms<minBedCount))return false
     const developer=u.home.project?.developerOrBrand?.trim()||''
     if(selectedDeveloperFilter!=='All'&&developer.toLowerCase()!==selectedDeveloperFilter.toLowerCase())return false
-    if(effectiveSelectedArea!=='All'&&areaKey(effectiveSelectedArea)!==areaKey(u.home.area??""))return false
+    if(effectiveSelectedArea!=='All'&&!homeInDistricts(u.home,[effectiveSelectedArea]))return false
     return matchesManagedResale(u,searchIdOrTitle,criteria)
   })
   const pricedOffers=ready?filteredProperties.filter(p=>getEffectiveSalePrice(p)>0):[]
@@ -1089,7 +1089,7 @@ export default function InvestmentRealEstate({
             };
 
             return (
-              <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] items-start">
                 <div className={MARKET_GRID_CLASS}>
                   {row1Managed.map((u) => (
                     <ManagedResaleCard
@@ -1102,26 +1102,21 @@ export default function InvestmentRealEstate({
                   ))}
                   {row1Live.map(renderLiveCard)}
                   {row1Preview.map(renderPreviewCard)}
+                  {overflowManaged.map((u) => (
+                    <ManagedResaleCard
+                      key={u.id}
+                      unit={u}
+                      open={viewProject}
+                      saved={savedHomeIds.includes(u.id)}
+                      onToggleSave={(id) => shelf.toggle('homes', id)}
+                    />
+                  ))}
+                  {overflowLive.map(renderLiveCard)}
+                  {overflowPreview.map(renderPreviewCard)}
                 </div>
 
                 {onCreateEnquiry && (
-                  <BuyerBrief signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth} />
-                )}
-
-                {(overflowManaged.length > 0 || overflowLive.length > 0 || overflowPreview.length > 0) && (
-                  <div className={MARKET_GRID_CLASS}>
-                    {overflowManaged.map((u) => (
-                      <ManagedResaleCard
-                        key={u.id}
-                        unit={u}
-                        open={viewProject}
-                        saved={savedHomeIds.includes(u.id)}
-                        onToggleSave={(id) => shelf.toggle('homes', id)}
-                      />
-                    ))}
-                    {overflowLive.map(renderLiveCard)}
-                    {overflowPreview.map(renderPreviewCard)}
-                  </div>
+                  <BuyerBrief rail signedIn={isAuthenticated} send={onCreateEnquiry} login={onRequireAuth} />
                 )}
               </div>
             );

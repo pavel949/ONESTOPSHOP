@@ -86,13 +86,11 @@ export function HomeRentals({
   projects,
   region,
   open,
-  openApartment,
   all,
 }: {
   projects: PropertyComplex[];
   region: string;
   open: (key: string) => void;
-  openApartment?: (id: string) => void;
   all: () => void;
 }) {
   const { t, locale } = useLanguage();
@@ -112,9 +110,6 @@ export function HomeRentals({
     rows.sort((a, b) => Number(b.id === LAYANTARA_ID) - Number(a.id === LAYANTARA_ID));
   }
   const groups = rows.map((r) => units.filter((u) => u.project === r.id));
-  const featured = region === 'phuket'
-    ? units.flatMap((_, i) => groups.map((g) => g[i]).filter(Boolean)).slice(0, 8)
-    : [];
 
   const unitMinNightlyThb = (unitId: string): number | null => {
     const rates = stock[unitId]?.rates;
@@ -124,13 +119,12 @@ export function HomeRentals({
   };
 
   return (
-    <>
       <HomeRail
         id="rentals"
         title={t('Жильё в аренду', 'Homes for rent')}
         subtitle={t(
-          'Проверенные виллы и апартаменты на Пхукете с поддержкой команды.',
-          'Verified villas and apartments across Phuket with direct local support.'
+          'Виллы и квартиры по дням и помесячно. Даты и цену подтверждает команда на Пхукете.',
+          'Villas and apartments by the night or month. Our Phuket team confirms dates and price.'
         )}
         all={all}
       >
@@ -150,7 +144,7 @@ export function HomeRentals({
           const priceNode = minGroupThb ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                THB {minGroupThb.toLocaleString(locale)}
+                {t('от ', 'From ')}THB {minGroupThb.toLocaleString(locale)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / ночь', ' / night')}
@@ -159,7 +153,7 @@ export function HomeRentals({
           ) : publishedPrice(r.p?.minNightlyPrice) ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {formatPrice(r.p!.minNightlyPrice)}
+                {t('от ', 'From ')}{formatPrice(r.p!.minNightlyPrice)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / ночь', ' / night')}
@@ -168,7 +162,7 @@ export function HomeRentals({
           ) : publishedPrice(r.p?.minMonthlyPrice) ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {formatPrice(r.p!.minMonthlyPrice)}
+                {t('от ', 'From ')}{formatPrice(r.p!.minMonthlyPrice)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / мес', ' / mo')}
@@ -219,8 +213,8 @@ export function HomeRentals({
                   <span className="min-w-0 truncate">{priceNode}</span>
                   <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">
                     {r.id === LAYANTARA_ID
-                      ? t('Виллы', 'View villas')
-                      : t('Открыть', 'View home')}{' '}
+                      ? t('Смотреть виллы', 'View villas')
+                      : t('Смотреть', 'View home')}{' '}
                     →
                   </span>
                 </span>
@@ -229,98 +223,5 @@ export function HomeRentals({
           );
         })}
       </HomeRail>
-
-      <HomeRail
-        id="apartments"
-        title={t('Квартиры на Пхукете', 'Apartments in Phuket')}
-        subtitle={t(
-          'Точные планировки в Бангтао и Най-Янге',
-          'Exact floor plans in Bangtao and Nai Yang'
-        )}
-        all={all}
-      >
-        {featured.map((u) => {
-          const minThb = unitMinNightlyThb(u.id);
-          const roomLabel = u.bedrooms
-            ? `${u.bedrooms} ${t(u.bedrooms === 1 ? 'спальня' : 'спальни', u.bedrooms === 1 ? 'bedroom' : 'bedrooms')}`
-            : t('Апартаменты', 'Apartment');
-          const areaBadge = u.item.area || 'Bangtao';
-
-          return (
-            <a
-              key={u.id}
-              className="flex flex-col h-full"
-              href={
-                '/?tab=stays&dest=phuket&lang=' +
-                locale +
-                '&apt=' +
-                encodeURIComponent(u.id)
-              }
-              onClick={(e) => {
-                if (
-                  !openApartment ||
-                  e.metaKey ||
-                  e.ctrlKey ||
-                  e.altKey ||
-                  e.shiftKey ||
-                  e.button !== 0
-                )
-                  return;
-                e.preventDefault();
-                openApartment(u.id);
-              }}
-            >
-              <CardImage
-                {...responsive('/bang/apartments/' + u.images[0] + '.webp', '(min-width: 1024px) 420px, 80vw')}
-                alt={[u.item.name, roomLabel, u.label].filter(Boolean).join(' · ')}
-                overlay={
-                  <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-                    {areaBadge}
-                  </span>
-                }
-              />
-              <span className="p-4 flex flex-col gap-2 grow w-full">
-                <span className="space-y-1">
-                  <strong className="block text-base font-semibold text-ink leading-snug line-clamp-2">
-                    {[u.item.name, roomLabel, u.label].filter(Boolean).join(' · ')}
-                  </strong>
-                  <span className="block text-sm text-muted">
-                    {[
-                      u.sqm ? `${u.sqm} ${t('м²', 'm²')}` : '',
-                      u.capacity &&
-                        `${t('до ', 'up to ')}${u.capacity}${t(' гостей', ' guests')}`,
-                      u.beach && `${u.beach}${t(' м до моря', ' m to beach')}`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                </span>
-                <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
-                  <span className="min-w-0 truncate">
-                    {minThb ? (
-                      <>
-                        <span className="font-bold text-brand tabular-nums">
-                          THB {minThb.toLocaleString(locale)}
-                        </span>
-                        <span className="font-normal text-muted text-xs">
-                          {t(' / ночь', ' / night')}
-                        </span>
-                      </>
-                    ) : (
-                      <span className="font-bold text-brand">
-                        {t('Цена по запросу', 'Price on request')}
-                      </span>
-                    )}
-                  </span>
-                  <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">
-                    {t('Даты', 'View home')} →
-                  </span>
-                </span>
-              </span>
-            </a>
-          );
-        })}
-      </HomeRail>
-    </>
   );
 }

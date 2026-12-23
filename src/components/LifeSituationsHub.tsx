@@ -274,8 +274,9 @@ export default function LifeSituationsHub({
         title={
           activeCategoryMeta
             ? t(activeCategoryMeta.labelRu, activeCategoryMeta.labelEn)
-            : marketLabel(t,'situations')
+            : t('Жизнь на острове','Island life')
         }
+        description={selectedCategory==='all'&&!topics.length?t('Районы, переезд, здоровье, документы и помощь на месте.','Neighbourhoods, moving, health, paperwork and help on the ground.'):undefined}
         destinationLabel={destinationName}
         backAction={
           selectedCategory !== 'all' || topics.length > 0
@@ -289,10 +290,6 @@ export default function LifeSituationsHub({
           message: contactText,
         }}
       />
-
-      {destinationId === 'phuket' && selectedCategory === 'all' && !topics.length && (
-        <IslandLifeComparisons showNeighbourhoods showEmergency={false} />
-      )}
 
       {destinationId === 'phuket' && (
         <aside
@@ -462,7 +459,7 @@ export default function LifeSituationsHub({
       </aside>}
       {/* With a topic chosen the answers come first; the chip above returns to all topics. */}
       {filteredSituations.length > 0 && !topics.length && selectedCategory==='all' && <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-ink">{t('Выберите тему','Choose a topic')}</h2>
+        <h2 className="text-section text-ink">{t('Выберите тему','Choose a topic')}</h2>
         <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {renderCategories()}
         </div>
@@ -470,6 +467,10 @@ export default function LifeSituationsHub({
           {showAll ? t('Назад к темам','Back to topics') : t('Все ситуации','See all situations')}
         </button>}
       </div>}
+
+      {destinationId === 'phuket' && selectedCategory === 'all' && !topics.length && !filtered && (
+        <IslandLifeComparisons />
+      )}
 
       {showing && <div className="flex items-center justify-between gap-2 text-sm">
         <span role="status">{t('Найдено', 'Results')} · {filteredSituations.length}</span>
