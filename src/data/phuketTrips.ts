@@ -69,7 +69,6 @@ export type Trip = typeof trips[number];
 // Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
 let shown: Trip[] = trips;
 export function setShownTrips(rows: Trip[]) { shown = rows; }
-export const shownTrips = () => shown;
 
 // Only documented fare or family program. Age eligibility still needs confirmation.
 export function tripFamily(id:string){

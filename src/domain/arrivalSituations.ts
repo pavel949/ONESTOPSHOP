@@ -7,7 +7,7 @@ type Link =
 
 function situation(id: string, title: Copy, problem: Copy, details: Copy[], link?: Link, price: Copy = ['По запросу', 'On request']) {
   const urgent = id === 'sit_entry_help';
-  const category: LifeSituationCategoryId = urgent ? 'emergency_24_7' : 'arrival_everyday';
+  const category: LifeSituationCategoryId = 'arrival_everyday';
   const urgency: SituationUrgency = urgent ? 'urgent' : 'planned';
   return {
     id, category, urgency,

@@ -1248,6 +1248,11 @@ export async function isLedgerAdmin(user: { uid: string; email?: string }, tx?: 
   return Boolean(user.email && listed.includes(user.email.toLowerCase()));
 }
 
+/** The platform owner: the bootstrap administrator, and only while the admin record is active. */
+export async function isPlatformOwner(user: { uid: string; email?: string }, tx?: FirebaseFirestore.Transaction): Promise<boolean> {
+  return user.email === BOOTSTRAPPED_ADMIN_EMAIL && isLedgerAdmin(user, tx);
+}
+
 /** Writes one in-app notification; deterministic ids make retries idempotent. */
 async function notify(uid: string | undefined, id: string, note: Record<string, unknown>): Promise<void> {
   if (!adminDb || !uid) return;

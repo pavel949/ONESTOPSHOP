@@ -4,6 +4,7 @@ import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 const app=initializeApp({projectId:'demo-onestop'});
@@ -30,8 +31,8 @@ try {
     },{email,password});
     await login(email);
     const btn=name=>p.getByRole('button',{name,exact:true});
-    const menu=p.locator('select[aria-label*="консоли"]');
-    const consoleTab=async value=>{await open('consoles&role=admin');await menu.locator('option[value=developers]').waitFor({state:'attached'});await menu.selectOption(value)};
+    const menu=consoleMenu(p);
+    const consoleTab=async value=>{await open('consoles&role=admin');await menu.option('developers').waitFor({state:'attached'});await menu.selectOption(value)};
     const common={destinationId,ownerId:'owner65',area:'Kata',image:'local://qa',approvalStatus:'approved',description:'Synthetic'};
     await db.doc('serviceProviders/clean65').set({...common,id:'clean65',name:'House QA',category:'cleaning',rating:0,priceRate:'$75',priceAmount:75,verifiedBadge:false});
     await db.doc('catalogVerticals/tours65').set({id:'tours65',slug:'tours65',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1,createdAt:new Date(),updatedAt:new Date()});
@@ -127,8 +128,8 @@ try {
       console.log('PASS guest',tab);
     }
     await p.getByRole('button',{name:/^Меню и/}).first().tap();
-    await p.getByRole('button',{name:/Экстренные контакты →/}).first().tap();
-    await p.getByText('Возникли вопросы на границе?',{exact:true}).waitFor();
+    await p.getByRole('button',{name:/Экстренная помощь · SOS/}).first().tap();
+    await p.waitForURL(/\/phuket\/sos/);await p.locator('[data-sos-topic=border]').tap();await p.getByText('Попросите',{exact:false}).first().waitFor();
     assert.ok((await p.locator('main a[href^="tel:"]').count())>0);
     await open('situations&sit=arrival_everyday');
     for(const name of ['Аренда жилья на отпуск','Аренда авто к прилёту','Трансфер из аэропорта','Официальный Fast Track в аэропорту','Консультация по въезду после частых поездок'])

@@ -1,6 +1,5 @@
 import type React from 'react';
 import {
-  AlertTriangle,
   Baby,
   Briefcase,
   Compass,
@@ -81,14 +80,6 @@ export const LIFE_SITUATION_CATEGORIES: LifeSituationCategoryMeta[] = [
     subtitleRu: 'Открытие компании, льготы BOI, разрешение на работу и налоги',
     subtitleEn: 'Company setup, BOI incentives, work permits and taxes',
     icon: Briefcase,
-  },
-  {
-    id: 'emergency_24_7',
-    labelRu: 'Срочная помощь',
-    labelEn: 'Urgent help',
-    subtitleRu: 'Переводчик на границе или в больнице, помощь юриста и срочный ремонт',
-    subtitleEn: 'Border assistance, medical interpreting, legal contacts and home emergencies',
-    icon: AlertTriangle,
   },
 ];
 
@@ -501,60 +492,6 @@ export const LIFE_SITUATIONS_CATALOG: LifeSituationItem[] = [
       tab: 'services',
       serviceFilter: 'group:business',
     },
-  },
-
-  // 8. Экстренные ситуации SOS (справка и связь с командой, не круглосуточно)
-  {
-    id: 'sit_sos_medical_police',
-    category: 'emergency_24_7',
-    urgency: 'urgent',
-    titleRu: 'Больница, ДТП, полиция или потеря паспорта',
-    titleEn: 'Hospital, Traffic Accident, Police or Lost Passport',
-    problemRu:
-      'Если есть угроза жизни, сначала позвоните в местную экстренную службу. Потом напишите нам: поможем найти переводчика или юриста.',
-    problemEn:
-      'In immediate danger call local emergency services first. Then message us for help finding an interpreter or lawyer.',
-    deliverablesRu: [
-      'Подскажем, что делать и куда обращаться',
-      'Поможем найти переводчика или юриста, если они свободны',
-      'Подскажем, какие справки нужны консульству и страховой',
-    ],
-    deliverablesEn: [
-      'Advice on what to do and where to go',
-      'Help finding an interpreter or lawyer, subject to availability',
-      'Which papers your consulate and insurer need',
-    ],
-    responseTimeRu: 'Время ответа уточняйте',
-    responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Услуги специалистов — по их тарифу, назовём заранее',
-    priceGuideEn: 'Specialists charge their own rates, quoted upfront',
-    actionType: 'sos',
-  },
-  {
-    id: 'sit_sos_night_villa',
-    category: 'emergency_24_7',
-    urgency: 'urgent',
-    titleRu: 'Авария дома, потеря ключей или заблокированный сейф',
-    titleEn: 'After-Hours Villa Emergency: Leak, Power Outage or Lockout',
-    problemRu:
-      'Если прорвало трубу, пропал свет или не открывается дверь, уточните, кто из мастеров может приехать сейчас.',
-    problemEn:
-      'Midnight water leak, power outage, broken smart-lock or lockout — check technician availability.',
-    deliverablesRu: [
-      'Вызов мастера, чтобы перекрыть воду, вернуть электричество или открыть замок',
-      'Поиск временного жилья на время ремонта',
-      'Фотографии повреждений на случай спора с владельцем',
-    ],
-    deliverablesEn: [
-      'Emergency shutoff, electrical restore & locksmith',
-      'Help finding temporary accommodation during repairs',
-      'Timestamped photo log protecting guest liability',
-    ],
-    responseTimeRu: 'Время ответа уточняйте',
-    responseTimeEn: 'Subject to availability',
-    priceGuideRu: 'Запрос через службу SOS',
-    priceGuideEn: 'Check availability',
-    actionType: 'sos',
   },
 ];
 

@@ -57,24 +57,6 @@ export function useShelf(){
     return v?[v.ru,v.en].join(' '):'';
   }).join(' ')};
 }
-export function PropertyMenu({scope,active,select,counts={}}:{scope:keyof typeof propertyMenus;active:string;select:(id:string)=>void;counts?:Record<string,number>}){
-  const {t}=useLanguage();
-  const shelf=useShelf();
-  const options=propertyMenus[scope].map(n=>({...n,...shelf.find(scope,0,n)})).sort((a,b)=>(a.rank??50)-(b.rank??50));
-  return <nav aria-label={t('Категории недвижимости','Property categories')} className="flex overflow-x-auto [scrollbar-width:none] sm:grid sm:grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-2.5 w-full min-w-0 max-sm:[&>button]:shrink-0 max-sm:[&>button]:whitespace-nowrap max-sm:[&>button]:justify-center">
-    {options.map(n=>{
-      const isSelected=n.id===active;
-      return <button key={n.id} type="button" aria-pressed={isSelected} onClick={()=>select(n.id)}
-        className={'min-w-0 flex flex-col justify-between min-h-11 overflow-hidden rounded-ctl border text-xs font-semibold transition-colors cursor-pointer '+(isSelected?'bg-brand text-white border-brand shadow-xs':'bg-white text-ink border-line hover:border-brand/60 hover:bg-brand-50/40')}>
-        <span className="hidden sm:block shrink-0 w-full [&>span]:aspect-[3/1] [&>span]:rounded-none"><CategoryArt id={n.art||n.id}/></span>
-        <span className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 px-2 py-2.5 sm:py-2 w-full min-w-0 text-center">
-          <span className="min-w-0 break-words text-xs sm:text-sm">{t(n.ru,n.en)}</span>
-          {counts[n.id]!=null&&<span className={'text-xs tabular-nums '+(isSelected?'text-white/85':'text-muted')}>· {counts[n.id]}</span>}
-        </span>
-      </button>;
-    })}
-  </nav>
-}
 export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
   const {t,lang}=useLanguage();
   const shelf=useShelf();

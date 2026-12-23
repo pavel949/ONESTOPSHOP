@@ -12,7 +12,6 @@ import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
 import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
-import {Safety,safetyCopy,safetyUrl} from './components/Safety';
 import {HomeTrust} from './components/HomeTrust';
 import {Brand} from './components/Brand';
 import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
@@ -219,7 +218,6 @@ import FirstScreenConcierge, {
 const RealEstateHub = lazy(() => import('./components/RealEstateHub'));
 import type { StudioUnitDraft } from './components/AdminPropertyStudioModal';
 const ExperiencesAndCatalog = lazy(() => import('./components/ExperiencesAndCatalog'));
-const EmergencySosModal = lazy(() => import('./components/EmergencySosModal'));
 const RelocationHub = lazy(() => import('./components/RelocationHub'));
 import type { ServicesFilterKey } from './components/ServicesMarketplace';
 const ServicesMarketplace = lazy(() => import('./components/ServicesMarketplace'));
@@ -261,7 +259,7 @@ import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
 import { clearPartnerDrafts } from './domain/partnerDraft';
 import {experienceCollection,salesHub,hubs,marketParams,marketCanonicalHref,marketPath,marketPageKey,marketRoute,parentHub,niches,type Hub,type Niche} from './domain/marketHubs';
-import { SOS_TOPICS, getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
+import { getSosTopic, isSosTopicId, sosHref, type SosTopicId } from './domain/sosTopics';
 const SosEmergencyHub = lazy(() => import('./components/SosEmergencyHub'));
 import SettlementBanner from './components/SettlementBanner';
 import { loadLedgerMode } from './services/ledgerClient';
@@ -527,9 +525,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [visaType, setVisaType] = useState<VisaType>('nomad');
   const [showQuiz, setShowQuiz] = useState(false);
 
-  const [showSosModal, setShowSosModal] = useState(false);
-  const [sosEverOpened, setSosEverOpened] = useState(false);
-  useEffect(() => { if (showSosModal) setSosEverOpened(true); }, [showSosModal]);
   const [retryingCatalog, setRetryingCatalog] = useState(false);
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{
@@ -2389,12 +2384,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const currentNiche=niches.find(n=>n[0]===activeTab&&n[5]===(
     activeTab==='services'?serviceCategoryFilter:activeTab==='experiences'?experienceVerticalFilter:
     activeTab==='investments'?(investmentSection==='assignments'?'new_builds':investmentSection):realEstateDealIntent?.startsWith("rent_")?"rent_short":null));
-  function openGuide(id:string){
-    const url=new URL(location.href);
-    url.searchParams.set('read',id);
-    history.replaceState(history.state,'',url);
-    setReading(true);
-  }
   function openSituation(category:LifeSituationCategoryId|'all',query=''){
     track('onboarding',{kind:'situations',value:'intent',destination:activeDestinationId});
     setSituationQuery(query);
@@ -2403,11 +2392,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     window.scrollTo(0,0);
   }
   function openSosRoute(topic?: SosTopicId) {
-    setShowSosModal(false);
     setAccountMenuOpen(false);
     setOpenNavMenu(null);
     if (topic) setSosTopic(getSosTopic(topic).id);
-    if (activeDestinationId !== 'phuket') void handleDestinationSwitch('phuket');
     setActiveTab('sos');
     window.scrollTo(0, 0);
   }
@@ -2586,7 +2573,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </nav>
             <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
               <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
-              <button type="button" aria-haspopup="dialog" className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>setShowSosModal(true)}>{t('Экстренно', 'SOS')}</button>
+              <button type="button" title={t('Экстренная помощь','Emergency help')} aria-current={activeTab==='sos'?'page':undefined} className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>openSosRoute()}>SOS</button>
               <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-ctl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
@@ -2926,7 +2913,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </span>
                         </button>
 
-                        <button
+                        {isAdmin && <button
                           type="button"
                           onClick={() => {
                             setAccountMenuOpen(false);
@@ -2940,7 +2927,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         >
                           <Settings2 className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                           <span>{t('Реестры, валюты и правила', 'Registries, FX & Rules')}</span>
-                        </button>
+                        </button>}
                       </div>
                     )}
 
@@ -2949,23 +2936,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <div className="grid grid-cols-1 gap-1">
                         <button
                           type="button"
-                          className="min-h-11 w-full px-3 rounded-ctl flex items-center justify-between text-left text-sm font-medium text-brand hover:bg-brand-50 transition-colors cursor-pointer"
-                          onClick={() => { setAccountMenuOpen(false); openSituation('emergency_24_7'); }}
-                        >
-                          <span>{t('Экстренные контакты','Emergency contacts')}</span>
-                          <span aria-hidden="true">→</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAccountMenuOpen(false);
-                            setShowSosModal(true);
-                          }}
+                          onClick={() => openSosRoute()}
                           className="w-full min-h-11 px-3 py-2 rounded-ctl flex items-center justify-between text-left text-sm font-semibold text-danger bg-danger-50/75 hover:bg-danger-50 transition-colors cursor-pointer"
                         >
                           <span className="inline-flex items-center gap-2.5">
                             <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                            <span>{t('Экстренная помощь', 'Emergency SOS')}</span>
+                            <span>{t('Экстренная помощь', 'Emergency help')} · SOS</span>
                           </span>
                           <ChevronRight className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
                         </button>
@@ -3168,7 +3144,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           {shelf.warning && (activeTab==="crm-profile" || activeTab==="stays") && <p role="alert">{t("Не удалось сохранить избранное. Проверьте подключение и обновите страницу.","Could not save favorites. Check your connection and reload.")}</p>}
           {activeDestinationId==='phuket' && reading &&
             <Suspense fallback={<p>Загружаем гиды…</p>}>
-              <IslandLibrary panels={{safety:<Safety locale={locale} compact/>,local:<GeoKnowledgeSection destination={activeDestination}/>}}
+              <IslandLibrary openSos={()=>openSosRoute()} panels={{local:<GeoKnowledgeSection destination={activeDestination}/>}}
                 explore={(marketMode,query,vertical)=>routeHeroSearch({marketMode,vertical,query,checkInDate:'',checkOutDate:'',guests:2,timestamp:Date.now()})}
                 situation={openSituation} key={JSON.stringify([liveUid,reading])} uid={liveUid} editor={!reading} login={handleSignIn} close={()=>{
                 const url=new URL(location.href)
@@ -3179,7 +3155,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>}
           {(activeTab==='services'||activeTab==='experiences')&&demo&&<a className="block w-fit mb-3 text-sm text-brand underline py-2" href={'?tab='+activeTab+'&lang='+locale+(demo?'':'&demo=1')}>{t('Вернуться к предложениям поставщиков','Return to supplier offers')}</a>}
 
-            <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={activeTab==='sos'}/>
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
             {plannerOpen && <VisitPlanner destination={activeDestinationName} visit={visit} setVisit={setVisit}
@@ -3222,25 +3198,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           <ConfirmHost />
           <GuestRequestHost signIn={()=>void handleSignIn()}/>
-          {sosEverOpened && <Suspense fallback={null}><EmergencySosModal
-            userId={firebaseUser?.uid}
-            isOpen={showSosModal}
-            onGuide={()=>{setShowSosModal(false);openGuide('safety')}}
-            onOpenSosRoute={(topic) => openSosRoute(topic)}
-            onClose={() => setShowSosModal(false)}
-            destinationId={activeDestinationId}
-            destinationName={activeDestinationName}
-            isAuthenticated={isAuthenticated}
-            userName={profile?.name || firebaseUser?.displayName || 'Guest'}
-            userPhone={profile?.phone || ''}
-            staffRoster={staffRoster}
-            myRequests={emergencyRequests.filter((r) =>
-              firebaseUser ? r.userId === firebaseUser.uid : false
-            )}
-            onRequireAuth={handleSignIn}
-            onSubmitEmergency={handleCreateEmergency}
-            onCancelRequest={handleCancelEmergency}
-          /></Suspense>}
 
           {liveUid && !queueReady && (
             <div role="status" className="p-3 text-center">
@@ -3277,7 +3234,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       setActiveTab('home');
                       window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
-                    onOpenSafetyGuides={() => openGuide('safety')}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     isAuthenticated={isAuthenticated}
@@ -3314,7 +3270,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
                         planReady={!!visit} onOpenQuiz={() => setPlannerOpen(true)}
-                        onOpenSos={() => setShowSosModal(true)}
                         onOpenSosRoute={(topic) => openSosRoute(topic)}
                         onOpenMarketHub={(hub) => (hub === 'situations' ? openSituation('all') : openMarket(hub))}
                         topics={LIFE_SITUATION_CATEGORIES}
@@ -3382,21 +3337,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             >
                               ← {t('Показать все разделы', 'Show all sections')}
                             </button>
-                            <button
+                            {homeMode !== 'situations' && <button
                               type="button"
                               onClick={() => {
-                                if (homeMode === 'situations') openSosRoute();
-                                else if (homeMode === 'rent') openMarket('stays');
+                                if (homeMode === 'rent') openMarket('stays');
                                 else if (homeMode === 'experiences') openMarket('experiences');
                                 else if (homeMode === 'services') openMarket('services');
                                 else if (homeMode === 'buy') openMarket('investments');
                               }}
                               className="min-h-10 text-xs sm:text-sm font-semibold text-brand hover:underline cursor-pointer"
                             >
-                              {homeMode === 'situations'
-                                ? t('Открыть экран экстренной помощи SOS →', 'Open full SOS emergency hub →')
-                                : t('Перейти в полный каталог с фильтрами →', 'Open full catalog with filters →')}
-                            </button>
+                              {t('Перейти в полный каталог с фильтрами →', 'Open full catalog with filters →')}
+                            </button>}
                           </div>
                         )}
 
@@ -3444,75 +3396,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         )}
 
                         {homeMode === 'situations' && (
-                          <section data-home-sos-showcase className="space-y-4">
-                            <div className="flex flex-wrap items-end justify-between gap-2">
-                              <div>
-                                <h2 className="text-section">
-                                  {t('Экстренные ситуации: что делать', 'Emergencies: what to do')}
-                                </h2>
-                                <p className="text-xs sm:text-sm text-muted mt-0.5">
-                                  {t(
-                                    'Выберите ситуацию: номера служб Таиланда, фраза на тайском и связь с нашей командой',
-                                    'Pick what happened: Thailand hotlines, a Thai phrase card and a way to reach our team'
-                                  )}
-                                </p>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => openSituation('all')}
-                                className="min-h-10 text-xs sm:text-sm font-semibold text-brand hover:underline cursor-pointer"
-                              >
-                                {t('Все справочники и ситуации →', 'All island guides & situations →')}
-                              </button>
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                              {SOS_TOPICS.map((topic) => (
-                                <button
-                                  key={topic.id}
-                                  type="button"
-                                  onClick={() => openSosRoute(topic.id)}
-                                  className="p-4 rounded-ctl bg-white border border-line hover:border-danger/50 text-left flex flex-col justify-between gap-3 transition-colors cursor-pointer"
-                                >
-                                  <div className="space-y-1">
-                                    <div className="flex items-start justify-between gap-2">
-                                      <strong className="text-sm sm:text-base font-bold text-ink leading-snug">
-                                        {t(topic.titleRu, topic.titleEn)}
-                                      </strong>
-                                      <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
-                                        {topic.hotline}
-                                      </span>
-                                    </div>
-                                    <p className="text-xs text-muted leading-relaxed">
-                                      {t(topic.shortRu, topic.shortEn)}
-                                    </p>
-                                  </div>
-                                  <span className="text-xs font-semibold text-danger">
-                                    {t('Инструкция и связь →', 'Open guide & contact →')}
-                                  </span>
-                                </button>
-                              ))}
-                              <a
-                                href={buildAdminWhatsAppUrl(t('SOS Пхукет · Нужна помощь команды', 'SOS Phuket · I need help from your team'))}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="p-4 rounded-card bg-mist border border-line hover:border-confirmed text-left flex flex-col justify-between gap-3 transition-colors"
-                              >
-                                <div className="space-y-1">
-                                  <strong className="text-sm sm:text-base font-bold text-ink block">
-                                    {t('Написать команде в WhatsApp', 'Message our team on WhatsApp')}
-                                  </strong>
-                                  <p className="text-xs text-muted leading-relaxed">
-                                    {t(
-                                      'Без регистрации. Мы не экстренная служба и не работаем круглосуточно: при угрозе жизни сначала звоните 1669 или 191.',
-                                      'No sign-up. We are not an emergency service and not on call 24/7: in danger, call 1669 or 191 first.'
-                                    )}
-                                  </p>
-                                </div>
-                                <span className="text-xs font-semibold text-confirmed font-mono tabular-nums">
-                                  WhatsApp {ADMIN_WHATSAPP_DISPLAY} →
-                                </span>
-                              </a>
-                            </div>
+                          <section data-home-help className="grid gap-3 sm:grid-cols-2">
+                            <button type="button" onClick={() => openSosRoute()} className="p-4 rounded-card bg-danger-50 border border-danger/30 hover:border-danger text-left cursor-pointer">
+                              <strong className="block text-base text-danger">{t('Экстренная помощь', 'Emergency help')} · SOS →</strong>
+                              <span className="block mt-1 text-sm text-ink">{t('ДТП, врач, граница, полиция, потеря паспорта, авария дома', 'Accident, doctor, border, police, lost passport, home breakdown')}</span>
+                            </button>
+                            <button type="button" onClick={() => openSituation('all')} className="p-4 rounded-card bg-white border border-line hover:border-brand text-left cursor-pointer">
+                              <strong className="block text-base text-brand">{t('Все справочники и ситуации →', 'All island guides & situations →')}</strong>
+                              <span className="block mt-1 text-sm text-muted">{t('Переезд, визы, школы, бизнес и праздники', 'Moving, visas, schools, business and events')}</span>
+                            </button>
                           </section>
                         )}
 
@@ -3526,8 +3418,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <section data-support className="rounded-card bg-mist px-4 py-3 flex flex-wrap items-center gap-x-5 text-sm">
                           <h2 className="font-semibold text-ink mr-auto">{t('Помощь и безопасность','Help and safety')}</h2>
                           <a className="inline-flex items-center gap-1.5 text-brand font-medium min-h-11" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Нужна помощь','I need help')+' · '+activeDestinationName)}><MessageCircle size={16}/>WhatsApp</a>
-                          {activeDestinationId==='phuket'&&<button type="button" className="text-brand font-medium min-h-11 cursor-pointer" onClick={()=>openGuide('safety')}>{t('Инструкции','Safety guides')} ›</button>}
-                          <a href={sosHref(undefined, locale)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренные ситуации','Emergency SOS')} →</a>
+                          <a href={sosHref(undefined, locale, activeDestinationId)} onClick={e=>{e.preventDefault();openSosRoute()}} className="text-ink hover:text-danger font-semibold min-h-11 inline-flex items-center">{t('Экстренная помощь','Emergency help')} →</a>
                         </section>
                       </MarketplaceGrid>
                                     </motion.div>
@@ -3709,7 +3600,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     profile={profile}
                     userBookings={bookings}
                     onRequireAuth={handleSignIn}
-                    onOpenSos={() => setShowSosModal(true)}
+                    onOpenSos={() => openSosRoute()}
                     onCreateEnquiry={handleCreateEnquiry}
                     onNavigateMarketplace={(target) => {
                       if (target.tab === 'stays') {
@@ -3814,7 +3705,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       onNavigateAction={handleNavigateQuickAction}
                       onCompleteTicket={handleCompleteTicket}
                       onToggleTask={handleToggleTask}
-                      onOpenSos={() => setShowSosModal(true)}
+                      onOpenSos={() => openSosRoute()}
                       onRoleSwitch={handleRoleSwitch}
                       onUpdateIdentity={handleUpdateIdentity}
                       onUpdatePreferences={handleUpdatePreferences}
@@ -3934,6 +3825,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     queueReady={queueReady}
                     synced={partnersReady&&opsReady&&queueReady&&!catalogError&&!dbLoading}
                     settings={()=>{setActiveTab('destination-config');window.scrollTo(0,0)}}
+                    profile={firebaseUser?{name:profile?.name||firebaseUser.displayName||'',
+                      open:()=>{setActiveTab('crm-profile');window.scrollTo(0,0)},
+                      site:()=>{setActiveTab('home');window.scrollTo(0,0)},
+                      signOut:()=>void handleSignOut()}:undefined}
                     key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}
                     onRefresh={() => loadWorkspaceData(firebaseUser, activeDestinationId)}
                     stays={stays}
@@ -4011,7 +3906,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
 
-            <MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={situationCategoryFilter==='emergency_24_7' && activeTab==='situations'}/>
+            <MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={activeTab==='sos'}/>
             {(activeTab!=='home'||activeDestinationId!=='phuket') && ['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
                 <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
@@ -4221,14 +4116,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={() => setShowSosModal(true)}
+                  onClick={() => openSosRoute()}
                   className="px-3.5 py-2 rounded-ctl bg-danger-50 border border-danger/30 hover:bg-danger text-danger hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{t('SOS', 'Emergency SOS')}</span>
+                  <span>{t('Экстренная помощь', 'Emergency help')} · SOS</span>
                 </button>
 
-                {activeDestinationId==='phuket'&&<a href={safetyUrl(locale)} onClick={e=>{if(!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){e.preventDefault();openGuide('safety')}}} className="block text-brand font-semibold py-3 underline">{safetyCopy(locale,'title')} · {safetyCopy(locale,'hint')}</a>}
                 {preview && isAdmin && (
                   <button
                     type="button"

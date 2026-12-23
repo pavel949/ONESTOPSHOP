@@ -47,13 +47,14 @@ export default function IslandLibrary({
   uid,
   editor,
   login,
-  close, panels, explore, situation, page = false, onNavigate,
+  close, panels, explore, situation, openSos, page = false, onNavigate,
 }: ReaderActions & {
   uid: string | null;
   editor: boolean;
   login: () => void;
   close: () => void;
   page?: boolean;
+  openSos?: () => void;
   onNavigate?: () => void;
 }) {
   const {lang,t}=useLanguage()
@@ -224,7 +225,7 @@ export default function IslandLibrary({
           <p>{t('Показываем доступные материалы. Обновления пока не получены.','Showing saved guides. Updates are pending.')}</p>
         )}
         {status && <p role="status">{status}</p>}
-        {(!id||id==='all')&&panels?.safety&&<button type="button" className={button} onClick={()=>open('safety')}>{t('Безопасность и экстренные контакты','Safety and emergency contacts')} →</button>}
+        {(!id||id==='all')&&openSos&&<button type="button" className={button} onClick={openSos}>{t('Экстренная помощь','Emergency help')} · SOS →</button>}
         {panel ?? (selected ? (
           <>
             {selected.article ? <div key={id}>
@@ -379,7 +380,7 @@ export default function IslandLibrary({
                 </button>
               ))}
             </div>
-            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services'],['emergency_24_7','Срочная помощь','Urgent help']] as const).map(([key,ru,en])=><button type="button" key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
+            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services']] as const).map(([key,ru,en])=><button type="button" key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
           </>
         ))}
       </div>);
