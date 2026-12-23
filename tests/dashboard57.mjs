@@ -4,6 +4,7 @@ import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 const app=initializeApp({projectId:'demo-onestop'});
@@ -58,8 +59,8 @@ try {
       await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
     },{email,password});
     await p.goto(base+'/?lang=ru&tab=consoles&role=admin');
-    const choose=p.locator('select[aria-label*="консоли"]');
-    await choose.locator('option[value=commissions]').waitFor({state:'attached'});
+    const choose=consoleMenu(p);
+    await choose.option('commissions').waitFor({state:'attached'});
     await choose.selectOption('crm');
     const check=async(key,value)=>p.getByText(key,{exact:true}).locator('..').getByText(value,{exact:true}).waitFor();
     await p.getByRole('button',{name:'Сделки',exact:true}).click();
@@ -72,7 +73,7 @@ try {
     console.log('PASS CRM',sales.size);
     await choose.selectOption('dispatch');
     await p.getByText(/Активные обращения \(2\)/).waitFor();
-    assert.match(await choose.locator('option[value=dispatch]').innerText(),/\(2\)/);
+    assert.match(await choose.option('dispatch').innerText(),/2$/);
     // Closed cases live in History, not under the active heading.
     await p.getByRole('tab',{name:'История (1)'}).click();
     await p.getByText(/История SOS \(1\)/).waitFor();
@@ -107,7 +108,7 @@ try {
       await p.goto(base+'/?lang=ru&tab=consoles&role=provider');
       await check('Всего заказов',String(2-i));
       await check('Выполнено','1');
-      assert.equal(await choose.locator('option[value=commissions]').count(),0);
+      assert.equal(await choose.option('commissions').count(),0);
       console.log('PASS supplier',i+1);
     }
   });

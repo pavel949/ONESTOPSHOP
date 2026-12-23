@@ -13,6 +13,13 @@ export function supplierCollection(row: SupplierListing) {
   return 'verticalId' in row ? 'catalogOfferings' : 'serviceProviders';
 }
 
+/** The displayed rate keeps its unit ("$50 / Visit") while the number follows the price. */
+export function nextRate(rate: string, amount: number) {
+  const next = rate.replace(/^\$\s*\d[\d,]*(?:\.\d+)?(?=\s*(?:\/|$))/, () => '$' + amount);
+  if (!next.startsWith('$' + amount) || next.length > 64 || next === rate) throw new Error('rate');
+  return next;
+}
+
 /** Firestore rules authorize the write. Compare the reviewed version inside the same transaction. */
 export async function changePublication(db: Firestore, row: SupplierListing, action: PublicationAction) {
   const ref = doc(db, supplierCollection(row), row.id);
@@ -50,10 +57,7 @@ export async function changePublication(db: Firestore, row: SupplierListing, act
         const patch = { name: title, description, priceAmount, ...extra, updatedAt };
         if (priceAmount === current.priceAmount) tx.update(ref, patch);
         else {
-          const priceRate = current.priceRate.replace(/^\$\s*\d[\d,]*(?:\.\d+)?(?=\s*(?:\/|$))/, () => '$' + priceAmount);
-          if (!priceRate.startsWith('$' + priceAmount) || priceRate.length > 64 || priceRate === current.priceRate) {
-            throw new Error('rate');
-          }
+          const priceRate = nextRate(current.priceRate, priceAmount);
           tx.update(ref, { ...patch, priceRate });
         }
       } else tx.update(ref, { title, description, priceAmount, ...extra, updatedAt });

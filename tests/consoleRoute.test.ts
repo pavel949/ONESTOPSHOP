@@ -6,11 +6,12 @@ test('desk deep links require the current role and destination',()=>{
    assert.equal(consoleSection(key,'admin',true,false,'phuket'),'overview')
    assert.equal(consoleSection(key,'admin',true,true,'phuket'),key)
  }
- for(const key of ['access','admin','tasks','customers','__proto__','content']){
+ for(const key of ['listings','access','admin','tasks','customers','__proto__','content']){
    assert.equal(consoleSection(key,'provider',false,false,'phuket'),'provider')
  }
  assert.equal(consoleSection('content','admin',true,true,'bali'),'overview')
  assert.equal(consoleSection('content','admin',true,true,'phuket'),'content')
+ assert.equal(consoleSection('listings','admin',true,false,'phuket'),'listings')
  assert.equal(consoleSection(null,'admin',false,false,'phuket'),'owner')
 })
 test('section selection preserves destination, role and language',()=>{

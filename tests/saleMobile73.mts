@@ -7,6 +7,7 @@ import { registerSaleFinance } from '../server/saleFinance';
 import express from 'express';
 import { once } from 'node:events';
 import type { Page } from 'playwright';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 process.env.LEDGER_PROJECT_ID = 'demo-onestop';
@@ -81,8 +82,8 @@ try {
     const btn = (name: string) => p.getByRole('button', { name, exact: true });
     await p.waitForTimeout(1500);
     await open('consoles&role=admin');
-    const select = p.locator('select[aria-label*="консоли"]');
-    await select.locator('option[value=developers]').waitFor({state:'attached',timeout:35000}).catch(async e=>{ console.log((await p.locator('body').innerText()).slice(0,330)); throw e; });
+    const select = consoleMenu(p);
+    await select.option('developers').waitFor({state:'attached',timeout:35000}).catch(async e=>{ console.log((await p.locator('body').innerText()).slice(0,330)); throw e; });
     await select.selectOption('developers');
     await btn('Сделки').tap();
     await btn('Закрытые и комиссии').tap();

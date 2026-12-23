@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {filterListings, listingLink, listingRows} from '../src/domain/listingDesk'
+
+const base = {destinationId: 'phuket', ownerId: 'o', area: 'Kata', approvalStatus: 'approved', image: 'https://x.test/a.jpg'}
+const sources = (extra: object = {}) => ({
+  properties: [{...base, id: 'home', title: 'Sea Home', propertyCode: 'SH1', dealModes: ['rent_short', 'buy_resale'], minPricePerNight: 100, minPricePerMonth: 0, minSalePrice: 5000}],
+  stays: [], investmentProperties: [],
+  charters: [{...base, id: 'boat', title: 'Boat', titleRu: 'Катер', category: 'yacht', pricePerDay: 900}],
+  catalogOfferings: [{...base, id: 'tour', title: 'Tour', verticalId: 'tours', priceAmount: 0, image: ''}],
+  serviceProviders: [{...base, id: 'clean', name: 'Clean', nameRu: 'Уборка', priceAmount: 50, approvalStatus: 'pending'}, {...base, id: 'far', name: 'Far', destinationId: 'bali'}],
+  ...extra,
+}) as unknown as Parameters<typeof listingRows>[0]
+const verticals = [{id: 'tours', group: 'experiences'}] as Parameters<typeof listingRows>[2]
+
+test('one list covers every listing of the destination, waiting ones first', () => {
+  const rows = listingRows(sources(), 'phuket', verticals, new Set())
+  assert.deepEqual(rows.map(r => r.id).sort(), ['boat', 'clean', 'home', 'tour'])
+  assert.equal(rows[0].id, 'clean')
+  const by = Object.fromEntries(rows.map(r => [r.id, r]))
+  assert.deepEqual(by.home.groups, ['rent', 'sale'])
+  assert.deepEqual(by.home.prices, [[100, 'night'], [5000, 'sale']])
+  assert.deepEqual(by.boat.groups, ['experiences'])
+  assert.deepEqual(by.tour.gaps, ['photo', 'price', 'russian'])
+  assert.deepEqual(by.home.gaps, [])
+})
+test('removed listings stay out of the working list, and a stale marker never hides a listing on sale', () => {
+  const off = sources({charters: [{...base, id: 'boat', title: 'Boat', category: 'yacht', pricePerDay: 900, approvalStatus: 'rejected'}]})
+  const rows = listingRows(off, 'phuket', verticals, new Set(['charters/boat', 'properties/home']))
+  const all = {text: '', group: '', state: ''} as const
+  assert.ok(!filterListings(rows, all, () => '').some(r => r.id === 'boat'))
+  assert.deepEqual(filterListings(rows, {...all, state: 'trash'}, () => '').map(r => r.id), ['boat'])
+  assert.equal(rows.find(r => r.id === 'home')?.state, 'live')
+})
+test('search reads names, codes and suppliers; a shared link opens the right page', () => {
+  const rows = listingRows(sources(), 'phuket', verticals, new Set())
+  const find = (text: string) => filterListings(rows, {text, group: '', state: ''}, r => r.id === 'boat' ? 'Andaman Co' : '').map(r => r.id)
+  assert.deepEqual(find('катер'), ['boat'])
+  assert.deepEqual(find('sh1 kata'), ['home'])
+  assert.deepEqual(find('andaman'), ['boat'])
+  const link = (id: string) => new URL(listingLink(rows.find(r => r.id === id)!, 'https://site.test')).search
+  assert.equal(link('home'), '?tab=stays&project=home&dest=phuket')
+  assert.equal(link('boat'), '?tab=experiences&q=Boat&dest=phuket')
+})
