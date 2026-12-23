@@ -205,7 +205,7 @@ function applyEvent(db: Firestore, event: StripeEvent) {
       const id = 'pay_' + row.id;
       tx.set(db.collection('users').doc(uid).collection('notifications').doc(id), {
         id, kind: 'payment_escrow', referenceId: row.get('referenceId'), read: false, createdAt: at,
-        titleRu: 'Оплата получена и защищена', titleEn: 'Payment received and held in escrow',
+        titleRu: 'Оплата получена', titleEn: 'Payment received',
       });
     }
     tx.update(sessionRef, { status: 'paid', paidVia: 'stripe', paidAt: at, stripePendingIntent: FieldValue.delete(), stripePaymentIntent: intent });

@@ -85,7 +85,7 @@ import {
   EnquiryType,
   UnifiedUserProfile,
 } from '../types';
-import { pickText } from '../domain/localize';
+import { pickText, pickList } from '../domain/localize';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
@@ -300,7 +300,7 @@ export default function ServicesMarketplace({
     );
     const actions=(
       <>
-        <span className="text-sm font-medium">{t('Способ заказа','Order options')}</span>
+        {platform&&supplier&&<span className="text-sm font-medium">{t('Кому платить','Who to pay')}</span>}
         {platform && <button type="button"
           onClick={() => {
             setPolicyNotice(false);
@@ -308,7 +308,7 @@ export default function ServicesMarketplace({
             else handleOpenBooking(item);
           }}
           className="min-h-11 flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors whitespace-nowrap text-center cursor-pointer">
-          {t('Оплата платформе', 'Pay the platform')}
+          {supplier?t('Оплата платформе', 'Pay the platform'):t('Заказать', 'Place order')}
         </button>}
         {supplier && <button type="button"
           onClick={() => {
@@ -1467,10 +1467,11 @@ export default function ServicesMarketplace({
                   {browse.heart(off)}
                 <MarketplaceMedia kind="service" listing={off} />
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                  {off.area && <p className="text-xs font-semibold text-brand">{off.area}</p>}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <span className="text-ochre font-semibold">{subLabel}</span>
-                    <span aria-hidden="true">·</span>
+                  <p className="text-xs font-semibold text-brand">{[off.area,subLabel].filter(Boolean).join(' · ')}</p>
+                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
+                    {pickText(lang, off.title, off.titleRu)}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     {publishedPrice(off.priceAmount) ? <InstantPriceConverter
                       usdAmount={off.priceAmount}
                       suffix={unitSuffix}
@@ -1478,37 +1479,22 @@ export default function ServicesMarketplace({
                       tone="light"
                       priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                     /> : t('Цена по запросу','Price on request')}
-                    <span aria-hidden="true">·</span>
                     <span>{off.durationLabel}</span>
-                    {matchedVert && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-brand font-semibold">
-                          {t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
-                        </span>
-                      </>
-                    )}
+                    {matchedVert && <span>{t(`Срок ответа — до ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}</span>}
                     {off.managedByInHouseTeam && (
-                      <>
-                        <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>{t('Наша команда', 'In-house team')}</span>
                         </span>
-                      </>
                     )}
                   </div>
-
-                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                    {pickText(lang, off.title, off.titleRu)}
-                  </h3>
 
                   <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/></p>
 
                   {vehicleCard(offerKey(off),off.capacity)}
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-body">
-                      {off.highlights.slice(0, 3).map((hl) => (
+                      {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                         <span key={hl} className="inline-flex items-center gap-1.5">
                           <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
                           <span>{hl}</span>
@@ -1566,9 +1552,9 @@ export default function ServicesMarketplace({
                               <PlatformIcon iconKey={publishedPrice(car.pricePerDay) ? 'instant_book' : 'on_request'} category="mode" size="xs" />
                               <span>{publishedPrice(car.pricePerDay) ? t('Онлайн-бронь', 'Online booking') : t('По запросу', 'By request')}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                            {!bindings[carKey(car.id)]&&<span className="inline-flex items-center gap-1 font-mono tabular-nums">
                               <Users className="w-3.5 h-3.5" aria-hidden="true" /> {car.capacity} {t('мест', 'seats')}
-                            </span>
+                            </span>}
                           </div>
                         </div>
                         <h3 className="text-card text-ink">
@@ -1638,12 +1624,11 @@ export default function ServicesMarketplace({
                     }} />
                 <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     {vehicleCard(providerKey(provider))}
-                    {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span className="text-ochre font-semibold">
-                        {label(servicePath(provider)[2],lang)}
-                      </span>
-                      <span aria-hidden="true">·</span>
+                    <p className="text-xs font-semibold text-brand">{[provider.area,label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}</p>
+                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
+                      {pickText(lang, provider.name, provider.nameRu)}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       {publishedPrice(provider.priceAmount) ? <InstantPriceConverter
                         usdAmount={provider.priceAmount}
                         suffix={unitSuffix}
@@ -1651,15 +1636,11 @@ export default function ServicesMarketplace({
                         tone="light"
                         priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                       /> : t('Цена по запросу','Price on request')}
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums text-ink font-medium">
-                        {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
-                          <><span className="text-gold">★</span> {avgReview} ({provReviews.length})</>
-                        )}
-                      </span>
+                      {avgReview !== null && <span className="tabular-nums text-ink font-medium">
+                        <span className="text-gold">★</span> {avgReview} ({provReviews.length})
+                      </span>}
                       {provider.verifiedBadge && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{t('Исполнитель проверен', 'Vetted by our team')}</span>
@@ -1668,7 +1649,6 @@ export default function ServicesMarketplace({
                       )}
                       {provider.partnerConfirmationSlaHours && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="text-brand font-medium">
                             {t(`Срок ответа — до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
                           </span>
@@ -1676,15 +1656,10 @@ export default function ServicesMarketplace({
                       )}
                       {provider.approvalStatus !== 'approved' && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="text-ochre font-medium capitalize">{provider.approvalStatus}</span>
                         </>
                       )}
                     </div>
-
-                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                      {pickText(lang, provider.name, provider.nameRu)}
-                    </h3>
 
                     <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}<LocalTranslation text={pickText(lang, provider.description, provider.descriptionRu)}/></p>
                     {provReviews[0] && (

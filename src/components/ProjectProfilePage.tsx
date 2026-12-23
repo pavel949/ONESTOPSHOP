@@ -905,7 +905,7 @@ export default function ProjectProfilePage({
     <div className="space-y-10 pb-24 md:pb-0">
       {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
-        <ContactActions publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
+        <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
       </div>
       {/* Top Navigation Breadcrumb & Project Header */}
       <div className="space-y-4">
@@ -955,31 +955,24 @@ export default function ProjectProfilePage({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-              <span className="font-mono font-semibold text-brand">
-                ID: {projectCode}
-              </span>
-              <span aria-hidden="true">·</span>
               <span className="text-brand font-semibold">
                 {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
               </span>
-              <span aria-hidden="true">·</span>
+              <span className="font-mono">ID: {projectCode}</span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
                 <span>{project.address || `${project.area}, ${destinationName}`}</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className={`inline-flex items-center gap-1 font-medium ${displayMode === 'marketplace' ? 'text-confirmed' : 'text-brand'}`}>
+              {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                 <PlatformIcon
-                  iconKey={displayMode === 'marketplace' ? 'instant_book' : 'on_request'}
+                  iconKey="instant_book"
                   category="mode"
                   size="xs"
                 />
                 <span>
-                  {displayMode === 'marketplace'
-                    ? t('Доступно бронирование онлайн', 'Online booking available')
-                    : t('Витрина · Подбор и условия по запросу', 'Showcase · Availability on request')}
+                  {t('Доступно бронирование онлайн', 'Online booking available')}
                 </span>
-              </span>
+              </span>}
             </div>
 
             <h1 className="text-page text-ink">
@@ -1084,7 +1077,7 @@ export default function ProjectProfilePage({
       </section>}
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
             <button
               type="button"

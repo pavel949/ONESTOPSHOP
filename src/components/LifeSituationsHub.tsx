@@ -459,7 +459,8 @@ export default function LifeSituationsHub({
           <a className="p-3 rounded-ctl bg-white border border-brand/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
-      {filteredSituations.length > 0 && <div className="space-y-3">
+      {/* With a topic chosen the answers come first; the chip above returns to all topics. */}
+      {filteredSituations.length > 0 && !topics.length && selectedCategory==='all' && <div className="space-y-3">
         <h2 className="text-lg font-semibold text-ink">{t('Выберите тему','Choose a topic')}</h2>
         <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {renderCategories()}

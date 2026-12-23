@@ -203,7 +203,7 @@ export function HomeRentals({
 
       <HomeRail
         id="apartments"
-        title={t('Квартиры, свободные на ваши даты', 'Apartments available for your dates')}
+        title={t('Квартиры на Пхукете', 'Apartments in Phuket')}
         subtitle={t(
           'Точные планировки в Бангтао и Най-Янге',
           'Exact floor plans in Bangtao and Nai Yang'

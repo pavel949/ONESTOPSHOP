@@ -21,7 +21,7 @@ export default function WeekBookingBars({
   const labels = {
     pending: t('Запрос', 'Request'),
     active: t('Бронь', 'Booked'),
-    escrow: t('В резерве', 'Escrow'),
+    escrow: t('Оплачено', 'Paid'),
     completed: t('Завершено', 'Completed'),
     cancelled: t('Отменено', 'Cancelled'),
   };

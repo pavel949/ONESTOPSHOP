@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
+import { readsAs } from '../domain/textLanguage';
 
 // On-device APIs only. Never send messages, evidence or listings to a translation endpoint.
 type TranslatorAPI = {
@@ -32,7 +33,7 @@ export function LocalTranslation({ text }: { text?: string }) {
     Translator?: TranslatorAPI;
     LanguageDetector?: DetectorAPI;
   };
-  if (!text?.trim() || !api.Translator) return null;
+  if (!text?.trim() || !api.Translator || readsAs(text, locale)) return null;
   const current =
     result?.source === text && result.target === locale ? result : null;
   async function translate() {

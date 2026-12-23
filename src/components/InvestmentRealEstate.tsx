@@ -1232,7 +1232,7 @@ export default function InvestmentRealEstate({
                     >
                       {selectedComplex.unitSummaries.map((u, idx) => (
                         <option key={`${u.name}_${idx}`} value={idx}>
-                          {u.name} · {u.bedrooms}BR · {u.areaSqm} {t('м²', 'm²')}
+                          {u.name} · {u.bedrooms > 0 ? `${t('Спален: ','Bedrooms: ')}${u.bedrooms}` : t('Студия','Studio')} · {u.areaSqm} {t('м²', 'm²')}
                           {u.salePrice ? ` (${formatPrice(u.salePrice)})` : ''}
                         </option>
                       ))}
@@ -1249,7 +1249,6 @@ export default function InvestmentRealEstate({
                     compact
                     showRateHint
                     tone="light"
-                    usdReferenceAmount={customPrice}
                   />
                 </div>
 

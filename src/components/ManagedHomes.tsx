@@ -163,7 +163,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей: до','Sleeps up to')+' '+u.capacity:t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  if(!rows.length)return null
@@ -181,17 +181,6 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const groups=groupHomes(rows)
  const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
  return <section className="my-6 space-y-4 min-w-0">
-  {open&&!flat&&groups.length>1&&<>
-    <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
-    <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
-     {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
-       <img loading="lazy" className="aspect-[3/2] w-full rounded-card object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
-       <strong className="block mt-2 text-sm">{u.item.name} →</strong>
-       <span className="text-sm text-muted">{u.item.area}</span>
-       <ResidenceCounts id={u.project}/>
-     </button>)}
-    </Rail>
-  </>}
   <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
   <p className="text-sm">{dates&&rows.some(u=>(stayTotal(stock,u.id,dates.from,dates.until)??0)>0)?t('Цены указаны за весь срок. Команда на Пхукете подтвердит доступность.','Prices cover the entire stay. Our Phuket team will confirm availability.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
   {open&&!flat?groups.map(items=>{
@@ -199,9 +188,8 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
       <h3><button type="button" className="font-semibold text-lg text-left text-brand hover:underline min-h-11" onClick={()=>open(id)}>{item.name} →</button></h3>
       <ResidenceCounts id={id}/>
-      <p className="text-sm text-muted">{item.area} · {t('Под нашим управлением','Managed by our team')} · {items.length}</p>
+      <p className="text-sm text-muted">{item.area}</p>
       {items.length>1?<Rail label={item.name}>{cards(items)}</Rail>:grid(items)}
-      <button type="button" className="rounded-ctl border border-line px-4 min-h-11 font-semibold text-brand hover:bg-mist" onClick={()=>open(id)}>{t('Все квартиры комплекса','All apartments in this residence')} →</button>
     </section>
   }):grid(rows)}
  </section>
@@ -220,7 +208,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей: до','Sleeps up to')+' '+u.capacity:t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  const stock=useStock()

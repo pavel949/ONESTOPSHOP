@@ -9,10 +9,13 @@ import { track } from '../utils/analytics';
 export default function ContactActions({
   topic,
   compact = false,
+  bar = false,
   publicEmailOnly = false,
 }: {
   topic: Omit<ContactTopic, 'lang' | 'url'>;
   compact?: boolean;
+  /** Phone bar pinned to the bottom edge: one row, never two. */
+  bar?: boolean;
   publicEmailOnly?: boolean;
 }) {
   const { lang, t } = useLanguage();
@@ -20,9 +23,9 @@ export default function ContactActions({
     { ...topic, lang, url: typeof window !== 'undefined' ? window.location.href : undefined },
     { whatsappNumber: ADMIN_WHATSAPP_NUMBER, email: ADMIN_CONTACT_EMAIL, telegramHandle: TELEGRAM_HANDLE }
   );
-  const base = `inline-flex items-center gap-1.5 rounded-card font-semibold transition-colors ${compact ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'}`;
+  const base = `inline-flex items-center gap-1.5 rounded-card font-semibold transition-colors ${bar ? 'min-h-11 min-w-0 flex-1 justify-center px-2 text-xs max-[430px]:[&_svg]:hidden' : compact ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'}`;
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label={t('Связаться с нами', 'Contact us')}>
+    <div className={`flex items-center gap-2 ${bar ? '' : 'flex-wrap'}`} aria-label={t('Связаться с нами', 'Contact us')}>
       <a href={links.whatsapp} onClick={() => track('contact_click', { channel: 'whatsapp', project: topic.projectCode, ...(topic.intent ? { kind: topic.intent } : {}) })} target="_blank" rel="noopener noreferrer" className={`${base} bg-confirmed text-white hover:bg-confirmed-hover`}>
         <MessageCircle className="w-4 h-4" />
         WhatsApp

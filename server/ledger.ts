@@ -343,8 +343,8 @@ async function moveToEscrow(invoices: InvoiceDoc[], sessionId: string, via: stri
       {
         id: `pay_${inv.id}`,
         kind: 'payment_escrow',
-        titleRu: 'Оплата получена и защищена',
-        titleEn: 'Payment received and held in escrow',
+        titleRu: 'Оплата получена',
+        titleEn: 'Payment received',
         referenceId: inv.referenceId,
         read: false,
         createdAt: FieldValue.serverTimestamp(),
