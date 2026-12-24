@@ -19,12 +19,14 @@ import {
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { prioritizePhuketDemand } from '../domain/phuketDemand';
 import { niches, type Hub, type Niche } from '../domain/marketHubs';
 
 interface HomePopularServicesProps {
   onOpen: (entry: Hub | Niche) => void;
   onOpenShop: (category: string) => void;
   onOpenSos: () => void;
+  demandOrder?: boolean;
 }
 
 const SERVICE_CHIPS: Array<{
@@ -52,6 +54,7 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
   onOpen,
   onOpenShop,
   onOpenSos,
+  demandOrder = false,
 }) => {
   const { t } = useLanguage();
 
@@ -104,7 +107,7 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-        {SERVICE_CHIPS.map((chip) => {
+        {prioritizePhuketDemand(demandOrder, SERVICE_CHIPS, chip=>chip.slug).map((chip) => {
           const { Icon } = chip;
           return (
             <button
