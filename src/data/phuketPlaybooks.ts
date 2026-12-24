@@ -60,7 +60,7 @@ export const phuketPlaybooks: Playbook[] = [
       {
         heading: ['Выберите две разные точки', 'Choose two contrasting bases'],
         body: [
-          'Если интересует западное побережье, сравните конкретные адреса в районе Банг Тао и Лаяна. Если часто нужно в город, добавьте вариант ближе к Пхукет-тауну. На юге можно так же сравнить Раваи и Чалонг. После первого отбора отмечайте на карте именно въезд в комплекс и доступный выход к пляжу.',
+          'Если интересует западное побережье, сравните конкретные адреса в районе Бангтао и Лаяна. Если часто нужно в город, добавьте вариант ближе к Пхукет-тауну. На юге можно так же сравнить Раваи и Чалонг. После первого отбора отмечайте на карте именно въезд в комплекс и доступный выход к пляжу.',
           'For the west coast, compare actual addresses around Bang Tao and Layan. If you frequently need to be in town, add a home closer to Phuket Town. In the south, try the same comparison with Rawai and Chalong. Mark the actual development entrance and an accessible beach entrance on your map.',
         ],
       },

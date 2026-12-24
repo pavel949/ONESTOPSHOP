@@ -1,4 +1,4 @@
-import {areaChoices, inDistricts} from '../domain/areaNames'
+import {areaChoices, areaLabel, inDistricts} from '../domain/areaNames'
 import { marketLabel } from '../domain/marketCopy';
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -264,7 +264,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           onChange={(e) => place(e.target.value)}
         >
           <option value="">{t('Район', 'Area')}</option>
-          {areaChoices(rows.map((r) => r.area)).map(([a, name]) => (
+          {areaChoices(rows.map((r) => r.area), t).map(([a, name]) => (
             <option key={a} value={a}>{name}</option>
           ))}
         </select>
@@ -336,7 +336,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
             />
             <div className="p-4 space-y-2 text-sm">
               <p className="text-brand">
-                {r.area} {r.size > 0 && !flower && ' · ' + r.size + ' ' + unit}
+                {areaLabel(r.area, t)} {r.size > 0 && !flower && ' · ' + r.size + ' ' + unit}
               </p>
               <h2 className="font-bold text-xl">{t(r.ru, r.en)}</h2>
               <p>{t(r.details, r.english)}</p>

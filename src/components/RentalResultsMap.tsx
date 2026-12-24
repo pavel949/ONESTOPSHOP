@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import React, { useEffect, useRef, useState } from 'react';
 import { Compass } from 'lucide-react';
 import { resolvePropertyGallery } from '../assets/media';
@@ -124,7 +125,7 @@ function CoordinatePlot({
             {projects.map(project => <option key={project.id} value={project.id}>{project.title}</option>)}
           </select>
           <p className="truncate font-mono text-xs font-medium text-muted tabular-nums">
-            {[active.area, markerLabel?.(active)].filter(value => value && value !== active.title).join(' · ')}
+            {[areaLabel(active.area, t), markerLabel?.(active)].filter(value => value && value !== active.title).join(' · ')}
           </p>
         </div>
         <button

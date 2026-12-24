@@ -1,8 +1,8 @@
+import {areaChoices,areaLabel,inDistricts} from '../domain/areaNames';
 import {CatalogState} from '../domain/catalogState'
 import {matchesStayType,residenceOffers} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {Discover} from './Discover';
-import {areaChoices, inDistricts} from '../domain/areaNames';
 import {findCards, homes, includesDistrict, districtKeywords} from '../data/bangGuide';
 import {BangGuide, GuideContact} from './BangGuide';
 import React, { useMemo, useState } from 'react';
@@ -103,7 +103,7 @@ export default function ProjectsDirectoryView({
     return areaChoices([
       ...(destinationId === 'phuket' ? homes.map((h) => h.area || 'Bangtao') : []),
       ...enrichedProjects.map((p) => p.area || ''),
-    ]).map(([, name]) => name);
+    ]).map(([id]) => id);
   }, [enrichedProjects, destinationId]);
 
   const contact=React.useContext(GuideContact);
@@ -122,7 +122,7 @@ export default function ProjectsDirectoryView({
       const reference = references.get(proj.id);
       if (query.trim()) {
         const code = getPropertyDisplayCode(proj);
-        const hay = `${code} ${proj.id} ${proj.title} ${proj.area} ${proj.address || ''} ${proj.developerOrBrand || ''} ${proj.description} ${proj.amenities.join(' ')}`;
+        const hay = `${code} ${proj.id} ${proj.title} ${areaLabel(proj.area,t)} ${proj.address || ''} ${proj.developerOrBrand || ''} ${proj.description} ${proj.amenities.join(' ')}`;
         const keywords = reference ? ' ' + districtKeywords(reference) : '';
         if (!matchesBilingualQuery(hay + keywords, reference ? query.replaceAll('/', ' ') : query)) return false;
       }
@@ -233,7 +233,7 @@ export default function ProjectsDirectoryView({
               id={proj.id}
               imageSrc={cover}
               title={proj.title}
-              area={proj.area}
+              area={areaLabel(proj.area,t)}
               destinationId={proj.destinationId}
               className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
             />
@@ -315,7 +315,7 @@ export default function ProjectsDirectoryView({
             <div className="flex items-center justify-between gap-2 text-xs text-muted">
               <span className="inline-flex items-center gap-1 truncate">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" />
-                <span className="truncate font-medium">{proj.area}</span>
+                <span className="truncate font-medium">{areaLabel(proj.area,t)}</span>
               </span>
               <span className="font-mono text-xs font-semibold text-ochre shrink-0">
                 {getPropertyDisplayCode(proj)}
@@ -367,7 +367,7 @@ export default function ProjectsDirectoryView({
               ) : (
                 <div className="bg-mist border border-line rounded-ctl px-2.5 py-1.5 flex items-center gap-1.5 text-body min-w-0">
                   <PlatformIcon iconKey="stay" category="sector" size="xs" className="text-ochre" />
-                  <span className="truncate">{proj.area}</span>
+                  <span className="truncate">{areaLabel(proj.area,t)}</span>
                 </div>
               )}
             </div>
@@ -425,7 +425,7 @@ export default function ProjectsDirectoryView({
               <option value="all">{t('Все районы', 'All districts')}</option>
               {districts.map((d) => (
                 <option key={d} value={d}>
-                  {d}
+                  {areaLabel(d,t)}
                 </option>
               ))}
             </select>

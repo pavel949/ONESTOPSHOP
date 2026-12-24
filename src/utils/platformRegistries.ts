@@ -118,73 +118,6 @@ export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
   };
 }
 
-export function buildSeedPromotions(): PlatformPromotion[] {
-  return [
-    {
-      id: 'promo_phuket_hero_laguna',
-      destinationId: 'phuket',
-      placement: 'hero_spotlight',
-      targetType: 'property',
-      targetId: 'prop_phuket_laguna_residences',
-      targetTitle: 'Laguna Lakelands Residences',
-      title: 'Direct Developer Terms & 12% Early-Season Villa Privilege',
-      titleRu: 'Прямые условия застройщика и −12% на раннее бронирование вилл',
-      subtitleRu: 'Резиденции в Бангтао под нашим управлением: мгновенная бронь и быстрый проход в аэропорту.',
-      subtitle:
-        'Platform-managed Bang Tao residences with instant canonical calendar booking, and airport fast-track.',
-      badgeLabel: 'Hero Spotlight · -12%',
-      discountPct: 12,
-      promoCode: 'PHUKET12',
-      ctaLabel: 'Inspect Residences',
-      priority: 100,
-      startDate: '2025-01-01',
-      endDate: '2027-12-31',
-      isActive: true,
-    },
-    {
-      id: 'promo_phuket_featured_yacht',
-      destinationId: 'phuket',
-      placement: 'special_deal',
-      targetType: 'experience',
-      targetId: 'off_phuket_catamaran_racha',
-      targetTitle: 'Private 52ft Catamaran — Racha & Coral Islands',
-      title: 'Complimentary Sunset Champagne & Transfer',
-      titleRu: 'Шампанское на закате и трансфер в подарок',
-      subtitleRu: 'Скидка 10% на любую дневную аренду яхты на Пхукете.',
-      subtitle: 'Book any full-day Phuket yacht charter with 10% platform member privilege.',
-      badgeLabel: 'Member Deal · -10%',
-      discountPct: 10,
-      promoCode: 'YACHT10',
-      ctaLabel: 'View Sea Charter',
-      priority: 80,
-      startDate: '2025-01-01',
-      endDate: '2027-12-31',
-      isActive: true,
-    },
-    {
-      id: 'promo_bali_hero_uluwatu',
-      destinationId: 'bali',
-      placement: 'hero_spotlight',
-      targetType: 'property',
-      targetId: 'prop_bali_canggu_sanctuary',
-      targetTitle: 'Canggu & Uluwatu Managed Villa Collection',
-      title: 'Zero-Agency-Fee Winter Stays',
-      titleRu: 'Виллы на зиму без агентской комиссии',
-      subtitleRu: 'Проверенные виллы с бассейном на Бали: подтверждение сразу или в течение 4 часов, а если не сложится — замена.',
-      subtitle:
-        'Hand-verified Bali pool villas with instant confirmation or 4-hour partner SLA and guaranteed backup replacement.',
-      badgeLabel: 'Bali Spotlight · -10%',
-      discountPct: 10,
-      promoCode: 'BALI10',
-      ctaLabel: 'Explore Bali Villas',
-      priority: 95,
-      startDate: '2025-01-01',
-      endDate: '2027-12-31',
-      isActive: true,
-    },
-  ];
-}
-
 export interface ResolvedCommission {
   ratePct: number; // e.g., 15 for 15%
   rateDecimal: number; // e.g., 0.15
@@ -334,8 +267,8 @@ export interface ServiceGroupMeta {
 export const SERVICE_GROUPS_META: ServiceGroupMeta[] = [
   {
     id: 'home_care',
-    labelRu: 'Дом и быт',
-    labelEn: 'Home & Property Care',
+    labelRu: 'Дом и семья',
+    labelEn: 'Home & family',
     subtitleRu: 'Уборка, ремонт и кондиционеры, дезинсекция, уход за виллой, няни и шеф-повар',
     subtitleEn: 'Deep cleaning, AC & MEP repairs, pest control, turnkey care, nanny & private chef',
     categories: ['cleaning', 'household', 'tutor'],

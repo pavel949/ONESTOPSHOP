@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { MARKET_CTA_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { StayHost } from './StayHost'
 import {validLookup,lookupLifetime} from '../domain/resortLookup'
@@ -117,8 +118,9 @@ export function ResortListing({
   }, [from, until, guests, bedrooms, t, verify, selectionKey, key, refresh]);
 
   if (compactCard) {
-    const resortPrice = from && until && until > from && result.key === key && /от |from /i.test(result.text)
-      ? <span>{result.text}</span>
+    // Every outcome of the date check is shown: a price, "none free", a minimum stay or a failed check.
+    const resortPrice = from && until && until > from
+      ? <span role="status" className="text-sm">{summary}</span>
       : undefined;
     return (
       <UnifiedMarketCard
@@ -144,7 +146,7 @@ export function ResortListing({
             />
           ) : undefined
         }
-        eyebrow={'Thep Krasattri · '+t('Вилла-курорт', 'Villa resort')}
+        eyebrow={[areaLabel('Thep Krasattri', t), t('Вилла-курорт', 'Villa resort')].join(' · ')}
         title="Layantara Villa Resort"
         onTitleClick={(e) => {
           e.stopPropagation();

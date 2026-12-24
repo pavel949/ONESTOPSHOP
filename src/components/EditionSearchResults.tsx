@@ -1,5 +1,5 @@
 import React from 'react';
-import {areaKey, canonicalArea} from '../domain/areaNames';
+import {areaKey, areaLabel} from '../domain/areaNames';
 import {editionDay, editionLink, isArticle, type Destination, type Item, type Language} from '../domain/edition';
 import {sensitiveArticle} from '../domain/editionActions';
 import {lifestyleArticleUrl} from '../domain/lifestyle';
@@ -13,6 +13,7 @@ type Link = {href:string; label:string};
 export default function EditionSearchResults({items, destination, locale, q}:Props) {
   if (!q.trim()) return null;
   const ru = locale === 'ru';
+  const t = (a:string, b:string) => ru ? a : b;
   const guides = new Map((destination === 'phuket' ? lifestyleGuides(locale) : []).map(g => [g.id,g]));
   const day = editionDay(destination);
   const stories = new Set<string>();
@@ -35,7 +36,7 @@ export default function EditionSearchResults({items, destination, locale, q}:Pro
     const venue = article?.venue?.trim();
     if (venue) {
       const key = areaKey(venue.normalize('NFKC')) + '/' + areaKey(item.area);
-      places.set(key,{href,label:[venue,canonicalArea(item.area)].filter(Boolean).join(' · ')});
+      places.set(key,{href,label:[venue,areaLabel(item.area,t)].filter(Boolean).join(' · ')});
     } else if (guide && guide.section === 'areas') {
       places.set(guide.id,{href,label:guide.area});
     }
@@ -49,7 +50,7 @@ export default function EditionSearchResults({items, destination, locale, q}:Pro
       if (!link) continue;
       if (['owners','managed','sales'].includes(key)) help.set(link.href,link);
       else catalogues.set(link.href,key === 'stays' && item.area ?
-        {...link,label:link.label + ' · ' + canonicalArea(item.area)} : link);
+        {...link,label:link.label + ' · ' + areaLabel(item.area,t)} : link);
     }
   }
   const groups = [

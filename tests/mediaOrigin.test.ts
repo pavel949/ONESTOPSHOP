@@ -27,6 +27,11 @@ test('origin must be plain https; env wins; absent means local', () => {
   assert.equal(mediaOrigin(process.cwd(), { MEDIA_ORIGIN: 'local' }), undefined);
 });
 
+test('MEDIA_ORIGIN=local ignores the committed media.json, so offline tests use public/', () => {
+  assert.equal(parseMediaOrigin('local'), undefined);
+  assert.equal(mediaOrigin(process.cwd(), { MEDIA_ORIGIN: 'local' }), undefined);
+});
+
 test('AI Studio snapshot holds runtime only and stays inside import limits', () => {
   const files = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n');
   const runtime = selectRuntime(files);

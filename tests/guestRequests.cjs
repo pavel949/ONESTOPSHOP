@@ -68,8 +68,8 @@ const server=http.createServer((req,res)=>{
 
     // Layantara: choose a villa, leave a phone, get the reply channel back.
     page=await open('/?tab=stays&project=layantara-villa-resort&lang=ru&villaIn=2032-06-20&villaOut=2032-06-23')
-    // One free villa in the category is chosen straight from its card.
-    await page.getByRole('button',{name:'Выбрать',exact:true}).click()
+    // One villa of this category is free, so its card adds it straight to the request.
+    await page.locator('#villa-types').getByRole('button',{name:'Выбрать',exact:true}).click()
     await page.locator('#villa-request').scrollIntoViewIfNeeded()
     const send=page.locator('#villa-request button[type=submit]')
     assert.equal(await send.innerText(),'Запросить бронирование')

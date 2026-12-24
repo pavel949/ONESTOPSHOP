@@ -63,8 +63,8 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
   const trustItems = [
     {
       Icon: Users,
-      ru: 'Команда на Пхукете',
-      en: 'Our own team in Phuket',
+      ru: 'Местная команда на Пхукете',
+      en: 'A local team in Phuket',
     },
     {
       Icon: Languages,

@@ -11,6 +11,8 @@ import {
   rentalDistricts,
   areaKey,
   areaChoices,
+  areaLabel,
+  areaStartsLike,
   quickChip,
 } from '../domain/areaNames';
 import {
@@ -504,7 +506,7 @@ export default function FirstScreenConcierge({
   const term = areaKey(query);
   const districts =
     marketMode === 'all' && term.length >= 2
-      ? curatedDistricts.filter((d) => areaKey(d).includes(term)).slice(0, 4)
+      ? curatedDistricts.filter((d) => areaStartsLike(d, query)).slice(0, 4)
       : [];
 
   const categories =
@@ -568,10 +570,10 @@ export default function FirstScreenConcierge({
   };
 
   const districtPlaceholders =
-    areaChoices(curatedDistricts)
+    areaChoices(curatedDistricts, t)
       .slice(0, 3)
       .map(([, label]) => label)
-      .join(', ') || 'Bangtao, Layan, Laguna';
+      .join(', ') || t('Бангтао, Лаян, Лагуна', 'Bang Tao, Layan, Laguna');
 
   const MODE_COPY: Record<
     MarketMode,
@@ -868,7 +870,7 @@ export default function FirstScreenConcierge({
                 }}
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ocean hover:underline"
               >
-                {t('Уже есть жильё? Трансфер', 'Need a transfer?')}
+                {t('Уже есть жильё? Закажите трансфер', 'Already have a place? Book a transfer')}
               </a>
               {customerView && (
                 <a
@@ -1266,7 +1268,7 @@ export default function FirstScreenConcierge({
                 [
                   {
                     label: t('Район', 'Area'),
-                    items: areaChoices([...buy.areas, ...buyAreas]).map(
+                    items: areaChoices([...buy.areas, ...buyAreas], t).map(
                       ([d, label]) => ({
                         id: d,
                         label,
@@ -1730,7 +1732,7 @@ export default function FirstScreenConcierge({
                     {row.title}
                     {row.area && (
                       <span className="block text-muted font-normal">
-                        {row.area}
+                        {areaLabel(row.area,t)}
                       </span>
                     )}
                   </span>

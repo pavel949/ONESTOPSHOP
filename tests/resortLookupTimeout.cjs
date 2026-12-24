@@ -25,8 +25,7 @@ const assert=require('node:assert/strict')
   await page.getByText(/Даты вне календаря курорта/).first().waitFor()
   outside=false
   await page.locator('#villa-dates').getByRole('button',{name:'Проверить даты',exact:true}).click()
-  // V1 is the only free villa, so its category can be chosen straight from the card.
-  await page.getByRole('button',{name:'Выбрать',exact:true}).waitFor({timeout:8000})
+  await page.locator('#villa-types').getByRole('button',{name:'Выбрать',exact:true}).waitFor({timeout:8000})
   console.log('timeout, calendar coverage and manual resort retry passed')
  }finally{await browser.close()}
 })()

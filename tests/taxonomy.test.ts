@@ -7,7 +7,7 @@ import {findCards, homes} from '../src/data/bangGuide';
 import {trips} from '../src/data/phuketTrips';
 import {phuketAreas} from '../src/data/phuketAreas';
 import {phuketPlaces} from '../src/data/areas';
-import {canonicalArea, homeInDistricts, inDistricts, phuketDistricts} from '../src/domain/areaNames';
+import {areaKey, canonicalArea, homeInDistricts, inDistricts, phuketDistricts} from '../src/domain/areaNames';
 import {canonicalSubcategory, subcategoryRu} from '../src/domain/catalogTaxonomy';
 import {managed} from '../src/domain/configuredHomes';
 import {managedResales} from '../src/domain/managedResales';
@@ -68,7 +68,7 @@ test('every niche link opens an existing category', () => {
 test('one spelling per district, in every language', () => {
   for (const name of phuketDistricts) assert.equal(canonicalArea(name), name);
   for (const place of phuketPlaces) {
-    const names = new Set([place.name, place.point[2]].map(canonicalArea));
+    const names = new Set([place.name, place.point[2]].map(areaKey));
     assert.equal(names.size, 1, `${place.id}: ${[...names].join(' / ')}`);
   }
   for (const area of [...phuketAreas.map(a => a.area), ...homes.map(h => h.area ?? 'Bangtao')])

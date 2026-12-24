@@ -52,7 +52,7 @@
   --font-sans: "Instrument Sans", "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Outfit", "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-mono: "Source Code Pro", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
 }
 
 /* ---- Role-based type scale (Outfit display + Instrument Sans body). ---- */
@@ -444,7 +444,7 @@
 
 /* A select inside a labelled field has no box of its own; a boxed one keeps its text off the edge. */
 select:where(:not([class*="px-"],[class*="pl-"],[class*="p-"],[class*="bg-transparent"])){padding-inline:12px}
-.intro-search div:has(> select.opacity-0:focus-visible){outline:2px solid #075e59;outline-offset:2px;border-radius:12px}
+.intro-search div:has(> select.opacity-0:focus-visible){outline:2px solid var(--color-brand);outline-offset:2px;border-radius:12px}
 
 /* Public navigation and catalogue controls */
 .site-header {box-shadow:0 1px 0 var(--color-line)}
@@ -457,7 +457,7 @@ select:where(:not([class*="px-"],[class*="pl-"],[class*="p-"],[class*="bg-transp
 .site-footer li button:hover {text-decoration:underline;text-underline-offset:4px}
 @media(max-width:767px){.site-footer>div:first-child>div+div {border-top:1px solid var(--color-navy-panel);padding-top:1rem}}
 .catalog-facet {position:relative;min-width:0;max-width:100%;border:1px solid var(--color-line);background:var(--color-field);border-radius:12px;font-size:.875rem;color:var(--color-ink);transition:border-color .15s,box-shadow .15s}
-.catalog-facet:not([open]):hover {border-color:rgb(7 94 89 / 45%);background:var(--color-mist)}
+.catalog-facet:not([open]):hover {border-color:color-mix(in srgb, var(--color-brand) 45%, transparent);background:var(--color-mist)}
 .catalog-facet summary,.catalog-facet label {display:flex;align-items:center;gap:.625rem;min-height:44px;padding:.5rem .875rem;cursor:pointer;overflow-wrap:anywhere}
 .catalog-facet summary {font-weight:600;list-style:none;user-select:none}
 .catalog-facet summary::-webkit-details-marker {display:none}
@@ -543,7 +543,7 @@ input[type=date] {cursor:pointer}
 }
 [data-offer-card][data-selected=true], [data-offer-card]:focus-within {
   border-color: var(--color-brand);
-  box-shadow: 0 0 0 2px rgb(7 94 89 / 15%);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 15%, transparent);
 }
 [data-offer-card][data-urgent=true] { border-color: rgb(197 48 48 / 45%); }
 @media (min-width: 768px) {
@@ -558,11 +558,11 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
 .home-tool {
  display:inline-flex; align-items:center; justify-content:center; gap:.375rem;
  border-radius:999px; min-height:44px; padding:0 .75rem;
- color:#075e59; background:#eaf5f2; border:1px solid #a8ccc4;
+ color:var(--color-ocean); background:var(--color-field); border:1px solid var(--color-line);
  font-weight:600;
 }
-.home-tool:hover {background:#d6ede7;border-color:currentColor}
-.home-tool:focus-visible,.guide-library button:focus-visible {outline:2px solid #075e59;outline-offset:2px}
+.home-tool:hover {background:var(--color-ocean-50);border-color:currentColor}
+.home-tool:focus-visible,.guide-library button:focus-visible {outline:2px solid var(--color-brand);outline-offset:2px}
 @media(max-width:480px){.home-tool{padding-inline:.5rem;gap:.2rem}}
 @media(prefers-reduced-motion:no-preference){
  .guide-library[open]{animation:guide-in .18s ease-out}
@@ -642,6 +642,10 @@ input[type=time] {cursor:pointer; font-variant-numeric:tabular-nums}
 .site-footer details>summary::after{content:'+';font-size:1.2rem;color:var(--color-navy-muted)}
 .site-footer details[open]>summary::after{content:'−'}
 .site-footer details button,.site-footer details a{min-height:44px}
+.site-footer details :is(a,button){display:flex;align-items:center;width:fit-content}
+@media(min-width:1024px){.site-footer details>summary{cursor:default;pointer-events:none}.site-footer details>summary::after,.site-footer details[open]>summary::after{content:none}}
+/* A field inside the catalogue search bar already sits in the bar's box, so it draws no box of its own. */
+main .market-fields :is(select:not(.opacity-0),span.border[aria-hidden=true]){border-color:transparent;background-color:transparent;padding-inline-start:0}
 @media(max-width:767px){.site-footer details+details{border-top:1px solid var(--color-navy-panel)}}
 /* Desktop footer shows every column open; phones keep the accordion. Without ::details-content support it stays an accordion. */
 @supports selector(::details-content){

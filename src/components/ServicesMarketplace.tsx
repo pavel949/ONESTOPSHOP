@@ -1,3 +1,4 @@
+import {areaLabel,canonicalArea} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { ConciergeRequestRail } from './ConciergeRequestRail';
 import { marketLabel } from '../domain/marketCopy';
@@ -104,8 +105,7 @@ import {
   SERVICE_GROUPS_META,
 } from '../utils/platformRegistries';
 import {
-  ADMIN_CONTACT_EMAIL,
-  HAS_PUBLIC_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -214,6 +214,8 @@ const PRICING_UNIT_RU: Record<string, string> = {
   per_hour: 'в час',
   monthly: 'в мес.',
 };
+
+const serviceDistricts = ['Phuket Airport', 'Bangtao', 'Kamala', 'Patong', 'Kata', 'Chalong', 'Rawai', 'Phuket Town'];
 
 export default function ServicesMarketplace({
   providers,
@@ -510,7 +512,7 @@ export default function ServicesMarketplace({
     if(selectedCategory==='flowers')return offeringPath(o)[0].id==='flowers';
     if(['auto_rental','group:auto_rental'].includes(selectedCategory)&&['cars','bikes'].includes(offeringPath(o)[0].id))return true;
     const item=serviceNode(o);
-    if(!item)return false;
+    if(!item||item.path[0].id==='flowers')return false;
     if(selectedCategory.startsWith('group:'))return SERVICE_GROUPS_META.some(g=>'group:'+g.id===selectedCategory&&g.categories.includes(item.category));
     return selectedCategory===item.category && !(item.category==='cleaning' && item.path[1].id!=='cleaning');
   };
@@ -584,19 +586,10 @@ export default function ServicesMarketplace({
     serviceBrowse.matches(...args)&&(!checkedVehicles.has(args[0].id)||rentalAvailability.allows(args[0].id))}
   const areaMatchesText = (text: string, area: string) => {
     if (!area || area === 'All') return true;
-    const tLow = text.toLowerCase();
-    const map: Record<string, RegExp> = {
-      airport: /airport|hkt|аэропорт/,
-      bangtao: /bang\s*tao|банг[-\s]?тао|laguna|лагуна/,
-      kamala: /kamala|камал/,
-      patong: /patong|патонг/,
-      town: /phuket\s*town|пхукет[-\s]?таун/,
-      chalong: /chalong|чалон/,
-      rawai: /rawai|рава[йи]/,
-      kata: /kata|ката/,
-    };
-    const rx = map[area];
-    return rx ? rx.test(tLow) : tLow.includes(area.toLowerCase());
+    if (area === 'Phuket Airport') return /airport|hkt|аэропорт/i.test(text);
+    // Laguna sits inside Bang Tao, so a Bang Tao guest should see its services too.
+    const found = canonicalArea(text);
+    return (area === 'Bangtao' ? ['Bangtao', 'Laguna'] : [area]).some((id) => found.includes(id));
   };
   const areaFilter=browse.near||'All';
   const directory=phuketScope(destinationId,selectedCategory);
@@ -1196,14 +1189,7 @@ export default function ServicesMarketplace({
                       className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink cursor-pointer"
                     >
                       <option value="">{t('Любой район', 'Any area')}</option>
-                      <option value="airport">{t('Аэропорт Пхукета', 'Phuket Airport')}</option>
-                      <option value="bangtao">{t('Банг-Тао', 'Bangtao')}</option>
-                      <option value="kamala">{t('Камала', 'Kamala')}</option>
-                      <option value="patong">{t('Патонг', 'Patong')}</option>
-                      <option value="kata">{t('Ката', 'Kata')}</option>
-                      <option value="chalong">{t('Чалонг', 'Chalong')}</option>
-                      <option value="rawai">{t('Раваи', 'Rawai')}</option>
-                      <option value="town">{t('Пхукет-Таун', 'Phuket Town')}</option>
+{serviceDistricts.map((id) => <option key={id} value={id}>{areaLabel(id, t)}</option>)}
                     </select>
                   </span>
                 </label>
@@ -1471,7 +1457,7 @@ export default function ServicesMarketplace({
                   {browse.heart(off)}
                 <MarketplaceMedia kind="service" listing={off} />
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                  <p className="text-xs font-semibold text-brand">{[off.area,subLabel].filter(Boolean).join(' · ')}</p>
+                  <p className="text-xs font-semibold text-brand">{[areaLabel(off.area,t),subLabel].filter(Boolean).join(' · ')}</p>
                   <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                     {pickText(lang, off.title, off.titleRu)}
                   </h3>
@@ -1550,7 +1536,7 @@ export default function ServicesMarketplace({
                       <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                          <span className="text-ochre font-semibold">{car.area}</span>
+                          <span className="text-ochre font-semibold">{areaLabel(car.area,t)}</span>
                           <div className="flex items-center gap-2.5">
                             <span className={`inline-flex items-center gap-1 font-medium ${publishedPrice(car.pricePerDay) ? 'text-confirmed' : 'text-brand'}`}>
                               <PlatformIcon iconKey={publishedPrice(car.pricePerDay) ? 'instant_book' : 'on_request'} category="mode" size="xs" />
@@ -1628,7 +1614,7 @@ export default function ServicesMarketplace({
                     }} />
                 <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     {vehicleCard(providerKey(provider))}
-                    <p className="text-xs font-semibold text-brand">{[provider.area,label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}</p>
+                    <p className="text-xs font-semibold text-brand">{[areaLabel(provider.area,t),label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}</p>
                     <h3 className="text-card text-ink group-hover:text-brand transition-colors">
                       {pickText(lang, provider.name, provider.nameRu)}
                     </h3>
@@ -1959,7 +1945,7 @@ export default function ServicesMarketplace({
                     </h4>
                     <p className="text-muted mt-0.5 text-xs capitalize">
                       {bookingForCar
-                        ? `${bookingForCar.area} · ${bookingForCar.specs}`
+                        ? `${areaLabel(bookingForCar.area,t)} · ${bookingForCar.specs}`
                         : bookingForOffering
                           ? `${bookingForOffering.subcategory} · ${bookingForOffering.durationLabel}`
                           : `${bookingForProvider?label(servicePath(bookingForProvider)[2],lang):''} · ${bookingForProvider?.priceRate}`}
@@ -2235,7 +2221,7 @@ export default function ServicesMarketplace({
                       className="w-full py-2.5 px-3 bg-mist hover:bg-wash border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>
                     <button
                       type="button"
@@ -2415,7 +2401,7 @@ export default function ServicesMarketplace({
                         className="text-brand font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
+                        <span>{PUBLIC_CONTACT_EMAIL}</span>
                       </a>
                     </div>
                   </div>

@@ -39,7 +39,7 @@ import {
 } from '../types';
 import { useLanguage } from '../i18n';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
@@ -720,7 +720,7 @@ export default function LifeSituationsHub({
                       className="w-full py-2.5 px-3 bg-mist border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>}
                     <button
                       type="button"

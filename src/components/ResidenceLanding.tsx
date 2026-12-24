@@ -1,4 +1,5 @@
 import { thb } from '../domain/thb';
+import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
 import type {ResortEnquiry} from '../domain/resortLookup'
@@ -98,7 +99,7 @@ export default function ResidenceLanding({
       <header>
         <p className="text-sm text-brand mb-2">
           {t('Пхукет', 'Phuket')} ·{' '}
-          {item.area}
+          {areaLabel(item.area, t)}
         </p>
         <h1 className="font-semibold text-2xl md:text-4xl tracking-tight">
           {item.name}
@@ -268,7 +269,7 @@ export default function ResidenceLanding({
                         <ul className="space-y-1.5 text-sm text-body">
                           {[
                             t('Шаттл до пляжа Лаян (~7 мин)', 'Shuttle to Layan Beach (~7 min)'),
-                            t('Консьерж 24/7', '24/7 on-site concierge'),
+                            t('Консьерж', 'Concierge'),
                             t('Завтрак и ежедневная уборка (до 29 ночей)', 'Breakfast & daily housekeeping (up to 29 nights)'),
                             t('Ресторан на территории', 'On-site restaurant'),
                             t('Доп. кровать и питомцы по согласованию', 'Extra bed & pets on prior request'),
@@ -370,7 +371,7 @@ export default function ResidenceLanding({
                 <div className="grid gap-3 sm:grid-cols-3 text-sm tabular-nums">
                   {[
                     [t('Пляж Лаян', 'Layan Beach'), t('~7 мин на шаттле', '~7 min by shuttle')],
-                    [t('Лагуна и Банг-Тао', 'Laguna & Bang Tao'), t('~10 мин на машине', '~10 min by car')],
+                    [t('Лагуна и Бангтао', 'Laguna & Bang Tao'), t('~10 мин на машине', '~10 min by car')],
                     [t('Аэропорт Пхукета', 'Phuket Airport'), t('~25 мин на машине', '~25 min by car')],
                   ].map(([place, time]) => (
                     <div key={place} className="rounded-card bg-mist p-4">
@@ -506,7 +507,7 @@ export default function ResidenceLanding({
                 </div>
                 <div className="p-3.5 space-y-1">
                   <p className="text-xs text-muted">
-                    {h.area}
+                    {areaLabel(h.area, t)}
                   </p>
                   <strong className="block text-sm font-semibold text-ink group-hover:text-brand transition-colors">
                     {h.name}

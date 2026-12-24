@@ -1,4 +1,5 @@
 import { thb } from '../domain/thb';
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import React, { useContext, useRef, useState } from 'react';
@@ -99,7 +100,7 @@ export function ManagedResaleCard({
           />
         ) : undefined
       }
-      eyebrow={`${unit.home.area} · ${t('Вторичка', 'Resale')}`}
+      eyebrow={`${areaLabel(unit.home.area,t)} · ${t('Вторичка', 'Resale')} · Leasehold`}
       title={title}
       onTitleClick={(e) => {
         e.stopPropagation();
@@ -107,8 +108,9 @@ export function ManagedResaleCard({
       }}
       facts={`${factsLine} · ${t('Лизхолд', 'Leasehold')}`}
       price={
-        <span title={convertedHint || undefined} className="tabular-nums">
+        <span className="tabular-nums">
           {thbText}
+          {convertedHint && <span className="block text-xs font-normal text-muted">{convertedHint}</span>}
         </span>
       }
       action={
@@ -177,7 +179,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
   return (
     <section
       data-managed-viewing={unit.id}
-      className="rounded-card border border-brand/25 bg-white p-4 sm:p-5 shadow-[0_6px_24px_rgba(7,94,89,0.06)] min-w-0"
+      className="rounded-card border border-brand/25 bg-white p-4 sm:p-5 shadow-card min-w-0"
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
         {photos.length > 0 && (

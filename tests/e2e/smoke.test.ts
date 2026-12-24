@@ -97,9 +97,9 @@ describe('public pages', () => {
 
   it('keeps Phuket booking and trip links available in each tested locale', async () => {
     for (const [lang, booked, myTrip] of [
-      ['en', 'Need a transfer?', 'My trip'],
-      ['fr', 'Besoin d’un transfert ?', 'Mon voyage'],
-      ['ru', 'Уже есть жильё? Трансфер', 'Моя поездка'],
+      ['en', 'Already have a place? Book a transfer', 'My trip'],
+      ['fr', 'Déjà un logement ? Réservez un transfert', 'Mon voyage'],
+      ['ru', 'Уже есть жильё? Закажите трансфер', 'Моя поездка'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {
@@ -453,10 +453,10 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await card.getByText('Layantara Villa Resort',{exact:true}).click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
-    await page.getByRole('button',{name:'Выбрать виллу',exact:true}).nth(1).click()
-    const villas=page.locator('dialog[open]')
-    for(const code of ['V1','V7'])await villas.locator('button[aria-pressed]').filter({hasText:new RegExp('^'+code+'.*ноч')}).click()
-    await villas.getByRole('button',{name:'Готово',exact:true}).click()
+    // Several villas of one category are free: its card opens the list, and both are ticked there.
+    await page.locator('#villa-types').getByRole('button',{name:'Выбрать виллу',exact:true}).click()
+    for(const code of ['V1','V7'])await page.locator('dialog[open]').getByRole('button',{name:new RegExp('^'+code+' .*฿')}).click()
+    await page.locator('dialog[open]').getByRole('button',{name:'Готово',exact:true}).click()
     const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
     await allocation.getByText(/Распределите всех гостей/).waitFor()
     await allocation.getByLabel('V1 Взрослые').fill('2')

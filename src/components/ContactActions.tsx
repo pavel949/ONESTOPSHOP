@@ -1,6 +1,6 @@
 import { MessageCircle, Phone, Mail, Send } from 'lucide-react';
 import { buildContactLinks, type ContactTopic } from '../domain/contactLinks';
-import { ADMIN_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER, HAS_PUBLIC_CONTACT_EMAIL, TELEGRAM_HANDLE } from '../utils/contactRouting';
+import { PUBLIC_CONTACT_EMAIL, ADMIN_WHATSAPP_NUMBER, HAS_PUBLIC_CONTACT_EMAIL, TELEGRAM_HANDLE } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
 import { track } from '../utils/analytics';
 
@@ -21,7 +21,7 @@ export default function ContactActions({
   const { lang, t } = useLanguage();
   const links = buildContactLinks(
     { ...topic, lang, url: typeof window !== 'undefined' ? window.location.href : undefined },
-    { whatsappNumber: ADMIN_WHATSAPP_NUMBER, email: ADMIN_CONTACT_EMAIL, telegramHandle: TELEGRAM_HANDLE }
+    { whatsappNumber: ADMIN_WHATSAPP_NUMBER, email: PUBLIC_CONTACT_EMAIL, telegramHandle: TELEGRAM_HANDLE }
   );
   const base = `inline-flex items-center gap-1.5 rounded-card font-semibold transition-colors ${bar ? 'min-h-11 min-w-0 flex-1 justify-center px-2 text-xs max-[430px]:[&_svg]:hidden' : compact ? 'px-3 py-2 text-xs' : 'px-4 py-2.5 text-sm'}`;
   return (

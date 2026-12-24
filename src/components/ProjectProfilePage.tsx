@@ -1,4 +1,5 @@
 import { thb } from '../domain/thb';
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
@@ -78,7 +79,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
@@ -962,7 +963,7 @@ export default function ProjectProfilePage({
               <span className="font-mono">ID: {projectCode}</span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-                <span>{project.address || `${project.area}, ${destinationName}`}</span>
+                <span>{project.address || `${areaLabel(project.area,t)}, ${destinationName}`}</span>
               </span>
               {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                 <PlatformIcon
@@ -1135,7 +1136,7 @@ export default function ProjectProfilePage({
                 id={project.id}
                 imageSrc={gallery[0]}
                 title={project.title}
-                area={project.area}
+                area={areaLabel(project.area,t)}
                 destinationId={project.destinationId}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
@@ -1154,7 +1155,7 @@ export default function ProjectProfilePage({
                   id={project.id}
                   imageSrc={imgSrc}
                   title={`${project.title} ${idx + 2}`}
-                  area={project.area}
+                  area={areaLabel(project.area,t)}
                   destinationId={project.destinationId}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -2012,7 +2013,7 @@ export default function ProjectProfilePage({
                     className="px-3 py-1.5 rounded-ctl bg-mist border border-line text-ink inline-flex items-center gap-1.5"
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
-                    <span>{ADMIN_CONTACT_EMAIL}</span>
+                    <span>{PUBLIC_CONTACT_EMAIL}</span>
                   </a>}
                 </div>
               </div>

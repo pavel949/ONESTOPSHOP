@@ -156,7 +156,8 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       // ignore storage errors
     }
-    return 'USD';
+    // Contracts and prices in Phuket are in baht, so guests see baht until they choose otherwise.
+    return 'THB';
   });
 
   const activeCurrencies = useMemo(() => {

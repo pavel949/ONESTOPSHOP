@@ -55,7 +55,7 @@ export const homes: BangCard[] = [
     lat: 7.9897149,
     lng: 98.2953286,
     description:
-      'От комплекса до пляжа Банг-Тао около 700 м по данным застройщика. В девяти семиэтажных корпусах 637 квартир — студии и квартиры с одной или двумя спальнями. Есть детский клуб, фитнес-зал и зал для бокса.',
+      'От комплекса до пляжа Бангтао около 700 м по данным застройщика. В девяти семиэтажных корпусах 637 квартир — студии и квартиры с одной или двумя спальнями. Есть детский клуб, фитнес-зал и зал для бокса.',
     en: 'The developer places the project about 700 m from Bang Tao Beach. Nine seven-storey buildings contain 637 homes ranging from studios to two-bedroom apartments. Amenities include a kids’ club, fitness centre and boxing gym.',
     tags: [
       '31–94 м²',
@@ -90,7 +90,7 @@ export const homes: BangCard[] = [
     lat: 7.9965626,
     lng: 98.309385,
     description:
-      'В двух восьмиэтажных корпусах Sansiri — 341 квартира с одной или двумя спальнями. До Boat Avenue около 700 м, до пляжа Банг-Тао — 2,6 км. На территории есть площадка для питомцев. Если едете с животным, заранее согласуйте это с собственником квартиры.',
+      'В двух восьмиэтажных корпусах Sansiri — 341 квартира с одной или двумя спальнями. До Boat Avenue около 700 м, до пляжа Бангтао — 2,6 км. На территории есть площадка для питомцев. Если едете с животным, заранее согласуйте это с собственником квартиры.',
     en: 'Sansiri’s two eight-storey buildings have 341 one- and two-bedroom apartments. Boat Avenue is about 700 m away and Bang Tao Beach is 2.6 km away. The complex has a pet park. Check the individual owner’s pet policy before renting.',
     tags: [
       '27–63 м²',

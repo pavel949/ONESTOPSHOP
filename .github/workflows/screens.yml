@@ -5,6 +5,8 @@ on:
   pull_request:
     paths: ['src/**', 'index.html', 'scripts/screens.mts']
   workflow_dispatch:
+env:
+  MEDIA_ORIGIN: local
 permissions:
   contents: read
 concurrency:

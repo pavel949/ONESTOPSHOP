@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -150,19 +151,19 @@ export function HomeRentals({
                 {t(' / ночь', ' / night')}
               </span>
             </>
-          ) : publishedPrice(r.p?.minNightlyPrice) ? (
+          ) : publishedPrice(r.p?.minPricePerNight) ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {t('от ', 'From ')}{formatPrice(r.p!.minNightlyPrice)}
+                {t('от ', 'From ')}{formatPrice(r.p!.minPricePerNight)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / ночь', ' / night')}
               </span>
             </>
-          ) : publishedPrice(r.p?.minMonthlyPrice) ? (
+          ) : publishedPrice(r.p?.minPricePerMonth) ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {t('от ', 'From ')}{formatPrice(r.p!.minMonthlyPrice)}
+                {t('от ', 'From ')}{formatPrice(r.p!.minPricePerMonth)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / мес', ' / mo')}
@@ -193,7 +194,7 @@ export function HomeRentals({
                 overlay={
                   r.area ? (
                     <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
-                      {r.area}
+                      {areaLabel(r.area,t)}
                     </span>
                   ) : undefined
                 }

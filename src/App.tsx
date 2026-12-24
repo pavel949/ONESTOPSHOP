@@ -14,12 +14,12 @@ import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequ
 import { editorialDevelopment } from './data/developments';
 import {HomeTrust} from './components/HomeTrust';
 import {HeaderPreferences,useThemePreference} from './components/HeaderPreferences';
+import {useWide} from './hooks/useWide';
 import {HomeNeighbourhoods} from './components/HomeNeighbourhoods';
 import {HomePopularServices} from './components/HomePopularServices';
 import {HomeHowWeWork} from './components/HomeHowWeWork';
 import {HomeFaq} from './components/HomeFaq';
 import {StorageNotice,STORAGE_NOTICE_KEY} from './components/StorageNotice';
-import {emptyRental} from './components/RentalFilters';
 import {Brand} from './components/Brand';
 import {aboutCopy,aboutHref,aboutLanguage,aboutLinks,aboutRoute,legalLinks} from './domain/about';
 import {syncAboutHead,leaveAbout} from './domain/aboutHead';
@@ -161,7 +161,6 @@ import { SEED_DESTINATIONS } from './data/seedDestinations';
 import { buildDefaultRelocationTasks } from './data/relocationTasks';
 import {
   buildDefaultPlatformRegistries,
-  buildSeedPromotions,
   getActivePromosForDestination,
   SERVICE_GROUPS_META,
 } from './utils/platformRegistries';
@@ -244,8 +243,7 @@ const TripBundleDrawer = lazy(() => import('./components/TripBundleDrawer'));
 import { PromoSpotlightBand } from './components/MarketplaceTrustAndPromos';
 import { TripBundleProvider, useTripBundle } from './tripBundle';
 import {
-  ADMIN_CONTACT_EMAIL,
-  HAS_PUBLIC_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminTelegramUrl,
@@ -389,6 +387,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const demo=typeof window!=='undefined'&&new URLSearchParams(location.search).get('demo')==='1';
   const { syncCanonicalCurrencies,currency } = useCurrency();
   const { dark, toggleDark } = useThemePreference();
+  const wideFooter = useWide();
   const [storageNoticeVisible, setStorageNoticeVisible] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     try {
@@ -808,7 +807,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setCatalogVerticals(fill(verticals, () => seedLib!.buildSeedCatalogVerticals()));
           setCatalogOfferings(fill(offerings, () => seedLib!.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia)));
           setStaffRoster(fill(staff, () => seedLib!.buildSeedStaffRoster()));
-          setPromotions(fill(promos, buildSeedPromotions));
+          setPromotions(promos);
           setFleetNeedsSync(preview && seeded && (!fleet.length || !projects.length || !verticals.length || !staff.length));
         }
 
@@ -918,7 +917,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         setCatalogVerticals(seedDev.buildSeedCatalogVerticals());
         setCatalogOfferings(seedDev.buildSeedCatalogOfferings('catalog_preview').map(withPreviewMedia));
         setStaffRoster(seedDev.buildSeedStaffRoster());
-        setPromotions(buildSeedPromotions());
+        setPromotions([]);
         setReviews([]);
       } finally {
         if (generation === loadGeneration.current) { setDbLoading(false); setRetryingCatalog(false); }
@@ -2496,7 +2495,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         </a>
         {/* SINGLE UNIFIED STICKY HEADER (3-Zone Contract with Structured Submenus) */}
         <header data-signed={!!liveUid} data-home={activeTab==="home"} className="site-header sticky top-0 z-40 bg-field border-b border-line">
-          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-[60px] sm:h-16 lg:h-[68px] flex items-center justify-between gap-1 sm:gap-3">
+          <div className="masthead max-w-[1360px] mx-auto px-4 sm:px-6 h-[55px] sm:h-[63px] lg:h-[67px] flex items-center justify-between gap-1 sm:gap-3">
             {/* Zone 1: Clean single-line brand wordmark */}
             <button
               type="button"
@@ -3167,7 +3166,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             return link && market.projects.some(p=>p.id===link.propertyId) ? link : undefined;
           },
           openBuyerProject: pid => {setInvestmentSection('resale');openBuyerProject(pid)},
-          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className={`flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 ${browseNav && storageNoticeVisible ? 'pb-[calc(132px+env(safe-area-inset-bottom))] sm:pb-12' : browseNav ? 'pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-12' : storageNoticeVisible ? 'pb-[calc(64px+env(safe-area-inset-bottom))] sm:pb-12' : 'pb-12'} w-full outline-none focus-visible:outline-none`} style={{paddingTop:activeHub||activeTab==="home"?0:24}}>
+          openProject: pid => {if(activeTab==='investments'||editorialDevelopment(pid)){openBuyerProject(pid);}else{openHomeProject(pid);}}}}><Pages.Provider value={pages}><ShelfProvider><BrowseContext.Provider value={{region:activeDestinationId,open:openMarket}}><RequestMember.Provider value={liveUid}>{previewing&&<div role="status" data-admin-preview className="bg-brand text-white text-sm"><div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-1 flex flex-wrap items-center justify-between gap-x-4"><span className="py-2">{t('Вы смотрите платформу как','You are viewing the platform as')} «{previewLabel}». {t('Ваши права администратора не меняются.','Your admin rights stay the same.')}</span><button type="button" className="min-h-11 font-semibold underline" onClick={openAdminPanel}>{t('Вернуться в админ-панель','Back to the admin panel')}</button></div></div>}<main id="main" tabIndex={-1} className={`flex-1 max-w-[1360px] mx-auto px-4 sm:px-8 ${browseNav && storageNoticeVisible ? 'pb-[calc(132px+env(safe-area-inset-bottom))] sm:pb-12' : browseNav ? 'pb-[calc(84px+env(safe-area-inset-bottom))] sm:pb-12' : storageNoticeVisible ? 'pb-[calc(64px+env(safe-area-inset-bottom))] sm:pb-12' : 'pb-12'} w-full outline-none focus-visible:outline-none`} style={{paddingTop:activeTab==="home"?0:activeHub?16:24}}>
           {!online && (activeHub||activeTab==='home') && <div role="status" className="my-3 rounded-card bg-ochre-50 p-4 text-sm text-ochre">
             <strong>{t('Нет подключения к интернету','No internet connection')}</strong>
             <p>{t('Цены и доступность могут измениться. Перед заказом восстановите соединение.', 'Prices and availability may change. Reconnect before placing an order.')}</p>
@@ -3401,23 +3400,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         )}
 
                         {activeDestinationId === 'phuket' && (homeMode === 'all' || homeMode === 'rent') && (
-                          <HomeNeighbourhoods
-                            onSelectArea={(area) =>
-                              routeHeroSearch({
-                                marketMode: 'rent',
-                                query: '',
-                                checkInDate: '',
-                                checkOutDate: '',
-                                guests: 2,
-                                rental: { ...emptyRental, areas: [area] },
-                                timestamp: Date.now(),
-                              })
-                            }
-                            onAllAreas={() => {
-                              openMarket('stays');
-                              setRealEstateView('projects');
-                            }}
-                          />
+                          <HomeNeighbourhoods allHref={magazineHref} />
                         )}
 
                         {(homeMode === 'all' || homeMode === 'experiences' || homeMode === 'services') && (
@@ -3965,7 +3948,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </Suspense>
             {(isAdmin || preview) && (activeTab==='services'||activeTab==='experiences') && catalogNotice}
             {!canPublish && (activeTab==='services'||activeTab==='experiences') &&
-              <a className="mt-8 flex min-h-11 items-center justify-center text-center text-sm font-semibold text-ocean hover:text-brand"
+              <a className="mx-auto flex min-h-11 w-fit items-center rounded-full border border-line bg-field px-6 text-sm font-semibold text-brand hover:border-brand"
                 href={supplierHref(activeDestinationId,locale,supplierLane(activeTab,currentNiche?.[1]))}>
                 {t('Стать поставщиком →','Become a supplier →')}
               </a>}
@@ -4076,21 +4059,21 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* Editorial footer */}
-        <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(128px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
-          <div className="footer-groups max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
+        <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
+          <div className="footer-groups max-w-[1360px] mx-auto px-4 sm:px-8 py-2 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:flex lg:col-span-12 items-start justify-between gap-6 border-b border-navy-panel pb-5">
               <div>
                 <div className="font-display font-extrabold text-lg text-navy-ink">
                   <Brand onDark />
                 </div>
-                <p className="mt-1 text-sm font-medium text-navy-ink">{lang==='ru' ? 'Помогать людям чувствовать себя за рубежом как дома.' : 'Make life abroad feel local.'}</p>
+                <p className="mt-1 text-sm font-medium text-navy-muted">{lang==='ru' ? 'Помогать людям чувствовать себя за рубежом как дома.' : 'Make life abroad feel local.'}</p>
                 <p className="text-xs text-navy-muted mt-1.5 leading-relaxed max-w-sm">
                   {footerCopy?t(footerCopy.ru,footerCopy.en):t(...marketFooter(activeTab))}
                 </p>
               </div>
 
-              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center gap-2 pt-1">
                 <a
                   href={buildAdminTelegramUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
@@ -4113,7 +4096,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             </div>
 
             {/* Col 2: Marketplaces */}
-            <details className="lg:col-span-2">
+            <details open={wideFooter || undefined} className="lg:col-span-2">
               <summary>
                 {t('Разделы каталога', 'Marketplaces')}
               </summary>
@@ -4152,40 +4135,38 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 {name:t('Предлагать услуги','Offer services'),go:()=>location.assign(supplierHref(activeDestinationId,locale,activeTab==='situations'?'assistance':'services'))},
                 {name:t('Организовать впечатления','Host experiences'),go:()=>location.assign('/?tab=become-partner&track=experience_operator&dest='+activeDestinationId+'&lang='+locale)},
                 {name:t('Личный кабинет','My account'),go:()=>{if(!isAuthenticated)void handleSignIn();else{setActiveTab('crm-profile');window.scrollTo(0,0)}}}]}
-            ].map(group=><details key={group.title} aria-label={group.title} className="lg:col-span-2">
+            ].map(group=><details open={wideFooter || undefined} key={group.title} aria-label={group.title} className="lg:col-span-2">
               <summary>{group.title}</summary>
               {group.links.map(l=>'href' in l
                 ? <a key={l.name} href={l.href} className="block text-left py-2 text-navy-muted hover:text-white">{l.name}</a>
                 : <button key={l.name} type="button" className="block text-left py-2 text-navy-muted hover:text-white cursor-pointer" onClick={l.go}>{l.name}</button>)}
             </details>)}
-            <details className="lg:col-span-2">
+            <details open={wideFooter || undefined} className="lg:col-span-2">
               <summary>{aboutCopy[aboutLanguage(locale)].links.about}</summary>
               {[...aboutLinks,...legalLinks].map(id=><a key={id} href={aboutHref(id,locale)} className="block py-2 text-navy-muted hover:text-white focus-visible:underline">{aboutCopy[aboutLanguage(locale)][id].label}</a>)}
             </details>
-            <details className="lg:col-span-2">
+            <details open={wideFooter || undefined} className="lg:col-span-2">
               <summary>
                 {t('Помощь и контакты', 'Help & contacts')}
               </summary>
               <div className="space-y-1.5">
-                <button type="button" className="block text-left py-2 text-navy-muted hover:text-white cursor-pointer" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
+                <button type="button" className="block text-left py-2 text-navy-ink hover:text-white font-semibold cursor-pointer" onClick={()=>openCenter()}>{t('Решение спорных ситуаций','Resolution center')}</button>
                 <a
                   href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex items-center gap-2 text-navy-ink hover:text-white font-semibold"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>WhatsApp</span>
+                  <MessageCircle className="w-3.5 h-3.5 text-navy-muted" />
+                  <span>WhatsApp {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
-                {HAS_PUBLIC_CONTACT_EMAIL && (
                   <a
                     href={buildAdminMailtoUrl(`myUNO Concierge (${activeDestinationName})`, "")}
                     className="flex items-center gap-2 text-navy-muted hover:text-white"
                   >
-                    <Mail className="w-3.5 h-3.5" />
-                    <span>{ADMIN_CONTACT_EMAIL}</span>
+                    <Mail className="w-3.5 h-3.5 text-navy-muted" />
+                    <span>{PUBLIC_CONTACT_EMAIL}</span>
                   </a>
-                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -4216,13 +4197,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           {/* Sub-Footer Legal & Auth Strip */}
           <div className="border-t border-navy-panel bg-navy-surface">
-            <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-navy-muted">
+            <div className="max-w-[1360px] mx-auto px-4 sm:px-8 py-2 sm:py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 sm:gap-2 text-xs text-navy-muted">
               <span>
-                © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd. ·{' '}
+                © {new Date().getFullYear()} myUNO · Ignatev Estate Co., Ltd.
+                <span className="hidden sm:inline">{' · '}
                 {t(
                   'Недвижимость, услуги и впечатления · Карты Google',
                   'Managed Real Estate, Local Services & Experiences Platform · Location data via Google Maps Platform'
-                )}
+                )}</span>
               </span>
               <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {/* WhatsApp is the main channel: on phones the brand column is hidden, so it sits here, always visible. */}
@@ -4246,7 +4228,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 <button
                   type="button"
                   onClick={handleSignIn}
-                  className="min-h-11 text-navy-ink font-semibold hover:underline cursor-pointer"
+                  className="min-h-11 text-navy-ink hover:text-white font-semibold hover:underline cursor-pointer"
                 >
                   {t('Войти через Google →', 'Sign In with Google →')}
                 </button>

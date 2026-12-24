@@ -10,7 +10,7 @@ await p.goto('http://127.0.0.1:'+server.address().port+'/?tab=home&lang=ru')
 const top=p.locator('header.site-header')
 await top.waitFor()
 await p.evaluate(()=>document.fonts.ready)
-const height=width<640?61:width<1024?65:69
+const height=width<640?56:width<1024?64:68
 assert.equal(await top.evaluate(h=>h.offsetHeight),height,'Single masthead at '+width)
 assert.equal(await top.evaluate(h=>h.scrollWidth),width,'No clipped masthead at '+width)
 assert.equal(await top.getByRole('button',{name:/^SOS$/}).count(),1)
