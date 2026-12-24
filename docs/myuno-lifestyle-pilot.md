@@ -45,7 +45,7 @@ Screenshots show the local app with synthetic publishing records or bundled guid
 7. An administrator publishes directly from the form, alone. Hired authors submit for review, and a different publisher or admin must approve the exact revision or return it with feedback. Check the public URL anonymously. Updates require another review. A new article can go live at a scheduled time. A timed replacement of an existing public revision is blocked to preserve the current version.
 8. Create the translation from the approved source and verify the translated copy separately. For corrections, add a dated public correction, review again and check the article, home, search and any linked **Island Pulse** issue.
 
-An independent publisher is required even for a founder-authored article. Existing admin roles and current Phuket editor grants are used. The feature creates no additional accounts or access rules. Public content is projected from the published revision, never from an incomplete draft.
+The production image opens saving (`LIFESTYLE_CMS_ENABLED=true` in `Dockerfile`); set `false` on the service to close it. Administration → connections shows the state as «Журнал». An independent publisher is required for hired authors, not for an administrator. Existing admin roles and current Phuket editor grants are used. The feature creates no additional accounts or access rules. Public content is projected from the published revision, never from an incomplete draft.
 
 ## Data and commercial boundaries
 
