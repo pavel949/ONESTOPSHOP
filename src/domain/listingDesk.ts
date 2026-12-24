@@ -1,4 +1,5 @@
 import type {ApprovalStatus, CatalogOffering, CatalogVertical, CharterListing, InvestmentProperty, PropertyComplex, ServiceProvider, StayListing} from '../types'
+import type {SiteRow} from './siteListings'
 import {isListingPhoto} from './propertyStudio'
 import {lacksRussian} from './localize'
 
@@ -16,6 +17,9 @@ export type ListingRow = {
   ownerId: string, partnerId?: string, status: ApprovalStatus, state: ListingState, groups: ListingGroup[], image: string,
   prices: [amount: number, unit: PriceUnit][], gaps: ListingGap[],
 }
+
+/** Database listings and the offers that ship with the site, in one operator list. */
+export type DeskRow = ListingRow | SiteRow
 
 const states: Record<ApprovalStatus, ListingState> = {approved: 'live', pending: 'review', rejected: 'off'}
 export const listingKey = (collection: string, id: string) => collection + '/' + id
@@ -67,16 +71,20 @@ export function listingRows(sources: {[K in ListingCollection]: Docs[K][]}, dest
 
 export type ListingFilter = {text: string, group: ListingGroup | '', state: ListingState | ''}
 /** Removed listings appear only in their own view, never among working ones. */
-export function filterListings(rows: ListingRow[], {text, group, state}: ListingFilter, supplier: (row: ListingRow) => string) {
+export function filterListings<T extends DeskRow>(rows: T[], {text, group, state}: ListingFilter, supplier: (row: T) => string) {
   const words = text.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean)
   return rows.filter(row => (state ? row.state === state : row.state !== 'trash') && (!group || row.groups.includes(group)) &&
     (!words.length || (hay => words.every(word => hay.includes(word)))(
-      [row.title, row.titleRu, row.area, row.id, 'propertyCode' in row.doc ? row.doc.propertyCode : '', supplier(row)].join(' ').toLocaleLowerCase())))
+      [row.title, row.titleRu, row.area, row.id, row.collection !== 'site' && 'propertyCode' in row.doc ? row.doc.propertyCode : '', supplier(row)].join(' ').toLocaleLowerCase())))
 }
 
 /** The page a guest opens. Only homes have a page of their own; the rest open the catalogue with the listing found. */
-export function listingLink(row: ListingRow, origin: string) {
+export function listingLink(row: DeskRow, origin: string) {
   const url = new URL('/', origin)
+  if (row.collection === 'site') {
+    url.search = new URLSearchParams({...row.query, dest: 'phuket'}).toString()
+    return url.href
+  }
   url.searchParams.set('tab', row.groups[0] === 'sale' ? 'investments' : row.groups[0] === 'rent' ? 'stays' : row.groups[0] ?? 'stays')
   if (row.collection === 'properties') url.searchParams.set('project', row.id)
   else url.searchParams.set('q', row.title.slice(0, 80))

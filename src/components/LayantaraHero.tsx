@@ -126,12 +126,11 @@ export function LayantaraHero({
             )}
           </button>
         )}
-        <div className="relative grid grid-cols-2 sm:grid-cols-4 gap-4 px-6 md:px-10 lg:px-12 py-4 border-t border-white/20 text-xs sm:text-sm">
+        <div className="relative grid grid-cols-3 gap-4 px-6 md:px-10 lg:px-12 py-4 border-t border-white/20 text-xs sm:text-sm">
           {[
             [total, t("вилл с бассейном", "pool villas")],
             [rooms, t("спальни", "bedrooms")],
             [villas.length, t("категорий вилл", "villa categories")],
-            [t("24/7", "24/7"), t("консьерж на месте", "on-site concierge")],
           ].map(([n, s]) => (
             <div key={String(s)}>
               <strong className="block text-2xl sm:text-3xl font-serif font-normal text-white tabular-nums">

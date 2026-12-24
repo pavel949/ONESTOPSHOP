@@ -2049,7 +2049,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
         )}
 
         {consoleView === 'listings' && isAdmin && (
-          <ListingDesk key={activeDestinationId} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName}
+          <ListingDesk key={activeDestinationId} destination={activeDestinationId} projects={propertyComplexes} uid={currentUid??''} build={buildListings} refresh={onRefresh} notify={notify} supplier={supplierName}
             editHome={id=>{const home=propertyComplexes.find(p=>p.id===id);if(home){setEditingComplex(home);setStudioOpen(true)}}}
             calendar={row=>row.groups.includes('rent')?openPart('owner','#host-week'):openPart('provider','.availability-panel')}
             add={addOptions}/>

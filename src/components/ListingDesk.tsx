@@ -1,9 +1,16 @@
-import {useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react'
-import {CalendarDays, Copy, EllipsisVertical, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, X} from 'lucide-react'
+import {useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react'
+import {CalendarDays, Copy, EllipsisVertical, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, X} from 'lucide-react'
 import {db} from '../firebase'
 import {useCurrency} from '../currency'
 import {useLanguage} from '../i18n'
-import {filterListings, listingKey, listingLink, type ListingGap, type ListingGroup, type ListingRow, type ListingState} from '../domain/listingDesk'
+import {filterListings, listingKey, listingLink, type DeskRow, type ListingGap, type ListingGroup, type ListingRow, type ListingState} from '../domain/listingDesk'
+import {siteListings, type SiteRow} from '../domain/siteListings'
+import {CatalogState} from '../domain/catalogState'
+import type {OfferEdit} from '../domain/offerEdits'
+import type {PropertyComplex} from '../types'
+import {refreshOfferEdits} from '../services/offerEditsLive'
+import {useProjects} from './ProjectDirectory'
+import SiteCardEditor from './SiteCardEditor'
 import {copyListing, editFields, editListing, listingTrash, restoreListing, setListingLive, trashListing} from '../services/listingDesk'
 import {askConfirm} from './ConfirmDialog'
 
@@ -11,7 +18,7 @@ export type AddOption = {label: string; hint: string; run: () => void}
 const page = 30
 const chip = 'min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold '
 
-export default function ListingDesk({build, refresh, notify, supplier, editHome, calendar, add}: {
+export default function ListingDesk({build, refresh, notify, supplier, editHome, calendar, add, destination, projects, uid}: {
   /** Rows depend on the removed set, which only this desk loads. */
   key?: string
   build: (trash: ReadonlySet<string>) => ListingRow[]
@@ -19,11 +26,19 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   notify: (text: string, kind?: 'error' | 'success') => void
   supplier: (row: ListingRow) => string
   editHome: (id: string) => void
-  calendar: (row: ListingRow) => void
+  calendar: (row: DeskRow) => void
   add: AddOption[]
+  destination: string
+  projects: PropertyComplex[]
+  uid: string
 }) {
-  const {t, lang} = useLanguage()
+  const {t, lang, locale} = useLanguage()
   const {formatPrice} = useCurrency()
+  const catalog = useContext(CatalogState)
+  const showcase = useProjects(destination, projects)
+  const [edits, setEdits] = useState<Record<string, OfferEdit>>({})
+  const [editsDown, setEditsDown] = useState(false)
+  const [card, openCard] = useState<SiteRow>()
   const [trash, setTrash] = useState<ReadonlySet<string>>(new Set())
   const [trashDown, setTrashDown] = useState(false)
   const [text, setText] = useState('')
@@ -32,30 +47,43 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const [limit, setLimit] = useState(page)
   const [busy, setBusy] = useState('')
   const [picked, pick] = useState<ListingRow>()
+  const [siteRow, pickSite] = useState<SiteRow>()
   const [editing, edit] = useState<ListingRow>()
   const menu = useRef<HTMLDialogElement>(null)
   const adder = useRef<HTMLDialogElement>(null)
   const editor = useRef<HTMLDialogElement>(null)
+  const cardEditor = useRef<HTMLDialogElement>(null)
 
   const loadTrash = useCallback(async () => {
     try { setTrash(new Set((await listingTrash()).map(r => listingKey(r.collection, r.id)))); setTrashDown(false) }
     catch { setTrashDown(true) }
   }, [])
-  useEffect(() => { void loadTrash() }, [loadTrash])
-  useEffect(() => { if (picked) menu.current?.showModal() }, [picked])
+  const loadEdits = useCallback(async () => {
+    const next = await refreshOfferEdits()
+    setEditsDown(!next)
+    if (next) setEdits(next)
+  }, [])
+  useEffect(() => { void loadTrash(); void loadEdits() }, [loadTrash, loadEdits])
+  useEffect(() => { if (card) cardEditor.current?.showModal() }, [card])
+  useEffect(() => { if (picked || siteRow) menu.current?.showModal() }, [picked, siteRow])
   useEffect(() => { if (editing) editor.current?.showModal() }, [editing])
   useEffect(() => setLimit(page), [text, group, state])
 
-  const rows = useMemo(() => build(trash), [build, trash])
-  const matching = filterListings(rows, {text, group, state: ''}, supplier)
-  const shown = filterListings(rows, {text, group, state}, supplier)
-  const name = (row: ListingRow) => lang === 'ru' && row.titleRu || row.title
+  const stored = useMemo(() => build(trash), [build, trash])
+  const site = useMemo(() => siteListings(destination, showcase, edits), [destination, showcase, edits])
+  const rows = useMemo<DeskRow[]>(() => [...stored, ...site], [stored, site])
+  const source = (row: DeskRow) => row.collection === 'site' ? 'myUNO' : supplier(row)
+  const matching = filterListings(rows, {text, group, state: ''}, source)
+  const shown = filterListings(rows, {text, group, state}, source)
+  const name = (row: DeskRow) => lang === 'ru' && row.titleRu || row.title
   const groups: [ListingGroup | '', string][] = [['', t('Все', 'All')], ['rent', t('Аренда', 'Rent')], ['sale', t('Продажа', 'Sale')], ['services', t('Услуги', 'Services')], ['experiences', t('Впечатления', 'Experiences')]]
   const stateName: Record<ListingState, string> = {live: t('На витрине', 'On sale'), review: t('На проверке', 'In review'), off: t('Снято', 'Withdrawn'), trash: t('Корзина', 'Bin')}
   const tone: Record<ListingState, string> = {live: 'bg-confirmed/10 text-confirmed', review: 'bg-ochre-50 text-ochre', off: 'bg-mist text-muted', trash: 'bg-mist text-muted'}
   const gapName: Record<ListingGap, string> = {photo: t('Нет фото', 'No photo'), russian: t('Нет русского названия', 'No Russian title'), price: t('Нет цены', 'No price')}
   const unit = {night: '/' + t('ночь', 'night'), month: '/' + t('мес', 'mo'), day: '/' + t('день', 'day'), sale: '', service: ''}
-  const price = (row: ListingRow) => row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
+  const price = (row: DeskRow) => row.collection === 'site'
+    ? row.priceThb === null ? row.edit === 'project' ? t('Комплекс в справочнике', 'Project in the directory') : row.edit === 'none' ? '' : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + row.priceThb.toLocaleString(locale) + ' ฿' + (row.priceUnit ? unit[row.priceUnit] : '')
+    : row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
   const close = () => menu.current?.close()
 
   function explain(error: unknown) {
@@ -82,6 +110,11 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
     }
   }
   const open = (row: ListingRow) => row.collection === 'properties' ? editHome(row.id) : edit(row)
+  const guestPage = (row: DeskRow) => window.open(listingLink(row, location.origin), '_blank', 'noopener')
+  // The site's own offers are edited where their data lives: card texts here, homes in the calendar, projects on their directory card.
+  const openSite = (row: SiteRow) => row.edit === 'card' ? openCard(row) : row.edit === 'calendar' ? calendar(row)
+    : row.edit === 'project' ? window.open('/?tab=investments&inv=directory&dest=' + destination, '_blank', 'noopener') : guestPage(row)
+  const siteAction = {card: t('Изменить карточку', 'Edit card'), calendar: t('Цены и календарь', 'Prices and calendar'), project: t('Настройки в справочнике', 'Directory settings'), none: t('Открыть на сайте', 'Open on the site')}
   async function publish(row: ListingRow, live: boolean) {
     close()
     if (!await askConfirm((live ? t('Показать объявление гостям?', 'Show this listing to guests?') : t('Снять объявление с витрины? Заказы и переписка сохранятся.', 'Withdraw this listing? Orders and messages stay.')) + '\n' + name(row))) return
@@ -92,7 +125,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
     if (!await askConfirm(t('Переместить в корзину? Гости перестанут видеть объявление. Вернуть его можно в любое время.', 'Move to the bin? Guests will no longer see the listing. You can restore it at any time.') + '\n' + name(row))) return
     await act(row, () => trashListing(row), t('Объявление в корзине.', 'The listing is in the bin.'), true)
   }
-  async function share(row: ListingRow) {
+  async function share(row: DeskRow) {
     close()
     const url = listingLink(row, location.origin)
     try {
@@ -118,37 +151,52 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
     </div>
     <div role="group" aria-label={t('Статус', 'Status')} className="grid grid-cols-2 gap-2 sm:flex">
       {(['live', 'review', 'off', 'trash'] as const).map(id => {
-        const count = id === 'trash' ? filterListings(rows, {text, group, state: 'trash'}, supplier).length : matching.filter(r => r.state === id).length
+        const count = id === 'trash' ? filterListings(rows, {text, group, state: 'trash'}, source).length : matching.filter(r => r.state === id).length
         return <button key={id} type="button" aria-pressed={state === id} onClick={() => setState(state === id ? '' : id)}
           className={'min-h-11 rounded-ctl border px-3 text-sm font-medium ' + (state === id ? 'border-brand bg-brand-50 text-brand' : 'border-line text-ink')}>{stateName[id]} · <span className="tabular-nums">{count}</span></button>
       })}
     </div>
     {trashDown && <p role="alert" className="rounded-ctl bg-ochre-50 p-3 text-sm">{t('Корзина не загрузилась: удалённые объявления показаны среди снятых.', 'The bin did not load: removed listings appear among withdrawn ones.')}{' '}
       <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void loadTrash()}>{t('Повторить', 'Retry')}</button></p>}
-    {!shown.length && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
+    {editsDown && <p role="alert" className="rounded-ctl bg-ochre-50 p-3 text-sm">{t('Правки карточек сайта не загрузились: показаны исходные тексты и цены.', 'Changes to site cards did not load: original texts and prices are shown.')}{' '}
+      <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void loadEdits()}>{t('Повторить', 'Retry')}</button></p>}
+    {catalog === 'error' ? <p role="alert" className="rounded-ctl bg-ochre-50 p-3 text-sm">{t('База объявлений не загрузилась. Это не значит, что она пуста.', 'The listing database did not load. That does not mean it is empty.')}{' '}
+        <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void refresh().catch(() => {})}>{t('Повторить', 'Retry')}</button></p>
+      : <p role="status" data-listing-sources className="text-sm text-muted">{catalog === 'loading' ? t('Загружаем базу объявлений…', 'Loading the listing database…') : <>
+          {t('Из базы', 'From the database')}: <b className="tabular-nums text-ink">{stored.filter(r => r.state !== 'trash').length}</b> · {t('Карточки сайта', 'Site cards')}: <b className="tabular-nums text-ink">{site.length}</b></>}</p>}
+    {!shown.length && catalog !== 'loading' && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : catalog === 'error' ? t('Список появится, когда база ответит.', 'The list will appear once the database responds.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
     <ul className="divide-y divide-line-soft rounded-card border border-line">
       {shown.slice(0, limit).map(row => <li key={row.key} data-record={row.id} data-state={row.state} aria-busy={busy === row.key} className={'flex items-start gap-3 p-3 ' + (busy === row.key ? 'opacity-60' : '')}>
-        <button type="button" disabled={!!busy || row.state === 'trash'} onClick={() => open(row)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+        <button type="button" disabled={!!busy || row.state === 'trash'} onClick={() => row.collection === 'site' ? openSite(row) : open(row)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
           {row.image ? <img src={row.image} alt="" loading="lazy" className="size-16 shrink-0 rounded-ctl bg-mist object-cover sm:size-20"/>
             : <span className="grid size-16 shrink-0 place-items-center rounded-ctl bg-mist text-muted sm:size-20"><ImageIcon className="size-6" aria-hidden/></span>}
           <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-4">
             <span className="block min-w-0">
               <span className="block break-words font-semibold text-ink">{name(row)}</span>
-              <span className="block break-words text-sm text-muted">{[row.area, supplier(row)].filter(Boolean).join(' · ')}</span>
+              <span className="block break-words text-sm text-muted">{[row.area, source(row)].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="block break-words font-semibold tabular-nums">{price(row)}</span>
             <span className="mt-1 flex flex-wrap gap-1.5 lg:mt-0 lg:justify-end">
               <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + tone[row.state]}>{stateName[row.state]}</span>
+              {row.collection === 'site' && <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">{t('Карточка сайта', 'Site card')}</span>}
               {row.gaps.map(gap => <span key={gap} className="rounded-full bg-ochre-50 px-2.5 py-0.5 text-xs font-medium text-ochre">{gapName[gap]}</span>)}
             </span>
           </span>
         </button>
-        <button type="button" disabled={!!busy} onClick={() => pick(row)} aria-haspopup="dialog" aria-label={t('Действия', 'Actions') + ': ' + name(row)} className="grid size-11 shrink-0 place-items-center rounded-ctl text-muted hover:bg-mist"><EllipsisVertical className="size-5" aria-hidden/></button>
+        {row.collection === 'site' ? <button type="button" onClick={() => pickSite(row)} aria-haspopup="dialog" aria-label={t('Действия', 'Actions') + ': ' + name(row)} className="grid size-11 shrink-0 place-items-center rounded-ctl text-muted hover:bg-mist"><EllipsisVertical className="size-5" aria-hidden/></button>
+        : <button type="button" disabled={!!busy} onClick={() => pick(row)} aria-haspopup="dialog" aria-label={t('Действия', 'Actions') + ': ' + name(row)} className="grid size-11 shrink-0 place-items-center rounded-ctl text-muted hover:bg-mist"><EllipsisVertical className="size-5" aria-hidden/></button>}
       </li>)}
     </ul>
     {shown.length > limit && <button type="button" onClick={() => setLimit(limit + page)} className="min-h-11 w-full rounded-ctl border border-line font-semibold text-brand">{t('Показать ещё', 'Show more')} · {shown.length - limit}</button>}
 
-    <dialog ref={menu} onClose={() => pick(undefined)} onClick={e => { if (e.target === e.currentTarget) close() }} aria-label={t('Действия с объявлением', 'Listing actions')} className={sheet}>
+    <dialog ref={menu} onClose={() => { pick(undefined); pickSite(undefined) }} onClick={e => { if (e.target === e.currentTarget) close() }} aria-label={t('Действия с объявлением', 'Listing actions')} className={sheet}>
+      {siteRow && <>
+        {head(name(siteRow), close)}
+        {siteRow.edit !== 'none' && <button type="button" className={action} onClick={() => { close(); openSite(siteRow) }}><Pencil className="size-5 text-brand" aria-hidden/>{siteAction[siteRow.edit]}</button>}
+        <button type="button" className={action} onClick={() => { close(); guestPage(siteRow) }}><ExternalLink className="size-5 text-brand" aria-hidden/>{siteAction.none}</button>
+        {siteRow.state === 'live' && <button type="button" className={action} onClick={() => void share(siteRow)}><Link2 className="size-5 text-brand" aria-hidden/>{t('Отправить ссылку гостю', 'Send a link to a guest')}</button>}
+        {siteRow.edit === 'none' && <p className="p-3 text-sm text-muted">{t('Эта карточка меняется вместе с обновлением сайта.', 'This card changes with a site update.')}</p>}
+      </>}
       {picked && <>
         {head(name(picked), close)}
         {picked.state === 'trash' ? <button type="button" className={action} onClick={() => { close(); void act(picked, () => restoreListing(picked), t('Объявление возвращено в «Снято».', 'The listing is back among withdrawn ones.'), true) }}><RotateCcw className="size-5 text-brand" aria-hidden/>{t('Вернуть из корзины', 'Restore from the bin')}</button> : <>
@@ -177,6 +225,13 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
           notify(t('Правки сохранены.', 'Changes saved.'), 'success')
           await refresh().catch(() => {})
         }}/>}
+    </dialog>
+
+    <dialog ref={cardEditor} onClose={() => openCard(undefined)} aria-label={t('Правка карточки сайта', 'Edit site card')} className={sheet + ' sm:max-w-lg'}>
+      {card && <>
+        {head(name(card), () => cardEditor.current?.close())}
+        <SiteCardEditor key={card.id} id={card.id} currentUid={uid} saved={next => { setEdits(next); setEditsDown(false); cardEditor.current?.close(); notify(t('Правки сохранены.', 'Changes saved.'), 'success') }}/>
+      </>}
     </dialog>
   </section>
 }
