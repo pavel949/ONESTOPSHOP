@@ -156,6 +156,8 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  const verified=ready&&loaded&&list.every(r=>r.verified)
  const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(!kind||r.villas===(kind==='villa'))&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||homeInDistricts({area:r.area,searchAreas:r.h?.searchAreas},[area]))&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
  const hasDirFilters=Boolean(query.trim()||area||beach||kind||(!builds&&stock)||(builds&&channel!=='all'))
+ // Filters help choose from many projects; over two or three cards they only push the cards down.
+ const filterable=admin||hasDirFilters||!builds||list.length>3
  const resetDirFilters=()=>{search('');choose('');coast('');filter('');setKind('');if(builds)changeChannel('all')}
  const selected=(builds?results:list).filter(r=>compare.includes(r.id))
  const grid=mode==='developers'&&!company
@@ -173,7 +175,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
      {key==='all'?t('Все','All'):key==='developer'?t('От застройщика','From developer'):t('Переуступки','Assignments')}
    </button>)}
  </div>}
- <div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>select]:min-w-0'}>
+ {filterable&&<div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>select]:min-w-0'}>
  <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-ctl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
  {!grid&&<select className={btn} aria-label={t('Район','Area')} value={area} onChange={e=>choose(e.target.value)}><option value="">{t('Все районы','All areas')}</option>{areaChoices(list.map(r=>r.area),t).map(([a,name])=><option key={a} value={a}>{name}</option>)}</select>}
  {!grid&&<>
@@ -183,13 +185,13 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  <option value="">{t('Все статусы','All statuses')}</option><option value="operating">{t('Действует','Operating')}</option><option value="eligible">{t('Строится','Off-plan')}</option>
  <option value="rental">{t('Есть варианты аренды','Rental listings')}</option><option value="sale">{t('Есть в продаже','For sale')}</option><option value="assignment">{t('Переуступка','Assignment')}</option></select>}</>}
  {admin&&mode==='directory'&&<button type="button" className={btn} aria-pressed={edit} onClick={()=>manage(!edit)}>{edit?t('Закончить','Done'):t('Публикация и витрины','Manage publication')}</button>}
- </div>
+ </div>}
  {grid?<div className="grid gap-4 md:grid-cols-3">
  {companies.filter(id=>match(name(id))).map(id=>{
  const portfolio=published.filter(r=>r.developerId===id)
  return <button type="button" data-offer-card="" key={id} className="text-left overflow-hidden" onClick={()=>pick(id)}>
  {portfolio[0].image&&<img alt="" loading="lazy" {...responsive(portfolio[0].image, '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} className="aspect-[16/9] object-cover w-full"/>}
- <span className="block p-4"><strong>{name(id)}</strong><span className="block mt-2">{t('Проекты','Projects')} · {portfolio.length}　{t('Строятся','Off-plan')} · {portfolio.filter(r=>r.offPlan).length}</span></span></button>})}
+ <span className="block p-4"><strong>{name(id)}</strong><span className="block mt-2">{t('Проекты','Projects')} · {portfolio.length}{portfolio.some(r=>r.offPlan)&&<>　{t('Строятся','Off-plan')} · {portfolio.filter(r=>r.offPlan).length}</>}</span></span></button>})}
  {!companies.some(id=>match(name(id)))&&<p>{t('Застройщиков не найдено','No matching developers')}</p>}</div>:<>
  {selected.length>0&&<div className="overflow-x-auto"><table className="w-full text-sm text-left"><thead><tr>{['Проект','Район','Застройщик','Покупка от'].map((v,i)=><th key={v} className="p-2">{t(v,['Project','Area','Developer','Sale from'][i])}</th>)}</tr></thead><tbody>{selected.map(r=><tr key={r.id}>{[r.title,areaLabel(r.area,t),r.developer,r.salePrice?formatPrice(r.salePrice):'—'].map((v,i)=><td className="border-t p-2" key={i}>{v}</td>)}</tr>)}</tbody></table></div>}
  {failed&&<p role="status" className="text-sm">{t('Полный список не подтверждён. Уточните наличие у брокера.','We could not verify the full list. Ask our team to check availability.')} <button type="button" className={btn} onClick={()=>refresh(n=>n+1)}>{t('Повторить','Retry')}</button></p>}
@@ -223,9 +225,9 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  {!builds&&!!r.salePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.salePrice)}</span>}
  {!builds&&!!r.nightPrice&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.nightPrice)}</span>}</span></button>
  <div className="p-4 pt-0 mt-auto flex flex-wrap items-center gap-2">
+ {r.offPlan&&<a className="inline-flex min-h-12 w-full items-center justify-center rounded-ctl bg-brand px-4 text-center font-semibold text-white hover:bg-brand-hover" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Пришлите актуальный прайс и доступные квартиры в ','Please send current prices and availability for ')+r.title)}>{t('Запросить прайс','Request price list')} · WhatsApp</a>}
  <button type="button" className={btn+' text-brand'} onClick={()=>view(r.id)}>{t('О проекте','Explore project')} →</button>
  <label><input type="checkbox" checked={compare.includes(r.id)} disabled={compare.length>=3&&!compare.includes(r.id)} onChange={()=>mark(compare.includes(r.id)?compare.filter(k=>k!==r.id):[...compare,r.id])}/> {t('Сравнить','Compare')}</label>
- {r.offPlan&&<a className="text-brand text-sm font-semibold" href={buildAdminWhatsAppUrl(t('Пришлите актуальный прайс и доступные квартиры в ','Please send current prices and availability for ')+r.title)}>{t('Запросить прайс','Request price list')} →</a>}
  </div>
  {admin&&edit&&<Editor key={JSON.stringify(r.setting)} row={r}/>}
  </article>)}</div></>}

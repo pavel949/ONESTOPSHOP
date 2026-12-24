@@ -231,7 +231,8 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     en: 'Single-storey villas in Thalang, inland from Layan Beach. Each villa has an enclosed garden and private pool. Separate bedrooms open onto shared living areas designed for families or friends travelling together.',
     tags: ['Лаян', '2–3 спальни', 'Частный бассейн', '115.75–402.6 м²'],
     tagsEn: ['Layan', '2–3 bedrooms', 'Private pool', '115.75–402.6 m²'],
-    images: gallery('layantara'),
+    // A pool villa first: the aerial view says little about the stay.
+    images: [5, 1, 2, 3, 4, 6, 7, 8].map((n) => `/bang/homes/layantara-${n}.webp`),
     source: lay,
     project: {
       propertyClass: 'villa',

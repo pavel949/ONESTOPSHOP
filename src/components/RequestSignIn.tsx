@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { requestSession, syncRequestSession } from '../domain/requestSignIn';
 import { useLanguage } from '../i18n';
+import { aboutHref } from '../domain/about';
+import { GuestRequests } from './GuestRequest';
 import { track } from '../utils/analytics';
 
 // Firebase's verified UID changes before the asynchronous profile read finishes.
@@ -62,7 +64,13 @@ export function useRequestSignIn(
 }
 
 export function RequestSignInNote({ authenticated, review }: { authenticated: boolean; review: boolean }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
+  const member = useContext(RequestMember);
+  const guests = useContext(GuestRequests);
+  if (guests && !member && !review) return <p className="text-xs text-muted">
+    {t('Контакт нужен, чтобы ответить на эту заявку.', 'We use your contact to answer this request.')}{' '}
+    <a className="text-brand underline" href={aboutHref('privacy', locale)} target="_blank" rel="noopener noreferrer">{t('Конфиденциальность', 'Privacy')}</a>
+  </p>;
   if (authenticated && !review) return null;
   return <p role="status" className="rounded-card bg-mist p-3 text-sm text-ink">
     {review

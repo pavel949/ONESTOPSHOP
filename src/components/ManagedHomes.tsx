@@ -111,7 +111,7 @@ function PurchaseLink({unit}:{unit:Home}){
  const sale=useResidenceInventory(unit.project).sales.find(s=>s.id===unit.id)
  if(!sale)return null
  return <a className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline" href={'/?lang='+locale+'&tab=investments&inv=directory&project='+unit.project+'#managed-sale'}>
-  {t('Также продаётся','Also for sale')} · {t('Лизхолд','Leasehold')} · {thb(sale.salePriceTHB)} →
+  {t('Также продаётся','Also for sale')} · Leasehold · {thb(sale.salePriceTHB)} →
  </a>
 }
 
@@ -248,7 +248,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
    </aside>
   </div>
   {also.length>0&&<ManagedHomes project={chosen.project} units={also}/>}
-  {!inView&&<div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,23,26,0.08)] flex items-center justify-between gap-2">
+  {!inView&&<div data-bottom-bar="" className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,23,26,0.08)] flex items-center justify-between gap-2">
    <span className="text-sm font-semibold"><StockPrice id={chosen.id}/></span>
    <button type="button" className="min-h-12 px-4 rounded-ctl bg-brand text-white font-semibold text-sm" onClick={()=>{form.current?.scrollIntoView({block:'start'})}}>{t('Запросить даты','Check dates')}</button>
   </div>}

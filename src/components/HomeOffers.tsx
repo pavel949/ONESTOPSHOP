@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import {availableResales} from '../domain/managedResales'
@@ -95,10 +96,10 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
      <span className="p-4 flex flex-col gap-2 w-full grow">
        <span className="space-y-1">
          <strong className="block text-base font-semibold text-ink line-clamp-2 leading-snug">{[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}</strong>
-         <span className="block text-sm text-muted">{s.sqm&&s.sqm+' m² · '}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
+         <span className="block text-sm text-muted">{s.sqm&&s.sqm+t(' м² · ',' m² · ')}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
        </span>
        <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
-         <span className="font-bold text-brand">THB {s.salePriceTHB.toLocaleString(locale)}</span>
+         <span className="font-bold text-brand">{thb(s.salePriceTHB)}</span>
          <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">{t('К квартире','View')} →</span>
        </span>
      </span>

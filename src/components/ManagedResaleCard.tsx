@@ -100,13 +100,13 @@ export function ManagedResaleCard({
           />
         ) : undefined
       }
-      eyebrow={`${areaLabel(unit.home.area,t)} · ${t('Вторичка', 'Resale')} · Leasehold`}
+      eyebrow={`${areaLabel(unit.home.area,t)} · ${t('Вторичка', 'Resale')}`}
       title={title}
       onTitleClick={(e) => {
         e.stopPropagation();
         open(unit.project);
       }}
-      facts={`${factsLine} · ${t('Лизхолд', 'Leasehold')}`}
+      facts={`${factsLine} · Leasehold`}
       price={
         <span className="tabular-nums">
           {thbText}

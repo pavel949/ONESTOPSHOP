@@ -128,7 +128,7 @@ export function ResortListing({
         media={
           <img
             className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-            src="/bang/layantara/hero.jpg"
+            src="/bang/layantara/2gd-1.jpg"
             alt="Layantara Villa Resort"
             loading="lazy"
             decoding="async"
@@ -185,7 +185,7 @@ export function ResortListing({
     >
       <img
         className="w-full aspect-[16/10] sm:aspect-auto sm:w-1/3 sm:h-44 object-cover"
-        src="/bang/layantara/hero.jpg"
+        src="/bang/layantara/2gd-1.jpg"
         alt=""
         loading="lazy"
         decoding="async"

@@ -1,3 +1,4 @@
+import { tripDateLabel } from '../domain/tripContinuity'
 import { thb } from '../domain/thb';
 import {DevelopmentOffers} from './DevelopmentOffers'
 import {BuyerService} from './BrokerRequest'
@@ -87,7 +88,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
   </div>
   <div className={box+' scroll-mt-36'} id="prices">
    <h3 className={heading}>{t('Цены застройщика','Developer prices')}</h3>
-   <p>{t('Прайс от','Price sheet dated')} {kit.asOf} · {t('Условия от','Terms dated')} {kit.termsDate}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
+   <p>{t('Прайс от','Price sheet dated')} {tripDateLabel(kit.asOf,locale)} · {t('Условия от','Terms dated')} {tripDateLabel(kit.termsDate,locale)}. {t('Площадь может включать террасу или сад.','Areas may include terraces or gardens.')}</p>
    <p className="text-muted">{t('Примеры из прайса не подтверждают наличие. Запросите актуальную цену, статус квартиры и доступную форму собственности.', 'Price examples do not guarantee availability. Request the current quote, unit status and ownership options.')}</p>
    {sourceReview(kit.asOf)!=='dated'&&<p className="text-ochre">{t('Прайс требует повторной сверки.','This price sheet needs a fresh review.')}</p>}
    {kit.ranges.map(({beds:n,low,high,price})=><div key={n} className="flex flex-wrap justify-between gap-2 border-t border-line pt-3"><span>{n} {n===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {low}–{high} {area}</span><strong>{t('от ','from ')}{money(price)}</strong></div>)}
@@ -99,7 +100,7 @@ export function Development({item,onChoice:notify,offers}:{item:BangCard;offers?
    {listed.map(u=><div key={u.code}><a key={u.code} className="block py-3 border-b border-line" href={ask(u.code)} target="_blank" rel="noreferrer">
     <strong>{u.code} · {u.beds} {u.beds===1?t('спальня','bedroom'):t('спальни','bedrooms')} · {u.sqm} {area} · {money(u.price)}</strong>
     <span className="block">{t('Мебель','Furniture')} {money(u.furniture)} · {t('Предметы обихода','Housewares')} {money(u.houseware)}</span>
-    <span className="text-brand">{t('Проверить даты','Check dates')} · WhatsApp ↗</span></a>
+    <span className="text-brand">{t('Уточнить наличие и цену','Check availability and price')} · WhatsApp ↗</span></a>
     <button type="button" className={link} onClick={e=>{
       chooseUnit(u.code)
       const calc=e.currentTarget.closest('details')?.nextElementSibling
@@ -159,8 +160,21 @@ export function DevelopmentContact({item,selection}:{item:BangCard;selection?:st
  </div>
 }
 
-export function DevelopmentSummary({item}:{item:BangCard}) {
+/** Phones only: a new-build page is long, and the way to ask about it must not scroll away. */
+export function DevelopmentBar({item,selection}:{item:BangCard;selection?:string}){
  const {t}=useLanguage()
+ const kit=item.development
+ if(!kit)return null
+ const prices=kit.ranges.map(r=>r.price)
+ return <div data-development-bar="" data-bottom-bar="" className="lg:hidden fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-line bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(20,23,26,0.08)]">
+  <span className="min-w-0 text-sm"><span className="block truncate text-muted">{selection||item.name}</span>{prices.length>0&&<strong className="tabular-nums">{t('от ','from ')}{thb(Math.min(...prices))}</strong>}</span>
+  <a className="inline-flex min-h-12 shrink-0 items-center rounded-ctl bg-brand px-4 text-sm font-semibold text-white" target="_blank" rel="noopener noreferrer"
+   href={buildAdminWhatsAppUrl(t('Здравствуйте. Прошу уточнить наличие и цену.','Hello! Please confirm availability and price.')+' '+item.name+(selection?' · '+selection:''))}>{t('Уточнить цену','Check price')}</a>
+ </div>
+}
+
+export function DevelopmentSummary({item}:{item:BangCard}) {
+ const {t,locale}=useLanguage()
  const {currency,ratesPerUsd,formatPrice}=useCurrency()
  const kit=item.development
  if(!kit?.ranges.length)return null
@@ -173,6 +187,6 @@ export function DevelopmentSummary({item}:{item:BangCard}) {
    </div>
    <div><dt>{t('Спальни','Bedrooms')}</dt><dd className="text-lg font-semibold">{span(kit.ranges.map(r=>r.beds))}</dd></div>
    <div><dt>{t('Площадь','Unit area')}</dt><dd className="text-lg font-semibold">{span(kit.ranges.flatMap(r=>[r.low,r.high]))} {t('м²','m²')}</dd></div>
-   <div><dt>{t('Цены застройщика','Developer prices')}</dt><dd className="font-semibold text-lg">{kit.asOf}</dd></div>
+   <div><dt>{t('Цены застройщика','Developer prices')}</dt><dd className="font-semibold text-lg">{tripDateLabel(kit.asOf,locale)}</dd></div>
  </dl>
 }

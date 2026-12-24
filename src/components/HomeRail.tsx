@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
@@ -94,7 +95,7 @@ export function HomeRentals({
   open: (key: string) => void;
   all: () => void;
 }) {
-  const { t, locale } = useLanguage();
+  const { t } = useLanguage();
   const { formatPrice } = useCurrency();
   const stock = useStock();
   const units = configuredHomes(stock);
@@ -133,7 +134,7 @@ export function HomeRentals({
           const photo =
             commonAreas(r.id)[0] ||
             (r.id === LAYANTARA_ID
-              ? '/bang/layantara/hero.jpg'
+              ? '/bang/layantara/2gd-1.jpg'
               : r.image);
           const groupRates = groups[i]
             .map((u) => unitMinNightlyThb(u.id))
@@ -145,7 +146,7 @@ export function HomeRentals({
           const priceNode = minGroupThb ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {t('от ', 'From ')}THB {minGroupThb.toLocaleString(locale)}
+                {t('от ', 'From ')}{thb(minGroupThb)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / ночь', ' / night')}

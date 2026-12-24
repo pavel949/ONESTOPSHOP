@@ -32,6 +32,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { useCurrency } from '../currency';
 import {
   addressOf,
   findCards,
@@ -43,6 +44,7 @@ import type { BangCard } from '../data/bangTypes';
 import { homes } from '../data/bangGuide';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 
+/** Property keeps baht; bouquets and menus follow the currency the guest picked, like every other card. */
 const price = thb;
 export function AddressPresets({
   destinationId,
@@ -318,6 +320,7 @@ export function BangGuide({
   destinationId,
   query = '',
   standalone = false,
+  maxTHB,
   district = 'all',
   kind = 'all',
 }: {
@@ -329,10 +332,13 @@ export function BangGuide({
   embedded?: boolean;
   pager?:ReturnType<typeof useMarketResults>;
   standalone?: boolean;
+  maxTHB?: number;
   district?: string;
   kind?: string;
 }) {
   const { t, lang } = useLanguage();
+  const { formatPrice, ratesPerUsd } = useCurrency();
+  const offerPrice = (baht: number) => ratesPerUsd.THB > 0 ? formatPrice(baht / ratesPerUsd.THB) : price(baht);
   const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
   const [flowers,filterFlowers]=useState(defaultFlowers)
@@ -351,7 +357,7 @@ export function BangGuide({
       en: 'Handover confirmed. Specifications below come from project materials.',
     };
   });
-  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order,flowers.facets):candidates
+  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,maxTHB?String(maxTHB):'',flowers.order,flowers.facets):candidates
   if (!candidates.length && !standalone) return null;
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
@@ -369,7 +375,7 @@ export function BangGuide({
     section === 'homes'
       ? t('Жилые комплексы', 'Residences')
       : section === 'flowers'
-        ? t('Примеры букетов и композиций', 'Bouquets and arrangements for inspiration')
+        ? t('Букеты и композиции под заказ', 'Bouquets and arrangements to order')
         : t('Рестораны', 'Restaurants');
   const hideHeader = embedded && section === 'dining';
   return (
@@ -392,7 +398,7 @@ export function BangGuide({
             </span>
           </h2>
           <p className="mb-4 text-sm text-muted">
-            {section==='flowers'?t('Цены до доставки. Флорист подтвердит состав и итоговую цену.','Estimates exclude delivery. The florist will confirm the flowers and total.'):t(
+            {section==='flowers'?t('Цены ориентировочные, без доставки. Флорист подтвердит состав, стоимость и время. Заявка не резервирует цветы.','Estimates, delivery excluded. The florist will confirm the arrangement, price and time. An enquiry does not reserve flowers.'):t(
               section === 'homes'
                 ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
                 : 'Перед заказом мы уточним цену и наличие.',
@@ -403,7 +409,7 @@ export function BangGuide({
           </p>
         </>
       )}
-      {section==='flowers'&&<FlowerSelection candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
+      {section==='flowers'&&<FlowerSelection capped={!!maxTHB} candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
       {section==='dining' ? (
         <div className={MARKET_GRID_CLASS}>
           {(pager?.visible('guide',rows)??rows).map((row) => {
@@ -437,8 +443,10 @@ export function BangGuide({
                   e.stopPropagation();
                   openRow();
                 }}
-                facts={[t('Справочник · через консьержа', 'Directory · via concierge'), row.address].filter(Boolean).join(' · ')}
-                price={row.priceTHB != null ? <span className="tabular-nums">≈ {price(row.priceTHB)}</span> : undefined}
+                facts={row.address}
+                price={row.priceTHB != null ? <span className="tabular-nums">≈ {offerPrice(row.priceTHB)}</span> : (
+                  <span className="font-sans text-xs font-medium text-muted">{t('Столик через нас', 'Booked through us')}</span>
+                )}
                 action={
                   <button
                     type="button"
@@ -449,7 +457,7 @@ export function BangGuide({
                     }}
                     className={MARKET_CTA_CLASS}
                   >
-                    {t('Подробнее', 'Details')}
+                    {t('Запросить столик', 'Request table')}
                   </button>
                 }
               />
@@ -493,7 +501,7 @@ export function BangGuide({
               <h3 className="text-sm font-semibold">{row.name}</h3>
               <span className="text-xs text-muted">{(lang==='ru'?row.tags:row.tagsEn).slice(0,2).join(' · ')}</span>
               {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
-              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
+              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+offerPrice(row.priceTHB)}</strong>
               <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
             </div>:<><div className="p-4 space-y-2 w-full">
               <p className="text-xs font-medium text-brand">

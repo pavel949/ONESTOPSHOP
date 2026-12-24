@@ -2,6 +2,7 @@ import {createContext, useEffect, useRef, useState} from 'react'
 import {useLanguage} from '../i18n'
 import {attribution} from '../domain/attribution'
 import type {CustomerEnquiry} from '../types'
+import {guestContact, type GuestChannel} from '../domain/guestRequest'
 import {GuestContactFields, replyText, useGuestContact} from './GuestContact'
 
 /** True where the app can take a request from a visitor without an account. */
@@ -15,11 +16,13 @@ export const guestCancelled = (error: unknown): boolean => error instanceof Gues
 export type GuestEnquiry = Pick<CustomerEnquiry, 'destinationId' | 'enquiryType' | 'subjectTitle' | 'message'> &
   Partial<Pick<CustomerEnquiry, 'propertyId' | 'propertyCode' | 'unitName' | 'serviceId' | 'situationCategory' | 'urgency' |
     'checkInDate' | 'checkOutDate' | 'guests' | 'buyerBrief' | 'experienceParty'>>
-type Pending = {enquiry: GuestEnquiry; name?: string; phone?: string; email?: string; resolve: () => void; reject: (error: Error) => void}
+type Known = {name?: string; phone?: string; email?: string; channel?: GuestChannel}
+type Pending = Known & {enquiry: GuestEnquiry; resolve: () => void; reject: (error: Error) => void}
 let push: ((pending: Pending) => void) | null = null
 
-/** Asks for a name and a phone, sends the request and resolves once the server has saved it. */
-export function sendAsGuest(enquiry: GuestEnquiry, known: {name?: string; phone?: string; email?: string} = {}): Promise<void> {
+/** Sends the request and resolves once the server has saved it. Asks for a name and a phone only when the form has not
+ * collected them already: nobody should type the same contact twice. */
+export function sendAsGuest(enquiry: GuestEnquiry, known: Known = {}): Promise<void> {
   return new Promise((resolve, reject) => push ? push({enquiry, ...known, resolve, reject}) : reject(new GuestCancelled()))
 }
 
@@ -32,14 +35,21 @@ export function GuestRequestHost({signIn}: {signIn: () => void}) {
   const [reference, confirm] = useState('')
   const dialog = useRef<HTMLDialogElement>(null)
   const attempt = useRef({body: '', id: ''})
+  const ready = useRef(false)
   useEffect(() => {
     push = pending => {
-      contact.set(draft => ({...draft, name: draft.name || pending.name || '', phone: draft.phone || pending.phone || ''}))
+      const given = {name: pending.name || '', phone: pending.phone || '', channel: pending.channel || 'whatsapp', website: ''} as const
+      ready.current = !!guestContact(given)
+      contact.set(draft => ready.current ? given : {...draft, name: pending.name || draft.name, phone: pending.phone || draft.phone})
       warn(''); confirm(''); show(pending)
     }
     return () => { push = null }
   }, [])
-  useEffect(() => { if (current && !dialog.current?.open) dialog.current?.showModal() }, [current])
+  useEffect(() => {
+    if (!current) return
+    if (!dialog.current?.open) dialog.current?.showModal()
+    if (ready.current) { ready.current = false; void submit() }
+  }, [current])
   const finish = (sent: boolean) => {
     if (!current || busy) return
     if (sent) current.resolve(); else current.reject(new GuestCancelled())

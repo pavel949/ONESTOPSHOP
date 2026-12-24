@@ -27,7 +27,7 @@ export const StorageNotice: React.FC<StorageNoticeProps> = ({
     <div
       role="region"
       aria-label={t('Уведомление о хранилище', 'Storage notice')}
-      className={`sm:hidden fixed inset-x-3 z-30 flex items-center justify-between gap-2 rounded-card bg-navy-surface px-3.5 py-2 text-navy-ink shadow-raised ${
+      className={`storage-notice sm:hidden fixed inset-x-3 z-30 flex items-center justify-between gap-2 rounded-card bg-navy-surface px-3.5 py-2 text-navy-ink shadow-raised ${
         hasBottomNav
           ? 'bottom-[calc(68px+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(12px+env(safe-area-inset-bottom))]'

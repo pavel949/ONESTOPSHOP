@@ -142,11 +142,9 @@ export function registerSeoRoutes(
     try {
       [ids, guides, lifestyleEntries, situations] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([]), listSituations?.()]);
     } catch {
-      res
-        .status(503)
-        .set('Retry-After', '60')
-        .set('Cache-Control', 'no-store')
-        .end();
+      // The sections exist whatever the database says, so crawlers still get them. Projects, guides and
+      // stories wait for the next read: a withdrawn one must never come back from memory.
+      res.type('application/xml').set('Cache-Control', 'no-store').send(buildSitemap(origin, []));
       return;
     }
     const xml = buildSitemap(origin, ids, undefined, guides, lifestyleEntries, situations);

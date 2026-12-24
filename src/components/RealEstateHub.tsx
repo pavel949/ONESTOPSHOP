@@ -459,6 +459,8 @@ export default function RealEstateHub({
     [destinationId]
   );
 
+  const monthCheckOut = useMemo(() => addDaysIso(defaultCheckIn, 30), [defaultCheckIn]);
+
   // Airbnb top search & filters
   const [marketMode, setMarketMode] = useState<'all' | 'rent_short' | 'rent_long' | 'buy'>('all');
   const [verifiedResort,setVerifiedResort]=useState('');
@@ -469,6 +471,12 @@ export default function RealEstateHub({
   const [checkInDate, setCheckInDate] = useState(defaultCheckIn);
   const [checkOutDate, setCheckOutDate] = useState(defaultCheckOut);
   const [guestsCount, setGuestsCount] = useState(2);
+  // Untouched dates follow the section: a monthly home opens with a month, not with five nights.
+  useEffect(()=>{
+    if(checkInDate!==defaultCheckIn)return;
+    if(marketMode==='rent_long'&&checkOutDate===defaultCheckOut)setCheckOutDate(monthCheckOut);
+    else if(marketMode!=='rent_long'&&checkOutDate===monthCheckOut)setCheckOutDate(defaultCheckOut);
+  },[marketMode,checkInDate,checkOutDate,defaultCheckIn,defaultCheckOut,monthCheckOut]);
   const [apt,setApt]=useState<string|null>(null)
   // Mount the enquiry form only after URL filters have hydrated the stay.
   useEffect(()=>setApt(new URLSearchParams(location.search).get('apt')),[])
@@ -1306,7 +1314,7 @@ export default function RealEstateHub({
     setSortBy('recommended');
   };
 
-  const hasActiveFilters = poolOnly || savedOnly || checkInDate!==defaultCheckIn || checkOutDate!==defaultCheckOut ||
+  const hasActiveFilters = poolOnly || savedOnly || checkInDate!==defaultCheckIn || checkOutDate!==(marketMode==='rent_long'?monthCheckOut:defaultCheckOut) ||
     areas.length>0 || classes.length>0 || Boolean(searchArea.trim()) ||
     marketMode !== 'all' ||
     categoryTab !== 'all' ||
@@ -1474,7 +1482,7 @@ export default function RealEstateHub({
       aria-label={t('Каталог недвижимости', 'Real Estate Marketplace')}
     >
       <MarketplacePageHeader
-        title={marketLabel(t,'stays')}
+        title={marketMode==='rent_long'?t('Аренда на месяц и дольше','Homes by the month'):marketLabel(t,'stays')}
         destinationLabel={destinationName}
         saved={{
           active: savedOnly,
@@ -1601,7 +1609,7 @@ export default function RealEstateHub({
                     </span>
                   </span>
                 </button>
-                <label className="flex-1 md:flex-none min-h-11 px-3 py-1.5 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
+                <label className="flex-1 md:flex-none min-h-11 px-3 py-1.5 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 cursor-pointer">
                   <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                   <span className="min-w-0">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">

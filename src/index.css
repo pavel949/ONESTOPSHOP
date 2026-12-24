@@ -48,14 +48,14 @@
   --color-body: #323029;
   --color-subtle: #64696D;
 
-  /* Typography — Outfit display + Instrument Sans body with Cyrillic variable fallback */
-  --font-sans: "Instrument Sans", "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Outfit", "Golos Text Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Typography — Onest for everything: one family that draws Latin and Russian, so mixed lines match. */
+  --font-sans: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
   --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* ---- Role-based type scale (Outfit display + Instrument Sans body). ---- */
+/* ---- Role-based type scale (Onest). ---- */
 @utility text-display {
   font-family: var(--font-display);
   font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
@@ -706,5 +706,12 @@ body:has(.search-categories[open]){overflow:hidden}
 }
 /* Fields inside the catalogue search share its frame, so they carry none of their own. */
 .market-search :is(select, span.pointer-events-none.border) {
-  min-height: 28px; padding: 0 22px 0 0; border: 0; background-color: transparent; border-radius: 0;
+  min-height: 28px; padding: 0 22px 0 0; border: 0; box-shadow: none; background-color: transparent; border-radius: 0;
+}
+
+/* A page with its own contact bar on phones keeps the notice and the end of the footer above it. */
+[data-bottom-bar] { margin: 0; }
+@media (width < 64rem) {
+  body:has([data-bottom-bar]) .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  body:has([data-bottom-bar]) .storage-notice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
 }
