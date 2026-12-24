@@ -1,6 +1,6 @@
 // Only section names enter browser history. Contact, case and invoice IDs stay in memory.
 const shared = ['owner','provider','dispatch','verticals','crm','finance'] as const
-const staff = ['overview','tasks','contracts','costs','portfolio','access','partners','promos','commissions','developers','admin','listings'] as const
+const staff = ['overview','tasks','contracts','costs','portfolio','access','partners','promos','commissions','developers','admin','listings','offers'] as const
 const executive = ['customers','results','signals'] as const
 export type ConsoleSection = typeof shared[number] | typeof staff[number] | typeof executive[number] | 'content'
 export function consoleSection(value:string|null,role:string,admin:boolean,owner:boolean,destination:string):ConsoleSection{

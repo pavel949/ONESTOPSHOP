@@ -85,7 +85,7 @@ import {
   Clock,
   ShieldCheck,
   Globe,
-  LayoutList,
+  Inbox, LayoutList,
   LogOut,
   Settings2,
   Send,
@@ -137,6 +137,7 @@ import {
 import { enumLabel, humanDate } from '../utils/enumLabels';
 
 const BusinessTasks=React.lazy(()=>import('./BusinessTasks'))
+const OfferInbox=React.lazy(()=>import('./OfferInbox'))
 const BusinessContracts=React.lazy(()=>import('./BusinessContracts'))
 const BusinessCosts=React.lazy(()=>import('./BusinessCosts'))
 const BusinessResults=React.lazy(()=>import('./BusinessResults'))
@@ -805,6 +806,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
     ] },
     { title: t('Каталог и календарь', 'Catalogue and calendar'), items: [
       ...nav(isAdmin, 'listings', t('Объявления', 'Listings'), LayoutList),
+      ...nav(isAdmin, 'offers', t('Предложения поставщиков', 'Supplier offers'), Inbox),
       ...nav(true, 'owner', t('Мои объекты', 'My properties'), Building2),
       ...nav(isAdmin, 'portfolio', t('Объекты в управлении', 'Managed properties'), Building2),
       ...nav(true, 'provider', t('Мои услуги', 'My services'), Wrench),
@@ -952,7 +954,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
             <h2 className="text-section text-ink">
-              {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
+              {['offers','tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
               {consoleView==='listings'&&t('Объявления','Listings')}
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
@@ -1042,6 +1044,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {...{enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
           {consoleView==='tasks'&&isAdmin&&<SlotIncidents key={activeDestinationId} destination={activeDestinationId}/>}
           {consoleView==='tasks'&&<BusinessTasks uid={currentUid} admin={isAdmin} destination={activeDestinationId}/>}
+          {consoleView==='offers'&&isAdmin&&<OfferInbox key={activeDestinationId} destination={activeDestinationId} notify={notify} refresh={onRefresh}/>}
           {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
           {consoleView==='costs'&&<BusinessCosts destination={activeDestinationId} onChange={()=>{}}/>}
           {consoleView==='results'&&platformOwner&&<BusinessResults destination={activeDestinationId} go={setConsoleView}/>}

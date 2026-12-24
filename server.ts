@@ -9,6 +9,8 @@ import {registerGuestRequests} from './server/guestRequest'
 import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
 import {registerOwnerAlerts} from './server/ownerAlerts'
 import {registerListingTrash} from './server/listingTrash'
+import {registerSupplierOffers} from './server/supplierOffers'
+import {supplierBucket} from './server/supplierFiles'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -168,6 +170,8 @@ registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
 registerOwnerAlerts(app,{db:ledgerDb,user:requireUser,owner:ownerUid})
 registerListingTrash(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user)})
+registerSupplierOffers(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user),rate:resolveServerThbPerUsd,files:supplierBucket(),
+  ai:()=>{const client=getGeminiClient();return client?request=>client.models.generateContent(request as never):null}})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
