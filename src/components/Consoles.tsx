@@ -1,3 +1,5 @@
+import {serviceCategoryOptions,canCreateServiceCategory} from '../domain/serviceCategoryRegistry';
+import {subcategoryLabel} from '../domain/catalogTaxonomy';
 import type { ModerationCollection, ModerationSnapshot } from '../services/firestoreService';
 import {partnerWorkspace} from '../domain/partnerWorkspace';
 import {partnerLanes} from './PartnerLanes';
@@ -27,7 +29,7 @@ import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
-import {ShelfEditor,VerticalEditor,CatalogTaxonomyInitializer} from './Shelf';
+import {ShelfEditor,VerticalEditor,CatalogTaxonomyInitializer,useShelf} from './Shelf';
 import HostBoard from './HostBoard';
 import {formatThb} from '../domain/seasonRules';
 import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
@@ -174,6 +176,7 @@ interface ConsolesProps {
   isAdmin: boolean;
   activeDestinationId: string;
   destinationName?: string;
+  destinationAreas?: string[];
   onRequireAuth: () => void;
   onCreateComplex?: (params: {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
@@ -315,6 +318,7 @@ export default function Consoles({
   isAdmin,
   activeDestinationId,
   destinationName = 'Phuket',
+  destinationAreas,
   onRequireAuth,
   onCreateComplex,
   onUpdateComplex,
@@ -348,6 +352,8 @@ export default function Consoles({
   onReleaseOrRefundInvoice,
 }: ConsolesProps) {
   const { t, lang } = useLanguage();
+  const shelf=useShelf();
+  const serviceCategoryRows=serviceCategoryOptions(registries?.taxonomies.serviceCategories);
   const { formatPrice, currency } = useCurrency();
   const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
@@ -492,7 +498,7 @@ export default function Consoles({
     setServiceError('')
     setServiceModalOpen(true)
   }
-  const fleetForm = currentUid && <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} refresh={onRefresh}/>
+  const fleetForm = currentUid && <FleetStudio uid={currentUid} destinationId={activeDestinationId} isAdmin={isAdmin} charters={charters} destinationAreas={destinationAreas} refresh={onRefresh}/>
 
   const previousRole=React.useRef(activeRole)
   React.useEffect(()=>{
@@ -1137,7 +1143,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </>}
             {launch?.target!=='fleet' && fleetForm}
             <SupplierAvailability verticals={catalogVerticals} admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} charters={charters}/>
-            <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} refresh={onRefresh}/>
+            <SupplierImport admin={isAdmin} uid={currentUid} destinationId={activeDestinationId} providers={providers} offerings={catalogOfferings} verticals={catalogVerticals} serviceCategoryIds={serviceCategoryRows.map(c=>c.id)} serviceCategoriesSource={registries?.serviceCategoriesSource} refresh={onRefresh}/>
             </SupplierTools>
             <SupplierMetrics uid={currentUid} destinationId={activeDestinationId} {...{propertyComplexes,providers,catalogOfferings,charters,bookings,tickets,invoices}}/>
           </section>
@@ -3832,6 +3838,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (savingService || serviceDraft.busy) return;
+                    if (!canCreateServiceCategory(serviceForm.category,serviceCategoryRows,registries?.serviceCategoriesSource)) {
+                      setServiceError(t('Категория услуги недоступна. Обновите справочник и выберите категорию.','Service category unavailable. Refresh the registry and choose a category.'));return;
+                    }
                     if (serviceForm.name.trim().length<2 || !serviceForm.description.trim()) {
                       setServiceError(t('Заполните название и описание.', 'Enter a name and description.'));
                       return;
@@ -3871,10 +3880,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     <PublisherTools scope="service" draft={serviceDraft} summary={[serviceForm.name,destinationName,serviceForm.area,serviceTypes.find(s=>s.category===serviceForm.category&&(!serviceForm.offerType||s.path[2].id===serviceForm.offerType))?.path.map(n=>label(n,lang)).join(' › '),`USD ${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,serviceForm.description].filter(Boolean).join('\n')}/>
                   </fieldset>
                   <fieldset hidden={serviceDraft.review} disabled={serviceDraft.busy||savingService} className="space-y-3 min-w-0">
-                  <ListingSteps steps={listingSteps(serviceForm, !registries?.taxonomies?.serviceCategories?.length || registries.taxonomies.serviceCategories.some(c=>c.id===serviceForm.category))}/>
+                  <ListingSteps steps={listingSteps(serviceForm, canCreateServiceCategory(serviceForm.category,serviceCategoryRows,registries?.serviceCategoriesSource))}/>
                   <CatalogIntake admin={isAdmin} service apply={({title,...rest})=>setServiceForm({...serviceForm,...rest,name:title!})}/>
                   <div>
-                    <label>{t('Район','Area')}<input id="service-area" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
+                    <label>{t('Район','Area')}<input id="service-area" list="service-districts" maxLength={80} className="w-full border rounded p-2" value={serviceForm.area} onChange={e=>setServiceForm({...serviceForm,area:e.target.value})}/></label>
+                    <datalist id="service-districts">{destinationAreas?.map(name=><option key={name} value={name}/>)}</datalist>
                     <label htmlFor="service-name"  className="text-muted block mb-1">{t('Название услуги / исполнителя *', 'Service / Provider Name *')}</label>
                     <input id="service-name" minLength={2} maxLength={160}
                       type="text"
@@ -3888,8 +3898,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="service-category" className="text-muted block mb-1">{t('Категория', 'Category')}</label>
-                      <select id="service-category" required
-                        value={!registries?.taxonomies?.serviceCategories?.length || registries.taxonomies.serviceCategories.some(c=>c.id===serviceForm.category) ? serviceForm.category : ''}
+                      {registries?.serviceCategoriesSource!=='stored'&&<p>{registries?.serviceCategoriesSource==='unavailable'?t('Справочник не доступен. Обновите страницу.','Registry unavailable. Refresh this page.'):t('Справочник не заполнен; базовые коды.','Registry not initialized; base IDs.')}</p>}
+                      {!serviceCategoryRows.length&&<p>{t('Нет доступных категорий','No available categories')}</p>}
+                      <select id="service-category" required disabled={registries?.serviceCategoriesSource==='unavailable'}
+                        value={canCreateServiceCategory(serviceForm.category,serviceCategoryRows,registries?.serviceCategoriesSource) ? serviceForm.category : ''}
                         onChange={(e) =>
                           setServiceForm({
                             ...serviceForm,
@@ -3899,28 +3911,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.1] rounded-ctl text-ink"
                       >
                         <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
-                        {registries?.taxonomies?.serviceCategories &&
-                        registries.taxonomies.serviceCategories.length > 0 ? (
-                          registries.taxonomies.serviceCategories.map((cat) => (
-                            <option key={cat.id} value={cat.id}>
-                              {lang==='ru'?cat.labelRu:cat.labelEn}
-                            </option>
-                          ))
-                        ) : (
-                          <>
-                            <option value="fast_track">VIP Fast-Track</option>
-                            <option value="transfer">{t('Трансфер из аэропорта', 'Airport Transfer')}</option>
-                            <option value="cleaning">{t('Уборка и обслуживание', 'Cleaning & Maintenance')}</option>
-                            <option value="household">{t('Хозяйство и повар', 'Household & Chef')}</option>
-                            <option value="visa">{t('Визы и иммиграция', 'Visa & Immigration')}</option>
-                            <option value="legal">{t('Юридическая помощь', 'Legal Counsel')}</option>
-                            <option value="tax">{t('Налоги и бухгалтерия', 'Tax & Accounting')}</option>
-                            <option value="business">{t('Открытие бизнеса и BOI', 'Business Setup & BOI')}</option>
-                            <option value="auto_rental">{t('Аренда авто и байков', 'Car & bike rentals Fleet')}</option>
-                            <option value="driver">{t('Личный водитель', 'Private Driver')}</option>
-                            <option value="tutor">{t('Репетитор по языку', 'Language Tutor')}</option>
-                          </>
-                        )}
+                        {serviceCategoryRows.map(cat=><option key={cat.id} value={cat.id}>{lang==='ru'?cat.labelRu:cat.labelEn}</option>)}
                       </select>
                     </div>
                     <div>
@@ -4100,6 +4091,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <label className="text-muted block mb-1">{t('Район / марина', 'Area / Marina')}</label>
                         <GooglePlacesSearchInput
                           destinationId={activeDestinationId}
+                          curatedAreas={destinationAreas}
                           required
                           id="quick-area"
                           ariaLabel={t('Район / марина', 'Area / Marina')} value={expForm.area}
@@ -4116,7 +4108,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           onChange={e => setExpForm({ ...expForm, subcategory: e.target.value })}
                           className="block w-full rounded-ctl border bg-mist px-3 py-2 mt-1">
                           <option value="" disabled>{t('Выберите', 'Choose')}</option>
-                          {subcategories.map(sub => <option key={sub} value={sub}>{sub}</option>)}
+                          {subcategories.map(sub => {const caption=shelf.find('experiences',1,{id:sub,en:sub,ru:subcategoryLabel(sub,'ru')});return <option key={sub} value={sub}>{caption?t(caption.ru,caption.en):subcategoryLabel(sub,lang)}</option>})}
                         </select>
                       </label>
                       <label>{t('Единица цены', 'Pricing unit')}

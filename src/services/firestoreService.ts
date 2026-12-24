@@ -1,3 +1,5 @@
+import {serviceCategoriesFromPayload} from '../domain/serviceCategoryRegistry';
+import {experienceCategories} from '../domain/supplierExperience';
 import { rangeAvailability } from './inventoryAvailability';
 import { isBootstrappedAdmin } from '../firebaseErrors';
 import { publicReviews } from '../domain/catalogPresentation';
@@ -1581,7 +1583,10 @@ export async function createServiceProviderListing(
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
   try {
-    await setDoc(doc(db, 'serviceProviders', providerId), {
+    await runTransaction(db,async tx=>{
+      const registry=await tx.get(doc(db,'platformRegistries','taxonomies'));
+      if(!serviceCategoriesFromPayload(registry.data()?.payload).categories.some(row=>row.id===input.category))throw Error('inactive-service-category');
+      tx.set(doc(db, 'serviceProviders', providerId), {
       ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
       ...(input.image ? {image: listingImage(input.image)} : {}),
       ...(input.offerType ? {offerType:input.offerType} : {}),
@@ -1598,6 +1603,7 @@ export async function createServiceProviderListing(
       approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      });
     });
     return providerId;
   } catch (err) {
@@ -3219,7 +3225,7 @@ export async function createCatalogOffering(
   try {
     await runTransaction(db, async transaction => {
       const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
-      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      if (!category.exists() || category.get('isActive') !== true || !experienceCategories(category.data() as CatalogVertical).includes(clampStr(input.subcategory,80,'Featured'))) throw Error('inactive-category');
       transaction.set(doc(db, 'catalogOfferings', offeringId), {
         ...(input.offerType ? {offerType:input.offerType} : {}),
         id: offeringId,
@@ -3774,40 +3780,30 @@ export async function appendEnquiryMessage(params: {
 export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
   await sdk();
   const defaults = buildDefaultPlatformRegistries();
-  try {
-    const [curSnap, taxSnap, comSnap] = await Promise.all([
-      getDoc(doc(db, 'platformRegistries', 'currencies')),
-      getDoc(doc(db, 'platformRegistries', 'taxonomies')),
-      getDoc(doc(db, 'platformRegistries', 'commissions')),
-    ]);
-
-    const currencies = curSnap.exists()
-      ? normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[])
-      : defaults.currencies;
-
-    const taxonomies = taxSnap.exists()
-      ? ({
-          ...defaults.taxonomies,
-          ...(taxSnap.data()?.payload as Partial<CanonicalTaxonomiesRegistry>),
-        } as CanonicalTaxonomiesRegistry)
-      : defaults.taxonomies;
-
-    const commissions = comSnap.exists()
-      ? ({
-          ...defaults.commissions,
-          ...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
-          verticalDefaults: {
-            ...defaults.commissions.verticalDefaults,
-            ...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)
-              ?.verticalDefaults || {}),
-          },
-        } as CanonicalCommissionsRegistry)
-      : defaults.commissions;
-
-    return { currencies, taxonomies, commissions };
-  } catch {
-    return defaults;
-  }
+  const [curResult,taxResult,comResult] = await Promise.allSettled([
+    getDocFromServer(doc(db, 'platformRegistries', 'currencies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'taxonomies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'commissions')),
+  ]);
+  const curSnap=curResult.status==='fulfilled'?curResult.value:undefined;
+  const taxSnap=taxResult.status==='fulfilled'?taxResult.value:undefined;
+  const comSnap=comResult.status==='fulfilled'?comResult.value:undefined;
+  // Missing/unavailable is different from explicitly empty. Keep the legacy display
+  // defaults only for a missing field, and expose failed verification to creation forms.
+  const rawTax=taxSnap?.data()?.payload as Partial<CanonicalTaxonomiesRegistry>|undefined;
+  const serviceCategoriesSource=taxResult.status==='rejected'?'unavailable':serviceCategoriesFromPayload(rawTax).source;
+  const taxonomies={...defaults.taxonomies,...rawTax};
+  // The registry editor preserves unsupported legacy IDs for inspection; consumers
+  // limit creation to the existing stable commerce schema.
+  if(!Array.isArray(taxonomies.serviceCategories))taxonomies.serviceCategories=[];
+  const currencies=curSnap?.exists()?normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[]):defaults.currencies;
+  const commissions=comSnap?.exists()?{
+    ...defaults.commissions,...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
+    verticalDefaults:{...defaults.commissions.verticalDefaults,...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)?.verticalDefaults||{})}
+  }:defaults.commissions;
+  const currenciesSource=curResult.status==='rejected'?'unavailable':curSnap?.exists()&&curSnap.data()?.items!==undefined?'stored':'missing';
+  const commissionsSource=comResult.status==='rejected'?'unavailable':comSnap?.exists()&&comSnap.data()?.payload!==undefined?'stored':'missing';
+  return {currencies,taxonomies,commissions,currenciesSource,serviceCategoriesSource,commissionsSource};
 }
 
 export async function saveCanonicalCurrenciesRegistry(
