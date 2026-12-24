@@ -24,8 +24,8 @@ assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
   // preview's actual complex cards that expose a title button and open the sheet.
   const selector='main article[data-offer-card]:has(h3 > button)'
   const cards=p.locator(selector)
-  await p.waitForFunction(selector=>document.querySelectorAll(selector).length>=3,selector,{timeout:30000})
-  const title=cards.nth(2).locator('h3 > button')
+  await p.waitForFunction(selector=>document.querySelectorAll(selector).length>=4,selector,{timeout:30000})
+  const title=cards.nth(3).locator('h3 > button')
   await title.scrollIntoViewIfNeeded()
   await title.click()
   await p.waitForURL(/stayId=/)
