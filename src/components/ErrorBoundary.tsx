@@ -1,8 +1,10 @@
 import React from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
+import { shouldLoadNewVersion } from '../utils/staleVersion';
 
 interface ErrorBoundaryState {
   hasError: boolean;
+  updating?: boolean;
 }
 
 export default class ErrorBoundary extends React.Component<
@@ -10,13 +12,19 @@ export default class ErrorBoundary extends React.Component<
   ErrorBoundaryState
 > {
   declare props: { children: React.ReactNode };
+  declare setState: (next: Partial<ErrorBoundaryState>) => void;
   state: ErrorBoundaryState = { hasError: false };
 
   static getDerivedStateFromError(): ErrorBoundaryState {
     return { hasError: true };
   }
 
-  componentDidCatch() {
+  componentDidCatch(error: Error) {
+    if (shouldLoadNewVersion(error, navigator.onLine, () => window.sessionStorage)) {
+      this.setState({ updating: true });
+      window.location.reload();
+      return;
+    }
     console.error('Application render failed');
   }
 
@@ -24,6 +32,11 @@ export default class ErrorBoundary extends React.Component<
     if (this.state.hasError) {
       // Class component: cannot use the language hook, so read the persisted choice directly.
       const isRu = (typeof window === 'undefined' ? 'ru' : window.localStorage.getItem('osa_lang') || 'ru') !== 'en';
+      if (this.state.updating) return (
+        <p role="status" className="min-h-screen bg-mist text-ink flex items-center justify-center p-6">
+          {isRu ? 'Сайт обновился. Загружаем новую версию…' : 'The site was updated. Loading the new version…'}
+        </p>
+      );
       return (
         <div className="min-h-screen bg-mist text-ink flex items-center justify-center p-6">
           <div className="max-w-md w-full bg-white border border-line rounded-card p-6 space-y-4">

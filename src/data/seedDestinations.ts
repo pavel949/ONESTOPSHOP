@@ -79,8 +79,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Kasikornbank Gateway',
         settlementTime: 'Instant',
-        commissionRate: 0.005,
-        escrowSla: 'Automated settlement upon receipt',
       },
       {
         id: 'wire_transfer',
@@ -88,17 +86,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'bank_transfer',
         provider: 'Siam Commercial Bank',
         settlementTime: '1-2 Business Days',
-        commissionRate: 0.012,
-        escrowSla: 'Validated within 4h',
-      },
-      {
-        id: 'wise_escrow',
-        name: 'Wise Escrow Transfer',
-        type: 'escrow',
-        provider: 'Wise Business Escrow',
-        settlementTime: 'Instant',
-        commissionRate: 0.015,
-        escrowSla: 'Released in 24h after client sign-off',
       },
     ],
     neighborhoods: [
@@ -143,8 +130,8 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
       disclaimerText: 'Subject to Section 19 of the Thai Condominium Act and Land Department leases.',
     },
     partners: [
-      { id: 'prov_1', name: 'Phuket Legal Counsel & Partners', category: 'legal', commissionRate: 0.12, slaResponseMin: 15 },
-      { id: 'prov_2', name: 'Siam Visa & Immigration Services', category: 'visa', commissionRate: 0.1, slaResponseMin: 30 },
+      { id: 'prov_1', name: 'Phuket Legal Counsel & Partners', category: 'legal', slaResponseMin: 15 },
+      { id: 'prov_2', name: 'Siam Visa & Immigration Services', category: 'visa', slaResponseMin: 30 },
     ],
   },
   {
@@ -196,8 +183,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Bank Mandiri PG',
         settlementTime: 'Instant',
-        commissionRate: 0.007,
-        escrowSla: 'Automated settlement',
       },
       {
         id: 'virtual_account',
@@ -205,8 +190,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'bank_transfer',
         provider: 'Xendit Gateway',
         settlementTime: 'Instant',
-        commissionRate: 0.01,
-        escrowSla: 'Validated in 5 mins',
       },
     ],
     neighborhoods: [
@@ -243,7 +226,7 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
       disclaimerText: 'Subject to Indonesian Agrarian Law and notarized Hak Sewa lease structures.',
     },
     partners: [
-      { id: 'prov_bal_1', name: 'Bali Legal & PMA Associates', category: 'legal', commissionRate: 0.15, slaResponseMin: 20 },
+      { id: 'prov_bal_1', name: 'Bali Legal & PMA Associates', category: 'legal', slaResponseMin: 20 },
     ],
   },
   {
@@ -286,8 +269,6 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
         type: 'qr',
         provider: 'Siam Commercial Bank',
         settlementTime: 'Instant',
-        commissionRate: 0.005,
-        escrowSla: 'Automated settlement',
       },
     ],
     neighborhoods: [
@@ -316,7 +297,7 @@ export const SEED_DESTINATIONS: DestinationConfig[] = [
       disclaimerText: 'Subject to Section 19 of the Thai Condominium Act.',
     },
     partners: [
-      { id: 'prov_cm_1', name: 'Lanna Law & Visa Associates', category: 'legal', commissionRate: 0.1, slaResponseMin: 10 },
+      { id: 'prov_cm_1', name: 'Lanna Law & Visa Associates', category: 'legal', slaResponseMin: 10 },
     ],
   },
 ];

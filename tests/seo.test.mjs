@@ -97,19 +97,26 @@ test('first visit matches server language and explicit URL overrides saved prefe
 });
 
 test('Safety is available in public HTML without scripts and scoped to Phuket',()=>{
-  const {safetyHtml}=require('../server/prerender.ts',import.meta.url)
+  const {emergencyHtml, registerPrerender}=require('../server/prerender.ts',import.meta.url)
   const sitemap=buildSitemap(origin,[])
   for(const lang of ['ru','en','fr','de','th','zh']){
-    const html=safetyHtml(template,origin,lang)
+    const html=emergencyHtml(template,origin,lang)
     assert.ok(html.includes('<html lang="'+lang+'"'))
-    const url=origin+'/phuket/safety?lang='+lang
+    const url=origin+'/phuket/sos?lang='+lang
     assert.ok(sitemap.includes('<loc>'+url+'</loc>'))
     assert.equal(one(html,/rel="canonical" href="([^"]+)"/g),url)
     for(const phone of ['1669','191','199','1155','1178'])assert.ok(html.includes('href="tel:'+phone+'"'))
     for(const id of ['danger','medical','legal','immigration'])assert.ok(html.includes('id="'+id+'"'))
   }
-  assert.match(renderPage(template,origin,{lang:'ru'}),/href="\/phuket\/safety\?lang=ru"/)
-  assert.doesNotMatch(renderPage(template,origin,{lang:'ru',dest:'bali'}),/\/phuket\/safety/)
+  assert.match(renderPage(template,origin,{lang:'ru'}),/href="\/phuket\/sos\?lang=ru"/)
+  assert.doesNotMatch(renderPage(template,origin,{lang:'ru',dest:'bali'}),/\/phuket\/sos/)
+  assert.ok(!sitemap.includes('/safety'))
+  // The former guide address leads to the one emergency page and keeps the language.
+  let old
+  registerPrerender({get(path,fn){ if(path instanceof RegExp&&path.test('/phuket/safety')) old=fn }}, async()=>template, async()=>null, origin)
+  let sent
+  old({path:'/phuket/safety',originalUrl:'/phuket/safety?lang=th'},{redirect:(...a)=>{sent=a}})
+  assert.deepEqual(sent,[308,'/phuket/sos?lang=th'])
 })
 
 test('published development links resolve in every language without an inventory lookup', async () => {

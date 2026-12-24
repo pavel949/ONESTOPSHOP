@@ -260,7 +260,7 @@ export default function AdminPropertyStudioModal({
   ]);
   const [description, setDescription] = useState('');
   const [highlightsInput, setHighlightsInput] = useState(
-    '5 min to Beach · Managed by 40+ Local Team · Instant Confirmation'
+    '5 min to Beach · Managed by our local team'
   );
   const [address, setAddress] = useState('');
   const [coordLat, setCoordLat] = useState<number>(NaN);
@@ -460,7 +460,7 @@ export default function AdminPropertyStudioModal({
       setDescription(initialComplex.description);
       setHighlightsInput(
         (initialComplex.highlights || []).join(' · ') ||
-          'Vetted Residence · Managed by 40+ Island Specialists'
+          'Vetted Residence · Managed by our island team'
       );
       setAddress(initialComplex.address || '');
       setCoordLat(initialComplex.coordinates?.lat ?? NaN);
@@ -1793,7 +1793,7 @@ export default function AdminPropertyStudioModal({
                       value={area}
                       onChange={setArea}
                       onSelectPlace={(place) => setArea(place.area || place.name)}
-                      placeholder={t('Банг Тао, Камала, Равай', 'Bangtao, Kamala, Rawai...')}
+                      placeholder={t('Бангтао, Камала, Раваи', 'Bang Tao, Kamala, Rawai...')}
                       inputClassName="w-full px-3.5 py-2.5 pl-9 bg-mist border border-line rounded-ctl text-ink"
                     />
                   </div>

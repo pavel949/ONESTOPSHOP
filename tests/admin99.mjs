@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
@@ -181,24 +182,22 @@ try {
     }
     await db.doc('admins/' + uid).set({ active: true });
     await open('consoles&role=admin');
-    const menu = p.getByLabel('Выберите раздел консоли');
+    const menu = consoleMenu(p);
     await menu
-      .locator('option[value=developers]')
+      .option('developers')
       .waitFor({ state: 'attached' });
     await menu.selectOption('crm')
     await p.waitForURL(/desk=crm/)
     await menu.selectOption('tasks')
     await p.waitForURL(/desk=tasks/)
     await p.goBack()
-    await p.waitForFunction(()=>document.querySelector('select[aria-label="Выберите раздел консоли"]')?.value==='crm')
+    await menu.waitForValue('crm')
     await p.goForward()
-    await p.waitForFunction(()=>document.querySelector('select[aria-label="Выберите раздел консоли"]')?.value==='tasks')
+    await menu.waitForValue('tasks')
     await p.reload()
-    await menu.locator('option[value=developers]').waitFor({state:'attached'})
+    await menu.option('developers').waitFor({state:'attached'})
     assert.equal(await menu.inputValue(),'tasks')
-    const values = await menu
-      .locator('option')
-      .evaluateAll((list) => list.map((o) => o.value));
+    const values = await menu.sections();
     for (const value of values) {
       await p.setViewportSize({ width: 360, height: 840 });
       await menu.selectOption(value);

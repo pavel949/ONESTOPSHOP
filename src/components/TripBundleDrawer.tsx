@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { marketLabel } from '../domain/marketCopy';
 import {quoteOnlyService,serviceTerms} from '../domain/serviceCheckout';
 import {CartConflict,syncCart} from '../cartSync';
@@ -505,7 +506,7 @@ export default function TripBundleDrawer({
                               )}
                               <div className="text-xs font-mono text-subtle">
                                 {item.dateLabel}
-                                {item.area ? ` · ${item.area}` : ''}
+                                {item.area ? ` · ${areaLabel(item.area, t)}` : ''}
                               </div>
                             </div>
                           </div>

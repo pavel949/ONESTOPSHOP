@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react'
 import {useLanguage} from '../i18n'
+import {MARKET_GRID_CLASS} from './UnifiedMarketCard'
 
 // The directory pages its rows first. Each visible offer belongs to exactly one shelf.
 export function LocalCollections<T>({rows,group,render}:{rows:T[],group?:(item:T)=>string,render:(item:T)=>ReactNode}){
@@ -19,7 +20,7 @@ export function LocalCollections<T>({rows,group,render}:{rows:T[],group?:(item:T
     <h3 className="text-base font-semibold">{label}</h3>
     {items.length>1&&<button type="button" aria-expanded={open} className="min-h-11 shrink-0 text-brand text-sm font-semibold" onClick={()=>set(open?expanded.filter(x=>x!==label):[...expanded,label])}>{open?t('Свернуть','Collapse'):t('Плиткой','Grid view')}</button>}
    </div>}
-   <div className={rail?'grid grid-flow-col auto-cols-[86%] sm:auto-cols-[46%] xl:auto-cols-[32%] gap-3 overflow-x-auto snap-x pb-2 [&>article]:snap-start':'grid gap-3 sm:grid-cols-2 xl:grid-cols-3'}>
+   <div className={rail?'grid grid-flow-col auto-cols-[86%] sm:auto-cols-[46%] lg:auto-cols-[32%] gap-4 lg:gap-6 overflow-x-auto snap-x pb-2 [&>article]:snap-start items-stretch':MARKET_GRID_CLASS}>
     {items.map(render)}
    </div>
   </div>

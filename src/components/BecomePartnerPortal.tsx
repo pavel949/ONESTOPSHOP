@@ -23,7 +23,7 @@ import {
 } from '../types';
 import { useLanguage, localizeDestinationName } from '../i18n';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildMailtoUrl,
   buildWhatsAppUrl,
@@ -119,7 +119,6 @@ function PartnerForm({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const sending = useRef(false);
   const selectedDest = destinations.find(d => d.id === destinationId);
-  const vDefaults = registries.commissions.verticalDefaults;
   const tracks: {id: ApplicationPath, title: string}[] = [
     {id: 'property_owner', title: t('Собственник, брокер или застройщик', 'Property owner, broker or developer')},
     {id: 'management_company', title: t('Управляющая компания', 'Property management company')},
@@ -312,12 +311,12 @@ function PartnerForm({
 
   return (
     <div className="space-y-5 text-ink [overflow-wrap:anywhere]">
-      <header className="border-b border-line pb-5 space-y-3">
+      <header data-page-band="" className="bg-field py-5 sm:py-6 space-y-3">
         <p className="text-sm font-semibold text-brand">
           {t('Партнёрам myUNO', 'Partner with myUNO')} · {market}
           {lane!=='stays' && lane!=='managed' && <span className="block sm:inline sm:before:content-['·_'] sm:ml-1">{subject}</span>}
         </p>
-        <h1 className="text-page text-ink">
+        <h1 className="text-section text-ink">
           {lane === 'managed' ? t('Подключите объекты под управлением','List your managed properties')
             : t('Разместите своё предложение', 'List your property, service or experience')}
         </h1>
@@ -436,8 +435,55 @@ function PartnerForm({
         </div>
       )}
 
+      {/* 3-Step Partner Onboarding Overview */}
+      <ol
+        aria-label={t('Как подключиться к myUNO', 'How onboarding works')}
+        className="grid grid-cols-1 sm:grid-cols-3 gap-4"
+      >
+        {[
+          {
+            step: '1',
+            ru: 'Выберите направление',
+            en: 'Choose your track',
+            descRu: 'Укажите объект, услуги или туры без лишних документов.',
+            descEn: 'Share your property, service, or experience details.',
+          },
+          {
+            step: '2',
+            ru: 'Проверка командой Пхукета',
+            en: 'Local team review',
+            descRu: 'Уточняем тарифы, доступность и формат подтверждения.',
+            descEn: 'We verify pricing, availability, and booking flow.',
+          },
+          {
+            step: '3',
+            ru: 'Запуск и первые заявки',
+            en: 'Go live & receive requests',
+            descRu: 'Публикуем карточку и передаём проверенные запросы.',
+            descEn: 'Listings go live and verified requests arrive directly.',
+          },
+        ].map((item) => (
+          <li
+            key={item.step}
+            className="flex items-start gap-3 rounded-card border border-line bg-field p-4 shadow-card"
+          >
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ocean text-white font-mono text-sm font-bold tabular-nums">
+              {item.step}
+            </span>
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-display text-sm font-semibold text-ink">
+                {t(item.ru, item.en)}
+              </p>
+              <p className="text-xs leading-relaxed text-muted">
+                {t(item.descRu, item.descEn)}
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+
       {/* Structured Partner Application Form */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form
           id="partner-form" style={{scrollMarginTop:150}}
           onSubmit={handleSubmit}
@@ -451,22 +497,27 @@ function PartnerForm({
             const first = event.currentTarget.querySelector('input:invalid, textarea:invalid, select:invalid');
             if (first === event.target) signal('blocked');
           }}
-          className="lg:col-span-8 min-w-0 bg-white border border-line rounded-card p-4 sm:p-6 space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
+          className="lg:col-span-8 min-w-0 bg-field border border-line rounded-card p-4 sm:p-6 shadow-card space-y-6 [&_input]:text-base [&_select]:text-base [&_textarea]:text-base [&_input]:min-h-11 [&_select]:min-h-11 [&_label]:text-sm [&_button[type=submit]]:min-h-12 [&_button[type=submit]]:text-base"
         >
           <fieldset className="min-w-0 space-y-4" disabled={submitting}>
             <legend className="text-panel text-ink">1 · {t('Ваше предложение', 'Your offer')}</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="text-sm font-medium text-body min-w-0">
-                {t('Направление партнёрства','Partner category')}
-                <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
-                  <span aria-hidden="true">{tracks.find(item=>item.id===selectedTrack)?.title}</span>
-                  <ChevronDown aria-hidden="true" size={16} className="shrink-0 text-brand" />
-                  <select className="absolute inset-0 w-full h-full cursor-pointer opacity-0" value={selectedTrack}
+              <div className="min-w-0 sm:col-span-2">
+                <p className="text-sm font-medium text-body">{t('Направление партнёрства','Partner category')}</p>
+                {/* The select is the control for keyboards and screen readers; the tiles are the same choice for a pointer. */}
+                <div className="relative mt-2 grid grid-cols-1 gap-2 rounded-card sm:grid-cols-3 focus-within:ring-2 focus-within:ring-ocean focus-within:ring-offset-2">
+                  <select aria-label={t('Направление партнёрства','Partner category')} className="sr-only" value={selectedTrack}
                     onChange={e => choose(supplyIntent(e.target.value, undefined).supply)}>
                     {tracks.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
                   </select>
-                </span>
-              </label>
+                  {tracks.map(item => <button key={item.id} type="button" aria-hidden="true" tabIndex={-1} data-track={item.id}
+                    onClick={() => choose(supplyIntent(item.id, undefined).supply)}
+                    className={'min-h-14 rounded-card border px-4 py-3 text-left text-sm font-semibold cursor-pointer transition-colors ' + (item.id === selectedTrack
+                      ? 'border-navy-surface bg-navy-surface text-white' : 'border-line bg-mist text-ink hover:border-ocean')}>
+                    {item.title}
+                  </button>)}
+                </div>
+              </div>
               {options.length > 1 && <label className="text-sm font-medium text-body min-w-0">
                 {t('Специализация', 'Speciality')}
                 <span className="relative mt-1 flex items-center justify-between gap-2 rounded-card border p-3 text-base text-ink focus-within:ring-2 focus-within:ring-brand">
@@ -479,7 +530,7 @@ function PartnerForm({
                 </span>
               </label>}
             </div>
-            <aside aria-live="polite" className="rounded-card bg-brand-50 p-4 text-sm leading-relaxed text-ink">
+            <aside aria-live="polite" className="rounded-card bg-ocean-50/70 border border-ocean/20 p-4 text-sm leading-relaxed text-ink">
               {details.track==='property_owner' && <p className="mb-3" data-property-host="myUNO">
                 {lane==='sales' || lane==='developer' ? t('Команда myUNO проверяет объявления и отвечает на вопросы покупателей. Для сдачи в аренду myUNO остаётся принимающей стороной.', 'Our myUNO team reviews listings and handles buyer enquiries. For properties also offered for rent, myUNO hosts every stay.')
                   : t('myUNO принимает гостей во всех объектах. Вы указываете точные сведения о жилье, тарифы и доступность. Наша команда проверяет каждое объявление перед публикацией.',
@@ -775,42 +826,12 @@ function PartnerForm({
             </a>
             <a href={buildMailtoUrl(t('Условия сотрудничества', 'Partner onboarding'), enquiry)}
               className="flex items-center gap-2 text-brand min-h-11 hover:underline">
-              <Mail size={16} />{ADMIN_CONTACT_EMAIL}
+              <Mail size={16} />{PUBLIC_CONTACT_EMAIL}
             </a>
-          </div>
-          <div className="bg-white border border-line rounded-card p-5 space-y-4 shadow-[0_2px_12px_rgba(20,23,26,0.04)]">
-            <h3 className="text-subhead text-ink">
-              {t('Комиссии', 'Standard commissions')}
-            </h3>
-            <div className="space-y-2 text-xs">
-              {(
-                [
-                  ['short_term_rental', t('Краткосрочная аренда', 'Short-Term Rentals')],
-                  ['long_term_rental', t('Долгосрочная аренда', 'Long-Term Rentals')],
-                  ['property_sale', t('Продажа недвижимости', 'Property Sales')],
-                  ['local_service', t('Услуги на месте', 'Local services')],
-                  ['experience_charter', t('Досуг, экскурсии и чартеры', 'Tours, activities and charters')],
-                ] as const
-              ).map(([key, label]) => (
-                <div
-                  key={key}
-                  className="flex items-center justify-between py-2 border-b border-ink/[0.06] last:border-none"
-                >
-                  <span className="text-body">{label}</span>
-                  <span className="font-mono font-semibold text-ochre tabular-nums">
-                    {vDefaults[key]}%
-                  </span>
-                </div>
-              ))}
-            </div>
-            <p className="text-xs text-muted leading-relaxed">
-              {t(
-                'Для эксклюзивных объектов, застройщиков и крупных операторов можем согласовать особую комиссию.',
-                'Exclusive portfolios, developers, and volume operators can receive custom partner-level or listing-level commission overrides.'
-              )}
+            <p className="mt-2 text-xs text-muted leading-relaxed">
+              {t('Комиссию согласуем письменно до публикации.', 'We agree the commission in writing before anything is published.')}
             </p>
           </div>
-
         </div>
       </div>
     </div>

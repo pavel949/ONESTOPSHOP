@@ -4,6 +4,7 @@ import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 // Pass --management for the property management company path on a fresh emulator.
@@ -32,8 +33,8 @@ try {
     },{email,password});
     await login(email);
     const btn=name=>p.getByRole('button',{name,exact:true});
-    const menu=p.locator('select[aria-label*="консоли"]');
-    const consoleTab=async value=>{await open('consoles&role=admin');await menu.locator('option[value=developers]').waitFor({state:'attached'});await menu.selectOption(value)};
+    const menu=consoleMenu(p);
+    const consoleTab=async value=>{await open('consoles&role=admin');await menu.option('developers').waitFor({state:'attached'});await menu.selectOption(value)};
       const partnerEmail='partner'+Date.now()+'@example.test';
       const partner=await getAuth(app).createUser({email:partnerEmail,password,emailVerified:true});
       await login(partnerEmail);
@@ -70,7 +71,7 @@ try {
       await rate.waitFor();
       assert.equal(await p.locator('a[href="https://wa.me/12025550123"]').count(),1);
       const pending=await db.collection('partnerAccounts').where('status','==','pending').get();
-      assert.ok((await menu.locator('option[value=partners]').innerText()).includes('('+pending.size+')'));
+      assert.ok((await menu.option('partners').innerText()).endsWith(String(pending.size)));
       await rate.fill('51');
       await btn('Одобрить').tap();
       await p.getByText(/Укажите комиссию/).waitFor();
@@ -94,7 +95,7 @@ try {
     const title='Owner QA Phuket', photo='https://example.test/qa.jpg';
     await studio.getByLabel('Название объекта').fill(title);
     await studio.getByLabel('Описание объекта').fill('Synthetic owner or manager listing');
-    await studio.getByPlaceholder(/Банг Тао, Камала/).fill("Kata");
+    await studio.getByPlaceholder(/Бангтао, Камала/).fill("Kata");
     await btn('Сохранить черновик в этой вкладке').tap();
     await btn('Закрыть студию объекта').tap();
     await studio.waitFor({state:'detached'});

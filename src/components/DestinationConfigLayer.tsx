@@ -102,8 +102,6 @@ export default function DestinationConfigLayer({
     type: 'qr' as const,
     provider: '',
     settlementTime: 'Instant',
-    commissionRate: 0.01,
-    escrowSla: 'Released after work validation',
   });
 
   const currentDest = destinations.find((d) => d.id === selectedDestId) || destinations[0];
@@ -311,8 +309,6 @@ export default function DestinationConfigLayer({
         type: newPayment.type,
         provider: newPayment.provider || 'Local Gateway',
         settlementTime: newPayment.settlementTime,
-        commissionRate: newPayment.commissionRate,
-        escrowSla: newPayment.escrowSla,
       },
     ]);
     setNewPayment({
@@ -320,9 +316,7 @@ export default function DestinationConfigLayer({
       type: 'qr',
       provider: '',
       settlementTime: 'Instant',
-      commissionRate: 0.01,
-      escrowSla: 'Released after work validation',
-    });
+        });
   };
 
   return (
@@ -875,7 +869,7 @@ export default function DestinationConfigLayer({
           <div className="bg-white border border-line p-6 rounded-card space-y-4">
             <div>
               <h4 className="text-subhead text-ink">{t('04. Способы оплаты', '04. Payment Methods')}</h4>
-              <p className="text-xs text-muted mt-0.5">{t('Способы оплаты аренды и расчётов через эскроу в этом регионе.', 'Local settlement rails for leases and escrow.')}</p>
+              <p className="text-xs text-muted mt-0.5">{t('Способы оплаты аренды и расчётов в этом регионе.', 'Local payment methods for leases and settlement.')}</p>
             </div>
 
             {isAdmin && (

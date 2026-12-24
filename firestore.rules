@@ -450,16 +450,21 @@ service cloud.firestore {
         && m.presentment.hasAll(['USD',m.localCurrency]);
     }
 
+    // destinations/{id} is publicly listable. entrySchema 2 marks writers that store only allow-listed keys
+    // per partner and payment entry (publicPartner/publicPaymentMethod in src/domain/destinationPolicy.ts), so
+    // commission and contract terms never reach this document; they belong in commercialTerms. Older editors
+    // that copied rates into it do not send the marker and are refused. A per-entry key check is not used:
+    // unrolled over 30 + 15 entries it exceeds the 1000-expression limit for ordinary documents.
     function isValidDestination(d) {
       return d.keys().hasAll([
           'id', 'name', 'country', 'currencyCode', 'currencySymbol',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
-          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
+          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'entrySchema', 'updatedAt'
         ])
         && d.keys().hasOnly([
           'id', 'name', 'country', 'currencyCode', 'currencySymbol', 'flagUrl', 'policy', 'public', 'timeZone',
           'visas', 'ownershipRules', 'paymentMethods', 'neighborhoods',
-          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'updatedAt'
+          'pointsOfInterest', 'languages', 'localizationKeys', 'partners', 'entrySchema', 'updatedAt'
         ])
         && isValidId(d.id)
         && strLen(d.name, 1, 100)
@@ -480,6 +485,7 @@ service cloud.firestore {
         && (d.languages.size() == 0 || d.languages[0] is string)
         && d.localizationKeys is map
         && listMax(d.partners, 30)
+        && d.entrySchema == 2
         && d.updatedAt is timestamp;
     }
 
@@ -2280,10 +2286,10 @@ service cloud.firestore {
     }
 
     // 4e. Unified Offerings (Experiences, Sea Programs, Property Care, Custom Verticals)
-    // Admin edits to bundled enquiry cards. Public text and price only: never supplier data.
+    // Admin edits to the cards that ship with the site. Public text and price only: never supplier data.
     match /offerEdits/{cardId} {
       allow read: if true;
-      allow create, update: if isAdmin() && cardId.matches('^hkt_(trip|ref)_[a-z0-9-]{1,60}$')
+      allow create, update: if isAdmin() && cardId.matches('^(hkt_(trip|ref)_[a-z0-9_-]{1,60}|(site|sale)_[A-Za-z0-9-]{1,80})$')
         && incoming().keys().hasOnly(['id', 'titleRu', 'titleEn', 'textRu', 'textEn', 'priceThb', 'image', 'hidden', 'updatedBy', 'updatedAt'])
         && incoming().id == cardId
         && incoming().updatedBy == me()
@@ -2292,7 +2298,8 @@ service cloud.firestore {
         && (!('titleEn' in incoming()) || strLen(incoming().titleEn, 2, 160))
         && (!('textRu' in incoming()) || strLen(incoming().textRu, 1, 2000))
         && (!('textEn' in incoming()) || strLen(incoming().textEn, 1, 2000))
-        && (!('priceThb' in incoming()) || incoming().priceThb == null || (incoming().priceThb is number && incoming().priceThb > 0 && incoming().priceThb <= 1000000))
+        && (!('priceThb' in incoming()) || incoming().priceThb == null || (incoming().priceThb is number && incoming().priceThb > 0
+          && (incoming().priceThb <= 1000000 || (cardId.matches('^sale_.+') && incoming().priceThb <= 500000000))))
         && (!('image' in incoming()) || (strMax(incoming().image, 500) && incoming().image.matches('https://.+')))
         && (!('hidden' in incoming()) || incoming().hidden is bool);
       allow delete: if isAdmin();
@@ -3030,7 +3037,15 @@ service cloud.firestore {
         && incoming().userId == me()
         && incoming().slot is string && incoming().slot.matches('^[0-9]{4}-[0-9]{2}(-[0-9]{2})?$')
         && lockId == incoming().resourceId + '__' + incoming().slot
-        && stamped('createdAt');
+        && stamped('createdAt')
+        && lockMatchesBooking(getAfterD('bookings', incoming().bookingId).data);
+      // Dates are held only by a booking created in the same commit, and only on its own listing.
+      // Resource ids start with the first 80 characters of the listing id (services/inventory.ts).
+      function lockMatchesBooking(b) {
+        let base = b.stayId.size() > 80 ? b.stayId[0:80] : b.stayId;
+        return b.userId == me() && b.status == 'pending' && b.createdAt == request.time
+          && (incoming().resourceId == base || incoming().resourceId.matches(base + '_.+'));
+      }
       allow update: if false;
       allow delete: if !('direct' in existing()) && (isAdmin()
         || (isVerifiedUser() && existing().userId == me()

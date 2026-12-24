@@ -54,7 +54,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
           <button type="button" className="min-h-9 text-brand font-semibold hover:underline cursor-pointer" onClick={() => {
             onClear();
             trigger.current?.focus();
-          }}>{t('Сбросить поиск и фильтры', 'Clear search and filters')}</button>
+          }}>{t('Сбросить всё', 'Reset all')}</button>
         )}
       </div>
       <HousingFilterPanel id={id} open={open} close={close} reset={onClear} total={resultCount}>

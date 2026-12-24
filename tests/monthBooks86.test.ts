@@ -74,6 +74,14 @@ test('monthly statements use original fee until partial refund, preserve separat
   books.rows[0].payoutBlocked = true;
   assert.deepEqual(get('3').holds, ['offline/invoice']);
 });
+test('the share kept on a company listing is income, not a debt to a supplier', () => {
+  const books = { rows: [{ source: 'offline', id: 'own', date: '2025-02-03', partnerId: 'me', feeUsd: 12, retainedCents: 8800 }] } as unknown as BusinessReport;
+  const get = (m: string) => monthBooks('2025-0' + m, books, [move('own', '2025-01-30', 10000, 'receipt')], []);
+  assert.equal(get('1').summary.held, 10000);
+  assert.equal(get('2').summary.income, 10000);
+  assert.equal(get('2').summary.payable, 0);
+  assert.equal(get('3').summary.income, 0);
+});
 test('bank totals preserve signed cents and must agree with both adjacent periods', () => {
   assert.equal(balanceInput(' -0,01 '), -1);
   assert.throws(() => balanceInput('0.001'));

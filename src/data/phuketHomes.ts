@@ -16,13 +16,14 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     id: 'capri-residence-bang-tao',
     name: 'Capri Residence Bang Tao',
     area: 'Bangtao',
+    searchAreas: ['Cherngtalay'],
     address: 'Soi Bangtao 4/2, Choeng Thale, Thalang, Phuket 83110',
     lat: 7.983717,
     lng: 98.297771,
     description:
-      'Три восьмиэтажных корпуса окружают зелёный двор с длинным бассейном. По данным застройщика, до пляжа Банг-Тао около 850 м. По дороге к пляжу есть магазины.',
+      'Три восьмиэтажных корпуса окружают зелёный двор с длинным бассейном. По данным застройщика, до пляжа Бангтао около 850 м. По дороге к пляжу есть магазины.',
     en: 'Three eight-storey wings face a landscaped courtyard and a long swimming pool. The project puts Bang Tao Beach about 850 m away. Shops line the road towards the beach.',
-    tags: ['35–75 м²', '1–2 спальни', 'Бассейн 1 798 м²', 'Банг-Тао'],
+    tags: ['35–75 м²', '1–2 спальни', 'Бассейн 1 798 м²', 'Бангтао'],
     tagsEn: ['35–75 m²', '1–2 bedrooms', '1,798 m² pool', 'Bang Tao'],
     images: gallery('capri'),
     source: capri,
@@ -55,7 +56,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
         '75 parking spaces',
         'Security and CCTV',
       ],
-      nearby: ['Пляж Банг-Тао', 'Сурин', 'Boat Avenue', 'Porto de Phuket'],
+      nearby: ['Пляж Бангтао', 'Сурин', 'Boat Avenue', 'Porto de Phuket'],
       nearbyEn: ['Bang Tao Beach', 'Surin', 'Boat Avenue', 'Porto de Phuket'],
       details: [
         {
@@ -83,9 +84,9 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     lat: 8.092638,
     lng: 98.302548,
     description:
-      'Комплекс в Най-Янге на северо-западе Пхукета. Шесть жилых корпусов окружают двор с бассейнами. Клубный дом и многоуровневая парковка расположены в отдельных зданиях.',
+      'Комплекс в Найянге на северо-западе Пхукета. Шесть жилых корпусов окружают двор с бассейнами. Клубный дом и многоуровневая парковка расположены в отдельных зданиях.',
     en: 'A condominium in Nai Yang in north-west Phuket. Six residential blocks surround a pool courtyard, with a separate clubhouse and parking structure.',
-    tags: ['Най-Янг', '26–123 м²', '1–3 спальни', 'Коворкинг'],
+    tags: ['Найянг', '26–123 м²', '1–3 спальни', 'Коворкинг'],
     tagsEn: ['Nai Yang', '26–123 m²', '1–3 bedrooms', 'Coworking'],
     images: gallery('serenity'),
     source: 'https://thetitleresidence.com/condominium/serenity-naiyang/',
@@ -125,7 +126,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
         'Separate parking structure',
       ],
       nearby: [
-        'Пляж Най-Янг',
+        'Пляж Найянг',
         'Национальный парк Сиринат',
         'Международный аэропорт Пхукета',
       ],
@@ -151,6 +152,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     id: 'oceanstone-laguna',
     name: 'Oceanstone Phuket',
     area: 'Bangtao',
+    searchAreas: ['Laguna', 'Cherngtalay'],
     address: 'Soi Cherngtalay 16, Choeng Thale, Thalang, Phuket 83110',
     lat: 7.9968838,
     lng: 98.2996683,
@@ -194,7 +196,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
         'Boat Avenue',
         'Canal Village',
         'Лагуна Пхукет',
-        'Пляж Банг-Тао',
+        'Пляж Бангтао',
       ],
       nearbyEn: [
         'Boat Avenue',
@@ -220,7 +222,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
     id: 'layantara-villa-resort',
     name: 'Layantara Villa Resort',
     area: 'Thep Krasattri',
-    searchAreas: ['Bangtao'],
+    searchAreas: ['Bangtao', 'Layan', 'Thalang'],
     address: '215 Moo 4, Thep Krasattri, Thalang, Phuket 83110',
     lat: 8.019282,
     lng: 98.317673,
@@ -263,7 +265,7 @@ export const phuketHomes: (BangCard & { project: ProjectFacts })[] = [
         'Parking',
         '24-hour security',
       ],
-      nearby: ['Пляж Лаян', 'Лагуна Пхукет', 'Банг-Тао'],
+      nearby: ['Пляж Лаян', 'Лагуна Пхукет', 'Бангтао'],
       nearbyEn: ['Layan Beach', 'Laguna Phuket', 'Bang Tao'],
       details: [
         {

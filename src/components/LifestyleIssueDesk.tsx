@@ -96,4 +96,3 @@ export function LifestylePublishedIssues({destination,locale}:{destination:'phuk
  </section>;
 }
 
-export const PublishedLifestyleIssues= LifestylePublishedIssues;

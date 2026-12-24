@@ -1,14 +1,13 @@
+import { company } from '../domain/company';
 import { PropertyComplex } from '../types';
 
-/**
- * The address people see and write to. Set VITE_CONTACT_EMAIL to a shared mailbox (hello@…) to
- * replace the personal address everywhere (footer, buttons, enquiry copy) without touching code.
- */
-export const ADMIN_CONTACT_EMAIL: string =
-  ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim() ||
-  'pavel@ignatevestate.com';
-/** True only when a shared mailbox is configured; the personal fallback is never shown on screen. */
-export const HAS_PUBLIC_CONTACT_EMAIL: boolean = !!((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim();
+const configuredEmail = ((import.meta as { env?: Record<string, string | undefined> }).env?.VITE_CONTACT_EMAIL || '').trim();
+/** Where new enquiries are routed. Never shown on screen. */
+export const ADMIN_CONTACT_EMAIL: string = configuredEmail || 'pavel@ignatevestate.com';
+/** The company mailbox guests see and write to. VITE_CONTACT_EMAIL overrides it. */
+export const PUBLIC_CONTACT_EMAIL: string = configuredEmail || company.email;
+/** Phone bars add an email button only when a shared mailbox is configured: they must stay on one row. */
+export const HAS_PUBLIC_CONTACT_EMAIL: boolean = !!configuredEmail;
 export const ADMIN_WHATSAPP_DISPLAY = '+66 95 424 3332';
 export const ADMIN_WHATSAPP_NUMBER = ADMIN_WHATSAPP_DISPLAY.replace(/\D/g, '');
 
@@ -63,7 +62,7 @@ export function buildAdminWhatsAppUrl(message: string): string {
  * Builds a safe mailto link targeting pavel@ignatevestate.com.
  */
 export function buildAdminMailtoUrl(subject: string, body: string): string {
-  return `mailto:${ADMIN_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  return `mailto:${PUBLIC_CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export const buildWhatsAppUrl = buildAdminWhatsAppUrl;

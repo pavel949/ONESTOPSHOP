@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+# Browser tests block the network, so photos come from public/ and not from the media.json bucket.
+env:
+  MEDIA_ORIGIN: local
+
 # Independent runners avoid emulator/port cross-talk. The stable build and
 # acceptance check names remain required; build is the fail-closed aggregate.
 jobs:
@@ -289,6 +293,13 @@ jobs:
       # scripts/container-start.mjs, so a server that cannot start fails here.
       - name: Build the Cloud Run image
         run: docker build --tag onestopshop-ci .
+      # AI Studio refuses to publish an app over 250 MB; assume node_modules counts.
+      # Browser and build packages belong in devDependencies.
+      - name: Keep runtime dependencies small
+        run: |
+          size=$(docker run --rm onestopshop-ci du -sm node_modules | cut -f1)
+          echo "node_modules: ${size} MB"
+          test "$size" -le 150
 
   build:
     runs-on: ubuntu-latest

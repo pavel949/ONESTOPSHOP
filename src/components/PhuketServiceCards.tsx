@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowRight, Heart } from 'lucide-react';
+import { MARKET_CTA_CLASS, MARKET_GRID_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { LocalCollections } from './LocalCollections';
 import type { LocalService } from '../domain/phuketReferences';
 import { useLanguage } from '../i18n';
@@ -7,6 +7,7 @@ import { useCurrency } from '../currency';
 import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
+import { AddToRequest } from '../conciergeList';
 
 const UNIT_LABELS: Record<string, [string, string]> = {
   airport: ['за поездку', 'per car'],
@@ -53,8 +54,8 @@ export function PhuketServiceCards({
 
   if (!rows.length) return null;
 
-  const showcaseRows = discovery ? rows.slice(0, 3) : rows;
-  const remainingRows = discovery ? rows.slice(3) : [];
+  const showcaseRows = discovery ? rows.slice(0, 4) : rows;
+  const remainingRows = discovery ? rows.slice(4) : [];
 
   const renderCard = (row: LocalService) => {
     const title = t(row.ru, row.en);
@@ -68,9 +69,9 @@ export function PhuketServiceCards({
     const askCategory = row.category === 'fast_track' ? 'fast_track' : row.path[0].id;
     const eyebrowText =
       row.leaf === 'airport'
-        ? t('Аэропорт Пхукета · Индивидуальный трансфер', 'Phuket Airport · Private transfer')
+        ? t('Аэропорт Пхукета · Трансфер', 'Phuket Airport · Transfer')
         : row.path[0].id === 'flowers'
-          ? t('Доставка цветов · Подарки', 'Flower delivery · Gifts')
+          ? t('Цветы и подарки', 'Flowers & gifts')
           : row.leaf === 'rental'
             ? t('Пхукет · Аренда авто', 'Phuket · Car hire')
             : lang === 'ru'
@@ -85,14 +86,12 @@ export function PhuketServiceCards({
         : null;
 
     return (
-      <article
+      <UnifiedMarketCard
         key={row.id}
-        data-offer-card=""
-        data-service-reference={row.id}
-        className="flex flex-col rounded-card border border-line bg-white overflow-hidden hover:border-brand/35 shadow-[0_2px_10px_rgba(20,23,26,0.03)] transition-colors group"
-      >
-        <div className="relative aspect-[4/3] w-full overflow-hidden bg-wash">
-          {row.image || photoCode ? (
+        dataAttrs={{ 'data-service-reference': row.id }}
+        onCardClick={() => ask(title, row.id, askCategory)}
+        media={
+          row.image || photoCode ? (
             <img
               src={row.image ?? `/demo/${photoCode}.webp`}
               alt=""
@@ -103,54 +102,52 @@ export function PhuketServiceCards({
             <div className="w-full h-full">
               <CategoryArt id={photoKey} />
             </div>
-          )}
-          <button
-            type="button"
-            aria-pressed={saved}
-            aria-label={t('В избранное', 'Save') + ' · ' + title}
-            onClick={() => toggle(row.id)}
-            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white transition-colors cursor-pointer"
-          >
-            <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
-          </button>
-        </div>
-
-        <div className="flex flex-col flex-1 p-4 gap-2">
-          <p className="text-xs font-medium text-muted truncate">{eyebrowText}</p>
-          <h3 className="text-base leading-snug font-semibold text-ink tracking-tight">
-            {title}
-          </h3>
-          <p className="text-xs text-muted leading-relaxed line-clamp-2 grow">
-            {t(row.detailRu, row.detailEn)}
-          </p>
-
-          <div className="flex items-center justify-between gap-2 pt-3 mt-1 border-t border-line-soft">
-            <span className="text-sm font-semibold text-ink tabular-nums">
-              {priceDisplay ? (
-                <>
-                  {t('От ', 'From ')}
-                  {priceDisplay}
-                  {unitSuffix && (
-                    <span className="font-normal text-muted">{unitSuffix}</span>
-                  )}
-                </>
-              ) : (
-                t('По запросу', 'Request a quote')
+          )
+        }
+        mediaOverlays={<AddToRequest item={{ id: row.id, ru: row.ru, en: row.en, priceThb: row.price ?? undefined }} />}
+        heart={
+          <MarketHeartButton
+            saved={saved}
+            label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + title}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggle(row.id);
+            }}
+          />
+        }
+        eyebrow={eyebrowText}
+        title={title}
+        onTitleClick={(e) => {
+          e.stopPropagation();
+          ask(title, row.id, askCategory);
+        }}
+        facts={t(row.detailRu, row.detailEn)}
+        price={
+          priceDisplay ? (
+            <span>
+              {t('от ', 'from ')}
+              {priceDisplay}
+              {unitSuffix && (
+                <span className="font-sans text-xs font-normal text-muted">{unitSuffix}</span>
               )}
             </span>
-            <button
-              type="button"
-              data-offer-action=""
-              aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
-              onClick={() => ask(title, row.id, askCategory)}
-              className="min-h-11 inline-flex items-center gap-1.5 px-3 rounded-ctl text-brand hover:bg-mist font-semibold text-xs transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <span>{t('Проверить даты', 'Check dates')}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </article>
+          ) : undefined
+        }
+        action={
+          <button
+            type="button"
+            data-offer-action=""
+            aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
+            onClick={(e) => {
+              e.stopPropagation();
+              ask(title, row.id, askCategory);
+            }}
+            className={MARKET_CTA_CLASS}
+          >
+            {t('Проверить даты', 'Check dates')}
+          </button>
+        }
+      />
     );
   };
 
@@ -166,7 +163,7 @@ export function PhuketServiceCards({
         {headerAction}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className={MARKET_GRID_CLASS}>
         {showcaseRows.map(renderCard)}
       </div>
 

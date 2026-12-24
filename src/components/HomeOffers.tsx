@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import {availableResales} from '../domain/managedResales'
 import {useProjects} from './ProjectDirectory'
@@ -11,6 +12,7 @@ import {ChevronLeft,ChevronRight} from 'lucide-react'
 import {useContext,useRef} from 'react'
 import {CatalogState} from '../domain/catalogState'
 import {HomePurchase} from './HomePurchase'
+import {CardImage} from './CardImage'
 
 export function HomeOffers({projects,region,open,more,all}:{projects:PropertyComplex[];region:string;open:(p:PropertyComplex,lane:HomeLane,unitId?:string)=>void;more:(lane:HomeLane|'assignments')=>void;all:()=>void}){
  const {t,locale}=useLanguage()
@@ -34,57 +36,98 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
 
  const rail=useRef<HTMLDivElement>(null)
  const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Secondary market')}
- const title={ru:'Покупка жилья',en:'Buy a home',de:'Immobilien kaufen',fr:'Acheter un logement',th:'ซื้อบ้าน',zh:'购房'}[locale]
- const link='min-h-11 text-sm font-semibold text-brand hover:underline'
+ const title={ru:'Жильё на продажу',en:'Homes for sale',de:'Immobilien zum Kauf',fr:'Biens à vendre',th:'อสังหาริมทรัพย์สำหรับขาย',zh:'在售房产'}[locale]
+ const link='min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-ocean hover:text-brand hover:underline cursor-pointer'
  function move(direction:number){
    const el=rail.current
-   if(el?.firstElementChild)el.scrollBy({left:direction*(el.firstElementChild.clientWidth+14)})
+   if(el?.firstElementChild)el.scrollBy({left:direction*(el.firstElementChild.clientWidth+16)})
  }
- return <section data-home-homes="" aria-label={title}>
-  <div className="flex items-center gap-2 flex-wrap justify-between">
-   <h2 className="text-section">{title}</h2>
-   <button type="button" onClick={all} className={link+' inline-flex items-center'}>{t('Все объекты','All properties')}<ChevronRight size={16}/></button>
+ return <section data-home-homes="" aria-label={title} className="space-y-4">
+  <div className="space-y-1">
+   <div className="flex items-end gap-3 flex-wrap justify-between">
+    <h2 className="text-section text-ink">{title}</h2>
+    <button type="button" onClick={all} className={link}>{t('Все объекты','All properties')}<ChevronRight size={16}/></button>
+   </div>
+   <p className="text-sm text-muted">
+    {t('Ориентировочные стартовые цены · Актуальное наличие юнитов подтверждает команда на Пхукете.', 'Indicative starting prices · Final unit availability confirmed by our Phuket team.')}
+   </p>
   </div>
-  <div className="flex items-center flex-wrap gap-x-4 mb-2">
+  <div className="flex items-center flex-wrap gap-x-4">
    <button type="button" className={link} onClick={()=>more('new-developments')}>{labels['new-developments']}</button>
    <button type="button" className={link} onClick={()=>more('resale')}>{locale==='ru'?'Вторичное жильё':labels.resale}</button>
    {cards.length+editorial.length+managed.length>3&&<div className="hidden md:flex ml-auto gap-2">
-    {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft/>:<ChevronRight/>}</button>)}
+    {[-1,1].map(d=><button key={d} type="button" className="w-11 h-11 grid place-items-center rounded-full border border-line bg-field hover:border-ocean cursor-pointer" aria-label={d<0?t('Назад','Back'):t('Далее','Next')} onClick={()=>move(d)}>{d<0?<ChevronLeft className="size-4"/>:<ChevronRight className="size-4"/>}</button>)}
    </div>}
   </div>
   {cards.length+editorial.length+managed.length>0&&<div data-home-rail="sale" ref={rail} key={region} className="offer-strip">
-   {editorial.map(r=><button type="button" key={r.key} className="home-development text-left" onClick={()=>contact?.openProject?.(r.id)}>
-     {r.image&&<img loading="lazy" {...responsive(r.image, '(min-width: 1024px) 420px, 80vw')} alt=""/>}
-     <span className="block p-3">
-      <span className="block text-xs text-brand font-semibold">{labels['new-developments']} · {r.area}</span>
-      <strong className="block">{r.title}</strong>
+   {editorial.map(r=><button type="button" key={r.key} className="home-development text-left flex flex-col h-full cursor-pointer" onClick={()=>contact?.openProject?.(r.id)}>
+     <CardImage
+       {...(r.image ? responsive(r.image, '(min-width: 1024px) 420px, 80vw') : { src: undefined })}
+       alt={r.title}
+       overlay={
+         r.area ? (
+           <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+             {areaLabel(r.area,t)}
+           </span>
+         ) : undefined
+       }
+     />
+     <span className="p-4 flex flex-col gap-2 grow w-full">
+      <strong className="block text-base font-semibold text-ink leading-snug line-clamp-2">{r.title}</strong>
       {r.h&&<span className="development-copy">{locale==='ru'?r.h.description:r.h.en}</span>}
-      <span className="text-sm text-brand">{t('Посмотреть проект','Explore project')} →</span>
+      <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm">
+       <span className="text-xs font-medium text-muted">{labels['new-developments']}</span>
+       <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">{t('Посмотреть проект','View project')} →</span>
+      </span>
      </span>
    </button>)}
-   {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-ctl overflow-hidden flex flex-col hover:bg-mist"
+   {managed.map(s=><button data-offer-card="" type="button" key={s.id} className="text-left flex flex-col h-full cursor-pointer"
      onClick={()=>contact?.openBuyerProject?.(s.project)}>
-     {(s.images[0]||s.home.images[0])&&<img loading="lazy" {...responsive(s.images[0]||s.home.images[0], '(min-width: 1024px) 420px, 80vw')} alt="" className="w-full aspect-[16/10] object-cover"/>}
-     <span className="p-3 flex flex-col gap-1 w-full grow">
-       <span className="text-xs text-brand font-semibold">{labels.resale} · {s.home.area||'Bangtao'}</span>
-       <strong className="text-sm md:text-base line-clamp-2">{[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}</strong>
-       <span className="text-xs text-muted">{s.sqm&&s.sqm+' m² · '}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
-       <span className="mt-auto pt-1 flex items-center justify-between gap-2 text-brand text-sm font-bold tabular-nums">
-         <span>{s.salePriceTHB.toLocaleString(locale)} THB</span>
-         <span className="text-xs font-semibold">{t('К квартире','View')} →</span>
+     <CardImage
+       {...(s.images[0]||s.home.images[0] ? responsive(s.images[0]||s.home.images[0], '(min-width: 1024px) 420px, 80vw') : { src: undefined })}
+       alt={[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}
+       overlay={
+         <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+           {areaLabel(s.home.area||'Bangtao',t)}
+         </span>
+       }
+     />
+     <span className="p-4 flex flex-col gap-2 w-full grow">
+       <span className="space-y-1">
+         <strong className="block text-base font-semibold text-ink line-clamp-2 leading-snug">{[s.home.name,s.label||t('Квартира','Apartment')].filter(Boolean).join(' · ')}</strong>
+         <span className="block text-sm text-muted">{s.sqm&&s.sqm+' m² · '}Leasehold{!s.label&&' · '+t('Фото комплекса','Project photo')}</span>
+       </span>
+       <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
+         <span className="font-bold text-brand">THB {s.salePriceTHB.toLocaleString(locale)}</span>
+         <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">{t('К квартире','View')} →</span>
        </span>
      </span>
    </button>)}
    {cards.map(({p,lane,unit})=>{
      const photo=[...(p.galleryImages||[]),p.image].find(url=>/^(https:\/\/|\/(?!\/))/.test(url||''))
      return <button data-offer-card="" key={lane+p.id+':'+(unit?.unitId||'')} type="button" onClick={()=>open(p,lane,unit?.unitId)}
-      className="snap-start shrink-0 w-[84%] sm:w-[calc((100%-12px)/2)] md:w-[calc((100%-24px)/3)] only:w-full text-left border border-line rounded-ctl overflow-hidden flex flex-col hover:bg-mist">
-      {photo&&<img {...responsive(photo, '(min-width: 1024px) 420px, 80vw')} loading="lazy" alt="" className="w-full aspect-[16/10] object-cover"/>}
-      <span className="p-3 flex flex-col gap-1 w-full grow">
-       <span className="text-xs text-brand font-semibold">{labels[lane]} · {p.area}</span>
-       {Number(p.rating) > 0 && <span className="text-xs font-semibold text-ink" data-offer-rating="">★ {Number(p.rating).toFixed(1)}</span>}
-       <strong className="text-sm md:text-base line-clamp-2 break-words">{unit?unit.name:p.title}</strong>{unit&&<span className="text-xs text-muted line-clamp-2">{p.title}</span>}
-       <span className="mt-auto text-brand text-sm font-bold tabular-nums">{unit?formatPrice(unit.salePrice):t('от ','from ')+formatPrice(p.minSalePrice)}</span>
+      className="text-left flex flex-col h-full cursor-pointer">
+      <CardImage
+        {...(photo ? responsive(photo, '(min-width: 1024px) 420px, 80vw') : { src: undefined })}
+        alt={unit?unit.name:p.title}
+        overlay={
+          p.area ? (
+            <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+              {areaLabel(p.area,t)}
+            </span>
+          ) : undefined
+        }
+      />
+      <span className="p-4 flex flex-col gap-2 w-full grow">
+       <span className="space-y-1">
+         <strong className="block text-base font-semibold text-ink line-clamp-2 break-words leading-snug">{unit?unit.name:p.title}</strong>
+         {unit&&<span className="block text-sm text-muted line-clamp-1">{p.title}</span>}
+         {Number(p.rating) > 0 && <span className="block text-xs font-semibold text-ink" data-offer-rating="">★ {Number(p.rating).toFixed(1)}</span>}
+       </span>
+       <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
+         <span className="font-bold text-brand">{unit?formatPrice(unit.salePrice):t('От ','From ')+formatPrice(p.minSalePrice)}</span>
+         <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">{t('Открыть','View project')} →</span>
+       </span>
       </span>
      </button>
    })}

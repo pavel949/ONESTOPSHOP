@@ -6,7 +6,9 @@ import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {registerGuestRequests} from './server/guestRequest'
-import {registerLeadDesk} from './server/leadDesk'
+import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
+import {registerOwnerAlerts} from './server/ownerAlerts'
+import {registerListingTrash} from './server/listingTrash'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -14,7 +16,7 @@ import {previewSources,sourceKey,startDevelopmentWatch} from "./server/developer
 import {registerResolution} from './server/resolution';
 import {quoteLifetimeMs} from './server/basketQuote';
 import { registerKyc } from './server/kyc';
-import { BUILTIN_PROMO_RATES, checkoutTotals, MAX_CHECKOUT_PERCENT, promoCodePct, type PromoRecord, validCheckoutPromo } from './src/domain/checkoutPricing';
+import { checkoutTotals, MAX_CHECKOUT_PERCENT, promoCodePct, type PromoRecord, validCheckoutPromo } from './src/domain/checkoutPricing';
 import {linkContact} from './server/crmContactLink';
 import {requireUser as verifiedActor} from './server/ledger';
 import {runCampaignQueue} from './server/campaignQueue';
@@ -75,7 +77,7 @@ import { readStayBrief, validStayRequest } from './server/stayBrief';
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
-import { MEDIA_PREFIXES, parseMediaOrigin } from './scripts/mediaOrigin';
+import { MEDIA_PREFIXES, mediaOrigin, parseMediaOrigin } from './scripts/mediaOrigin';
 
 dotenv.config();
 
@@ -141,6 +143,11 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Платёжный реестр':await paymentBackendReady(),
     'Stripe':Boolean(stripeConfig()),
     'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    'Уведомления в Telegram':telegramReady(),
+    'Уведомления на почту':emailReady(),
+    'Аккаунт владельца платформы':Boolean(await ownerUid()),
+    'Адрес сайта для ссылок':/^https:\/\//.test(process.env.APP_URL||''),
+    'Банковские реквизиты':Boolean(bankWireDetails()),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
     'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
@@ -159,6 +166,8 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
 registerLayantara(app)
 registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
+registerOwnerAlerts(app,{db:ledgerDb,user:requireUser,owner:ownerUid})
+registerListingTrash(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user)})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
@@ -248,20 +257,20 @@ async function resolveSinglePromoPct(code: string): Promise<number> {
   if (cached && Date.now() - cached.at < 60_000 && new Date(cached.at).toISOString().slice(0, 10) === today) return cached.pct;
   const adminDb = ledgerDb();
   if (adminDb) {
-    // The Promo Manager decides every code it holds, including built-in ones it has switched off.
+    // Only the Promo Manager defines codes, their rates and their dates.
     let pct: number;
     try {
       const snap = await adminDb.collection('promotions').where('promoCode', '==', code).limit(10).get();
-      pct = promoCodePct(code, snap.docs.map((d) => d.data() as PromoRecord), today);
+      pct = promoCodePct(snap.docs.map((d) => d.data() as PromoRecord), today);
     } catch {
-      console.warn('Promo lookup failed; applying only a built-in rate:');
-      pct = promoCodePct(code, [], today);
+      // Not cached, so the code works again as soon as the database answers.
+      console.warn('Promo lookup failed; no discount applied');
+      return 0;
     }
     promoCache.set(code, { pct, at: Date.now() });
     return pct;
   }
-  // Without the admin database inactive records are not visible, so keep the earlier order.
-  if (Object.hasOwn(BUILTIN_PROMO_RATES, code)) return BUILTIN_PROMO_RATES[code];
+  // Without the admin database only active records are visible.
   let pct = 0;
   try {
     const snap = await liteGetDocs(
@@ -835,6 +844,11 @@ ${voiceInstruction(lang)}`;
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const media = mediaOrigin();
+    if (media) app.get(new RegExp('^/(' + MEDIA_PREFIXES.join('|') + ')/[\\w./-]+$'), (req, res) => {
+      if (req.path.includes('..')) return notFound(req, res);
+      res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },

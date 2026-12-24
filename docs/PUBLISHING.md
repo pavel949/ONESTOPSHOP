@@ -34,17 +34,21 @@ Owner checklist in Russian (setup, each release, health checks, rollback): [DEPL
 MEDIA_BUCKET=<project>-media PROJECT=<gcp-project> npm run media:sync
 curl -sI https://storage.googleapis.com/<project>-media/bang/layantara/hero.jpg | head -1   # expect 200
 
-# 2. From a clean main checkout
-npm run aistudio:export -- --media-origin https://storage.googleapis.com/<project>-media --push
+# 2. Automatic: .github/workflows/aistudio.yml runs this after CI passes on main. By hand, from a clean main checkout:
+npm run aistudio:export -- --push
 
 # 3. In AI Studio, import or pull the branch `aistudio` of this repository, then deploy.
 ```
 
-Edits made inside AI Studio land on `aistudio`. Bring them to `main` through a pull request
-(`aistudio` → `main`) before the next export, or the export overwrites them.
+Edits made inside AI Studio land on `aistudio`. Cherry-pick those commits onto a branch from `main` and open a
+pull request. Never merge `aistudio` into `main`: the snapshot has no docs or tests, so the merge would delete
+them. Until `main` has the edits, the export stops and leaves the branch alone.
 
 ## Rules
 
+- AI Studio refuses to publish an app over 250 MB; assume `node_modules` counts. `dependencies` holds only what
+  the running server loads from disk; browser and build packages go in `devDependencies`, and
+  `scripts/build.mjs` bundles any of them the server imports. CI fails above 150 MB of runtime packages.
 - Add a new photo directory under `public/bang/`; it is picked up by both sync and rewrite.
   A new top-level media directory needs its name in `MEDIA_PREFIXES`.
 - To change a photo everywhere at once, give it a new filename. Objects are cached for a day.

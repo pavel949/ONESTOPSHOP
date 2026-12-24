@@ -4,6 +4,7 @@ import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
@@ -73,7 +74,7 @@ try {
       });
     }
     await open('consoles&role=admin');
-    const menu = p.getByLabel('Выберите раздел консоли');
+    const menu = consoleMenu(p);
     await menu.selectOption('crm');
     await p.getByText('Найдено · 5', { exact: true }).waitFor();
     for (const width of [360, 1440]) {

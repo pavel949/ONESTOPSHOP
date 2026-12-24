@@ -18,8 +18,8 @@ export function HomePurchase(){
  const {locale,t}=useLanguage()
  const [tour,when,note,email,error]=copy[locale]
  const [heading,consult,both,request,hello]={
- ru:['Подберём квартиру и покажем на месте','Подборка квартир','Подборка и показ','Оставить запрос','Здравствуйте. Меня интересует недвижимость на Пхукете. Можно согласовать время?'],
- en:['We shortlist flats and show them on site','Shortlist','Shortlist and viewing','Request a time','Hi! I’m interested in property in Phuket. Can we arrange a time?'],
+ ru:['Подберём жильё и покажем на месте','Подборка квартир','Подборка и показ','Оставить запрос','Здравствуйте. Меня интересует недвижимость на Пхукете. Можно согласовать время?'],
+ en:['We shortlist homes and show you round in person','Shortlist','Shortlist and viewing','Request a time','Hi! I’m interested in property in Phuket. Can we arrange a time?'],
  de:['Kostenlose Beratung und Besichtigung auf Phuket','Beratung','Beratung und Besichtigung','Termin anfragen','Hallo! Ich interessiere mich für Immobilien auf Phuket. Können wir einen Termin vereinbaren?'],
  fr:['Conseil et visite immobilière gratuits','Conseil','Conseil et visite','Demander un rendez-vous','Bonjour, je cherche un bien à Phuket. Peut-on convenir d’un rendez-vous ?'],
  th:['ปรึกษาและเยี่ยมชมอสังหาฯ ฟรี','ปรึกษา','ปรึกษาและเยี่ยมชม','ขอนัดหมาย','สวัสดี สนใจอสังหาริมทรัพย์ในภูเก็ต ขอนัดหมายได้ไหม'],
@@ -34,9 +34,9 @@ export function HomePurchase(){
  const [expired,warn]=useState(false)
  const draft=message+(date?'\n'+when+' — '+date+(time?' '+time:'')+' (UTC+7)':'')
  const button='inline-flex items-center justify-center gap-2 rounded-card min-h-11 px-4 text-sm font-semibold'
- return <div className="rounded-card border border-line bg-mist mt-3">
-  <button type="button" className="flex items-center text-left w-full gap-3 md:gap-6 pr-3" aria-expanded={expanded} onClick={()=>show(!expanded)}>
-   <img className="w-24 h-28 md:w-52 md:h-28 object-cover rounded-l-2xl" src="/property-visit.webp" alt="" loading="lazy"/>
+ return <div className="rounded-card border border-line bg-field shadow-card mt-6">
+  <button type="button" className="flex items-center text-left w-full gap-3 md:gap-6 pr-4 rounded-[inherit] cursor-pointer" aria-expanded={expanded} onClick={()=>show(!expanded)}>
+   <img className="w-24 self-stretch min-h-20 md:w-52 md:h-28 shrink-0 object-cover rounded-l-[inherit]" src="/property-visit.webp" alt="" loading="lazy"/>
    <span className="flex flex-1 flex-wrap items-center justify-between gap-2 py-3">
     <strong className="text-sm sm:text-lg">{heading}</strong>
     <span className="text-brand text-sm font-semibold flex items-center gap-2"><CalendarDays size={16}/>{request}</span>

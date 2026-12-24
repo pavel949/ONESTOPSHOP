@@ -4,6 +4,7 @@ import {initializeApp,deleteApp} from 'firebase-admin/app';
 import {getFirestore} from 'firebase-admin/firestore';
 import {getAuth} from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9595');
 const app=initializeApp({projectId:'demo-onestop'});
@@ -23,16 +24,19 @@ try {
       await p.locator('header button').first().waitFor({timeout:40000});
     };
     await open('services');
-    await p.locator('header.site-header').getByRole('button',{name:/^(SOS|Экстренно)$/}).first().tap();
-    const panel=p.locator('section').filter({hasText:'Пхукет · экстренные службы Таиланда'}).last();
+    await p.locator('header.site-header').getByRole('button',{name:/^SOS$/}).first().tap();
+    await p.waitForURL(/\/phuket\/sos/);
+    const panel=p.locator('[data-sos-calls]');
     for(const number of ['1669','191','199','1155']){
       const link=panel.locator('a[href="tel:'+number+'"]');
       await link.waitFor();
       assert.ok(await link.evaluate(a=>a.getBoundingClientRect().top>=0&&a.getBoundingClientRect().bottom<=innerHeight));
     }
-    assert.equal(await panel.locator('a[href^="tel:+"]').count(),1);
-    await panel.locator('summary').tap();
-    await panel.getByText(/Fast Track не влияет/).waitFor();
+    await p.locator('[data-sos-topic=border]').tap();
+    await p.waitForFunction(()=>{const r=document.querySelector('[data-sos-route] a[href="tel:1178"]:not([data-sos-calls] a)')?.getBoundingClientRect();return r&&r.top>=0&&r.bottom<=innerHeight});
+    await p.waitForTimeout(800); // smooth scrolling to the steps
+    await p.locator('[data-sos-route] summary').filter({hasText:'Аэропорт'}).tap();
+    await p.locator('[data-sos-route] details').getByText(/Fast Track не влияет/).waitFor();
     await p.screenshot({path:'/tmp/help68.png'});
     console.log('PASS guest dial links and border guidance');
     await open('home');
@@ -83,8 +87,8 @@ try {
     },{email,password});
     await login(email);
     const btn=name=>p.getByRole('button',{name,exact:true});
-    const menu=p.locator('select[aria-label*="консоли"]');
-    const consoleTab=async value=>{await open('consoles&role=admin');await menu.locator('option[value=developers]').waitFor({state:'attached'});await menu.selectOption(value)};
+    const menu=consoleMenu(p);
+    const consoleTab=async value=>{await open('consoles&role=admin');await menu.option('developers').waitFor({state:'attached'});await menu.selectOption(value)};
     const common={destinationId,ownerId:'owner65',area:'Kata',image:'local://qa',approvalStatus:'approved',description:'Synthetic'};
     await db.doc('serviceProviders/clean65').set({...common,id:'clean65',name:'House QA',category:'cleaning',rating:0,priceRate:'$75',priceAmount:75,verifiedBadge:false});
     await db.doc('catalogVerticals/tours65').set({id:'tours65',slug:'tours65',title:'QA Tours',group:'experiences',description:'QA',commissionRate:0.1,slaMinutes:20,subcategories:['Kayak'],attributeSchema:[],isActive:true,sortOrder:1,createdAt:new Date(),updatedAt:new Date()});

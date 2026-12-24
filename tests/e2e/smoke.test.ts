@@ -74,7 +74,7 @@ describe('public pages', () => {
       const arrive = form.getByLabel('Заезд', { exact: true });
       const depart = form.getByLabel('Выезд', { exact: true });
       const main = page.locator('main');
-      await main.getByRole('heading', { name: 'Ваше проживание на Пхукете', level: 1 }).waitFor();
+      await main.getByRole('heading', { name: /Виллы и жильё на Пхукете/, level: 1 }).waitFor();
       assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
       await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
@@ -97,9 +97,9 @@ describe('public pages', () => {
 
   it('keeps Phuket booking and trip links available in each tested locale', async () => {
     for (const [lang, booked, myTrip] of [
-      ['en', 'I already have a booking', 'My trip'],
-      ['fr', 'J’ai déjà une réservation', 'Mon voyage'],
-      ['ru', 'У меня уже есть бронирование', 'Моя поездка'],
+      ['en', 'Already have a place? Book a transfer', 'My trip'],
+      ['fr', 'Déjà un logement ? Réservez un transfert', 'Mon voyage'],
+      ['ru', 'Уже есть жильё? Закажите трансфер', 'Моя поездка'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {
@@ -149,7 +149,7 @@ describe('public pages', () => {
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Помощь и безопасность','situations']]) {
+      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Жизнь на острове','situations']]) {
         await openPublic(page,'home');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
@@ -178,7 +178,7 @@ describe('public pages', () => {
       // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
       await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
-      for(const label of ['Places to stay','Tours and activities','Local services','Homes for sale','Help and safety']){
+      for(const label of ['Rent','Buy','Experiences','Services','Island life']){
         const control=nav.getByRole('button',{name:label,exact:true});
         await control.press('ArrowDown');
         const submenu=control.locator('..').locator('.site-submenu');
@@ -329,7 +329,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
   try{
     await open(page,'tab=stays&lang=en');
     const nav=page.locator('nav[aria-label="Primary navigation"]');
-    await nav.getByRole('button',{name:'Places to stay',exact:true}).hover();
+    await nav.getByRole('button',{name:'Rent',exact:true}).hover();
     const menu=nav.locator('.site-submenu');
     await menu.getByText('Best rental projects').waitFor();
     assert.doesNotMatch(await menu.innerText(),/developers|secondary market/i);
@@ -338,7 +338,7 @@ it('keeps purchase and partner rentals separate in the desktop menu',async()=>{
     for(const title of ['Heritage','Legendary','Oceanstone','Layantara']){
       await page.locator('main [data-offer-card]').filter({hasText:title}).first().waitFor();
     }
-    await nav.getByRole('button',{name:'Homes for sale',exact:true}).click();
+    await nav.getByRole('button',{name:'Buy',exact:true}).click();
     await page.waitForURL(url=>url.searchParams.get('tab')==='investments');
     await page.getByRole('navigation',{name:'Property categories'}).getByText('Resale',{exact:true}).first().waitFor();
   }finally{await page.close()}
@@ -398,17 +398,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/В справочнике\s*·\s*5/)
+    if(slug==='restaurants')assert.match(before,/Справочник через консьержа:\s*5/)
     else assert.match(before,/Найдено:\s*[1-9]/)
     await search.fill('zzqnoresult998')
-    await main.getByText(slug==='restaurants'?/В справочнике\s*·\s*0/:/Найдено:\s*0/).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*0/:/Найдено:\s*0/)
+    await main.getByText(slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/).first().waitFor()
+    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/В справочнике\s*·\s*5/:/Найдено:\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})
@@ -453,7 +453,10 @@ it('finds Layantara by name from home and checks the full stay in rentals',async
     await card.getByText(/Свободных вилл.*1/).waitFor();
     await card.getByText('Layantara Villa Resort',{exact:true}).click();
     assert.equal(await page.locator('#villa-dates').getByLabel('Взрослые').inputValue(),'4');
-    for(const code of ['V1','V7'])await page.getByRole('button',{name:new RegExp('^'+code+' ·')}).first().click()
+    // Several villas of one category are free: its card opens the list, and both are ticked there.
+    await page.locator('#villa-types').getByRole('button',{name:'Выбрать виллу',exact:true}).click()
+    for(const code of ['V1','V7'])await page.locator('dialog[open]').getByRole('button',{name:new RegExp('^'+code+' .*฿')}).click()
+    await page.locator('dialog[open]').getByRole('button',{name:'Готово',exact:true}).click()
     const allocation=page.getByRole('group',{name:'Распределите гостей по виллам'})
     await allocation.getByText(/Распределите всех гостей/).waitFor()
     await allocation.getByLabel('V1 Взрослые').fill('2')
@@ -574,11 +577,9 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    await open(page,'tab=home&lang=en')
    const dialog=page.locator('dialog.guide-library')
    await page.locator('header.site-header').getByRole('button',{name:'SOS',exact:true}).click()
-   await page.getByRole('button',{name:/Guides for accidents, illness and other emergencies/}).click()
-   await dialog.waitFor()
-   await dialog.getByText('1669',{exact:true}).first().waitFor()
-   await page.keyboard.press('Escape')
-   await dialog.waitFor({state:'detached'})
+   await page.waitForURL(/\/phuket\/sos/)
+   await page.locator('[data-sos-route] a[href="tel:1669"]').first().waitFor()
+   await open(page,'tab=home&lang=en')
    await page.getByRole('link',{name:'Browse all guides'}).click()
    await page.waitForURL(/lifestyle\/phuket\?lang=en#lifestyle-library/)
    const library=page.locator('#lifestyle-library')
@@ -616,7 +617,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.waitForTimeout(200)
     const utilityScope=page.locator('header.site-header')
     const guide=page.locator('[data-magazine] a[data-open-edition]')
-    const assistance=utilityScope.getByRole('button',{name:lang==='ru'?'Экстренно':'SOS',exact:true})
+    const assistance=utilityScope.getByRole('button',{name:'SOS',exact:true})
     assert.equal(await guide.count(),1,lang+' guide '+width)
     assert.equal(await assistance.count(),1,lang+' emergency access '+width)
     for(const button of [guide,assistance]){
@@ -625,16 +626,13 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
     assert.equal(await guide.getAttribute('href'),'/lifestyle/phuket?lang='+lang)
-    const trigger=page.locator('[data-support]').getByRole('button',{name:/Safety guides|Инструкции/})
+    const trigger=page.locator('[data-support]').getByRole('link',{name:/Emergency help|Экстренная помощь/})
     await trigger.focus()
     await page.keyboard.press('Enter')
-    const dialog=page.locator('dialog.guide-library[open]')
-    await dialog.getByText('1669',{exact:true}).first().waitFor()
-    assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' library '+width)
-    await page.keyboard.press('Escape')
-    await dialog.waitFor({state:'detached'})
-    await page.waitForFunction(() => document.activeElement?.closest('[data-support]'))
-    assert.ok(await trigger.evaluate(el => document.activeElement === el), lang+' guide focus '+width)
+    await page.locator('[data-sos-route] a[href="tel:1669"]').first().waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' emergency '+width)
+    await page.goBack()
+    await trigger.waitFor()
    }
   }
  }finally{await page.close()}

@@ -1,14 +1,14 @@
 import {photos,photoCodes} from '../data/photos';
-import {BrushCleaning,Wrench,PlaneLanding,BookOpenCheck,Scale,GraduationCap,BriefcaseBusiness,Drama,Utensils,Flower2,MountainSnow,FlagTriangleRight,Waves,Compass,HeartPulse,LifeBuoy,Gift,KeyRound,HardHat,Building2,MapPinned,Boxes,Plane,ShieldCheck,type LucideIcon} from 'lucide-react';
+import {BrushCleaning,Wrench,PlaneLanding,BookOpenCheck,Scale,GraduationCap,BriefcaseBusiness,Drama,Utensils,Flower2,MountainSnow,FlagTriangleRight,Waves,Compass,HeartPulse,Gift,KeyRound,HardHat,Building2,MapPinned,Boxes,Plane,ShieldCheck,type LucideIcon} from 'lucide-react';
 
-const glyphs:Record<string,LucideIcon>={home:BrushCleaning,repairs:Wrench,travel:PlaneLanding,visas:BookOpenCheck,law:Scale,family:GraduationCap,business:BriefcaseBusiness,shows_events:Drama,food_culture:Utensils,wellness_nature:Flower2,nature:MountainSnow,golf:FlagTriangleRight,diving:Waves,developers:HardHat,resale:KeyRound,new_builds:Building2,all:Boxes,arrival_everyday:Plane,family_kids:GraduationCap,events_celebrations:Gift,relocation_pmzh:MapPinned,health_safety:HeartPulse,legal_property_protection:ShieldCheck,business_finance:BriefcaseBusiness,emergency_24_7:LifeBuoy};
+const glyphs:Record<string,LucideIcon>={home:BrushCleaning,repairs:Wrench,travel:PlaneLanding,visas:BookOpenCheck,law:Scale,family:GraduationCap,business:BriefcaseBusiness,shows_events:Drama,food_culture:Utensils,wellness_nature:Flower2,nature:MountainSnow,golf:FlagTriangleRight,diving:Waves,developers:HardHat,resale:KeyRound,new_builds:Building2,all:Boxes,arrival_everyday:Plane,family_kids:GraduationCap,events_celebrations:Gift,relocation_pmzh:MapPinned,health_safety:HeartPulse,legal_property_protection:ShieldCheck,business_finance:BriefcaseBusiness,};
 const tones=[
   ['#d6f3eb','#14635b','#80c9b3','#ffac56'],
   ['#ffe9d1','#8e402a','#f2ad83','#e66448'],
   ['#dfeafd','#27497c','#94bce6','#ed8652'],
   ['#efe5fb','#5b4488','#c0a6df','#ffac63'],
 ];
-const colors:Record<string,number>={cars:2,bikes:1,travel:0,visas:3,home:2,law:1,sea_programs:2,islands:0,emergency_24_7:1};
+const colors:Record<string,number>={cars:2,bikes:1,travel:0,visas:3,home:2,law:1,sea_programs:2,islands:0};
 export const artwork=[...photoCodes,'flowers','cars','bikes','islands','sea_programs','rent_short','rent_long','buy',...Object.keys(glyphs)];
 
 function Illustration({id,accent,shade}:{id:string;accent:string;shade:string}){

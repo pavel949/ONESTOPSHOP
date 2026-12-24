@@ -3,6 +3,7 @@ import {ChevronRight} from 'lucide-react'
 import {useLanguage} from '../i18n'
 import {lifestyleArticleUrl,safeLifestyleUrl} from '../domain/lifestyle'
 import {usePublishedArticles} from './LifestyleSuggestions'
+import {CardImage} from './CardImage'
 
 const reading = [
  ['phuket-neighbourhood-trial','Как выбрать район для переезда','Choosing a neighbourhood'],
@@ -27,24 +28,24 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
    if(article)cards.push({href:article.href,title:t(ru,en),summary:article.summary,src:article.image,alt:article.alt,guide:true,label:t('Гид','Guide')})
  }
  return <section data-magazine className="space-y-4">
-   <div className="flex flex-wrap items-center justify-between gap-2">
-    <h2 className="text-section">{t('Журнал о Пхукете','Phuket journal')} · {dest==='phuket'?t('Пхукет','Phuket'):t('Бали','Bali')}</h2>
-    <a data-open-edition className="home-tool text-sm min-h-11" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
+   <div className="flex flex-wrap items-end justify-between gap-2">
+    <h2 className="text-section text-ink">{dest==='phuket'?t('Журнал о Пхукете','Phuket journal'):t('Журнал о Бали','Bali journal')}</h2>
+    <a data-open-edition className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
    {state==='error'&&<p role="status" className="text-sm text-muted">{cards.length?t('Не удалось загрузить свежие статьи. Путеводители по Пхукету доступны.','Latest stories couldn’t load. Phuket guides are still available.'):t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}
    {state==='ready'&&!cards.length&&<p role="status" className="text-sm text-muted">{t('Публикаций пока нет.','No published stories yet.')}</p>}
-   {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3">
+   {!!cards.length&&<div className="flex gap-4 overflow-x-auto snap-x pb-2 sm:grid sm:grid-cols-3 items-stretch">
     {cards.map(({href,title,src,summary,alt,guide,label})=><a key={href} href={href} data-story-kind={guide?'guide':'article'}
-      className="w-[83%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-ctl border border-line hover:border-brand bg-white break-words">
-      {src&&<img key={src} src={src} className="aspect-video object-cover w-full" loading="lazy" alt={alt} onError={e=>e.currentTarget.hidden=true}/>}
-      <span className="block text-sm text-brand mx-4 mt-3">{label}</span>
-      <h3 className="flex items-center justify-between gap-2 p-4 pt-1 font-semibold">{title}<ChevronRight size={16} className="shrink-0 text-brand"/></h3>
-      {summary&&<p className="mx-4 mb-4 text-sm line-clamp-3">{summary}</p>}
+      className="flex flex-col w-[84%] shrink-0 snap-start focus-visible:outline-brand focus-visible:outline-offset-[-3px] sm:w-auto min-w-0 overflow-hidden rounded-card border border-line hover:border-ocean bg-field break-words">
+      {src&&<CardImage src={src} alt={alt} />}
+      <span className="block text-xs font-semibold text-ocean mx-4 mt-3.5">{label}</span>
+      <h3 className="flex items-start justify-between gap-2 px-4 pt-1 pb-2 text-base font-semibold text-ink">{title}<ChevronRight size={16} className="shrink-0 mt-1 text-ocean"/></h3>
+      {summary&&<p className="mx-4 mb-4 text-sm text-muted line-clamp-3">{summary}</p>}
     </a>)}
    </div>}
-   {dest==='phuket'&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-brand">
+   {dest==='phuket'&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-ocean">
     <span className="text-ink">{t('Гиды по Пхукету','Phuket guides')}</span>
-    {Object.entries({bang: t('Банг-Тао', 'Bangtao'), kamala: t('Камала', 'Kamala'), rawai: t('Раваи', 'Rawai')}).map(([id,name])=>
+    {Object.entries({bang: t('Бангтао', 'Bang Tao'), kamala: t('Камала', 'Kamala'), rawai: t('Раваи', 'Rawai')}).map(([id,name])=>
       <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}
     <a href={magazine+'#lifestyle-library'} className="inline-flex items-center min-h-11 hover:underline">{t('Все гиды','Browse all guides')}</a>
    </div>}

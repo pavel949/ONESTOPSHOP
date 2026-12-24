@@ -15,7 +15,7 @@ export default function SupplierMetrics(props: SupplierData) {
     [t('Оплачено по счетам', 'Paid invoices'), invoiceUsd(m.paid)],
     [t('Удержанная комиссия', 'Commission on paid invoices'), invoiceUsd(m.commission)],
     [t('Начислено мне', 'My earnings'), invoiceUsd(m.payable)],
-    [t('В эскроу', 'In escrow'), invoiceUsd(m.escrow)], [t('К оплате клиентом', 'Unpaid invoices'), invoiceUsd(m.unpaid)],
+    [t('Оплачено, к перечислению', 'Paid, not yet released'), invoiceUsd(m.escrow)], [t('К оплате клиентом', 'Unpaid invoices'), invoiceUsd(m.unpaid)],
     [t('Возвращено', 'Refunded'), invoiceUsd(m.refunded)],
   ];
   return <details className="col-span-full min-w-0 rounded-card border border-line bg-white p-4 text-ink">

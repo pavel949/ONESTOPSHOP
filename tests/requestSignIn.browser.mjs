@@ -18,6 +18,7 @@ const bundle = await build({
     import {createRoot} from 'react-dom/client';
     import {LanguageContext} from './src/i18n';
     import {CurrencyProvider} from './src/currency';
+    import {TripBundleProvider} from './src/tripBundle';
     import {RequestMember} from './src/components/RequestSignIn';
     import {SearchAssistance} from './src/components/SearchAssistance';
     import Services from './src/components/ServicesMarketplace';
@@ -43,7 +44,7 @@ const bundle = await build({
         onRequireAuth:login, onCreateEnquiry:send, isAdmin:false};
       return <RequestMember.Provider value={id}>
         <LanguageContext.Provider value={{ t:(_,en)=>en, lang:'en', locale:'fr' }}>
-          <CurrencyProvider>
+          <CurrencyProvider><TripBundleProvider>
             {lane==='services' ? <Services {...common} providers={[]} tickets={[]}/> :
              lane==='situations' ? <Situations {...common}/> :
                <SearchAssistance authenticated={!!id} login={login} send={send}
@@ -51,7 +52,7 @@ const bundle = await build({
                  {...(lane==='experiences' ? {type:'experience_enquiry',kind:'tour',serviceId:'t1',
                    owner:'p1',partner:'co1',initialGuests:3,initialDate:'2099-03-14'} :
                    lane==='stays' ? {type:'booking_inquiry',initialGuests:2,initialDate:'2099-05-05',departureDate:'2099-05-08'} : {type:'purchase_inquiry'})}/>}
-          </CurrencyProvider>
+          </TripBundleProvider></CurrencyProvider>
         </LanguageContext.Provider>
       </RequestMember.Provider>;
     }

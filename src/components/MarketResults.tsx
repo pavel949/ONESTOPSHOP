@@ -5,7 +5,7 @@ import {useLanguage} from '../i18n';
 // market again starts fresh, while Back restores that particular result list.
 type Snapshot = {scope:string; filters:unknown; pages:Record<string,number>; y:number};
 const snapshots=new Map<string,Snapshot>();
-const size=3;
+const size=4;
 
 export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void) {
   const {t}=useLanguage();

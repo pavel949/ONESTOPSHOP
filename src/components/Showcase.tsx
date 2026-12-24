@@ -1,3 +1,4 @@
+import {areaChoices, areaLabel, inDistricts} from '../domain/areaNames'
 import { marketLabel } from '../domain/marketCopy';
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
@@ -203,7 +204,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
   const visible = rows
     .filter(
       (r) =>
-        (!area || area === r.area) &&
+        (!area || inDistricts(r.area, [area])) &&
         (!size || (flower ? r.size <= +size : r.size >= +size)) &&
         query
           .toLowerCase()
@@ -263,8 +264,8 @@ export function DemoMarket({ sea }: { sea: boolean }) {
           onChange={(e) => place(e.target.value)}
         >
           <option value="">{t('Район', 'Area')}</option>
-          {[...new Set(rows.map((r) => r.area))].map((a) => (
-            <option key={a}>{a}</option>
+          {areaChoices(rows.map((r) => r.area), t).map(([a, name]) => (
+            <option key={a} value={a}>{name}</option>
           ))}
         </select>
         {group !== 'home' && (
@@ -335,7 +336,7 @@ export function DemoMarket({ sea }: { sea: boolean }) {
             />
             <div className="p-4 space-y-2 text-sm">
               <p className="text-brand">
-                {r.area} {r.size > 0 && !flower && ' · ' + r.size + ' ' + unit}
+                {areaLabel(r.area, t)} {r.size > 0 && !flower && ' · ' + r.size + ' ' + unit}
               </p>
               <h2 className="font-bold text-xl">{t(r.ru, r.en)}</h2>
               <p>{t(r.details, r.english)}</p>

@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import assert from 'node:assert/strict';
 import { tsImport } from 'tsx/esm/api';
+import { consoleMenu } from './consoleMenu.mjs';
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8585');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9595');
 const app = initializeApp({ projectId: 'demo-onestop' });
@@ -50,11 +51,11 @@ try {
       );
     await login(email);
     const btn = (name) => p.getByRole('button', { name, exact: true });
-    const menu = p.locator('select[aria-label*="консоли"]');
+    const menu = consoleMenu(p);
     const consoleTab = async (value) => {
       await open('consoles&role=admin');
       await menu
-        .locator('option[value=developers]')
+        .option('developers')
         .waitFor({ state: 'attached' });
       await menu.selectOption(value);
     };
@@ -197,7 +198,7 @@ try {
       assert.equal(row.propertyId,propertyId)
       assert.equal(row.enquiryType,'purchase_inquiry')
       assert.equal(row.userId,g.uid)
-      assert(row.message.includes(amount+' ฿')&&row.message.includes('Leasehold'))
+      assert(row.message.includes('THB '+amount)&&row.message.includes('Leasehold'))
       assert(!row.checkInDate&&!row.checkOutDate)
       await detail.getByRole('link',{name:/Открыть переписку/}).tap()
       await p.getByLabel('Ваш ответ').first().waitFor()

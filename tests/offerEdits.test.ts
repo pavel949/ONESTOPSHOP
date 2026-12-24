@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { siteCardRecord } from '../src/domain/siteCards';
 import { readFileSync } from 'node:fs';
 import { applyOfferEdits, cleanOfferEdit, isEditableCardId } from '../src/domain/offerEdits';
 import { trips, findTrips, setShownTrips } from '../src/data/phuketTrips';
@@ -53,4 +54,18 @@ test('the public rule admits only the edit fields', () => {
   assert.match(block, /allow create, update: if isAdmin\(\)/);
   assert.match(block, /hasOnly\(\['id', 'titleRu', 'titleEn', 'textRu', 'textEn', 'priceThb', 'image', 'hidden', 'updatedBy', 'updatedAt'\]\)/);
   assert.doesNotMatch(block, /commission|supplier|contact|phone|email/i);
+});
+
+test('materializing existing enquiry cards preserves IDs, prices, wording and visibility', () => {
+  for (const rows of [trips, phuketServices]) {
+    const records = Object.fromEntries(rows.map(row => {
+      const record = siteCardRecord(row.id);
+      assert.ok(record, row.id);
+      return [row.id, record];
+    }));
+    // Generic arrays have different metadata; compare each homogeneous array.
+    if (rows === trips) assert.deepEqual(applyOfferEdits(trips, records), trips);
+    else assert.deepEqual(applyOfferEdits(phuketServices, records), phuketServices);
+  }
+  assert.equal(siteCardRecord('not-an-existing-card'), undefined);
 });

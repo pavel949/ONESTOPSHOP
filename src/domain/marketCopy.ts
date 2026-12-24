@@ -3,7 +3,7 @@ export const marketNames = {
   stays: { ru: 'Аренда жилья', en: 'Places to stay' },
   experiences: { ru: 'Досуг и экскурсии', en: 'Tours and activities' },
   services: { ru: 'Услуги на месте', en: 'Local services' },
-  situations: { ru: 'Помощь и безопасность', en: 'Help and safety' },
+  situations: { ru: 'Жизнь на острове', en: 'Island life' },
 } as const;
 /** Property for sale is a hub, not a storefront market, so it is kept out of marketNames. */
 export const salesName = { ru: 'Покупка недвижимости', en: 'Homes for sale' } as const;

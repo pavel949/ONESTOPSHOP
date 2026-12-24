@@ -29,17 +29,25 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+      dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
       include: [
         'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
         'react-dom',
         'react-dom/client',
+        '@firebase/util',
+        '@vis.gl/react-google-maps',
         'firebase/app',
         'firebase/auth',
         'firebase/firestore',
+        'firebase/storage',
         'lucide-react',
         'motion/react',
+        'read-excel-file/universal-single-thread',
+        'web-vitals',
       ],
     },
     build: {
