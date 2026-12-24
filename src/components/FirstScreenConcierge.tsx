@@ -6,6 +6,8 @@ import {marketNames, marketLabel} from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
 import { LifestyleSuggestions } from './LifestyleSuggestions';
 import { SearchCategories } from './SearchCategories';
+import { PhuketDemandHome, PhuketDemandSuggestion } from './PhuketDemandHome';
+import { demandCopy, phuketHero, searchPhuketDemand, matchPhuketDemand } from '../domain/phuketDemand';
 import {
   nearName,
   rentalDistricts,
@@ -62,7 +64,6 @@ import {
 import FederatedResults from './FederatedResults';
 import {
   rentalIntent,
-  federatedSearch,
   type MarketGroup,
   type SearchHit,
   type SearchSources,
@@ -343,7 +344,7 @@ export default function FirstScreenConcierge({
   const federated = useMemo(
     () =>
       catalogState === 'ready' && searchSources
-        ? federatedSearch(
+        ? searchPhuketDemand(
             query,
             { ...searchSources, shelfText: shelf.text },
             {
@@ -351,7 +352,7 @@ export default function FirstScreenConcierge({
               isRu: lang === 'ru',
               guests: ui.guests ? guests : 1,
               buy: marketMode === 'buy' ? buy : undefined,
-            }
+            }, marketMode === 'all'
           )
         : null,
     [
@@ -582,7 +583,7 @@ export default function FirstScreenConcierge({
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
       placeholder: destId === 'phuket'
-        ? t('Вилла, яхта, трансфер, услуга', 'Villa, yacht, transfer, service')
+        ? demandCopy(locale, phuketHero.placeholder)
         : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
@@ -769,15 +770,12 @@ export default function FirstScreenConcierge({
               ? 'text-page text-white text-balance'
               : 'text-page text-ink text-balance'}>
               {phuketHome
-                ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
+                ? demandCopy(locale, phuketHero.headline)
                 : t('Отдых и жизнь · ', 'Explore ') + destName}
             </h1>
             {showcase && (
               <p className="text-sm sm:text-base text-navy-muted leading-relaxed text-pretty">
-                {t(
-                  'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.',
-                  'Rent or buy a home, book island experiences, and get everyday errands handled in one place.'
-                )}
+                {demandCopy(locale, phuketHero.description)}
               </p>
             )}
           </div>
@@ -1434,6 +1432,8 @@ export default function FirstScreenConcierge({
         </form>
         </div>
 
+        {showcase && !query.trim() && <PhuketDemandHome locale={locale} />}
+
         {menu && (
           <SearchCategories
             destination={destId}
@@ -1538,6 +1538,7 @@ export default function FirstScreenConcierge({
           tabIndex={-1}
           className="scroll-mt-32"
         >
+          {showcase && !matchedSosTopics.length && <PhuketDemandSuggestion locale={locale} query={query} />}
           {/* Priority SOS Interception Card when typing emergency keywords */}
           {matchedSosTopics.length > 0 && (
             <section
@@ -1763,7 +1764,10 @@ export default function FirstScreenConcierge({
                   onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))
                 }
                 onSeeAll={(group) =>
-                  validFor(group) && onSeeAllInGroup?.(group, criteria())
+                  validFor(group) && onSeeAllInGroup?.(group, (() => {
+                    const route = marketMode === 'all' ? matchPhuketDemand(query, destId) : undefined;
+                    return route?.group === group && route.alias ? {...criteria(), query:route.alias} : criteria();
+                  })())
                 }
               />
             )}
@@ -1782,3 +1786,4 @@ export default function FirstScreenConcierge({
     </section>
   );
 }
+
