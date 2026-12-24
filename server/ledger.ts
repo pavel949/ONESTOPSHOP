@@ -1348,21 +1348,26 @@ function startNotifier(): void {
   );
 }
 
+const LEDGER_RETRY_MS = 60_000;
+
+/** Resolves once the database confirms the flag. While it cannot, for example over its daily quota, payments stay closed and this keeps trying. */
 export async function startLedger(): Promise<void> {
   if (!initLedger()) {
     console.warn(`[ledger] client mode: ${initError}. Payments are not server-enforced.`);
     return;
   }
-  try {
-    await adminDb!.collection('appMeta').doc('ledger').set(
-      { serverEnforced: true, updatedAt: FieldValue.serverTimestamp() },
-      { merge: true }
-    );
-    enforcementConfirmed = true;
-    console.log('[ledger] server-enforced settlement is active');
-  } catch (err) {
-    console.error('[ledger] could not publish ledger flag');
-    return;
+  while (!enforcementConfirmed) {
+    try {
+      await adminDb!.collection('appMeta').doc('ledger').set(
+        { serverEnforced: true, updatedAt: FieldValue.serverTimestamp() },
+        { merge: true }
+      );
+      enforcementConfirmed = true;
+      console.log('[ledger] server-enforced settlement is active');
+    } catch (err) {
+      console.error('[ledger] could not publish ledger flag, retrying');
+      await new Promise(resolve => setTimeout(resolve, LEDGER_RETRY_MS));
+    }
   }
   startNotifier();
   void startOwnerAlerts(adminDb!, ownerUid).catch(() => console.warn('[owner alerts] not started'));

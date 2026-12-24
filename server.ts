@@ -913,7 +913,8 @@ async function startServer() {
   }
 
   app.use(requestFailure);
-  await startLedger();
+  // The site must open even when the database does not answer: Cloud Run drops a version that is not listening within minutes.
+  await Promise.race([startLedger(), new Promise(resolve => setTimeout(resolve, 5_000))]);
   startDirectExpiry();
   startGuideDelivery(ledgerDb());
   startGuestMessages(ledgerDb());
