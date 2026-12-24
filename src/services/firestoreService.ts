@@ -1591,7 +1591,8 @@ function listingImage(value?: string) {
 export async function createServiceProviderListing(
   input: Omit<ServiceProvider, 'id' | 'ownerId' | 'approvalStatus' | 'verifiedBadge' | 'rating'>,
   userId: string,
-  isAdmin: boolean
+  isAdmin: boolean,
+  reviewOnly = false
 ): Promise<string> {
   await sdk();
   const providerId = `prov_${doc(collection(db, 'serviceProviders')).id}`;
@@ -1610,10 +1611,10 @@ export async function createServiceProviderListing(
       rating: 0,
       priceRate: clampStr(input.priceRate || `$${priceAmount} / Session`, 64),
       priceAmount,
-      verifiedBadge: isAdmin,
+      verifiedBadge: isAdmin && !reviewOnly,
       description: clampStr(input.description, 1500),
       ownerId: uid,
-      approvalStatus: isAdmin ? 'approved' : 'pending',
+      approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
@@ -3209,7 +3210,8 @@ export async function fetchCatalogOfferings(
 export async function createCatalogOffering(
   input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
   userId: string,
-  isAdmin: boolean
+  isAdmin: boolean,
+  reviewOnly = false
 ): Promise<string> {
   await sdk();
   if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
@@ -3239,7 +3241,7 @@ export async function createCatalogOffering(
         image: listingImage(input.image) || `local://${offeringId}`,
         description: clampStr(input.description, 2000, 'Curated offering'),
         ownerId: uid,
-        approvalStatus: isAdmin ? 'approved' : 'pending',
+        approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });

@@ -1402,13 +1402,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const handleCreateOffering = async (
-    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string }
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
+    reviewOnly = false
   ) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error('verified-session-required');
     }
-    await createCatalogOffering(input, firebaseUser.uid, isAdmin);
+    await createCatalogOffering(input, firebaseUser.uid, isAdmin, reviewOnly);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
@@ -1523,12 +1524,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     priceRate: string;
     priceAmount: number;
     description: string;
-  }) => {
+  }, reviewOnly = false) => {
     if (!firebaseUser || !firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error('verified-session-required');
     }
-    await createServiceProviderListing(input, firebaseUser.uid, isAdmin);
+    await createServiceProviderListing(input, firebaseUser.uid, isAdmin, reviewOnly);
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 

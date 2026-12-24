@@ -198,9 +198,10 @@ interface ConsolesProps {
     priceRate: string;
     priceAmount: number;
     description: string;
-  }) => Promise<void>;
+  }, reviewOnly?: boolean) => Promise<void>;
   onCreateOffering?: (
-    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string }
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
+    reviewOnly?: boolean
   ) => Promise<void>;
   onReplyEnquiry?: (params: {
     enquiryId: string;
@@ -3834,6 +3835,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     }
                     setServiceError('');
                     if (!serviceDraft.review) {serviceDraft.preview(true);return}
+                    const reviewOnly = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-publish') !== 'true';
                     setSavingService(true);
                     try {
                       await onCreateProvider({
@@ -3843,9 +3845,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         priceAmount: Number(serviceForm.priceAmount),
                         priceRate: `$${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,
                         description: serviceForm.description.trim(),
-                      });
+                      }, reviewOnly);
                       setServiceFormMsg(
-                        isAdmin ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
+                        isAdmin && !reviewOnly ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
                       );
                       serviceDraft.clear();
                       setTimeout(() => {
@@ -3958,7 +3960,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     />
                   </div>
                   </fieldset>
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
@@ -3966,8 +3968,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     >
                       {t('Отмена','Cancel')}
                     </button>
+                    {isAdmin && serviceDraft.review && <button
+                      type="submit"
+                      disabled={savingService || serviceDraft.busy}
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
+                    >{t('На модерацию','Save for review')}</button>}
                     <button
                       type="submit"
+                      data-publish="true"
                       disabled={savingService || serviceDraft.busy}
                       className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
@@ -4029,10 +4037,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     setExpError('');
                     if(expDraft.busy)return;
                     if(!expDraft.review){expDraft.preview(true);return}
+                    const reviewOnly = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-publish') !== 'true';
                     setSavingExp(true);
                     try {
-                      await onCreateOffering({...input,image:expForm.image,offerType:expForm.offerType});
-                      setExpFormMsg(isAdmin ? t('Предложение опубликовано.', 'Offering published.')
+                      await onCreateOffering({...input,image:expForm.image,offerType:expForm.offerType}, reviewOnly);
+                      setExpFormMsg(isAdmin && !reviewOnly ? t('Предложение опубликовано.', 'Offering published.')
                         : t('Заявка отправлена на модерацию.', 'Application submitted for review.'));
                       expDraft.clear();
                       setTimeout(() => {
@@ -4174,7 +4183,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}
                   {expError && <p role="alert" className="text-danger">{expError}</p>}
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <button
                       type="button"
                       disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
@@ -4182,8 +4191,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
+                    {isAdmin && expDraft.review && <button
+                      type="submit"
+                      disabled={savingExp || expDraft.busy || !experienceOptions.length}
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
+                    >{t('На модерацию','Save for review')}</button>}
                     <button
                       type="submit"
+                      data-publish="true"
                       disabled={savingExp || expDraft.busy || !experienceOptions.length}
                       className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >

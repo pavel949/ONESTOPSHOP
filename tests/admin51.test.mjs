@@ -301,6 +301,26 @@ test('101,103 create vertical and pending offering', async () => {
   assert.equal(saved.sortOrder, 0);
 });
 
+test('administrator may save a service and experience for review before separate publication', async () => {
+  const service = await admin.createServiceProviderListing(
+    { ...listing, name: 'Review-only driver', category: 'driver', priceAmount: 25 }, adminId, true, true);
+  const experience = await admin.createCatalogOffering(
+    { ...listing, title: 'Review-only experience', verticalId: tag, priceAmount: 25, pricingUnit: 'per_trip', managedByInHouseTeam: true }, adminId, true, true);
+  const provider = await read('serviceProviders', service);
+  const offering = await read('catalogOfferings', experience);
+  assert.equal(provider.approvalStatus, 'pending');
+  assert.equal(provider.verifiedBadge, false);
+  assert.equal(offering.approvalStatus, 'pending');
+  assert.equal(offering.managedByInHouseTeam, true);
+  assert.ok(!(await guest.fetchServiceProviders()).some(row => row.id === service));
+  assert.ok(!(await guest.fetchCatalogOfferings()).some(row => row.id === experience));
+  await admin.moderateListing('serviceProviders', service, 'approved', provider);
+  await admin.moderateListing('catalogOfferings', experience, 'approved', offering);
+  assert.equal((await read('serviceProviders', service)).verifiedBadge, true);
+  assert.ok((await guest.fetchServiceProviders()).some(row => row.id === service));
+  assert.ok((await guest.fetchCatalogOfferings()).some(row => row.id === experience));
+});
+
 test('115–118 persisted registries are public and writable only by admin', async () => {
   const base = await admin.fetchPlatformRegistries();
   const rates = [{ ...base.currencies[0], code: ' eur ', ratePerUsd: 0.87 }];
