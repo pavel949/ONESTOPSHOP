@@ -284,13 +284,15 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
 
 export function OfferType({category,value,onChange}:{category?:string;value:string;onChange:(v:string)=>void}){
   const {t}=useLanguage();
+  const shelf=useShelf();
+  const caption=(scope:'experiences'|'services',level:number,n:Branch)=>{const saved=shelf.find(scope,level,n);return saved?t(saved.ru,saved.en):t(n.ru,n.en)};
   const items=services.filter(s=>s.category===category);
   return <label className="block text-sm">{t('Тип предложения','Offer type')}
-    <select className="block w-full min-w-0 rounded-ctl border p-2" value={value} onChange={e=>onChange(e.target.value)}>
+    <select className="block w-full min-w-0 rounded-ctl border p-2" value={category===undefined?value:items.some(i=>i.path[2].id===value)?value:''} onChange={e=>onChange(e.target.value)}>
       {category===undefined ? <>
         <option value="">{t('Программа','Experience')}</option>
-        {formats.map(f=><option key={f.id} value={f.id}>{t(f.ru,f.en)}</option>)}
-      </> : items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map(n=>t(n.ru,n.en)).join(' › ')}</option>)}
+        {formats.map(f=><option key={f.id} value={f.id}>{caption('experiences',2,f)}</option>)}
+      </> : <><option value="">{t('Не выбран','Not selected')}</option>{items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map((n,i)=>caption('services',i,n)).join(' › ')}</option>)}</>}
     </select>
   </label>
 }

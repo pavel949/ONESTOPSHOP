@@ -135,6 +135,7 @@ interface RealEstateHubProps {
   reviews?: ReviewRecord[];
   destinationId: string;
   destinationName: string;
+  propertyDistricts?: string[];
   isAuthenticated: boolean;
   isAdmin: boolean;
   /** Admins and approved partners may add listings from the catalogue. */
@@ -172,6 +173,7 @@ interface RealEstateHubProps {
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units?: StudioUnitDraft[];
@@ -367,6 +369,7 @@ export default function RealEstateHub({
   reviews = [],
   destinationId,
   destinationName,
+  propertyDistricts = [],
   isAuthenticated,
   isAdmin,
   canPublish = false,
@@ -1442,6 +1445,9 @@ export default function RealEstateHub({
               }}
               destinationId={destinationId}
               destinationName={destinationName}
+              propertyDistricts={propertyDistricts}
+              existingProjects={sourceProjects}
+              onChooseExisting={setEditingComplex}
               isAdmin={isAdmin}
               initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}
               bookings={bookings}
@@ -3502,6 +3508,9 @@ export default function RealEstateHub({
             }}
             destinationId={destinationId}
             destinationName={destinationName}
+            propertyDistricts={propertyDistricts}
+            existingProjects={sourceProjects}
+            onChooseExisting={setEditingComplex}
             isAdmin={isAdmin}
             initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}
             bookings={bookings}

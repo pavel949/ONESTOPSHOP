@@ -1,3 +1,4 @@
+import {supportedServiceCategories} from './serviceCategoryRegistry';
 import {catalogIdentity, privateCatalogText} from './catalogValidation';
 import type { CatalogVertical, OfferingPricingUnit, ServiceProvider, ServiceProviderCategory } from '../types';
 import { availableExperiences, buildExperience, experienceCategories } from './supplierExperience';
@@ -11,9 +12,7 @@ export const supplierHeaders = {
 };
 export const serviceAreaHeader = supplierHeaders.service + ',area';
 export type ImportMode = keyof typeof supplierHeaders;
-export const serviceCategories: ServiceProviderCategory[] = [
-  'legal','tax','visa','cleaning','driver','tutor','fast_track','transfer','household','business','auto_rental',
-];
+export const serviceCategories = supportedServiceCategories;
 export const serviceUnits = ['per_visit','monthly','per_hour'] as const;
 export const maxSupplierRows = 100;
 const maxPreviewRows = 1000;
@@ -24,6 +23,7 @@ export type SupplierScope = {
   destinationId: string;
   listings: SupplierListing[];
   verticals: CatalogVertical[];
+  serviceCategoryIds?: readonly string[];
 };
 type Failure = 'format' | 'limits' | 'duplicate' | 'price' | 'service' | 'experience' | 'missing' | 'rate' | 'private';
 type PlannedRow = {
@@ -131,7 +131,7 @@ export async function planSupplierImport(mode: ImportMode, raw: string, scope: S
       const labels: Record<typeof serviceUnits[number],string> = {per_visit:'Visit', monthly:'Month', per_hour:'Hour'};
       if (!(priceAmount >= 1 && priceAmount <= 100000)) { fail(line,'price'); continue; }
       if (area.length > 80 || name.length < 2 || name.length > 160 || !description || description.length > 1500 ||
-          !serviceCategories.some(c=>c===category) || !serviceUnits.some(u=>u===unit)) {
+          !serviceCategories.some(c=>c===category) || !(scope.serviceCategoryIds??serviceCategories).includes(category) || !serviceUnits.some(u=>u===unit)) {
         fail(line,'service'); continue;
       }
       const listing: ServiceProvider = {...base,...(area ? {area} : {}),name,description,category:category as ServiceProviderCategory,

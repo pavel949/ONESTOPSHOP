@@ -155,7 +155,7 @@ function GooglePlacesSearchInputInner({
   const isDark = tone === 'dark';
 
   const quickAreas = useMemo(() => {
-    const base = areaChoices(curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas, t);
+    const base = areaChoices(curatedAreas ?? cfg.areas, t);
     const q = value.trim().toLowerCase();
     if (!q) return base.slice(0, 6);
     return base.filter(([id]) => areaStartsLike(id, q)).slice(0, 5);
