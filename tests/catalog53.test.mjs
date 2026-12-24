@@ -153,7 +153,7 @@ function extract(file, names) {
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
       situations:[],
-      areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
+      areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{find:()=>undefined,text:()=>''},
       useMemo: (fn) => fn(),
       guestCatalogOfferings,
       preview: false,
@@ -192,6 +192,22 @@ const trips = extract('ExperiencesAndCatalog', [
   'scopedCharters',
   'showChartersSection',
 ]);
+// The extracted UI callback has the same Shelf contract as the application, even
+// when there is no persisted override. A custom caption changes presentation, not its ID.
+const tripCaption=extract('ExperiencesAndCatalog',['getSubcategoryLabel']);
+test('stored experience caption uses the stable subcategory key and falls back without an override',()=>{
+  const id='Sailing Catamarans',seen=[];
+  const caption={ru:'Проверенная подпись',en:'Registry caption',rank:20};
+  for(const lang of ['ru','en']){
+    const t=(ru,en)=>lang==='ru'?ru:en;
+    const fallback=tripCaption({lang,t}).getSubcategoryLabel(id);
+    assert.equal(fallback,subcategoryLabel(id,lang));
+    const read=tripCaption({lang,t,shelf:{find:(scope,level,node)=>{seen.push([scope,level,node.id]);return caption},text:()=>''}}).getSubcategoryLabel;
+    assert.equal(read(id),lang==='ru'?caption.ru:caption.en);
+  }
+  assert.deepEqual(seen,[['experiences',1,id],['experiences',1,id]]);
+});
+
 const service = extract('ServicesMarketplace', [
   'verticalById','offeringPath','carKey','offerKey','providerKey','rawCars','rawOffers','rawProviders','inventorySetup','localCars',
   'scopedOfferings','scopedProviders',

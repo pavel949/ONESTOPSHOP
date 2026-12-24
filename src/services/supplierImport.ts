@@ -1,4 +1,5 @@
-import { collection, getDocsFromServer, limit, query, where, doc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
+import {serviceCategoriesFromPayload} from '../domain/serviceCategoryRegistry';
+import { collection, getDocFromServer, getDocsFromServer, limit, query, where, doc, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
 import type { CatalogVertical } from '../types';
 import { supplierCollection, type SupplierListing } from './supplierPublication';
 import { planSupplierImport, type ImportMode, type SupplierScope, maxSupplierRows, validExperiencePath, type SupplierPlan } from '../domain/supplierImport';
@@ -9,6 +10,10 @@ export async function commitSupplierImport(db: Firestore, plan: SupplierPlan, ui
   await runTransaction(db, async tx => {
     const categories = new Map<string, CatalogVertical>();
     const refs = new Set<string>();
+    // Recheck the real registry inside the transaction, so an old preview cannot
+    // create a service after the administrator removes that category.
+    const serviceIds=plan.rows.some(({listing,previous})=>!previous&&'name' in listing)?
+      serviceCategoriesFromPayload((await tx.get(doc(db,'platformRegistries','taxonomies'))).data()?.payload).categories.map(c=>c.id):[];
     for (const {listing,previous} of plan.rows) {
       const ref = doc(db,supplierCollection(listing),listing.id);
       if (listing.ownerId !== uid || listing.destinationId !== destinationId || refs.has(ref.path)) throw Error('scope');
@@ -20,6 +25,7 @@ export async function commitSupplierImport(db: Firestore, plan: SupplierPlan, ui
             !previous.updatedAt || !current.updatedAt?.isEqual(previous.updatedAt)) throw Error('stale');
       } else {
         if (listing.approvalStatus !== 'pending') throw Error('scope');
+        if ('name' in listing && !serviceIds.includes(listing.category))throw Error('inactive-service-category');
         if ('verticalId' in listing) {
           if (!categories.has(listing.verticalId)) {
             const category = await tx.get(doc(db,'catalogVerticals',listing.verticalId));
@@ -62,5 +68,6 @@ export async function resumeSupplierImport(db: Firestore, mode: ImportMode, raw:
       return row;
     });
   }));
-  return planSupplierImport(mode,raw,{...scope,listings:groups.flat()},true,true);
+  const serviceCategoryIds=mode==='service'?serviceCategoriesFromPayload((await getDocFromServer(doc(db,'platformRegistries','taxonomies'))).data()?.payload).categories.map(c=>c.id):scope.serviceCategoryIds;
+  return planSupplierImport(mode,raw,{...scope,serviceCategoryIds,listings:groups.flat()},true,true);
 }

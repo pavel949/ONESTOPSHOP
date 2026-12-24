@@ -95,7 +95,7 @@ try {
     const title='Owner QA Phuket', photo='https://example.test/qa.jpg';
     await studio.getByLabel('Название объекта').fill(title);
     await studio.getByLabel('Описание объекта').fill('Synthetic owner or manager listing');
-    await studio.getByPlaceholder(/Бангтао, Камала/).fill("Kata");
+    await studio.getByLabel('Район',{exact:true}).selectOption('Kata');
     await btn('Сохранить черновик в этой вкладке').tap();
     await btn('Закрыть студию объекта').tap();
     await studio.waitFor({state:'detached'});

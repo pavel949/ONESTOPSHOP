@@ -1,3 +1,4 @@
+import {supportedServiceCategories,isSupportedServiceCategory} from '../domain/serviceCategoryRegistry';
 import React, { useEffect, useState } from 'react';
 import {
   Coins,
@@ -98,6 +99,7 @@ export default function CanonicalRegistriesManager({
     setStatusMsg(null);
     try {
       if (section === 'currencies') {
+        if(registries.currenciesSource==='unavailable')throw Error(t('Справочник не подтверждён сервером. Обновите страницу.','Registry not verified by the server. Refresh this page.'));
         await onSaveCurrencies(currencies);
         setStatusMsg({
           type: 'success',
@@ -107,6 +109,7 @@ export default function CanonicalRegistriesManager({
           ),
         });
       } else if (section === 'taxonomies') {
+        if(registries.serviceCategoriesSource==='unavailable')throw Error(t('Справочник не подтверждён сервером. Обновите страницу.','Registry not verified by the server. Refresh this page.'));
         await onSaveTaxonomies(taxonomies);
         setStatusMsg({
           type: 'success',
@@ -116,6 +119,7 @@ export default function CanonicalRegistriesManager({
           ),
         });
       } else {
+        if(registries.commissionsSource==='unavailable')throw Error(t('Справочник не подтверждён сервером. Обновите страницу.','Registry not verified by the server. Refresh this page.'));
         await onSaveCommissions(commissions);
         setStatusMsg({
           type: 'success',
@@ -163,8 +167,11 @@ export default function CanonicalRegistriesManager({
     },
   ];
 
+  const registrySource=section==='currencies'?registries.currenciesSource:section==='taxonomies'?registries.serviceCategoriesSource:registries.commissionsSource;
   return (
     <div className="space-y-6 text-ink">
+      {registrySource!=='stored'&&<p role="status" className="text-ochre text-sm">{registrySource==='unavailable'?t('Сервер не подтвердил справочник. Изменения недоступны до обновления.','Server did not verify the registry. Refresh before changing it.'):t('Справочник не заполнен. Показаны базовые значения, не подтверждённые в базе.','Registry not initialized. Base values shown are not confirmed in the database.')}</p>}
+      {section==='currencies'&&!currencies.some(c=>c.active!==false)&&<p role="status">{t('Валюты отображения отключены. Суммы показываются в базовой валюте USD.','Display currencies disabled. Amounts shown in base USD.')}</p>}
       {/* Sub-tabs */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
         <div className="inline-flex flex-wrap items-center gap-1.5 bg-white p-1 rounded-ctl border border-line">
@@ -551,7 +558,8 @@ export default function CanonicalRegistriesManager({
                 {t('Категории услуг', 'Canonical Service Categories')}
               </h3>
               <p className="text-xs text-muted">
-                {t('Эти категории можно выбрать при размещении услуги.', 'Supported tracks for verified local specialists.')}
+                {t('Выберите существующие коды услуг. Для новых направлений создавайте раздел каталога; изменение базовых кодов требует обновления расчётов.','Select existing service IDs. For new directions create a catalogue vertical; new commerce IDs require a settlement migration.')}
+                {registries.serviceCategoriesSource==='unavailable'&&<span role="alert"> {t('Справочник не подтверждён сервером.','Registry not verified by the server.')}</span>}
               </p>
             </div>
             <div className="space-y-1.5 max-h-56 overflow-y-auto text-xs">
@@ -562,6 +570,7 @@ export default function CanonicalRegistriesManager({
                 >
                   <div>
                     <span className="font-mono text-brand">{cat.id}</span>
+                    {!isSupportedServiceCategory(cat.id)&&<span className="text-danger"> {t('Код не поддерживается при создании услуги','ID unsupported for service creation')}</span>}
                     <span className="text-ink/25 mx-2">·</span>
                     <span className="text-ink">{cat.labelEn}</span>
                     <span className="text-muted"> / {cat.labelRu}</span>
@@ -587,13 +596,12 @@ export default function CanonicalRegistriesManager({
             </div>
             {isAdmin && (
               <div className="grid grid-cols-3 gap-2 text-xs">
-                <input
-                  type="text"
-                  placeholder={t('Код латиницей, например wellness', 'slug (e.g. wellness)')}
-                  value={newSvcCat.id}
-                  onChange={(e) => setNewSvcCat({ ...newSvcCat, id: e.target.value })}
-                  className="bg-mist border border-ink/[0.1] rounded px-2 py-1.5 font-mono"
-                />
+                <select aria-label={t('Код услуги','Service ID')} value={newSvcCat.id}
+                  onChange={e=>setNewSvcCat({...newSvcCat,id:e.target.value})}
+                  className="bg-mist border border-ink/[0.1] rounded px-2 py-1.5 font-mono">
+                  <option value="">{t('Выберите код','Choose ID')}</option>
+                  {supportedServiceCategories.filter(id=>!taxonomies.serviceCategories.some(c=>c.id===id)).map(id=><option key={id} value={id}>{id}</option>)}
+                </select>
                 <input
                   type="text"
                   placeholder={t('Название на английском', 'English label')}
@@ -605,7 +613,7 @@ export default function CanonicalRegistriesManager({
                   type="button"
                   onClick={() => {
                     const id = newSvcCat.id.trim().toLowerCase().replace(/\s+/g, '_');
-                    if (!id || !newSvcCat.labelEn.trim()) return;
+                    if (!isSupportedServiceCategory(id) || !newSvcCat.labelEn.trim() || taxonomies.serviceCategories.some(c=>c.id===id)) return;
                     setTaxonomies({
                       ...taxonomies,
                       serviceCategories: [

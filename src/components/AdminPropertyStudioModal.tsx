@@ -10,7 +10,7 @@ import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
-import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto } from '../domain/propertyStudio';
+import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto, propertyDistrictChoices, propertyDistrict, displayPropertyDistrict, eligiblePropertyParent, duplicatePropertyIdentity, propertyAmenityChoices, propertyClassChoices } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -75,7 +75,6 @@ import {
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
 import { useLanguage } from '../i18n';
-import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
@@ -118,6 +117,9 @@ interface AdminPropertyStudioModalProps {
   onClose: () => void;
   destinationId: string;
   destinationName: string;
+  propertyDistricts?: string[];
+  existingProjects?: PropertyComplex[];
+  onChooseExisting?: (project: PropertyComplex) => void;
   isAdmin: boolean;
   initialComplex: PropertyComplex | null;
   bookings?: BookingRecord[];
@@ -129,10 +131,11 @@ interface AdminPropertyStudioModalProps {
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units: StudioUnitDraft[];
-    structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
+    structure?: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
   }) => Promise<void>;
 }
 
@@ -212,6 +215,9 @@ export default function AdminPropertyStudioModal({
   onClose,
   destinationId,
   destinationName,
+  propertyDistricts = [],
+  existingProjects = [],
+  onChooseExisting,
   isAdmin,
   initialComplex,
   bookings = [],
@@ -221,6 +227,11 @@ export default function AdminPropertyStudioModal({
 }: AdminPropertyStudioModalProps) {
   const { lang, t } = useLanguage();
   const isEditMode = Boolean(initialComplex);
+  const [parentChoice, setParentChoice] = useState('');
+  const [appendParentId, setAppendParentId] = useState('');
+  const appendMode = Boolean(initialComplex && appendParentId===initialComplex.id);
+  const availableParents = existingProjects.filter(p=>eligiblePropertyParent(p,destinationId) && p.listingScope!=='single_unit_in_project');
+  const districtChoices = propertyDistrictChoices(destinationId, propertyDistricts);
   const [step, setStep] = useState<StudioStep>('scope_location');
   const [saving, setSaving] = useState(false);
   const submitLock = React.useRef(false);
@@ -589,7 +600,12 @@ export default function AdminPropertyStudioModal({
       fetchPropertyUnits(initialComplex.id)
         .then((fetched: PropertyUnit[]) => {
           if (cancelled) return;
-          if (fetched.length > 0) {
+          if (appendMode) {
+            const rows = fetched.length ? fetched : initialComplex.unitSummaries;
+            setUnits([{...createDefaultUnit(rows.length),unitCode:nextStudioCode(rows)}]);
+            setExpandedUnitIdx(0);
+            setStep('units');
+          } else if (fetched.length > 0) {
             setUnits(
               fetched.map((u) => ({
                 id: u.id,
@@ -718,7 +734,7 @@ export default function AdminPropertyStudioModal({
       setVideoTours([]);
     }
     return () => { cancelled = true; };
-  }, [isOpen, initialComplex, destinationId, isAdmin]);
+  }, [isOpen, initialComplex, destinationId, isAdmin, appendMode]);
 
   const liveRateCardDraft = useMemo<PropertyRateCard>(
     () => ({
@@ -968,7 +984,7 @@ export default function AdminPropertyStudioModal({
       setTitle(details.displayName);
     }
     if (details.formattedAddress) setAddress(details.formattedAddress);
-    if (details.area) setArea(details.area);
+    if (details.area) setArea(propertyDistrict(details.area,districtChoices,initialComplex?.area));
     setCoordLat(details.coordinates.lat);
     setCoordLng(details.coordinates.lng);
     if (details.placeId) setGooglePlaceId(details.placeId);
@@ -1114,6 +1130,20 @@ export default function AdminPropertyStudioModal({
       return;
     }
     setFormError(null);
+    if (appendMode && initialComplex && onUpdateComplex) {
+      if (units.length!==1 || units[0].availableCount>1 || !units[0].unitCode?.trim() || invalidStudioUnit(units,supportsNightly,supportsMonthly,supportsSale,supportsNightly||supportsMonthly)!==-1) {
+        setFormError(t('Заполните номер, название, площадь и цены одного юнита. Количество — 0 или 1.','Fill the code, title, area and prices of one unit. Quantity must be 0 or 1.')); return;
+      }
+      submitLock.current=true;setSaving(true);
+      try {
+        await onUpdateComplex({propertyId:initialComplex.id,expectedUpdatedAt:initialComplex.updatedAt??null,patch:{},units,appendUnitsOnly:true});
+        setSavedMessage(t('Юнит добавлен в существующий комплекс.','Unit added to the existing complex.'));
+        setTimeout(()=>{setSavedMessage(null);onClose();},1350);
+      } catch (err) {
+        setFormError(err instanceof Error && err.message==='property_edit_conflict'?t('Объект изменился. Откройте его заново.','The project changed. Reopen it.') : err instanceof Error ? err.message : t('Не удалось добавить юнит.','Unable to add unit.'));
+      } finally {submitLock.current=false;setSaving(false);}
+      return;
+    }
     if(isAdmin&&dealModes.includes('buy_new')&&sourceFields.some(k=>sources[k]&&!publicLink(sources[k]))){
       setStep('scope_location')
       setFormError(t('Проверьте ссылки застройщика. Используйте публичные HTTPS-адреса.','Enter public HTTPS links for developer sources.'))
@@ -1180,10 +1210,15 @@ export default function AdminPropertyStudioModal({
       setFormError(t('Можно выбрать до четырёх типов сделок.', 'Select up to four deal types.'));
       return;
     }
-    if (!area.trim()) {
+    const chosenArea=propertyDistrict(area,districtChoices,initialComplex?.area);
+    if (!chosenArea) {
       setStep('scope_location');
-      setFormError(t('Укажите район.', 'Select a district.'));
+      setFormError(t('Выберите район из справочника направления.','Select a district from this destination’s registry.'));
       return;
+    }
+    const collision=duplicatePropertyIdentity(existingProjects,destinationId,propertyCode,title,chosenArea,listingScope,initialComplex?.id);
+    if(collision && (!initialComplex || propertyCode!==initialComplex.propertyCode)) {
+      setStep('scope_location');setFormError(t('Похожий объект или код уже есть. Выберите существующий комплекс или другой код.','This project or code already exists. Choose the existing complex or a different code.'));return;
     }
     if(isSingleUnitScope && (units.length!==1||units[0].availableCount>1)){
       setStep('units');setFormError(t('Для одного объекта оставьте один вариант и количество 0 или 1. Для нескольких объектов выберите портфель.','One home requires a single row and quantity 0 or 1. Use a portfolio for multiple homes.'));return;
@@ -1324,7 +1359,7 @@ export default function AdminPropertyStudioModal({
       propertyClass,
       dealModes: effectiveDealModes,
       legal,
-      area: area.trim(),
+      area: area===initialComplex?.area?area:chosenArea,
       ownershipType,
       ...(developerId ? { developerId } : {}),
       ...(developerOrBrand.trim() ? { developerOrBrand: developerOrBrand.trim() } : {}),
@@ -1467,7 +1502,7 @@ export default function AdminPropertyStudioModal({
     }
   };
 
-  const stepsMeta: { id: StudioStep; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  const allStepsMeta: { id: StudioStep; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'scope_location', label: t('1. Тип объекта и адрес', '1. Scope & Google Maps'), icon: Building2 },
     {
       id: 'project_details',
@@ -1486,6 +1521,7 @@ export default function AdminPropertyStudioModal({
     { id: 'media', label: t(`6. Фото и видео (${galleryImages.length})`, `6. Media (${galleryImages.length})`), icon: ImageIcon },
   ];
 
+  const stepsMeta=appendMode?allStepsMeta.filter(s=>s.id==='units'):allStepsMeta;
   const stepIndex = stepsMeta.findIndex((s) => s.id === step);
   const calendarUnitOptions = units.map((u, idx) => ({
     id: u.id || `unit_${idx}`,
@@ -1515,7 +1551,7 @@ export default function AdminPropertyStudioModal({
               {destinationName} · {t('Недвижимость · Аренда и продажа', 'Real Estate Listing Studio · Rentals & Sales')}
             </span>
             <h3 id="property-studio-title" className="text-lg font-bold text-ink">
-              {isEditMode
+              {appendMode ? `${t('Новый юнит в комплексе:', 'New unit in complex:')} ${initialComplex?.title}` : isEditMode
                 ? `${t('Редактирование:', 'Edit Listing:')} ${initialComplex?.title}`
                 : t('Добавление недвижимости', 'Publish Standalone Home, Project Units, or Full Resort')}
             </h3>
@@ -1612,8 +1648,18 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {/* TAB 1: LISTING SCOPE & GOOGLE MAPS COMPLEX SYNC                   */}
             {/* ================================================================= */}
-            {step === 'scope_location' && (
+            {appendMode&&<p className="rounded-ctl bg-mist p-3">{t('Добавляется только один новый юнит. Существующие юниты, тарифы и данные комплекса не изменяются.','Only one new unit is added. Existing units, rates and project details are unchanged.')}</p>}
+            {step === 'scope_location' && !appendMode && (
               <div className="space-y-5">
+                {isAdmin && !isEditMode && onChooseExisting && <fieldset className="rounded-card border border-line bg-mist p-3 space-y-2"><legend>{t('Добавить юнит в существующий комплекс','Add a unit to an existing complex')}</legend>
+                  <select aria-label={t('Существующий комплекс','Existing complex')} className="w-full border rounded-ctl min-h-11 p-2" value={parentChoice} onChange={e=>setParentChoice(e.target.value)}>
+                    <option value="">{t('Выберите комплекс','Choose a complex')}</option>
+                    {availableParents.map(p=><option key={p.id} value={p.id}>{p.title} · {displayPropertyDistrict(p.area,t)} · {getPropertyDisplayCode(p)}</option>)}
+                  </select>
+                  {!availableParents.length&&<p>{t('В этом направлении нет опубликованных комплексов для добавления юнитов.','No published complexes in this destination are eligible for adding units.')}</p>}
+                  <button type="button" disabled={!parentChoice} className="min-h-11 px-4 rounded-ctl bg-brand text-white disabled:opacity-40" onClick={()=>{const project=availableParents.find(p=>p.id===parentChoice);if(project){setAppendParentId(project.id);onChooseExisting(project)}}}>{t('Добавить юнит в выбранный комплекс','Add unit to selected complex')}</button>
+                  <p>{t('Или заполните форму ниже для нового объекта. При выборе комплекса незаполненные данные новой формы не переносятся.','Or complete the form below for a new project. Choosing a complex does not carry over this new-project form.')}</p>
+                </fieldset>}
                 {isAdmin && !isEditMode && <RentalIntake t={t} apply={d=>{if(d.title)setTitle(d.title);if(d.area)setArea(d.area);if(d.description)setDescription(d.description)}}/>}
                 {/* 4 Listing Scope Cards */}
                 <div className="space-y-2">
@@ -1762,24 +1808,7 @@ export default function AdminPropertyStudioModal({
                       }}
                       className="w-full px-3.5 py-2.5 bg-mist border border-line rounded-ctl text-ink"
                     >
-                      {taxonomies?.propertyClasses?.length ? ['hotel','condo','villa','resort'].filter(id=>!taxonomies.propertyClasses.some(c=>c.id===id)).map(id=><option key={id} value={id}>{({hotel:t('Отель','Hotel'),villa:t('Вилла','Villa'),condo:t('Квартира','Condo'),resort:t('Курорт','Resort')} as Record<string,string>)[id]}</option>):null}
-                      {taxonomies?.propertyClasses && taxonomies.propertyClasses.length > 0 ? (
-                        taxonomies.propertyClasses.map((cls) => (
-                          <option key={cls.id} value={cls.id}>
-                            {lang === 'ru' ? cls.labelRu : cls.labelEn}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="villa">{t('Вилла', 'Private Villa')}</option>
-                          <option value="condo">{t('Кондоминиум', 'Condominium')}</option>
-                          <option value="resort">{t('Курортный комплекс', 'Resort Complex')}</option>
-                          <option value="hotel">{t('Отель или бутик-отель', 'Boutique / Luxury Hotel')}</option>
-                          <option value="serviced_apartment">{t('Сервисные апартаменты', 'Serviced Residence')}</option>
-                          <option value="townhouse">{t('Таунхаус', 'Townhouse')}</option>
-                          <option value="land">{t('Земельный участок', 'Land Plot')}</option>
-                        </>
-                      )}
+                      {propertyClassChoices(taxonomies?.propertyClasses,propertyClass).map(cls=><option key={cls.id} value={cls.id}>{lang==='ru'?cls.labelRu:cls.labelEn}</option>)}
                     </select>
                   </div>
                 </div>
@@ -1787,15 +1816,12 @@ export default function AdminPropertyStudioModal({
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label className="text-muted block mb-1.5">{t('Район *', 'Neighborhood *')}</label>
-                    <GooglePlacesSearchInput
-                      destinationId={destinationId}
-                      required
-                      value={area}
-                      onChange={setArea}
-                      onSelectPlace={(place) => setArea(place.area || place.name)}
-                      placeholder={t('Бангтао, Камала, Раваи', 'Bang Tao, Kamala, Rawai...')}
-                      inputClassName="w-full px-3.5 py-2.5 pl-9 bg-mist border border-line rounded-ctl text-ink"
-                    />
+                    <select aria-label={t('Район','District')} required value={propertyDistrict(area,districtChoices,initialComplex?.area)} onChange={e=>setArea(e.target.value)} className="w-full px-3.5 py-2.5 bg-mist border border-line rounded-ctl text-ink">
+                      <option value="">{t('Выберите район','Choose district')}</option>
+                      {districtChoices.map(d=><option value={d} key={d}>{displayPropertyDistrict(d,t)}</option>)}
+                      {initialComplex?.area && !districtChoices.some(d=>propertyDistrict(initialComplex.area,[d]))&&<option value={initialComplex.area}>{initialComplex.area} · {t('сохранённое значение','existing value')}</option>}
+                    </select>
+                    {!districtChoices.length&&<p>{t('Добавьте районы в настройках направления.','Add districts in destination settings.')}</p>}
                   </div>
                   <div>
                     <label className="text-muted block mb-1.5">
@@ -2307,13 +2333,7 @@ export default function AdminPropertyStudioModal({
                     <span className="text-xs font-mono text-brand">{guestAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {Array.from(
-                      new Set([
-                        ...GUEST_PROJECT_AMENITIES,
-                        ...(taxonomies?.projectAmenities || []),
-                        ...guestAmenities,
-                      ])
-                    ).map((item) => {
+                    {propertyAmenityChoices(taxonomies?.projectAmenities,GUEST_PROJECT_AMENITIES,guestAmenities).map((item) => {
                       const active = guestAmenities.includes(item);
                       return (
                         <button
@@ -2372,7 +2392,7 @@ export default function AdminPropertyStudioModal({
                     <span className="text-xs font-mono text-info">{visitorAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {Array.from(new Set([...VISITOR_PROJECT_AMENITIES, ...visitorAmenities])).map((item) => {
+                    {propertyAmenityChoices(taxonomies?.projectAmenities,VISITOR_PROJECT_AMENITIES,visitorAmenities).map((item) => {
                       const active = visitorAmenities.includes(item);
                       return (
                         <button
@@ -2582,7 +2602,7 @@ export default function AdminPropertyStudioModal({
                     <button
                       type="button"
                       onClick={addUnitRow}
-                      disabled={isSingleUnitScope || units.length >= 20}
+                      disabled={appendMode || isSingleUnitScope || units.length >= 20}
                       className="px-3 py-1.5 rounded-ctl bg-brand hover:bg-brand-hover disabled:opacity-40 text-white font-semibold inline-flex items-center gap-1 cursor-pointer"
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -2628,6 +2648,7 @@ export default function AdminPropertyStudioModal({
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
+                              disabled={appendMode}
                               onClick={() => duplicateUnitRow(idx)}
                               title={t('Создать копию', 'Duplicate unit')}
                               className="p-1.5 rounded bg-white hover:bg-wash text-muted hover:text-ink cursor-pointer"
@@ -2725,7 +2746,7 @@ export default function AdminPropertyStudioModal({
                                   type="number"
                                   min={0}
                                   aria-label={t("Количество", "Quantity")}
-                                  max={isSingleUnitScope?1:5000}
+                                  max={appendMode||isSingleUnitScope?1:5000}
                                   value={unit.availableCount}
                                   onChange={(e) => updateUnitRow(idx, { availableCount: Number(e.target.value) })}
                                   className="w-full px-2 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
@@ -2924,13 +2945,7 @@ export default function AdminPropertyStudioModal({
                                 {t('Удобства в этом варианте размещения', 'Private Unit Amenities')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
-                                {Array.from(
-                                  new Set([
-                                    ...UNIT_AMENITY_OPTIONS,
-                                    ...(taxonomies?.unitAmenities || []),
-                                    ...(unit.unitAmenities || []),
-                                  ])
-                                ).map((am) => {
+                                {propertyAmenityChoices(taxonomies?.unitAmenities,UNIT_AMENITY_OPTIONS,unit.unitAmenities||[]).map((am) => {
                                   const active = (unit.unitAmenities || []).includes(am);
                                   return (
                                     <button
@@ -3864,7 +3879,9 @@ export default function AdminPropertyStudioModal({
                   <span>
                     {saving
                       ? t('Сохраняем…', 'Saving...')
-                      : isEditMode
+                      : appendMode
+                        ? t('Добавить юнит на витрину','Add unit to storefront')
+                        : isEditMode
                         ? t('Сохранить изменения', 'Save Changes')
                         : isAdmin
                           ? t('Опубликовать на витрину', 'Publish Live')
