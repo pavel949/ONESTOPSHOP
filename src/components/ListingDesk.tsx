@@ -9,6 +9,8 @@ import {CatalogState} from '../domain/catalogState'
 import type {OfferEdit} from '../domain/offerEdits'
 import type {PropertyComplex} from '../types'
 import {refreshOfferEdits} from '../services/offerEditsLive'
+import {materializeSiteCards} from '../services/materializeSiteCards'
+import {siteCardRecord} from '../domain/siteCards'
 import {useProjects} from './ProjectDirectory'
 import SiteCardEditor from './SiteCardEditor'
 import {copyListing, editFields, editListing, listingTrash, restoreListing, setListingLive, trashListing} from '../services/listingDesk'
@@ -38,6 +40,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const showcase = useProjects(destination, projects)
   const [edits, setEdits] = useState<Record<string, OfferEdit>>({})
   const [editsDown, setEditsDown] = useState(false)
+  const [editsReady, setEditsReady] = useState(false)
   const [card, openCard] = useState<{id: string, title: string}>()
   const [trash, setTrash] = useState<ReadonlySet<string>>(new Set())
   const [trashDown, setTrashDown] = useState(false)
@@ -61,7 +64,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const loadEdits = useCallback(async () => {
     const next = await refreshOfferEdits()
     setEditsDown(!next)
-    if (next) setEdits(next)
+    if (next) {setEdits(next); setEditsReady(true)}
   }, [])
   useEffect(() => { void loadTrash(); void loadEdits() }, [loadTrash, loadEdits])
   useEffect(() => { if (card) cardEditor.current?.showModal() }, [card])
@@ -72,6 +75,34 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const stored = useMemo(() => build(trash), [build, trash])
   const site = useMemo(() => siteListings(destination, showcase, edits), [destination, showcase, edits])
   const rows = useMemo<DeskRow[]>(() => [...stored, ...site], [stored, site])
+  const editableIds = useMemo(() => [...new Set(site.flatMap(row => [row.editId, row.saleId].filter((id): id is string => !!id)))], [site])
+  const missingIds = editableIds.filter(id => !Object.prototype.hasOwnProperty.call(edits, id) && !!siteCardRecord(id))
+  const unsupportedIds = editableIds.filter(id => !Object.prototype.hasOwnProperty.call(edits, id) && !siteCardRecord(id))
+  const savedCount = editableIds.length - missingIds.length - unsupportedIds.length
+
+  async function createSiteRecords() {
+    if (busy || !editsReady || editsDown || !uid || !missingIds.length) return
+    if (!await askConfirm(t(
+      'Создать записи для существующих карточек сайта? Цены, показ, ссылки, бронирования и уже сохранённые изменения останутся без изменений.',
+      'Create records for existing site cards? Prices, visibility, links, bookings and already saved edits remain unchanged.'
+    ))) return
+    setBusy('site-records')
+    try {
+      const result = await materializeSiteCards(db, missingIds, uid)
+      const next = await refreshOfferEdits()
+      if (!next) {setEditsDown(true); throw Error('readback')}
+      setEdits(next)
+      setEditsReady(true)
+      setEditsDown(false)
+      const verified = missingIds.filter(id => Object.prototype.hasOwnProperty.call(next, id)).length
+      if (verified !== missingIds.length || result.skipped.length) throw Error('incomplete')
+      notify(t('Записи подтверждены в базе: ', 'Records verified in the database: ') + verified, 'success')
+    } catch {
+      await loadEdits()
+      notify(t('Не все записи подтверждены. Проверьте счётчик и повторите: существующие записи не перезаписываются.',
+        'Not all records were confirmed. Check the count and retry: existing records are never overwritten.'), 'error')
+    } finally {setBusy('')}
+  }
   const source = (row: DeskRow) => row.collection === 'site' ? 'myUNO' : supplier(row)
   const matching = filterListings(rows, {text, group, state: ''}, source)
   const shown = filterListings(rows, {text, group, state}, source)
@@ -167,6 +198,17 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
         <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void refresh().catch(() => {})}>{t('Повторить', 'Retry')}</button></p>
       : <p role="status" data-listing-sources className="text-sm text-muted">{catalog === 'loading' ? t('Загружаем базу объявлений…', 'Loading the listing database…') : <>
           {t('Из базы', 'From the database')}: <b className="tabular-nums text-ink">{stored.filter(r => r.state !== 'trash').length}</b> · {t('Карточки сайта', 'Site cards')}: <b className="tabular-nums text-ink">{site.length}</b></>}</p>}
+    {destination === 'phuket' && editsReady && !editsDown && editableIds.length > 0 &&
+      <div className="rounded-card border border-line p-3 flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm text-muted">
+          {t('Карточки с записями в базе', 'Site cards with database records')}: <b className="text-ink tabular-nums">{savedCount} / {editableIds.length}</b>
+          {unsupportedIds.length > 0 && <> · {t('Требуют ручной проверки', 'Need manual review')}: {unsupportedIds.length}</>}
+        </p>
+        {missingIds.length > 0 && <button type="button" disabled={!!busy || !uid} onClick={() => void createSiteRecords()}
+          className="min-h-11 rounded-ctl border border-line px-3 font-semibold text-brand disabled:opacity-50">
+          {busy === 'site-records' ? t('Сохраняем…', 'Saving…') : t('Создать записи существующих карточек', 'Create existing card records')} · {missingIds.length}
+        </button>}
+      </div>}
     {!shown.length && catalog !== 'loading' && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : catalog === 'error' ? t('Список появится, когда база ответит.', 'The list will appear once the database responds.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
     <ul className="divide-y divide-line-soft rounded-card border border-line">
       {shown.slice(0, limit).map(row => <li key={row.key} data-record={row.id} data-state={row.state} aria-busy={busy === row.key} className={'flex items-start gap-3 p-3 ' + (busy === row.key ? 'opacity-60' : '')}>
@@ -181,7 +223,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
             <span className="block break-words font-semibold tabular-nums">{price(row)}</span>
             <span className="mt-1 flex flex-wrap gap-1.5 lg:mt-0 lg:justify-end">
               <span className={'rounded-full px-2.5 py-0.5 text-xs font-semibold ' + tone[row.state]}>{stateName[row.state]}</span>
-              {row.collection === 'site' && <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">{t('Карточка сайта', 'Site card')}</span>}
+              {row.collection === 'site' && <span className="rounded-full bg-mist px-2.5 py-0.5 text-xs font-medium text-muted">{editsReady && !editsDown && [row.editId, row.saleId].some(id => id && Object.prototype.hasOwnProperty.call(edits, id)) ? t('Карточка из базы', 'Stored site card') : t('Карточка сайта', 'Site card')}</span>}
               {row.gaps.map(gap => <span key={gap} className="rounded-full bg-ochre-50 px-2.5 py-0.5 text-xs font-medium text-ochre">{gapName[gap]}</span>)}
             </span>
           </span>
