@@ -278,6 +278,36 @@ describe('search history and constraints', () => {
     } finally { await page.close(); }
   });
 
+  it('Back pressed while a page is still settling restores the search without adding a step', async () => {
+    for (const moment of [1, 2, 4, 6, 7, 8, 9, 10, 12]) {
+      const page = await browser.newPage(MOBILE);
+      try {
+        await page.addInitScript((moment) => {
+          const home = { draft: { query: 'Bangtao', marketMode: 'all', checkInDate: '', checkOutDate: '', guests: 1 } };
+          history.replaceState({ search: { marketMode: 'services', query: 'Bangtao', timestamp: 1 } }, '');
+          let painted = 0;
+          // A mutation callback runs after React paints and before its effects do.
+          const watch = new MutationObserver(() => {
+            if (![...document.querySelectorAll('input')].some((i) => i.value === 'Bangtao') || ++painted !== moment) return;
+            watch.disconnect();
+            (window as any).steps = history.length;
+            history.replaceState(home, '', '/?tab=home&lang=ru&dest=phuket&role=tourist');
+            dispatchEvent(new PopStateEvent('popstate', { state: home }));
+          });
+          watch.observe(document, { subtree: true, childList: true, attributes: true });
+        }, moment);
+        await page.goto(`${BASE}/phuket/services?tab=services&lang=ru&dest=phuket&role=tourist`);
+        await page.waitForFunction(() => (window as any).steps, undefined, { timeout: 5000 }).catch(() => {});
+        // The page may settle in fewer paints than the later moments ask for.
+        if (!(await page.evaluate(() => (window as any).steps))) continue;
+        await page.locator('#hero-search-query').waitFor();
+        await page.waitForTimeout(500);
+        assert.equal(await page.locator('#hero-search-query').inputValue(), 'Bangtao', 'moment ' + moment);
+        assert.equal(await page.evaluate(() => history.length - (window as any).steps), 0, 'moment ' + moment);
+      } finally { await page.close(); }
+    }
+  });
+
   it('keeps party, date and query through group routing, reload and Back', async () => {
     const page = await browser.newPage(MOBILE);
     try {
@@ -632,7 +662,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.locator('[data-sos-route] a[href="tel:1669"]').first().waitFor()
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' emergency '+width)
     await page.goBack()
-    await trigger.waitFor()
+    await guide.waitFor()
    }
   }
  }finally{await page.close()}

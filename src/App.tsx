@@ -522,6 +522,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
   const lastFilterSigRef = useRef('');
   const restoringHistoryRef = useRef(false);
+  // Counts Back/Forward steps. Effects of a render made before the latest step must not touch history.
+  const historyStep = useRef(0);
+  const [renderedStep, setRenderedStep] = useState(0);
   const [realEstateView, setRealEstateView] = useState<'listings' | 'projects' | 'featured'>(initialParams.view);
   const [shopId,setShopId]=useState(()=>readShopId(initialParams.tab));
   const shop=useMemo(()=>resolveShop(activeTab,shopId,catalogVerticals),[activeTab,shopId,catalogVerticals]);
@@ -1051,6 +1054,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   // Back/Forward: restore the page the URL describes.
   useEffect(() => {
     const onPop = () => {
+      setRenderedStep(++historyStep.current);
       const next = getInitialUrlParams();
       // The hero is controlled. A reload on a result page drops its in-memory mode.
       if (next.tab === 'home') setHomeMode(window.history.state?.draft?.marketMode ?? 'all');
@@ -2146,6 +2150,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   // Sync URL query params & dynamic SEO / GEO document head metadata
   useEffect(() => {
     if (typeof window === 'undefined') return;
+    // Back arrived after this render: writing its address now would add a step and lose the restored search.
+    if (renderedStep !== historyStep.current) return;
     if (infoPage) {
       const pageKey = syncAboutHead(infoPage, aboutLanguage(locale), locale);
       if (lastPageKeyRef.current !== pageKey) track('tab_view', {tab:activeTab, destination:'phuket'});
@@ -2302,6 +2308,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       else link.remove();
     });
   }, [
+    renderedStep,
     activeDestinationId,
     activeDestinationName,
     activeDestinationCountry,
