@@ -5,6 +5,8 @@ import { after, before, beforeEach, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { Timestamp, deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
+import { materializeSiteCards } from '../src/services/materializeSiteCards';
+import { siteCardRecord } from '../src/domain/siteCards';
 
 let env: RulesTestEnvironment;
 const claims = { email_verified: true, email: 'x@example.com' };
@@ -86,4 +88,24 @@ it('projects, places and resale prices use the same edit record; only a sale may
   await assertFails(put('site_dining-baan-talay', { priceThb: 5400000 }));
   await assertFails(put('sale_H608', { priceThb: 500000001 }));
   await assertFails(put('other_H608', { titleEn: 'Capri' }));
+});
+
+it('materialization creates missing public card records, preserves edits, and refuses guest writes', async () => {
+  const ids = ['hkt_trip_sailing', 'hkt_ref_airport'];
+  const stored = doc(admin(), 'offerEdits', ids[0]);
+  await setDoc(stored, edit({id: ids[0], hidden: true, priceThb: 12345}));
+  const before = (await getDoc(stored)).data();
+  await assertFails(materializeSiteCards(guest() as never, [ids[1]], 'guestA'));
+  const first = await materializeSiteCards(admin() as never, [...ids, ids[1], 'unknown-card'], 'adminA');
+  assert.deepEqual(first, {created: 1, existing: 1, skipped: ['unknown-card']});
+  assert.deepEqual((await getDoc(stored)).data(), before);
+  const created = (await getDoc(doc(anon(), 'offerEdits', ids[1]))).data()!;
+  const {id, updatedAt, updatedBy, ...content} = created;
+  assert.equal(id, ids[1]);
+  assert.equal(updatedBy, 'adminA');
+  assert.ok(updatedAt);
+  assert.deepEqual(content, siteCardRecord(ids[1]));
+  assert.deepEqual(await materializeSiteCards(admin() as never, ids, 'adminA'), {created: 0, existing: 2, skipped: []});
+  assert.deepEqual((await getDoc(doc(anon(), 'offerEdits', ids[1]))).data(), created);
+  assert.deepEqual(await read(), offering);
 });
