@@ -6,7 +6,11 @@ import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestE
 import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
 import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
 import { inquiryReferenceRecords } from '../src/domain/inquiryReferences';
-import { importInquiryReferences } from '../src/services/importInquiryReferences';
+import { registerInquiryReferenceImport } from '../server/inquiryReferenceImport';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import express from 'express';
+import type { AddressInfo } from 'node:net';
 import { materializeSiteCards } from '../src/services/materializeSiteCards';
 import { siteCardRecord } from '../src/domain/siteCards';
 
@@ -112,32 +116,61 @@ it('materialization creates missing public card records, preserves edits, and re
   assert.deepEqual(await read(), offering);
 });
 
-it('admin-only full enquiry reference import creates, verifies and preserves all 43 without changing offers', async () => {
+it('verified administrator server import creates, reads back and preserves all 43 without changing offers', async () => {
   const records = inquiryReferenceRecords();
   const sample = records[0];
   const ref = (db: ReturnType<typeof admin>, id: string) => doc(db, 'destinationReferences', id);
+  // Existing rules stay unchanged: neither a guest nor an admin client can create typed enquiry snapshots.
   await assertFails(setDoc(ref(guest(), sample.id), sample));
+  await assertFails(setDoc(ref(admin(), sample.id), sample));
   await assertFails(setDoc(ref(admin(), sample.id), {...sample, ownerId: 'adminA'}));
-  await assertFails(setDoc(ref(admin(), sample.id), {...sample, currency: 'USD'}));
-  await assertFails(setDoc(ref(admin(), sample.id), {...sample, route: {...sample.route, partnerId: 'private'}}));
   const editRef = doc(admin(), 'offerEdits', sample.id);
   await setDoc(editRef, edit({id: sample.id, hidden: true, priceThb: 12345}));
   const beforeEdit = (await getDoc(editRef)).data();
   const beforeOffering = await read();
-  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 43, existing: 0, conflicts: []});
-  const snapshot = await getDocs(collection(admin(), 'destinationReferences'));
-  assert.equal(snapshot.size, 43);
-  for (const row of records) assert.deepEqual((await getDoc(ref(admin(), row.id))).data(), row);
-  await assertFails(getDoc(ref(guest(), sample.id)));
-  await assertFails(getDoc(ref(anon(), sample.id)));
-  await assertFails(getDocs(collection(guest(), 'destinationReferences')));
-  await assertFails(setDoc(ref(admin(), sample.id), {...sample, hidden: true}));
-  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 0, existing: 43, conflicts: []});
-  await env.withSecurityRulesDisabled(async ctx => {
-    await setDoc(doc(ctx.firestore(), 'destinationReferences', sample.id), {...sample, hidden: true});
+  // Inject a verified-actor test double at the same boundary as requireUser.
+  // The role check and all Firestore writes/readback are real emulator operations.
+  assert.match(process.env.FIRESTORE_EMULATOR_HOST || '', /^(localhost|127\.0\.0\.1):\d+$/);
+  const adminApp = initializeApp({projectId: 'demo-onestop'}, 'inquiry-materialization-test');
+  const serverDb = getFirestore(adminApp);
+  await serverDb.doc('admins/inactive').set({active: false});
+  const web = express();
+  web.use(express.json());
+  registerInquiryReferenceImport(web, {db: () => serverDb,
+    user: async req => req.get('x-test-verified-uid') ? {uid: req.get('x-test-verified-uid')!} : null,
   });
-  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 0, existing: 42, conflicts: [sample.id]});
-  assert.equal((await getDoc(ref(admin(), sample.id))).data()!.hidden, true);
-  assert.deepEqual((await getDoc(editRef)).data(), beforeEdit);
-  assert.deepEqual(await read(), beforeOffering);
+  const server = web.listen(0, '127.0.0.1');
+  await new Promise<void>(resolve => server.once('listening', resolve));
+  const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const call = async (uid: string | null, body?: object) => {
+    const response = await fetch(origin + '/api/admin/inquiry-references/materialize', {
+      method: 'POST',
+      headers: {...(uid ? {'x-test-verified-uid': uid} : {}), ...(body ? {'Content-Type': 'application/json'} : {})},
+      ...(body ? {body: JSON.stringify(body)} : {}),
+    });
+    return {status: response.status, result: response.headers.get('content-type')?.includes('json') ? await response.json() : null};
+  };
+  try {
+    assert.equal((await call(null)).status, 401);
+    assert.equal((await call('guestA')).status, 403);
+    assert.equal((await call('inactive')).status, 403);
+    assert.equal((await call('adminA', {records: [{id: sample.id, ownerId: 'malicious'}]})).status, 400);
+    assert.equal((await getDocs(collection(admin(), 'destinationReferences'))).size, 0);
+    assert.deepEqual(await call('adminA'), {status: 200, result: {created: 43, existing: 0, verified: 43, conflicts: []}});
+    assert.equal((await getDocs(collection(admin(), 'destinationReferences'))).size, 43);
+    for (const row of records) assert.deepEqual((await getDoc(ref(admin(), row.id))).data(), row);
+    await assertFails(getDoc(ref(guest(), sample.id)));
+    await assertFails(getDoc(ref(anon(), sample.id)));
+    await assertFails(getDocs(collection(guest(), 'destinationReferences')));
+    await assertFails(setDoc(ref(admin(), sample.id), {...sample, hidden: true}));
+    assert.deepEqual(await call('adminA'), {status: 200, result: {created: 0, existing: 43, verified: 43, conflicts: []}});
+    await serverDb.doc('destinationReferences/' + sample.id).set({...sample, hidden: true});
+    assert.deepEqual(await call('adminA'), {status: 200, result: {created: 0, existing: 42, verified: 42, conflicts: [sample.id]}});
+    assert.equal((await getDoc(ref(admin(), sample.id))).data()!.hidden, true);
+    assert.deepEqual((await getDoc(editRef)).data(), beforeEdit);
+    assert.deepEqual(await read(), beforeOffering);
+  } finally {
+    await new Promise<void>(resolve => server.close(() => resolve()));
+    await deleteApp(adminApp);
+  }
 });

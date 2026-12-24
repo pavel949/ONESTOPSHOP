@@ -64,14 +64,14 @@ export function ReferenceImport() {
         <button type="button" disabled={inquiryProgress === 'busy'} className="rounded-ctl bg-brand text-white px-4 min-h-11"
           onClick={async () => {
             setInquiryProgress('busy');
-            try { setInquiryProgress(await importInquiryReferences(db)); }
+            try { setInquiryProgress(await importInquiryReferences()); }
             catch { setInquiryProgress('failed'); }
           }}>
           {inquiryProgress === 'busy' ? t('Сохранение…', 'Saving…') : t('Сохранить и сверить карточки-запросы', 'Store and verify enquiry references')}
         </button>
         <p role="status" className="text-sm">
           {typeof inquiryProgress === 'object'
-            ? t('Добавлено', 'Added') + ' · ' + inquiryProgress.created + ' / ' + t('Уже совпадают', 'Already match') + ' · ' + inquiryProgress.existing +
+            ? t('Добавлено', 'Added') + ' · ' + inquiryProgress.created + ' / ' + t('Уже совпадают', 'Already match') + ' · ' + inquiryProgress.existing + ' / ' + t('Проверено', 'Verified') + ' · ' + inquiryProgress.verified +
               (inquiryProgress.conflicts.length ? ' / ' + t('Не изменены: требуют сверки', 'Preserved: need review') + ' · ' + inquiryProgress.conflicts.join(', ') : '')
             : inquiryProgress === 'failed' ? t('Сверка не завершена. Проверьте доступ и повторите; исходные записи не перезаписываются.', 'Verification incomplete. Check access and retry; existing records are never overwritten.') : ''}
         </p>
