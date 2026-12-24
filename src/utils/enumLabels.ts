@@ -78,6 +78,12 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   purchase_inquiry: ['Покупка', 'Purchase inquiry'],
   service_enquiry: ['Запрос услуги', 'Service enquiry'],
   experience_enquiry: ['Запрос впечатления', 'Experience enquiry'],
+  life_before: ['Перед поездкой', 'Before you travel'],
+  life_here: ['На острове', 'On the island'],
+  life_move: ['Переезд', 'Moving here'],
+  life_live: ['Живу здесь', 'Living here'],
+  life_own: ['Свой дом', 'Own home'],
+  life_biz: ['Бизнес', 'Business'],
   life_situation: ['Жизненная ситуация', 'Life situation'],
   partner_application: ['Заявка партнёра', 'Partner application'],
   // Billing & payment

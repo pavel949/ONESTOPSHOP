@@ -37,3 +37,14 @@ test('listing photos: images only, public read', async () => {
   await assertFails(uploadBytes(ref(user('alice'), 'listings/alice/prop1/doc.pdf'), pdf, { contentType: 'application/pdf' }));
   await assertFails(uploadBytes(ref(user('bob'), 'listings/alice/prop1/2.jpg'), pdf, { contentType: 'image/jpeg' }));
 });
+
+test('supplier attachments and unlisted prepared photos deny direct client access', async () => {
+  for (const path of ['supplier-files/private.pdf', 'supplier-listing-media/admin/draft/photo.jpg']) {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await uploadBytes(ref(ctx.storage(), path), pdf, { contentType: 'application/pdf' });
+    });
+    await assertFails(getBytes(ref(env.unauthenticatedContext().storage(), path)));
+    await assertFails(getBytes(ref(user('admin'), path)));
+    await assertFails(uploadBytes(ref(user('admin'), path), pdf, { contentType: 'application/pdf' }));
+  }
+});

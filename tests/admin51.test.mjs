@@ -21,6 +21,7 @@ async function bundle(enable) {
       resolveDir: process.cwd(),
       contents: [
         "export * from './src/services/firestoreService'",
+        "export {readWorkspaceScope} from './src/services/workspaceScope'",
         "export {reviewRevision} from './src/domain/partnerQueue'",
         "export {purgeDemoCatalog} from './src/services/demoPurge'",
         "export {seedDocumentPaths} from './src/data/seedPaths'",
@@ -106,6 +107,31 @@ after(async () => {
 });
 const read = async (...path) => (await getDocFromServer(doc(db, ...path))).data();
 const denied = (p) => assert.rejects(p, { code: 'permission-denied' });
+
+test('workspace loads fresh, role-isolated listing results through the real SDK and rules', async () => {
+  const ids = ['scope_public_'+tag, 'scope_member_'+tag, 'scope_private_'+tag];
+  await env.withSecurityRulesDisabled(async ctx => {
+    const store = ctx.firestore();
+    for (const [i,id] of ids.entries()) await setDoc(doc(store,'stays',id), {
+      ...listing, id, ownerId: i===1 ? userId : adminId, approvalStatus: i===0 ? 'approved' : 'pending',
+      type:'villa', pricePerNight:100,
+    });
+  });
+  const scopeIds = result => result.stays.map(row=>row.id).filter(id=>ids.includes(id)).sort();
+  const member = () => user.readWorkspaceScope(userId,Promise.resolve({isAdmin:false}),()=>true);
+  const publicScope = () => guest.readWorkspaceScope(undefined,Promise.resolve(null),()=>true);
+  const privileged = await admin.readWorkspaceScope(adminId,Promise.resolve({isAdmin:true}),()=>true);
+  assert.deepEqual(scopeIds(privileged),[...ids].sort());
+  assert.deepEqual(scopeIds(await member()),[ids[0],ids[1]].sort());
+  assert.deepEqual(scopeIds(await publicScope()),[ids[0]]);
+  await env.withSecurityRulesDisabled(async ctx => updateDoc(doc(ctx.firestore(),'stays',ids[0]),{pricePerNight:130}));
+  assert.equal((await publicScope()).stays.find(row=>row.id===ids[0]).pricePerNight,130);
+  // Even if a caller incorrectly claims an admin grant, actual rules deny all-records queries.
+  await assert.rejects(user.readWorkspaceScope(userId,Promise.resolve({isAdmin:true}),()=>true));
+  await env.withSecurityRulesDisabled(async ctx => {
+    for(const id of ids) await deleteDoc(doc(ctx.firestore(),'stays',id));
+  });
+});
 
 test('54,55 disabled outside preview', async () => {
   const old = await guest.checkCatalogSeeded();
@@ -299,6 +325,26 @@ test('101,103 create vertical and pending offering', async () => {
   const saved = await read('catalogVerticals', tag);
   assert.equal(saved.commissionRate, 0);
   assert.equal(saved.sortOrder, 0);
+});
+
+test('administrator may save a service and experience for review before separate publication', async () => {
+  const service = await admin.createServiceProviderListing(
+    { ...listing, name: 'Review-only driver', category: 'driver', priceAmount: 25 }, adminId, true, true);
+  const experience = await admin.createCatalogOffering(
+    { ...listing, title: 'Review-only experience', verticalId: tag, priceAmount: 25, pricingUnit: 'per_trip', managedByInHouseTeam: true }, adminId, true, true);
+  const provider = await read('serviceProviders', service);
+  const offering = await read('catalogOfferings', experience);
+  assert.equal(provider.approvalStatus, 'pending');
+  assert.equal(provider.verifiedBadge, false);
+  assert.equal(offering.approvalStatus, 'pending');
+  assert.equal(offering.managedByInHouseTeam, true);
+  assert.ok(!(await guest.fetchServiceProviders()).some(row => row.id === service));
+  assert.ok(!(await guest.fetchCatalogOfferings()).some(row => row.id === experience));
+  await admin.moderateListing('serviceProviders', service, 'approved', provider);
+  await admin.moderateListing('catalogOfferings', experience, 'approved', offering);
+  assert.equal((await read('serviceProviders', service)).verifiedBadge, true);
+  assert.ok((await guest.fetchServiceProviders()).some(row => row.id === service));
+  assert.ok((await guest.fetchCatalogOfferings()).some(row => row.id === experience));
 });
 
 test('115–118 persisted registries are public and writable only by admin', async () => {

@@ -21,7 +21,8 @@ export function pageMeta(
   place: string,
   country: string,
   projectTitle?: string,
-  aboutId: AboutId = 'about'
+  aboutId: AboutId = 'about',
+  situation?: string
 ): { title: string; description: string } {
   if (tab === 'about') {
     const { title, description } = aboutCopy[lang][aboutId];
@@ -36,6 +37,13 @@ export function pageMeta(
         : `${projectTitle}: build status, floor plans, availability and direct contact with our team. ${place}, ${country}.`,
     };
   }
+  if (situation && tab === 'situations')
+    return {
+      title: `${situation} · ${place} | ${SITE}`,
+      description: ru
+        ? `${situation}: что сделать, какие гиды прочитать и кто поможет. ${place}, ${country}.`
+        : `${situation}: what to do, which guides to read and who can help. ${place}, ${country}.`,
+    };
   // [page title, place prefix in English]; the place name is appended after "·".
   const titles: Record<Exclude<MetaTab, 'about'>, [TitleEntry, string?]> = {
     home: [['Жильё, досуг и услуги', 'Stays, activities and services']],
@@ -44,7 +52,7 @@ export function pageMeta(
     services: [[marketNames.services.ru, marketNames.services.en]],
     situations: [[marketNames.situations.ru, marketNames.situations.en]],
     sos: [['Экстренная помощь', 'Emergency help']],
-    relocation: [['Переезд и визы', 'Visas and relocation']],
+    relocation: [['Мой план', 'My plan'], ''],
     investments: [[salesName.ru, salesName.en]],
     'become-partner': [['Стать партнёром', 'Become a partner'], ''],
     consoles: [['Кабинет партнёра', 'Partner console']],

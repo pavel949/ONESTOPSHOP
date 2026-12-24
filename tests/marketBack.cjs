@@ -2,30 +2,34 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.env.E2E_BASE_URL||'http://localhost:5199'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
-// Back keeps the guest's place: Help and safety search and timing, and the Stays list under an open stay.
+// Back keeps the guest's place: the Island life search and topic, and the Stays list under an open stay.
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ // Keep the preview on its fixture catalogue; never read production Firebase.
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
+   args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
   const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage()
   await p.goto(base+'/?tab=situations&lang=ru',{waitUntil:'domcontentloaded'})
-  const urgent=p.getByRole('group',{name:'Срок и тип задачи'}).getByRole('button',{name:'Срочно'})
-  await urgent.click()
-  await p.locator('main [role=search] input').first().fill('виза')
+  await p.getByRole('group',{name:'Темы'}).getByRole('button',{name:'Переезд'}).click()
+  await p.waitForURL(/sit=move/)
+  await p.locator('main input[type=search]').first().fill('виза')
   await p.goto(base+'/?tab=about&lang=ru',{waitUntil:'domcontentloaded'})
   await p.goBack()
-  await p.waitForFunction(()=>document.querySelector('main [role=search] input')?.value==='виза')
-  assert.equal(await urgent.getAttribute('aria-pressed'),'true')
-  console.log('Help and safety search and timing survive Back')
+  await p.waitForFunction(()=>document.querySelector('main input[type=search]')?.value==='виза')
+  assert.match(p.url(),/\/phuket\/life\?.*sit=move/)
+  console.log('Island life search and topic survive Back')
 
   // A stay opens as a sheet over the list. Back closes it and keeps the list where the guest left it.
   await p.goto(base+'/?tab=home&lang=en',{waitUntil:'domcontentloaded'})
   await p.goto(base+'/?tab=stays&lang=en',{waitUntil:'domcontentloaded'})
-  const cards=p.locator('main [data-offer-card]')
-  await p.waitForFunction(()=>document.querySelectorAll('main [data-offer-card]').length>=4,null,{timeout:30000})
-  const card=cards.nth(3)
-  await card.scrollIntoViewIfNeeded()
-  await p.waitForTimeout(500)
-  await card.locator('h2, h3').first().click()
+  // Managed apartments and the resort have different detail routes. Wait for the
+  // preview's actual complex cards that expose a title button and open the sheet.
+  const selector='main article[data-offer-card]:has(h3 > button)'
+  const cards=p.locator(selector)
+  await p.waitForFunction(selector=>document.querySelectorAll(selector).length>=4,selector,{timeout:30000})
+  const title=cards.nth(3).locator('h3 > button')
+  await title.scrollIntoViewIfNeeded()
+  await title.click()
   await p.waitForURL(/stayId=/)
   const sheet=p.getByRole('dialog')
   await sheet.first().waitFor()

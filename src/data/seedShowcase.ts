@@ -9,7 +9,7 @@
  * Images are site-relative assets from /public, so they resolve on the
  * deployed hosting domain without any external storage.
  */
-import type { CatalogOffering, CatalogVertical, ReviewRecord } from '../types';
+import type { CatalogOffering, ReviewRecord } from '../types';
 
 export const SHOWCASE_OWNER_ID = 'seed_showcase';
 const THB_PER_USD = 33.5;
@@ -407,14 +407,7 @@ const seeds: Seed[] = [
     descriptionRu: 'Чистка и проверка давления фреона одного кондиционера.' }),
 ];
 
-export const showcaseVerticals: CatalogVertical[] = [
-  { id: 'auto_rental', slug: 'auto_rental', title: 'Cars, SUVs & Scooters', titleRu: 'Авто, внедорожники и байки', group: 'services',
-    description: 'Self-drive cars and scooters with hotel or airport delivery.', descriptionRu: 'Прокат авто и байков с подачей к отелю или в аэропорт.',
-    commissionRate: 0.1, slaMinutes: 15, subcategories: ['Cars', 'SUVs', 'Scooters', 'Motorbikes'], attributeSchema: [], isActive: true, sortOrder: 20 },
-  { id: 'fast_track', slug: 'fast_track', title: 'Fast Track', titleRu: 'Fast Track в аэропорту', group: 'services',
-    description: 'Priority immigration service at Phuket Airport.', descriptionRu: 'Ускоренное прохождение паспортного контроля в аэропорту Пхукета.',
-    commissionRate: 0.1, slaMinutes: 15, subcategories: ['Airport Fast-Track'], attributeSchema: [], isActive: true, sortOrder: 21 },
-];
+export {showcaseVerticals} from '../domain/catalogSections';
 
 /** Offer documents in the catalogOfferings shape. `sample` marks seeded rows. */
 export function buildShowcaseOffers(ownerId: string = SHOWCASE_OWNER_ID): (CatalogOffering & { sample: true })[] {

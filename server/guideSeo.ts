@@ -8,7 +8,10 @@ import {
   getDoc,
   type Firestore as PublicDb,
 } from 'firebase/firestore/lite';
-import { beaches, starterGuides } from '../src/data/islandGuides';
+import { beaches } from '../src/data/islandGuides';
+import { defaultGuides } from '../src/data/guideDefaults';
+import { isEnglishId, storedGuide } from '../src/domain/guideBook';
+import { guideBlocks, guideInline, plainText } from '../src/domain/guideText';
 import {
   airportDistance,
   phuketDay,
@@ -56,59 +59,18 @@ export function publicationReader(
   };
 }
 
-function millis(x: unknown): number {
-  if (
-    !x ||
-    typeof x !== 'object' ||
-    !('toMillis' in x) ||
-    typeof x.toMillis !== 'function'
-  )
-    return NaN;
-  return new Date(x.toMillis()).getTime();
-}
-
 function resolveGuide(entry: Entry): Guide | undefined {
   const data = entry.data();
-  if (!data) return starterGuides.find((item) => item.id === entry.id);
-  const published = millis(data.published),
-    updated = millis(data.updated);
-  if (
-    data.hidden !== false ||
-    !Number.isFinite(published) ||
-    !Number.isFinite(updated)
-  )
-    return;
-  const content = data.content as Partial<Guide> | null;
-  if (
-    typeof content?.title !== 'string' ||
-    !content.title.trim() ||
-    typeof content.body !== 'string' ||
-    !content.body.trim()
-  )
-    return;
-  const field = (key: keyof Guide) =>
-    typeof content[key] === 'string' ? (content[key] as string) : '';
-  return {
-    id: entry.id,
-    published,
-    updated,
-    title: content.title,
-    body: content.body,
-    kind: field('kind'),
-    topic: field('topic'),
-    area: field('area'),
-    review: field('review'),
-    image: field('image'),
-    source: field('source'),
-    video: field('video'),
-    services: '',
-  };
+  if (!data) return defaultGuides.find((item) => item.id === entry.id);
+  if (data.hidden !== false) return;
+  const guide = storedGuide(entry.id, data);
+  return guide?.published && guide.updated ? { ...guide, services: '' } : undefined;
 }
 
 export async function guideIndex(reader: Reader) {
-  const list = new Map(starterGuides.map((g) => [g.id, g]));
+  const list = new Map(defaultGuides.map((g) => [g.id, g]));
   for (const entry of await reader.all()) {
-    if (!idPattern.test(entry.id) || entry.id === 'all') continue;
+    if (!idPattern.test(entry.id) || entry.id === 'all' || isEnglishId(entry.id)) continue;
     const value = resolveGuide(entry);
     if (value) list.set(entry.id, value);
     else list.delete(entry.id);
@@ -146,20 +108,22 @@ function illustration(g: Guide, image: string) {
 
 function article(g: Guide, image: string) {
   const target = guideDestination(g.topic);
-  const body = g.body
-    .split(/\n\n+/)
-    .map((s) => {
-      if (g.kind === 'Справочник' && /^\+66[\d ]{8,14}$/.test(s)) {
-        return `<p><a href="tel:${s.replace(/ /g, '')}">${s}</a></p>`;
-      }
-      const [first, ...lines] = s.split('\n');
-      return lines.length
-        ? `<h2>${esc(first)}</h2><p>${lines.map(esc).join('<br>')}</p>`
-        : `<p>${esc(first)}</p>`;
-    })
+  const inline = (text: string) =>
+    guideInline(text)
+      .map((p) => (p.href ? `<a href="${esc(p.href)}">${esc(p.text)}</a>` : p.bold ? `<strong>${esc(p.text)}</strong>` : esc(p.text)))
+      .join('')
+      .replace(/\n/g, '<br>');
+  const body = guideBlocks(g.body)
+    .map((block) =>
+      block.type === 'heading'
+        ? `<h2>${inline(block.text)}</h2>`
+        : 'items' in block
+          ? `<ul>${block.items.map((item) => `<li>${inline(item)}</li>`).join('')}</ul>`
+          : `<p>${inline(block.text)}</p>`,
+    )
     .join('\n');
   return `<article><p>${esc(g.topic)} · ${esc(g.area)}</p><h1>${esc(g.title)}</h1>
- <small>Опубликовано ${date(g.published)}<br>Обновлено ${date(g.updated)} по времени Пхукета</small>
+ ${g.updated ? `<small>Опубликовано ${date(g.published)}<br>Обновлено ${date(g.updated)} по времени Пхукета</small>` : ''}
  ${g.review && g.review <= phuketDay(Date.now()) ? '<aside>Материал требует обновления. Уточните условия перед тем, как принять решение.</aside>' : ''}
  ${g.topic === 'Экстренная помощь' ? '<p><a href="tel:1669">Скорая помощь · 1669</a> · <a href="tel:191">Полиция · 191</a></p>' : ''}
  ${illustration(g, image)}${body}
@@ -174,7 +138,7 @@ function guideHtml(origin: string, rows: Guide[], g?: Guide) {
   const heading = g?.title ?? 'Гиды по Пхукету';
   const title = esc(heading + ' · myUNO');
   const description = g
-    ? g.body.replace(/\s+/g, ' ').slice(0, 195)
+    ? plainText(g.body).replace(/\s+/g, ' ').slice(0, 195)
     : 'Районы, переезд, жильё и экстренная помощь на Пхукете. Пошаговые инструкции и полезные адреса.';
   const image =
     g && /^\/guides\/[\w-]+\.webp$/.test(g.image)
@@ -201,8 +165,9 @@ function guideHtml(origin: string, rows: Guide[], g?: Guide) {
             name: 'myUNO',
             url: origin + '/',
           },
-          datePublished: new Date(g.published).toISOString(),
-          dateModified: new Date(g.updated).toISOString(),
+          ...(g.updated
+            ? { datePublished: new Date(g.published).toISOString(), dateModified: new Date(g.updated).toISOString() }
+            : {}),
           ...(image ? { image } : {}),
         }
       : { '@type': 'CollectionPage', name: heading }),
@@ -214,7 +179,7 @@ function guideHtml(origin: string, rows: Guide[], g?: Guide) {
  ${image ? `<meta property="og:image" content="${esc(image)}">` : ''}
  <script type="application/ld+json">${JSON.stringify(metadata).replace(/</g, '\\u003c')}</script><style>${style}</style></head>
  <body><nav><a href="/?dest=phuket&amp;lang=ru">myUNO</a><a href="${root}">Все гиды по Пхукету</a></nav>
- <main>${g ? article(g, image) : `<h1>${heading}</h1><p>${description}</p>${rows.map((r) => `<section><h2><a href="${root}/${r.id}">${esc(r.title)}</a></h2><small>${esc(r.topic)} · ${date(r.updated)}</small></section>`).join('')}`}</main>
+ <main>${g ? article(g, image) : `<h1>${heading}</h1><p>${description}</p>${rows.map((r) => `<section><h2><a href="${root}/${r.id}">${esc(r.title)}</a></h2><small>${esc(r.topic)}${r.updated ? ' · ' + date(r.updated) : ''}</small></section>`).join('')}`}</main>
  <footer><a class="action" href="/?lang=ru&amp;dest=phuket&amp;read=${g?.id ?? 'all'}">${g ? 'Подписаться или задать вопрос' : 'Поиск по гидам и подписки'}</a></footer></body></html>`;
 }
 
@@ -225,7 +190,7 @@ export function registerGuidePages(
 ) {
   app.get([root, root + '/:id'], async (req, res) => {
     const id = req.params.id;
-    if (id && (!idPattern.test(id) || id === 'all')) return notFound(req, res);
+    if (id && (!idPattern.test(id) || id === 'all' || isEnglishId(id))) return notFound(req, res);
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const item = id ? resolveGuide(await reader.one(id)) : undefined;

@@ -28,7 +28,7 @@ test('each evergreen card resolves to one full bilingual checklist and its local
       assert.equal(rows.length,1)
       assert.equal(indexEntry(rows[0],index).title,card.title)
       assert.equal(field(rows[0])?.intro[index],card.summary)
-      assert.equal(field({...rows[0]}),undefined,'keep a published override authoritative')
+      assert.equal(lifestyleGuides('ru',[{...rows[0],title:'Правка редакции'}])[0].title,'Правка редакции','a card repeats the published title')
     }
   }
 })

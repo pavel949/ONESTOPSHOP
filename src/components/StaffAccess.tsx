@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '../firebase';
 import { GuideEditor } from './GuideEditor';
-import { starterGuides } from '../data/islandGuides';
+import { useGuides } from '../services/guidesLive';
 
 const roles = {
   author: 'Автор',
@@ -330,26 +330,6 @@ function EditorialWorkspace({
   draftsOnly: boolean;
   key?: string;
 }) {
-  const [rows, list] = useState(starterGuides);
-  useEffect(
-    () =>
-      onSnapshot(collection(db, 'guideBooks/phuket/published'), (snapshot) => {
-        if (snapshot.metadata.hasPendingWrites) return;
-        const byId = new Map(starterGuides.map((g) => [g.id, g]));
-        for (const d of snapshot.docs) {
-          const data = d.data();
-          if (data.hidden) byId.delete(d.id);
-          else if (data.content && data.updated && data.published)
-            byId.set(d.id, {
-              ...data.content,
-              id: d.id,
-              updated: data.updated.toMillis(),
-              published: data.published.toMillis(),
-            });
-        }
-        list([...byId.values()]);
-      }),
-    [],
-  );
+  const { rows } = useGuides();
   return <GuideEditor draftsOnly={draftsOnly} rows={rows} />;
 }

@@ -12,6 +12,8 @@ const publicHubs = {
   investments: '/phuket/real-estate/sale',
   experiences: '/phuket/experiences',
   services: '/phuket/services',
+  situations: '/phuket/life',
+  relocation: '/phuket/life/plan',
 };
 const dist = resolve(process.env.SEO_BUILD_DIR || 'dist');
 const template = readFileSync(resolve(dist, 'index.html'), 'utf8');
@@ -73,7 +75,9 @@ test('runtime crawler assets use the supplied origin and exclude private tabs', 
     assert.ok(robots.includes('Disallow: /*?*tab=' + tab));
     assert.ok(!xml.includes('tab=' + tab));
   }
-  for (const tab of PUBLIC_TABS) assert.ok(xml.includes('<loc>' + origin + (publicHubs[tab] || '/?tab=' + tab) + '</loc>'));
+  // «My plan» is personal: it opens by address but is not offered to search engines.
+  assert.ok(!xml.includes('/life/plan'));
+  for (const tab of PUBLIC_TABS.filter((t) => t !== 'relocation')) assert.ok(xml.includes('<loc>' + origin + (publicHubs[tab] || '/?tab=' + tab) + '</loc>'));
 });
 
 test('first visit matches server language and explicit URL overrides saved preference', () => {

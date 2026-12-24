@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { demandAlias, demandNicheForVertical, prioritizePhuketDemand, searchPhuketDemand } from '../src/domain/phuketDemand';
 import { EMPTY_BUY_CRITERIA } from '../src/domain/buySearch';
 import { federatedSearch, publishedSalePrice, rentalIntent, matchesSaleSearch, type SearchSources } from '../src/utils/federatedSearch';
 
@@ -116,3 +117,38 @@ test('active translated labels including custom terminology match the same publi
   assert.equal(url.pathname,'/phuket/services/flowers')
  }
 })
+
+test('Phuket homepage ranks measured anchors without mutating original order or estimating unknown demand',()=>{
+  const rows=['rentals','neighbourhoods','suggestions','popular-services','how-we-work','sale'];
+  assert.deepEqual(prioritizePhuketDemand(true,rows,x=>x),['rentals','suggestions','sale','neighbourhoods','popular-services','how-we-work']);
+  assert.deepEqual(prioritizePhuketDemand(false,rows,x=>x),rows);
+  assert.deepEqual(rows,['rentals','neighbourhoods','suggestions','popular-services','how-we-work','sale']);
+  assert.deepEqual(prioritizePhuketDemand(true,['experiences','services'],x=>x),['services','experiences']);
+  assert.deepEqual(prioritizePhuketDemand(true,['transfers','car-rental','flowers','tours','cleaning'],x=>x),['car-rental','tours','transfers','flowers','cleaning']);
+  assert.deepEqual(prioritizePhuketDemand(true,['flowers','auto_rental','transfer','tours_excursions'],demandNicheForVertical),['auto_rental','tours_excursions','flowers','transfer']);
+});
+
+test('reviewed generic Phuket aliases support four languages and do not strip qualifiers',()=>{
+  for(const phrase of ['phuket car rental','пхукет аренда авто','普 吉 岛 租车','เช่ารถภูเก็ต']){
+    assert.equal(demandAlias(phrase,'phuket')?.group,'services');
+    assert.equal(demandAlias(phrase,'phuket')?.alias,'car rental');
+  }
+  assert.equal(demandAlias('phuket car rental with driver','phuket'),undefined);
+  assert.equal(demandAlias('phuket car rental 2000 THB','phuket'),undefined);
+  assert.equal(demandAlias('phuket car rental','bali'),undefined);
+});
+
+test('generic alias only supplements intended group and preserves moderation, destination and capacity',()=>{
+  const base={id:'h',title:'Surin Hotel',area:'Surin',propertyClass:'hotel',
+    destinationId:'phuket',dealModes:['rent_short'],minPricePerNight:100,
+    minPricePerMonth:0,maxGuests:2};
+  const src={complexes:[base,{...base,id:'hidden',approvalStatus:'pending'},{...base,id:'bali',destinationId:'bali'},{...base,id:'layantara-villa-resort',approvalStatus:'pending'}],
+    stays:[],offerings:[],providers:[],charters:[],situations:[],investments:[]} as unknown as SearchSources;
+  const opts={destinationId:'phuket',isRu:false};
+  const fallback=searchPhuketDemand('普 吉 岛 酒店',src,opts,true);
+  assert.deepEqual(fallback.groups.rentals.map(h=>h.id),['h']);
+  assert.equal(fallback.totals.buy,0);
+  assert.equal(searchPhuketDemand('phuket hotels near airport',src,opts,true).totals.rentals,0);
+  assert.equal(searchPhuketDemand('phuket hotels',src,{...opts,guests:5},true).totals.rentals,0);
+  assert.equal(searchPhuketDemand('phuket hotels',src,opts,false).totals.rentals,0);
+});

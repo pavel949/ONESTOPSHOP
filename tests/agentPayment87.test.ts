@@ -1,17 +1,49 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type Transaction } from 'firebase-admin/firestore';
 import {
   initLedger,
   ledgerDb,
   BOOTSTRAPPED_ADMIN_EMAIL,
 } from '../server/ledger';
-import { agentPayment } from '../server/agentPayment';
+import { agentPayment, retryClosedAgentPayment } from '../server/agentPayment';
 import { businessReport } from '../server/businessReport';
 import { cashCheck } from '../server/cashCheck';
 import { hash87 } from '../server/agentBooks';
 import { parseStatement } from '../src/domain/statement';
 import { recordChannel } from '../server/journey';
+const closedTransaction = () =>
+  Object.assign(new Error('3 INVALID_ARGUMENT: Transaction is invalid or closed.'), { code: 3 });
+
+test('agent payment restarts only a closed transaction, at most twice', async () => {
+  let attempts = 0;
+  assert.equal(await retryClosedAgentPayment(async () => {
+    if (++attempts === 1) throw closedTransaction();
+    return 'fresh transaction';
+  }), 'fresh transaction');
+  assert.equal(attempts, 2);
+  for (const failure of [
+    Object.assign(new Error('3 INVALID_ARGUMENT: invalid field'), { code: 3 }),
+    Object.assign(new Error('Transaction is invalid or closed.'), { code: 7 }),
+    Error('conflict'),
+    Error('access'),
+  ]) {
+    attempts = 0;
+    await assert.rejects(retryClosedAgentPayment(async () => {
+      attempts++;
+      throw failure;
+    }), error => error === failure);
+    assert.equal(attempts, 1);
+  }
+  attempts = 0;
+  const failure = closedTransaction();
+  await assert.rejects(retryClosedAgentPayment(async () => {
+    attempts++;
+    throw failure;
+  }), error => error === failure);
+  assert.equal(attempts, 3);
+});
+
 test('Agent and operator statements reconcile actual batch withdrawals once, reject wrong/stale amounts and close month', async () => {
   assert.match(process.env.FIRESTORE_EMULATOR_HOST ?? '', /^127\.0\.0\.1:\d+$/);
   process.env.LEDGER_PROJECT_ID = 'demo-onestop';
@@ -142,9 +174,32 @@ test('Agent and operator statements reconcile actual batch withdrawals once, rej
   await assert.rejects(run(tour), /conflict/);
   const later = { ...tour, day: '2026-03-03' };
   const pending = await run(later);
-  assert.ok(
-    (await run({ ...later, confirm: pending.token, attest: true })).recorded,
-  );
+  // Simulate a transport error after the first genuine commit. On replay the
+  // stable payment marker and history must return duplicate, not pay again.
+  let attempts = 0;
+  const interruptedDb = new Proxy(db, {
+    get(target, key) {
+      if (key === 'runTransaction') {
+        return async (fn: (tx: Transaction) => Promise<unknown>) => {
+          const result = await target.runTransaction(fn);
+          if (++attempts === 1) throw closedTransaction();
+          return result;
+        };
+      }
+      const value = Reflect.get(target, key, target);
+      return typeof value === 'function' ? value.bind(target) : value;
+    },
+  });
+  const recovered = await agentPayment(interruptedDb, owner, {
+    ...body, ...later, confirm: pending.token, attest: true,
+  });
+  assert.equal(attempts, 2);
+  assert.deepEqual(recovered, { recorded: true, duplicate: true });
+  const payment = await db.doc(root + 'agentPayments/' + hash87('BANK89')).get();
+  assert.equal(payment.get('amount'), 3000);
+  assert.deepEqual(payment.get('keys'), ['deals_house3']);
+  const reportAfterReplay = await businessReport(db, destination);
+  assert.equal(reportAfterReplay.agents?.shares.filter(r => r.key === 'deals_house3' && r.batch === hash87('BANK89')).length, 1);
   await db.doc('auditLog/offline_' + hash87('BANK87')).update({ amount: 6001 });
   assert.ok(!(await cashCheck(db, owner, destination, month, lines)).ready);
 });

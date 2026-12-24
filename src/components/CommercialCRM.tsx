@@ -152,7 +152,7 @@ const groupNames = {
   purchase_inquiry: 'Покупка',
   service_enquiry: 'Услуги',
   experience_enquiry: 'Досуг и экскурсии',
-  life_situation: 'Помощь',
+  life_situation: 'Жизнь на острове',
   partner_application: 'Партнёрство',
 };
 function Input({

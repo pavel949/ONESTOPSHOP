@@ -57,7 +57,7 @@ export const guides: Record<keyof typeof marketNames, Guide> = {
     title: ['Как подготовить обращение', 'Preparing a request'],
     points: [
       [
-        'Опишите, что произошло, где вы находитесь и когда нужна помощь. Не отправляйте коды из СМС и банковские данные.',
+        'Опишите, что произошло, где Вы находитесь и когда нужна помощь. Не отправляйте коды из СМС и банковские данные.',
         'Describe what happened, your location and deadline. Never send verification codes or bank details.',
       ],
       [
@@ -74,11 +74,7 @@ export const filters = {
   stays: { pool: 'Бассейн', bedrooms: '2+ спальни' },
   experiences: { today: 'Сегодня', near: 'Район', price: 'Цена до' },
   services: { today: 'Сегодня', near: 'Район', price: 'Цена до' },
-  situations: {
-    urgent: 'Срочно или сегодня',
-    planned: 'По плану',
-    relocation: 'Переезд',
-  },
+  situations: {},
 };
 export const blocks = {
   tips: 'Советы',

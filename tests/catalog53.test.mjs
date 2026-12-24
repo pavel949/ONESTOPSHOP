@@ -152,6 +152,7 @@ function extract(file, names) {
       boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},freeCancel:false,guideLang:'',departureTimes,
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
+      situations:[],
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{text:()=>''},
       useMemo: (fn) => fn(),
       guestCatalogOfferings,

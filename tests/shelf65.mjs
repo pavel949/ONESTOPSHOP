@@ -127,12 +127,11 @@ try {
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       console.log('PASS guest',tab);
     }
-    await p.getByRole('button',{name:/^Меню и/}).first().tap();
-    await p.getByRole('button',{name:/Экстренная помощь · SOS/}).first().tap();
+    await p.locator('header.site-header').getByRole('button',{name:'SOS',exact:true}).tap();
     await p.waitForURL(/\/phuket\/sos/);await p.locator('[data-sos-topic=border]').tap();await p.getByText('Попросите',{exact:false}).first().waitFor();
     assert.ok((await p.locator('main a[href^="tel:"]').count())>0);
     await open('situations&sit=arrival_everyday');
-    for(const name of ['Аренда жилья на отпуск','Аренда авто к прилёту','Трансфер из аэропорта','Официальный Fast Track в аэропорту','Консультация по въезду после частых поездок'])
+    for(const name of ['Проверить правила въезда','Добраться из аэропорта до жилья'])
       await p.getByText(name,{exact:true}).first().waitFor();
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     console.log('PASS emergency assistance links and arrival services');

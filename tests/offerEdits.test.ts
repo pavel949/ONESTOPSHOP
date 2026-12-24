@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { inquiryReferenceRecords, sameInquiryReference } from '../src/domain/inquiryReferences';
+import { photoFor, photos } from '../src/data/photos';
+import { tripDuration, tripFamily } from '../src/data/phuketTrips';
 import { siteCardRecord } from '../src/domain/siteCards';
 import { readFileSync } from 'node:fs';
 import { applyOfferEdits, cleanOfferEdit, isEditableCardId } from '../src/domain/offerEdits';
@@ -68,4 +71,46 @@ test('materializing existing enquiry cards preserves IDs, prices, wording and vi
     else assert.deepEqual(applyOfferEdits(phuketServices, records), phuketServices);
   }
   assert.equal(siteCardRecord('not-an-existing-card'), undefined);
+});
+
+test('all 43 enquiry snapshots preserve card identity, price, content and routing metadata', () => {
+  const records = inquiryReferenceRecords();
+  assert.equal(records.length, 43);
+  assert.equal(new Set(records.map(row => row.id)).size, records.length);
+  assert.equal(records.filter(row => row.section === 'services').length, 29);
+  assert.equal(records.filter(row => row.section === 'trips').length, 14);
+  for (const [index, card] of phuketServices.entries()) {
+    const row = records[index];
+    const photoKey = photoFor(card.leaf, card.path[1].id);
+    assert.equal(row.rank, index);
+    assert.deepEqual(row.route, {
+      leaf: card.leaf, category: card.category, path: card.path, monthly: card.monthly,
+      enquiryCategory: card.category === 'fast_track' ? 'fast_track' : card.path[0].id,
+      photoKey, photo: Object.hasOwn(photos, photoKey) ? photos[photoKey] : null,
+    });
+  }
+  for (const [index, card] of trips.entries()) {
+    const row = records[phuketServices.length + index];
+    assert.equal(row.rank, index);
+    assert.deepEqual(row.route, {
+      root: card.root, sub: card.sub, vertical: card.vertical, hours: card.hours ?? null,
+      duration: tripDuration(card), family: tripFamily(card.id), transfer: card.root === 'islands',
+      privateGroup: card.sub === 'Sailing Catamarans',
+      enquiryKind: card.sub === 'Sailing Catamarans' ? 'yacht' : 'tour', photo: card.photo,
+    });
+  }
+  for (const row of records) {
+    const card = [...phuketServices, ...trips].find(card => card.id === row.id)!;
+    assert.deepEqual([row.titleRu, row.titleEn, row.textRu, row.textEn, row.priceThb, row.hidden, row.image],
+      [card.ru, card.en, card.detailRu, card.detailEn, card.price, card.hidden, card.image ?? null]);
+    assert.equal(row.mode, 'enquiry');
+    assert.equal(row.currency, 'THB');
+    assert.equal(row.destinationId, 'phuket');
+    assert.equal(row.schemaVersion, 1);
+    for (const field of ['ownerId','partnerId','approvalStatus','priceAmount','availability','commissionPct','paymentReference'])
+      assert.ok(!(field in row), field);
+    assert.ok(sameInquiryReference(row, JSON.parse(JSON.stringify(row))));
+    assert.ok(!sameInquiryReference(row, {...row, hidden: !row.hidden}));
+  }
+  assert.deepEqual(inquiryReferenceRecords(), records);
 });

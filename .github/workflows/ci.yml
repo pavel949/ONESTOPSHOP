@@ -214,6 +214,14 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npm run test:dashboard
+      - name: Admin review-only and explicit publication acceptance (emulators)
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop "node tests/adminReviewPublish.browser.mjs"
+      - name: Edit a guide, a situation and a site text and see them on the site
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:content:browser
 
   commerce:
     runs-on: ubuntu-latest
@@ -258,6 +266,10 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npm run test:direct:browser
+      - name: Supplier email draft to public listing in Chromium (emulators)
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop "tsx tests/supplierOffers.browser.mts"
 
   acceptance:
     runs-on: ubuntu-latest
