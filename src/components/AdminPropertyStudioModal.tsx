@@ -1838,7 +1838,7 @@ export default function AdminPropertyStudioModal({
                       {districtChoices.map(d=><option value={d} key={d}>{displayPropertyDistrict(d,t)}</option>)}
                       {initialComplex?.area && !districtChoices.some(d=>propertyDistrict(initialComplex.area,[d]))&&<option value={initialComplex.area}>{initialComplex.area} · {t('сохранённое значение','existing value')}</option>}
                     </select>
-                    {!districtChoices.length&&<p>{t('Добавьте районы в настройках направления.','Add districts in destination settings.')}</p>
+                    {!districtChoices.length&&<p>{t('Добавьте районы в настройках направления.','Add districts in destination settings.')}</p>}
                   </div>
                   <div>
                     <label className="text-muted block mb-1.5">
