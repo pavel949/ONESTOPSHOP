@@ -1,6 +1,7 @@
+import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import { useProjects } from './ProjectDirectory';
@@ -8,6 +9,7 @@ import { configuredHomes } from '../domain/configuredHomes';
 import { useStock } from './StockStore';
 import { commonAreas } from '../data/commonAreas';
 import { publishedPrice } from '../domain/catalogPresentation';
+import { CardImage } from './CardImage';
 import type { PropertyComplex } from '../types';
 
 const LAYANTARA_ID = 'layantara-villa-resort';
@@ -33,25 +35,26 @@ export function HomeRail({
   function move(dir: number) {
     const el = rail.current;
     if (el?.firstElementChild)
-      el.scrollBy({ left: dir * (el.firstElementChild.clientWidth + 12) });
+      el.scrollBy({ left: dir * (el.firstElementChild.clientWidth + 16) });
   }
 
   return (
-    <section className="min-w-0" aria-label={title} data-shelf={id}>
-      <div className="flex items-end gap-2 mb-3">
-        <div className="flex-1 min-w-0">
-          <h2 className="text-section">{title}</h2>
+    <section className="min-w-0 space-y-4" aria-label={title} data-shelf={id}>
+      <div className="flex items-end gap-3">
+        <div className="flex-1 min-w-0 space-y-1">
+          <h2 className="text-section text-ink">{title}</h2>
           {subtitle && (
-            <p className="text-xs sm:text-sm text-muted mt-0.5">{subtitle}</p>
+            <p className="text-sm text-muted">{subtitle}</p>
           )}
         </div>
         {all && (
           <button
-            className="text-brand text-sm font-semibold min-h-11 hover:underline shrink-0 cursor-pointer"
+            className="inline-flex min-h-11 items-center gap-1 text-ocean hover:text-brand text-sm font-semibold hover:underline shrink-0 cursor-pointer"
             type="button"
             onClick={all}
           >
-            {t('Все', 'All')} →
+            <span>{t('Все', 'All')}</span>
+            <ArrowRight className="size-4" aria-hidden="true" />
           </button>
         )}
         {count > 3 &&
@@ -59,7 +62,7 @@ export function HomeRail({
             <button
               key={d}
               type="button"
-              className="hidden md:grid size-10 place-items-center border border-line hover:border-brand rounded-full text-brand cursor-pointer shrink-0"
+              className="hidden md:grid size-11 place-items-center border border-line bg-field hover:border-ocean rounded-full text-ink cursor-pointer shrink-0"
               aria-label={
                 d < 0 ? t('Назад', 'Previous') : t('Далее', 'Next')
               }
@@ -125,13 +128,10 @@ export function HomeRentals({
     <>
       <HomeRail
         id="rentals"
-        title={t(
-          'Курорты и комплексы',
-          'Resorts & residences'
-        )}
+        title={t('Жильё в аренду', 'Homes for rent')}
         subtitle={t(
-          'Виллы и апартаменты на ваши даты',
-          'Villas & apartments for your dates'
+          'Проверенные виллы и апартаменты на Пхукете с поддержкой команды.',
+          'Verified villas and apartments across Phuket with direct local support.'
         )}
         all={all}
       >
@@ -148,16 +148,38 @@ export function HomeRentals({
             ? Math.min(...groupRates)
             : null;
 
-          const priceLabel =
-            r.id === LAYANTARA_ID
-              ? t('Цена на ваши даты', 'Price for your dates')
-              : minGroupThb
-                ? `${t('от ', 'from ')}${minGroupThb.toLocaleString(locale)} ฿${t(' / ночь', ' / night')}`
-                : publishedPrice(r.p?.minNightlyPrice)
-                  ? `${t('от ', 'from ')}${formatPrice(r.p!.minNightlyPrice)}${t(' / ночь', ' / night')}`
-                  : publishedPrice(r.p?.minMonthlyPrice)
-                    ? `${t('от ', 'from ')}${formatPrice(r.p!.minMonthlyPrice)}${t(' / мес', ' / mo')}`
-                    : t('Посуточно и месяц+', 'Nightly & monthly');
+          const priceNode = minGroupThb ? (
+            <>
+              <span className="font-bold text-brand tabular-nums">
+                THB {minGroupThb.toLocaleString(locale)}
+              </span>
+              <span className="font-normal text-muted text-xs">
+                {t(' / ночь', ' / night')}
+              </span>
+            </>
+          ) : publishedPrice(r.p?.minPricePerNight) ? (
+            <>
+              <span className="font-bold text-brand tabular-nums">
+                {formatPrice(r.p!.minPricePerNight)}
+              </span>
+              <span className="font-normal text-muted text-xs">
+                {t(' / ночь', ' / night')}
+              </span>
+            </>
+          ) : publishedPrice(r.p?.minPricePerMonth) ? (
+            <>
+              <span className="font-bold text-brand tabular-nums">
+                {formatPrice(r.p!.minPricePerMonth)}
+              </span>
+              <span className="font-normal text-muted text-xs">
+                {t(' / мес', ' / mo')}
+              </span>
+            </>
+          ) : (
+            <span className="font-bold text-brand">
+              {t('Посуточно и месяц+', 'Nightly & monthly')}
+            </span>
+          );
 
           const inventoryLabel = groups[i].length
             ? `${t('Квартир', 'Apartments')}: ${groups[i].length}`
@@ -170,29 +192,37 @@ export function HomeRentals({
               type="button"
               key={r.key}
               onClick={() => open(r.id)}
-              className="text-left flex flex-col cursor-pointer"
+              className="text-left flex flex-col h-full cursor-pointer"
             >
-              {photo && (
-                <img
-                  {...responsive(photo, '(min-width: 1024px) 420px, 80vw')}
-                  loading="lazy"
-                  alt=""
-                  onError={(e) => {
-                    e.currentTarget.hidden = true;
-                  }}
-                />
-              )}
-              <span className="p-3.5 flex flex-col gap-1 grow w-full">
-                <span className="text-xs font-medium text-muted">
-                  {[r.area, inventoryLabel].filter(Boolean).join(' · ')}
+              <CardImage
+                {...(photo ? responsive(photo, '(min-width: 1024px) 420px, 80vw') : { src: undefined })}
+                alt={r.title}
+                overlay={
+                  r.area ? (
+                    <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+                      {areaLabel(r.area,t)}
+                    </span>
+                  ) : undefined
+                }
+              />
+              <span className="p-4 flex flex-col gap-2 grow w-full">
+                <span className="space-y-1">
+                  <strong className="block text-base font-semibold text-ink leading-snug line-clamp-2">
+                    {r.title}
+                  </strong>
+                  {inventoryLabel && (
+                    <span className="block text-sm text-muted">
+                      {inventoryLabel}
+                    </span>
+                  )}
                 </span>
-                <strong className="text-sm sm:text-base font-bold text-ink leading-snug">
-                  {r.title}
-                </strong>
-                <span className="mt-auto pt-1.5 flex items-center justify-between gap-2 text-sm tabular-nums">
-                  <span className="font-bold text-brand">{priceLabel}</span>
-                  <span className="text-xs font-semibold text-brand">
-                    {t('Открыть', 'Open')} →
+                <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
+                  <span className="min-w-0 truncate">{priceNode}</span>
+                  <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">
+                    {r.id === LAYANTARA_ID
+                      ? t('Виллы', 'View villas')
+                      : t('Открыть', 'View home')}{' '}
+                    →
                   </span>
                 </span>
               </span>
@@ -203,10 +233,10 @@ export function HomeRentals({
 
       <HomeRail
         id="apartments"
-        title={t('Квартиры, свободные на ваши даты', 'Apartments available for your dates')}
+        title={t('Квартиры на Пхукете', 'Apartments in Phuket')}
         subtitle={t(
-          'Точные планировки в Бангтао и Най-Янге',
-          'Exact floor plans in Bangtao and Nai Yang'
+          'Точные планировки в Бангтао и Найянге',
+          'Exact floor plans in Bang Tao and Nai Yang'
         )}
         all={all}
       >
@@ -215,11 +245,12 @@ export function HomeRentals({
           const roomLabel = u.bedrooms
             ? `${u.bedrooms} ${t(u.bedrooms === 1 ? 'спальня' : 'спальни', u.bedrooms === 1 ? 'bedroom' : 'bedrooms')}`
             : t('Апартаменты', 'Apartment');
+          const areaBadge = u.item.area || 'Bangtao';
 
           return (
             <a
               key={u.id}
-              className="flex flex-col"
+              className="flex flex-col h-full"
               href={
                 '/?tab=stays&dest=phuket&lang=' +
                 locale +
@@ -240,37 +271,50 @@ export function HomeRentals({
                 openApartment(u.id);
               }}
             >
-              <img
+              <CardImage
                 {...responsive('/bang/apartments/' + u.images[0] + '.webp', '(min-width: 1024px) 420px, 80vw')}
-                alt=""
-                loading="lazy"
-              />
-              <span className="p-3.5 flex flex-col gap-1 grow w-full">
-                <span className="text-xs font-medium text-muted truncate">
-                  {u.item.name} · {u.item.area || 'Bangtao'}
-                </span>
-                <strong className="text-sm sm:text-base font-bold text-ink leading-snug">
-                  {[roomLabel, u.label, u.sqm ? `${u.sqm} ${t('м²', 'm²')}` : '']
-                    .filter(Boolean)
-                    .join(' · ')}
-                </strong>
-                <span className="text-xs text-muted">
-                  {[
-                    u.capacity &&
-                      `${t('До ', 'Up to ')}${u.capacity}${t(' гостей', ' guests')}`,
-                    u.beach && `${u.beach}${t(' м до моря', ' m to beach')}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className="mt-auto pt-1.5 flex items-center justify-between gap-2 text-sm tabular-nums">
-                  <span className="font-bold text-ink">
-                    {minThb
-                      ? `${t('от ', 'from ')}${minThb.toLocaleString(locale)} ฿${t(' / ночь', ' / night')}`
-                      : t('Цена по запросу', 'Price on request')}
+                alt={[u.item.name, roomLabel, u.label].filter(Boolean).join(' · ')}
+                overlay={
+                  <span className="absolute top-2.5 left-2.5 rounded-full bg-field/95 px-2.5 py-1 text-xs font-semibold text-ink shadow-xs">
+                    {areaLabel(areaBadge, t)}
                   </span>
-                  <span className="text-xs font-semibold text-brand whitespace-nowrap">
-                    {t('Даты', 'Dates')} →
+                }
+              />
+              <span className="p-4 flex flex-col gap-2 grow w-full">
+                <span className="space-y-1">
+                  <strong className="block text-base font-semibold text-ink leading-snug line-clamp-2">
+                    {[u.item.name, roomLabel, u.label].filter(Boolean).join(' · ')}
+                  </strong>
+                  <span className="block text-sm text-muted">
+                    {[
+                      u.sqm ? `${u.sqm} ${t('м²', 'm²')}` : '',
+                      u.capacity &&
+                        `${t('до ', 'up to ')}${u.capacity}${t(' гостей', ' guests')}`,
+                      u.beach && `${u.beach}${t(' м до моря', ' m to beach')}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+                <span className="mt-auto pt-3 border-t border-line-soft flex items-baseline justify-between gap-2 text-sm tabular-nums">
+                  <span className="min-w-0 truncate">
+                    {minThb ? (
+                      <>
+                        <span className="font-bold text-brand tabular-nums">
+                          THB {minThb.toLocaleString(locale)}
+                        </span>
+                        <span className="font-normal text-muted text-xs">
+                          {t(' / ночь', ' / night')}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-bold text-brand">
+                        {t('Цена по запросу', 'Price on request')}
+                      </span>
+                    )}
+                  </span>
+                  <span className="text-xs font-semibold text-ocean whitespace-nowrap shrink-0">
+                    {t('Даты', 'View home')} →
                   </span>
                 </span>
               </span>

@@ -14,7 +14,7 @@ import {
   ledgerDb,
   isLedgerAdmin,
   requireUser,
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
 } from './ledger';
 import { clientIp, createRateLimiter } from './security';
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -37,8 +37,7 @@ export async function cashCheck(
     throw Error('input');
   return db.runTransaction(async (tx) => {
     if (
-      actor.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-      !(await isLedgerAdmin(actor, tx))
+      !(await isPlatformOwner(actor, tx))
     )
       throw Error('access');
     const ref = db.doc(

@@ -108,10 +108,11 @@ export default function ProjectStatusPanel({
             </p>
           )}
         </div>
-        <ContactActions compact topic={{ projectCode, projectTitle: project.title }} />
+        {/* Phones already have the contact bar pinned to the bottom of this page. */}
+        <div className="hidden md:block"><ContactActions compact topic={{ projectCode, projectTitle: project.title }} /></div>
       </div>
 
-      {typeof pct === 'number' && kind !== 'unknown' && (
+      {typeof pct === 'number' && kind === 'offplan' && (
         <div>
           <div className="mb-1 flex justify-between text-xs text-muted">
             <span>{t('Готовность', 'Progress')}</span>
@@ -125,7 +126,7 @@ export default function ProjectStatusPanel({
 
       <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-4">
         {typeof left === 'number' && forSale && (
-          <Fact label={t('По данным каталога', 'Listed for sale')} value={String(left)} />
+          <Fact label={t('В продаже', 'Listed for sale')} value={String(left)} />
         )}
         {specs && <Fact label={t('Первый взнос', 'Down payment')} value={`${specs.downPaymentPct}%`} />}
         {specs?.eiaStatus && <Fact label="EIA" value={EIA[specs.eiaStatus]?.[L] ?? specs.eiaStatus} />}

@@ -11,8 +11,8 @@ import zh from '../src/locales/zh.json';
 const serverCatalogs = { de, fr, th, zh, en: {}, ru: {} };
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {SafetyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
-import {marketCanonicalHref, marketParams, marketPath, marketRoute} from '../src/domain/marketHubs';
+import {EmergencyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
+import {emergencyDestination, marketCanonicalHref, marketParams, marketPath, marketRoute} from '../src/domain/marketHubs';
 import type { Express, Request, Response } from 'express';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
 import { PUBLIC_TABS, publicOrigin } from './seo';
@@ -86,7 +86,7 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     experiences: ['Впечатления', 'Experiences'],
     services: ['Услуги для жизни на острове', 'Services for island life'],
     situations: ['Особые ситуации', 'Expat life'],
-    sos: ['Экстренная помощь SOS · Пхукет', 'Emergency SOS · Phuket'],
+    sos: ['Экстренная помощь', 'Emergency help'],
     relocation: ['Переезд и визы', 'Visas & relocation'],
     investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
@@ -210,13 +210,13 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   return html.replace('<div id="root"></div>', () => block);
 }
 
-export function safetyHtml(template:string,origin:string,raw:unknown){
+export function emergencyHtml(template:string,origin:string,raw:unknown){
   const locale=safetyLang(raw);
   const title=escapeHtml(safetyCopy(locale,'title')+' · '+safetyCopy(locale,'place')+' | myUNO');
   const description=escapeHtml(safetyCopy(locale,'hint')+' · '+safetyCopy(locale,'urgent'));
   const url=escapeHtml(origin+safetyUrl(locale));
   const alternates=safetyLocales.map(lang=>`<link rel="alternate" hreflang="${lang}" href="${escapeHtml(origin+safetyUrl(lang))}" />`).join('');
-  const body=renderToStaticMarkup(createElement(SafetyPage,{locale}));
+  const body=renderToStaticMarkup(createElement(EmergencyPage,{locale}));
   return template.replace(/<html lang="[^"]*"/,`<html lang="${locale}"`)
     .replace(/<link rel="preload" as="image"[^>]*>/g,'')
     .replace(/<title>.*?<\/title>/,`<title>${title}</title>`)
@@ -254,20 +254,29 @@ export function registerPrerender(
     }
   });
   // registerLifestylePages owns the edition, archives and articles, including /lifestyle.
-  app.get('/phuket/safety',async(req,res,next)=>{
-    try{
-      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
-      res.type('html').send(safetyHtml(await readTemplate(),origin,req.query.lang));
-    }catch(error){next(error)}
+  // One emergency page. The former safety guide address keeps its language on the way there.
+  app.get(/^\/([a-z_]+)\/safety\/?$/, (req, res) => {
+    const dest = emergencyDestination(req.path);
+    if (!dest) return notFound(req, res);
+    res.redirect(308, '/' + dest + '/sos' + new URL(req.originalUrl, 'https://localhost').search);
   });
-  app.get(['/','/index.html','/phuket/sos','/phuket/sos/',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
+  app.get('/phuket/sos', async (req, res, next) => {
+    try {
+      const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
+      const lang = language(typeof req.query.lang === 'string' ? req.query.lang : null);
+      if (!lang) res.vary('Accept-Language');
+      const preferred = lang ?? language(req.get('accept-language')?.split(/[,;]/)[0] ?? '') ?? 'en';
+      res.type('html').send(emergencyHtml(await readTemplate(), origin, preferred));
+    } catch (error) { next(error) }
+  });
+  app.get(['/','/index.html',/^\/[a-z_]+\/sos\/?$/,/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
       if (!explicitLang) res.vary('Accept-Language');
       const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
       const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
-      const isSosRoute = /^\/phuket\/sos\/?$/.test(req.path);
+      const isSosRoute = Boolean(emergencyDestination(req.path));
       const route=marketRoute(req.path);
       if(!isSosRoute&&!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
       const url = new URL(req.originalUrl, 'http://localhost');

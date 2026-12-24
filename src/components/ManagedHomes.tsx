@@ -11,7 +11,7 @@ export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
 import {OwnHere} from './OwnHere'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
-import {areaKey} from '../domain/areaNames'
+import {areaLabel,areaKey} from '../domain/areaNames'
 
 const features:Record<string,[string,string]>={
  wifi:['Wi-Fi','Wi-Fi'],tv:['Smart TV','Smart TV'],kitchen:['Оборудованная кухня','Equipped kitchen'],
@@ -24,7 +24,7 @@ type Unit=(typeof managed)[number]
 export function managedMatches(query:string,areas:string[],beds:number,guests:number,units=managed){
  return units.filter(u=>{
   const area=u.item.area||'Bangtao'
-  const names=area==='Bangtao'?'Банг Тао Бангтао Bang Tao Bangtao Лагуна Laguna':'Nai Yang Най Янг'
+  const names=area==='Bangtao'?'Бангтао Bang Tao Лагуна Laguna':'Nai Yang Найянг'
   return (!areas.length||areas.some(a=>areaKey(a)===areaKey(area)))&&
    (!beds||(u.bedrooms??0)>=beds)&&(!u.capacity||u.capacity>=guests)&&
    (!query.trim()||matchesBilingualQuery([u.item.name,u.item.address,area,names,u.label, u.id,
@@ -139,7 +139,7 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
    <Photos unit={u}/>
    <a className="flex-1 flex flex-col justify-between gap-2 p-4" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
     <span className="space-y-1">
-      <span className="block text-xs font-medium text-muted">{u.item.area} · {t('Кондо','Condo')}</span>
+      <span className="block text-xs font-medium text-muted">{areaLabel(u.item.area,t)} · {t('Кондо','Condo')}</span>
       <strong className="block text-base sm:text-lg font-semibold text-ink group-hover:text-brand transition-colors">{title}</strong>
       {details && <span className="block text-xs sm:text-sm text-muted tabular-nums">{details}</span>}
       <StayHost compact/>
@@ -163,7 +163,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей: до','Sleeps up to')+' '+u.capacity:t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  if(!rows.length)return null
@@ -171,7 +171,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     <Photos unit={u}/>
     <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
      <strong>{title(u)}</strong>
-     <p className="text-sm text-muted">{u.item.area} · {details(u)}</p>
+     <p className="text-sm text-muted">{areaLabel(u.item.area,t)} · {details(u)}</p>
      <StayHost compact/>
      <StockPrice id={u.id}/>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
@@ -181,17 +181,6 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const groups=groupHomes(rows)
  const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
  return <section className="my-6 space-y-4 min-w-0">
-  {open&&!flat&&groups.length>1&&<>
-    <h2 className="text-xl font-semibold">{t('Комплексы с квартирами','Residences with apartments')}</h2>
-    <Rail compact label={t('Выбрать комплекс','Choose a residence')}>
-     {groups.map(([u])=><button type="button" key={u.project} onClick={()=>open(u.project)} className="text-left snap-start self-start group">
-       <img loading="lazy" className="aspect-[3/2] w-full rounded-card object-cover group-hover:brightness-90" {...responsive(u.item.images[0], '(min-width: 1024px) 320px, 70vw')} alt=""/>
-       <strong className="block mt-2 text-sm">{u.item.name} →</strong>
-       <span className="text-sm text-muted">{u.item.area}</span>
-       <ResidenceCounts id={u.project}/>
-     </button>)}
-    </Rail>
-  </>}
   <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
   <p className="text-sm">{dates&&rows.some(u=>(stayTotal(stock,u.id,dates.from,dates.until)??0)>0)?t('Цены указаны за весь срок. Команда на Пхукете подтвердит доступность.','Prices cover the entire stay. Our Phuket team will confirm availability.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
   {open&&!flat?groups.map(items=>{
@@ -199,9 +188,8 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
       <h3><button type="button" className="font-semibold text-lg text-left text-brand hover:underline min-h-11" onClick={()=>open(id)}>{item.name} →</button></h3>
       <ResidenceCounts id={id}/>
-      <p className="text-sm text-muted">{item.area} · {t('Под нашим управлением','Managed by our team')} · {items.length}</p>
+      <p className="text-sm text-muted">{areaLabel(item.area,t)}</p>
       {items.length>1?<Rail label={item.name}>{cards(items)}</Rail>:grid(items)}
-      <button type="button" className="rounded-ctl border border-line px-4 min-h-11 font-semibold text-brand hover:bg-mist" onClick={()=>open(id)}>{t('Все квартиры комплекса','All apartments in this residence')} →</button>
     </section>
   }):grid(rows)}
  </section>
@@ -220,7 +208,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
   u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей до ','Up to ')+u.capacity+t(' гостей',' guests'):t('Вместимость уточним','Capacity on request')
+  u.capacity?t('Гостей: до','Sleeps up to')+' '+u.capacity:t('Вместимость уточним','Capacity on request')
  ].filter(Boolean).join(' · ')
 
  const stock=useStock()

@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
@@ -77,7 +78,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
@@ -904,8 +905,8 @@ export default function ProjectProfilePage({
   return (
     <div className="space-y-10 pb-24 md:pb-0">
       {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
-        <ContactActions publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-field/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur md:hidden">
+        <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
       </div>
       {/* Top Navigation Breadcrumb & Project Header */}
       <div className="space-y-4">
@@ -955,31 +956,24 @@ export default function ProjectProfilePage({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-              <span className="font-mono font-semibold text-brand">
-                ID: {projectCode}
-              </span>
-              <span aria-hidden="true">·</span>
               <span className="text-brand font-semibold">
                 {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
               </span>
-              <span aria-hidden="true">·</span>
+              <span className="font-mono">ID: {projectCode}</span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-                <span>{project.address || `${project.area}, ${destinationName}`}</span>
+                <span>{project.address || `${areaLabel(project.area,t)}, ${destinationName}`}</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className={`inline-flex items-center gap-1 font-medium ${displayMode === 'marketplace' ? 'text-confirmed' : 'text-brand'}`}>
+              {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                 <PlatformIcon
-                  iconKey={displayMode === 'marketplace' ? 'instant_book' : 'on_request'}
+                  iconKey="instant_book"
                   category="mode"
                   size="xs"
                 />
                 <span>
-                  {displayMode === 'marketplace'
-                    ? t('Доступно бронирование онлайн', 'Online booking available')
-                    : t('Витрина · Подбор и условия по запросу', 'Showcase · Availability on request')}
+                  {t('Доступно бронирование онлайн', 'Online booking available')}
                 </span>
-              </span>
+              </span>}
             </div>
 
             <h1 className="text-page text-ink">
@@ -1029,7 +1023,7 @@ export default function ProjectProfilePage({
       </div>
 
       <nav
-        className="sticky top-0 z-20 -mx-1 px-2 bg-white/95 backdrop-blur-sm border-b border-line flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
+        className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
         aria-label={t('Разделы комплекса','Residence sections')}
       >
         <div className="flex items-center gap-1 shrink-0">
@@ -1047,7 +1041,7 @@ export default function ProjectProfilePage({
                 onClick={() => jumpToSection(id)}
                 className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   activeAnchor === id
-                    ? 'border-brand text-brand font-semibold'
+                    ? 'border-ocean text-ocean font-semibold'
                     : 'border-transparent text-muted hover:text-ink font-medium'
                 }`}
               >
@@ -1062,9 +1056,9 @@ export default function ProjectProfilePage({
               <button
                 key={mode}
                 type="button"
-                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer font-mono tabular-nums ${
                   unitTermView === mode
-                    ? 'bg-brand-50 text-brand font-semibold'
+                    ? 'bg-ocean-50 text-ocean-ink font-semibold'
                     : 'text-muted hover:text-ink hover:bg-mist'
                 }`}
                 onClick={() => {
@@ -1084,7 +1078,7 @@ export default function ProjectProfilePage({
       </section>}
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
             <button
               type="button"
@@ -1141,7 +1135,7 @@ export default function ProjectProfilePage({
                 id={project.id}
                 imageSrc={gallery[0]}
                 title={project.title}
-                area={project.area}
+                area={areaLabel(project.area,t)}
                 destinationId={project.destinationId}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
@@ -1160,7 +1154,7 @@ export default function ProjectProfilePage({
                   id={project.id}
                   imageSrc={imgSrc}
                   title={`${project.title} ${idx + 2}`}
-                  area={project.area}
+                  area={areaLabel(project.area,t)}
                   destinationId={project.destinationId}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -1967,7 +1961,7 @@ export default function ProjectProfilePage({
           </div>
 
           {/* RIGHT: STICKY INSTANT BOOKING PANEL */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-line rounded-card p-5 space-y-5 shadow-2xl text-xs">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 bg-field border border-line rounded-card p-5 sm:p-6 space-y-5 shadow-raised text-xs">
             {submitSuccess ? (
               <div className="py-8 text-center space-y-4">
                 <CheckCircle className="w-11 h-11 text-confirmed mx-auto" />
@@ -2018,7 +2012,7 @@ export default function ProjectProfilePage({
                     className="px-3 py-1.5 rounded-ctl bg-mist border border-line text-ink inline-flex items-center gap-1.5"
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
-                    <span>{ADMIN_CONTACT_EMAIL}</span>
+                    <span>{PUBLIC_CONTACT_EMAIL}</span>
                   </a>}
                 </div>
               </div>

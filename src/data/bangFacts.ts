@@ -7,7 +7,7 @@ export const title = {
   developerOrBrand: 'Rhom Bho Property Public Company Limited',
   developerWebsite: 'https://thetitleresidence.com/',
   developerDescription:
-    'Rhom Bho Property строит жилые комплексы The Title на Пхукете. Первый комплекс появился на пляже Раваи. Среди других проектов компании — Heritage и Legendary в Банг-Тао и Serenity в Най-Янге.',
+    'Rhom Bho Property строит жилые комплексы The Title на Пхукете. Первый комплекс появился на пляже Раваи. Среди других проектов компании — Heritage и Legendary в Бангтао и Serenity в Найянге.',
   developerDescriptionEn:
     'Rhom Bho Property develops The Title condominiums in Phuket. The brand started at Rawai Beach. Other developments include Legendary and Heritage in Bang Tao and Serenity in Nai Yang.',
 };
@@ -63,7 +63,7 @@ export const facts: Record<string, ProjectFacts> = {
       'Торговый центр Porto de Phuket',
       'Супермаркет Villa Market',
       'Клиника Bangkok Hospital Bang Tao',
-      'Пляж Банг-Тао',
+      'Пляж Бангтао',
     ],
     nearbyEn: [
       'Boat Avenue shops and restaurants',
@@ -118,7 +118,7 @@ export const facts: Record<string, ProjectFacts> = {
       'Parking building',
     ],
     nearby: [
-      'Пляж Банг-Тао — около 700 м',
+      'Пляж Бангтао — около 700 м',
       'Пляжный клуб Catch',
       'Магазины и рестораны Boat Avenue',
       'Торговый центр Porto de Phuket',
@@ -178,7 +178,7 @@ export const facts: Record<string, ProjectFacts> = {
     nearby: [
       'Boat Avenue — 700 м',
       'Супермаркет Villa Market Laguna Phuket — 700 м',
-      'Пляж Банг-Тао — 2,6 км',
+      'Пляж Бангтао — 2,6 км',
       'Гольф-клуб Laguna Phuket — 3,6 км',
       'Международная школа HeadStart — 4,8 км',
     ],

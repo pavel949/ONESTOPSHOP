@@ -53,7 +53,7 @@ export const trips = [
   // contacts and commercial terms stay in the private source directory.
   trip('elephant-care','c12','wellness_nature','nature','Ethical Sanctuaries',2900,
     'Слоны в Чалонге: кормление и прогулка со стадом','Elephant sanctuary in Chalong: feed and walk with the herd',
-    'За взрослого, ребёнок 4–11 лет — 1 700 ฿, до 4 лет бесплатно. Около 3,5 часа: кормите слонов, гуляете со стадом, обед из тайской кухни. Без катания, шоу и купания со слонами. Старт в 09:00 или 14:00, гид говорит по-английски. Трансфер от виллы в Лаяне, Банг-Тао и рядом — 400 ฿ за взрослого и 200 ฿ за ребёнка, минимум двое взрослых. Бесплатная отмена за 24 часа.',
+    'За взрослого, ребёнок 4–11 лет — 1 700 ฿, до 4 лет бесплатно. Около 3,5 часа: кормите слонов, гуляете со стадом, обед из тайской кухни. Без катания, шоу и купания со слонами. Старт в 09:00 или 14:00, гид говорит по-английски. Трансфер от виллы в Лаяне, Бангтао и рядом — 400 ฿ за взрослого и 200 ฿ за ребёнка, минимум двое взрослых. Бесплатная отмена за 24 часа.',
     'Per adult; children 4–11 1,700 THB, under 4 free. About 3.5 hours: feed the elephants, walk with the herd and share a Thai lunch. No riding, shows or bathing with the elephants. Starts 09:00 or 14:00 with an English-speaking guide. Villa pickup in Layan, Bang Tao and nearby 400 THB per adult and 200 per child, two adults minimum. Free cancellation up to 24 hours before pickup.',3.5),
   trip('villa-chef','c19','food_culture','food_culture','Private Villa Chef',3000,
     'Шеф-повар готовит ужин у вас на вилле','Private chef dinner at your villa',
@@ -61,7 +61,7 @@ export const trips = [
     'Per guest, four guests minimum. Three courses with canapés; seven-course tasting menu from 4,500 THB, barbecue from 2,500 THB. The chef brings the kitchen kit and leaves the villa kitchen as found. A dietary form comes first. Book five days ahead.'),
   trip('villa-massage','c11','wellness_nature','wellness_nature','In-Villa Spa & Longevity',1000,
     'Массаж у вас на вилле','Massage at your villa',
-    'За 60 минут традиционного тайского массажа. Ароматерапия с маслом — 1 100 ฿, 90 минут — от 1 500 ฿, спортивный и глубокий массаж — от 1 400 ฿. В Банг-Тао, Лагуне и Лаяне без доплаты за выезд. Закажите минимум за четыре часа, для группы — за сутки.',
+    'За 60 минут традиционного тайского массажа. Ароматерапия с маслом — 1 100 ฿, 90 минут — от 1 500 ฿, спортивный и глубокий массаж — от 1 400 ฿. В Бангтао, Лагуне и Лаяне без доплаты за выезд. Закажите минимум за четыре часа, для группы — за сутки.',
     'Per 60-minute traditional Thai massage. Aroma oil 1,100 THB, 90 minutes from 1,500 THB, sports and deep tissue from 1,400 THB. No travel charge in Bang Tao, Laguna and Layan. Book at least four hours ahead, a day ahead for groups.',1),
 ];
 
@@ -69,7 +69,6 @@ export type Trip = typeof trips[number];
 // Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
 let shown: Trip[] = trips;
 export function setShownTrips(rows: Trip[]) { shown = rows; }
-export const shownTrips = () => shown;
 
 // Only documented fare or family program. Age eligibility still needs confirmation.
 export function tripFamily(id:string){

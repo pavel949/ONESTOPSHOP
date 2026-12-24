@@ -1,11 +1,11 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
+import { IslandLifeComparisons } from './IslandLifeComparisons';
 import { marketLabel } from '../domain/marketCopy';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
 import {RequestReceipt} from './RequestFields'
 import {BookingDate} from './RequestFields'
 import {usePage} from './Storefront'
 import {emergencyPhones,UrgentCalls,safetyCopy,emergencyMatches} from './Safety';
-import {PhuketHelp} from './PhuketHelp';
 
 import {destinationDay} from '../domain/destinationClock';
 import { matchesSituation } from '../domain/arrivalSituations';
@@ -15,7 +15,6 @@ import MarketplacePageHeader, { TeamHelperStrip } from './MarketplacePageHeader'
 import { StorefrontQuery } from './StorefrontQuery';
 import { motion, AnimatePresence } from 'motion/react';
 import {
-  AlertTriangle,
   ArrowRight,
   Calendar,
   CheckCircle,
@@ -40,7 +39,7 @@ import {
 } from '../types';
 import { useLanguage } from '../i18n';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
@@ -255,8 +254,7 @@ export default function LifeSituationsHub({
     }
   };
 
-  const emergencyContext = topics.includes('emergency_24_7') || selectedCategory==='emergency_24_7' ||
-    urgencyFilter==='urgent' || !!searchQuery.trim() && filteredSituations.some(item=>item.actionType==='sos');
+  const emergencyContext = urgencyFilter==='urgent';
   const urgentMatch=destinationId==='phuket'&&emergencyMatches(searchQuery).length>0
   const customCategory=topics.length===1?topics[0]:selectedCategory==='all'?'arrival_everyday':selectedCategory
   const customUrgency=emergencyContext||urgentMatch?'urgent':urgencyFilter==='all'?'planned':urgencyFilter
@@ -292,7 +290,11 @@ export default function LifeSituationsHub({
         }}
       />
 
-      {destinationId === 'phuket' && !emergencyContext && (
+      {destinationId === 'phuket' && selectedCategory === 'all' && !topics.length && (
+        <IslandLifeComparisons />
+      )}
+
+      {destinationId === 'phuket' && (
         <aside
           className="rounded-card bg-danger-50 border border-danger/30 px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 text-sm text-danger"
           aria-label={t('Экстренные службы', 'Emergency services')}
@@ -320,12 +322,11 @@ export default function LifeSituationsHub({
               onClick={onOpenSos}
               className="min-h-11 px-2 text-xs sm:text-sm font-semibold text-danger underline cursor-pointer"
             >
-              {t('Все номера SOS', 'All SOS numbers')}
+              {t('Экстренная помощь', 'Emergency help')} · SOS
             </button>
           </div>
         </aside>
       )}
-      {destinationId === 'phuket' && emergencyContext && <PhuketHelp />}
       {destinationId !== 'phuket' && emergencyContext && (
         <p role="alert" className="rounded-card p-4 bg-danger-50 text-danger font-semibold">
           {t(
@@ -430,7 +431,7 @@ export default function LifeSituationsHub({
                 onClick={onOpenSos}
                 className="min-h-10 px-3 rounded-ctl bg-danger/10 text-danger font-semibold hover:bg-danger/15 cursor-pointer"
               >
-                {t('Срочная помощь SOS', 'Emergency SOS guide')}
+                {t('Экстренная помощь', 'Emergency help')} · SOS
               </button>
             </div>
           </div>
@@ -449,7 +450,7 @@ export default function LifeSituationsHub({
       )}
       {urgentMatch&&<UrgentCalls query={searchQuery} locale={locale}/>}
       {/* Situations Cards Grid */}
-      {destinationId==='phuket'&&((topics.includes('emergency_24_7')||selectedCategory==='emergency_24_7')||(!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent')) && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-brand-50 p-4 text-ink">
+      {destinationId==='phuket'&&!topics.length && selectedCategory==='all' && !searchQuery.trim() && urgencyFilter==='urgent' && <aside className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-brand-50 p-4 text-ink">
         <div className="max-w-xl space-y-1">
           <h2 className="font-semibold">{t('Возникли вопросы на границе?', 'At the border?')}</h2>
           <p className="text-xs">{t('Если вас задержали на паспортном контроле в аэропорту Пхукета, позвоните нам, и мы постараемся помочь. Лучше связаться с нами ещё до вылета, чтобы заранее оценить риски. Решение о въезде принимает иммиграционная служба, поэтому въезд мы не гарантируем. Не отправляйте паспорт и его копии в чат.', 'If you are held at immigration at Phuket airport, call us and we will try to help. It is best to contact us before you fly so we can assess the risks in advance. Immigration decides on admission, so we cannot guarantee entry. Do not send your passport or copies in chat.')}</p>
@@ -459,7 +460,8 @@ export default function LifeSituationsHub({
           <a className="p-3 rounded-ctl bg-white border border-brand/20 text-xs font-semibold" href={buildAdminWhatsAppUrl(t('Нужна помощь на паспортном контроле в аэропорту Пхукета.', 'I need help at immigration at Phuket airport.'))} target="_blank" rel="noreferrer">WhatsApp</a>
         </div>
       </aside>}
-      {filteredSituations.length > 0 && <div className="space-y-3">
+      {/* With a topic chosen the answers come first; the chip above returns to all topics. */}
+      {filteredSituations.length > 0 && !topics.length && selectedCategory==='all' && <div className="space-y-3">
         <h2 className="text-lg font-semibold text-ink">{t('Выберите тему','Choose a topic')}</h2>
         <div role="group" aria-label={t('Все темы','All topics')} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {renderCategories()}
@@ -522,10 +524,10 @@ export default function LifeSituationsHub({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {filteredSituations.slice().sort((a,b)=>Number(b.actionType==='sos')-Number(a.actionType==='sos')).map((sit) => {
+          {filteredSituations.slice().sort((a,b)=>Number(b.urgency==='urgent')-Number(a.urgency==='urgent')).map((sit) => {
             const catMeta = LIFE_SITUATIONS_CATEGORY_LOOKUP[sit.category];
             const CatIcon = catMeta.icon;
-            const isEmergency = sit.actionType === 'sos';
+            const isEmergency = sit.urgency === 'urgent';
 
             return (
               <article data-offer-card="" data-urgent={isEmergency}
@@ -600,16 +602,6 @@ export default function LifeSituationsHub({
                     )}
 
                     {sit.id === 'sit_entry_help' && call}
-                    {isEmergency ? (
-                      <button
-                        type="button"
-                        data-offer-action="" onClick={onOpenSos}
-                        className="px-4 py-2 bg-danger hover:bg-danger text-white rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>{t('Открыть SOS', 'Open SOS')}</span>
-                      </button>
-                    ) : (
                       <button
                         type="button"
                         onClick={() => openRequestModal(sit)}
@@ -618,7 +610,6 @@ export default function LifeSituationsHub({
                         <Send className="w-3.5 h-3.5" />
                         <span>{t('Запросить помощь', 'Request Help')}</span>
                       </button>
-                    )}
                   </div>
                 </div>
               </article>
@@ -728,7 +719,7 @@ export default function LifeSituationsHub({
                       className="w-full py-2.5 px-3 bg-mist border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>}
                     <button
                       type="button"
@@ -880,12 +871,11 @@ export default function LifeSituationsHub({
   );
 
   function renderCategories() {
-    return LIFE_SITUATIONS_CATEGORY_ORDER.map((cat) => {
+    return LIFE_SITUATION_CATEGORIES.map((cat) => {
       const Icon = cat.icon;
       const isActive = topics.includes(cat.id) || selectedCategory === cat.id;
       const count = matchingSituations.filter((s) => s.category === cat.id).length;
       if (!count) return null;
-      const isSosCat = cat.id === 'emergency_24_7';
       return (
         <button
           key={cat.id}
@@ -899,21 +889,15 @@ export default function LifeSituationsHub({
           }}
           className={`px-4 py-3.5 min-h-[72px] rounded-card border text-left transition-colors cursor-pointer flex items-start gap-3 ${
             isActive
-              ? isSosCat
-                ? 'bg-danger border-danger text-white shadow-sm'
-                : 'bg-brand border-brand text-white shadow-sm'
-              : isSosCat
-                ? 'bg-danger-50/70 border-danger/30 hover:border-danger/55 text-ink'
-                : 'bg-white border-line hover:border-brand/45 text-ink'
+              ? 'bg-brand border-brand text-white shadow-sm'
+              : 'bg-white border-line hover:border-brand/45 text-ink'
           }`}
         >
           <span
             className={`mt-0.5 grid place-items-center w-9 h-9 rounded-card shrink-0 ${
               isActive
                 ? 'bg-white/15 text-white'
-                : isSosCat
-                  ? 'bg-white text-danger'
-                  : 'bg-mist text-brand'
+                : 'bg-mist text-brand'
             }`}
           >
             <Icon className="h-4 w-4" aria-hidden="true" />
@@ -936,9 +920,6 @@ export default function LifeSituationsHub({
   }
 }
 
-const LIFE_SITUATIONS_CATEGORY_ORDER = [...LIFE_SITUATION_CATEGORIES].sort(
-  (a,b) => Number(b.id === 'emergency_24_7') - Number(a.id === 'emergency_24_7')
-);
 const LIFE_SITUATIONS_CATEGORY_LOOKUP = Object.fromEntries(
   LIFE_SITUATION_CATEGORIES.map((c) => [c.id, c])
 ) as Record<LifeSituationCategoryId, LifeSituationCategoryMeta>;

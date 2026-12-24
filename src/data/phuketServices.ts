@@ -31,7 +31,7 @@ export const phuketServices = [
   item(
     'airport',
     750,
-    'Аэропорт Пхукета → пляж Банг-Тао',
+    'Аэропорт Пхукета → пляж Бангтао',
     'Phuket Airport → Bang Tao Beach',
     'Цена за поездку в одну сторону на седане для 1–3 пассажиров. Минивэн для группы до 8 человек — 1 050 ฿. Детское кресло — по запросу заранее, от 300 ฿. Укажите рейс и количество чемоданов.',
     'One-way fare per sedan for 1–3 passengers. A van for up to eight costs ฿1,050. Child seats on request in advance, from ฿300. Include flight number and luggage count.',

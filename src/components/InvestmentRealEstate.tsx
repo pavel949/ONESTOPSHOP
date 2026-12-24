@@ -1,7 +1,7 @@
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import {ManagedResaleCard} from './ManagedResaleCard'
 import {availableResales,matchesManagedResale} from '../domain/managedResales'
-import {areaChoices,areaKey} from '../domain/areaNames'
+import {areaLabel,areaChoices,areaKey} from '../domain/areaNames'
 import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
@@ -22,6 +22,7 @@ import {
 } from '../domain/buySearch';
 import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
+import { MARKET_CHIP_CLASS, MARKET_CTA_CLASS, MARKET_FILTER_BTN_CLASS, MARKET_GRID_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Landmark,
@@ -40,8 +41,6 @@ import {
   Wallet,
   BedDouble,
   SlidersHorizontal,
-  Heart,
-  ArrowRight,
 } from 'lucide-react';
 import {
   PurchaseInquiryParams,
@@ -60,7 +59,7 @@ import CurrencyConverterWidget, { InstantPriceConverter } from './CurrencyConver
 import type { StudioUnitDraft } from './AdminPropertyStudioModal';
 const AdminPropertyStudioModal = lazy(() => import('./AdminPropertyStudioModal'));
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -237,8 +236,8 @@ export default function InvestmentRealEstate({
   },[saleComplexes,activeSection,settings,eligibleProjects,criteria.kinds])
 
   const areaFacetChoices = useMemo(
-    () => areaChoices([...saleComplexes.map((p) => p.area), ...managed.map((u) => u.home.area ?? '')]),
-    [saleComplexes, managed]
+    () => areaChoices([...saleComplexes.map((p) => p.area), ...managed.map((u) => u.home.area ?? '')], t),
+    [saleComplexes, managed, t]
   );
   const areaOptions = useMemo(() => ['All', ...areaFacetChoices.map(([id]) => id)], [areaFacetChoices]);
 
@@ -604,7 +603,7 @@ export default function InvestmentRealEstate({
           fields={
             <>
               <label className="flex-1 min-w-[130px] flex items-center gap-2 px-3 py-1.5 rounded-ctl hover:bg-mist/80 text-left cursor-pointer">
-                <Wallet className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                <Wallet className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                     {t('Бюджет', 'Budget')}
@@ -634,7 +633,7 @@ export default function InvestmentRealEstate({
               </label>
 
               <label className="flex-1 min-w-[120px] flex items-center gap-2 px-3 py-1.5 rounded-ctl hover:bg-mist/80 text-left cursor-pointer">
-                <BedDouble className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
+                <BedDouble className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
                     {t('Спальни', 'Bedrooms')}
@@ -658,7 +657,7 @@ export default function InvestmentRealEstate({
       )}
 
       {/* Compact Section Pills + Filters */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="sticky top-14 sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center justify-between gap-2">
         <nav
           aria-label={t('Категории недвижимости', 'Property categories')}
           className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
@@ -677,16 +676,12 @@ export default function InvestmentRealEstate({
                   setSelectedDeveloperFilter('All');
                   setCriteria({ ...criteria, kinds: [] });
                 }}
-                className={`shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
-                  active
-                    ? 'bg-brand border-brand text-white'
-                    : 'bg-white border-line text-ink hover:border-brand/50'
-                }`}
+                className={MARKET_CHIP_CLASS}
               >
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t(tab.ru, tab.en)}</span>
                 {tab.count != null && tab.count > 0 && (
-                  <span className={`text-xs tabular-nums ${active ? 'text-white/80' : 'text-muted'}`}>
+                  <span className={`font-mono text-xs tabular-nums ${active ? 'text-ocean-ink/75' : 'text-muted'}`}>
                     · {tab.count}
                   </span>
                 )}
@@ -714,15 +709,17 @@ export default function InvestmentRealEstate({
             aria-expanded={facetsOpen}
             aria-controls="buy-facets"
             onClick={() => setFacetsOpen((v) => !v)}
-            className="shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border border-line bg-white hover:border-brand/50 text-xs sm:text-sm font-semibold text-ink cursor-pointer"
+            className={`${MARKET_FILTER_BTN_CLASS} ${
+              facetsOpen || facetCount > 0
+                ? 'border-ocean bg-ocean-50 text-ocean-ink'
+                : 'border-line bg-field text-ink hover:border-ocean'
+            }`}
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 text-brand" aria-hidden="true" />
-            <span>{t('Фильтры', 'Filters')}</span>
-            {facetCount > 0 && (
-              <span className="inline-grid place-items-center min-w-5 h-5 px-1 rounded-full bg-brand text-white text-xs font-bold">
-                {facetCount}
-              </span>
-            )}
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+            <span>
+              {t('Фильтры', 'Filters')}
+              {facetCount > 0 ? ` (${facetCount})` : ''}
+            </span>
           </button>
         )}
       </div>
@@ -830,7 +827,7 @@ export default function InvestmentRealEstate({
                   className="text-left rounded-ctl bg-white border border-brand/25 p-4 space-y-2 hover:border-brand cursor-pointer"
                 >
                   <div className="text-sm font-semibold text-ink">{item.title}</div>
-                  <div className="text-xs text-muted">{item.area} · {formatPrice(getEffectiveSalePrice(item))}</div>
+                  <div className="text-xs text-muted">{areaLabel(item.area,t)} · {formatPrice(getEffectiveSalePrice(item))}</div>
                   <div className="flex flex-wrap gap-1">
                     {reasons.map((r) => (
                       <span key={r} className="px-2 py-0.5 rounded-full bg-gold/30 text-xs font-semibold text-ochre">{t(REASON_LABEL[r][0], REASON_LABEL[r][1])}</span>
@@ -958,165 +955,142 @@ export default function InvestmentRealEstate({
                 .filter(Boolean)
                 .join(' · ');
 
+              const openCard = () => (onOpenProjectProfile ? viewProject(p.id) : openPurchaseInquiry(p));
+
               return (
-                <article
-                  data-offer-card=""
+                <UnifiedMarketCard
                   key={p.id}
-                  className="group relative bg-white border border-line rounded-card overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
-                    <button
-                      type="button"
-                      onClick={() => (onOpenProjectProfile ? viewProject(p.id) : openPurchaseInquiry(p))}
-                      aria-label={p.title}
-                      className="block w-full h-full cursor-pointer text-left"
-                    >
-                      <PropertyMedia
-                        id={p.id}
-                        imageSrc={p.galleryImages?.[0]}
-                        title={p.title}
-                        area={p.area}
-                        destinationId={destinationId}
-                        className="w-full h-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
-                      />
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={saved}
-                      aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + p.title}
-                      onClick={() => shelf.toggle('homes', p.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
-                    >
-                      <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-1 flex-col justify-between gap-2.5 p-4 min-w-0">
-                    <div className="space-y-1">
-                      <div className="text-xs font-medium text-muted">
-                        {p.area} · {ownershipLabel(p.ownershipType)} · <span className="font-mono text-ochre">{propCode}</span>
-                      </div>
-                      <h3 className="text-base font-semibold leading-snug text-ink group-hover:text-brand transition-colors">
-                        {p.title}
-                      </h3>
-                      <p className="text-xs sm:text-sm text-muted line-clamp-2">
-                        {specLine || p.description}
-                      </p>
-                    </div>
-
-                    <div className="pt-2 border-t border-line/60 flex items-center justify-between gap-2">
-                      <div>
-                        {salePrice ? (
-                          <InstantPriceConverter
-                            usdAmount={salePrice}
-                            compact
-                            tone="light"
-                            priceClassName="text-base font-bold text-ink tabular-nums"
-                          />
-                        ) : (
-                          <span className="text-xs font-medium text-muted">{t('По запросу', 'On request')}</span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {isAdmin && onUpdateComplex && (
-                          <button
-                            type="button"
-                            onClick={() => handleOpenStudio(complexes.find((original) => original.id === p.id) ?? p)}
-                            className="min-h-9 px-2.5 rounded-ctl border border-line bg-mist text-xs font-medium text-ink hover:border-brand cursor-pointer inline-flex items-center gap-1"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                            <span>{t('Изм.', 'Edit')}</span>
-                          </button>
-                        )}
-                        {onOpenProjectProfile && (
-                          <button
-                            type="button"
-                            data-offer-action=""
-                            onClick={() => viewProject(p.id)}
-                            className="min-h-9 px-2.5 rounded-ctl border border-line bg-white text-xs font-semibold text-ink hover:border-brand hover:text-brand cursor-pointer"
-                          >
-                            {t('О проекте', 'Project')}
-                          </button>
-                        )}
+                  onCardClick={openCard}
+                  media={
+                    <PropertyMedia
+                      id={p.id}
+                      imageSrc={p.galleryImages?.[0]}
+                      title={p.title}
+                      area={areaLabel(p.area,t)}
+                      destinationId={destinationId}
+                      className="w-full h-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
+                    />
+                  }
+                  heart={
+                    <>
+                      {isAdmin && onUpdateComplex && (
                         <button
                           type="button"
-                          disabled={!salePrice}
-                          onClick={() => openPurchaseInquiry(p)}
-                          className="inline-flex items-center gap-1 text-sm font-semibold text-brand hover:underline cursor-pointer disabled:opacity-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenStudio(complexes.find((original) => original.id === p.id) ?? p);
+                          }}
+                          aria-label={t('Редактировать объект', 'Edit property')}
+                          title={t('Редактировать объект', 'Edit property')}
+                          className="grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 hover:bg-brand text-ink hover:text-white border border-line/60 shadow-xs cursor-pointer transition-colors"
                         >
-                          <span>{t('Заявка', 'Enquire')}</span>
-                          <ArrowRight size={15} aria-hidden="true" />
+                          <Edit3 className="w-4 h-4" strokeWidth={1.75} />
                         </button>
-                      </div>
-                    </div>
-                  </div>
-                </article>
+                      )}
+                      <MarketHeartButton
+                        saved={saved}
+                        label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + p.title}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          shelf.toggle('homes', p.id);
+                        }}
+                      />
+                    </>
+                  }
+                  eyebrow={`${areaLabel(p.area,t)} · ${ownershipLabel(p.ownershipType)}`}
+                  title={p.title}
+                  onTitleClick={(e) => {
+                    e.stopPropagation();
+                    openCard();
+                  }}
+                  facts={specLine || propCode}
+                  price={
+                    salePrice ? (
+                      <InstantPriceConverter
+                        usdAmount={salePrice}
+                        compact
+                        tone="light"
+                        priceClassName="text-sm font-bold text-ink font-mono tabular-nums"
+                      />
+                    ) : undefined
+                  }
+                  action={
+                    <button
+                      type="button"
+                      data-offer-action=""
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onOpenProjectProfile) {
+                          viewProject(p.id);
+                        } else {
+                          openPurchaseInquiry(p);
+                        }
+                      }}
+                      className={MARKET_CTA_CLASS}
+                    >
+                      {t('Посмотреть', 'View')}
+                    </button>
+                  }
+                />
               );
             };
 
             const renderPreviewCard = (r: (typeof previewProjects)[number]) => {
               const saved = savedHomeIds.includes(r.id);
-              const detailLine = [r.beach, r.developer, t('Рендер проекта', 'Project rendering')].filter(Boolean).join(' · ');
+              const detailLine = [r.beach, r.developer].filter(Boolean).join(' · ');
               return (
-                <article
+                <UnifiedMarketCard
                   key={r.id}
-                  className="group relative bg-white border border-line rounded-card overflow-hidden flex flex-col hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all duration-200 w-full min-w-0"
-                >
-                  <div className="relative aspect-[4/3] w-full overflow-hidden bg-mist">
+                  onCardClick={() => viewProject(r.id)}
+                  media={
+                    r.image ? (
+                      <img
+                        loading="lazy"
+                        alt=""
+                        src={r.image}
+                        className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="w-full h-full bg-brand-50" />
+                    )
+                  }
+                  heart={
+                    <MarketHeartButton
+                      saved={saved}
+                      label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + r.title}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        shelf.toggle('homes', r.id);
+                      }}
+                    />
+                  }
+                  eyebrow={`${areaLabel(r.area,t)} · ${r.offPlan ? t('Новостройка', 'New development') : t('Комплекс', 'Project')}`}
+                  title={r.title}
+                  onTitleClick={(e) => {
+                    e.stopPropagation();
+                    viewProject(r.id);
+                  }}
+                  facts={detailLine || t('Рендер проекта', 'Project rendering')}
+                  action={
                     <button
                       type="button"
-                      onClick={() => viewProject(r.id)}
-                      aria-label={r.title}
-                      className="block w-full h-full cursor-pointer text-left"
+                      data-offer-action=""
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        viewProject(r.id);
+                      }}
+                      className={MARKET_CTA_CLASS}
                     >
-                      {r.image ? (
-                        <img
-                          loading="lazy"
-                          alt=""
-                          src={r.image}
-                          className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="w-full h-full bg-wash" />
-                      )}
+                      {t('Открыть проект', 'View project')}
                     </button>
-                    <button
-                      type="button"
-                      aria-pressed={saved}
-                      aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + r.title}
-                      onClick={() => shelf.toggle('homes', r.id)}
-                      className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
-                    >
-                      <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
-                    </button>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => viewProject(r.id)}
-                    className="flex flex-1 flex-col gap-1.5 p-4 w-full text-left cursor-pointer"
-                  >
-                    <span className="text-xs font-medium text-muted">
-                      {r.area} · {r.offPlan ? t('Новостройка', 'New development') : t('Комплекс', 'Project')}
-                    </span>
-                    <strong className="text-base leading-snug font-semibold text-ink group-hover:text-brand transition-colors">
-                      {r.title}
-                    </strong>
-                    <span className="text-xs sm:text-sm leading-5 text-muted">
-                      {detailLine}
-                    </span>
-                    <span className="mt-auto pt-2 flex items-center justify-between gap-2 text-sm font-semibold text-brand">
-                      <span>{t('Открыть проект', 'Explore project')}</span>
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </span>
-                  </button>
-                </article>
+                  }
+                />
               );
             };
 
             return (
               <div className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className={MARKET_GRID_CLASS}>
                   {row1Managed.map((u) => (
                     <ManagedResaleCard
                       key={u.id}
@@ -1135,7 +1109,7 @@ export default function InvestmentRealEstate({
                 )}
 
                 {(overflowManaged.length > 0 || overflowLive.length > 0 || overflowPreview.length > 0) && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className={MARKET_GRID_CLASS}>
                     {overflowManaged.map((u) => (
                       <ManagedResaleCard
                         key={u.id}
@@ -1187,7 +1161,7 @@ export default function InvestmentRealEstate({
               animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.97, y: 10 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="bg-white text-ink border border-line rounded-card max-w-4xl w-full overflow-y-auto grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] shadow-2xl"
+              className="bg-field text-ink border border-line rounded-card max-w-4xl w-full overflow-y-auto grid grid-cols-1 md:grid-cols-12 max-h-[90dvh] shadow-raised"
             >
               <div className="px-6 py-4 border-b border-line col-span-full flex justify-between items-center bg-mist">
                 <div className="flex flex-wrap items-center gap-2.5">
@@ -1211,7 +1185,7 @@ export default function InvestmentRealEstate({
               </div>
 
               {/* Floor plans, budget and payment schedule */}
-              <div className="md:col-span-5 p-6 border-r border-line space-y-5 md:overflow-y-auto md:max-h-[78dvh] bg-white">
+              <div className="md:col-span-5 p-6 border-r border-line-soft space-y-5 md:overflow-y-auto md:max-h-[78dvh] bg-field">
                 {activeDealMode && <p className="text-sm font-semibold text-brand">{activeDealMode==='buy_assignment'?t('Переуступка','Assignment'):activeDealMode==='buy_new'?t('От застройщика','Developer sale'):t('Вторичное жильё','Secondary market')}</p>}
                 {selectedComplex.unitSummaries.length > 0 && (
                   <div className="space-y-1.5">
@@ -1232,7 +1206,7 @@ export default function InvestmentRealEstate({
                     >
                       {selectedComplex.unitSummaries.map((u, idx) => (
                         <option key={`${u.name}_${idx}`} value={idx}>
-                          {u.name} · {u.bedrooms}BR · {u.areaSqm} {t('м²', 'm²')}
+                          {u.name} · {u.bedrooms > 0 ? `${t('Спален: ','Bedrooms: ')}${u.bedrooms}` : t('Студия','Studio')} · {u.areaSqm} {t('м²', 'm²')}
                           {u.salePrice ? ` (${formatPrice(u.salePrice)})` : ''}
                         </option>
                       ))}
@@ -1249,7 +1223,6 @@ export default function InvestmentRealEstate({
                     compact
                     showRateHint
                     tone="light"
-                    usdReferenceAmount={customPrice}
                   />
                 </div>
 
@@ -1315,8 +1288,8 @@ export default function InvestmentRealEstate({
               {/* Contact the broker */}
               <div className="md:col-span-7 p-6 bg-mist flex flex-col justify-between md:overflow-y-auto md:max-h-[78dvh] gap-5">
                 {/* Real Reservation Inquiry or Question Box */}
-                <div className="bg-white border border-line rounded-card p-5 space-y-3.5 shadow-xs">
-                  <div className="grid grid-cols-2 gap-1.5 bg-wash p-1 rounded-card border border-line text-xs">
+                <div className="bg-field border border-line rounded-card p-5 space-y-3.5 shadow-card">
+                  <div className="grid grid-cols-2 gap-1.5 bg-mist p-1 rounded-ctl border border-line-soft text-xs">
                     <button
                       type="button"
                       onClick={() => {
@@ -1389,7 +1362,7 @@ export default function InvestmentRealEstate({
                           className="flex-1 py-2.5 px-3 bg-mist border border-ink/[0.14] hover:border-brand text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Mail className="w-3.5 h-3.5 text-brand" />
-                          <span>{ADMIN_CONTACT_EMAIL}</span>
+                          <span>{PUBLIC_CONTACT_EMAIL}</span>
                         </a>
                       </div>
                     </div>
@@ -1473,7 +1446,7 @@ export default function InvestmentRealEstate({
                         className="text-brand font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{ADMIN_CONTACT_EMAIL}</span>
+                        <span>{PUBLIC_CONTACT_EMAIL}</span>
                       </a>
                     </div>
                   </div>

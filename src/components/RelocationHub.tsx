@@ -2,6 +2,8 @@ import {useTripBundle} from '../tripBundle';
 import {tripChecklist,tripQuestion} from '../domain/bundle';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
+import { IslandLifeComparisons } from './IslandLifeComparisons';
+import { EmergencyCalls } from './PhuketHelp';
 import {
   Send,
   CheckSquare,
@@ -15,6 +17,7 @@ import {
 } from 'lucide-react';
 import { RelocationTask, VisaType, PhuketAiQuestion } from '../types';
 import { useLanguage } from '../i18n';
+import { relocationTaskCopy } from '../data/relocationTasks';
 
 interface RelocationHubProps {
   tasks: RelocationTask[];
@@ -65,7 +68,7 @@ export default function RelocationHub({
   userContext,
   onOpenLegalServices,
 }: RelocationHubProps) {
-  const { lang, t } = useLanguage();
+  const { lang, locale, t } = useLanguage();
   const {items,setDrawerOpen}=useTripBundle();
   const checklist=tripChecklist(items,destinationId,lang==='ru');
   const question=tripQuestion(items,destinationId,lang==='ru');
@@ -88,11 +91,13 @@ export default function RelocationHub({
   const [newTaskCategory, setNewTaskCategory] = useState<RelocationTask['category']>('visa');
   const [addingTask, setAddingTask] = useState(false);
 
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const chatRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    chatEndRef.current?.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    // Scroll the conversation only. scrollIntoView moved the whole page to the chat on arrival.
+    if (chatHistory.length < 2 && !chatLoading) return;
+    const box = chatRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [chatHistory, chatLoading]);
 
   const quickQuestions: PhuketAiQuestion[] =
@@ -243,13 +248,23 @@ export default function RelocationHub({
             {t('Выполнение плана', 'Checklist progress')}
           </span>
           <span className="font-display font-bold text-xl text-brand tabular-nums">
-            {completedCount} / {tasks.length} {t('выполнено', 'completed')}
+            {tasks.length ? `${completedCount} / ${tasks.length} ${t('выполнено', 'completed')}` : t('Задач пока нет', 'No tasks yet')}
           </span>
         </div>
       </div>
 
+      {destinationId === 'phuket' && (
+        <>
+          <IslandLifeComparisons />
+          <section className="space-y-3" aria-label={t('Экстренные номера', 'Emergency numbers')}>
+            <h2 className="text-section text-ink">{t('Экстренные номера', 'Emergency numbers')}</h2>
+            <EmergencyCalls />
+          </section>
+        </>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 bg-white rounded-card border border-line shadow-[0_2px_14px_rgba(20,23,26,0.04)] overflow-hidden flex flex-col justify-between">
+        <div className="lg:col-span-5 bg-field rounded-card border border-line shadow-card overflow-hidden flex flex-col justify-between">
           <div>
             <div className="p-6 space-y-4 border-b border-line bg-mist">
               <div className="flex justify-between items-center text-xs">
@@ -370,10 +385,11 @@ export default function RelocationHub({
                 </form>
               )}
 
-              <div className="space-y-2.5 max-h-[380px] overflow-y-auto pr-1">
+              <div className="space-y-2.5">
                 {tasks.map((task) => {
                   const isCompleted = task.status === 'completed';
                   const isLoading = activeTaskLoading === task.id;
+                  const copy = relocationTaskCopy(task, t);
                   return (
                     <div
                       key={task.id}
@@ -387,7 +403,7 @@ export default function RelocationHub({
                         type="button"
                         onClick={() => handleToggleChecklist(task)}
                         disabled={isLoading}
-                        aria-label={`Toggle ${task.title}`}
+                        aria-pressed={isCompleted} aria-label={copy.title}
                         className="shrink-0 mt-0.5 text-subtle hover:text-brand transition-colors cursor-pointer"
                       >
                         {isLoading ? (
@@ -405,9 +421,9 @@ export default function RelocationHub({
                             isCompleted ? 'line-through text-subtle' : 'text-ink'
                           }`}
                         >
-                          {task.title}
+                          {copy.title}
                         </span>
-                        <p className="text-xs text-muted leading-relaxed">{task.details}</p>
+                        <p className="text-xs text-muted leading-relaxed">{copy.details}</p>
                         <div className="flex items-center gap-2 pt-1 text-xs text-muted">
                           <span className="font-semibold text-ochre">
                             {lang === 'ru' ? CATEGORY_RU_LABELS[task.category] || task.category : task.category}
@@ -415,8 +431,8 @@ export default function RelocationHub({
                           {task.dueDate && (
                             <>
                               <span aria-hidden="true">·</span>
-                              <span className="font-mono tabular-nums">
-                                {t('Срок:', 'Due')} {task.dueDate}
+                              <span className="tabular-nums">
+                                {t('Срок:', 'Due')} {new Date(`${task.dueDate}T00:00:00`).toLocaleDateString(locale, { day: 'numeric', month: 'long' })}
                               </span>
                             </>
                           )}
@@ -439,7 +455,7 @@ export default function RelocationHub({
                 <p className="text-muted leading-relaxed">
                   {t(
                     'В разделе «Услуги на месте» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
-                    'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
+                    'Send a visa or property-law enquiry from Services. Confirm the price and terms before you order.'
                   )}
                 </p>
                 {onOpenLegalServices && (
@@ -476,7 +492,7 @@ export default function RelocationHub({
             </span>
           </div>
 
-          <div role="region" tabIndex={0} aria-label={t("Переписка с помощником", "Advisor conversation")} className="flex-1 overflow-y-auto p-6 space-y-5 bg-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+          <div ref={chatRef} role="region" tabIndex={0} aria-label={t("Переписка с помощником", "Advisor conversation")} className="flex-1 overflow-y-auto p-6 space-y-5 bg-white focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
             {chatHistory.map((msg) => (
               <div
                 key={msg.id}
@@ -547,7 +563,6 @@ export default function RelocationHub({
                 <p className="mt-2">{t('Это памятка. Даты и цены нужно проверить при оформлении.', 'This is a checklist. Verify availability and prices at checkout.')}</p>
               </details>
             )}
-            <div ref={chatEndRef} />
           </div>
 
           <div className="bg-mist px-5 py-3 border-t border-line flex gap-2 overflow-x-auto shrink-0">

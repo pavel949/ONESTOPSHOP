@@ -1,4 +1,4 @@
-import {areaChoices,areaKey,quickChip} from '../domain/areaNames';
+import {areaChoices,areaStartsLike,quickChip} from '../domain/areaNames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   APIProvider,
@@ -155,11 +155,11 @@ function GooglePlacesSearchInputInner({
   const isDark = tone === 'dark';
 
   const quickAreas = useMemo(() => {
-    const base = areaChoices(curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas).map(([,label])=>label);
+    const base = areaChoices(curatedAreas && curatedAreas.length > 0 ? curatedAreas : cfg.areas, t);
     const q = value.trim().toLowerCase();
     if (!q) return base.slice(0, 6);
-    return base.filter((a) => areaKey(a).includes(areaKey(q))).slice(0, 5);
-  }, [curatedAreas, cfg.areas, value]);
+    return base.filter(([id]) => areaStartsLike(id, q)).slice(0, 5);
+  }, [curatedAreas, cfg.areas, value, t]);
 
   useEffect(() => {
     const onDocClick = (e: MouseEvent) => {
@@ -317,14 +317,14 @@ function GooglePlacesSearchInputInner({
     }
   };
 
-  const handleSelectQuickArea = (areaName: string) => {
+  const handleSelectQuickArea = (id: string, areaName: string) => {
     inputRef.current?.focus();
     skipNextAutocompleteRef.current = true;
     onChange(areaName);
     onSelectPlace?.({
       name: areaName,
       formattedAddress: areaName,
-      area: areaName,
+      area: id,
       coordinates: fallbackCoords,
       placeId: '',
     });
@@ -588,12 +588,12 @@ function GooglePlacesSearchInputInner({
                 {t('Популярные районы', 'Popular districts & areas')}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {quickAreas.map((areaName) => (
+                {quickAreas.map(([id, areaName]) => (
                   <button
-                    key={areaName}
+                    key={id}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => handleSelectQuickArea(areaName)}
+                    onClick={() => handleSelectQuickArea(id, areaName)}
                     className={quickChip}
                   >
                     {areaName}

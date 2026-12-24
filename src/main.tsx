@@ -1,4 +1,3 @@
-import {SafetyPage,safetyLang} from './components/Safety';
 import {TranslationProvider} from './components/Translations';
 import {captureTouch} from './domain/attribution';
 import {normalizeTeamUrl} from './domain/about';
@@ -19,14 +18,12 @@ import './index.css';
 // Fonts are optional. An unavailable font service must not block the first paint.
 const fonts = document.createElement('link');
 fonts.rel = 'stylesheet';
-fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap';
+fonts.href = 'https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap';
 document.head.append(fonts);
 
 const root = document.getElementById('root')!;
-const safety=/^\/phuket\/safety\/?$/.test(location.pathname)
 const landingLifestyle = lifestylePage(location.pathname);
 const mount = () => createRoot(root).render(
-  safety?<SafetyPage locale={safetyLang(new URLSearchParams(location.search).get('lang'))}/>:
   <StrictMode>
     <ErrorBoundary>
       <LanguageProvider>

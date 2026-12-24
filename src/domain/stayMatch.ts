@@ -185,7 +185,7 @@ export function rankStays(brief: StayBrief, candidates: StayCandidate[], limit =
     .slice(0, limit);
 }
 
-const areaRu: Record<StayArea, string> = { Bangtao: 'Банг Тао', 'Nai Yang': 'Най Янг', Layan: 'Лаян' };
+const areaRu: Record<StayArea, string> = { Bangtao: 'Бангтао', 'Nai Yang': 'Найянг', Layan: 'Лаян' };
 const needLabel: Record<StayNeed, { ru: string; en: string }> = {
   workspace: { ru: 'Есть рабочее место', en: 'Has a workspace' },
   parking: { ru: 'Есть парковка', en: 'Parking' },

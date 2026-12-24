@@ -128,10 +128,15 @@ export function marketRoute(path: string) {
   if (leaf && !niche) return;
   return { dest, tab: niche?.[0] ?? hub.id, hub: niche ? parentHub(niche[0])! : hub, niche };
 }
+/** /{destination}/sos is the only emergency page; /{destination}/safety is its former address. */
+export function emergencyDestination(path: string) {
+  const [, dest] = path.match(/^\/([a-z_]+)\/(?:sos|safety)\/?$/) ?? [];
+  return regions.includes(dest) ? dest : undefined;
+}
 export function marketPath(p: URLSearchParams) {
   const tab = p.get('tab') || '';
-  if (tab === 'sos') return '/phuket/sos';
   const dest = p.get('dest') || 'phuket';
+  if (tab === 'sos') return '/' + (regions.includes(dest) ? dest : 'phuket') + '/sos';
   const hub = parentHub(tab);
   if (!hub || !regions.includes(dest) || p.has('project')) return '/';
   const niche = routeNiches.find(n => n[0] === tab && n[5] === (
@@ -142,11 +147,11 @@ export function marketPath(p: URLSearchParams) {
 }
 export function marketParams(path: string, search: string) {
   const p = new URLSearchParams(search);
-  if (/^\/phuket\/sos\/?$/.test(path)) {
+  const help = emergencyDestination(path);
+  if (help || p.get('read') === 'safety' || (p.get('tab') === 'situations' && p.get('sit') === 'emergency_24_7')) {
     p.set('tab', 'sos');
-    p.set('dest', 'phuket');
-    p.delete('project');
-    p.delete('view');
+    if (help) p.set('dest', help);
+    for (const key of ['project', 'view', 'sit', 'read']) p.delete(key);
     return p;
   }
   const route = marketRoute(path);
@@ -207,7 +212,7 @@ export function marketCanonicalHref(p: URLSearchParams, locale: string) {
 // tab prefix used when carrying an existing search into a project detail.
 export function marketPageKey(params: URLSearchParams) {
   const tab = params.get('tab') || 'home';
-  if (tab === 'sos') return 'sos|["phuket"]';
+  if (tab === 'sos') return 'sos|' + JSON.stringify([params.get('dest') || 'phuket']);
   const destination = params.get('dest') || 'phuket';
   const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
   const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];

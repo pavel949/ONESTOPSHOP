@@ -85,6 +85,16 @@ export async function payWithStripe(sessionId: string): Promise<void> {
   window.location.assign(json.url);
 }
 
+/** Closes an order on the company's own listing: the supplier share stays with the company. */
+export async function settleOwnListing(invoiceId: string): Promise<void> {
+  const res = await fetch('/api/ledger/release', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...(await authHeaders()) },
+    body: JSON.stringify({ invoiceId, companyOwned: true }),
+  });
+  if (!res.ok || (await res.json().catch(() => null))?.retained !== true) throw new Error('Own listing settlement not confirmed');
+}
+
 /** Server-side money movement for escrowed invoices: refund the payer, or release to the partner. */
 export async function settleEscrowOnServer(invoiceId: string, action: 'refund' | 'release' | 'cancel-unpaid', refundReference?: string): Promise<void> {
   const res = await fetch(`/api/ledger/${action}`, {

@@ -15,7 +15,7 @@ import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ApartmentPage,ManagedHomeCard,ManagedHomes,managedMatches} from './ManagedHomes'
 import {configuredHomes} from '../domain/configuredHomes'
-import {areaKey,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
+import {areaKey,areaLabel,canonicalArea,decodeDistricts,rentalDistricts} from '../domain/areaNames';
 import { useUrlFilters, oneOf, intIn } from '../hooks/useUrlFilters';
 import {resortId,resortMatch} from '../domain/resortSearch';
 import {RentalFilters} from './RentalFilters';
@@ -89,7 +89,7 @@ import {
   EnquiryType,
 } from '../types';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
@@ -1377,6 +1377,7 @@ export default function RealEstateHub({
     return picked;
   }, [requestHomes, showResort]);
   const countResort=showResort && (verifiedResort===resortKey)
+  const totalResults=visibleItems.length+requestHomes.length+Number(countResort)
   const resortCard=showResort?<ResortListing compactCard saved={savedIds.includes(resortId)} onToggleSave={onToggleSave?()=>onToggleSave(resortId):undefined} t={t} dates={dates} verify={setVerifiedResort} selectionKey={resortKey} open={()=>openProjectProfile(resortId)}/>:null
   if(activeApt){
     const closeApartment=()=>{
@@ -1534,7 +1535,7 @@ export default function RealEstateHub({
             {featuredRentals.map(c=>
               <button type="button" data-offer-card="" key={c.id} onClick={()=>openProjectProfile(c.id)} className="overflow-hidden text-left flex flex-col rounded-ctl border border-line bg-white">
                 <img alt="" className="w-full aspect-[4/3] object-cover" src={c.image}/>
-                <span className="block p-4"><span className="block text-sm text-muted">{canonicalArea(c.area)}</span><strong>{c.title}</strong><ResidenceCounts id={c.id}/></span>
+                <span className="block p-4"><span className="block text-sm text-muted">{areaLabel(c.area,t)}</span><strong>{c.title}</strong><ResidenceCounts id={c.id}/></span>
                 <span className="mt-auto p-4 pt-0 text-brand font-semibold">{t('Посмотреть комплекс','View property')} →</span>
               </button>)}
           </div>
@@ -1651,14 +1652,14 @@ export default function RealEstateHub({
         </div>
 
         {/* Single Quick Filter Strip + Pinned Filters Drawer Trigger */}
-        <div className="flex items-center gap-2">
+        <div className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center gap-2">
           <div className="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto [scrollbar-width:none] py-0.5">
             {propertyTypeChoices}
             <button
               type="button"
               aria-pressed={poolOnly}
               onClick={() => setPoolOnly(!poolOnly)}
-              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
             >
               {t('Бассейн', 'Pool')}
             </button>
@@ -1672,7 +1673,7 @@ export default function RealEstateHub({
                 onModeChange?.(next);
                 setBudgetInput('');
               }}
-              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-white text-xs sm:text-sm font-medium text-ink hover:border-brand/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold"
+              className="shrink-0 min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
             >
               {t('Помесячно', 'Monthly')}
             </button>
@@ -1685,8 +1686,8 @@ export default function RealEstateHub({
             aria-controls="stay-more-filters"
             className={`shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
               showFiltersPanel || activeFiltersCount > 0
-                ? 'border-brand bg-brand-50 text-brand'
-                : 'border-line bg-white text-ink hover:border-brand/40'
+                ? 'border-ocean bg-ocean-50 text-ocean-ink'
+                : 'border-line bg-field text-ink hover:border-ocean'
             }`}
           >
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
@@ -1757,7 +1758,7 @@ export default function RealEstateHub({
 
         <HousingFilterPanel open={showFiltersPanel} close={()=>setShowFiltersPanel(false)} id="stay-more-filters"
          reset={resetAllFilters}
-         total={catalogState==='ready'?visibleItems.length+requestHomes.length+Number(countResort):(requestHomes.length||undefined)}>
+         total={totalResults||(catalogState==='ready'?0:undefined)}>
         <div hidden={!showFiltersPanel} className="rounded-card border border-line bg-mist/60 p-4 space-y-4 [&_select]:text-base">
           {currentHubView==='listings' && (
             <div className="space-y-1.5">
@@ -1857,12 +1858,9 @@ export default function RealEstateHub({
           <span role="status" aria-live="polite" className="text-xs sm:text-sm text-muted tabular-nums">
             {catalogState === 'loading'
               ? t('Проверяем даты…', 'Checking availability…')
-              : visibleItems.length > 0
-                ? <strong className="font-semibold text-ink">{t('Найдено','Results')} · {visibleItems.length}</strong>
-                : requestHomes.length > 0
-                  ? t(`${requestHomes.length} объектов по запросу`, `${requestHomes.length} homes on request`)
-                  : t('Наличие по запросу', 'Availability on request')}
-            {showResort && ` · ${t('39 вилл Layantara', '39 villas at Layantara')}`}
+              : totalResults > 0
+                ? <strong className="font-semibold text-ink">{t('Найдено','Results')} · {totalResults}</strong>
+                : t('Наличие по запросу', 'Availability on request')}
           </span>
 
           {catalogState === 'error' && onRetryCatalog && (
@@ -1893,14 +1891,18 @@ export default function RealEstateHub({
               aria-label={split?t("Скрыть карту","Hide map"):t("На карте","Map")}
               aria-pressed={split}
               onClick={()=>setMapVisible(!split)}
-              className="inline-flex gap-1 items-center min-h-11 px-3 rounded-full border border-line bg-white text-xs font-semibold text-brand hover:border-brand cursor-pointer"
+              className={`inline-flex gap-1.5 items-center min-h-11 px-3.5 rounded-full border text-xs font-semibold cursor-pointer transition-colors ${
+                split
+                  ? 'border-navy-surface bg-navy-surface text-white'
+                  : 'border-line bg-field text-ink hover:border-ocean hover:text-ocean'
+              }`}
             >
               <MapPin size={15}/>
               <span>{split?t('Скрыть карту','Hide map'):t('На карте','Map')}</span>
             </button>
           )}
           <div className="relative min-h-11 flex items-center gap-1.5">
-            <ArrowUpDown className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={1.75} />
+            <ArrowUpDown className="w-3.5 h-3.5 text-ocean shrink-0" strokeWidth={1.75} />
             <label htmlFor="re-sort-select" className="sr-only">
               {t('Сортировка', 'Sort by')}
             </label>
@@ -1908,7 +1910,7 @@ export default function RealEstateHub({
               id="re-sort-select"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="max-sm:max-w-36 min-h-11 bg-white border border-line rounded-full px-3 py-1.5 text-xs text-ink font-medium cursor-pointer"
+              className="max-sm:max-w-36 min-h-11 bg-field border border-line rounded-full px-3 py-1.5 text-xs text-ink font-medium cursor-pointer"
             >
               <option value="recommended">{t('Рекомендуем', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: Low to High')}</option>
@@ -1919,11 +1921,12 @@ export default function RealEstateHub({
       </div>
 
       {/* First Screen 3-Column Showcase Row (Visible immediately above the fold) */}
-      {(visibleItems.length === 0 && (showResort || showcaseUnits.length > 0)) && (
+      {/* One grid for both states, so the resort card keeps its date check when the catalogue arrives. */}
+      {(resortCard || (visibleItems.length === 0 && showcaseUnits.length > 0)) && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {resortCard}
           <StayDates.Provider value={dates}>
-            {showcaseUnits.map((unit) => (
+            {visibleItems.length === 0 && showcaseUnits.map((unit) => (
               <ManagedHomeCard
                 key={unit.id}
                 unit={unit}
@@ -1932,12 +1935,6 @@ export default function RealEstateHub({
               />
             ))}
           </StayDates.Provider>
-        </div>
-      )}
-
-      {visibleItems.length > 0 && resortCard && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {resortCard}
         </div>
       )}
 
@@ -1984,8 +1981,8 @@ export default function RealEstateHub({
           <Discover initial="homes"/>
         </div>
       ) : (
-        <div className={split?'grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] items-start gap-5':''}>
-          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-24 min-w-0">
+        <div className={split?'grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] items-start gap-5':''}>
+          {split && <aside aria-label={t('Карта результатов','Results map')} className="lg:col-start-2 lg:row-start-1 lg:sticky lg:top-28 min-w-0">
             <RentalResultsMap mode="directory" destinationId={destinationId} projects={mapped}
               markerLabel={p=>{
                 const quote=stayMatches.get(p.id);
@@ -1999,9 +1996,9 @@ export default function RealEstateHub({
               selectedProjectId={pin} onSelectProject={setPin}
               heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
               onOpenProject={id=>{const project=mapped.find(p=>p.id===id);if(project)void openComplexPdp(project)}}/>
-            <p className="text-xs text-muted py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
+            <p className="font-mono text-xs text-muted tabular-nums py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length}</p>
           </aside>}
-          <div className={'grid items-start grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
+          <div className={'grid items-stretch grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
           {visibleItems.map((original) => {
             const selection=stayMatches.get(original.id);
             const item=selection?{...original,bedrooms:selection.bedrooms,areaSqm:selection.areaSqm,maxGuests:selection.maxGuests}:original;
@@ -2059,7 +2056,7 @@ export default function RealEstateHub({
                     openStayPdp(item.stay);
                   }
                 }}
-                className="group min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-brand cursor-pointer flex flex-col justify-between rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-ink/[0.15] overflow-visible transition-all duration-200"
+                className="group h-full min-w-0 data-[selected=true]:ring-2 data-[selected=true]:ring-ocean data-[selected=true]:border-ocean cursor-pointer flex flex-col justify-between rounded-card bg-field border border-line shadow-card hover:shadow-raised hover:border-ocean/50 overflow-visible transition-all duration-200"
               >
                 <div>
                   {/* Carousel Media Container */}
@@ -2068,7 +2065,7 @@ export default function RealEstateHub({
                       id={item.id}
                       photos={currentPhoto ? [currentPhoto, ...item.gallery.filter(url => url !== currentPhoto)] : []}
                       title={item.title}
-                      area={canonicalArea(item.area)}
+                      area={areaLabel(item.area,t)}
                       destinationId={destinationId}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
                     />
@@ -2188,7 +2185,7 @@ export default function RealEstateHub({
                   <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted font-medium truncate">
-                        {canonicalArea(item.area)} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
+                        {areaLabel(item.area,t)} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
                       </span>
                       {item.rating > 0 && (<span className="inline-flex items-center gap-1 text-ink font-semibold tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-gold text-gold" />
@@ -2208,7 +2205,7 @@ export default function RealEstateHub({
                         <strong>{stayDisplayPrice(match,currency,usd=>formatPrice(usd,undefined,{exact:true}))}</strong>
                         <p className="text-xs text-muted">{t('За весь период','Entire stay')} · {match.nights} {t('ноч.','nights')} · {t('Гостей','Guests')} {guestsCount}</p>
                       </div> : selling && !showSalePrice ? <span>{offerLabel}</span> : !showSalePrice && !(item.minPricePerMonth > 0 || (marketMode !== 'rent_long' && item.minPricePerNight > 0)) ? (
-                        <span>{t('О комплексе', 'Project details')}</span>
+                        <span>{t('Цена по запросу','Price on request')}</span>
                       ) : showSalePrice ? (
                         <div className="space-y-0.5">
                           <InstantPriceConverter
@@ -2244,7 +2241,6 @@ export default function RealEstateHub({
                     <p className="text-xs text-subtle truncate">
                       {!selling ? <>
                         <StayHost compact/>
-                        {item.managedByTeam && t('Местная команда','Local team')}
                       </> : item.highlights[0]
                         ? t(translateAmenity(item.highlights[0], 'ru'), item.highlights[0])
                         : getOwnershipLabel(item.ownershipType, t)}
@@ -2263,10 +2259,7 @@ export default function RealEstateHub({
                 </div>
 
                 <div className="px-4 pb-4 pt-3 border-t border-ink/[0.06] flex flex-wrap items-end justify-between gap-2">
-                      <span className="text-xs font-mono text-subtle break-all">
-                        {item.propertyCode}
-                      </span>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex w-full items-center justify-between gap-2">
                     {item.kind === 'complex' && (
                       <button
                         type="button"
@@ -2326,9 +2319,8 @@ export default function RealEstateHub({
                       <Star className="w-3.5 h-3.5 fill-gold text-gold" />
                       {pdpRating.toFixed(1)}
                     </span>)}
-                    <span>·</span>
                     <span>
-                      {canonicalArea(pdpArea)}, {destinationName}
+                      {areaLabel(pdpArea,t)}, {destinationName}
                     </span>
                     {activeComplex && (
                       <>
@@ -2350,7 +2342,7 @@ export default function RealEstateHub({
                       className="px-3 py-1.5 rounded-ctl bg-brand/10 border border-brand/25 hover:bg-brand text-brand hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       <Compass className="w-3.5 h-3.5" />
-                      <span>{t('Смотреть →', 'Explore →')}</span>
+                      <span>{t('О комплексе', 'Project details')}</span>
                     </button>
                   )}
 
@@ -2434,7 +2426,7 @@ export default function RealEstateHub({
                       className="px-4 py-2.5 bg-mist border border-ink/[0.14] hover:border-brand text-ink font-medium text-xs rounded-card inline-flex items-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>}
                     <button
                       type="button"
@@ -2546,14 +2538,14 @@ export default function RealEstateHub({
                               >
                                 <div className="font-semibold text-sm text-ink">{u.name}</div>
                                 <div className="text-muted mt-1 font-mono tabular-nums">
-                                  {u.bedrooms} {t('сп.', 'BR')} · {u.areaSqm} {t('м²', 'm²')} ·{' '}
-                                  {u.availableCount} {t('своб.', 'avail.')}
+                                  {u.bedrooms > 0 ? `${t('Спален: ','Bedrooms: ')}${u.bedrooms}` : t('Студия','Studio')} · {u.areaSqm} {t('м²', 'm²')} ·{' '}
+                                  {t('Вариантов','Homes')}: {u.availableCount}
                                 </div>
                                 <div className="text-brand mt-1.5 font-mono tabular-nums font-semibold">
                                   {modalActionMode==='rent_short' && u.pricePerNight > 0 &&
-                                    `${formatPrice(u.pricePerNight)}${t('/н', '/nt')} `}
+                                    `${formatPrice(u.pricePerNight)}${t('/ ночь', '/ night')} `}
                                   {modalActionMode==='rent_long' && u.pricePerMonth > 0 &&
-                                    `${formatPrice(u.pricePerMonth)}${t('/мес', '/mo')} `}
+                                    `${formatPrice(u.pricePerMonth)}${t('/ мес', '/ month')} `}
                                   {modalActionMode==='buy' && u.salePrice > 0 &&
                                     `· ${t('Купить', 'Buy')} ${formatPrice(u.salePrice)}`}
                                 </div>

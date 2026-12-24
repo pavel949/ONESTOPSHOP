@@ -25,13 +25,3 @@ export function useMarketSession<T>(key:string, initial:T):[T,(next:T|((prev:T)=
   const set=useCallback((next:T|((prev:T)=>T))=>setValue(next),[])
   return [value,set]
 }
-
-/** Clears every stored value for one marketplace (used by "Clear all"). */
-export function clearMarketSession(market:string){
-  try{
-    for(let i=sessionStorage.length-1;i>=0;i--){
-      const k=sessionStorage.key(i)
-      if(k?.startsWith(prefix+market+':'))sessionStorage.removeItem(k)
-    }
-  }catch{/* ignore */}
-}
