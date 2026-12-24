@@ -2,20 +2,22 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const base=process.env.E2E_BASE_URL||'http://localhost:5199'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
-// Back keeps the guest's place: Help and safety search and timing, and the Stays list under an open stay.
+// Back keeps the guest's place: the Island life search and topic, and the Stays list under an open stay.
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ // Keep the preview on its fixture catalogue; never read production Firebase.
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
+   args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
   const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage()
   await p.goto(base+'/?tab=situations&lang=ru',{waitUntil:'domcontentloaded'})
-  const urgent=p.getByRole('group',{name:'Срок и тип задачи'}).getByRole('button',{name:'Срочно'})
-  await urgent.click()
-  await p.locator('main [role=search] input').first().fill('виза')
+  await p.getByRole('group',{name:'Темы'}).getByRole('button',{name:'Переезд'}).click()
+  await p.waitForURL(/sit=move/)
+  await p.locator('main input[type=search]').first().fill('виза')
   await p.goto(base+'/?tab=about&lang=ru',{waitUntil:'domcontentloaded'})
   await p.goBack()
-  await p.waitForFunction(()=>document.querySelector('main [role=search] input')?.value==='виза')
-  assert.equal(await urgent.getAttribute('aria-pressed'),'true')
-  console.log('Help and safety search and timing survive Back')
+  await p.waitForFunction(()=>document.querySelector('main input[type=search]')?.value==='виза')
+  assert.match(p.url(),/\/phuket\/life\?.*sit=move/)
+  console.log('Island life search and topic survive Back')
 
   // A stay opens as a sheet over the list. Back closes it and keeps the list where the guest left it.
   await p.goto(base+'/?tab=home&lang=en',{waitUntil:'domcontentloaded'})
