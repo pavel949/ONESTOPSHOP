@@ -303,10 +303,13 @@ export async function retryDirectWrite<T>(write: () => Promise<T>): Promise<T> {
     try {
       return await write();
     } catch (error) {
-      const code = (error as {code?: number})?.code;
+      const {code, message} = (error ?? {}) as {code?: number; message?: string};
+      // A write in a transaction the database already closed reports INVALID_ARGUMENT. The client library
+      // retries only the "transaction has expired" wording. Any other invalid argument is final.
+      const closed = code === 3 && /transaction (is invalid|has expired|is no longer valid)/i.test(message ?? '');
       // gRPC CANCELLED, UNKNOWN, DEADLINE_EXCEEDED, ALREADY_EXISTS,
       // ABORTED, INTERNAL and UNAVAILABLE. Do not retry business rejections.
-      if (attempt >= 2 || !code || ![1, 2, 4, 6, 10, 13, 14].includes(code)) throw error;
+      if (attempt >= 2 || !code || !(closed || [1, 2, 4, 6, 10, 13, 14].includes(code))) throw error;
       await new Promise(resolve => setTimeout(resolve, 100 * 2 ** attempt + Math.random() * 100));
     }
   }
