@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { mediaOrigin, parseMediaOrigin, rewriteMedia } from '../scripts/mediaOrigin.ts';
-import { LIMITS, selectRuntime } from '../scripts/aistudio-export.mjs';
+import { LIMITS, selectRuntime, studioEdits } from '../scripts/aistudio-export.mjs';
 
 const O = 'https://storage.googleapis.com/oss-media';
 
@@ -52,4 +55,24 @@ test('srcset: guide copies always, catalogue copies only with media variants', a
   assert.equal(fresh.srcSetFor('https://cdn.example/bang/common/a/320.webp'),
     'https://cdn.example/bang/common/a/320.w480.webp 480w, https://cdn.example/bang/common/a/320.w960.webp 960w');
   assert.deepEqual(fresh.responsive('https://cdn.example/bang/l/2gd-1.jpg', '80vw').sizes, '80vw');
+});
+
+test('a new snapshot reports AI Studio edits it would lose, and lets through edits main already has', () => {
+  const cwd = mkdtempSync(join(tmpdir(), 'studio-edits-'));
+  const git = (...args: string[]) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@x.test', '-c', 'commit.gpgsign=false', ...args], { cwd, encoding: 'utf8' }).trim();
+  const commit = (subject: string, files: Record<string, string>) => {
+    for (const [name, body] of Object.entries(files)) writeFileSync(join(cwd, name), body);
+    git('add', '-A'); git('commit', '-qm', subject);
+    return git('rev-parse', 'HEAD');
+  };
+  try {
+    git('init', '-q');
+    const first = commit('AI Studio snapshot of aaa', { a: '1', b: '1' });
+    const edited = commit('Update a from AI Studio', { a: 'studio' });
+    const ported = commit('main with the edit', { a: 'studio', b: '2' });
+    const without = commit('main without the edit', { a: '2', b: '2' });
+    assert.deepEqual(studioEdits(edited, without, cwd), ['a']);
+    assert.deepEqual(studioEdits(edited, ported, cwd), []);
+    assert.deepEqual(studioEdits(first, without, cwd), []);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
