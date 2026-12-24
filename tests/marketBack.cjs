@@ -4,7 +4,9 @@ const base=process.env.E2E_BASE_URL||'http://localhost:5199'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
 // Back keeps the guest's place: the Island life search and topic, and the Stays list under an open stay.
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ // Keep the preview on its fixture catalogue; never read production Firebase.
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,
+   args:['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
   const p=await (await b.newContext({viewport:{width:390,height:844}})).newPage()
   await p.goto(base+'/?tab=situations&lang=ru',{waitUntil:'domcontentloaded'})
