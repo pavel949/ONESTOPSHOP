@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { after, before, beforeEach, it } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
-import { Timestamp, deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc } from 'firebase/firestore';
 import { changePublication, type SupplierListing } from '../src/services/supplierPublication';
+import { inquiryReferenceRecords } from '../src/domain/inquiryReferences';
+import { importInquiryReferences } from '../src/services/importInquiryReferences';
 import { materializeSiteCards } from '../src/services/materializeSiteCards';
 import { siteCardRecord } from '../src/domain/siteCards';
 
@@ -108,4 +110,34 @@ it('materialization creates missing public card records, preserves edits, and re
   assert.deepEqual(await materializeSiteCards(admin() as never, ids, 'adminA'), {created: 0, existing: 2, skipped: []});
   assert.deepEqual((await getDoc(doc(anon(), 'offerEdits', ids[1]))).data(), created);
   assert.deepEqual(await read(), offering);
+});
+
+it('admin-only full enquiry reference import creates, verifies and preserves all 43 without changing offers', async () => {
+  const records = inquiryReferenceRecords();
+  const sample = records[0];
+  const ref = (db: ReturnType<typeof admin>, id: string) => doc(db, 'destinationReferences', id);
+  await assertFails(setDoc(ref(guest(), sample.id), sample));
+  await assertFails(setDoc(ref(admin(), sample.id), {...sample, ownerId: 'adminA'}));
+  await assertFails(setDoc(ref(admin(), sample.id), {...sample, currency: 'USD'}));
+  await assertFails(setDoc(ref(admin(), sample.id), {...sample, route: {...sample.route, partnerId: 'private'}}));
+  const editRef = doc(admin(), 'offerEdits', sample.id);
+  await setDoc(editRef, edit({id: sample.id, hidden: true, priceThb: 12345}));
+  const beforeEdit = (await getDoc(editRef)).data();
+  const beforeOffering = await read();
+  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 43, existing: 0, conflicts: []});
+  const snapshot = await getDocs(collection(admin(), 'destinationReferences'));
+  assert.equal(snapshot.size, 43);
+  for (const row of records) assert.deepEqual((await getDoc(ref(admin(), row.id))).data(), row);
+  await assertFails(getDoc(ref(guest(), sample.id)));
+  await assertFails(getDoc(ref(anon(), sample.id)));
+  await assertFails(getDocs(collection(guest(), 'destinationReferences')));
+  await assertFails(setDoc(ref(admin(), sample.id), {...sample, hidden: true}));
+  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 0, existing: 43, conflicts: []});
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'destinationReferences', sample.id), {...sample, hidden: true});
+  });
+  assert.deepEqual(await importInquiryReferences(admin() as never), {created: 0, existing: 42, conflicts: [sample.id]});
+  assert.equal((await getDoc(ref(admin(), sample.id))).data()!.hidden, true);
+  assert.deepEqual((await getDoc(editRef)).data(), beforeEdit);
+  assert.deepEqual(await read(), beforeOffering);
 });
