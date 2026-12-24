@@ -1466,7 +1466,7 @@ export default function ExperiencesAndCatalog({
                 data-offer-card="" key={off.id} id={'offer-'+off.id} tabIndex={-1}
                 className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-card overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
-                  {browse.heart(off)}
+                <div className="absolute right-2.5 top-2.5 z-10">{browse.heart(off)}</div>
                 <div>
                   <MarketplaceMedia kind="experience" listing={off} />
                   <div className="p-5 space-y-2.5">
@@ -1645,7 +1645,7 @@ export default function ExperiencesAndCatalog({
                 data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
                 className="experience-result relative bg-white border border-line hover:border-brand/35 rounded-card overflow-visible flex flex-col justify-between transition-all shadow-[0_2px_12px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_28px_rgba(20,23,26,0.07)] group"
               >
-                  {browse.heart(ch)}
+                <div className="absolute right-2.5 top-2.5 z-10">{browse.heart(ch)}</div>
                 <div>
                   <MarketplaceMedia kind="yacht" listing={ch} />
                   <div className="p-5 space-y-2">

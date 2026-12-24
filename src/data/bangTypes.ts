@@ -12,6 +12,8 @@ export interface BangCard {
   tags: string[];
   tagsEn: string[];
   images: string[];
+  /** Set by an operator edit. */
+  hidden?: boolean;
   source: string;
   sources?: string[];
   lat?: number;

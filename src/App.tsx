@@ -41,6 +41,7 @@ import { savedCancellation } from './domain/savedCancellation';
 import {CatalogState} from './domain/catalogState';
 import {AccountShelf,useAccountShelf} from './components/AccountShelf';
 import {shownServices} from './data/phuketServices';
+import {useOfferEdits} from './services/offerEditsLive';
 import { projectForMarket } from './domain/projectInventory';
 import type { DeliveryPoint } from './domain/deliveryPoint';
 import {GuideContact} from './components/GuideContact';
@@ -1896,6 +1897,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   };
 
   const publications=usePublications(activeDestinationId);
+  // Every page redraws when an operator's card edit arrives.
+  useOfferEdits();
   const [guideLinks,setGuideLinks] = useState<Record<string,ProjectLink>>({});
   useEffect(() => {
     if(activeDestinationId !== 'phuket') { setGuideLinks({}); return; }

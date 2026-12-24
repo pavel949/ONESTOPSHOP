@@ -7,6 +7,11 @@ import {showcase, type Placements} from '../src/domain/projectShowcase'
 import {homes} from '../src/data/bangGuide'
 import {managed} from '../src/domain/configuredHomes'
 import {managedResales} from '../src/domain/managedResales'
+import {applySiteEdits, siteCard} from '../src/domain/siteCards'
+import {isEditableCardId} from '../src/domain/offerEdits'
+import {residenceOffers} from '../src/domain/residenceOffers'
+import {portfolioSales} from '../src/data/managedPortfolio'
+import {findCards} from '../src/data/bangGuide'
 import {trips} from '../src/data/phuketTrips'
 import {phuketServices} from '../src/data/phuketServices'
 
@@ -71,4 +76,38 @@ test('hidden cards, withdrawn resales and unlisted projects read as withdrawn; a
   assert.deepEqual([by(sale.id)?.state, by(home.id)?.state, by(trips[0].id)?.state, by(trips[0].id)?.title], ['off', 'off', 'off', 'Renamed'])
   const stored = {...base, id: home.id, title: home.name, dealModes: ['buy_new'], unitSummaries: []}
   assert.ok(!siteListings('phuket', projects({}, [stored]), {}).some(r => r.id === home.id))
+})
+
+test('one stored edit reaches every page that reads the card, and removing it restores the original', () => {
+  const sale = managedResales[0], home = sale.home, venue = findCards('dining')[0]
+  const before = [home.name, home.images[0], sale.salePriceTHB]
+  const saleCount = residenceOffers(home.id).sale
+  applySiteEdits({['site_' + home.id]: {titleEn: 'New Project Name', image: 'https://x.test/n.jpg'}, ['site_' + venue.id]: {hidden: true}, ['sale_' + sale.id]: {priceThb: 6100000}})
+  const row = projects().find(p => p.id === home.id)!
+  assert.deepEqual([row.title, row.image], ['New Project Name', 'https://x.test/n.jpg'])
+  assert.equal(managed.find(u => u.project === home.id)?.item.name ?? 'New Project Name', 'New Project Name')
+  assert.ok(findCards('homes', 'new project name').some(c => c.id === home.id))
+  assert.deepEqual([managedResales[0].salePriceTHB, portfolioSales.find(s => s.id === sale.id)?.salePriceTHB], [6100000, 6100000])
+  assert.ok(!findCards('dining').some(c => c.id === venue.id))
+  const rows = siteListings('phuket', projects(), {})
+  assert.equal(rows.find(r => r.id === venue.id)?.state, 'off')
+  assert.equal(rows.find(r => r.saleId === 'sale_' + sale.id)?.priceThb, 6100000)
+  assert.equal(residenceOffers(home.id).sale, saleCount)
+  applySiteEdits({})
+  assert.deepEqual([home.name, home.images[0], sale.salePriceTHB], before)
+  assert.ok(findCards('dining').some(c => c.id === venue.id))
+})
+test('every site row can be edited, and its stored key is one the database accepts', () => {
+  for (const r of siteListings('phuket', projects(), {})) {
+    assert.ok(r.editId || r.saleId || r.calendar, r.id)
+    for (const id of [r.editId, r.saleId]) if (id) assert.ok(siteCard(id) && isEditableCardId(id), id)
+  }
+})
+
+test('a published project record wins over the card that ships with the site', () => {
+  const p = {id: 'prop_1', destinationId: 'phuket', approvalStatus: 'approved', listingScope: 'full_resort', title: 'Stored name', area: 'Kamala',
+    propertyClass: 'villa', dealModes: [], unitSummaries: [], galleryImages: ['https://x.test/p.jpg'], developerOrBrand: 'Stored developer'} as never
+  const row = showcase('phuket', [p], id => id === 'capri-residence-bang-tao' ? {propertyId: 'prop_1', completed: false} : undefined, {}).find(r => r.key === 'prop_1')!
+  assert.deepEqual([row.title, row.area, row.image, row.developer, row.villas], ['Stored name', 'Kamala', 'https://x.test/p.jpg', 'Stored developer', true])
+  assert.deepEqual(projects().filter(r => r.villas).map(r => r.id), ['layantara-villa-resort'])
 })

@@ -38,7 +38,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const showcase = useProjects(destination, projects)
   const [edits, setEdits] = useState<Record<string, OfferEdit>>({})
   const [editsDown, setEditsDown] = useState(false)
-  const [card, openCard] = useState<SiteRow>()
+  const [card, openCard] = useState<{id: string, title: string}>()
   const [trash, setTrash] = useState<ReadonlySet<string>>(new Set())
   const [trashDown, setTrashDown] = useState(false)
   const [text, setText] = useState('')
@@ -82,7 +82,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const gapName: Record<ListingGap, string> = {photo: t('Нет фото', 'No photo'), russian: t('Нет русского названия', 'No Russian title'), price: t('Нет цены', 'No price')}
   const unit = {night: '/' + t('ночь', 'night'), month: '/' + t('мес', 'mo'), day: '/' + t('день', 'day'), sale: '', service: ''}
   const price = (row: DeskRow) => row.collection === 'site'
-    ? row.priceThb === null ? row.edit === 'project' ? t('Комплекс в справочнике', 'Project in the directory') : row.edit === 'none' ? '' : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + row.priceThb.toLocaleString(locale) + ' ฿' + (row.priceUnit ? unit[row.priceUnit] : '')
+    ? row.priceThb === null ? row.directory ? t('Комплекс в справочнике', 'Project in the directory') : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + row.priceThb.toLocaleString(locale) + ' ฿' + (row.priceUnit ? unit[row.priceUnit] : '')
     : row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
   const close = () => menu.current?.close()
 
@@ -111,10 +111,13 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   }
   const open = (row: ListingRow) => row.collection === 'properties' ? editHome(row.id) : edit(row)
   const guestPage = (row: DeskRow) => window.open(listingLink(row, location.origin), '_blank', 'noopener')
-  // The site's own offers are edited where their data lives: card texts here, homes in the calendar, projects on their directory card.
-  const openSite = (row: SiteRow) => row.edit === 'card' ? openCard(row) : row.edit === 'calendar' ? calendar(row)
-    : row.edit === 'project' ? window.open('/?tab=investments&inv=directory&dest=' + destination, '_blank', 'noopener') : guestPage(row)
-  const siteAction = {card: t('Изменить карточку', 'Edit card'), calendar: t('Цены и календарь', 'Prices and calendar'), project: t('Настройки в справочнике', 'Directory settings'), none: t('Открыть на сайте', 'Open on the site')}
+  // The site's own offers are edited where their data lives: card texts and asking prices here, dates in the calendar.
+  const siteActions = (row: SiteRow): [label: string, run: () => void][] => [
+    ...(row.editId ? [[t('Изменить карточку', 'Edit card'), () => openCard({id: row.editId!, title: name(row)})] as [string, () => void]] : []),
+    ...(row.calendar ? [[t('Цены и календарь', 'Prices and calendar'), () => calendar(row)] as [string, () => void]] : []),
+    ...(row.saleId ? [[t('Цена продажи', 'Sale price'), () => openCard({id: row.saleId!, title: name(row)})] as [string, () => void]] : []),
+    ...(row.directory ? [[t('Показ в справочнике', 'Directory visibility'), () => window.open('/?tab=investments&inv=directory&dest=' + destination, '_blank', 'noopener')] as [string, () => void]] : []),
+  ]
   async function publish(row: ListingRow, live: boolean) {
     close()
     if (!await askConfirm((live ? t('Показать объявление гостям?', 'Show this listing to guests?') : t('Снять объявление с витрины? Заказы и переписка сохранятся.', 'Withdraw this listing? Orders and messages stay.')) + '\n' + name(row))) return
@@ -167,7 +170,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
     {!shown.length && catalog !== 'loading' && <p role="status" className="rounded-card border border-dashed border-line p-6 text-center text-muted">{rows.length ? t('Ничего не найдено. Измените запрос или фильтр.', 'Nothing found. Change the search or filter.') : catalog === 'error' ? t('Список появится, когда база ответит.', 'The list will appear once the database responds.') : t('Объявлений пока нет. Нажмите «Добавить».', 'No listings yet. Choose Add.')}</p>}
     <ul className="divide-y divide-line-soft rounded-card border border-line">
       {shown.slice(0, limit).map(row => <li key={row.key} data-record={row.id} data-state={row.state} aria-busy={busy === row.key} className={'flex items-start gap-3 p-3 ' + (busy === row.key ? 'opacity-60' : '')}>
-        <button type="button" disabled={!!busy || row.state === 'trash'} onClick={() => row.collection === 'site' ? openSite(row) : open(row)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+        <button type="button" disabled={!!busy || row.state === 'trash'} onClick={() => row.collection === 'site' ? siteActions(row)[0][1]() : open(row)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
           {row.image ? <img src={row.image} alt="" loading="lazy" className="size-16 shrink-0 rounded-ctl bg-mist object-cover sm:size-20"/>
             : <span className="grid size-16 shrink-0 place-items-center rounded-ctl bg-mist text-muted sm:size-20"><ImageIcon className="size-6" aria-hidden/></span>}
           <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-4">
@@ -192,10 +195,9 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
     <dialog ref={menu} onClose={() => { pick(undefined); pickSite(undefined) }} onClick={e => { if (e.target === e.currentTarget) close() }} aria-label={t('Действия с объявлением', 'Listing actions')} className={sheet}>
       {siteRow && <>
         {head(name(siteRow), close)}
-        {siteRow.edit !== 'none' && <button type="button" className={action} onClick={() => { close(); openSite(siteRow) }}><Pencil className="size-5 text-brand" aria-hidden/>{siteAction[siteRow.edit]}</button>}
-        <button type="button" className={action} onClick={() => { close(); guestPage(siteRow) }}><ExternalLink className="size-5 text-brand" aria-hidden/>{siteAction.none}</button>
+        {siteActions(siteRow).map(([label, run]) => <button key={label} type="button" className={action} onClick={() => { close(); run() }}><Pencil className="size-5 text-brand" aria-hidden/>{label}</button>)}
+        <button type="button" className={action} onClick={() => { close(); guestPage(siteRow) }}><ExternalLink className="size-5 text-brand" aria-hidden/>{t('Открыть на сайте', 'Open on the site')}</button>
         {siteRow.state === 'live' && <button type="button" className={action} onClick={() => void share(siteRow)}><Link2 className="size-5 text-brand" aria-hidden/>{t('Отправить ссылку гостю', 'Send a link to a guest')}</button>}
-        {siteRow.edit === 'none' && <p className="p-3 text-sm text-muted">{t('Эта карточка меняется вместе с обновлением сайта.', 'This card changes with a site update.')}</p>}
       </>}
       {picked && <>
         {head(name(picked), close)}
@@ -229,7 +231,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
 
     <dialog ref={cardEditor} onClose={() => openCard(undefined)} aria-label={t('Правка карточки сайта', 'Edit site card')} className={sheet + ' sm:max-w-lg'}>
       {card && <>
-        {head(name(card), () => cardEditor.current?.close())}
+        {head(card.title, () => cardEditor.current?.close())}
         <SiteCardEditor key={card.id} id={card.id} currentUid={uid} saved={next => { setEdits(next); setEditsDown(false); cardEditor.current?.close(); notify(t('Правки сохранены.', 'Changes saved.'), 'success') }}/>
       </>}
     </dialog>

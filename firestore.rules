@@ -2286,10 +2286,10 @@ service cloud.firestore {
     }
 
     // 4e. Unified Offerings (Experiences, Sea Programs, Property Care, Custom Verticals)
-    // Admin edits to bundled enquiry cards. Public text and price only: never supplier data.
+    // Admin edits to the cards that ship with the site. Public text and price only: never supplier data.
     match /offerEdits/{cardId} {
       allow read: if true;
-      allow create, update: if isAdmin() && cardId.matches('^hkt_(trip|ref)_[a-z0-9-]{1,60}$')
+      allow create, update: if isAdmin() && cardId.matches('^(hkt_(trip|ref)_[a-z0-9_-]{1,60}|(site|sale)_[A-Za-z0-9-]{1,80})$')
         && incoming().keys().hasOnly(['id', 'titleRu', 'titleEn', 'textRu', 'textEn', 'priceThb', 'image', 'hidden', 'updatedBy', 'updatedAt'])
         && incoming().id == cardId
         && incoming().updatedBy == me()
@@ -2298,7 +2298,8 @@ service cloud.firestore {
         && (!('titleEn' in incoming()) || strLen(incoming().titleEn, 2, 160))
         && (!('textRu' in incoming()) || strLen(incoming().textRu, 1, 2000))
         && (!('textEn' in incoming()) || strLen(incoming().textEn, 1, 2000))
-        && (!('priceThb' in incoming()) || incoming().priceThb == null || (incoming().priceThb is number && incoming().priceThb > 0 && incoming().priceThb <= 1000000))
+        && (!('priceThb' in incoming()) || incoming().priceThb == null || (incoming().priceThb is number && incoming().priceThb > 0
+          && (incoming().priceThb <= 1000000 || (cardId.matches('^sale_.+') && incoming().priceThb <= 500000000))))
         && (!('image' in incoming()) || (strMax(incoming().image, 500) && incoming().image.matches('https://.+')))
         && (!('hidden' in incoming()) || incoming().hidden is bool);
       allow delete: if isAdmin();

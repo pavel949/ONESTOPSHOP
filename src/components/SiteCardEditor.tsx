@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
-import { trips } from '../data/phuketTrips';
-import { phuketServices } from '../data/phuketServices';
+import { siteCard } from '../domain/siteCards';
 import { cleanOfferEdit, offerEditLimits, type OfferEdit } from '../domain/offerEdits';
 import { saveOfferEdit } from '../services/firestoreService';
 import { refreshOfferEdits } from '../services/offerEditsLive';
@@ -21,8 +20,6 @@ interface CardDraft {
   hidden: boolean;
 }
 
-const cards = [...trips, ...phuketServices];
-
 function draftFrom(edit: OfferEdit | undefined): CardDraft {
   return {
     titleRu: edit?.titleRu ?? '',
@@ -36,14 +33,14 @@ function draftFrom(edit: OfferEdit | undefined): CardDraft {
   };
 }
 
-/** Edits one of myUNO's own cards. The site ships the defaults; Firestore keeps only what an operator changed. */
+/** Edits one card that ships with the site. The site ships the defaults; Firestore keeps only what an operator changed. */
 export default function SiteCardEditor({ id, currentUid, saved }: { id: string; key?: string; currentUid: string; saved: (edits: Record<string, OfferEdit>) => void }) {
   const { t } = useLanguage();
   const [edits, setEdits] = useState<Record<string, OfferEdit>>();
   const [draft, setDraft] = useState<CardDraft>(draftFrom(undefined));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const c = cards.find((x) => x.id === id);
+  const c = siteCard(id);
 
   async function load() {
     setMessage('');
@@ -58,7 +55,7 @@ export default function SiteCardEditor({ id, currentUid, saved }: { id: string; 
   async function save(reset = false) {
     const { edit, errors } = reset
       ? { edit: {} as OfferEdit, errors: [] }
-      : cleanOfferEdit({ ...draft, priceThb: draft.onRequest ? null : draft.priceThb });
+      : cleanOfferEdit({ ...draft, priceThb: draft.onRequest ? null : draft.priceThb }, id);
     if (errors.length) return setMessage(t('Проверьте поля: ', 'Check the fields: ') + errors.join(', '));
     setBusy(true);
     setMessage('');
@@ -81,54 +78,50 @@ export default function SiteCardEditor({ id, currentUid, saved }: { id: string; 
         {message && <button type="button" className="min-h-11 font-semibold text-brand underline" onClick={() => void load()}>{t('Повторить', 'Retry')}</button>}
       </p>
     );
+  const field = (title: string, key: 'titleRu' | 'titleEn' | 'textRu' | 'textEn' | 'image', max: number, standard: string, rows = 0) => {
+    const props = { className: input, maxLength: max, placeholder: standard, value: draft[key] };
+    return (
+      <label className={label}>
+        <span>{title}</span>
+        {rows ? <textarea {...props} rows={rows} onChange={(ev) => setDraft({ ...draft, [key]: ev.target.value })} />
+          : <input {...props} onChange={(ev) => setDraft({ ...draft, [key]: ev.target.value })} />}
+      </label>
+    );
+  };
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted">
-        {t('Пустое поле — остаётся исходный текст.', 'An empty field keeps the default text.')}
+        {t('Пустое поле — остаётся исходное значение.', 'An empty field keeps the default.')}
       </p>
       <div className="grid gap-3 md:grid-cols-2">
-        <label className={label}>
-          <span>{t('Название по-русски', 'Title in Russian')}</span>
-          <input className={input} maxLength={offerEditLimits.title} placeholder={c.ru} value={draft.titleRu}
-            onChange={(ev) => setDraft({ ...draft, titleRu: ev.target.value })} />
-        </label>
-        <label className={label}>
-          <span>{t('Название по-английски', 'Title in English')}</span>
-          <input className={input} maxLength={offerEditLimits.title} placeholder={c.en} value={draft.titleEn}
-            onChange={(ev) => setDraft({ ...draft, titleEn: ev.target.value })} />
-        </label>
-        <label className={label}>
-          <span>{t('Описание по-русски', 'Description in Russian')}</span>
-          <textarea className={input} rows={5} maxLength={offerEditLimits.text} placeholder={c.detailRu} value={draft.textRu}
-            onChange={(ev) => setDraft({ ...draft, textRu: ev.target.value })} />
-        </label>
-        <label className={label}>
-          <span>{t('Описание по-английски', 'Description in English')}</span>
-          <textarea className={input} rows={5} maxLength={offerEditLimits.text} placeholder={c.detailEn} value={draft.textEn}
-            onChange={(ev) => setDraft({ ...draft, textEn: ev.target.value })} />
-        </label>
-        <label className={label}>
-          <span>{t('Цена, ฿', 'Price, THB')}</span>
-          <input className={input} inputMode="numeric" disabled={draft.onRequest}
-            placeholder={c.price === null ? t('по запросу', 'on request') : String(c.price)} value={draft.priceThb}
-            onChange={(ev) => setDraft({ ...draft, priceThb: ev.target.value })} />
-        </label>
-        <label className={label}>
-          <span>{t('Фото (ссылка https)', 'Photo (https link)')}</span>
-          <input className={input} type="url" maxLength={offerEditLimits.image} placeholder="https://" value={draft.image}
-            onChange={(ev) => setDraft({ ...draft, image: ev.target.value })} />
-        </label>
+        {c.kind === 'offer' && field(t('Название по-русски', 'Title in Russian'), 'titleRu', offerEditLimits.title, c.ru)}
+        {c.kind !== 'sale' && field(c.kind === 'offer' ? t('Название по-английски', 'Title in English') : t('Название', 'Name'), 'titleEn', offerEditLimits.title, c.en)}
+        {c.kind !== 'sale' && field(t('Описание по-русски', 'Description in Russian'), 'textRu', offerEditLimits.text, c.detailRu, 5)}
+        {c.kind !== 'sale' && field(t('Описание по-английски', 'Description in English'), 'textEn', offerEditLimits.text, c.detailEn, 5)}
+        {(c.kind === 'offer' || c.price !== null) && (
+          <label className={label}>
+            <span>{t('Цена, ฿', 'Price, THB')}</span>
+            <input className={input} inputMode="numeric" disabled={draft.onRequest}
+              placeholder={c.price === null ? t('по запросу', 'on request') : String(c.price)} value={draft.priceThb}
+              onChange={(ev) => setDraft({ ...draft, priceThb: ev.target.value })} />
+          </label>
+        )}
+        {c.kind !== 'sale' && field(t('Фото (ссылка https)', 'Photo (https link)'), 'image', offerEditLimits.image, 'https://')}
       </div>
-      <div className="flex flex-wrap gap-4 text-sm text-ink">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={draft.onRequest} onChange={(ev) => setDraft({ ...draft, onRequest: ev.target.checked })} />
-          {t('Цена по запросу', 'Price on request')}
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={draft.hidden} onChange={(ev) => setDraft({ ...draft, hidden: ev.target.checked })} />
-          {t('Скрыть с витрины', 'Hide from the storefront')}
-        </label>
-      </div>
+      {(c.kind === 'offer' || c.kind === 'place') && (
+        <div className="flex flex-wrap gap-4 text-sm text-ink">
+          {c.kind === 'offer' && (
+            <label className="flex min-h-11 items-center gap-2">
+              <input type="checkbox" checked={draft.onRequest} onChange={(ev) => setDraft({ ...draft, onRequest: ev.target.checked })} />
+              {t('Цена по запросу', 'Price on request')}
+            </label>
+          )}
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" checked={draft.hidden} onChange={(ev) => setDraft({ ...draft, hidden: ev.target.checked })} />
+            {t('Скрыть с витрины', 'Hide from the storefront')}
+          </label>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={busy} onClick={() => void save()} className={`${button} bg-brand text-white`}>
           {busy ? t('Сохраняю…', 'Saving…') : t('Сохранить', 'Save')}
