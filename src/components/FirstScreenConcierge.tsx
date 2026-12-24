@@ -6,8 +6,7 @@ import {marketNames, marketLabel} from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
 import { LifestyleSuggestions } from './LifestyleSuggestions';
 import { SearchCategories } from './SearchCategories';
-import { PhuketDemandHome, PhuketDemandSuggestion } from './PhuketDemandHome';
-import { demandCopy, phuketHero, searchPhuketDemand, matchPhuketDemand } from '../domain/phuketDemand';
+import { searchPhuketDemand, demandAlias } from '../domain/phuketDemand';
 import {
   nearName,
   rentalDistricts,
@@ -583,7 +582,7 @@ export default function FirstScreenConcierge({
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
       placeholder: destId === 'phuket'
-        ? demandCopy(locale, phuketHero.placeholder)
+        ? t('Вилла, яхта, трансфер, услуга', 'Villa, yacht, transfer, service')
         : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
@@ -770,12 +769,15 @@ export default function FirstScreenConcierge({
               ? 'text-page text-white text-balance'
               : 'text-page text-ink text-balance'}>
               {phuketHome
-                ? demandCopy(locale, phuketHero.headline)
+                ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
                 : t('Отдых и жизнь · ', 'Explore ') + destName}
             </h1>
             {showcase && (
               <p className="text-sm sm:text-base text-navy-muted leading-relaxed text-pretty">
-                {demandCopy(locale, phuketHero.description)}
+                {t(
+                  'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.',
+                  'Rent or buy a home, book island experiences, and get everyday errands handled in one place.'
+                )}
               </p>
             )}
           </div>
@@ -1432,8 +1434,6 @@ export default function FirstScreenConcierge({
         </form>
         </div>
 
-        {showcase && !query.trim() && <PhuketDemandHome locale={locale} />}
-
         {menu && (
           <SearchCategories
             destination={destId}
@@ -1538,7 +1538,6 @@ export default function FirstScreenConcierge({
           tabIndex={-1}
           className="scroll-mt-32"
         >
-          {showcase && !matchedSosTopics.length && <PhuketDemandSuggestion locale={locale} query={query} />}
           {/* Priority SOS Interception Card when typing emergency keywords */}
           {matchedSosTopics.length > 0 && (
             <section
@@ -1765,8 +1764,8 @@ export default function FirstScreenConcierge({
                 }
                 onSeeAll={(group) =>
                   validFor(group) && onSeeAllInGroup?.(group, (() => {
-                    const route = marketMode === 'all' ? matchPhuketDemand(query, destId) : undefined;
-                    return route?.group === group && route.alias ? {...criteria(), query:route.alias} : criteria();
+                    const route = marketMode === 'all' ? demandAlias(query, destId) : undefined;
+                    return route?.group === group ? {...criteria(), query:route.alias} : criteria();
                   })())
                 }
               />
@@ -1786,4 +1785,3 @@ export default function FirstScreenConcierge({
     </section>
   );
 }
-
