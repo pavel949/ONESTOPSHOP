@@ -78,3 +78,12 @@ it('an admin corrects a live offer in the shared publication flow; a partner can
   // The stored version changed, so the old copy is refused instead of overwriting it.
   await assert.rejects(changePublication(admin() as never, row, edit), /stale/);
 });
+
+it('projects, places and resale prices use the same edit record; only a sale may exceed the card price limit', async () => {
+  const put = (id: string, extra: Record<string, unknown>) => setDoc(doc(admin(), 'offerEdits', id), { id, updatedBy: 'adminA', updatedAt: serverTimestamp(), ...extra });
+  await assertSucceeds(put('site_capri-residence-bang-tao', { titleEn: 'Capri' }));
+  await assertSucceeds(put('sale_H608', { priceThb: 5400000 }));
+  await assertFails(put('site_dining-baan-talay', { priceThb: 5400000 }));
+  await assertFails(put('sale_H608', { priceThb: 500000001 }));
+  await assertFails(put('other_H608', { titleEn: 'Capri' }));
+});

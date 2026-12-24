@@ -45,7 +45,8 @@ export function findCards(
     .normalize('NFKC')
     .split(/[\s,.\/-]+/)
     .filter(Boolean);
-  return bangGuide[section].filter((r) => {
+  return bangGuide[section].filter((r: BangCard) => {
+    if (r.hidden) return false;
     if (!includesDistrict(r, district)) return false;
     if (kind !== 'all' && !matchesStayType(kind.split(','),r.project?.propertyClass ?? 'condo',r.id))
       return false;

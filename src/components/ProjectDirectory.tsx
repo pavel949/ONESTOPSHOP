@@ -18,12 +18,14 @@ import {GuideContact} from './GuideContact'
 import {HomePurchase} from './HomePurchase'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 
+import {useOfferEdits} from '../services/offerEditsLive'
 import {Publications} from './ProjectPublications'
 export {Publications,usePublications} from './ProjectPublications'
 export function useProjects(region:string,projects:PropertyComplex[]){
  const {items}=useContext(Publications)
  const contact=useContext(GuideContact)
- return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items])
+ const edits=useOfferEdits()
+ return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items,edits])
 }
 const btn="min-h-11 px-3 py-2 rounded-ctl border border-line text-sm font-semibold hover:bg-mist"
 function Editor({row}:{key?:string;row:ProjectRow}){
@@ -107,13 +109,14 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    if(!value||value.mode!==mode||value.region!==region)return
    const text=(v:unknown)=>typeof v==='string'?v:''
    return {query:text(value.query),area:text(value.area),beach:text(value.beach),
-     stock:text(value.stock),company:text(value.company),developer:value.channel==='developer',
+     stock:text(value.stock),kind:text(value.kind),company:text(value.company),developer:value.channel==='developer',
      compare:Array.isArray(value.compare)?value.compare.map(text).slice(0,3):[]}
  })
  const [query,search]=useState(saved?.query??'')
  const [area,choose]=useState(saved?.area??'')
  const [beach,coast]=useState(saved?.beach??'')
  const [stock,filter]=useState(saved?.stock??'')
+ const [kind,setKind]=useState(saved?.kind??'')
  const [chosenCompany,select]=useState(saved?.company??'')
  const [compare,mark]=useState<string[]>(saved?.compare??[])
  const [edit,manage]=useState(false)
@@ -131,7 +134,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  const inventory=useDevelopmentStock(rows,ready&&loaded&&mode!=='developers',retry)
  const failed=Object.values(inventory).some(v=>v===null)
  function view(id:string){
-   history.replaceState({...history.state,directoryFilters:{mode,region,query,area,beach,stock,company:chosenCompany,channel,compare}},'')
+   history.replaceState({...history.state,directoryFilters:{mode,region,query,area,beach,stock,kind,company:chosenCompany,channel,compare}},'')
    open(id)
  }
  const display=rows.map(r=>{
@@ -150,13 +153,13 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  const match=(v:string)=>matchesBilingualQuery(v,query)
  const list=(admin&&edit?display:published).filter(r=>mode==='directory'||(builds?r.offPlan&&r.eligible&&!r.operating&&!r.completed:r.developerId===company))
  const verified=ready&&loaded&&list.every(r=>r.verified)
- const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||areaKey(r.area)===areaKey(area))&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
- const hasDirFilters=Boolean(query.trim()||area||beach||(!builds&&stock)||(builds&&channel!=='all'))
- const resetDirFilters=()=>{search('');choose('');coast('');filter('');if(builds)changeChannel('all')}
+ const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(!kind||r.villas===(kind==='villa'))&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||areaKey(r.area)===areaKey(area))&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
+ const hasDirFilters=Boolean(query.trim()||area||beach||kind||(!builds&&stock)||(builds&&channel!=='all'))
+ const resetDirFilters=()=>{search('');choose('');coast('');filter('');setKind('');if(builds)changeChannel('all')}
  const selected=(builds?results:list).filter(r=>compare.includes(r.id))
  const grid=mode==='developers'&&!company
  const dev=developers.find(d=>d.id===company)
- function pick(id:string){select(id);search('');choose('');coast('');filter('');mark([])}
+ function pick(id:string){select(id);search('');choose('');coast('');filter('');setKind('');mark([])}
  return <section className="space-y-4">
  {company&&<><button type="button" className={btn} onClick={()=>pick('')}>← {t('Все застройщики','All developers')}</button>
  <h2 className="text-2xl font-semibold">{name(company)}</h2>
@@ -169,10 +172,11 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
      {key==='all'?t('Все','All'):key==='developer'?t('От застройщика','From developer'):t('Переуступки','Assignments')}
    </button>)}
  </div>}
- <div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'flex gap-2 flex-wrap'}>
+ <div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>select]:min-w-0'}>
  <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-ctl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
  {!grid&&<select className={btn} aria-label={t('Район','Area')} value={area} onChange={e=>choose(e.target.value)}><option value="">{t('Все районы','All areas')}</option>{areaChoices(list.map(r=>r.area),t).map(([a,name])=><option key={a} value={a}>{name}</option>)}</select>}
  {!grid&&<>
+ <select className={btn} aria-label={t('Тип жилья','Home type')} value={kind} onChange={e=>setKind(e.target.value)}><option value="">{t('Все типы','All types')}</option><option value="villa">{t('Виллы','Villas')}</option><option value="condo">{t('Кондо','Condos')}</option></select>
  <select className={btn} aria-label={t('Пляж','Beach')} value={beach} onChange={e=>coast(e.target.value)}><option value="">{t('Все пляжи','All beaches')}</option>{[...new Set(list.map(r=>r.beach).filter(Boolean))].sort().map(a=><option key={a}>{a}</option>)}</select>
  {!builds&&<select className={btn} aria-label={t('Статус и предложения','Status and offers')} value={stock} onChange={e=>filter(e.target.value)}>
  <option value="">{t('Все статусы','All statuses')}</option><option value="operating">{t('Действует','Operating')}</option><option value="eligible">{t('Строится','Off-plan')}</option>

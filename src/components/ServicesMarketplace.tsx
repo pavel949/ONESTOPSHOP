@@ -702,7 +702,8 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
-  const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
+  // Florists belong to the flower page and to any search across all services.
+  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' || selectedCategory==='All' && !!searchQuery.trim()) && !browse.count &&
     teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
   const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
@@ -1456,7 +1457,7 @@ export default function ServicesMarketplace({
                 className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
-                <MarketplaceMedia kind="service" listing={off} />
+                <div className="w-full shrink-0 self-start md:w-60"><MarketplaceMedia kind="service" listing={off} /></div>
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                   <p className="text-xs font-semibold text-brand">{[areaLabel(off.area,t),subLabel].filter(Boolean).join(' · ')}</p>
                   <h3 className="text-card text-ink group-hover:text-brand transition-colors">
@@ -1527,13 +1528,13 @@ export default function ServicesMarketplace({
                     {scopedCars.length} {t('авто', 'vehicles')}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {cars.map((car) => (
                     <div
                       key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
-                      className="bg-white border border-line rounded-card overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
+                      className="relative bg-white border border-line rounded-card overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
-                  {browse.heart(car)}
+                      <div className="absolute right-2.5 top-2.5 z-10">{browse.heart(car)}</div>
                       <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
@@ -1610,9 +1611,9 @@ export default function ServicesMarketplace({
                   className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}
-                  <MarketplaceMedia kind="service" listing={{
+                  <div className="w-full shrink-0 self-start md:w-60"><MarketplaceMedia kind="service" listing={{
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
-                    }} />
+                    }} /></div>
                 <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     {vehicleCard(providerKey(provider))}
                     <p className="text-xs font-semibold text-brand">{[areaLabel(provider.area,t),label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}</p>

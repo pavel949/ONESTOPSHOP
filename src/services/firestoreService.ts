@@ -4303,6 +4303,9 @@ async function checkSupplierAvailability(id: string, date: string) {
 export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
   await sdk();
   const snap = await getDocs(collection(db, 'offerEdits'));
+  // Without a connection Firestore answers with an empty local copy, not an error. Treating it as
+  // "no edits" would bring back old prices and let the editor overwrite stored text.
+  if (snap.metadata.fromCache) throw new Error('offerEdits unavailable');
   const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
   snap.docs.forEach((d: QueryDocumentSnapshot) => {
     const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;
