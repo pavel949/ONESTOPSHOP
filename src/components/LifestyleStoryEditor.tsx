@@ -11,6 +11,8 @@ import {
   type Story,
   type Writer,
 } from '../domain/editorialWorkflow';
+import { limits, structureHints, toneHints } from '../domain/writingHints';
+import { Counter, Hints } from './WritingHints';
 import { lifestyleArticleUrl } from '../domain/lifestyle';
 
 export const deskButton =
@@ -390,6 +392,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
           max={160}
           set={(title) => patch({ title })}
         />
+        <Counter text={s.title} limit={limits.storyTitle} t={t} />
         <Field
           name={t('Адрес статьи', 'Article slug')}
           readOnly={!!s.publishedAt}
@@ -405,6 +408,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
           value={s.summary}
           set={(summary) => patch({ summary })}
         />
+        <Counter text={s.summary} limit={limits.storySummary} t={t} />
         <p className="text-sm text-muted">{t(...prompts[s.kind])}</p>
         <Field
           name={t('Текст', 'Body')}
@@ -413,6 +417,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
           value={s.body}
           set={(body) => patch({ body })}
         />
+        <Hints t={t} tips={[...toneHints([s.title, s.summary, s.body].join('\n'), t), ...structureHints(s.body, t)]} />
         {s.kind === 'event' && <EventFields article={s} patch={patch} t={t} />}
         <div className={two}>
           <Field name={t('Место', 'Venue')} max={250} value={s.venue} set={(venue) => patch({ venue })} />

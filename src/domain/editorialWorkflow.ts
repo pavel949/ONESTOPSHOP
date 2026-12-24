@@ -1,5 +1,6 @@
 // The private desk works on the same content as the editorial API. Never send
 // server metadata as content: publication compares the submitted revision exactly.
+import { limits, over } from './writingHints';
 import type { LifestyleContent } from '../../server/lifestyleCms';
 
 export type Island = 'phuket' | 'bali';
@@ -133,6 +134,8 @@ export function needsAttention(s: Story, t: Writer): string[] {
   const todo: string[] = [];
   if (!s.title.trim() || !s.body.trim() || !s.summary.trim() || !s.topic.trim())
     todo.push(t('Заголовок, рубрика, описание и текст', 'Headline, topic, summary and body'));
+  if (over(s.title, limits.storyTitle)) todo.push(t('Заголовок до 100 знаков', 'A headline of up to 100 characters'));
+  if (over(s.summary, limits.storySummary)) todo.push(t('Краткое описание до 300 знаков', 'A summary of up to 300 characters'));
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.slug))
     todo.push(
       t(

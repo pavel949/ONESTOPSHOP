@@ -227,8 +227,9 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
     const version = epoch.current;
     const content = contentOf(snapshot);
     if (action === 'changes') content.reviewNote = note.trim();
-    if (action === 'review') delete content.reviewNote;
-    if (action === 'draft' || action === 'review') {
+    const direct = action === 'publish' && editing;
+    if (action === 'review' || direct) delete content.reviewNote;
+    if (action === 'draft' || action === 'review' || direct) {
       if (!content.storyId) content.storyId = snapshot.id;
       if (content.tags) content.tags = content.tags.map((tag) => tag.trim()).filter(Boolean);
     }
@@ -348,7 +349,8 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
         .includes(q.toLowerCase().trim()),
   );
   const publisher = role === 'publisher' || role === 'admin';
-  const canReview = publisher && article?.status === 'review' && !article.isLastEditor;
+  const canReview = publisher && article?.status === 'review' && (!article.isLastEditor || role === 'admin');
+  const scheduled = !!article && Date.parse(article.publishAt || '') > now;
   const missing = article ? needsAttention(article, t) : [];
   const translations =
     article && items.filter((x) => x.locale !== article.locale && storyKey(x) === storyKey(article));
@@ -493,9 +495,12 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
               <h2 className="text-xl font-bold">{t('В работе сегодня', 'Due today')}</h2>
               <p>
                 {t(
-                  'Черновики видны только редакции. Для выпуска нужен второй редактор с правом публикации.',
-                  'Drafts stay in the newsroom. Publication requires a second authorized reviewer.',
-                )}
+                  'Черновики видны только редакции.',
+                  'Drafts stay in the newsroom.',
+                )}{' '}
+                {role === 'admin'
+                  ? t('Вы публикуете материалы сами, без проверки.', 'You publish stories yourself, without a review.')
+                  : t('Материал выпускает другой редактор с правом публикации.', 'Another editor with publishing rights releases the story.')}
               </p>
               {items
                 .filter((x) => inQueue(x, 'due', now))
@@ -705,9 +710,13 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                     <button
                       className={primaryButton}
                       disabled={busy || !!missing.length}
-                      onClick={() => void save('review')}
+                      onClick={() => {
+                        if (role !== 'admin') void save('review');
+                        else if (window.confirm(t('Опубликовать материал для всех читателей?', 'Publish this story for all readers?')))
+                          void save('publish');
+                      }}
                     >
-                      {labels.review}
+                      {role !== 'admin' ? labels.review : scheduled ? t('Запланировать выпуск', 'Schedule release') : labels.publish}
                     </button>
                   </>
                 )}
@@ -736,7 +745,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
                         disabled={busy || !!note.trim()}
                         onClick={() => void save('publish')}
                       >
-                        {Date.parse(article.publishAt || '') > now
+                        {scheduled
                           ? t('Одобрить и запланировать', 'Approve and schedule')
                           : labels.publish}
                       </button>
