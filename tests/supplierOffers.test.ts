@@ -111,7 +111,8 @@ test('an email becomes a supplier, files and a draft that guests see only after 
   assert.equal((await publish(d.id, {guestPrice: 87500}, [image])).status, 200)
   const [card] = (await shelf()).docs
   assert.deepEqual([card.get('pricePerDay'), card.get('pricePerWeek'), card.get('area'), card.get('titleRu')], [2500, 17500, 'Chalong', 'Азимут 55'])
-  assert.ok(!/Комиссия|70000|sales@/.test(JSON.stringify(card.data())), 'private terms stay private')
+  // Whole number only: the fraction of a stored time may contain the same digits.
+  assert.ok(!/Комиссия|\b70000\b|sales@/.test(JSON.stringify(card.data())), 'private terms stay private')
   // The saved record satisfies the same rules as every other listing, so the operator can edit it later.
   await db.doc('admins/admin').set({uid: 'admin'})
   await updateDoc(doc(env.authenticatedContext('admin', {email_verified: true}).firestore(), 'charters', card.id), {title: 'Azimut 55 Fly', updatedAt: serverTimestamp()})
