@@ -159,7 +159,7 @@ export function matchesBilingualQuery(haystack: string, rawQuery: string): boole
   haystack = haystack || ''; rawQuery = rawQuery || '';
   const q = canonicalArea(rawQuery).toLowerCase();
   if (!q) return true;
-  const hay = canonicalArea(haystack).toLowerCase();
+  const hay = (canonicalArea(haystack) + ' ' + haystack).toLowerCase();
   if (hay.includes(q) || haystack.toLowerCase().includes(rawQuery.trim().toLowerCase())) return true;
 
   // First expand multi-word Russian phrases across the entire query

@@ -94,7 +94,7 @@ export function StorefrontQuery({
         </div>
 
         {fields && (
-          <div className="border-t border-line/80 md:border-t-0 md:border-l flex flex-wrap sm:flex-nowrap items-stretch md:items-center gap-0 md:gap-1 px-2 py-1.5 md:px-2.5 md:py-1.5">
+          <div className="market-fields border-t border-line/80 md:border-t-0 md:border-l flex flex-wrap sm:flex-nowrap items-stretch md:items-center gap-0 md:gap-1 px-2 py-1.5 md:px-2.5 md:py-1.5">
             {fields}
             <button
               type="button"

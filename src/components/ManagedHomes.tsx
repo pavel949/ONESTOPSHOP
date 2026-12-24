@@ -11,7 +11,7 @@ export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
 import {OwnHere} from './OwnHere'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
-import {areaKey} from '../domain/areaNames'
+import {areaLabel,areaKey} from '../domain/areaNames'
 
 const features:Record<string,[string,string]>={
  wifi:['Wi-Fi','Wi-Fi'],tv:['Smart TV','Smart TV'],kitchen:['Оборудованная кухня','Equipped kitchen'],
@@ -24,7 +24,7 @@ type Unit=(typeof managed)[number]
 export function managedMatches(query:string,areas:string[],beds:number,guests:number,units=managed){
  return units.filter(u=>{
   const area=u.item.area||'Bangtao'
-  const names=area==='Bangtao'?'Банг Тао Бангтао Bang Tao Bangtao Лагуна Laguna':'Nai Yang Най Янг'
+  const names=area==='Bangtao'?'Бангтао Bang Tao Лагуна Laguna':'Nai Yang Найянг'
   return (!areas.length||areas.some(a=>areaKey(a)===areaKey(area)))&&
    (!beds||(u.bedrooms??0)>=beds)&&(!u.capacity||u.capacity>=guests)&&
    (!query.trim()||matchesBilingualQuery([u.item.name,u.item.address,area,names,u.label, u.id,
@@ -139,7 +139,7 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
    <Photos unit={u}/>
    <a className="flex-1 flex flex-col justify-between gap-2 p-4" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
     <span className="space-y-1">
-      <span className="block text-xs font-medium text-muted">{u.item.area} · {t('Кондо','Condo')}</span>
+      <span className="block text-xs font-medium text-muted">{areaLabel(u.item.area,t)} · {t('Кондо','Condo')}</span>
       <strong className="block text-base sm:text-lg font-semibold text-ink group-hover:text-brand transition-colors">{title}</strong>
       {details && <span className="block text-xs sm:text-sm text-muted tabular-nums">{details}</span>}
       <StayHost compact/>
@@ -171,7 +171,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     <Photos unit={u}/>
     <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
      <strong>{title(u)}</strong>
-     <p className="text-sm text-muted">{u.item.area} · {details(u)}</p>
+     <p className="text-sm text-muted">{areaLabel(u.item.area,t)} · {details(u)}</p>
      <StayHost compact/>
      <StockPrice id={u.id}/>
      <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
@@ -188,7 +188,7 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
       <h3><button type="button" className="font-semibold text-lg text-left text-brand hover:underline min-h-11" onClick={()=>open(id)}>{item.name} →</button></h3>
       <ResidenceCounts id={id}/>
-      <p className="text-sm text-muted">{item.area}</p>
+      <p className="text-sm text-muted">{areaLabel(item.area,t)}</p>
       {items.length>1?<Rail label={item.name}>{cards(items)}</Rail>:grid(items)}
     </section>
   }):grid(rows)}

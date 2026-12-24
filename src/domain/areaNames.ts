@@ -1,23 +1,74 @@
-// Only known district aliases are normalized. Keep original IDs for stored
-// filters, supplier records, literal addresses and external place lookups.
-const districts: [RegExp,string][]=[
- [/(^|[^\p{L}\p{N}])(?:bang[\s_-]*tao|банг[\s_-]*тао|บางเทา)(?![\p{L}\p{N}])/giu,'Bangtao'],
- [/(^|[^\p{L}\p{N}])(?:kamala|камала|กมลา)(?![\p{L}\p{N}])/giu,'Kamala'],
- [/(^|[^\p{L}\p{N}])(?:rawai|raway|рава[йи]|ราไวย์)(?![\p{L}\p{N}])/giu,'Rawai'],
+// One dictionary for every Phuket district: the id is what filters, URLs and supplier
+// records store; the names are what a guest reads; aliases are spellings we accept.
+// Unknown values pass through untouched, so literal addresses are never rewritten.
+type District = {id:string; ru:string; en:string; aliases:string[]}
+const district=(id:string,ru:string,en=id,...aliases:string[]):District=>({id,ru,en,aliases})
+export const districts:District[]=[
+ district('Bangtao','Бангтао','Bang Tao','Банг Тао','บางเทา'),
+ district('Cherngtalay','Чернгталай','Cherngtalay','Cherng Talay','Choeng Thale','Чернгтале','Ченгталай','Чонг Тале','เชิงทะเล'),
+ district('Laguna','Лагуна','Laguna','Laguna Phuket'),
+ district('Layan','Лаян','Layan','ลายัน'),
+ district('Surin','Сурин','Surin','สุรินทร์'),
+ district('Kamala','Камала','Kamala','กมลา'),
+ district('Patong','Патонг','Patong','ป่าตอง'),
+ district('Karon','Карон','Karon','กะรน'),
+ district('Kata Noi','Ката Ной','Kata Noi','Ката Нои'),
+ district('Kata','Ката','Kata','Kata Yai','Ката Яй','กะตะ'),
+ district('Nai Harn','Най Харн','Nai Harn','Nai Han','Най Хан','ในหาน'),
+ district('Rawai','Раваи','Rawai','Raway','Равай','ราไวย์'),
+ district('Chalong','Чалонг','Chalong','ฉลอง'),
+ district('Cape Panwa','Мыс Панва','Cape Panwa','Panwa','Панва'),
+ district('Wichit','Вичит','Wichit','Vichit','Вишит'),
+ district('Phuket Town','Пхукет-таун','Phuket Town','Phuket Old Town','Old Town','Старый город','Talat Yai','Талат Яй'),
+ district('Rassada','Расада','Rassada','Ratsada'),
+ district('Kathu','Кату','Kathu'),
+ district('Koh Kaew','Ко-Кео','Koh Kaew','Ko Kaeo','Ko Kaew','Ко Кэу','Ко Кеу'),
+ district('Pa Khlok','Паклок','Pa Khlok','Paklok','Па Клок'),
+ district('Ao Po','Ао По'),
+ district('Thap Lamu','Тап Ламу','Thap Lamu','Tap Lamu','Тап Лам'),
+ district('Thalang','Таланг'),
+ district('Thep Krasattri','Тепкрасаттри','Thep Krasattri','Thep Krasatti','Тхепкрасаттри'),
+ district('Nai Yang','Найянг','Nai Yang','ในยาง'),
+ district('Nai Thon','Найтон','Nai Thon','Най Тхон','Най Тон'),
+ district('Mai Khao','Май Кхао','Mai Khao','Май Као'),
+ district('Phuket Airport','Аэропорт Пхукета','Phuket Airport','Airport','HKT','Аэропорт HKT','Аэропорт'),
+ district('Island-wide','Весь Пхукет','All Phuket','Phuket','Пхукет','All of Phuket'),
 ]
+const bare=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/[\s_-]/g,'')
+const names=(d:District)=>[d.id,d.en,d.ru,...d.aliases]
+const byName=new Map(districts.flatMap(d=>names(d).map(name=>[bare(name),d] as const)))
+// Free text (titles, search queries) is only rewritten for unambiguous names: "Кату" is also
+// Kata in the accusative, and "airport" or "Phuket" are ordinary words.
+const wholeValueOnly=new Set(['Kathu','Phuket Airport','Island-wide'])
+const loose=(name:string)=>name.replace(/[\s_-]+/g,' ').replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/ /g,'[\\s_-]*')
+const inText=districts.filter(d=>!wholeValueOnly.has(d.id))
+ .flatMap(d=>[...new Set(names(d))].map(name=>({name,id:d.id})))
+ .sort((a,b)=>b.name.length-a.name.length)
+const textPattern=new RegExp('(^|[^\\p{L}\\p{N}])('+inText.map(x=>loose(x.name)).join('|')+')(?![\\p{L}\\p{N}])','giu')
+
 export function canonicalArea(value:string){
- let text=(value??'').trim()
- for(const [pattern,name] of districts)text=text.replace(pattern,'$1'+name)
- return text
+ return (value??'').trim().replace(textPattern,(all,before,name)=>before+(byName.get(bare(name))?.id??name))
 }
 export function areaKey(value:string){
- return canonicalArea(value).toLowerCase().replace(/[\s_-]/g,'')
+ return bare(byName.get(bare(value??''))?.id??canonicalArea(value))
 }
-export function areaChoices(values:readonly string[]):[string,string][]{
+/** Guest-facing district name. Pass the t() of useLanguage; combined values ("Bangtao / Layan") are named part by part. */
+export function areaLabel(value:string|null|undefined,t:(ru:string,en:string)=>string):string{
+ const text=(value??'').trim()
+ const known=byName.get(bare(text))
+ if(known)return t(known.ru,known.en)
+ return text.includes(' / ')?text.split(' / ').map(part=>areaLabel(part,t)).join(' / '):text
+}
+/** Whether a partly typed name, in any known spelling, points to this district. */
+export function areaStartsLike(value:string,query:string){
+ const term=bare(query),known=byName.get(bare(value))
+ return !!term&&(known?names(known):[value]).some(name=>bare(name).includes(term))
+}
+export function areaChoices(values:readonly string[],t?:(ru:string,en:string)=>string):[string,string][]{
  const choices=new Map<string,[string,string]>()
  for(const id of values){
    const key=areaKey(id)
-   if(key&&!choices.has(key))choices.set(key,[id,canonicalArea(id)])
+   if(key&&!choices.has(key))choices.set(key,[id,t?areaLabel(id,t):canonicalArea(id)])
  }
  return [...choices.values()]
 }

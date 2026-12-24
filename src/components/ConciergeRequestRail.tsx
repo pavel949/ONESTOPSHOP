@@ -49,7 +49,7 @@ export const ConciergeRequestRail: React.FC<ConciergeRequestRailProps> = ({
                   )
                 : contextLabel || t('Консьерж-запрос', 'Concierge request')}
             </p>
-            <p className="text-xs text-muted truncate font-mono tabular-nums">
+            <p className="text-xs text-muted tabular-nums">
               {items.length > 0
                 ? grossTotalUsd > 0
                   ? `${t('Ориентир', 'Est.')} ${formatPrice(estimatedTotalUsd)}${bundleDiscountPct > 0 ? ` (−${bundleDiscountPct}%)` : ''}`

@@ -14,7 +14,8 @@ console.log(width,layout)
 for(const img of await p.locator('.offer-strip img,[data-home-homes] img,main img[src^="/guides/"]').all())await img.evaluate(async el=>{el.loading='eager';await el.decode()})
 if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg',fullPage:true})
 assert.deepEqual(layout.map(x=>x[0]),['rentals','apartments','experiences','services','sale','SECTION','FOOTER'])
-assert(layout.at(-1)[1]<380)
+// Phones keep the footer folded; desktop shows every column open.
+assert(layout.at(-1)[1]<(width<1024?380:700))
 await p.locator('[data-shelf=rentals]').getByText(/Layantara Villa Resort/i).waitFor()
 const sales=p.locator('[data-home-homes] .offer-strip > *')
 assert.equal(await sales.count(),3)
@@ -24,8 +25,10 @@ assert(offers.some(text=>text.includes('H608')&&text.includes('5300000')&&text.i
 assert(offers.some(text=>text.includes('Capri')&&text.includes('4800000')&&text.includes('Leasehold')))
 assert.equal(await p.locator('[data-shelf=rentals] .offer-strip').evaluate(e=>e.scrollWidth>e.clientWidth),true)
 const summary=p.locator('footer.site-footer summary').first()
+if(width<1024){
 await summary.click()
 await p.locator('footer.site-footer details[open] button').first().waitFor()
+}else assert.equal(await p.locator('footer.site-footer details:not([open])').count(),0)
 if(width===390||width===1440){
 const rentals=p.locator('[data-shelf=rentals] .offer-strip > button')
 for(const [name,slug] of [

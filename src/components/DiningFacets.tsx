@@ -2,7 +2,7 @@ import { useLanguage } from '../i18n'
 import {bands,type DiningChoice,type Venue} from '../domain/diningDiscovery'
 const names:Record<string,string>={
  Thai:'Тайская',Italian:'Итальянская',Mediterranean:'Средиземноморская',International:'Международная',Fusion:'Фьюжн',Seafood:'Морепродукты',
- Bangtao:'Бангтао',Laguna:'Лагуна','Choeng Thale':'Чонг Тале',
+ Bangtao:'Бангтао',Laguna:'Лагуна','Choeng Thale':'Чернгталай',
  Breakfast:'Завтрак',Brunch:'Бранч',Dinner:'Ужин',Lunch:'Обед',Sunset:'На закате',Beachfront:'У моря',
  'Pizza night':'Вечер пиццы','Date night':'Свидание','Special occasion':'Особый случай'
 }

@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { MARKET_CHIP_CLASS, MARKET_CTA_CLASS, MARKET_GRID_CLASS, UnifiedMarketCard } from './UnifiedMarketCard';
 import { ConciergeRequestRail } from './ConciergeRequestRail';
@@ -93,7 +94,7 @@ import {
 } from './CheckoutSettlementPanel';
 import { findDateRangeOverlap } from '../utils/pricingCalendar';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -1160,36 +1161,12 @@ export default function ExperiencesAndCatalog({
             <>
               <button
                 type="button"
-                onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'yachts')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <PlatformIcon iconKey="yachts" category="sector" size="xs" className="text-ocean" />
-                <span>{t('Яхты', 'Yachts')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'restaurants')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <PlatformIcon iconKey="restaurants" category="surrounding" size="xs" className="text-ocean" />
-                <span>{t('Рестораны', 'Dining')}</span>
-              </button>
-              <button
-                type="button"
                 aria-pressed={browse.trail[0] === 'food_culture'}
                 onClick={() => browse.choose(browse.trail[0] === 'food_culture' ? [] : ['food_culture'])}
                 className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold"
               >
                 <PlatformIcon iconKey="culture" category="sector" size="xs" />
                 <span>{t('Культура', 'Culture')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => browseNav.open(niches.find((n) => n[0] === 'experiences' && n[1] === 'tours')!)}
-                className="min-h-11 px-3.5 rounded-full border border-line bg-field text-xs sm:text-sm font-medium text-ink hover:border-ocean inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <PlatformIcon iconKey="tours" category="sector" size="xs" className="text-ocean" />
-                <span>{t('Экскурсии', 'Tours')}</span>
               </button>
             </>
           )}
@@ -1447,14 +1424,14 @@ export default function ExperiencesAndCatalog({
           </div>
           <div className={MARKET_GRID_CLASS}>
             {offers.map((off) => {
-              const offReviews = reviews.filter((r) =>
+              const tableReviews = reviews.filter((r) =>
                 r.targetType === 'experience' && r.targetId === off.id
               );
-              const avgRating = offReviews.length > 0
-                ? (offReviews.reduce((acc, r) => acc + r.rating, 0) / offReviews.length).toFixed(1)
+              const avgRating = tableReviews.length > 0
+                ? (tableReviews.reduce((acc, r) => acc + r.rating, 0) / tableReviews.length).toFixed(1)
                 : null;
               const openVenue = () => chooseExperience(off);
-              const eyebrow = [off.area, getSubcategoryLabel(off.subcategory)].filter(Boolean).join(' · ');
+              const eyebrow = [areaLabel(off.area, t), getSubcategoryLabel(off.subcategory)].filter(Boolean).join(' · ');
               const facts = [
                 t('Запрос столика', 'Table request'),
                 off.capacity > 0 && t('до ', 'up to ') + off.capacity + t(' гост.', ' guests'),
@@ -1495,9 +1472,7 @@ export default function ExperiencesAndCatalog({
                       }}
                       className={MARKET_CTA_CLASS}
                     >
-                      {publishedPrice(off.priceAmount)
-                        ? t('Выбрать время', 'Choose time')
-                        : t('Подробнее', 'Details')}
+                      {t('Запросить столик', 'Request table')}
                     </button>
                   }
                 />
@@ -1528,7 +1503,7 @@ export default function ExperiencesAndCatalog({
                   <div className="p-5 space-y-2.5">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       <span className="font-semibold text-brand">
-                        {[getSubcategoryLabel(off.subcategory), off.area].filter(Boolean).join(' · ')}
+                        {[getSubcategoryLabel(off.subcategory), areaLabel(off.area,t)].filter(Boolean).join(' · ')}
                       </span>
                       {toursOnly&&offersChildFare(off.pricingUnit,info)&&<span className="rounded-ctl bg-mist px-2 py-1 text-brand">{t('Детский тариф до ','Child fare through age ')}{info.maxAge}{t(' лет включительно',' and older')}</span>}
                       {off.managedByInHouseTeam && (
@@ -1711,7 +1686,7 @@ export default function ExperiencesAndCatalog({
                         {t('Частная яхта', 'Private yacht')}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span>{ch.area}</span>
+                      <span>{areaLabel(ch.area,t)}</span>
                       <span aria-hidden="true">·</span>
                       <span className="tabular-nums">
                         {ch.capacity} {t('гост.', 'pax')}
@@ -1954,7 +1929,7 @@ export default function ExperiencesAndCatalog({
                       className="w-full py-2.5 px-3 bg-mist border border-line hover:border-brand text-ink font-medium rounded-ctl inline-flex items-center justify-center gap-1.5 transition-colors"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{ADMIN_CONTACT_EMAIL}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>
                     <button
                       type="button"

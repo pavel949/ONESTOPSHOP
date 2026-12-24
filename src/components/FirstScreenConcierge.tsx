@@ -11,6 +11,8 @@ import {
   rentalDistricts,
   areaKey,
   areaChoices,
+  areaLabel,
+  areaStartsLike,
   quickChip,
 } from '../domain/areaNames';
 import {
@@ -509,7 +511,7 @@ export default function FirstScreenConcierge({
   const term = areaKey(query);
   const districts =
     marketMode === 'all' && term.length >= 2
-      ? curatedDistricts.filter((d) => areaKey(d).includes(term)).slice(0, 4)
+      ? curatedDistricts.filter((d) => areaStartsLike(d, query)).slice(0, 4)
       : [];
 
   const categories =
@@ -573,10 +575,10 @@ export default function FirstScreenConcierge({
   };
 
   const districtPlaceholders =
-    areaChoices(curatedDistricts)
+    areaChoices(curatedDistricts, t)
       .slice(0, 3)
       .map(([, label]) => label)
-      .join(', ') || 'Bangtao, Layan, Laguna';
+      .join(', ') || t('Бангтао, Лаян, Лагуна', 'Bang Tao, Layan, Laguna');
 
   const MODE_COPY: Record<
     MarketMode,
@@ -773,7 +775,7 @@ export default function FirstScreenConcierge({
           )}
           <div className={showcase ? 'max-w-xl space-y-2.5' : ''}>
             <h1 className={showcase
-              ? 'text-page text-white text-balance line-clamp-2'
+              ? 'text-page text-white text-balance'
               : 'text-page text-ink text-balance'}>
               {phuketHome
                 ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
@@ -866,7 +868,7 @@ export default function FirstScreenConcierge({
           </div>
 
           {showcase && (
-            <div className="hidden sm:flex items-center gap-4 shrink-0" data-phuket-stay-entry>
+            <div className="flex flex-wrap items-center gap-x-4 shrink-0" data-phuket-stay-entry>
               <a
                 data-booked-stay
                 href={bookedStayUrl}
@@ -877,7 +879,7 @@ export default function FirstScreenConcierge({
                 }}
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ocean hover:underline"
               >
-                {t('Уже есть жильё? Трансфер', 'Need a transfer?')}
+                {t('Уже есть жильё? Закажите трансфер', 'Already have a place? Book a transfer')}
               </a>
               {customerView && (
                 <a
@@ -890,7 +892,7 @@ export default function FirstScreenConcierge({
               )}
               <a
                 href="#how-we-work"
-                className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand whitespace-nowrap"
+                className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand whitespace-nowrap"
               >
                 <span>{t('Спросить команду на Пхукете', 'Ask our Phuket team')}</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -1275,7 +1277,7 @@ export default function FirstScreenConcierge({
                 [
                   {
                     label: t('Район', 'Area'),
-                    items: areaChoices([...buy.areas, ...buyAreas]).map(
+                    items: areaChoices([...buy.areas, ...buyAreas], t).map(
                       ([d, label]) => ({
                         id: d,
                         label,
@@ -1799,7 +1801,7 @@ export default function FirstScreenConcierge({
                     {row.title}
                     {row.area && (
                       <span className="block text-muted font-normal">
-                        {row.area}
+                        {areaLabel(row.area,t)}
                       </span>
                     )}
                   </span>

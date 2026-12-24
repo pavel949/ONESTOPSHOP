@@ -14,7 +14,7 @@ await click(/^Фильтры/)
 for(const x of ['Тайская','Итальянская','Лагуна'])await click(x)
 if(width<768)await click(/Показать|Применить|Готово/)
 await snap('dining')
-assert.match(await p.locator('main').innerText(),/В справочнике\s*·\s*2/)
+assert.match(await p.locator('main').innerText(),/Справочник через консьержа:\s*2/)
 await go('tours')
 for(const x of ['Сегодня','Завтра','С детьми','От 6 ч']){
  await click(x)

@@ -45,7 +45,7 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
    </div>}
    {dest==='phuket'&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-ocean">
     <span className="text-ink">{t('Гиды по Пхукету','Phuket guides')}</span>
-    {Object.entries({bang: t('Банг-Тао', 'Bangtao'), kamala: t('Камала', 'Kamala'), rawai: t('Раваи', 'Rawai')}).map(([id,name])=>
+    {Object.entries({bang: t('Бангтао', 'Bang Tao'), kamala: t('Камала', 'Kamala'), rawai: t('Раваи', 'Rawai')}).map(([id,name])=>
       <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}
     <a href={magazine+'#lifestyle-library'} className="inline-flex items-center min-h-11 hover:underline">{t('Все гиды','Browse all guides')}</a>
    </div>}

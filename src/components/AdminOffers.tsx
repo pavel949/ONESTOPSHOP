@@ -62,7 +62,7 @@ function draftFrom(edit: OfferEdit | undefined): CardDraft {
 }
 
 function CardEditor({ currentUid }: { currentUid: string }) {
-  const { t, language } = useLanguage();
+  const { t, lang: language } = useLanguage();
   const [edits, setEdits] = useState<Record<string, OfferEdit>>({});
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState('');

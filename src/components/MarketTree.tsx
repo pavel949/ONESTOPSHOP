@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {BrowseContext} from './Discover'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
@@ -32,7 +33,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   const [categories,setCategories]=useState<string[]>([]);
   const [types,setTypes]=useState<string[]>([]);
   const {options:areas,active,matches:inDistrict}=districtFilter(rows,districts);
-  const near=active.join(', ');
+  const near=active.map(a=>areaLabel(a,t)).join(', ');
   useEffect(()=>{if(rows.length&&active.length!==districts.length)setDistricts(active)},[near,districts]);
   function choose(path:string[]){setTrail(path);setCategories([]);setTypes([])}
   function accepts(root:string,type:string){
@@ -83,7 +84,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   useEffect(()=>{if(unit!==currency){setUnit(currency);setLimit('')}},[currency,unit])
 
 
-  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a!,a!])} values={districts} change={setDistricts}/>;
+  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a,areaLabel(a,t)])} values={districts} change={setDistricts}/>;
   function matches(row:Listing,path:Path){
     return accepts(path[0].id,path[1].id) && under(path,trail) && (!only||ids.includes(keyOf(row))) && inDistrict(row) &&
       (!limit||(publishedPrice(price(row))&&price(row)*rate<=Number(limit)+1e-8)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));

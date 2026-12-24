@@ -3,6 +3,7 @@ import {tripChecklist,tripQuestion} from '../domain/bundle';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { IslandLifeComparisons } from './IslandLifeComparisons';
+import { EmergencyCalls } from './PhuketHelp';
 import {
   Send,
   CheckSquare,
@@ -247,13 +248,19 @@ export default function RelocationHub({
             {t('Выполнение плана', 'Checklist progress')}
           </span>
           <span className="font-display font-bold text-xl text-brand tabular-nums">
-            {completedCount} / {tasks.length} {t('выполнено', 'completed')}
+            {tasks.length ? `${completedCount} / ${tasks.length} ${t('выполнено', 'completed')}` : t('Задач пока нет', 'No tasks yet')}
           </span>
         </div>
       </div>
 
       {destinationId === 'phuket' && (
-        <IslandLifeComparisons showNeighbourhoods showEmergency />
+        <>
+          <IslandLifeComparisons />
+          <section className="space-y-3" aria-label={t('Экстренные номера', 'Emergency numbers')}>
+            <h2 className="text-section text-ink">{t('Экстренные номера', 'Emergency numbers')}</h2>
+            <EmergencyCalls />
+          </section>
+        </>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
@@ -448,7 +455,7 @@ export default function RelocationHub({
                 <p className="text-muted leading-relaxed">
                   {t(
                     'В разделе «Услуги на месте» можно оставить заявку на консультацию по визам или недвижимости. До заказа уточните стоимость и условия.',
-                    'Book vetted visa agents and real-estate attorneys directly inside Services with Payment Protection.'
+                    'Send a visa or property-law enquiry from Services. Confirm the price and terms before you order.'
                   )}
                 </p>
                 {onOpenLegalServices && (
