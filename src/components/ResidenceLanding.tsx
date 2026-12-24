@@ -268,7 +268,7 @@ export default function ResidenceLanding({
                         <ul className="space-y-1.5 text-sm text-body">
                           {[
                             t('Шаттл до пляжа Лаян (~7 мин)', 'Shuttle to Layan Beach (~7 min)'),
-                            t('Консьерж 24/7', '24/7 on-site concierge'),
+                            t('Консьерж', 'Concierge'),
                             t('Завтрак и ежедневная уборка (до 29 ночей)', 'Breakfast & daily housekeeping (up to 29 nights)'),
                             t('Ресторан на территории', 'On-site restaurant'),
                             t('Доп. кровать и питомцы по согласованию', 'Extra bed & pets on prior request'),

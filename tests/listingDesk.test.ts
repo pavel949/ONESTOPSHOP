@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {existsSync} from 'node:fs'
 import {filterListings, listingLink, listingRows} from '../src/domain/listingDesk'
+import {siteListings} from '../src/domain/siteListings'
+import {showcase, type Placements} from '../src/domain/projectShowcase'
+import {homes} from '../src/data/bangGuide'
+import {managed} from '../src/domain/configuredHomes'
+import {managedResales} from '../src/domain/managedResales'
+import {trips} from '../src/data/phuketTrips'
+import {phuketServices} from '../src/data/phuketServices'
 
 const base = {destinationId: 'phuket', ownerId: 'o', area: 'Kata', approvalStatus: 'approved', image: 'https://x.test/a.jpg'}
 const sources = (extra: object = {}) => ({
@@ -41,4 +49,26 @@ test('search reads names, codes and suppliers; a shared link opens the right pag
   const link = (id: string) => new URL(listingLink(rows.find(r => r.id === id)!, 'https://site.test')).search
   assert.equal(link('home'), '?tab=stays&project=home&dest=phuket')
   assert.equal(link('boat'), '?tab=experiences&q=Boat&dest=phuket')
+})
+
+const projects = (config: Placements = {}, stored: unknown[] = []) => showcase('phuket', stored as Parameters<typeof showcase>[1], () => undefined, config)
+test('an empty database still leaves the offers guests see on the site in the operator list', () => {
+  const rows = siteListings('phuket', projects(), {})
+  assert.equal(new Set(rows.map(r => r.key)).size, rows.length)
+  const ids = new Set(rows.map(r => r.id))
+  for (const x of [...homes, ...managed, ...managedResales, ...trips, ...phuketServices]) assert.ok(ids.has(x.id), x.id)
+  for (const r of rows) {
+    assert.ok(r.title && r.groups.length, r.id)
+    if (r.image.startsWith('/')) assert.ok(existsSync('public' + r.image), r.image)
+  }
+  assert.deepEqual(siteListings('bali', [], {}), [])
+  assert.equal(new URL(listingLink(rows.find(r => r.id === managed[0].id)!, 'https://site.test')).searchParams.get('apt'), managed[0].id)
+})
+test('hidden cards, withdrawn resales and unlisted projects read as withdrawn; a stored project is not listed twice', () => {
+  const sale = managedResales.find(s => !managed.some(u => u.id === s.id))!, home = homes.find(h => h.id !== sale.project)!
+  const rows = siteListings('phuket', projects({[sale.project]: {withdrawnResales: [sale.id]}, [home.id]: {directory: false}}), {[trips[0].id]: {hidden: true, titleEn: 'Renamed'}})
+  const by = (id: string) => rows.find(r => r.id === id)
+  assert.deepEqual([by(sale.id)?.state, by(home.id)?.state, by(trips[0].id)?.state, by(trips[0].id)?.title], ['off', 'off', 'off', 'Renamed'])
+  const stored = {...base, id: home.id, title: home.name, dealModes: ['buy_new'], unitSummaries: []}
+  assert.ok(!siteListings('phuket', projects({}, [stored]), {}).some(r => r.id === home.id))
 })
