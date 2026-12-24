@@ -61,7 +61,7 @@ export default function OfferInbox({destination, notify, refresh}: {key?: string
   const categoryName = (key: string) => {
     if (!key) return t('Раздел не определён', 'Section unknown')
     const [kind, section, sub] = key.split(':'), row = kind === 'offer' && desk.sections.find(s => s.id === section)
-    return row ? (lang === 'ru' && row.titleRu || row.title) + ' · ' + subcategoryLabel(sub, lang) : w.category[key] ?? key
+    return row ? (lang === 'ru' && row.titleRu || row.title) + ' · ' + subcategoryLabel(sub, lang) + (row.isActive ? '' : t(' (раздел выключен)', ' (section off)')) : w.category[key] ?? key
   }
   const draft = desk.drafts.find(d => d.id === openId)
   const changed = async () => { await load(); await refresh().catch(() => {}) }

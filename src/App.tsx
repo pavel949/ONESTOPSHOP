@@ -496,16 +496,18 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       (heading ?? main).focus({preventScroll: true});
       return true;
     };
-    let tries = 0, checks = 0;
+    let tries = 0, checks = 0, placed = false;
     // Wait for the new level to render, focus its heading, then re-focus while React swaps in lazy chunks.
     const attempt = () => {
       const main = document.getElementById('main');
       if (!main?.querySelector('h1') && tries++ < 20) return void setTimeout(attempt, 50);
       window.scrollTo({top: 0, behavior: 'instant'});
-      focusHeading();
+      placed = focusHeading();
       const watch = () => {
         if (checks++ > 6) return;
-        if (!document.getElementById('main')?.contains(document.activeElement)) focusHeading();
+        // Only focus lost with a replaced element is put back. A control the guest has since reached, such as SOS, keeps it.
+        const at = document.activeElement;
+        if (!at || at === document.body || (!placed && !document.getElementById('main')?.contains(at))) placed = focusHeading();
         setTimeout(watch, 200);
       };
       setTimeout(watch, 200);

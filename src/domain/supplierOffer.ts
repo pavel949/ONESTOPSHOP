@@ -52,9 +52,10 @@ export function unitsFor(category: string): OfferUnit[] {
 
 type Section = Pick<CatalogVertical, 'id' | 'subcategories' | 'isActive'>
 /** The categories a card can go to right now. Sections come from the live catalogue, so a new one is offered at once. */
+/** Switched-off sections stay: a draft may wait in one, and publication refuses it until the section is on. */
 export function offerCategories(sections: readonly Section[]): string[] {
   return ['home:rent', 'home:resale', 'home:new', 'charter:yacht', 'charter:car',
-    ...sections.filter(s => s.isActive).flatMap(s => (s.subcategories?.length ? s.subcategories : ['Featured']).map(sub => `offer:${s.id}:${sub}`))]
+    ...sections.flatMap(s => (s.subcategories?.length ? s.subcategories : ['Featured']).map(sub => `offer:${s.id}:${sub}`))]
 }
 
 export type OfferGap = 'category' | 'title' | 'area' | 'description' | 'guestPrice' | 'unit' | 'details' | 'capacity' | 'propertyClass' |

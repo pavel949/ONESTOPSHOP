@@ -153,7 +153,7 @@ async function overview(db: Firestore, deps: Deps, destinationId: string): Promi
   return {status: 200, body: {
     drafts: drafts.docs.map(d => d.data()), suppliers: suppliers.docs.map(d => d.data()),
     files: files.docs.filter(d => d.get('supplierId')).map(d => { const {messageId: _, ...file} = d.data(); return file }),
-    sections: rows.filter(s => s.isActive).map(({id, title, titleRu, subcategories, isActive}) => ({id, title, titleRu: titleRu ?? '', subcategories, isActive})),
+    sections: rows.map(({id, title, titleRu, subcategories, isActive}) => ({id, title, titleRu: titleRu ?? '', subcategories, isActive})),
     mail: {connected: !!conf.get('tokenHash'), aiReady: !!deps.ai(), lastSeenAt: conf.get('lastSeenAt') ?? null, lastError: conf.get('lastError') ?? null},
   }}
 }
@@ -188,6 +188,7 @@ async function publishDraft(db: Firestore, deps: Deps, uid: string, body: Record
   if (now.revision !== body.revision) return {status: 409, body: {code: 'stale'}}
   const rows = await sections(db), gaps = offerGaps(now.fields, now.photos.length, offerCategories(rows))
   if (gaps.length) return {status: 409, body: {code: 'incomplete', gaps}}
+  if (rows.some(s => s.isActive !== true && now.fields.category.startsWith(`offer:${s.id}:`))) return {status: 409, body: {code: 'inactive'}}
   const thbPerUsd = await deps.rate(db)
   if (usd(now.fields, thbPerUsd) <= 0) return {status: 409, body: {code: 'incomplete', gaps: ['guestPrice']}}
   const photos: string[] = []

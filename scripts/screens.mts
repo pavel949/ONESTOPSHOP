@@ -32,7 +32,7 @@ const langs = ['ru', 'en'];
 mkdirSync(out, { recursive: true });
 let failed = 0;
 await server.listen();
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'] });
 try {
   for (const width of widths) {
     const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 900 }, deviceScaleFactor: 1 });
@@ -42,7 +42,7 @@ try {
         const url = `http://localhost:${PORT}${path}${path.includes('?') ? '&' : '?'}lang=${lang}`;
         try {
           await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-          await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => undefined);
+          await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => undefined);
           await page.waitForTimeout(800);
           await page.screenshot({ path: join(out, `${name}-${lang}-${width}.jpg`), quality: 70, fullPage: true, animations: 'disabled' });
         } catch (error) {

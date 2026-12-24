@@ -72,7 +72,7 @@ test('an email that failed keeps its label; a refused key stops the run', () => 
 const sections = [{id: 'sea', isActive: true, subcategories: ['Yachts']}, {id: 'old', isActive: false, subcategories: ['X']}]
 test('an offer keeps only known values, and a net price never becomes the guest price', () => {
   const categories = offerCategories(sections)
-  assert.ok(categories.includes('offer:sea:Yachts') && !categories.some(c => c.includes('old')))
+  assert.ok(categories.includes('offer:sea:Yachts') && categories.includes('offer:old:X'), 'a draft can wait in a section that is switched off')
   const raw = {category: 'offer:sea:Yachts', title: ' Trip ', supplierPrice: '35,000', supplierCurrency: 'THB', unit: 'per_trip', capacity: 10, bedrooms: 'many', guestPrice: 1}
   assert.deepEqual([parsedOffer({...raw, priceBasis: 'net'}, categories).guestPrice, parsedOffer({...raw, priceBasis: 'retail'}, categories).guestPrice], [null, 35000])
   assert.equal(parsedOffer({...raw, category: 'offer:made:up'}, categories).category, '')

@@ -4,7 +4,7 @@ const base=process.env.E2E_BASE_URL||'http://localhost:5199'
 assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
 // Every masthead control stays on screen in both languages, so the menu and sign-in are always reachable.
 ;(async()=>{
- const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH})
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']})
  try{
   for(const lang of ['ru','en'])for(const w of [1024,1280,1366,1440,1536]){
    const p=await (await b.newContext({viewport:{width:w,height:800}})).newPage()
