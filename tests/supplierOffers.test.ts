@@ -54,9 +54,9 @@ const mail = (messageId: string, more = {}) => ({messageId, threadUrl: 'https://
 const photo = Buffer.concat([Buffer.from('ffd8ff', 'hex'), Buffer.alloc(30000, 1)]), pdf = Buffer.from('%PDF-1.7 contract')
 const yacht = {category: 'charter:yacht', title: 'Azimut 55', titleRu: 'Азимут 55', area: 'Чалонг', description: 'Private yacht with a crew.', supplierPrice: 70000, supplierCurrency: 'THB', priceBasis: 'net', unit: 'per_day', details: '55 ft, 2 cabins', capacity: 12, terms: 'Комиссия 15%'}
 const answer = (offers: object[], filesRead: object[] = []) => ({supplier: {company: 'Sea Company', phone: '+66 80 000 0000'}, offers, files: filesRead})
-async function publish(id: string, change: object = {}) {
+async function publish(id: string, change: object = {}, photos?: string[]) {
   const row = (await desk()).drafts.find(d => d.id === id)!
-  const saved = await admin('/save', {id, revision: row.revision, fields: {...row.fields, ...change}, photos: row.photos})
+  const saved = await admin('/save', {id, revision: row.revision, fields: {...row.fields, ...change}, photos: photos ?? row.photos})
   assert.equal(saved.status, 200)
   return admin('/publish', {id, revision: saved.body.draft.revision})
 }
@@ -69,6 +69,8 @@ test('only the connected mailbox can send and only an administrator can read', a
   assert.ok(!JSON.stringify((await db.doc('supplierIntake/mail').get()).data()).includes(token))
   assert.equal((await admin('?destination=phuket', undefined, 'guest')).status, 403)
   assert.equal((await admin('/publish', {}, 'guest')).status, 403)
+  assert.equal((await admin('/file/private-document', undefined, 'guest')).status, 403)
+  assert.equal((await fetch(origin + '/api/admin/offers/file/private-document')).status, 401)
   for (const name of ['suppliers', 'supplierDrafts', 'supplierFiles', 'supplierMessages', 'supplierIntake'])
     await assert.rejects(getDocs(collection(env.authenticatedContext('u', {email_verified: true}).firestore(), name)))
   await admin('/disconnect', {})
@@ -88,7 +90,11 @@ test('an email becomes a supplier, files and a draft that guests see only after 
 
   const now = await desk(), [d] = now.drafts
   assert.equal(now.drafts.length, 1)
-  assert.deepEqual([d.status, d.fields.guestPrice, d.photos, d.threadUrl], ['draft', null, [image], 'https://mail.google.com/mail/?plid=1'])
+  assert.deepEqual([d.status, d.fields.guestPrice, d.photos, d.threadUrl], ['draft', null, [], 'https://mail.google.com/mail/?plid=1'])
+  // A repeated file upload after completion must keep the existing private ownership and classification.
+  assert.deepEqual((await send(token, 'file?message=m1&name=boat.jpg', photo)).body, {id: image})
+  assert.equal((await desk()).files.find(f => f.id === image)?.kind, 'photo')
+  assert.equal((await desk()).files.find(f => f.id === image)?.supplierId, d.supplierId)
   assert.deepEqual([now.suppliers[0].company, now.suppliers[0].email, now.suppliers[0].phone], ['Sea Company', 'sales@sea.test', '+66 80 000 0000'])
   assert.deepEqual(now.files.map(f => f.kind).sort(), ['contract', 'photo'])
   for (const c of await db.listCollections()) for (const row of (await c.get()).docs) assert.ok(!JSON.stringify(row.data()).includes(secret), 'the email text is not stored')
@@ -98,8 +104,11 @@ test('an email becomes a supplier, files and a draft that guests see only after 
 
   const guest = env.unauthenticatedContext().firestore(), shelf = () => getDocs(query(collection(guest, 'charters'), where('approvalStatus', '==', 'approved')))
   assert.equal((await shelf()).size, 0)
-  assert.deepEqual((await admin('/publish', {id: d.id, revision: d.revision})).body, {code: 'incomplete', gaps: ['guestPrice']})
-  assert.equal((await publish(d.id, {guestPrice: 87500})).status, 200)
+  assert.deepEqual((await admin('/publish', {id: d.id, revision: d.revision})).body, {code: 'incomplete', gaps: ['guestPrice', 'photo']})
+  await db.doc('supplierFiles/scan').set({id: 'scan', supplierId: d.supplierId, contentType: 'image/jpeg', kind: 'contract'})
+  assert.equal((await admin('/save', {id: d.id, revision: d.revision, fields: d.fields, photos: ['scan']})).status, 400)
+  assert.equal((await admin('/save', {id: d.id, revision: d.revision, fields: d.fields, photos: [contract]})).status, 400)
+  assert.equal((await publish(d.id, {guestPrice: 87500}, [image])).status, 200)
   const [card] = (await shelf()).docs
   assert.deepEqual([card.get('pricePerDay'), card.get('pricePerWeek'), card.get('area'), card.get('titleRu')], [2500, 17500, 'Chalong', 'Азимут 55'])
   assert.ok(!/Комиссия|70000|sales@/.test(JSON.stringify(card.data())), 'private terms stay private')

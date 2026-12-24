@@ -90,9 +90,10 @@ function readMessage_(thread, m) {
   var skipped = [];
   m.getAttachments({ includeInlineImages: true, includeAttachments: true }).slice(0, 30).forEach(function (file) {
     if (file.getSize() > 25000000) { skipped.push(file.getName()); return; }
-    send_('file?message=' + encodeURIComponent(m.getId()) + '&name=' + encodeURIComponent(file.getName()), {
+    var result = send_('file?message=' + encodeURIComponent(m.getId()) + '&name=' + encodeURIComponent(file.getName()), {
       contentType: 'application/octet-stream', payload: file.getBytes()
     });
+    if (result.skipped) skipped.push(file.getName());
   });
   json_('offer', {
     messageId: m.getId(), threadUrl: thread.getPermalink(), from: m.getFrom(), subject: m.getSubject(),

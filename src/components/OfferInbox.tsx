@@ -20,7 +20,7 @@ function words(t: T) {
     gap: {category: t('раздел', 'section'), title: t('название', 'title'), area: t('район', 'area'), description: t('описание', 'description'), guestPrice: t('цена для гостя', 'guest price'),
       unit: t('за что цена', 'price unit'), details: t('длительность или характеристики', 'duration or specification'), capacity: t('число гостей', 'number of guests'), propertyClass: t('тип жилья', 'home type'),
       ownership: t('форма владения', 'tenure'), bedrooms: t('спальни', 'bedrooms'), bathrooms: t('ванные', 'bathrooms'), areaSqm: t('площадь', 'size'), photo: t('фото', 'photo'),
-      private: t('контакты или ссылка в тексте для гостя', 'contacts or a link in the guest text')} as Record<OfferGap, string>,
+      private: t('контакты, ссылки или закрытые коммерческие условия в тексте для гостя', 'contacts, links or private commercial terms in the guest text')} as Record<OfferGap, string>,
     unit: {per_trip: t('за поездку', 'per trip'), per_day: t('за день', 'per day'), per_hour: t('за час', 'per hour'), per_person: t('с человека', 'per person'), per_visit: t('за визит', 'per visit'),
       monthly: t('за месяц', 'per month'), per_night: t('за ночь', 'per night'), total: t('вся стоимость', 'full price')} as Record<string, string>,
     home: {villa: t('Вилла', 'Villa'), condo: t('Квартира', 'Apartment'), serviced_apartment: t('Апартаменты с сервисом', 'Serviced apartment'), townhouse: t('Таунхаус', 'Townhouse'), land: t('Земля', 'Land'),
@@ -184,7 +184,7 @@ function Offer({draft, desk, supplier, notify, categoryName, back, load, changed
   const [error, setError] = useState('')
   const live = draft.status === 'published', home = f.category.startsWith('home:'), charter = f.category.startsWith('charter:')
   const categories = offerCategories(desk.sections), gaps = offerGaps(f, photos.length, categories)
-  const files = desk.files.filter(x => x.supplierId === draft.supplierId), pictures = files.filter(x => x.contentType.startsWith('image/')), papers = files.filter(x => !x.contentType.startsWith('image/'))
+  const files = desk.files.filter(x => x.supplierId === draft.supplierId), pictures = files.filter(x => x.contentType.startsWith('image/') && x.kind !== 'contract' && x.kind !== 'price'), papers = files.filter(x => !pictures.includes(x))
   const edit = (patch: Partial<OfferFields>) => set(now => ({...now, ...patch}))
   const dirty = JSON.stringify([f, photos]) !== JSON.stringify([draft.fields, draft.photos])
 
@@ -240,7 +240,7 @@ function Offer({draft, desk, supplier, notify, categoryName, back, load, changed
         {label(t('Спальни', 'Bedrooms'), number('bedrooms'))}{label(t('Ванные', 'Bathrooms'), number('bathrooms'))}{label(t('Площадь, м²', 'Size, sq m'), number('areaSqm'))}</>}
       {label(t('Описание на русском', 'Description in Russian'), area('descriptionRu', 2000), true)}
       {label(t('Описание на английском', 'Description in English'), area('description', 2000), true)}
-      <div className="min-w-0 sm:col-span-2"><p className="text-sm font-medium">{t('Фото: первое выбранное станет главным', 'Photos: the first one chosen becomes the main one')}</p>
+      <div className="min-w-0 sm:col-span-2"><p className="text-sm font-medium">{t('Выберите только разрешённые к публикации фото: первое станет главным', 'Select only photos permitted for publication: the first one becomes the main one')}</p>
         {pictures.length ? <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">{pictures.map(x => <Photo key={x.id} file={x} chosen={photos.indexOf(x.id)} toggle={live ? undefined : () => setPhotos(now => now.includes(x.id) ? now.filter(id => id !== x.id) : [...now, x.id].slice(0, 16))}/>)}</div>
           : <p className="mt-1 text-sm text-muted">{t('В письмах этого поставщика фото нет. Попросите прислать их в той же переписке: они появятся здесь.', 'This supplier has sent no photos. Ask for them in the same conversation and they will appear here.')}</p>}</div>
       <div className="grid min-w-0 gap-3 rounded-card bg-mist p-3 sm:col-span-2 sm:grid-cols-2">

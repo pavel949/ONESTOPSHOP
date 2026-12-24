@@ -79,7 +79,8 @@ export function offerGaps(f: OfferFields, photos: number, categories?: readonly 
     ['bathrooms', home && !land && !whole(f.bathrooms, 0, 100)],
     ['areaSqm', home && !(f.areaSqm && f.areaSqm >= 1)],
     ['photo', !photos],
-    ['private', [f.title, f.titleRu, f.description, f.descriptionRu, f.details].some(s => privateCatalogText(s))],
+    ['private', [f.title, f.titleRu, f.area, f.description, f.descriptionRu, f.details].some(s => privateCatalogText(s) ||
+      /(?:\b(?:commission|net price|net rate|supplier price|partner rate)\b|комисси[яиюей]|нетто[- ](?:цена|тариф)|цена поставщика)/iu.test(s))],
   ]
   return missing.filter(([, gap]) => gap).map(([key]) => key)
 }

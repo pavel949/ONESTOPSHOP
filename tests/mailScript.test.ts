@@ -85,6 +85,9 @@ test('gaps name what is missing and stop contacts in guest text', () => {
   const full = {...emptyOffer, category: 'offer:sea:Yachts', title: 'Trip', area: 'Chalong', description: 'Day at sea', guestPrice: 100, unit: 'per_trip' as const, details: '4 hours', capacity: 8}
   assert.deepEqual(offerGaps(full, 1), [])
   assert.deepEqual(offerGaps({...full, description: 'Call +66 81 234 5678'}, 0), ['photo', 'private'])
+  assert.ok(offerGaps({...full, area: 'sales@example.test'}, 1).includes('private'))
+  assert.ok(offerGaps({...full, description: 'Commission 15%'}, 1).includes('private'))
+  assert.ok(offerGaps({...full, descriptionRu: 'Комиссия 15%'}, 1).includes('private'))
   assert.ok(offerGaps({...full, category: 'home:resale'}, 1).includes('ownership'))
   assert.ok(!offerGaps({...full, category: 'home:rent', unit: 'monthly'}, 1).includes('ownership'))
   assert.deepEqual(offerGaps(full, 1, ['home:rent']), ['category'])

@@ -98,8 +98,8 @@ async function takeMail(db: Firestore, deps: Deps, input: Record<string, unknown
   }
   const offers = mail ? mail.offers : [{fields: {...emptyOffer, title: str(input.subject, 160)}, replaces: null}]
   const fresh = offers.filter(o => !o.replaces)
-  // With one offer in the email its photos can only belong to that offer; otherwise the operator chooses them.
-  const photos = fresh.length === 1 ? files.filter(f => kindOf(f) === 'photo').map(f => f.id).slice(0, 16) : []
+  // Even an image in a single-offer email may be a private contract or a price sheet.
+  // An operator must explicitly select the photos permitted for public use.
   await db.runTransaction(async tx => {
     const changed = offers.filter(o => o.replaces).map(o => ({...o, ref: db.doc('supplierDrafts/' + o.replaces)}))
     const [again, supplierRow, ...targets] = await Promise.all([tx.get(message), tx.get(supplierRef), ...changed.map(o => tx.get(o.ref))])
@@ -112,7 +112,7 @@ async function takeMail(db: Firestore, deps: Deps, input: Record<string, unknown
     fresh.forEach((o, i) => {
       const id = messageId + '_' + i
       const draft: SupplierDraft = {id, destinationId: conf.get('destinationId') || 'phuket', supplierId, threadUrl, receivedAt, revision: 1, status: 'draft',
-        fields: o.fields, photos, unread: [...unread, ...skipped], parsed: !!mail}
+        fields: o.fields, photos: [], unread: [...unread, ...skipped], parsed: !!mail}
       tx.create(db.doc('supplierDrafts/' + id), draft)
     })
     changed.forEach((o, i) => {
@@ -133,9 +133,18 @@ async function takeFile(db: Firestore, store: FileStore, req: Request): Promise<
   // Small pictures are signatures and social network icons.
   if (!contentType || (contentType.startsWith('image/') && bytes.length < 20_000)) return {status: 200, body: {skipped: true}}
   const messageId = short(key), id = short(messageId + hash(bytes.toString('base64')))
+  const ref = db.doc('supplierFiles/' + id), message = db.doc('supplierMessages/' + messageId)
+  const [existing, seen] = await db.getAll(ref, message)
+  if (existing.exists) return {status: 200, body: {id}}
+  if (seen.get('state') === 'done') return {status: 200, body: {skipped: true}}
   await store.save(id, bytes, contentType)
-  await db.doc('supplierFiles/' + id).set({id, messageId, supplierId: '', name, contentType, size: bytes.length, kind: 'other', at: Date.now()})
-  return {status: 200, body: {id}}
+  return db.runTransaction(async tx => {
+    const [again, read] = await Promise.all([tx.get(ref), tx.get(message)])
+    if (again.exists) return {status: 200, body: {id}}
+    if (read.get('state') === 'done') return {status: 200, body: {skipped: true}}
+    tx.create(ref, {id, messageId, supplierId: '', name, contentType, size: bytes.length, kind: 'other', at: Date.now()})
+    return {status: 200, body: {id}}
+  })
 }
 
 async function overview(db: Firestore, deps: Deps, destinationId: string): Promise<Result> {
@@ -150,6 +159,9 @@ async function overview(db: Firestore, deps: Deps, destinationId: string): Promi
 }
 
 const draftAt = (db: Firestore, id: unknown) => validId(id) ? db.doc('supplierDrafts/' + id) : null
+const photoOf = (file: {get: (field: string) => unknown}, supplierId: string) =>
+  file.get('supplierId') === supplierId && ['image/jpeg', 'image/png', 'image/webp'].includes(String(file.get('contentType'))) &&
+  file.get('kind') !== 'contract' && file.get('kind') !== 'price'
 
 async function saveDraft(db: Firestore, body: Record<string, unknown>): Promise<Result> {
   const ref = draftAt(db, body.id)
@@ -160,7 +172,7 @@ async function saveDraft(db: Firestore, body: Record<string, unknown>): Promise<
     if (!now) return {status: 404}
     if (now.revision !== body.revision || now.status !== 'draft') return {status: 409, body: {code: 'stale'}}
     const owned = photos.length ? await tx.getAll(...photos.map(id => db.doc('supplierFiles/' + id))) : []
-    if (owned.some(f => f.get('supplierId') !== now.supplierId || !String(f.get('contentType')).startsWith('image/'))) return {status: 400}
+    if (owned.some(f => !photoOf(f, now.supplierId))) return {status: 400}
     const next = {fields: cleanOffer(body.fields, categories), photos, revision: now.revision + 1}
     tx.update(ref, next)
     return {status: 200, body: {draft: {...now, ...next}}}
@@ -179,10 +191,9 @@ async function publishDraft(db: Firestore, deps: Deps, uid: string, body: Record
   const thbPerUsd = await deps.rate(db)
   if (usd(now.fields, thbPerUsd) <= 0) return {status: 409, body: {code: 'incomplete', gaps: ['guestPrice']}}
   const photos: string[] = []
-  for (const id of now.photos) {
-    const file = await db.doc('supplierFiles/' + id).get()
-    photos.push(await deps.files.publish(id, file.get('contentType'), uid + '/' + now.id))
-  }
+  const files = await db.getAll(...now.photos.map(id => db.doc('supplierFiles/' + id)))
+  if (files.some(f => !photoOf(f, now.supplierId))) return {status: 409, body: {code: 'incomplete', gaps: ['photo']}}
+  for (const file of files) photos.push(await deps.files.publish(file.id, file.get('contentType'), uid + '/' + now.id))
   const built = buildListing(now.fields, {id: now.id, destinationId: now.destinationId, uid, thbPerUsd, photos})
   const target = db.doc(built.collection + '/' + built.id), at = FieldValue.serverTimestamp()
   return db.runTransaction(async tx => {
