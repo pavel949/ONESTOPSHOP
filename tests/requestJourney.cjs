@@ -13,7 +13,15 @@ try{
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
  await p.locator('[data-support]').waitFor()
  const service=key==='services'
- await p.locator(service?'main button[data-shortcut='+['transfers','car-rental','fast-track'][i]+']':'[data-shelf='+key+'] .offer-strip > *:nth-child('+(i+1)+')').tap()
+ // A demand-ordered shelf can move the category cards without changing their booking flow.
+ // Select the user-visible category, not its previous ordinal position.
+ const category=['Яхты и катамараны','Экскурсии по Пхукету','Рестораны и пляжные клубы'][i]
+ const card=service?p.locator('main button[data-shortcut='+['transfers','car-rental','fast-track'][i]+']'):p.locator('[data-shelf='+key+'] .offer-strip > *').filter({has:p.getByText(category,{exact:true})})
+ await card.tap()
+ if(!service){
+ const route=['yachts','tours','restaurants'][i]
+ await p.waitForURL(url=>url.pathname.endsWith('/experiences/'+route))
+ }
  const trigger=service?'Проверить даты':['Проверить яхту на мои даты','Уточнить даты и цену','Catch Beach Club'][i]
  if(service&&i===0){
  let fare=980
