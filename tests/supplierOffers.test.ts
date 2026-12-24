@@ -173,7 +173,14 @@ test('services and homes land in their own collections and pass the listing rule
   const home = await db.doc('properties/' + rent.listing!.id).get(), unit = (await home.ref.collection('unitTypes').get()).docs[0]
   assert.deepEqual([home.get('minPricePerMonth'), home.get('unitSummaries')[0].pricePerMonth, unit.get('pricePerMonth')], [6000, 6000, 6000])
   await db.doc('catalogVerticals/wellness_nature').update({isActive: false})
-  assert.ok(!(await desk()).sections.some(s => s.id === 'wellness_nature'))
+  // A section that is off, as the catalogue initializer creates them, still sorts new emails but refuses guests.
+  assert.equal((await desk()).sections.find(s => s.id === 'wellness_nature')!.isActive, false)
+  reply = answer([massage])
+  assert.equal((await send(token, 'offer', mail('m9'))).status, 200)
+  const waiting = (await desk()).drafts.find(d => d.status === 'draft' && d.fields.category === massage.category)!
+  const ready = await admin('/save', {id: waiting.id, revision: waiting.revision, fields: waiting.fields, photos: [image]})
+  assert.deepEqual((await admin('/publish', {id: waiting.id, revision: ready.body.draft.revision})).body, {code: 'inactive'})
+  assert.equal((await db.collection('catalogOfferings').get()).size, 1)
 })
 
 test('an unreadable email is retried, then left as an empty draft; without AI nothing is lost', async () => {
