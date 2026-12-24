@@ -6,6 +6,8 @@ import { lifeHref } from '../domain/lifeRoute';
 import { chapters, defaultSituations, mergeSituations, type HomesLink, type Situation } from '../domain/situations';
 import { useGuides } from '../services/guidesLive';
 import { situationsId, situationsRef, useSituations } from '../services/situationsLive';
+import { figures, limits, over, similarTitle, toneHints } from '../domain/writingHints';
+import { Counter, Hints } from './WritingHints';
 import { askConfirm } from './ConfirmDialog';
 
 const field = 'mt-1 block w-full min-h-11 rounded-ctl border border-line bg-white p-2.5 text-base font-normal';
@@ -52,7 +54,7 @@ export function SituationEditor() {
   };
   const blank: Situation = { id: '', chapter: 'live', ru: '', en: '', guides: [], services: [] };
   const form = (row: Situation) => (
-    <SituationForm key={row.id || 'new'} row={row} guides={guides} busy={busy || !live.ready} close={() => select('')} save={async (next) => {
+    <SituationForm key={row.id || 'new'} row={row} others={live.rows.filter((r) => r.id !== row.id).map((r) => r.ru)} guides={guides} busy={busy || !live.ready} close={() => select('')} save={async (next) => {
       const id = row.id || slug(next.en) || slug(next.ru);
       if (!row.id && (!id || id === 'plan' || live.rows.some((r) => r.id === id))) return say('Такая ситуация уже есть. Измените название на английском.');
       const saved = { ...next, id };
@@ -99,17 +101,28 @@ export function SituationEditor() {
   );
 }
 
-function SituationForm({ row, guides, busy, save, close }: { row: Situation; guides: { id: string; title: string }[]; busy: boolean; save: (next: Situation) => void; close: () => void; key?: string }) {
+function SituationForm({ row, others, guides, busy, save, close }: { row: Situation; others: string[]; guides: { id: string; title: string }[]; busy: boolean; save: (next: Situation) => void; close: () => void; key?: string }) {
   const [draft, write] = useState(row);
   const set = (patch: Partial<Situation>) => write({ ...draft, ...patch });
   const original = defaultSituations.find((d) => d.id === row.id);
+  const stops = ([['Название', draft.ru, limits.situationTitle], ['Название на английском', draft.en, limits.situationTitle], ['Текст под названием', draft.leadRu, limits.situationLead], ['Текст на английском', draft.leadEn, limits.situationLead]] as const)
+    .flatMap(([name, text, limit]) => (over(text ?? '', limit) ? [`${name}: сократите знаков на ${over(text ?? '', limit)}.`] : []));
+  const twin = similarTitle(draft.ru, others);
+  const tips = [
+    twin && `Похожая ситуация уже есть: «${twin}».`,
+    !draft.guides.length && !draft.services.length && 'Добавьте гид или услугу, иначе странице нечего показать.',
+    draft.guides.some((id) => !guides.some((g) => g.id === id)) && 'Уберите снятые с публикации гиды.',
+    !!draft.leadRu?.trim() !== !!draft.leadEn?.trim() && 'Текст под названием есть только на одном языке.',
+    draft.leadRu && draft.leadEn && figures(draft.leadRu) !== figures(draft.leadEn) && 'Числа в русском и английском текстах различаются.',
+    ...toneHints([draft.ru, draft.leadRu, draft.en, draft.leadEn].join('\n'), (ru) => ru),
+  ].filter((v) => typeof v === 'string' && !!v) as string[];
   return (
     <form className="space-y-4 border-t border-line bg-mist p-4" onSubmit={(e) => { e.preventDefault(); save({ ...draft, ru: draft.ru.trim(), en: draft.en.trim() }); }}>
       <div className="grid gap-4 sm:grid-cols-2">
-        <label className="font-semibold">Название<input required maxLength={120} className={field} value={draft.ru} onChange={(e) => set({ ru: e.target.value })} /></label>
-        <label className="font-semibold">Название на английском<input required maxLength={120} lang="en" className={field} value={draft.en} onChange={(e) => set({ en: e.target.value })} /></label>
-        <label className="font-semibold">Текст под названием<textarea rows={3} maxLength={400} className={field} value={draft.leadRu ?? ''} placeholder="Пусто: первый абзац гида" onChange={(e) => set({ leadRu: e.target.value })} /></label>
-        <label className="font-semibold">Текст на английском<textarea rows={3} maxLength={400} lang="en" className={field} value={draft.leadEn ?? ''} placeholder="Пусто: первый абзац гида" onChange={(e) => set({ leadEn: e.target.value })} /></label>
+        <div><label className="font-semibold">Название<input required maxLength={120} className={field} value={draft.ru} onChange={(e) => set({ ru: e.target.value })} /></label><Counter text={draft.ru} limit={limits.situationTitle} /></div>
+        <div><label className="font-semibold">Название на английском<input required maxLength={120} lang="en" className={field} value={draft.en} onChange={(e) => set({ en: e.target.value })} /></label><Counter text={draft.en} limit={limits.situationTitle} /></div>
+        <div><label className="font-semibold">Текст под названием<textarea rows={3} maxLength={400} className={field} value={draft.leadRu ?? ''} placeholder="Пусто: первый абзац гида" onChange={(e) => set({ leadRu: e.target.value })} /></label><Counter text={draft.leadRu ?? ''} limit={limits.situationLead} /></div>
+        <div><label className="font-semibold">Текст на английском<textarea rows={3} maxLength={400} lang="en" className={field} value={draft.leadEn ?? ''} placeholder="Пусто: первый абзац гида" onChange={(e) => set({ leadEn: e.target.value })} /></label><Counter text={draft.leadEn ?? ''} limit={limits.situationLead} /></div>
         <label className="font-semibold">Раздел<select className={field} value={draft.chapter} onChange={(e) => set({ chapter: e.target.value as Situation['chapter'] })}>{chapters.map((c) => <option key={c.id} value={c.id}>{c.ru}</option>)}</select></label>
         <label className="font-semibold">Жильё<select className={field} value={draft.homes ?? ''} onChange={(e) => set({ homes: (e.target.value || undefined) as HomesLink | undefined })}>
           <option value="">Не показывать</option><option value="rent">Аренда</option><option value="rent_long">Аренда от месяца</option><option value="buy">Покупка</option></select></label>
@@ -121,8 +134,9 @@ function SituationForm({ row, guides, busy, save, close }: { row: Situation; gui
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-brand" checked={!draft.hidden} onChange={(e) => set({ hidden: !e.target.checked })} />Показывать на сайте</label>
         <label className="flex min-h-11 items-center gap-2"><input type="checkbox" className="size-5 accent-brand" checked={!!draft.thai} onChange={(e) => set({ thai: e.target.checked })} />Только для Таиланда</label>
       </div>
+      <Hints stops={stops} tips={tips} />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={busy} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white disabled:opacity-50">Сохранить</button>
+        <button type="submit" disabled={busy || !!stops.length} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white disabled:opacity-50">Сохранить</button>
         <button type="button" className={button} onClick={close}>Закрыть</button>
         {original && <button type="button" className="min-h-11 px-2 text-brand underline" onClick={async () => { if (await askConfirm('Вернуть исходную версию этой ситуации? Она сохранится после кнопки «Сохранить».')) write(original); }}>Вернуть исходную</button>}
         {row.id && !row.hidden && <a className="inline-flex min-h-11 items-center px-2 text-brand underline" target="_blank" rel="noopener noreferrer" href={lifeHref('phuket', 'ru', row.id)}>Открыть на сайте</a>}

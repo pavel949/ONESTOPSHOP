@@ -31,7 +31,9 @@ export async function saveLifestyleIssue(db:Firestore,actor:Actor,destination:st
   const current=await tx.get(draft),published=kind==='issue'?await tx.get(live):null,prior=current.data();
   if((prior?.revision??0)!==input.expectedRevision)fail(409,'Changed; reload before saving');
   const approving=['publish','approve'].includes(input.action);
-  if(approving&&(prior?.status!=='review'||prior.lastEditor===actor.uid||!isDeepStrictEqual(prior.content,input.content)))fail(409,'A different publisher must approve the submitted revision');
+  // The administrator publishes alone. Hired authors and publishers still check each other.
+  const alone=approving&&role==='admin';
+  if(approving&&!alone&&(prior?.status!=='review'||prior.lastEditor===actor.uid||!isDeepStrictEqual(prior.content,input.content)))fail(409,'A different publisher must approve the submitted revision');
   if(kind==='issue'){
    const slot=db.doc(base(destination)+'/issueSlugs/'+input.content.locale+'-'+input.content.slug),existing=await tx.get(slot);
    if(approving&&existing.exists&&existing.get('issueId')!==id)fail(409,'Issue slug already published');
@@ -43,7 +45,7 @@ export async function saveLifestyleIssue(db:Firestore,actor:Actor,destination:st
   }else if(input.action==='pause'&&(prior?.status!=='approved'||!isDeepStrictEqual(prior.content,input.content)))fail(409,'Only approved advertising can be paused');
   if(kind==='ad'&&input.action==='archive'&&!prior)fail(409,'Advertisement not found');
   const revision=input.expectedRevision+1,status=({draft:'draft',review:'review',publish:'published',approve:'approved',pause:'paused',archive:'archived'} as Record<string,string>)[input.action];
-  const record={destination,content:input.content,revision,status,lastEditor:['draft','review'].includes(input.action)?actor.uid:prior?.lastEditor??actor.uid,updatedAt:FieldValue.serverTimestamp(),publishedAt:approving?published?.get('publishedAt')??prior?.publishedAt??FieldValue.serverTimestamp():published?.get('publishedAt')??prior?.publishedAt??null};
+  const record={destination,content:input.content,revision,status,lastEditor:alone||['draft','review'].includes(input.action)?actor.uid:prior?.lastEditor??actor.uid,updatedAt:FieldValue.serverTimestamp(),publishedAt:approving?published?.get('publishedAt')??prior?.publishedAt??FieldValue.serverTimestamp():published?.get('publishedAt')??prior?.publishedAt??null};
   tx.set(draft,record);tx.create(draft.collection('revisions').doc(String(revision)),{...record,actor:actor.uid,action:input.action});tx.create(draft.collection('events').doc(String(revision)),{revision,actor:actor.uid,action:input.action,at:FieldValue.serverTimestamp()});
   if(kind==='issue'&&approving)tx.set(live,{destination,content:input.content,revision,status:'published',updatedAt:FieldValue.serverTimestamp(),publishedAt:record.publishedAt});
   if(kind==='issue'&&input.action==='archive')tx.delete(live);

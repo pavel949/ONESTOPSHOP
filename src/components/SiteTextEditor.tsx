@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { firebase } from '../firebaseLazy';
 import { dictionary, languages, type Catalog, type Locale } from '../locales';
 import { textSection, textSections } from '../domain/textSections';
+import { figures, over, roomFor, toneHints } from '../domain/writingHints';
+import { Counter, Hints } from './WritingHints';
 import { askConfirm } from './ConfirmDialog';
 import { textRef, useEdits } from './Translations';
 
@@ -10,7 +12,6 @@ const codes = Object.keys(languages).sort((a, b) => Number(b === 'ru') - Number(
 const others = codes.filter((code) => code !== 'ru' && code !== 'en');
 const page = 40;
 const field = 'block w-full min-h-11 rounded-ctl border border-line bg-white p-2.5 text-base';
-const tokens = (s: string) => JSON.stringify(s.match(/\d+|THB|USD|EUR|RUB|%|฿|\$/g)?.sort() ?? []);
 const keyOf = (row: Row, code: Locale) => (code === 'ru' ? row.ru : row.en);
 
 /** Every interface text on the site, in every language. A saved change is live at once. */
@@ -82,7 +83,7 @@ export function SiteTextEditor() {
               <span className="text-muted">{current(row, 'en')}</span>
               <span className="text-xs text-muted">{row.sections.join(', ')}{changed(row) ? ' · изменён' : ''}</span>
             </button>
-            {open === row.id && <Fields row={row} value={(code) => current(row, code)} edits={edits} />}
+            {open === row.id && <Fields row={row} built={(code) => built[code]?.[row.en]} value={(code) => current(row, code)} edits={edits} />}
           </li>
         ))}
         {!shown.length && <li className="p-4 text-muted">Ничего не нашли. Возьмите фразу короче, без цен и дат. Тексты гидов и ситуаций правятся в соседних вкладках.</li>}
@@ -92,15 +93,17 @@ export function SiteTextEditor() {
   );
 }
 
-function Fields({ row, value, edits }: { row: Row; value: (code: Locale) => string; edits: Record<Locale, ReturnType<typeof useEdits>> }) {
+function Fields({ row, built, value, edits }: { row: Row; built: (code: Locale) => string | undefined; value: (code: Locale) => string; edits: Record<Locale, ReturnType<typeof useEdits>> }) {
   const [initial] = useState(() => Object.fromEntries(codes.map((code) => [code, value(code)])) as Record<Locale, string>);
   const [draft, write] = useState(initial);
   const [saved, remember] = useState(initial);
   const [busy, lock] = useState(false);
   const [status, say] = useState('');
   const dirty = codes.filter((code) => draft[code] !== saved[code]);
+  const room = (code: Locale) => roomFor(row.ru, row.en, built(code));
+  const long = dirty.filter((code) => over(draft[code], room(code)));
   async function save() {
-    const wrong = others.find((code) => dirty.includes(code) && draft[code].trim() && tokens(draft[code]) !== tokens(draft.en.trim() || row.en));
+    const wrong = others.find((code) => dirty.includes(code) && draft[code].trim() && figures(draft[code]) !== figures(draft.en.trim() || row.en));
     if (wrong) return say(languages[wrong] + ': числа, валюты и проценты должны совпадать с английским текстом.');
     lock(true);
     say('Сохраняем…');
@@ -132,14 +135,16 @@ function Fields({ row, value, edits }: { row: Row; value: (code: Locale) => stri
       {row.places > 1 && <p className="text-muted">Этот текст стоит в нескольких местах, изменится везде.</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         {codes.map((code) => (
-          <label key={code} className="block">{languages[code]}
+          <div key={code}><label className="block">{languages[code]}
             <textarea className={field} lang={code} rows={Math.min(6, Math.ceil((draft[code].length + 1) / 60) + 1)} maxLength={2000} value={draft[code]}
               placeholder={code === 'ru' ? row.ru : row.en} onChange={(e) => write({ ...draft, [code]: e.target.value })} />
-          </label>
+          </label>{dirty.includes(code) && <Counter text={draft[code]} limit={room(code)} />}</div>
         ))}
       </div>
+      <Hints stops={long.map((code) => languages[code] + ': текст не поместится на своём месте. Сократите знаков на ' + over(draft[code], room(code)) + '.')}
+        tips={toneHints(dirty.map((code) => draft[code]).join('\n'), (ru) => ru)} />
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!dirty.length} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white disabled:opacity-50" onClick={save}>Сохранить</button>
+        <button type="button" disabled={!dirty.length || !!long.length} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white disabled:opacity-50" onClick={save}>Сохранить</button>
         <button type="button" className="min-h-11 px-2 font-semibold text-brand underline" onClick={async () => {
           if (await askConfirm('Вернуть исходный текст на всех языках?')) write(Object.fromEntries(codes.map((code) => [code, ''])) as Record<Locale, string>);
         }}>Вернуть исходный</button>
