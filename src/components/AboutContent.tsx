@@ -27,7 +27,7 @@ export function AboutContent({page,lang,locale=lang}: {page:AboutId,lang:AboutLa
   const item=c[page];
   const ru=lang==='ru';
   const go=(id:AboutId)=>aboutHref(id,locale);
-  const browse=(target:AboutTarget)=>target==='relocation' ? '/?'+new URLSearchParams({tab:'relocation',dest:'phuket',lang:locale}) : customerHref('phuket',locale,target==='monthly'?monthly:target);
+  const browse=(target:AboutTarget)=>target==='relocation' ? '/phuket/life?sit=move&lang='+locale : customerHref('phuket',locale,target==='monthly'?monthly:target);
   const home='/?'+new URLSearchParams({tab:'home',dest:'phuket',lang:locale});
   const contact=buildAdminWhatsAppUrl(ru?'Здравствуйте. Мне нужна помощь команды myUNO на Пхукете.':'Hello, I would like help from the myUNO team in Phuket.');
   const management=buildAdminWhatsAppUrl(ru?'Здравствуйте. Хочу обсудить управление квартирой на Пхукете.':'Hello, I would like to discuss management of a condominium in Phuket.');

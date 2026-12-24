@@ -578,11 +578,6 @@ export default function CrmProfileHub({
           <p className="text-xs font-semibold uppercase tracking-wide text-ocean">{destinationName}</p>
           <h1 className="text-page text-ink">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
         </div>
-        {onOpenSos && <button type="button" onClick={onOpenSos}
-          className="inline-flex items-center gap-2 min-h-11 px-4 rounded-full bg-danger-50 text-danger font-semibold text-sm cursor-pointer">
-          <AlertTriangle size={17} aria-hidden />
-          <span className="sm:hidden">SOS</span><span className="hidden sm:inline">{t('Экстренная помощь','Emergency help')}</span>
-        </button>}
       </header>
 
       {/* Glanceable account summary metrics */}
@@ -1218,15 +1213,6 @@ export default function CrmProfileHub({
                               <span>{t('Оставить отзыв', 'Leave Review')}</span>
                             </button>
                           )}
-                          {onOpenSos && (
-                            <button
-                              type="button"
-                              onClick={onOpenSos}
-                              className="px-3 py-1.5 bg-danger-50 hover:bg-danger-50 text-danger font-medium rounded-ctl cursor-pointer transition-colors whitespace-nowrap"
-                            >
-                              {t('Экстренная помощь', 'Emergency help')}
-                            </button>
-                          )}
                         </div>
                       </div>
                     );
@@ -1592,7 +1578,7 @@ export default function CrmProfileHub({
                               <>
                                 <span className="text-subtle">·</span>
                                 <span className="text-brand font-medium capitalize">
-                                  {enq.situationCategory.replace(/_/g, ' ')}
+                                  {enumLabel(enq.situationCategory, t)}
                                 </span>
                               </>
                             )}
@@ -2632,7 +2618,7 @@ export default function CrmProfileHub({
                   <h4 className="text-subhead text-ink flex items-center gap-2">
                     <Compass className="w-4 h-4 text-brand" />
                     <span>
-                      {t(`${destinationName}: виза и прилёт по шагам`, `${destinationName} Relocation & Visa Checklist`)}
+                      {t('Мой план', 'My plan')}
                     </span>
                   </h4>
                   <p className="text-xs text-muted mt-0.5 tabular-nums">
@@ -2647,7 +2633,7 @@ export default function CrmProfileHub({
                   onClick={() => onNavigateAction?.({ tab: 'relocation' })}
                   className="text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
-                  {t('Гид по переезду', 'Full Relocation Guide')}
+                  {t('Открыть план', 'Open the plan')}
                 </button>
               </div>
 

@@ -1,3 +1,4 @@
+import { useGuides } from '../services/guidesLive';
 import {lifestyleGuides} from '../domain/lifestyleGuides'
 import {ChevronRight} from 'lucide-react'
 import {useLanguage} from '../i18n'
@@ -13,6 +14,7 @@ const reading = [
 
 export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bali';magazine:string}){
  const {t,lang}=useLanguage()
+ const {rows:guideRows}=useGuides()
  const {articles,state}=usePublishedArticles(dest)
  const latest=articles.slice(0,3)
  const cards=latest.map(article=>{
@@ -21,7 +23,7 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
      src:image?.url,alt:image?.alt||'',guide:false,
      label:article.publishedAt?new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric',timeZone:dest==='phuket'?'Asia/Bangkok':'Asia/Makassar'}).format(article.publishedAt):'Lifestyle'}
  })
- const guides=dest==='phuket'?lifestyleGuides(lang):[]
+ const guides=dest==='phuket'?lifestyleGuides(lang,guideRows):[]
  if(dest==='phuket'&&state!=='loading')for(const [id,ru,en] of reading){
    if(cards.length===3)break
    const article=guides.find(g=>g.id===id)

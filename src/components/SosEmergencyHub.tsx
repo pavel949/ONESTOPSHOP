@@ -17,9 +17,12 @@ import {
 } from 'lucide-react';
 import type { EmergencyCategory, EmergencyRequest } from '../types';
 import { useLanguage, type AppLang } from '../i18n';
+import { guideHref } from '../domain/lifeRoute';
+import { useGuides } from '../services/guidesLive';
 import {
   SOS_TEAM_SCOPE,
   SOS_TOPICS,
+  sosGuides,
   getSosTopic,
   type SosTopicId,
 } from '../domain/sosTopics';
@@ -227,6 +230,8 @@ export default function SosEmergencyHub({
   const teamCan = SOS_TEAM_SCOPE.canRu.map((ru, i) => t(ru, SOS_TEAM_SCOPE.canEn[i]));
   const clicked = (channel: string) => () =>
     track('contact_click', { channel, kind: 'sos', project: activeTopic.id });
+  const { rows: library } = useGuides();
+  const guides = destinationId === 'phuket' ? sosGuides[activeTopic.id].flatMap((id) => library.filter((g) => g.id === id)) : [];
   const steps = activeTopic.stepsRu.map((ru, i) => t(ru, activeTopic.stepsEn[i]));
 
   return (
@@ -467,6 +472,17 @@ export default function SosEmergencyHub({
                 ))}
               </ol>
             </div>
+            {guides.length > 0 && (
+              <div data-sos-guides className="space-y-1">
+                <h3 className="text-subhead text-ink">{t('Гиды', 'Guides')}</h3>
+                {guides.map((g) => (
+                  <a key={g.id} href={guideHref(g.id, locale)} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ocean hover:underline">
+                    <span lang={lang === 'en' && !g.en ? 'ru' : undefined}>{lang === 'ru' ? g.title : g.en ? t(g.title, g.en.title) : g.title}</span>
+                    {lang === 'en' && !g.en && <span className="text-xs font-normal text-muted">{t('На русском', 'In Russian')}</span>}
+                  </a>
+                ))}
+              </div>
+            )}
           </section>}
 
           {/* What our team does, honestly, and every way to reach it */}

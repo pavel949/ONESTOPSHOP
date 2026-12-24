@@ -1,3 +1,4 @@
+import { useGuides } from '../services/guidesLive';
 import React from 'react';
 import {areaKey, areaLabel} from '../domain/areaNames';
 import {editionDay, editionLink, isArticle, type Destination, type Item, type Language} from '../domain/edition';
@@ -11,10 +12,11 @@ type Link = {href:string; label:string};
 
 // Totals refer only to the matching pages already loaded. A route is a catalogue, never inventory.
 export default function EditionSearchResults({items, destination, locale, q}:Props) {
+  const { rows: guideRows } = useGuides();
   if (!q.trim()) return null;
   const ru = locale === 'ru';
   const t = (a:string, b:string) => ru ? a : b;
-  const guides = new Map((destination === 'phuket' ? lifestyleGuides(locale) : []).map(g => [g.id,g]));
+  const guides = new Map((destination === 'phuket' ? lifestyleGuides(locale,guideRows) : []).map(g => [g.id,g]));
   const day = editionDay(destination);
   const stories = new Set<string>();
   const places = new Map<string,Link>(), catalogues = new Map<string,Link>(), help = new Map<string,Link>();

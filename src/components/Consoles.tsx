@@ -10,9 +10,7 @@ import {IncidentSummary} from './IncidentSummary';
 import {LeadDesk} from './LeadDesk';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
-import {TranslationEditor} from './Translations';
 import {openCenter} from '../domain/resolution';
-import {StorefrontEditor} from './Storefront'
 import { KycReview, type KycReviewAction } from './KycReview';
 import { savedCancellation } from '../domain/savedCancellation';
 import type {CrmEntry} from './CrmOverview';
@@ -29,7 +27,7 @@ import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
-import {ShelfEditor,VerticalEditor} from './Shelf';
+import {ShelfEditor,VerticalEditor,CatalogTaxonomyInitializer} from './Shelf';
 import HostBoard from './HostBoard';
 import {formatThb} from '../domain/seasonRules';
 import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
@@ -79,13 +77,14 @@ import {
   Hash,
   X,
   Megaphone,
+  BookOpen,
   Percent,
   Wallet,
   Kanban,
   Clock,
   ShieldCheck,
   Globe,
-  LayoutList,
+  Inbox, LayoutList,
   LogOut,
   Settings2,
   Send,
@@ -137,6 +136,7 @@ import {
 import { enumLabel, humanDate } from '../utils/enumLabels';
 
 const BusinessTasks=React.lazy(()=>import('./BusinessTasks'))
+const OfferInbox=React.lazy(()=>import('./OfferInbox'))
 const BusinessContracts=React.lazy(()=>import('./BusinessContracts'))
 const BusinessCosts=React.lazy(()=>import('./BusinessCosts'))
 const BusinessResults=React.lazy(()=>import('./BusinessResults'))
@@ -144,7 +144,7 @@ const OperatorAccess=React.lazy(()=>import('./OperatorAccess'))
 const MarketSignals=React.lazy(()=>import('./MarketSignals'))
 const StaffAccess=React.lazy(()=>import('./StaffAccess'))
 const OwnerCustomers=React.lazy(()=>import('./OwnerCustomers'))
-const Library=React.lazy(()=>import('./IslandLibrary'))
+const ContentDesk=React.lazy(()=>import('./ContentDesk'))
 interface ConsolesProps {
   synced:boolean;
   queueReady?:boolean;
@@ -198,9 +198,10 @@ interface ConsolesProps {
     priceRate: string;
     priceAmount: number;
     description: string;
-  }) => Promise<void>;
+  }, reviewOnly?: boolean) => Promise<void>;
   onCreateOffering?: (
-    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string }
+    input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
+    reviewOnly?: boolean
   ) => Promise<void>;
   onReplyEnquiry?: (params: {
     enquiryId: string;
@@ -454,8 +455,7 @@ export default function Consoles({
   const consoleView = resolveSection(requested)
   const ownerOnlyView=(['results','signals','customers'] as string[]).includes(consoleView)
   const deniedKind=(ownerOnlyView&&!platformOwner)?'owner'
-    :((consoleView==='developers'&&!(isAdmin&&currentUid))||(consoleView==='verticals'&&!isAdmin))?'admin'
-    :(consoleView==='content'&&activeDestinationId!=='phuket')?'destination':null
+    :((consoleView==='developers'&&!(isAdmin&&currentUid))||(consoleView==='verticals'&&!isAdmin))?'admin':null
   const viewDenied=deniedKind!==null
   const [consoleNotice, setConsoleNotice] = React.useState<{kind:'error'|'success'; text:string}|null>(null);
   const notify = React.useCallback((text:string, kind:'error'|'success'='error')=>setConsoleNotice({kind,text}),[]);
@@ -805,6 +805,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
     ] },
     { title: t('Каталог и календарь', 'Catalogue and calendar'), items: [
       ...nav(isAdmin, 'listings', t('Объявления', 'Listings'), LayoutList),
+      ...nav(isAdmin, 'offers', t('Предложения поставщиков', 'Supplier offers'), Inbox),
       ...nav(true, 'owner', t('Мои объекты', 'My properties'), Building2),
       ...nav(isAdmin, 'portfolio', t('Объекты в управлении', 'Managed properties'), Building2),
       ...nav(true, 'provider', t('Мои услуги', 'My services'), Wrench),
@@ -824,7 +825,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
     { title: t('Витрина', 'Storefront'), items: [
       ...nav(isAdmin, 'promos', t('Акции и скидки', 'Offers and discounts'), Megaphone, activePromosCount),
       ...nav(isAdmin, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
-      ...nav(isAdmin && activeDestinationId === 'phuket', 'content', t('Библиотека гидов', 'Guide library'), Megaphone),
+    ] },
+    { title: t('Контент', 'Content'), items: [
+      ...nav(isAdmin, 'content', t('Гиды, ситуации и тексты', 'Guides, situations and texts'), BookOpen),
     ] },
     { title: t('Команда', 'Team'), items: [
       ...nav(isAdmin, 'access', t('Сотрудники и доступ', 'Team access'), ShieldAlert),
@@ -952,13 +955,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
             <h2 className="text-section text-ink">
-              {['tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
+              {['offers','tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
               {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
               {consoleView==='listings'&&t('Объявления','Listings')}
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
           {consoleView==='portfolio'&&t('Объекты в управлении','Managed properties')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
-              {consoleView==='content'&&t('Библиотека гидов','Guide library')}
+              {consoleView==='content'&&t('Контент','Content')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service provider workspace')}
               {consoleView === 'dispatch' && (isAdmin ? t('Экстренные обращения и дежурная команда', 'Emergency response team') : t('Мои обращения SOS', 'My SOS requests'))}
@@ -1042,6 +1045,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             {...{enquiries,emergencyRequests,invoices,partnerAccounts}}/>}
           {consoleView==='tasks'&&isAdmin&&<SlotIncidents key={activeDestinationId} destination={activeDestinationId}/>}
           {consoleView==='tasks'&&<BusinessTasks uid={currentUid} admin={isAdmin} destination={activeDestinationId}/>}
+          {consoleView==='offers'&&isAdmin&&<OfferInbox key={activeDestinationId} destination={activeDestinationId} notify={notify} refresh={onRefresh}/>}
           {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
           {consoleView==='costs'&&<BusinessCosts destination={activeDestinationId} onChange={()=>{}}/>}
           {consoleView==='results'&&platformOwner&&<BusinessResults destination={activeDestinationId} go={setConsoleView}/>}
@@ -1050,14 +1054,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
-          {consoleView==='content'&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
+          {consoleView==='content'&&<ContentDesk/>}
         </React.Suspense>}
         {viewDenied&&(
           <section role="status" className="rounded-card bg-white border border-line p-4 text-sm text-ink" data-console-denied="">
             <p className="font-medium">
               {deniedKind==='owner'&&t('Раздел доступен только владельцу платформы.','This section is available to the platform owner only.')}
               {deniedKind==='admin'&&t('Раздел доступен только администратору.','This section is available to administrators only.')}
-              {deniedKind==='destination'&&t('Библиотека гидов настроена для Пхукета.','The guide library is set up for Phuket.')}
             </p>
             <p className="text-muted mt-1">{t('Другие разделы — в меню.','Other sections are in the menu.')}</p>
           </section>
@@ -3487,7 +3490,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
-                {isAdmin&&<><TranslationEditor/><StorefrontEditor/></>}
+                {isAdmin&&<CatalogTaxonomyInitializer refresh={onRefresh}/>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}
@@ -3504,13 +3507,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {v.title}
                           </span>
                           <span className="text-muted capitalize">
-                            Group: {v.group} · Commission: {Math.round(v.commissionRate * 100)}% · SLA: {v.slaMinutes}m · {count} listings
+                            Group: {v.group} · {!v.isActive&&v.commissionRate===0?t('Условия требуют проверки','Commercial terms to review'):`Commission: ${Math.round(v.commissionRate * 100)}% · SLA: ${v.slaMinutes}m`} · {count} listings
                           </span>
                         </div>
                         {isAdmin && onUpsertVertical && (
                           <button
                             type="button"
                             onClick={async () => {
+                              if(!v.isActive&&!(await askConfirm(t('Подтвердите, что комиссия и срок ответа проверены. Одобренные предложения этого раздела станут доступны гостям.','Confirm that the commission and response time have been reviewed. Approved offers in this section may become visible to guests.'))))return;
                               if(v.isActive&&count&&!(await askConfirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?'))))return;
                               try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
                               catch{notify(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}
@@ -3834,6 +3838,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     }
                     setServiceError('');
                     if (!serviceDraft.review) {serviceDraft.preview(true);return}
+                    const reviewOnly = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-publish') !== 'true';
                     setSavingService(true);
                     try {
                       await onCreateProvider({
@@ -3843,9 +3848,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         priceAmount: Number(serviceForm.priceAmount),
                         priceRate: `$${serviceForm.priceAmount} / ${serviceForm.priceUnit}`,
                         description: serviceForm.description.trim(),
-                      });
+                      }, reviewOnly);
                       setServiceFormMsg(
-                        isAdmin ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
+                        isAdmin && !reviewOnly ? t('Услуга опубликована.', 'Service published live to public catalog.') : t('Заявка отправлена на модерацию.', 'Application submitted for Admin review.')
                       );
                       serviceDraft.clear();
                       setTimeout(() => {
@@ -3958,7 +3963,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     />
                   </div>
                   </fieldset>
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setServiceModalOpen(false)}
@@ -3966,8 +3971,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     >
                       {t('Отмена','Cancel')}
                     </button>
+                    {isAdmin && serviceDraft.review && <button
+                      type="submit"
+                      disabled={savingService || serviceDraft.busy}
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
+                    >{t('На модерацию','Save for review')}</button>}
                     <button
                       type="submit"
+                      data-publish="true"
                       disabled={savingService || serviceDraft.busy}
                       className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >
@@ -4029,10 +4040,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     setExpError('');
                     if(expDraft.busy)return;
                     if(!expDraft.review){expDraft.preview(true);return}
+                    const reviewOnly = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('data-publish') !== 'true';
                     setSavingExp(true);
                     try {
-                      await onCreateOffering({...input,image:expForm.image,offerType:expForm.offerType});
-                      setExpFormMsg(isAdmin ? t('Предложение опубликовано.', 'Offering published.')
+                      await onCreateOffering({...input,image:expForm.image,offerType:expForm.offerType}, reviewOnly);
+                      setExpFormMsg(isAdmin && !reviewOnly ? t('Предложение опубликовано.', 'Offering published.')
                         : t('Заявка отправлена на модерацию.', 'Application submitted for review.'));
                       expDraft.clear();
                       setTimeout(() => {
@@ -4174,7 +4186,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   {!experienceOptions.length && <p role="alert">{t('Нет доступных направлений. Обратитесь к администратору.',
                     'No active categories. Contact the administrator.')}</p>}
                   {expError && <p role="alert" className="text-danger">{expError}</p>}
-                  <div className="flex justify-end gap-2 pt-1">
+                  <div className="flex flex-wrap justify-end gap-2 pt-1">
                     <button
                       type="button"
                       disabled={savingExp || expDraft.busy} onClick={() => setExpModalOpen(false)}
@@ -4182,8 +4194,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     >
                       {t('Отмена', 'Cancel')}
                     </button>
+                    {isAdmin && expDraft.review && <button
+                      type="submit"
+                      disabled={savingExp || expDraft.busy || !experienceOptions.length}
+                      className="px-4 py-2 border border-line rounded-ctl text-ink cursor-pointer"
+                    >{t('На модерацию','Save for review')}</button>}
                     <button
                       type="submit"
+                      data-publish="true"
                       disabled={savingExp || expDraft.busy || !experienceOptions.length}
                       className="px-4 py-2 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl cursor-pointer"
                     >

@@ -28,7 +28,7 @@ export const subcategoryLabel=(sub:string,lang:string)=>lang==='ru'?subcategoryR
 
 // Names saved before the list above was fixed. The stored document is left as it is;
 // the storefront shows the offer under the current subcategory.
-const renamed:Record<string,string>={
+export const renamed:Record<string,string>={
   'sea_programs/Superyachts':'Private Yachts','tours_excursions/Island Excursions':'Island Hopping','tours_excursions/Sea Canoeing':'Island Hopping',
   'tours_excursions/Food Walks':'Temples & Culture','tours_excursions/Sightseeing':'Temples & Culture',
   'wellness_nature/Thai Spa':'Traditional Massage','wellness_nature/Spa':'Traditional Massage','shows_events/Cabaret':'Cultural Shows',

@@ -9,6 +9,9 @@ import {registerGuestRequests} from './server/guestRequest'
 import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
 import {registerOwnerAlerts} from './server/ownerAlerts'
 import {registerListingTrash} from './server/listingTrash'
+import {registerInquiryReferenceImport} from './server/inquiryReferenceImport'
+import {registerSupplierOffers} from './server/supplierOffers'
+import {supplierBucket} from './server/supplierFiles'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -60,7 +63,9 @@ import {
 import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
+import { visibleSituations } from './src/domain/situations';
 import { guideIndex, publicationReader, registerGuidePages } from './server/guideSeo';
+import { lifeReader } from './server/lifeContent';
 import { registerSeoRoutes } from './server/seo';
 import { notFound, registerPrerender } from './server/prerender';
 import { readFile } from 'node:fs/promises';
@@ -168,6 +173,9 @@ registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
 registerOwnerAlerts(app,{db:ledgerDb,user:requireUser,owner:ownerUid})
 registerListingTrash(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user)})
+registerInquiryReferenceImport(app,{db:ledgerDb,user:requireUser})
+registerSupplierOffers(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user),rate:resolveServerThbPerUsd,files:supplierBucket(),
+  ai:()=>{const client=getGeminiClient();return client?request=>client.models.generateContent(request as never):null}})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
@@ -245,7 +253,8 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
+const readLife = lifeReader(ledgerDb(), promoDb, () => guideIndex(guideReader));
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin), async () => visibleSituations((await readLife()).situations).map((s) => s.id));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -867,7 +876,8 @@ async function startServer() {
         if (!ledgerActive()) throw new Error('Project directory unavailable');
         return getApprovedProjectSummary(id);
       },
-      process.env.APP_URL
+      process.env.APP_URL,
+      readLife
     );
     app.get(/^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/, (req, res, next) => {
       res.vary('Accept-Encoding');

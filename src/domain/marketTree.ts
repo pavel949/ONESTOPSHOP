@@ -68,7 +68,7 @@ const aliases=new Map(services.flatMap(item=>item.aliases.map(a=>[a.toLowerCase(
 type Row=ServiceProvider|CatalogOffering;
 // Published catalogue rows use supplier wording ("Roses", "Immigration") that only makes sense
 // inside its vertical. Without this map they fall out of the Flowers, Fast Track and care pages.
-const inVertical:Record<string,Record<string,string>>={
+export const inVertical:Record<string,Record<string,string>>={
   auto_rental:{'cars':'rental','suvs':'rental','motorbikes':'motorbike'},
   fast_track:{'immigration':'fast','vip corridor':'fast','fast track + transfer':'fast','family':'fast'},
   flowers:{'roses':'bouquet','peonies':'bouquet','tropical':'bouquet','mixed':'bouquet'},
@@ -110,14 +110,14 @@ export const tourRoots=[
   branch('golf','Гольф','Golf'),branch('diving','Дайвинг','Diving'),
   branch('tours_excursions','Экскурсии','Tours'),
 ];
-export function tourRoot(vertical:string,sub:string,configured:Branch){
-  const split:Record<string,string>={
+export const tourSplit:Record<string,string>={
     'sea_programs/Island Excursions':'islands','tours_excursions/Island Hopping':'islands','tours_excursions/Island Excursions':'islands','tours_excursions/Sea Canoeing':'islands',
     'shows_events/Golf':'golf','tours_excursions/Eco & Elephants':'nature','tours_excursions/Jungle & Adventure':'nature',
     'sea_programs/Diving & Snorkeling':'diving',
     'wellness_nature/Golf Tee Times':'golf','wellness_nature/Ethical Sanctuaries':'nature','wellness_nature/Jungle & Waterfall':'nature',
-  };
-  return tourRoots.find(r=>r.id===(split[vertical+'/'+sub]||vertical))??configured;
+};
+export function tourRoot(vertical:string,sub:string,configured:Branch){
+  return tourRoots.find(r=>r.id===(tourSplit[vertical+'/'+sub]||vertical))??configured;
 }
 
 // Options keep the first stored spelling, but "Bang Tao" and "Бангтао" are one choice and one match.

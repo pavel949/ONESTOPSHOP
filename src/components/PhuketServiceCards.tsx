@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { MARKET_CTA_CLASS, MARKET_GRID_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { LocalCollections } from './LocalCollections';
+import { serviceUnits } from '../data/phuketServices';
 import type { LocalService } from '../domain/phuketReferences';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -8,26 +9,6 @@ import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
 import { AddToRequest } from '../conciergeList';
-
-const UNIT_LABELS: Record<string, [string, string]> = {
-  airport: ['за поездку', 'per car'],
-  transfer: ['за поездку', 'per car'],
-  bouquet: ['за букет', 'per box'],
-  basket: ['за корзину', 'per basket'],
-  rental: ['в сутки', 'per day'],
-  scooter: ['в сутки', 'per day'],
-  motorbike: ['в сутки', 'per day'],
-  clean: ['в час', 'per hour'],
-  deep: ['за визит', 'per visit'],
-  nanny: ['в час', 'per hour'],
-  chef: ['за заказ', 'per booking'],
-  tutor: ['за урок', 'per lesson'],
-  accounts: ['в месяц', 'per month'],
-  fast: ['за гостя', 'per person'],
-  border: ['за консультацию', 'per consultation'],
-  dtv: ['за заявку', 'per application'],
-  driver: ['за поездку', 'per booking'],
-};
 
 export function PhuketServiceCards({
   rows,
@@ -64,7 +45,7 @@ export function PhuketServiceCards({
     const caption = shelf.find('services', 2, leaf) ?? leaf;
     const photoKey = photoFor(row.leaf, row.path[1].id);
     const photoCode = Object.hasOwn(photos, photoKey) ? photos[photoKey] : null;
-    const unitPair = UNIT_LABELS[row.leaf];
+    const unitPair = serviceUnits[row.leaf];
     const unitSuffix = unitPair ? ' ' + t(unitPair[0], unitPair[1]) : '';
     const askCategory = row.category === 'fast_track' ? 'fast_track' : row.path[0].id;
     const eyebrowText =

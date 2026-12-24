@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../i18n';
-import { siteCard } from '../domain/siteCards';
+import { siteCard, siteCardRecord } from '../domain/siteCards';
 import { cleanOfferEdit, offerEditLimits, type OfferEdit } from '../domain/offerEdits';
 import { saveOfferEdit } from '../services/firestoreService';
 import { refreshOfferEdits } from '../services/offerEditsLive';
@@ -57,16 +57,18 @@ export default function SiteCardEditor({ id, currentUid, saved }: { id: string; 
       ? { edit: {} as OfferEdit, errors: [] }
       : cleanOfferEdit({ ...draft, priceThb: draft.onRequest ? null : draft.priceThb }, id);
     if (errors.length) return setMessage(t('Проверьте поля: ', 'Check the fields: ') + errors.join(', '));
+    const snapshot = siteCardRecord(id);
+    const stored: OfferEdit = snapshot ? {...snapshot, ...edit} : edit;
     setBusy(true);
     setMessage('');
     try {
-      await saveOfferEdit(id, edit, currentUid);
+      await saveOfferEdit(id, stored, currentUid);
     } catch {
       setBusy(false);
       return setMessage(t('Не удалось сохранить.', 'Could not save.'));
     }
-    const next = { ...edits, [id]: edit };
-    if (reset) delete next[id];
+    const next = { ...edits, [id]: stored };
+    if (!Object.keys(stored).length) delete next[id];
     saved((await refreshOfferEdits()) ?? next);
   }
 
