@@ -38,6 +38,10 @@ test('emulator: ordered issue workflow, independent publisher, conflicts, island
   await saveLifestyleIssue(db,publisher,'phuket',id,{expectedRevision:4,action:'archive',content:c});assert.equal((await db.doc('lifestyleBooks/phuket/publishedIssues/'+id).get()).exists,false);assert.equal((await db.collection('lifestyleBooks/phuket/issues/'+id+'/events').get()).size,5);
   await saveLifestyleIssue(db,author,'phuket',adId,{expectedRevision:0,action:'review',content:ad},'ad');await assert.rejects(saveLifestyleIssue(db,author,'phuket',adId,{expectedRevision:1,action:'approve',content:ad},'ad'),{status:403});
   r=await saveLifestyleIssue(db,publisher,'phuket',adId,{expectedRevision:1,action:'approve',content:ad},'ad');assert.equal(r.status,'approved');r=await saveLifestyleIssue(db,publisher,'phuket',adId,{expectedRevision:2,action:'pause',content:ad},'ad');assert.equal(r.status,'paused');
+  const boss={uid:prefix+'-admin',email:prefix+'-admin@example.test'},solo=prefix+'-solo';paths.push('admins/'+boss.uid,'lifestyleBooks/phuket/issues/'+solo,'lifestyleBooks/phuket/publishedIssues/'+solo,'lifestyleBooks/phuket/issueSlugs/ru-'+solo,'lifestyleBooks/phuket/ads/'+solo);
+  await db.doc('admins/'+boss.uid).set({active:true});
+  r=await saveLifestyleIssue(db,boss,'phuket',solo,{expectedRevision:0,action:'publish',content:{...c,slug:solo}});assert.equal(r.status,'published');
+  r=await saveLifestyleIssue(db,boss,'phuket',solo,{expectedRevision:0,action:'approve',content:ad},'ad');assert.equal(r.status,'approved');
   await db.doc('editorGrants/'+publisher.uid).delete();await assert.rejects(saveLifestyleIssue(db,publisher,'phuket',adId,{expectedRevision:3,action:'archive',content:ad},'ad'),{status:403});
  }finally{for(const path of paths)await db.recursiveDelete(db.doc(path));await deleteApp(app);}
 });

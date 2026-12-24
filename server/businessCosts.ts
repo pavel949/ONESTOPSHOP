@@ -5,7 +5,7 @@ import {
   BOOTSTRAPPED_ADMIN_EMAIL,
   ledgerDb,
   requireUser,
-  isLedgerAdmin,
+  isLedgerAdmin, isPlatformOwner,
 } from './ledger';
 import { clientIp, createRateLimiter } from './security';
 import { paymentReference } from '../src/domain/paymentReference';
@@ -318,6 +318,8 @@ async function write(
     const ref = db.doc('businessCosts/' + id);
     const old = (await tx.get(ref)).data() as Cost | undefined;
     const uid = actor.uid;
+    // The platform owner runs an expense alone. Employees never approve or pay their own.
+    const owner = await isPlatformOwner(actor, tx);
     const dateKey = action === 'submit' ? b.date : old?.date;
     if (validDate(dateKey))
       check(
@@ -408,7 +410,7 @@ async function write(
       row = { ...old, version: old.version + 1 };
       if (action === 'approve') {
         check(old.state === 'submitted', 409, 'Документ уже согласован.');
-        check(old.submittedBy !== uid, 403, 'Свой расход согласовать нельзя.');
+        check(old.submittedBy !== uid || owner, 403, 'Свой расход согласовать нельзя.');
         Object.assign(row, { approvedBy: uid, state: 'approved' });
       } else if (action === 'void') {
         check(
@@ -427,7 +429,7 @@ async function write(
         const paymentRef = paymentReference(b.paymentRef);
         check(old.state === 'approved', 409, 'Сначала согласуйте расход.');
         check(
-          old.approvedBy !== uid,
+          old.approvedBy !== uid || owner,
           403,
           'Подтвердить оплату должен другой сотрудник.',
         );

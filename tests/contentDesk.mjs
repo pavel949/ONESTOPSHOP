@@ -34,7 +34,14 @@ try {
     await p.locator('[data-guide-row=tm30]').click();
     const body = p.getByRole('textbox', { name: 'Текст', exact: true });
     assert.ok((await body.inputValue()).length > 200, 'the whole guide opens');
-    await p.getByRole('textbox', { name: 'Заголовок', exact: true }).fill('TM30 проверка');
+    const title = p.getByRole('textbox', { name: 'Заголовок', exact: true });
+    await title.fill('Т'.repeat(95));
+    await p.getByText('Не помещается. Сократите знаков на 15').waitFor();
+    await fits('long-title');
+    await button('Опубликовать').click();
+    await p.getByRole('status').getByText(/Заголовок \(русский\) не помещается/).waitFor();
+    assert.equal((await db.doc('guideBooks/phuket/published/tm30').get()).exists, false, 'an oversized title is not published');
+    await title.fill('TM30 проверка');
     await fits('guide');
     await button('Опубликовать').click();
     await p.getByText('Материал опубликован').waitFor();
@@ -43,6 +50,9 @@ try {
     await p.getByRole('tab', { name: 'Ситуации' }).click();
     const row = p.locator('[data-situation-row=tm30]');
     await row.getByRole('button', { expanded: false }).click();
+    await row.getByLabel('Название', { exact: true }).fill('Т'.repeat(61));
+    await row.getByText('Название: сократите знаков на 1.').waitFor();
+    assert.ok(await row.getByRole('button', { name: 'Сохранить', exact: true }).isDisabled());
     await row.getByLabel('Название', { exact: true }).fill('TM30 за сутки');
     await fits('situation');
     await row.getByRole('button', { name: 'Сохранить', exact: true }).click();
@@ -63,6 +73,11 @@ try {
     await p.getByLabel('Поиск по текстам сайта').fill('Нет Вашей ситуации?');
     const text = p.locator('section[aria-label="Тексты сайта"] li button').first();
     await text.click();
+    await p.getByLabel('Русский').fill('Напишите нам, и мы всё уладим 24/7. '.repeat(4));
+    await p.getByText(/текст не поместится на своём месте/).waitFor();
+    await p.getByText(/Не обещайте нашу помощь круглосуточно/).waitFor();
+    assert.ok(await button('Сохранить').first().isDisabled());
+    if (process.env.SHOTS) await p.screenshot({ path: process.env.SHOTS + '/content-hints.png' });
     await p.getByLabel('Русский').fill('Не нашли своё?');
     await fits('texts');
     await button('Сохранить').first().click();
