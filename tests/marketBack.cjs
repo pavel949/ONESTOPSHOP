@@ -20,12 +20,14 @@ assert(['localhost','127.0.0.1'].includes(new URL(base).hostname))
   // A stay opens as a sheet over the list. Back closes it and keeps the list where the guest left it.
   await p.goto(base+'/?tab=home&lang=en',{waitUntil:'domcontentloaded'})
   await p.goto(base+'/?tab=stays&lang=en',{waitUntil:'domcontentloaded'})
-  const cards=p.locator('main [data-offer-card]')
-  await p.waitForFunction(()=>document.querySelectorAll('main [data-offer-card]').length>=4,null,{timeout:30000})
-  const card=cards.nth(3)
-  await card.scrollIntoViewIfNeeded()
-  await p.waitForTimeout(500)
-  await card.locator('h2, h3').first().click()
+  // Managed apartments and the resort have different detail routes. Wait for the
+  // preview's actual complex cards that expose a title button and open the sheet.
+  const selector='main article[data-offer-card]:has(h3 > button)'
+  const cards=p.locator(selector)
+  await p.waitForFunction(selector=>document.querySelectorAll(selector).length>=3,selector,{timeout:30000})
+  const title=cards.nth(2).locator('h3 > button')
+  await title.scrollIntoViewIfNeeded()
+  await title.click()
   await p.waitForURL(/stayId=/)
   const sheet=p.getByRole('dialog')
   await sheet.first().waitFor()

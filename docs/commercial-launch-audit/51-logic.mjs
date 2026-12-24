@@ -136,11 +136,19 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     assert.deepEqual(draft.rental,marketMode==='rent'?rental:undefined);
     const values={};
     const history={state:{search:structuredClone(draft)}};
-    extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
+    const historyStep={current:0};
+    const tab={rent:'stays',buy:'investments',experiences:'experiences',services:'services',situations:'situations'}[marketMode];
+    extract('App',['onPop'],{history,historyStep,setRenderedStep:v=>values.renderedStep=v,
+      newMarketVisit:update=>values.marketVisit=update(values.marketVisit??0),
+      readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'before',life:'entry'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
+      getInitialUrlParams:()=>({tab,dest:'bangkok',sit:'before',life:'entry'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
+    assert.equal(historyStep.current,1);
+    assert.equal(values.renderedStep,1);
+    assert.equal(values.marketVisit??0,['experiences','services'].includes(marketMode)?1:0);
+    assert.equal(values.setActiveTab,tab);
     assert.equal(values.shopId,'local58');
     assert.equal(values.dest,'bangkok');
     assert.equal(values.setChapter,'before');
