@@ -103,3 +103,11 @@ test('every site row can be edited, and its stored key is one the database accep
     for (const id of [r.editId, r.saleId]) if (id) assert.ok(siteCard(id) && isEditableCardId(id), id)
   }
 })
+
+test('a published project record wins over the card that ships with the site', () => {
+  const p = {id: 'prop_1', destinationId: 'phuket', approvalStatus: 'approved', listingScope: 'full_resort', title: 'Stored name', area: 'Kamala',
+    propertyClass: 'villa', dealModes: [], unitSummaries: [], galleryImages: ['https://x.test/p.jpg'], developerOrBrand: 'Stored developer'} as never
+  const row = showcase('phuket', [p], id => id === 'capri-residence-bang-tao' ? {propertyId: 'prop_1', completed: false} : undefined, {}).find(r => r.key === 'prop_1')!
+  assert.deepEqual([row.title, row.area, row.image, row.developer, row.villas], ['Stored name', 'Kamala', 'https://x.test/p.jpg', 'Stored developer', true])
+  assert.deepEqual(projects().filter(r => r.villas).map(r => r.id), ['layantara-villa-resort'])
+})
