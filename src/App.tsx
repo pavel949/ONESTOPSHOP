@@ -1271,6 +1271,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleUpdateComplex = async (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -1804,7 +1805,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (!firebaseUser || !isAdmin) return;
     await saveCanonicalCurrenciesRegistry(items);
     syncCanonicalCurrencies(items);
-    setRegistries((prev) => ({ ...prev, currencies: items }));
+    setRegistries((prev) => ({ ...prev, currencies: items,currenciesSource:'stored' }));
     import('./services/paymentRails').then(({ invalidatePaymentRailsCache }) =>
       invalidatePaymentRailsCache(true),
     );
@@ -1813,13 +1814,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const handleSaveTaxonomies = async (payload: CanonicalTaxonomiesRegistry) => {
     if (!firebaseUser || !isAdmin) return;
     await saveCanonicalTaxonomiesRegistry(payload);
-    setRegistries((prev) => ({ ...prev, taxonomies: payload }));
+    setRegistries((prev) => ({ ...prev, taxonomies: payload,serviceCategoriesSource:'stored' }));
   };
 
   const handleSaveCommissions = async (payload: CanonicalCommissionsRegistry) => {
     if (!firebaseUser || !isAdmin) return;
     await saveCanonicalCommissionsRegistry(payload);
-    setRegistries((prev) => ({ ...prev, commissions: payload }));
+    setRegistries((prev) => ({ ...prev, commissions: payload,commissionsSource:'stored' }));
   };
 
   const handleSubmitPartnerApplication = async (input: {
@@ -3445,6 +3446,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       reviews={reviews}
                       destinationId={activeDestinationId}
                       destinationName={activeDestinationName}
+                      propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
                       isAuthenticated={isAuthenticated}
                       isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3496,6 +3498,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     promotions={promotions}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
+                    destinationAreas={activeDestination?.neighborhoods?.map(n=>n.name)}
                     initialVerticalId={experienceVerticalFilter} resetVertical={()=>setExperienceVerticalFilter('all')}
                     isAuthenticated={isAuthenticated}
                     isAdmin={isAdmin}
@@ -3554,6 +3557,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     onClearTripLink={() => setLinkedBookingIdForOrder(null)}
                     carCharters={market.cars}
                     taxonomies={registries.taxonomies}
+                    serviceCategoriesSource={registries.serviceCategoriesSource}
                     tickets={serviceTickets.filter((t) =>
                       firebaseUser ? t.userId === firebaseUser.uid || t.providerOwnerId === firebaseUser.uid || isAdmin : false
                     )}
@@ -3625,6 +3629,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     sourceProjects={propertyComplexes}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
+                    propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
                     initialSection={investmentSection} onSectionChange={setInvestmentSection}
                     taxonomies={registries.taxonomies}
                     isAuthenticated={isAuthenticated}
@@ -3841,6 +3846,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     isAdmin={isAdmin}
                     activeDestinationId={activeDestinationId}
                     destinationName={activeDestinationName}
+                    propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
+                    destinationAreas={activeDestination?.neighborhoods?.map(n=>n.name)}
                     onRequireAuth={handleSignIn}
                     onCreateComplex={handleCreateComplex}
                     onUpdateComplex={handleUpdateComplex}

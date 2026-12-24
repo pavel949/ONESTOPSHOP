@@ -104,6 +104,9 @@ export function buildDefaultPlatformRegistries(): PlatformRegistriesState {
     currencies: DEFAULT_CANONICAL_CURRENCIES.map((c) =>
       c.code === 'THB' ? { ...c, ratePerUsd: liveThb } : { ...c },
     ),
+    currenciesSource:'unavailable',
+    serviceCategoriesSource: 'unavailable',
+    commissionsSource:'unavailable',
     taxonomies: {
       propertyClasses: DEFAULT_TAXONOMIES_REGISTRY.propertyClasses.map((x) => ({ ...x })),
       projectAmenities: [...DEFAULT_TAXONOMIES_REGISTRY.projectAmenities],
@@ -231,7 +234,8 @@ export function getEffectiveCalendarOwnership(item: {
 export function normalizeCanonicalCurrencies(
   entries?: CanonicalCurrencyEntry[]
 ): CanonicalCurrencyEntry[] {
-  if (!entries || entries.length === 0) return DEFAULT_CANONICAL_CURRENCIES;
+  if (entries===undefined) return DEFAULT_CANONICAL_CURRENCIES;
+  if(!Array.isArray(entries))return [];
   const seen = new Set<string>();
   const valid: CanonicalCurrencyEntry[] = [];
   for (const item of entries) {
@@ -251,7 +255,7 @@ export function normalizeCanonicalCurrencies(
       active: item.active !== false,
     });
   }
-  return valid.length > 0 ? valid : DEFAULT_CANONICAL_CURRENCIES;
+  return valid;
 }
 
 export interface ServiceGroupMeta {

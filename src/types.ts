@@ -1253,6 +1253,9 @@ export interface CanonicalCommissionsRegistry {
 export interface PlatformRegistriesState {
   currencies: CanonicalCurrencyEntry[];
   taxonomies: CanonicalTaxonomiesRegistry;
+  currenciesSource?: 'stored' | 'missing' | 'unavailable';
+  serviceCategoriesSource?: 'stored' | 'missing' | 'unavailable';
+  commissionsSource?: 'stored' | 'missing' | 'unavailable';
   commissions: CanonicalCommissionsRegistry;
 }
 

@@ -1,3 +1,5 @@
+import {serviceCategoriesFromPayload} from '../domain/serviceCategoryRegistry';
+import {experienceCategories} from '../domain/supplierExperience';
 import { rangeAvailability } from './inventoryAvailability';
 import { isBootstrappedAdmin } from '../firebaseErrors';
 import { publicReviews } from '../domain/catalogPresentation';
@@ -5,7 +7,7 @@ import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
-import {isListingPhoto} from '../domain/propertyStudio'
+import {isListingPhoto,invalidStudioUnit} from '../domain/propertyStudio'
 import {childTotal} from '../domain/tourPrograms'
 import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
@@ -81,6 +83,7 @@ import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscro
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
+  fetchPropertyStructure,
   stageResaleUnits,
   stageStructure,
   unitExtrasFor,
@@ -1581,7 +1584,10 @@ export async function createServiceProviderListing(
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
   try {
-    await setDoc(doc(db, 'serviceProviders', providerId), {
+    await runTransaction(db,async tx=>{
+      const registry=await tx.get(doc(db,'platformRegistries','taxonomies'));
+      if(!serviceCategoriesFromPayload(registry.data()?.payload).categories.some(row=>row.id===input.category))throw Error('inactive-service-category');
+      tx.set(doc(db, 'serviceProviders', providerId), {
       ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
       ...(input.image ? {image: listingImage(input.image)} : {}),
       ...(input.offerType ? {offerType:input.offerType} : {}),
@@ -1598,6 +1604,7 @@ export async function createServiceProviderListing(
       approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      });
     });
     return providerId;
   } catch (err) {
@@ -2442,6 +2449,7 @@ export async function createPropertyComplex(params: {
 
 export async function updatePropertyComplex(params: {
   expectedUpdatedAt?: unknown;
+  appendUnitsOnly?: boolean;
   propertyId: string;
   patch: Partial<
     Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -2506,12 +2514,24 @@ export async function updatePropertyComplex(params: {
   }
 
   async function stageEdit(batch: import('firebase/firestore').Transaction, current: Partial<PropertyComplex>) {
-    const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
+    const append = params.appendUnitsOnly === true;
+    const structure: PropertyStructureInput = append ? await fetchPropertyStructure(cleanPropId) : params.structure ?? { phases: [], buildings: [] };
     const effectiveDealModes = patch.dealModes ?? current.dealModes ?? ['rent_long'];
     const effectiveClass = patch.propertyClass ?? current.propertyClass ?? 'condo';
     // Only an admin can change legal facts; for an owner the stored (verified) profile stays in force.
     const effectiveLegal =
       patch.legal !== undefined && params.isAdmin ? cleanLegal(patch.legal, true) : current.legal;
+    const prior = current.unitSummaries ?? [];
+    if (append && (!params.isAdmin || current.approvalStatus!=='approved' || current.listingScope==='standalone' || current.listingScope==='single_unit_in_project' || !('expectedUpdatedAt' in params) || Object.keys(patch).length || params.structure || units?.length!==1 || units[0].id || !units[0].unitCode?.trim() || units[0].availableCount>1 || prior.length>=20)) throw Error('Invalid append request');
+    if (append) {
+      const nightly=effectiveDealModes.includes('rent_short'), monthly=effectiveDealModes.includes('rent_long');
+      const sale=effectiveDealModes.some(m=>m.startsWith('buy_'));
+      if(invalidStudioUnit(units!,nightly,monthly,sale,nightly||monthly)!==-1 || (sale&&!nightly&&!monthly&&units![0].salePrice<=0)) throw Error('Invalid unit data');
+      if (units![0].building && structure.buildings.length && !structure.buildings.some(b=>b.name===units![0].building)) throw Error('Unknown building in this complex');
+      const key=(u:{building?:string;unitCode?:string})=>JSON.stringify([(u.building??'').trim().toLowerCase(),(u.unitCode??'').trim().toLowerCase()]);
+      if(prior.some(u=>key(u)===key(units![0]))) throw Error('Duplicate unit code in this building');
+    }
+    const unitOwner=append?current.ownerId!:uid;
     const resaleRows: Parameters<typeof stageResaleUnits>[3] = [];
     const updateBody: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
@@ -2638,9 +2658,9 @@ export async function updatePropertyComplex(params: {
     if(units && (units.length===0||units.length>20))throw Error('Supply 1 to 20 units or use import');
     if(patch.dealModes && (!patch.dealModes.length || !units))throw Error('Supply units when changing listing channels');
     if (units && units.length > 0) {
-      const previous=new Set(current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
-      const ids=new Set<string>()
-      const summaries: PropertyComplex['unitSummaries'] = [];
+      const previous=new Set(append?[]:current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
+      const ids=new Set<string>(append?prior.map(u=>u.unitId):[])
+      const summaries: PropertyComplex['unitSummaries'] = append?[...prior]:[];
       for (let i = 0; i < Math.min(units.length, 20); i++) {
         const u = units[i];
         const unitId = u.id && isValidIdFormat(u.id) ? sanitizeId(u.id) : sanitizeId(`unit_${stamp}_${i}`);
@@ -2743,6 +2763,7 @@ export async function updatePropertyComplex(params: {
         ids.add(unitId)
         const existingUnit = await getDoc(unitRef);
         if (existingUnit.exists()) {
+          if(append) throw Error('Duplicate generated unit');
           batch.update(unitRef, {
             ...cleanUnit,
             updatedAt: serverTimestamp(),
@@ -2751,7 +2772,7 @@ export async function updatePropertyComplex(params: {
           batch.set(unitRef, {
             id: unitId,
             propertyId: cleanPropId,
-            ownerId: uid,
+            ownerId: unitOwner,
             ...cleanUnit,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -2772,7 +2793,7 @@ export async function updatePropertyComplex(params: {
     }
 
     if (params.structure) await stageStructure(batch, cleanPropId, uid, structure);
-    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, uid, resaleRows);
+    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, unitOwner, resaleRows, append);
 
     batch.update(doc(db, 'properties', cleanPropId), updateBody);
   }
@@ -3219,7 +3240,7 @@ export async function createCatalogOffering(
   try {
     await runTransaction(db, async transaction => {
       const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
-      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      if (!category.exists() || category.get('isActive') !== true || !experienceCategories(category.data() as CatalogVertical).includes(clampStr(input.subcategory,80,'Featured'))) throw Error('inactive-category');
       transaction.set(doc(db, 'catalogOfferings', offeringId), {
         ...(input.offerType ? {offerType:input.offerType} : {}),
         id: offeringId,
@@ -3774,40 +3795,30 @@ export async function appendEnquiryMessage(params: {
 export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
   await sdk();
   const defaults = buildDefaultPlatformRegistries();
-  try {
-    const [curSnap, taxSnap, comSnap] = await Promise.all([
-      getDoc(doc(db, 'platformRegistries', 'currencies')),
-      getDoc(doc(db, 'platformRegistries', 'taxonomies')),
-      getDoc(doc(db, 'platformRegistries', 'commissions')),
-    ]);
-
-    const currencies = curSnap.exists()
-      ? normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[])
-      : defaults.currencies;
-
-    const taxonomies = taxSnap.exists()
-      ? ({
-          ...defaults.taxonomies,
-          ...(taxSnap.data()?.payload as Partial<CanonicalTaxonomiesRegistry>),
-        } as CanonicalTaxonomiesRegistry)
-      : defaults.taxonomies;
-
-    const commissions = comSnap.exists()
-      ? ({
-          ...defaults.commissions,
-          ...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
-          verticalDefaults: {
-            ...defaults.commissions.verticalDefaults,
-            ...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)
-              ?.verticalDefaults || {}),
-          },
-        } as CanonicalCommissionsRegistry)
-      : defaults.commissions;
-
-    return { currencies, taxonomies, commissions };
-  } catch {
-    return defaults;
-  }
+  const [curResult,taxResult,comResult] = await Promise.allSettled([
+    getDocFromServer(doc(db, 'platformRegistries', 'currencies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'taxonomies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'commissions')),
+  ]);
+  const curSnap=curResult.status==='fulfilled'?curResult.value:undefined;
+  const taxSnap=taxResult.status==='fulfilled'?taxResult.value:undefined;
+  const comSnap=comResult.status==='fulfilled'?comResult.value:undefined;
+  // Missing/unavailable is different from explicitly empty. Keep the legacy display
+  // defaults only for a missing field, and expose failed verification to creation forms.
+  const rawTax=taxSnap?.data()?.payload as Partial<CanonicalTaxonomiesRegistry>|undefined;
+  const serviceCategoriesSource=taxResult.status==='rejected'?'unavailable':serviceCategoriesFromPayload(rawTax).source;
+  const taxonomies={...defaults.taxonomies,...rawTax};
+  // The registry editor preserves unsupported legacy IDs for inspection; consumers
+  // limit creation to the existing stable commerce schema.
+  if(!Array.isArray(taxonomies.serviceCategories))taxonomies.serviceCategories=[];
+  const currencies=curSnap?.exists()?normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[]):defaults.currencies;
+  const commissions=comSnap?.exists()?{
+    ...defaults.commissions,...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
+    verticalDefaults:{...defaults.commissions.verticalDefaults,...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)?.verticalDefaults||{})}
+  }:defaults.commissions;
+  const currenciesSource=curResult.status==='rejected'?'unavailable':curSnap?.exists()&&curSnap.data()?.items!==undefined?'stored':'missing';
+  const commissionsSource=comResult.status==='rejected'?'unavailable':comSnap?.exists()&&comSnap.data()?.payload!==undefined?'stored':'missing';
+  return {currencies,taxonomies,commissions,currenciesSource,serviceCategoriesSource,commissionsSource};
 }
 
 export async function saveCanonicalCurrenciesRegistry(

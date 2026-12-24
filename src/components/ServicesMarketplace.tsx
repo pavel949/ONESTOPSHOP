@@ -1,3 +1,4 @@
+import {serviceCategoryOptions,canCreateServiceCategory,type ServiceCategorySource} from '../domain/serviceCategoryRegistry';
 import {areaLabel,canonicalArea} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { ConciergeRequestRail } from './ConciergeRequestRail';
@@ -101,7 +102,6 @@ import {
 } from './CheckoutSettlementPanel';
 import { findDateRangeOverlap } from '../utils/pricingCalendar';
 import {
-  DEFAULT_TAXONOMIES_REGISTRY,
   SERVICE_GROUPS_META,
 } from '../utils/platformRegistries';
 import {
@@ -125,6 +125,7 @@ interface ServicesMarketplaceProps {
   catalogVerticals?: CatalogVertical[];
   carCharters?: CharterListing[];
   taxonomies?: CanonicalTaxonomiesRegistry;
+  serviceCategoriesSource?: ServiceCategorySource;
   tickets: ServiceTicket[];
   userBookings?: BookingRecord[];
   preselectedBookingId?: string | null;
@@ -223,6 +224,7 @@ export default function ServicesMarketplace({
   catalogVerticals = [],
   carCharters = [],
   taxonomies,
+  serviceCategoriesSource,
   tickets,
   userBookings = [],
   preselectedBookingId = null,
@@ -474,10 +476,7 @@ export default function ServicesMarketplace({
     description: '',
   });
 
-  const canonicalServiceCategories =
-    taxonomies?.serviceCategories && taxonomies.serviceCategories.length > 0
-      ? taxonomies.serviceCategories
-      : DEFAULT_TAXONOMIES_REGISTRY.serviceCategories;
+  const canonicalServiceCategories = serviceCategoryOptions(taxonomies?.serviceCategories);
 
   const shelf=useShelf();
   const verticalById=new Map(catalogVerticals.map(v=>[v.id,v]));
@@ -1098,6 +1097,7 @@ export default function ServicesMarketplace({
   const handleSubmitProvider = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreateError(null);
+    if(!canCreateServiceCategory(newProv.category,canonicalServiceCategories,serviceCategoriesSource)){setCreateError(t('Категория услуги недоступна. Проверьте справочник.','Service category unavailable. Check the registry.'));return;}
     if (!newProv.name.trim() || !newProv.description.trim()) {
       setCreateError(t('Заполните название и описание услуги.', 'Please fill in service name and scope.'));
       return;
@@ -2498,8 +2498,10 @@ export default function ServicesMarketplace({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-muted block mb-1">{t('Категория', 'Category')}</label>
+                      {serviceCategoriesSource!=='stored'&&<p>{serviceCategoriesSource==='unavailable'?t('Справочник недоступен. Обновите страницу.','Registry unavailable. Refresh this page.'):t('Справочник не заполнен; базовые коды.','Registry not initialized; base IDs.')}</p>}
+                      {!canonicalServiceCategories.length&&<p>{t('Нет доступных категорий','No available categories')}</p>}
                       <select
-                        value={newProv.category}
+                        required disabled={serviceCategoriesSource==='unavailable'} value={canCreateServiceCategory(newProv.category,canonicalServiceCategories,serviceCategoriesSource)?newProv.category:''}
                         onChange={(e) =>
                           setNewProv({
                             ...newProv,
@@ -2508,6 +2510,7 @@ export default function ServicesMarketplace({
                         }
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink"
                       >
+                        <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
                         {canonicalServiceCategories.map((cat) => (
                           <option key={cat.id} value={cat.id}>
                             {lang === 'ru' ? cat.labelRu : cat.labelEn}

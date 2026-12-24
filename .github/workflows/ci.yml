@@ -218,6 +218,7 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop "node tests/adminReviewPublish.browser.mjs"
+          npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop "tsx tests/propertyRegistry.browser.mts"
       - name: Edit a guide, a situation and a site text and see them on the site
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"

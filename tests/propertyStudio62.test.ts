@@ -77,3 +77,30 @@ test('mixed rental portfolios allow rent-only rows without making a free sale',(
  for(const salePrice of [-1,Infinity,NaN,500000001])assert.equal(invalidStudioUnit([{...unit,salePrice}],false,true,true,true),0)
  for(const maxGuests of [0,1.5,101])assert.equal(invalidStudioUnit([{...unit,maxGuests}],false,true,false),0)
 })
+
+import {propertyDistrictChoices,propertyDistrict,eligiblePropertyParent,duplicatePropertyIdentity} from '../src/domain/propertyStudio';
+test('property districts are configured, canonical, and destination-specific',()=>{
+ const list=propertyDistrictChoices('phuket',['Bang Tao','QA custom','Nai Yang']);
+ assert.ok(list.includes('Bangtao')&&list.includes('QA custom')&&list.includes('Nai Yang'));
+ assert.equal(list.filter(x=>x==='Bangtao').length,1);
+ assert.equal(propertyDistrict('Банг Тао',list),'Bangtao');
+ assert.equal(propertyDistrict('wrong',list),'');
+ assert.equal(propertyDistrict('Legacy district',list,'Legacy district'),'Legacy district');
+ const bali=propertyDistrictChoices('bali',['Ubud']);assert.deepEqual(bali,['Ubud']);assert.equal(propertyDistrict('Kata',bali),'');
+ const p={id:'p1',destinationId:'phuket',approvalStatus:'approved',propertyCode:'A-001',title:'Existing',area:'Kata',listingScope:'portfolio_in_project'};
+ assert.equal(eligiblePropertyParent(p,'bali'),false);assert.equal(eligiblePropertyParent(p,'phuket'),true);
+ assert.equal(eligiblePropertyParent({...p,listingScope:'standalone'},'phuket'),false);
+ assert.equal(duplicatePropertyIdentity([p],'phuket','a-001','Elsewhere','Bangtao','standalone')?.id,'p1');
+ assert.equal(duplicatePropertyIdentity([p],'phuket','NEW','Existing','Ката','portfolio_in_project')?.id,'p1');
+ assert.equal(duplicatePropertyIdentity([p],'bali','a-001','Existing','Kata','portfolio_in_project'),undefined);
+});
+
+import {propertyAmenityChoices,propertyClassChoices} from '../src/domain/propertyStudio';
+test('property registry options respect intentional emptiness and preserve selected legacy values',()=>{
+ assert.deepEqual(propertyAmenityChoices(['Pool','Garden'],['Old default'],['Legacy']),['Pool','Garden','Legacy']);
+ assert.deepEqual(propertyAmenityChoices([],['Old default'],['Legacy']),['Legacy']);
+ assert.deepEqual(propertyAmenityChoices(undefined,['Default'],['Default','Legacy']),['Default','Legacy']);
+ assert.deepEqual(propertyClassChoices([],'old_class').map(x=>x.id),['hotel','condo','villa','resort','old_class']);
+ assert.equal(propertyClassChoices([{id:'villa',labelEn:'Configured villa',labelRu:'Новая вилла'}],'villa').find(x=>x.id==='villa')?.labelEn,'Configured villa');
+ assert.ok(propertyClassChoices(undefined,'condo').some(x=>x.id==='land'));
+});

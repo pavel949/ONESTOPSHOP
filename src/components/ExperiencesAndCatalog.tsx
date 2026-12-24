@@ -113,6 +113,7 @@ interface ExperiencesAndCatalogProps {
   promotions?: PlatformPromotion[];
   destinationId: string;
   destinationName: string;
+  destinationAreas?: string[];
   isAuthenticated: boolean;
   profile?: UnifiedUserProfile | null;
   isAdmin: boolean;
@@ -243,6 +244,7 @@ export default function ExperiencesAndCatalog({
   promotions = [],
   destinationId,
   destinationName,
+  destinationAreas,
   isAuthenticated,
   profile,
   isAdmin,
@@ -262,10 +264,16 @@ export default function ExperiencesAndCatalog({
   const browseNav = React.useContext(BrowseContext);
   const PRICING_LABELS = lang === 'ru' ? PRICING_LABELS_RU : PRICING_LABELS_EN;
 
-  const getVerticalTitle = (vert: CatalogVertical) =>
-    lang === 'ru' ? vert.titleRu || VERTICAL_RU_TITLES[vert.id] || vert.title : vert.title;
-
-  const getSubcategoryLabel = (sub: string) => subcategoryLabel(sub, lang);
+  const shelf=useShelf();
+  const getVerticalTitle = (vert: CatalogVertical) => {
+    const ru=vert.titleRu||VERTICAL_RU_TITLES[vert.id]||vert.title;
+    const saved=shelf.find('experiences',0,branch(vert.id,ru,vert.title));
+    return saved?t(saved.ru,saved.en):t(ru,vert.title);
+  };
+  const getSubcategoryLabel = (sub: string) => {
+    const saved=shelf.find('experiences',1,branch(sub,subcategoryLabel(sub,'ru'),sub));
+    return saved?t(saved.ru,saved.en):subcategoryLabel(sub,lang);
+  };
 
   const experienceVerticals = useMemo(
     () =>
@@ -434,7 +442,6 @@ export default function ExperiencesAndCatalog({
   const modalVertical =
     experienceVerticals.find((v) => v.id === newOff.verticalId);
 
-  const shelf=useShelf();
   const today=destinationDay(destinationId);
   const defaultDate=new Date(Date.parse(today)+2*86400000).toISOString().slice(0,10);
   const guests=groupMinimum(minGuests,capacityFilter);
@@ -2597,6 +2604,7 @@ export default function ExperiencesAndCatalog({
                       </label>
                       <GooglePlacesSearchInput
                         destinationId={destinationId}
+                        curatedAreas={destinationAreas}
                         required
                         ariaLabel={t('Район / марина', 'Area / Marina')} value={newOff.area}
                         onChange={(v) => setNewOff({ ...newOff, area: v })}

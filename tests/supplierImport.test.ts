@@ -1,3 +1,6 @@
+import {activeDisplayCurrencies,DEFAULT_CANONICAL_CURRENCIES} from '../src/currency';
+import {normalizeCanonicalCurrencies} from '../src/utils/platformRegistries';
+import {serviceCategoryOptions,serviceCategoriesFromPayload,canCreateServiceCategory} from '../src/domain/serviceCategoryRegistry';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -75,3 +78,55 @@ test('Thai spreadsheet numbers are accepted without changing labels, prices stay
  const tour=await planSupplierImport('experience',tours.replace(',25,',',๒๕,').replace(',5,',',๕,'),scope)
  assert.equal(tour.rows[0].listing.priceAmount,25)
 })
+
+test('stored category subset, empty and unsupported IDs are respected in service forms and bulk planning',async()=>{
+  const driver={id:'driver',labelEn:'Custom driver',labelRu:'Личный водитель'};
+  const unsupported={id:'wellness',labelEn:'Wellness',labelRu:'Велнес'};
+  assert.deepEqual(serviceCategoryOptions([driver,unsupported]),[driver]);
+  assert.equal(serviceCategoriesFromPayload(undefined).source,'missing');
+  assert.equal(serviceCategoriesFromPayload({serviceCategories:[]}).source,'stored');
+  assert.deepEqual(serviceCategoryOptions([]),[]);
+  assert.equal(canCreateServiceCategory('driver',[driver],'unavailable'),false);
+  assert.equal(canCreateServiceCategory('driver',[driver],'stored'),true);
+  assert.equal(canCreateServiceCategory('wellness',[unsupported],'stored'),false);
+  assert.equal((await planSupplierImport('service',services,{...scope,serviceCategoryIds:[]})).errors[0].reason,'service');
+  assert.deepEqual((await planSupplierImport('service',services,{...scope,serviceCategoryIds:['driver']})).errors,[]);
+  assert.equal((await planSupplierImport('service',services.replace(',driver,',',legal,'),{...scope,serviceCategoryIds:['driver']})).errors[0].reason,'service');
+});
+
+test('service registry is rechecked atomically after preview; existing price changes are retained',
+{skip:!process.env.FIRESTORE_EMULATOR_HOST},async()=>{
+  const host=process.env.FIRESTORE_EMULATOR_HOST!;
+  assert.match(host,/^(127\.0\.0\.1|localhost):\d+$/);
+  const env=await initializeTestEnvironment({projectId:'demo-service-registry',firestore:{host:host.split(':')[0],port:Number(host.split(':')[1]),rules:readFileSync('firestore.rules','utf8')}});
+  const uid='supplierRegistry',destinationId='phuket';
+  const db=env.authenticatedContext(uid,{email_verified:true,email:'supplier@example.test'}).firestore() as unknown as Firestore;
+  const driver={id:'driver',labelEn:'Driver',labelRu:'Водитель'};
+  const registry=async(serviceCategories:unknown[])=>env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),'platformRegistries','taxonomies'),{payload:{serviceCategories}}));
+  try{
+    await registry([driver]);
+    const current={...scope,uid,destinationId,serviceCategoryIds:['driver']};
+    const plan=await planSupplierImport('service',services,current);
+    await registry([]);
+    await assert.rejects(commitSupplierImport(db,plan,uid,destinationId),/inactive-service-category/);
+    await registry([driver]);
+    await commitSupplierImport(db,plan,uid,destinationId);
+    const listing=plan.rows[0].listing;
+    const stored=(await getDocFromServer(doc(db,supplierCollection(listing),listing.id))).data() as SupplierListing;
+    await registry([]);
+    const pricePlan=await planSupplierImport('prices',supplierTemplate('prices',{...current,listings:[stored]}).replace(/,20$/gm,',35'),{...current,listings:[stored]});
+    await commitSupplierImport(db,pricePlan,uid,destinationId);
+    assert.equal((await getDocFromServer(doc(db,supplierCollection(listing),listing.id))).get('priceAmount'),35);
+  }finally{await env.cleanup()}
+});
+
+test('missing currency registry keeps defaults, stored empty or inactive never reactivates exchange choices',()=>{
+  assert.ok(normalizeCanonicalCurrencies(undefined).some(c=>c.code==='THB'));
+  assert.deepEqual(normalizeCanonicalCurrencies([]),[]);
+  assert.deepEqual(activeDisplayCurrencies([]).map(c=>c.code),['USD']);
+  const disabled=DEFAULT_CANONICAL_CURRENCIES.map(c=>({...c,active:false}));
+  assert.deepEqual(activeDisplayCurrencies(normalizeCanonicalCurrencies(disabled)).map(c=>c.code),['USD']);
+  const thb=DEFAULT_CANONICAL_CURRENCIES.find(c=>c.code==='THB')!;
+  assert.deepEqual(activeDisplayCurrencies(normalizeCanonicalCurrencies([{...thb,active:true}])).map(c=>c.code),['THB']);
+  assert.equal(activeDisplayCurrencies(normalizeCanonicalCurrencies([{...thb,active:true}]))[0].ratePerUsd,thb.ratePerUsd);
+});

@@ -75,3 +75,57 @@ export function removeCalendarUnit<T extends object>(
   return overrides.filter(o => o.unitId !== removed).map(o =>
     o.unitId && shifted.has(o.unitId) ? {...o, unitId: shifted.get(o.unitId)} : o);
 }
+
+import { areaKey, areaLabel, districts } from './areaNames';
+
+/** Use the destination's editable district registry. Phuket also has a shared canonical dictionary. */
+export function propertyDistrictChoices(destinationId: string, configured: readonly string[]) {
+  const known = destinationId === 'phuket' ? districts.filter(d => d.id !== 'Island-wide') : [];
+  const rows = [...configured, ...known.map(d => d.id)];
+  const unique = new Map<string,string>();
+  for (const raw of rows) {
+    const value = raw.trim(); if (!value) continue;
+    const canonical = known.find(d => areaKey(d.id) === areaKey(value))?.id ?? value;
+    const key = areaKey(canonical);
+    if (!unique.has(key)) unique.set(key, canonical);
+  }
+  return [...unique.values()];
+}
+export function propertyDistrict(value: string, choices: readonly string[], legacy?: string) {
+  return choices.find(d => areaKey(d) === areaKey(value)) ?? (legacy && value === legacy ? legacy : '');
+}
+export const displayPropertyDistrict = areaLabel;
+export function eligiblePropertyParent(project: {destinationId: string; approvalStatus: string; listingScope?: string}, destinationId: string) {
+  return project.destinationId === destinationId && project.approvalStatus === 'approved' &&
+    project.listingScope !== 'standalone';
+}
+export function duplicatePropertyIdentity(projects: readonly {id:string;destinationId:string;propertyCode?:string;title:string;area:string;listingScope?:string}[], destinationId:string, code:string,title:string,area:string,scope:string,editingId?:string) {
+  const norm = (s: string) => s.trim().normalize('NFKC').toLowerCase();
+  return projects.find(p => p.destinationId===destinationId && p.id!==editingId &&
+    ((p.propertyCode && norm(p.propertyCode)===norm(code)) ||
+      (!editingId && scope!=='standalone' && p.listingScope!=='standalone' && norm(p.title)===norm(title) && areaKey(p.area)===areaKey(area))));
+}
+
+/** An explicitly empty registry is not a request to restore removed defaults.
+ * Existing selections remain editable even after the dictionary changes. */
+export function propertyAmenityChoices(configured: readonly string[] | undefined, defaults: readonly string[], selected: readonly string[]) {
+ return [...new Set([...(configured ?? defaults), ...selected])];
+}
+type PropertyClassChoice = {id:string;labelEn:string;labelRu:string};
+const structuralClasses: PropertyClassChoice[] = [
+ {id:'hotel',labelEn:'Hotel',labelRu:'Отель'},
+ {id:'condo',labelEn:'Condominium',labelRu:'Кондоминиум'},
+ {id:'villa',labelEn:'Private Villa',labelRu:'Вилла'},
+ {id:'resort',labelEn:'Resort Complex',labelRu:'Курортный комплекс'},
+];
+const optionalClasses: PropertyClassChoice[] = [
+ {id:'serviced_apartment',labelEn:'Serviced Residence',labelRu:'Сервисные апартаменты'},
+ {id:'townhouse',labelEn:'Townhouse',labelRu:'Таунхаус'},
+ {id:'land',labelEn:'Land Plot',labelRu:'Земельный участок'},
+];
+export function propertyClassChoices(configured: readonly PropertyClassChoice[] | undefined, selected: string) {
+ const byId=new Map<string,PropertyClassChoice>();
+ for(const row of [...(configured??[...structuralClasses,...optionalClasses]),...structuralClasses]) if(!byId.has(row.id))byId.set(row.id,row);
+ if(selected&&!byId.has(selected))byId.set(selected,{id:selected,labelEn:selected,labelRu:selected});
+ return [...byId.values()];
+}

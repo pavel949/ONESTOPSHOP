@@ -30,7 +30,7 @@ before(async () => {
       resolveDir: process.cwd(),
       contents: `
     export * from './src/services/paymentPolicy';
-    export {fetchPropertyComplexes,fetchCatalogOfferings,fetchCatalogVerticals,fetchPropertyUnits,fetchReviews,fetchPromotions,fetchDestinations,fetchStays,fetchServiceProviders,fetchInvestmentProperties,fetchCharters,offlinePayment,createCatalogOffering,moderateListing} from './src/services/firestoreService';
+    export {fetchPropertyComplexes,fetchCatalogOfferings,fetchCatalogVerticals,fetchPropertyUnits,fetchReviews,fetchPromotions,fetchDestinations,fetchStays,fetchServiceProviders,fetchInvestmentProperties,fetchCharters,offlinePayment,createServiceProviderListing,createCatalogOffering,fetchPlatformRegistries,moderateListing} from './src/services/firestoreService';
     export {bind} from './src/firebase';
   `,
     },
@@ -79,7 +79,7 @@ before(async () => {
     for (let i = 0; i < 201; i++) batch.set(doc(db, 'destinations/d' + i), { id: 'd' + i });
     for (const source of ['mobility', 'catalogOfferings', 'properties']) {
       const group = source === 'mobility' ? 'mobility' : 'services';
-      batch.set(doc(db, 'catalogVerticals/' + source), { group, isActive: true });
+      batch.set(doc(db, 'catalogVerticals/' + source), { group, isActive: true,subcategories:['Demo'] });
       batch.set(doc(db, (source === 'mobility' ? 'catalogOfferings' : source) + '/' + source), {
         id: source,
         ownerId: 'owner',
@@ -221,6 +221,7 @@ test('concurrent submissions keep separate IDs and moderation uses the reviewed 
   };
   await assert.rejects(owner.createCatalogOffering({ ...input, priceAmount: 0 }, 'owner', false), /invalid-price/);
   await assert.rejects(owner.createCatalogOffering({ ...input, verticalId: 'inactive' }, 'owner', false));
+  await assert.rejects(owner.createCatalogOffering({...input,subcategory:'Removed'}, 'owner', false),/inactive-category/);
   const ids = await Promise.all(Array.from({ length: 2 }, () => owner.createCatalogOffering(input, 'owner', false)));
   assert.equal(new Set(ids).size, 2);
   const ref = doc(admin.store, 'catalogOfferings', ids[0]);
@@ -231,4 +232,26 @@ test('concurrent submissions keep separate IDs and moderation uses the reviewed 
   await admin.moderateListing('catalogOfferings', ids[0], 'approved', reviewed);
   await assert.rejects(admin.moderateListing('catalogOfferings', ids[0], 'rejected', reviewed), /stale-publication/);
   assert.equal((await getDoc(doc(guest.store, ref.path))).get('priceAmount'), 75.5);
+});
+
+test('direct service creation and real registry source respect an empty list and unsupported IDs', async()=>{
+  const set=async(serviceCategories)=>env.withSecurityRulesDisabled(async ctx=>{
+    const batch=writeBatch(ctx.firestore());
+    batch.set(doc(ctx.firestore(),'platformRegistries/taxonomies'),{payload:{serviceCategories}});
+    await batch.commit();
+  });
+  const provider={destinationId:'phuket',name:'Canonical driver',category:'driver',description:'Verified service',priceAmount:50,priceRate:'$50 / Hour'};
+  assert.equal((await guest.fetchPlatformRegistries()).serviceCategoriesSource,'missing');
+  await set([]);
+  await env.withSecurityRulesDisabled(async ctx=>{const batch=writeBatch(ctx.firestore());batch.set(doc(ctx.firestore(),'platformRegistries/currencies'),{items:[]});await batch.commit();});
+  const state=await guest.fetchPlatformRegistries();
+  assert.equal(state.currenciesSource,'stored');
+  assert.deepEqual(state.currencies,[]);
+  assert.equal(state.serviceCategoriesSource,'stored');
+  assert.deepEqual(state.taxonomies.serviceCategories,[]);
+  await assert.rejects(owner.createServiceProviderListing(provider,'owner',false),/inactive-service-category/);
+  await set([{id:'driver',labelEn:'Driver renamed',labelRu:'Водитель'},{id:'wellness',labelEn:'Unsupported',labelRu:'Недоступно'}]);
+  await assert.rejects(owner.createServiceProviderListing({...provider,category:'wellness'},'owner',false),/inactive-service-category/);
+  const id=await owner.createServiceProviderListing(provider,'owner',false);
+  assert.equal((await getDoc(doc(owner.store,'serviceProviders',id))).get('category'),'driver');
 });
