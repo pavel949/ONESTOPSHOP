@@ -24,7 +24,7 @@ export function HomeNeighbourhoods({ allHref }: { allHref: string }) {
           href={allHref}
           className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand shrink-0"
         >
-          <span>{t('Все районы', 'All areas')}</span>
+          <span>{t('Все комплексы', 'All projects')}</span>
           <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       </div>

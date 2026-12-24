@@ -36,7 +36,7 @@ export function HomeOffers({projects,region,open,more,all}:{projects:PropertyCom
 
  const rail=useRef<HTMLDivElement>(null)
  const labels={'new-developments':t('Новостройки','New developments'),resale:t('Вторичное жильё','Secondary market')}
- const title={ru:'Новостройки и покупка',en:'New developments',de:'Neubauten & Kauf',fr:'Programmes neufs',th:'โครงการใหม่',zh:'新房与购房'}[locale]
+ const title={ru:'Жильё на продажу',en:'Homes for sale',de:'Immobilien zum Kauf',fr:'Biens à vendre',th:'อสังหาริมทรัพย์สำหรับขาย',zh:'在售房产'}[locale]
  const link='min-h-11 inline-flex items-center gap-1 text-sm font-semibold text-ocean hover:text-brand hover:underline cursor-pointer'
  function move(direction:number){
    const el=rail.current

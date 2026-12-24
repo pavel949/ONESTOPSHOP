@@ -3,7 +3,6 @@ import {tripChecklist,tripQuestion} from '../domain/bundle';
 import React, { useState, useRef, useEffect } from 'react';
 import { authHeaders } from '../services/ledgerClient';
 import { IslandLifeComparisons } from './IslandLifeComparisons';
-import { EmergencyCalls } from './PhuketHelp';
 import {
   Send,
   CheckSquare,
@@ -254,13 +253,7 @@ export default function RelocationHub({
       </div>
 
       {destinationId === 'phuket' && (
-        <>
-          <IslandLifeComparisons />
-          <section className="space-y-3" aria-label={t('Экстренные номера', 'Emergency numbers')}>
-            <h2 className="text-section text-ink">{t('Экстренные номера', 'Emergency numbers')}</h2>
-            <EmergencyCalls />
-          </section>
-        </>
+        <IslandLifeComparisons />
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">

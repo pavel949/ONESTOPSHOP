@@ -2,6 +2,7 @@
 export interface BangCard {
   area?: string;
   /** Extra discovery filters only. Never change the address, map pin or delivery district. */
+  /** Neighbouring districts this home is also searched under. */
   searchAreas?: string[];
   id: string;
   name: string;

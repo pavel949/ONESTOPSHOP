@@ -1,5 +1,6 @@
 import { responsive } from '../utils/responsiveImage';
-import {ArrowRight, Heart} from 'lucide-react'
+import {Heart} from 'lucide-react'
+import {MARKET_CTA_CLASS} from './UnifiedMarketCard'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
 import {stayTotal} from '../domain/managedStock'
@@ -11,7 +12,8 @@ export { managed, configuredHomes }
 import {GuideRequest} from './BangGuide'
 import {OwnHere} from './OwnHere'
 import {useLanguage,matchesBilingualQuery} from '../i18n'
-import {areaLabel,areaKey} from '../domain/areaNames'
+import {areaLabel,homeInDistricts} from '../domain/areaNames'
+import {thb} from '../domain/thb'
 
 const features:Record<string,[string,string]>={
  wifi:['Wi-Fi','Wi-Fi'],tv:['Smart TV','Smart TV'],kitchen:['Оборудованная кухня','Equipped kitchen'],
@@ -25,7 +27,7 @@ export function managedMatches(query:string,areas:string[],beds:number,guests:nu
  return units.filter(u=>{
   const area=u.item.area||'Bangtao'
   const names=area==='Bangtao'?'Бангтао Bang Tao Лагуна Laguna':'Nai Yang Найянг'
-  return (!areas.length||areas.some(a=>areaKey(a)===areaKey(area)))&&
+  return homeInDistricts(u.item,areas)&&
    (!beds||(u.bedrooms??0)>=beds)&&(!u.capacity||u.capacity>=guests)&&
    (!query.trim()||matchesBilingualQuery([u.item.name,u.item.address,area,names,u.label, u.id,
    u.project.includes('legendary')?'Тайтл Легендари Леджендари':u.project.includes('heritage')?'Тайтл Херитейдж Херитаж':u.project.includes('serenity')?'Тайтл Серенити':u.id==='oceanstone'?'Оушен Стоун':'Бейс Чернгталай','Phuket Пхукет condo кондо апартаменты',u.id==='oceanstone'?'Ocean Stone':''].join(' '),query))
@@ -109,7 +111,7 @@ function PurchaseLink({unit}:{unit:Home}){
  const sale=useResidenceInventory(unit.project).sales.find(s=>s.id===unit.id)
  if(!sale)return null
  return <a className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline" href={'/?lang='+locale+'&tab=investments&inv=directory&project='+unit.project+'#managed-sale'}>
-  {t('Также продаётся','Also for sale')} · {t('Лизхолд','Leasehold')} · {sale.salePriceTHB.toLocaleString(locale)} ฿ →
+  {t('Также продаётся','Also for sale')} · {t('Лизхолд','Leasehold')} · {thb(sale.salePriceTHB)} →
  </a>
 }
 
@@ -142,12 +144,10 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
       <span className="block text-xs font-medium text-muted">{areaLabel(u.item.area,t)} · {t('Кондо','Condo')}</span>
       <strong className="block text-base sm:text-lg font-semibold text-ink group-hover:text-brand transition-colors">{title}</strong>
       {details && <span className="block text-xs sm:text-sm text-muted tabular-nums">{details}</span>}
-      <StayHost compact/>
-      <StockPrice id={u.id}/>
     </span>
-    <span className="pt-2 border-t border-line/70 flex items-center justify-between gap-2 text-xs sm:text-sm font-semibold text-brand">
-      <span>{t('Проверить даты', 'Check dates')}</span>
-      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+    <span className="pt-3 border-t border-line-soft flex items-center justify-between gap-2 text-sm font-semibold text-ink">
+      <StockPrice id={u.id}/>
+      <span className={MARKET_CTA_CLASS}>{t('Проверить даты', 'Check dates')}</span>
     </span>
    </a>
    <div className="px-4 pb-2 empty:hidden"><PurchaseLink unit={u}/></div>

@@ -55,7 +55,7 @@ export function BookingDate(props:React.InputHTMLAttributes<HTMLInputElement>){
  const date=props.value?new Date(String(props.value)+'T12:00:00'):null
  return <span className="relative flex flex-1 min-w-0 rounded-card focus-within:ring-2 focus-within:ring-brand">
   <input {...props} type="date" className="absolute inset-0 w-full h-full opacity-0 text-base"/>
-  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-ctl border bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
+  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-ctl border border-line bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
  </span>
 }
 

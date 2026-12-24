@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
@@ -113,7 +114,7 @@ export default function ResidenceLanding({
           choose('buy')
           requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}))
         }}>
-          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString(locale)} ฿ →
+          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {thb(u.salePriceTHB)} →
         </a>)}
         {buyingResale&&portfolio.length>0&&<button type="button" onClick={()=>choose('rent')} className="block min-h-11 text-brand underline">{t('Посмотреть аренду','View rentals')}</button>}
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}

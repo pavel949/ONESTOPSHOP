@@ -247,6 +247,7 @@ import {
   PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_NUMBER,
   ADMIN_WHATSAPP_DISPLAY,
+  buildAdminTelegramUrl,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
 } from './utils/contactRouting';
@@ -2053,11 +2054,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setRealEstateView('projects');
     setActiveProjectId(id);
   }
-  function openHomeApartment(id:string){
-    pendingAptRef.current=id;
-    if(activeDestinationId!=='phuket')setActiveDestinationId('phuket');
-    openMarket('stays');
-  }
 
   const handleSelectPromo = (promo: PlatformPromotion) => {
     if(!linkedPromotion(promo,market))return;
@@ -2318,7 +2314,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     {id:'investments' as const,label:t('Покупка','Buy'),hasSubmenu:'investments' as const},
     {id:'experiences' as const,label:t('Впечатления','Experiences'),hasSubmenu:'experiences' as const},
     {id:'services' as const,label:t('Услуги','Services'),hasSubmenu:'services' as const},
-    {id:'situations' as const,label:t('Помощь','Help'),hasSubmenu:'situations' as const},
+    {id:'situations' as const,label:t('Жизнь на острове','Island life'),hasSubmenu:'situations' as const},
   ];
 
   const edition = activeDestinationId==='phuket'||activeDestinationId==='bali' ? '/'+activeDestinationId : '';
@@ -2344,7 +2340,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       investments:t('Покупка недвижимости','Homes for sale'),
       experiences:t('Впечатления','Experiences'),
       services:t('Услуги','Local services'),
-      situations:t('Помощь и безопасность','Help and safety'),
+      situations:t('Жизнь на острове','Island life'),
     };
     const all={
       stays:t('Всё жильё','All stays'),
@@ -2379,6 +2375,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         <span className="min-w-0">{t('Лучшие комплексы для аренды','Best rental projects')}</span>
         {featuredActive?<Check className="size-4 shrink-0 text-brand" aria-hidden="true"/>:<ChevronRight className="size-3.5 shrink-0 text-muted/45 group-hover/item:text-brand transition-colors" aria-hidden="true"/>}
       </button>}
+      {id==='situations'&&<a data-edition href={magazineHref} className={itemClass(false)}>
+        <span className="min-w-0">{t('Журнал и гиды по районам','Journal and area guides')}</span>
+        <ChevronRight className="size-3.5 shrink-0 text-muted/45" aria-hidden="true"/>
+      </a>}
       <div className="mt-1 pt-1 border-t border-line/80">
         <button type="button" className="w-full px-3 min-h-11 rounded-ctl flex items-center justify-between gap-2 text-left text-sm font-semibold text-brand hover:bg-brand-50 transition-colors cursor-pointer" onClick={()=>id==='situations'?situation('all'):openMarket(id)}>
           <span>{all[id]}</span>
@@ -2587,7 +2587,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 type="button"
                 aria-current={activeTab === 'become-partner' ? 'page' : undefined}
                 onClick={() => { setOpenNavMenu(null); setActiveTab('become-partner'); window.scrollTo(0, 0); }}
-                className={`relative hidden xl:inline-flex min-h-11 px-1 whitespace-nowrap shrink-0 text-sm font-medium transition-colors cursor-pointer items-center ${
+                className={`relative inline-flex min-h-11 px-1 whitespace-nowrap shrink-0 text-sm font-medium transition-colors cursor-pointer items-center ${
                   activeTab === 'become-partner' ? 'text-ocean font-semibold' : 'text-muted hover:text-ink'
                 }`}
               >
@@ -2600,9 +2600,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </button>
             </nav>
             <nav className="masthead-tools flex items-center gap-1 text-xs sm:text-sm font-semibold text-brand" aria-label={t('Быстрые действия','Quick actions')}>
-              <a data-edition href={magazineHref} className="min-h-11 inline-flex items-center px-1 sm:px-2 hover:underline underline-offset-4">{t('Журнал', 'Journal')}</a>
               <button type="button" title={t('Экстренная помощь','Emergency help')} aria-current={activeTab==='sos'?'page':undefined} className="min-w-11 min-h-11 px-1 sm:px-2 font-bold text-danger hover:bg-danger-50 rounded-ctl" onClick={()=>openSosRoute()}>SOS</button>
-              <a className="quick-help hidden sm:inline-flex size-11 items-center justify-center rounded-ctl hover:bg-mist" href={helpHref} target="_blank" rel="noopener noreferrer" aria-label={t('Помощь в WhatsApp','Help via WhatsApp')}><MessageCircle size={19}/></a>
             </nav>
             <button type="button" aria-haspopup="dialog" aria-label={t('Язык и валюта','Language and currency')+' · '+locale.toUpperCase()+' · '+currency}
               className="phone-prefs inline-flex sm:hidden items-center justify-center gap-1 min-h-11 min-w-11 px-1 font-semibold text-xs text-brand" onClick={()=>mobilePreferences.current?.showModal()}>
@@ -2769,7 +2767,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     <div className="grid gap-1 pb-2 border-b border-line">
                       {!isAdmin&&activeDestinationId==='phuket'&&<a data-open-edition href={magazineHref} className="flex items-center min-h-11 px-3 rounded-ctl text-left text-sm font-medium text-brand hover:bg-mist">
                         {t('Журнал о Пхукете','Phuket journal')}</a>}
-                      <a className="xl:hidden inline-flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
+                      <a className="inline-flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
                       </a>
                       <button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
@@ -3400,7 +3398,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             projects={market.projects}
                             region={activeDestinationId}
                             open={openHomeProject}
-                            openApartment={openHomeApartment}
                             all={()=>{openMarket('stays');setRealEstateView('projects')}}
                           />
                         )}
@@ -3415,7 +3412,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             services={market.services}
                             tours={market.tours}
                             reviews={reviews}
-                            only={homeMode === 'experiences' ? 'experiences' : homeMode === 'services' ? 'services' : undefined}
+                            only={homeMode === 'services' ? 'services' : 'experiences'}
                             search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                           />
                         )}
@@ -3423,6 +3420,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         {homeMode === 'all' && (
                           <HomePopularServices
                             onOpen={openMarket}
+                            onOpenShop={(id) => { openMarket('services'); setShopId(id); }}
                             onOpenSos={() => openSosRoute()}
                           />
                         )}
@@ -3961,7 +3959,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <MarketAdvice current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={activeTab==='sos'}/>
             {(activeTab!=='home'||activeDestinationId!=='phuket') && ['home','relocation','investments'].includes(activeTab) && (
               <details className="my-6 border-y border-line">
-                <summary className="cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
+                <summary className="flex items-center justify-between gap-3 list-none [&::-webkit-details-marker]:hidden after:content-['+'] after:text-xl after:text-muted in-open:after:content-['−'] cursor-pointer py-4 font-semibold">{t('Жильё, визы и местные правила','Housing, visas and local rules')} · {activeDestinationName}</summary>
                 <Suspense fallback={null}><GeoKnowledgeSection destination={activeDestination} /></Suspense>
               </details>
             )}
@@ -3989,7 +3987,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 const isCurrent = target !== 'auth' && activeTab === target;
                 return (
                   <button key={target} type="button" aria-current={isCurrent?'page':undefined}
-                    className="min-h-[60px] min-w-11 flex-1 flex flex-col items-center justify-center gap-1 px-1 text-xs font-semibold cursor-pointer aria-[current=page]:text-ocean"
+                    className="min-h-[60px] min-w-0 flex-1 flex flex-col items-center justify-center gap-1 px-1 text-xs font-semibold cursor-pointer aria-[current=page]:text-ocean"
                     onClick={()=>{
                       if(target==='home'){
                         setActiveTab('home');
@@ -4007,7 +4005,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       window.scrollTo(0,0);
                     }}>
                     <Icon size={20} strokeWidth={1.75} aria-hidden="true"/>
-                    <span className="truncate">{label}</span>
+                    <span className="max-w-full truncate">{label}</span>
                   </button>
                 );
               })}
@@ -4067,7 +4065,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-[1360px] mx-auto px-4 sm:px-8 py-2 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
             {/* Col 1: Brand & Destination Proof */}
-            <div className="hidden lg:block lg:col-span-12 space-y-4">
+            <div className="hidden lg:flex lg:col-span-12 items-start justify-between gap-6 border-b border-navy-panel pb-5">
               <div>
                 <div className="font-display font-extrabold text-lg text-navy-ink">
                   <Brand onDark />
@@ -4079,21 +4077,23 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </div>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                <span className="text-xs font-semibold text-navy-ink bg-navy-panel border border-navy-panel rounded-ctl px-2.5 py-1.5 inline-flex items-center gap-1.5">
-                  <MapPin className="w-3.5 h-3.5 text-navy-muted" />
-                  <span>
-                    {activeDestinationName}, {activeDestinationCountry}
-                  </span>
-                </span>
+                <a
+                  href={buildAdminTelegramUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-11 rounded-full bg-navy-panel px-4 text-sm font-semibold text-navy-ink inline-flex items-center gap-1.5 hover:bg-ocean"
+                >
+                  Telegram
+                </a>
                 <a
                   href={buildAdminWhatsAppUrl(t(`Здравствуйте. Нужна помощь: ${activeDestinationName}.`, `Hello! I need help in ${activeDestinationName}.`))}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => track('contact_click', { channel: 'whatsapp', kind: 'footer' })}
-                  className="text-xs font-semibold text-white bg-confirmed rounded-ctl px-2.5 py-1.5 inline-flex items-center gap-1.5 hover:opacity-90"
+                  className="min-h-11 rounded-full bg-navy-panel px-4 text-sm font-semibold text-navy-ink inline-flex items-center gap-1.5 hover:bg-ocean"
                 >
-                  <MessageCircle className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>{t('Вопросы? Напишите нам в WhatsApp', 'Questions? Message us on WhatsApp')} · {ADMIN_WHATSAPP_DISPLAY}</span>
+                  <MessageCircle className="size-4" aria-hidden="true" />
+                  <span>WhatsApp · {ADMIN_WHATSAPP_DISPLAY}</span>
                 </a>
               </div>
             </div>
@@ -4179,7 +4179,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   className="px-3.5 py-2 rounded-ctl bg-navy-panel border border-danger/40 hover:bg-danger text-navy-ink hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>{t('Экстренная помощь', 'Emergency help')} · SOS</span>
+                  <span className="whitespace-nowrap">{t('Экстренная помощь', 'Emergency help')}</span>
                 </button>
 
                 {preview && isAdmin && (
