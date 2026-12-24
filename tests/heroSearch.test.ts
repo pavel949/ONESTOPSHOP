@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {PhuketDemandHome, PhuketDemandSuggestion} from '../src/components/PhuketDemandHome';
+import { demandHref, demandRoute, matchPhuketDemand, searchPhuketDemand } from '../src/domain/phuketDemand';
 import { EMPTY_BUY_CRITERIA } from '../src/domain/buySearch';
 import { federatedSearch, publishedSalePrice, rentalIntent, matchesSaleSearch, type SearchSources } from '../src/utils/federatedSearch';
 
@@ -116,3 +120,45 @@ test('active translated labels including custom terminology match the same publi
   assert.equal(url.pathname,'/phuket/services/flowers')
  }
 })
+
+
+test('reviewed Phuket intent phrases route across four locales without discarding qualifiers', () => {
+  for(const phrase of ['phuket car rental','пхукет аренда авто','普 吉 岛 租车','เช่ารถภูเก็ต']) {
+    const route=matchPhuketDemand(phrase,'phuket');
+    assert.equal(route?.id,'cars');
+    assert.equal(demandHref(route!,'zh'),'/phuket/services/car-rental?lang=zh&svc=auto_rental');
+  }
+  assert.equal(matchPhuketDemand('phuket car rental with driver','phuket'),undefined);
+  assert.equal(matchPhuketDemand('phuket car rental 2000 THB','phuket'),undefined);
+  assert.equal(matchPhuketDemand('phuket car rental','bali'),undefined);
+  assert.equal(demandHref(demandRoute('transport'),'th'),'/phuket/services?lang=th&svc=group%3Aauto_rental');
+  assert.equal(demandHref(demandRoute('monthly'),'ru'),'/phuket/real-estate/monthly?lang=ru&reMode=rent_long');
+  assert.equal(demandHref(demandRoute('explore'),'zh'),'/lifestyle/phuket?lang=zh');
+});
+
+test('generic demand alias only supplements intended group and preserves moderation and destination constraints',()=>{
+  const base={id:'h',title:'Surin Hotel',area:'Surin',propertyClass:'hotel',
+    destinationId:'phuket',dealModes:['rent_short'],minPricePerNight:100,
+    minPricePerMonth:0,maxGuests:2};
+  const src={complexes:[base,{...base,id:'hidden',approvalStatus:'pending'},{...base,id:'bali',destinationId:'bali'},{...base,id:'layantara-villa-resort',approvalStatus:'pending'}],
+    stays:[],offerings:[],providers:[],charters:[],situations:[],investments:[] } as unknown as SearchSources;
+  const opts={destinationId:'phuket',isRu:false};
+  const fallback=searchPhuketDemand('普 吉 岛 酒店',src,opts,true);
+  assert.deepEqual(fallback.groups.rentals.map(h=>h.id),['h']);
+  assert.equal(fallback.totals.buy,0);
+  assert.equal(searchPhuketDemand('phuket hotels near airport',src,opts,true).totals.rentals,0);
+  assert.equal(searchPhuketDemand('phuket hotels',src,{...opts,guests:5},true).totals.rentals,0);
+  assert.equal(searchPhuketDemand('phuket hotels',src,opts,false).totals.rentals,0);
+});
+
+test('homepage displays six entry points, four life journeys and localized routes without invented offers',()=>{
+  for(const locale of ['en','ru','zh','th'] as const) {
+    const html=renderToStaticMarkup(React.createElement(PhuketDemandHome,{locale}));
+    assert.equal((html.match(/data-demand-category=/g)||[]).length,6);
+    assert.equal((html.match(/data-demand-scenario=/g)||[]).length,4);
+    assert.ok(html.includes('lang='+locale));
+    assert.ok(!html.includes('undefined'));
+  }
+  assert.match(renderToStaticMarkup(React.createElement(PhuketDemandSuggestion,{locale:'zh',query:'普吉岛租车'})),/data-demand-search-route="cars"/);
+  assert.equal(renderToStaticMarkup(React.createElement(PhuketDemandSuggestion,{locale:'ru',query:'phuket car rental with driver'})),'');
+});
