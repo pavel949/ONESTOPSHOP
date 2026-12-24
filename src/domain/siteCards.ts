@@ -3,7 +3,7 @@ import {portfolioSales} from '../data/managedPortfolio'
 import {trips} from '../data/phuketTrips'
 import {phuketServices} from '../data/phuketServices'
 import {managedResales} from './managedResales'
-import {cleanOfferEdit, saleEditId, siteEditId, type OfferEdit} from './offerEdits'
+import {cleanOfferEdit, isEditableCardId, saleEditId, siteEditId, type OfferEdit} from './offerEdits'
 
 /** What the operator may change on one card, and the reviewed text behind an empty field. */
 export type SiteCard = {
@@ -22,6 +22,25 @@ for (const s of managedResales) defaults.set(saleEditId(s.id), {kind: 'sale', ru
 const sharedGallery = managedResales.filter(s => s.images === s.home.images)
 
 export const siteCard = (editId: string) => defaults.get(editId)
+
+/** Copy only existing editable fields; media and calendar identities stay where
+ * they are. Never create a paid listing from an enquiry card. */
+export function siteCardRecord(id: string): OfferEdit | undefined {
+  const base = defaults.get(id)
+  if (!base || !isEditableCardId(id)) return
+  const raw: OfferEdit = base.kind === 'sale'
+    ? {priceThb: base.price}
+    : {
+        ...(base.kind === 'offer' ? {titleRu: base.ru, priceThb: base.price} : {}),
+        titleEn: base.en, textRu: base.detailRu, textEn: base.detailEn,
+        ...(base.kind === 'place' && base.price !== null ? {priceThb: base.price} : {}),
+      }
+  const {edit, errors} = cleanOfferEdit(raw as Record<string, unknown>, id)
+  // Do not truncate or normalize reviewed catalogue values during migration.
+  if (errors.length || Object.entries(raw).some(([key, value]) =>
+      value !== '' && edit[key as keyof OfferEdit] !== value)) return
+  return edit
+}
 
 /**
  * Writes the stored edits into the shared records themselves. Every page, filter, search and
