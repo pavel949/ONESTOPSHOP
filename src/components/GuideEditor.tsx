@@ -6,6 +6,8 @@ import { draftGuides, englishId } from '../domain/guideBook';
 import { blankGuide } from '../data/islandGuides';
 import { defaultGuides } from '../data/guideDefaults';
 import { phuketServices } from '../data/phuketServices';
+import { figures, guideLead, limits, over, similarTitle, structureHints, toneHints, type Writer } from '../domain/writingHints';
+import { Counter, Hints } from './WritingHints';
 import { askConfirm } from './ConfirmDialog';
 import { GuideText } from './GuideText';
 import PhotoUploadButton from './PhotoUploadButton';
@@ -24,6 +26,27 @@ const main = 'min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white hover:
 const inThreeMonths = () => phuketDay(Date.now() + 90 * 86400000);
 const day = (ms: number) => new Date(ms).toLocaleDateString('ru-RU', { timeZone: 'Asia/Bangkok' });
 const localPhoto = /^\/(guides|bang)\/[\w/-]+\.webp$/;
+
+const ru: Writer = (text) => text;
+/** The guide card holds the title and the first paragraph, so both have a limit in each language. */
+const tooLong = (g: Guide) => [{ name: 'русский', ...g }, ...(g.en ? [{ ...g.en, name: 'английский' }] : [])].flatMap((x) => [
+  over(x.title, limits.guideTitle) && `Заголовок (${x.name}) не помещается в карточку. Сократите знаков на ${over(x.title, limits.guideTitle)}.`,
+  over(guideLead(x.body), limits.guideLead) && `Первый абзац (${x.name}) не помещается в карточку. Сократите знаков на ${over(guideLead(x.body), limits.guideLead)}.`,
+].filter((v) => typeof v === 'string'));
+function advice(g: Guide, others: string[]): string[] {
+  const twin = similarTitle(g.title, others);
+  return [
+    twin && `Похожий гид уже есть: «${twin}». Возможно, лучше дополнить его.`,
+    g.body.trim() && !guideLead(g.body) && 'Начните с абзаца. Он станет описанием в карточке.',
+    !g.en?.body.trim() && 'Нет английского текста. Гости на других языках увидят русский.',
+    g.en?.body.trim() && figures(g.body) !== figures(g.en.body) && 'Числа или валюты в русском и английском текстах различаются.',
+    !g.image && 'Добавьте фото. С ним карточка заметнее.',
+    !g.source && 'Добавьте источник. По нему легче проверить гид через три месяца.',
+    ...toneHints([g.title, g.body, g.en?.title, g.en?.body].join('\n'), ru),
+    ...structureHints(g.body, ru),
+    ...(g.en ? structureHints(g.en.body, ru) : []),
+  ].filter((v) => typeof v === 'string' && !!v) as string[];
+}
 
 /** Every guide on the site: built-in, published and drafts, in Russian and English. */
 export function GuideEditor({ rows, draftsOnly = false }: { rows: Guide[]; draftsOnly?: boolean }) {
@@ -97,6 +120,7 @@ export function GuideEditor({ rows, draftsOnly = false }: { rows: Guide[]; draft
     if ([g.source, g.video, g.image].some((url) => url && !safeLink(url) && !(url === g.image && localPhoto.test(url))))
       return 'Для внешних ссылок используйте https://';
     if (action !== 'publish') return;
+    if (tooLong(g).length) return tooLong(g)[0];
     if (editorialReview(g, Date.now()).overdue) return 'Укажите будущую дату проверки.';
     if (['Новость', 'Изменение правил'].includes(g.kind) && !g.source) return 'Для новости и изменения правил нужен источник.';
   }
@@ -155,6 +179,7 @@ export function GuideEditor({ rows, draftsOnly = false }: { rows: Guide[]; draft
           <Form
             key={opened}
             {...{ value, set, draftsOnly, say }}
+            others={items.filter((x) => x.guide.id !== value.id).map((x) => x.guide.title)}
             heading={heading}
             onClose={close}
             onSave={(action) => save(value, action)}
@@ -200,10 +225,11 @@ export function GuideEditor({ rows, draftsOnly = false }: { rows: Guide[]; draft
   );
 }
 
-function Form({ value, set, say, draftsOnly, heading, onClose, onSave, canArchive }: {
+function Form({ value, set, say, others, draftsOnly, heading, onClose, onSave, canArchive }: {
   value: Guide;
   set: (g: Guide) => void;
   say: (text: string) => void;
+  others: string[];
   draftsOnly: boolean;
   heading: RefObject<HTMLHeadingElement | null>;
   onClose: () => void;
@@ -264,7 +290,7 @@ function Form({ value, set, say, draftsOnly, heading, onClose, onSave, canArchiv
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 ref={heading} tabIndex={-1} className="text-section">{value.title || 'Новый материал'}</h3>
+        <h3 ref={heading} tabIndex={-1} className="min-w-0 text-section [overflow-wrap:anywhere]">{value.title || 'Новый материал'}</h3>
         <button type="button" className={quiet} onClick={onClose}>Закрыть</button>
       </div>
       <div role="group" aria-label="Язык текста" className="flex gap-2">
@@ -278,6 +304,7 @@ function Form({ value, set, say, draftsOnly, heading, onClose, onSave, canArchiv
           <label className="block">Заголовок
             <input className={field} lang={lang} maxLength={160} value={text.title} onChange={(e) => write({ title: e.target.value })} />
           </label>
+          <Counter text={text.title} limit={limits.guideTitle} />
           <div role="toolbar" aria-label="Оформление текста" className="flex flex-wrap gap-2">
             {([['heading', 'Подзаголовок'], ['steps', 'Шаг чек-листа'], ['list', 'Список'], ['bold', 'Жирный'], ['link', 'Ссылка']] as const).map(([mark, name]) => (
               <button key={mark} type="button" className="min-h-11 rounded-ctl border border-line bg-white px-3 hover:border-brand" onClick={() => format(mark)}>{name}</button>
@@ -286,14 +313,14 @@ function Form({ value, set, say, draftsOnly, heading, onClose, onSave, canArchiv
           <label className="block">Текст
             <textarea ref={area} lang={lang} rows={22} maxLength={30000} className={field + ' leading-6'} value={text.body} onChange={(e) => write({ body: e.target.value })} />
           </label>
-          <p className="text-muted">Пустая строка начинает новый абзац. Первый абзац виден в карточке гида. {text.body.length.toLocaleString('ru-RU')} из 30 000 знаков.</p>
+          <p className="text-muted">Пустая строка начинает новый абзац. Первый абзац виден в карточке гида, в нём {guideLead(text.body).length} из {limits.guideLead.good} знаков. Всего {text.body.length.toLocaleString('ru-RU')} из 30 000 знаков.</p>
           <label className="block">Загрузить текст из файла (.txt или .md)
             <input className="block max-w-full min-h-11" type="file" accept=".txt,.md" onChange={(e) => void file(e.currentTarget)} />
           </label>
         </div>
         <section aria-label="Предпросмотр" className="min-w-0 self-start rounded-card border border-line bg-field p-5 lg:sticky lg:top-4 lg:max-h-[85dvh] lg:overflow-y-auto">
           {value.image && (safeLink(value.image) || localPhoto.test(value.image)) && <img src={value.image} alt="" className="mb-4 aspect-[5/2] w-full rounded-card object-cover" />}
-          <h2 className="mb-3 text-section" lang={lang}>{text.title || 'Заголовок'}</h2>
+          <h2 className="mb-3 text-section [overflow-wrap:anywhere]" lang={lang}>{text.title || 'Заголовок'}</h2>
           <GuideText id={'preview-' + value.id} body={text.body} lang={lang} />
         </section>
       </div>
@@ -325,6 +352,7 @@ function Form({ value, set, say, draftsOnly, heading, onClose, onSave, canArchiv
           </div>
         </fieldset>
       </div>
+      <Hints stops={tooLong(value)} tips={advice(value, others)} />
       <div className="z-10 flex flex-wrap gap-2 border-t border-line bg-field py-3 lg:sticky lg:bottom-0">
         {!draftsOnly && <button type="button" className={main} onClick={() => onSave('publish')}>Опубликовать</button>}
         <button type="button" className={quiet} onClick={() => onSave('draft')}>Сохранить черновик</button>

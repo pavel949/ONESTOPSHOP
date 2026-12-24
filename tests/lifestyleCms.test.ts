@@ -126,6 +126,25 @@ test('emulator: incomplete drafts, independent review, localized slugs, updates,
   assert.ok(first);
   for(const key of ['owner','checkedBy','reviewNote','question','isLastEditor']) assert.ok(!(key in first.article));
   assert.deepEqual(first.alternates,{ru:prefix});
+  // An administrator writes, edits and publishes alone, straight from an unsaved form.
+  const boss={uid:prefix+'-admin',email:prefix+'-admin@example.test'}, soloId=prefix+'-solo';
+  await db.doc('admins/'+boss.uid).set({active:true});
+  try {
+    const solo={...ru,slug:soloId,storyId:soloId,title:'Solo'};
+    await assert.rejects(save(boss,0,'publish',{...solo,sources:[]},soloId),{status:400});
+    assert.equal((await save(boss,0,'publish',solo,soloId)).status,'published');
+    await save(boss,1,'draft',{...solo,title:'Solo edited'},soloId);
+    assert.equal((await find('ru',soloId))?.article.title,'Solo');
+    await save(boss,2,'publish',{...solo,title:'Solo edited'},soloId);
+    assert.equal((await find('ru',soloId))?.article.title,'Solo edited');
+    await assert.rejects(save(boss,2,'publish',solo,soloId),{status:409});
+    assert.equal((await db.collection('lifestyleBooks/phuket/drafts/'+soloId+'/events').get()).size,3);
+    await db.doc('admins/'+boss.uid).set({active:false});
+    await assert.rejects(save(boss,3,'publish',solo,soloId),{status:403});
+  } finally {
+    for(const path of ['admins/'+boss.uid,'lifestyleBooks/phuket/drafts/'+soloId,'lifestyleBooks/phuket/published/'+soloId,'lifestyleBooks/phuket/slugs/ru-'+soloId])
+      await db.recursiveDelete(db.doc(path));
+  }
   const en={...ru,locale:'en',slug:ids[1],title:'English linked copy'};
   await save(other,0,'review',en,ids[1]);
   await assert.rejects(save(other,1,'publish',en,ids[1]),{status:409});

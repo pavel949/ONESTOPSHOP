@@ -16,7 +16,7 @@ const app = initializeApp({ projectId }, 'lifestyle-acceptance');
 const db = getFirestore(app), auth = getAuth(app);
 const api = 'http://127.0.0.1:3187', base = 'http://127.0.0.1:5387';
 const stamp = Date.now().toString(), password = crypto.randomUUID();
-const actors = { author: 'life_author_' + stamp, publisher: 'life_publisher_' + stamp, outsider: 'life_outsider_' + stamp };
+const actors = { author: 'life_author_' + stamp, publisher: 'life_publisher_' + stamp, outsider: 'life_outsider_' + stamp, boss: 'life_boss_' + stamp };
 const credentials = new Map<string, { email: string; password: string; token: string }>();
 const server = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
   env: { ...process.env, PORT: '3187', NODE_ENV: 'production', LEDGER_PROJECT_ID: projectId,
@@ -58,7 +58,8 @@ try {
   for (const [role, uid] of Object.entries(actors)) {
     const email = uid + '@example.test';
     await auth.createUser({ uid, email, password, emailVerified: true });
-    if (role !== 'outsider') await db.doc('editorGrants/' + uid).set({ uid, email, role, expiresAt: Timestamp.fromMillis(Date.now() + 86400000) });
+    if (role === 'boss') await db.doc('admins/' + uid).set({ email, active: true });
+    else if (role !== 'outsider') await db.doc('editorGrants/' + uid).set({ uid, email, role, expiresAt: Timestamp.fromMillis(Date.now() + 86400000) });
     const signed = await fetch('http://127.0.0.1:9595/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password, returnSecureToken: true }),
     });
@@ -242,6 +243,32 @@ try {
     await reader.close();
     console.log('PASS public search/return/direct/reload and island isolation at ' + width);
     console.log('PASS author save/reload, separate publisher preview, private draft, stale revision and roles at ' + width);
+  }
+  // One administrator writes, edits and publishes without a second person, inside the form's limits.
+  for (const width of [390, 1280]) {
+    const id = 'solo-' + stamp + '-' + width, title = 'Solo story ' + width, path = '/api/editorial/lifestyle/phuket/articles/' + id;
+    const content = { locale: 'en', slug: id, title, summary: 'Fixture only; never a real story.', body: 'Synthetic text for the solo publishing check.', topic: 'places', audience: ['visitor'], kind: 'guide', area: 'Phuket', author: 'Synthetic author', checkedAt: '2026-12-15', sources: [{ title: 'Synthetic primary source', url: 'https://www.tourismthailand.org/' }], media: [], relatedCategories: [] };
+    const made = await request(path, 'boss', { expectedRevision: 0, action: 'draft', content });
+    assert.equal(made.status, 200, await made.text());
+    const page = await login('boss', width);
+    page.on('dialog', d => void d.accept());
+    await page.getByRole('button', { name: title, exact: true }).click();
+    const publish = page.getByRole('button', { name: 'Опубликовать', exact: true });
+    assert.equal(await page.getByRole('button', { name: 'На проверку', exact: true }).count(), 0);
+    await page.getByLabel('Заголовок', { exact: true }).fill('T'.repeat(101));
+    await page.getByText('Не помещается. Сократите знаков на 1').waitFor();
+    assert.ok(await publish.isDisabled(), 'an oversized title cannot be published');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/story-' + width + '.png', fullPage: true });
+    await page.getByLabel('Заголовок', { exact: true }).fill(title + ' edited');
+    const saved = page.waitForResponse(r => r.request().method() === 'PUT' && r.url().endsWith(id) && r.request().postDataJSON().action === 'publish');
+    await publish.click();
+    assert.equal((await saved).status(), 200);
+    const live = await request('/api/lifestyle/phuket/articles/' + id);
+    assert.equal(live.status, 200);
+    assert.ok((await live.text()).includes(title + ' edited'));
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'editor overflow');
+    await page.close();
+    console.log('PASS administrator writes, edits and publishes alone at ' + width);
   }
   assert.deepEqual(errors, []);
 } finally {

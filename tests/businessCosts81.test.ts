@@ -4,7 +4,7 @@ import express from 'express';
 import { once } from 'node:events';
 import { getApp, deleteApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { initLedger, ledgerDb } from '../server/ledger';
+import { BOOTSTRAPPED_ADMIN_EMAIL, initLedger, ledgerDb } from '../server/ledger';
 import {
   registerBusinessCosts,
   usdCents,
@@ -146,6 +146,23 @@ it('authenticated journal, duplicate bills, approval, settlement, cancellation, 
     (await call({ ...a, version: 3, action: 'void', reason: 'test' })).status,
     409,
   );
+  // The platform owner runs an expense alone. An employee above could not.
+  const people = getAuth(getApp('ledger'));
+  const known = await people.getUserByEmail(BOOTSTRAPPED_ADMIN_EMAIL).catch(() => null);
+  const boss = known ?? (await people.createUser({ email: BOOTSTRAPPED_ADMIN_EMAIL, password, emailVerified: true }));
+  if (known) await people.updateUser(boss.uid, { password, emailVerified: true });
+  const bossToken = (await (await fetch('http://' + host + '/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=demo', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: BOOTSTRAPPED_ADMIN_EMAIL, password, returnSecureToken: true }),
+  })).json()).idToken;
+  const own = await (await call({ ...draft, receipt: 'Owner-1' }, bossToken)).json();
+  assert.equal((await call({ ...a, id: own.id }, bossToken)).status, 200);
+  assert.equal((await call({ ...payment, id: own.id, paymentRef: 'Own 00001' }, bossToken)).status, 200);
+  const trail = await db.doc('businessCosts/' + own.id).get();
+  assert.deepEqual([trail.get('submittedBy'), trail.get('approvedBy'), trail.get('paidBy')], [boss.uid, boss.uid, boss.uid]);
+  await db.recursiveDelete(trail.ref);
+  if (!known) await people.deleteUser(boss.uid);
   const row2 = await (await call({ ...draft, receipt: 'Cleaning-88' })).json();
   assert.equal((await call({ ...a, id: row2.id })).status, 200);
   assert.equal(

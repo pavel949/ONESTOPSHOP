@@ -100,7 +100,7 @@ export async function approveLifestyleMedia(db:Firestore,actor:Actor,destination
  await db.runTransaction(async tx=>{
   const role=await lifestyleRole(db,actor,destination,tx);if(!role||role==='author')fail(403,'Publisher required');
   const doc=await tx.get(ref),data=doc.data();if(!data||data.destination!==destination)fail(404,'Media not found');
-  if(data.uploadedBy===actor.uid)fail(403,'A different publisher must approve media rights');
+  if(role!=='admin'&&data.uploadedBy===actor.uid)fail(403,'A different publisher must approve media rights');
   if(data.status!=='quarantine')fail(409,'Media rights already reviewed');
   tx.update(ref,{status:'staged',rightsApproved:true,approvedBy:actor.uid,approvedAt:FieldValue.serverTimestamp()});
   tx.create(ref.collection('events').doc('rights-approved'),{actor:actor.uid,at:FieldValue.serverTimestamp(),action:'staged-rights-approved',scanStatus:'unscanned'});

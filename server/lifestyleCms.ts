@@ -60,7 +60,9 @@ export async function saveLifestyleArticle(db: Firestore, actor: Actor, destinat
     const prior = current.data();
     if ((prior?.revision ?? 0) !== input.expectedRevision) fail(409,'Article changed; reload before saving');
     const publishing = input.action === 'publish';
-    if (publishing || input.action==='changes') {
+    // The administrator writes, edits and publishes alone. Hired authors and publishers still check each other.
+    const alone = publishing && role === 'admin';
+    if (!alone && (publishing || input.action==='changes')) {
       if (prior?.status !== 'review' || prior.lastEditor === actor.uid) fail(409,'A different publisher must review this revision');
       const expected = publishing ? prior.content : {...prior.content,reviewNote:content.reviewNote};
       if (!isDeepStrictEqual(expected,content)) fail(409,'Save changes and submit for review first');
@@ -97,7 +99,7 @@ export async function saveLifestyleArticle(db: Firestore, actor: Actor, destinat
     const status = ['draft','changes'].includes(input.action) ? 'draft' : input.action === 'review' ? 'review' : input.action === 'publish' ? 'published' : 'archived';
     const record = { destination, content, revision, status, updatedAt: FieldValue.serverTimestamp(),
       publishedAt: live.get('publishedAt') ?? prior?.publishedAt ?? null,
-      lastEditor: ['draft','review'].includes(input.action) ? actor.uid : prior?.lastEditor ?? actor.uid };
+      lastEditor: alone || ['draft','review'].includes(input.action) ? actor.uid : prior?.lastEditor ?? actor.uid };
     if (publishing) {
       const scheduled = content.publishAt ? Date.parse(content.publishAt) : 0;
       // A correction retains the original publication date. For a scheduled story,
