@@ -75,7 +75,9 @@ describe('public pages', () => {
       const depart = form.getByLabel('Выезд', { exact: true });
       const main = page.locator('main');
       await main.getByRole('heading', { name: /Виллы и жильё на Пхукете/, level: 1 }).waitFor();
-      assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
+      const shortcuts = await main.locator('[data-home-popular-services] [data-shortcut]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-shortcut')));
+      assert.deepEqual(shortcuts.slice(0, 2), ['car-rental', 'tours'], 'Phuket demand-ranked shortcuts');
+      assert.equal(shortcuts.filter(id => id === 'transfers').length, 1, 'transfer shortcut remains available');
       await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
       assert.equal(await arrive.evaluate((e) => e === document.activeElement), true);
