@@ -28,6 +28,7 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node dist ./dist
 COPY --chown=node:node container-start.mjs ./
 ENV NODE_ENV=production
+ENV LIFESTYLE_CMS_ENABLED=true
 USER node
 RUN node container-start.mjs
 CMD ["node","dist/server.cjs"]

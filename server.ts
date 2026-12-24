@@ -154,6 +154,7 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Адрес сайта для ссылок':/^https:\/\//.test(process.env.APP_URL||''),
     'Банковские реквизиты':Boolean(bankWireDetails()),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
+    'Журнал':process.env.LIFESTYLE_CMS_ENABLED==='true',
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
     'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
     // Operator data, not secrets: without valid terms every Layantara/transfer price is "по запросу".

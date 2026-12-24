@@ -18,6 +18,8 @@ RUN npm ci --omit=dev --no-audit --no-fund
 COPY --chown=node:node --from=build /src/dist ./dist
 COPY --chown=node:node scripts/container-start.mjs ./
 ENV NODE_ENV=production
+# Magazine saving is on by the owner's decision. Set it to false on the service to close it.
+ENV LIFESTYLE_CMS_ENABLED=true
 USER node
 RUN node container-start.mjs
 CMD ["node","dist/server.cjs"]

@@ -53,3 +53,10 @@ test('reject stale UI, redirects and insecure remote URLs', async () => {
     await assert.rejects(verify('http://example.test',id),/HTTPS/);
   } finally { server.close(); }
 });
+
+test('both release paths run the server with the same settings, magazine saving included', async () => {
+  const { readFileSync } = await import('node:fs');
+  const settings = (file) => readFileSync(file, 'utf8').match(/^ENV .*$/gm);
+  assert.deepEqual(settings('Dockerfile'), ['ENV NODE_ENV=production', 'ENV LIFESTYLE_CMS_ENABLED=true']);
+  assert.deepEqual(settings('scripts/publish104.mjs'), settings('Dockerfile'));
+});
