@@ -667,7 +667,7 @@ test('private buyer brief is one staff-only purchase thread and cannot be routed
 test('existing public property appends one unit without rewriting parent settings or existing children', async () => {
  const complex={...listing,title:'Existing QA complex',propertyCode:'QA-PARENT',listingScope:'portfolio_in_project',area:'Kata',galleryImages:['https://example.test/condo.webp'],propertyClass:'condo',dealModes:['rent_long'],ownershipType:'freehold',description:'Keep this description'};
  const unit={name:'First QA',unitCode:'A1',building:'A',bedrooms:1,bathrooms:1,areaSqm:35,viewType:'Garden',pricePerMonth:800,pricePerNight:0,salePrice:0,availableCount:1};
- const id=await admin.createPropertyComplex({complex,units:[unit,{...unit,name:'Second QA',unitCode:'A2',pricePerMonth:900}],userId:adminId,isAdmin:true});
+ const id=await admin.createPropertyComplex({complex,units:[unit,{...unit,name:'Second QA',unitCode:'A2',pricePerMonth:900}],structure:{phases:[{id:'phase_qa',name:'Phase QA',order:1}],buildings:[{id:'building_qa',name:'A',phaseId:'phase_qa'}]},userId:adminId,isAdmin:true});
  const before=await read('properties',id);
  const prior=await Promise.all(before.unitSummaries.map(u=>read('properties',id,'unitTypes',u.unitId)));
  const append=(u,revision=before.updatedAt)=>admin.updatePropertyComplex({propertyId:id,expectedUpdatedAt:revision,userId:adminId,isAdmin:true,appendUnitsOnly:true,patch:{},units:[u]});
@@ -683,7 +683,7 @@ test('existing public property appends one unit without rewriting parent setting
  const comparable=({updatedAt,unitSummaries,minPricePerMonth,minPricePerNight,minSalePrice,...rest})=>rest;
  assert.deepEqual(comparable(after),comparable(before));
  assert.deepEqual(await Promise.all(before.unitSummaries.map(u=>read('properties',id,'unitTypes',u.unitId))),prior);
- const added=await read('properties',id,'unitTypes',after.unitSummaries[2].unitId);assert.equal(added.propertyId,id);assert.equal(added.ownerId,before.ownerId);
+ const added=await read('properties',id,'unitTypes',after.unitSummaries[2].unitId);assert.equal(added.propertyId,id);assert.equal(added.ownerId,before.ownerId);assert.equal(added.buildingId,'building_qa');assert.equal(added.phaseId,'phase_qa');
  await assert.rejects(append({...unit,unitCode:'A4'}),/property_edit_conflict/);
  const visible=(await guest.readWorkspaceScope(undefined,Promise.resolve(null),()=>true)).complexes.find(p=>p.id===id);
  assert.equal(visible.unitSummaries.length,3); assert.equal(visible.minPricePerMonth,700);

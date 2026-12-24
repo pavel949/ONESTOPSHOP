@@ -81,6 +81,7 @@ import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscro
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
+  fetchPropertyStructure,
   stageResaleUnits,
   stageStructure,
   unitExtrasFor,
@@ -2507,19 +2508,20 @@ export async function updatePropertyComplex(params: {
   }
 
   async function stageEdit(batch: import('firebase/firestore').Transaction, current: Partial<PropertyComplex>) {
-    const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
+    const append = params.appendUnitsOnly === true;
+    const structure: PropertyStructureInput = append ? await fetchPropertyStructure(cleanPropId) : params.structure ?? { phases: [], buildings: [] };
     const effectiveDealModes = patch.dealModes ?? current.dealModes ?? ['rent_long'];
     const effectiveClass = patch.propertyClass ?? current.propertyClass ?? 'condo';
     // Only an admin can change legal facts; for an owner the stored (verified) profile stays in force.
     const effectiveLegal =
       patch.legal !== undefined && params.isAdmin ? cleanLegal(patch.legal, true) : current.legal;
-    const append = params.appendUnitsOnly === true;
     const prior = current.unitSummaries ?? [];
     if (append && (!params.isAdmin || current.approvalStatus!=='approved' || current.listingScope==='standalone' || current.listingScope==='single_unit_in_project' || !('expectedUpdatedAt' in params) || Object.keys(patch).length || params.structure || units?.length!==1 || units[0].id || !units[0].unitCode?.trim() || units[0].availableCount>1 || prior.length>=20)) throw Error('Invalid append request');
     if (append) {
       const nightly=effectiveDealModes.includes('rent_short'), monthly=effectiveDealModes.includes('rent_long');
       const sale=effectiveDealModes.some(m=>m.startsWith('buy_'));
       if(invalidStudioUnit(units!,nightly,monthly,sale,nightly||monthly)!==-1 || (sale&&!nightly&&!monthly&&units![0].salePrice<=0)) throw Error('Invalid unit data');
+      if (units![0].building && structure.buildings.length && !structure.buildings.some(b=>b.name===units![0].building)) throw Error('Unknown building in this complex');
       const key=(u:{building?:string;unitCode?:string})=>JSON.stringify([(u.building??'').trim().toLowerCase(),(u.unitCode??'').trim().toLowerCase()]);
       if(prior.some(u=>key(u)===key(units![0]))) throw Error('Duplicate unit code in this building');
     }
