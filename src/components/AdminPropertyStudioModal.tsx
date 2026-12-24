@@ -135,7 +135,7 @@ interface AdminPropertyStudioModalProps {
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units: StudioUnitDraft[];
-    structure: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
+    structure?: { phases: PhaseDraft[]; buildings: BuildingDraft[] };
   }) => Promise<void>;
 }
 
