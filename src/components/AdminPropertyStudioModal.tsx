@@ -10,7 +10,7 @@ import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
-import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto, propertyDistrictChoices, propertyDistrict, displayPropertyDistrict, eligiblePropertyParent, duplicatePropertyIdentity } from '../domain/propertyStudio';
+import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto, propertyDistrictChoices, propertyDistrict, displayPropertyDistrict, eligiblePropertyParent, duplicatePropertyIdentity, propertyAmenityChoices, propertyClassChoices } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -1808,24 +1808,7 @@ export default function AdminPropertyStudioModal({
                       }}
                       className="w-full px-3.5 py-2.5 bg-mist border border-line rounded-ctl text-ink"
                     >
-                      {taxonomies?.propertyClasses?.length ? ['hotel','condo','villa','resort'].filter(id=>!taxonomies.propertyClasses.some(c=>c.id===id)).map(id=><option key={id} value={id}>{({hotel:t('Отель','Hotel'),villa:t('Вилла','Villa'),condo:t('Квартира','Condo'),resort:t('Курорт','Resort')} as Record<string,string>)[id]}</option>):null}
-                      {taxonomies?.propertyClasses && taxonomies.propertyClasses.length > 0 ? (
-                        taxonomies.propertyClasses.map((cls) => (
-                          <option key={cls.id} value={cls.id}>
-                            {lang === 'ru' ? cls.labelRu : cls.labelEn}
-                          </option>
-                        ))
-                      ) : (
-                        <>
-                          <option value="villa">{t('Вилла', 'Private Villa')}</option>
-                          <option value="condo">{t('Кондоминиум', 'Condominium')}</option>
-                          <option value="resort">{t('Курортный комплекс', 'Resort Complex')}</option>
-                          <option value="hotel">{t('Отель или бутик-отель', 'Boutique / Luxury Hotel')}</option>
-                          <option value="serviced_apartment">{t('Сервисные апартаменты', 'Serviced Residence')}</option>
-                          <option value="townhouse">{t('Таунхаус', 'Townhouse')}</option>
-                          <option value="land">{t('Земельный участок', 'Land Plot')}</option>
-                        </>
-                      )}
+                      {propertyClassChoices(taxonomies?.propertyClasses,propertyClass).map(cls=><option key={cls.id} value={cls.id}>{lang==='ru'?cls.labelRu:cls.labelEn}</option>)}
                     </select>
                   </div>
                 </div>
@@ -2350,13 +2333,7 @@ export default function AdminPropertyStudioModal({
                     <span className="text-xs font-mono text-brand">{guestAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {Array.from(
-                      new Set([
-                        ...GUEST_PROJECT_AMENITIES,
-                        ...(taxonomies?.projectAmenities || []),
-                        ...guestAmenities,
-                      ])
-                    ).map((item) => {
+                    {propertyAmenityChoices(taxonomies?.projectAmenities,GUEST_PROJECT_AMENITIES,guestAmenities).map((item) => {
                       const active = guestAmenities.includes(item);
                       return (
                         <button
@@ -2415,7 +2392,7 @@ export default function AdminPropertyStudioModal({
                     <span className="text-xs font-mono text-info">{visitorAmenities.length}</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {Array.from(new Set([...VISITOR_PROJECT_AMENITIES, ...visitorAmenities])).map((item) => {
+                    {propertyAmenityChoices(taxonomies?.projectAmenities,VISITOR_PROJECT_AMENITIES,visitorAmenities).map((item) => {
                       const active = visitorAmenities.includes(item);
                       return (
                         <button
@@ -2968,13 +2945,7 @@ export default function AdminPropertyStudioModal({
                                 {t('Удобства в этом варианте размещения', 'Private Unit Amenities')}
                               </span>
                               <div className="flex flex-wrap gap-1.5">
-                                {Array.from(
-                                  new Set([
-                                    ...UNIT_AMENITY_OPTIONS,
-                                    ...(taxonomies?.unitAmenities || []),
-                                    ...(unit.unitAmenities || []),
-                                  ])
-                                ).map((am) => {
+                                {propertyAmenityChoices(taxonomies?.unitAmenities,UNIT_AMENITY_OPTIONS,unit.unitAmenities||[]).map((am) => {
                                   const active = (unit.unitAmenities || []).includes(am);
                                   return (
                                     <button

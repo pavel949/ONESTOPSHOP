@@ -105,3 +105,27 @@ export function duplicatePropertyIdentity(projects: readonly {id:string;destinat
     ((p.propertyCode && norm(p.propertyCode)===norm(code)) ||
       (!editingId && scope!=='standalone' && p.listingScope!=='standalone' && norm(p.title)===norm(title) && areaKey(p.area)===areaKey(area))));
 }
+
+/** An explicitly empty registry is not a request to restore removed defaults.
+ * Existing selections remain editable even after the dictionary changes. */
+export function propertyAmenityChoices(configured: readonly string[] | undefined, defaults: readonly string[], selected: readonly string[]) {
+ return [...new Set([...(configured ?? defaults), ...selected])];
+}
+type PropertyClassChoice = {id:string;labelEn:string;labelRu:string};
+const structuralClasses: PropertyClassChoice[] = [
+ {id:'hotel',labelEn:'Hotel',labelRu:'Отель'},
+ {id:'condo',labelEn:'Condominium',labelRu:'Кондоминиум'},
+ {id:'villa',labelEn:'Private Villa',labelRu:'Вилла'},
+ {id:'resort',labelEn:'Resort Complex',labelRu:'Курортный комплекс'},
+];
+const optionalClasses: PropertyClassChoice[] = [
+ {id:'serviced_apartment',labelEn:'Serviced Residence',labelRu:'Сервисные апартаменты'},
+ {id:'townhouse',labelEn:'Townhouse',labelRu:'Таунхаус'},
+ {id:'land',labelEn:'Land Plot',labelRu:'Земельный участок'},
+];
+export function propertyClassChoices(configured: readonly PropertyClassChoice[] | undefined, selected: string) {
+ const byId=new Map<string,PropertyClassChoice>();
+ for(const row of [...(configured??[...structuralClasses,...optionalClasses]),...structuralClasses]) if(!byId.has(row.id))byId.set(row.id,row);
+ if(selected&&!byId.has(selected))byId.set(selected,{id:selected,labelEn:selected,labelRu:selected});
+ return [...byId.values()];
+}

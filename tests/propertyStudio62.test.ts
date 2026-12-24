@@ -94,3 +94,13 @@ test('property districts are configured, canonical, and destination-specific',()
  assert.equal(duplicatePropertyIdentity([p],'phuket','NEW','Existing','Ката','portfolio_in_project')?.id,'p1');
  assert.equal(duplicatePropertyIdentity([p],'bali','a-001','Existing','Kata','portfolio_in_project'),undefined);
 });
+
+import {propertyAmenityChoices,propertyClassChoices} from '../src/domain/propertyStudio';
+test('property registry options respect intentional emptiness and preserve selected legacy values',()=>{
+ assert.deepEqual(propertyAmenityChoices(['Pool','Garden'],['Old default'],['Legacy']),['Pool','Garden','Legacy']);
+ assert.deepEqual(propertyAmenityChoices([],['Old default'],['Legacy']),['Legacy']);
+ assert.deepEqual(propertyAmenityChoices(undefined,['Default'],['Default','Legacy']),['Default','Legacy']);
+ assert.deepEqual(propertyClassChoices([],'old_class').map(x=>x.id),['hotel','condo','villa','resort','old_class']);
+ assert.equal(propertyClassChoices([{id:'villa',labelEn:'Configured villa',labelRu:'Новая вилла'}],'villa').find(x=>x.id==='villa')?.labelEn,'Configured villa');
+ assert.ok(propertyClassChoices(undefined,'condo').some(x=>x.id==='land'));
+});
