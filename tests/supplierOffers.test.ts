@@ -5,9 +5,9 @@ import type {AddressInfo} from 'node:net'
 import {readFileSync} from 'node:fs'
 import express from 'express'
 import {deleteApp, initializeApp} from 'firebase-admin/app'
-import {getFirestore} from 'firebase-admin/firestore'
+import {getFirestore, Timestamp as AdminTimestamp} from 'firebase-admin/firestore'
 import {initializeTestEnvironment, type RulesTestEnvironment} from '@firebase/rules-unit-testing'
-import {collection, doc, getDocs, query, serverTimestamp, updateDoc, where} from 'firebase/firestore'
+import {collection, doc, getDocs, query, serverTimestamp, Timestamp, updateDoc, where} from 'firebase/firestore'
 import {maxAttempts, registerSupplierOffers} from '../server/supplierOffers'
 import type {FileStore} from '../server/supplierFiles'
 import type {Generate} from '../server/offerParser'
@@ -111,8 +111,31 @@ test('an email becomes a supplier, files and a draft that guests see only after 
   assert.equal((await publish(d.id, {guestPrice: 87500}, [image])).status, 200)
   const [card] = (await shelf()).docs
   assert.deepEqual([card.get('pricePerDay'), card.get('pricePerWeek'), card.get('area'), card.get('titleRu')], [2500, 17500, 'Chalong', 'Азимут 55'])
-  // Whole number only: the fraction of a stored time may contain the same digits.
-  assert.ok(!/Комиссия|\b70000\b|sales@/.test(JSON.stringify(card.data())), 'private terms stay private')
+  // Verify the complete public projection, not substrings in machine metadata. Any
+  // unexpected key or changed public text/price (including a numeric or string net
+  // price, private commission or contact) is a failed privacy check.
+  const expected = {id: 'ch_yacht_' + d.id, destinationId: 'phuket', ownerId: 'admin', approvalStatus: 'approved', category: 'yacht',
+    title: 'Azimut 55', titleRu: 'Азимут 55', area: 'Chalong', description: 'Private yacht with a crew.', image: `https://files.example.test/admin/${d.id}/${image}`,
+    pricePerDay: 2500, pricePerWeek: 17500, capacity: 12, specs: '55 ft, 2 cabins'}
+  const assertPrivate = (data: Record<string, unknown>) => {
+    const {createdAt, updatedAt, ...publicFields} = data
+    assert.ok(createdAt instanceof Timestamp && updatedAt instanceof Timestamp, 'metadata must contain real Firestore timestamps, not arbitrary text')
+    assert.deepEqual(publicFields, expected, 'private terms stay private; exact public listing fields only')
+  }
+  assertPrivate(card.data())
+  // Recreate the intermittent failure deterministically: a perfectly valid server
+  // timestamp at 70 ms contains 70000 in its nanoseconds serialization. No business
+  // field is modified. The guest must still see the exact same safe public card.
+  const collision = AdminTimestamp.fromMillis(1700000000070)
+  await db.doc('charters/' + card.id).update({createdAt: collision, updatedAt: collision})
+  const [sameCard] = (await shelf()).docs
+  const sameFields = sameCard.data()
+  assert.match(JSON.stringify(sameFields.updatedAt), /70000/, 'timestamp alone reproduces the old false positive')
+  assertPrivate(sameFields)
+  for (const leak of [{supplierPrice: 70000}, {supplierPrice: '70000'}, {terms: 'Комиссия 15%'}, {email: 'sales@sea.test'},
+    {description: 'Private yacht, net 70000'}, {specs: '55 ft, sales@sea.test'}, {description: 'Комиссия 15%'}]) {
+    assert.throws(() => assertPrivate({...sameFields, ...leak}), {name: 'AssertionError'}, 'structured check rejects leaked values in both known and unexpected fields')
+  }
   // The saved record satisfies the same rules as every other listing, so the operator can edit it later.
   await db.doc('admins/admin').set({uid: 'admin'})
   await updateDoc(doc(env.authenticatedContext('admin', {email_verified: true}).firestore(), 'charters', card.id), {title: 'Azimut 55 Fly', updatedAt: serverTimestamp()})
