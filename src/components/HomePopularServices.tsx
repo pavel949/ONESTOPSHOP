@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
+  Bike,
   Car,
   Flower2,
   Headset,
@@ -8,7 +9,13 @@ import {
   LifeBuoy,
   PlaneLanding,
   Sailboat,
+  Map,
   ShieldCheck,
+  Sparkles,
+  Stamp,
+  Ticket,
+  Utensils,
+  Zap,
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -16,37 +23,41 @@ import { niches, type Hub, type Niche } from '../domain/marketHubs';
 
 interface HomePopularServicesProps {
   onOpen: (entry: Hub | Niche) => void;
+  onOpenShop: (category: string) => void;
   onOpenSos: () => void;
 }
 
 const SERVICE_CHIPS: Array<{
-  id: string;
   ru: string;
   en: string;
   Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  slug?: string;
-  urgent?: boolean;
+  slug: string;
+  /** Category inside the services catalogue, when no niche page matches exactly. */
+  shop?: string;
 }> = [
-  { id: 'yachts', ru: 'Яхты и катера', en: 'Yachts & speedboats', Icon: Sailboat, slug: 'yachts' },
-  { id: 'transfers', ru: 'Трансфер из аэропорта', en: 'Airport transfer', Icon: PlaneLanding, slug: 'transfers' },
-  { id: 'flowers', ru: 'Цветы', en: 'Flowers', Icon: Flower2, slug: 'flowers' },
-  { id: 'car-rental', ru: 'Авто и байки', en: 'Cars & motorbikes', Icon: Car, slug: 'car-rental' },
-  { id: 'urgent', ru: 'Срочная помощь', en: 'Urgent help', Icon: LifeBuoy, urgent: true },
+  { slug: 'transfers', ru: 'Трансферы', en: 'Transfers', Icon: PlaneLanding },
+  { slug: 'car-rental', ru: 'Аренда авто', en: 'Car rental', Icon: Car },
+  { slug: 'bike-rental', ru: 'Аренда байков', en: 'Bike rental', Icon: Bike, shop: 'bikes' },
+  { slug: 'fast-track', ru: 'Fast Track', en: 'Fast Track', Icon: Zap },
+  { slug: 'flowers', ru: 'Цветы', en: 'Flowers', Icon: Flower2 },
+  { slug: 'cleaning', ru: 'Уборка', en: 'Cleaning', Icon: Sparkles },
+  { slug: 'visas', ru: 'Визы', en: 'Visas', Icon: Stamp },
+  { slug: 'yachts', ru: 'Яхты', en: 'Yachts', Icon: Sailboat },
+  { slug: 'tours', ru: 'Экскурсии', en: 'Tours', Icon: Map },
+  { slug: 'restaurants', ru: 'Рестораны', en: 'Restaurants', Icon: Utensils },
+  { slug: 'shows', ru: 'Шоу и билеты', en: 'Shows & tickets', Icon: Ticket },
 ];
 
 export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
   onOpen,
+  onOpenShop,
   onOpenSos,
 }) => {
   const { t } = useLanguage();
 
   const handleChip = (chip: (typeof SERVICE_CHIPS)[number]) => {
-    if (chip.urgent) {
-      onOpenSos();
-      return;
-    }
-    const found = chip.slug ? niches.find((n) => n[1] === chip.slug) : undefined;
-    onOpen(found ?? 'services');
+    if (chip.shop) return onOpenShop(chip.shop);
+    onOpen(niches.find((n) => n[1] === chip.slug) ?? 'services');
   };
 
   const trustItems = [
@@ -62,13 +73,13 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
     },
     {
       Icon: ShieldCheck,
-      ru: 'Прозрачные условия',
-      en: 'Transparent terms',
+      ru: 'Условия видны до оплаты',
+      en: 'Terms shown before you pay',
     },
     {
       Icon: Headset,
-      ru: 'Живая помощь по запросу',
-      en: 'Human help on demand',
+      ru: 'Отвечает человек, не бот',
+      en: 'A person answers, not a bot',
     },
   ];
 
@@ -97,24 +108,25 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
           const { Icon } = chip;
           return (
             <button
-              key={chip.id}
+              key={chip.slug}
+              data-shortcut={chip.slug}
               type="button"
               onClick={() => handleChip(chip)}
-              className={`inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                chip.urgent
-                  ? 'bg-ochre-50 text-ochre border border-ochre/20 hover:border-ochre/50'
-                  : 'bg-field text-ink border border-line hover:border-ocean hover:text-ocean'
-              }`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-field px-4 text-sm font-semibold text-ink transition-colors cursor-pointer whitespace-nowrap hover:border-ocean hover:text-ocean"
             >
-              <Icon
-                className={`size-4 shrink-0 ${chip.urgent ? 'text-ochre' : 'text-ocean'}`}
-                strokeWidth={1.8}
-                aria-hidden="true"
-              />
+              <Icon className="size-4 shrink-0 text-ocean" strokeWidth={1.8} aria-hidden="true" />
               <span>{t(chip.ru, chip.en)}</span>
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={onOpenSos}
+          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ochre/20 bg-ochre-50 px-4 text-sm font-semibold text-ochre transition-colors cursor-pointer whitespace-nowrap hover:border-ochre/50"
+        >
+          <LifeBuoy className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span>{t('Экстренная помощь', 'Emergency help')}</span>
+        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 rounded-card border border-line bg-mist p-4 sm:p-5">

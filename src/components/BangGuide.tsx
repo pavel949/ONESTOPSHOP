@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import { responsive } from '../utils/responsiveImage';
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {RequestReview,ScheduleDraft} from './RequestReview'
@@ -42,7 +43,7 @@ import type { BangCard } from '../data/bangTypes';
 import { homes } from '../data/bangGuide';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 
-const price = (n: number) => '฿' + n.toLocaleString('en-US');
+const price = thb;
 export function AddressPresets({
   destinationId,
   onChoose,
@@ -667,7 +668,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       </div>
     );
   const draftKey=JSON.stringify(['guide',item.id,unitName,intent])
-  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
+  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bangtao']
     .filter(Boolean)
     .join(' · ');
   // WhatsApp needs no account and carries what the guest has filled in so far. For a guest who

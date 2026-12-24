@@ -11,10 +11,12 @@ const click=name=>p.getByRole('button',{name,exact:true}).first().click()
 try{
 await go('restaurants')
 await click(/^Фильтры/)
-for(const x of ['Тайская','Итальянская','Лагуна'])await click(x)
+// The same chips also sit in the quick row under the open filter sheet.
+const sheet=p.getByRole('dialog')
+for(const x of ['Тайская','Итальянская','Лагуна'])await (await sheet.count()?sheet:p).getByRole('button',{name:x,exact:true}).first().click()
 if(width<768)await click(/Показать|Применить|Готово/)
 await snap('dining')
-assert.match(await p.locator('main').innerText(),/Справочник через консьержа:\s*2/)
+assert.match(await p.locator('main').innerText(),/Найдено:?\s*2\b/)
 await go('tours')
 for(const x of ['Сегодня','Завтра','С детьми','От 6 ч']){
  await click(x)

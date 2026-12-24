@@ -25,6 +25,9 @@ test('origin must be plain https; env wins; absent means local', () => {
     assert.throws(() => parseMediaOrigin(bad));
   assert.equal(mediaOrigin('/nonexistent', { MEDIA_ORIGIN: O }), O);
   assert.equal(mediaOrigin('/nonexistent', {}), undefined);
+  // The server parses the same variable at start-up, so 'local' must be valid there too.
+  assert.equal(parseMediaOrigin('local'), undefined);
+  assert.equal(mediaOrigin(process.cwd(), { MEDIA_ORIGIN: 'local' }), undefined);
 });
 
 test('MEDIA_ORIGIN=local ignores the committed media.json, so offline tests use public/', () => {

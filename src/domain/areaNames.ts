@@ -72,9 +72,24 @@ export function areaChoices(values:readonly string[],t?:(ru:string,en:string)=>s
  }
  return [...choices.values()]
 }
+// A supplier who covers the whole island must stay visible in every district.
+const wholeIsland=/^(?:(?:весь[\s_-]*)?(?:пхукет|остров)|(?:all[\s_-]*)?phuket|phuket[\s_-]*island|island[\s_-]*wide|ภูเก็ต)$/iu
+export const isWholeIsland=(value?:string)=>wholeIsland.test((value??'').trim())
+/** "Bangtao / Airport" serves both places. */
+export const areaParts=(value?:string)=>(value??'').split(/\s*[\/,;]\s*/).map(v=>v.trim()).filter(Boolean)
+export function inDistricts(value:string|undefined,selected:readonly string[]){
+ if(!selected.length)return true
+ const parts=areaParts(value),keys=new Set(parts.map(areaKey))
+ return parts.some(isWholeIsland)||selected.some(area=>keys.has(areaKey(area)))
+}
+
+/** A home also answers for the neighbouring districts named in searchAreas. */
+export const homeInDistricts=(home:{area?:string;searchAreas?:readonly string[]},selected:readonly string[])=>
+ !selected.length||[home.area,...(home.searchAreas??[])].some(area=>inDistricts(area,selected))
+
 export const quickChip='inline-flex items-center justify-center min-h-11 max-w-full px-3 py-1.5 rounded-full border border-line bg-white text-sm font-semibold leading-snug text-brand hover:bg-mist hover:border-brand focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50'
 
-export const phuketDistricts=['Bangtao','Cherngtalay','Kamala','Rawai','Kata','Karon','Patong','Surin','Layan','Laguna','Nai Harn','Chalong','Phuket Town','Kathu','Koh Kaew','Nai Yang','Mai Khao','Nai Thon','Cape Panwa','Thalang']
+export const phuketDistricts=['Bangtao','Cherngtalay','Kamala','Rawai','Kata','Karon','Patong','Surin','Layan','Laguna','Nai Harn','Chalong','Phuket Town','Kathu','Koh Kaew','Nai Yang','Mai Khao','Nai Thon','Cape Panwa','Thep Krasattri','Thalang']
 export function rentalDistricts(dest:string,values:string[]){
  return areaChoices(dest==='phuket'?[...values,...phuketDistricts]:values).map(([id])=>id)
 }

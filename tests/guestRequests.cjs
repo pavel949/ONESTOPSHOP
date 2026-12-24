@@ -89,7 +89,8 @@ const server=http.createServer((req,res)=>{
     for(const width of [390,1440]){
       page=await open('/phuket/real-estate/sale?lang=ru',width)
       const brief=page.locator('[data-buyer-brief]').first()
-      await brief.locator('summary').click()
+      await brief.locator('summary').waitFor()
+      if(!await brief.locator('[name=area]').isVisible())await brief.locator('summary').click()
       await brief.locator('[name=area]').fill('Bang Tao')
       await brief.locator('[name=permission]').check()
       await brief.locator('button[type=submit]').click()
@@ -121,7 +122,7 @@ const server=http.createServer((req,res)=>{
     // Every section stays on the storefront.
     page=await open('/?tab=home&lang=ru')
     await page.locator('[data-support]').waitFor()
-    assert.equal(await page.locator('[data-edition]').count(),1)
+    assert.equal(await page.locator('footer a[href^="/lifestyle/phuket"]').count(),1)
     await page.context().close()
     console.log('PASS guest requests without an account')
   }finally{await browser.close();server.close()}

@@ -28,6 +28,7 @@ import {BrowseContext, Discover} from './Discover';
 import {TeamHelperStrip} from './MarketplacePageHeader';
 import {niches} from '../domain/marketHubs';
 import {AddToTrip} from '../tripBundle';
+import {AddToRequest} from '../conciergeList';
 import { findTrips, tripFamily, tripDuration } from '../data/phuketTrips';
 import { useOfferEdits } from '../services/offerEditsLive';
 import {SearchAssistance} from './SearchAssistance';
@@ -37,7 +38,8 @@ import {BangGuide,AddressPresets} from './BangGuide';
 import DeliveryPointPicker from './DeliveryPointPicker';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 import CustomerSlots from './CustomerSlots';
-import {cuisines,tableRequest} from '../domain/localMarkets';
+import {tableRequest} from '../domain/localMarkets';
+import {subcategoryLabel} from '../domain/catalogTaxonomy';
 import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {sortPrices,activeFleet,catalogTourRoot,groupMinimum,matchesVesselType,matchesStorefront,sameFleetQuote,verticalBranch} from '../domain/storefrontSearch';
@@ -193,34 +195,6 @@ const VERTICAL_RU_TITLES: Record<string, string> = {
   wellness_nature: 'Спа, гольф и природа',
 };
 
-const SUBCATEGORY_RU_TITLES: Record<string, string> = {
-  All: 'Все',
-  'Fishing Charters': 'Морская рыбалка',
-  'Island Hopping': 'Поездки по островам',
-  'Temples & Culture': 'Храмы и культура',
-  'Jungle & Adventure': 'Джунгли и приключения',
-  'Eco & Elephants': 'Экотуры и слоны',
-  'Sunset Dinner Cruise': 'Ужин на закате на воде',
-  'Private Yachts': 'Частные яхты',
-  'Cabaret':'Кабаре',
-  'Spa':'Спа',
-  'Sailing Catamarans': 'Парусные катамараны',
-  'Island Excursions': 'Экскурсии на острова',
-  'Diving & Snorkeling': 'Дайвинг и снорклинг',
-  'Cultural Shows': 'Культурные шоу',
-  'Muay Thai VIP': 'Тайский бокс, VIP-места',
-  'Beach Club Cabanas': 'Пляжные клубы',
-  Waterparks: 'Аквапарки',
-  'Private Villa Chef': 'Ужин с шеф-поваром на вилле',
-  'Culinary Tours': 'Гастротуры',
-  'Cooking Classes': 'Кулинарные мастер-классы',
-  'In-Villa Spa & Longevity': 'Спа и детокс на вилле',
-  'Golf Tee Times': 'Гольф и бронирование времени игры',
-  'Ethical Sanctuaries': 'Заповедники и слоны',
-  'Jungle & Waterfall': 'Джунгли и водопады',
-  Featured: 'Избранное',
-};
-
 function parseDurationHours(label: string): number {
   const lower = (label || '').toLowerCase();
   if (lower.includes('18 holes')) return 4.5;
@@ -291,8 +265,7 @@ export default function ExperiencesAndCatalog({
   const getVerticalTitle = (vert: CatalogVertical) =>
     lang === 'ru' ? vert.titleRu || VERTICAL_RU_TITLES[vert.id] || vert.title : vert.title;
 
-  const getSubcategoryLabel = (sub: string) =>
-    lang === 'ru' ? cuisines[sub] || SUBCATEGORY_RU_TITLES[sub] || sub : sub;
+  const getSubcategoryLabel = (sub: string) => subcategoryLabel(sub, lang);
 
   const experienceVerticals = useMemo(
     () =>
@@ -1354,12 +1327,6 @@ export default function ExperiencesAndCatalog({
             {t('Справочник через консьержа','Directory via concierge')}: <strong className="text-ink font-semibold">{diningResults.guides}</strong>
           </p>}
       <Picks rows={[...offers,...(showChartersSection?boats:[])]} ids={browse.ids} reviews={reviews}/>
-      {!restaurantNiche && (
-        <ConciergeRequestRail
-          layout="bar"
-          contextLabel={t('Впечатления и консьерж', 'Experiences & concierge')}
-        />
-      )}
       {canPublish && (
           <button
             type="button"
@@ -1413,6 +1380,8 @@ export default function ExperiencesAndCatalog({
       )}
 
       </>
+      <div className={restaurantNiche?'space-y-4':'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start'}>
+      <div className="min-w-0 space-y-4">
       {/* Unified Experiences Grid */}
       {filteredOfferings.length > 0 && restaurantNiche && (
         <section className="space-y-3" aria-label={t('Запрос столика онлайн', 'Online table requests')}>
@@ -1424,11 +1393,11 @@ export default function ExperiencesAndCatalog({
           </div>
           <div className={MARKET_GRID_CLASS}>
             {offers.map((off) => {
-              const tableReviews = reviews.filter((r) =>
+              const venueReviews = reviews.filter((r) =>
                 r.targetType === 'experience' && r.targetId === off.id
               );
-              const avgRating = tableReviews.length > 0
-                ? (tableReviews.reduce((acc, r) => acc + r.rating, 0) / tableReviews.length).toFixed(1)
+              const avgRating = venueReviews.length > 0
+                ? (venueReviews.reduce((acc, r) => acc + r.rating, 0) / venueReviews.length).toFixed(1)
                 : null;
               const openVenue = () => chooseExperience(off);
               const eyebrow = [areaLabel(off.area, t), getSubcategoryLabel(off.subcategory)].filter(Boolean).join(' · ');
@@ -1482,7 +1451,7 @@ export default function ExperiencesAndCatalog({
         </section>
       )}
       {filteredOfferings.length > 0 && !restaurantNiche && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className={MARKET_GRID_CLASS}>
           {offers.map((off) => {
             const vert = verticals.find((v) => v.id === off.verticalId);
             const info=programs[off.id]
@@ -1670,7 +1639,7 @@ export default function ExperiencesAndCatalog({
             </div>
           </div>
 
-          <div className={selectedVerticalId==='hub:yachts'?"grid grid-cols-1 gap-6":"grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"}>
+          <div className={selectedVerticalId==='hub:yachts'?"grid grid-cols-1 gap-6":MARKET_GRID_CLASS}>
             {boats.map((ch) => (
               <article
                 data-offer-card="" data-layout={selectedVerticalId==='hub:yachts'?"marine":undefined} key={ch.id} id={'fleet-'+ch.id} tabIndex={-1}
@@ -1765,8 +1734,8 @@ export default function ExperiencesAndCatalog({
             </select>
           </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {results.visible('trips',tripCards).slice(0,3).map(r=>{
+        <div className={MARKET_GRID_CLASS}>
+          {results.visible('trips',tripCards).slice(0,4).map(r=>{
             const tripSaved = browse.ids.includes('trip-'+r.id);
             const unitSuffix = r.sub==='Sailing Catamarans'
               ? t('за чартер','per charter')
@@ -1787,8 +1756,9 @@ export default function ExperiencesAndCatalog({
               >
                 <Heart className={`w-4 h-4 ${tripSaved?'fill-danger text-danger':'text-ink hover:text-danger'}`} strokeWidth={1.75} />
               </button>
-              <div className="w-full aspect-[4/3] bg-mist overflow-hidden">
+              <div className="relative w-full aspect-[4/3] bg-mist overflow-hidden">
                 <img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt={t(r.ru,r.en)} className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"/>
+                {destinationId==='phuket'&&<AddToRequest item={{id:r.id,ru:r.ru,en:r.en,priceThb:r.price??undefined}}/>}
               </div>
               <div className="flex flex-col gap-2 p-4 grow">
                 <span className="text-xs font-medium text-muted">
@@ -1831,8 +1801,8 @@ export default function ExperiencesAndCatalog({
           )}
         />
 
-        {results.visible('trips',tripCards).length > 3 && (
-          <LocalCollections rows={results.visible('trips',tripCards).slice(3)} group={selectedVerticalId==='all'&&!activeCriteria&&!browse.trail.length?r=>{
+        {results.visible('trips',tripCards).length > 4 && (
+          <LocalCollections rows={results.visible('trips',tripCards).slice(4)} group={selectedVerticalId==='all'&&!activeCriteria&&!browse.trail.length?r=>{
             if(tripFamily(r.id))return t('Вместе с детьми','With children')
             if(r.root==='shows_events'||r.id==='hkt_trip_sunset')return t('Планы на вечер','Evening plans')
             if(r.vertical==='sea_programs')return t('Море и острова','Sea and islands')
@@ -1848,7 +1818,7 @@ export default function ExperiencesAndCatalog({
                     ? t('за взрослого','per adult')
                     : t('за гостя','per guest');
             return <article key={r.id} data-offer-card="" data-trip={r.id} className="flex flex-col rounded-card bg-white border border-line overflow-hidden">
-              <img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>
+              <div className="relative"><img src={r.image??'/demo/'+r.photo+'.webp'} loading="lazy" alt="" className="aspect-[4/3] w-full object-cover"/>{destinationId==='phuket'&&<AddToRequest item={{id:r.id,ru:r.ru,en:r.en,priceThb:r.price??undefined}}/>}</div>
               <div className="flex flex-col gap-2.5 p-4 grow">
                 <h3 className="text-base sm:text-lg font-semibold text-ink">{t(r.ru,r.en)}</h3>
                 {(toursOnly||r.hours||tripFamily(r.id)||dateFilter)&&<div className="flex flex-wrap gap-2 text-xs text-brand font-semibold">
@@ -1867,6 +1837,10 @@ export default function ExperiencesAndCatalog({
         )}
         {results.more('trips',tripCards.length)}
       </section>}
+      </div>
+      {!restaurantNiche&&<ConciergeRequestRail type="experience_enquiry" destinationId={destinationId} initialDate={dateFilter} initialGuests={minGuests}
+        authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>}
+      </div>
 
       {/* Offering Escrow Booking Modal */}
       <AnimatePresence>

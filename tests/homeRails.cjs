@@ -13,7 +13,7 @@ const layout=await p.locator('[data-shelf],[data-home-homes],[data-support],foot
 console.log(width,layout)
 for(const img of await p.locator('.offer-strip img,[data-home-homes] img,main img[src^="/guides/"]').all())await img.evaluate(async el=>{el.loading='eager';await el.decode()})
 if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg',fullPage:true})
-assert.deepEqual(layout.map(x=>x[0]),['rentals','apartments','experiences','services','sale','SECTION','FOOTER'])
+assert.deepEqual(layout.map(x=>x[0]),['rentals','experiences','sale','SECTION','FOOTER'])
 // Phones keep the footer folded; desktop shows every column open.
 assert(layout.at(-1)[1]<(width<1024?380:700))
 await p.locator('[data-shelf=rentals]').getByText(/Layantara Villa Resort/i).waitFor()
@@ -40,11 +40,11 @@ for(const [name,slug] of [
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
  await p.locator('[data-support]').waitFor()
 }
-for(const section of ['apartments','experiences','services','sale']){
- const el=p.locator(section==='sale'?'[data-home-homes] .offer-strip button':'[data-shelf='+section+'] .offer-strip > *').first()
+for(const section of ['experiences','services','sale']){
+ const el=p.locator(section==='services'?'main button[data-shortcut=transfers]':section==='sale'?'[data-home-homes] .offer-strip button':'[data-shelf='+section+'] .offer-strip > *').first()
  await el.click()
  await p.waitForTimeout(750)
- const expected={apartments:'apt=H608',experiences:'experiences/yachts',services:'services/transfers',sale:'project=sudara'}
+ const expected={experiences:'experiences/yachts',services:'services/transfers',sale:'project=sudara'}
  assert(p.url().includes(expected[section]),p.url())
  if(section==='sale')await p.getByText(/Sudara Residences Phuket/i).first().waitFor()
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')

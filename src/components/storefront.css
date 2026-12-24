@@ -27,15 +27,12 @@
   scroll-snap-align: start;
 }
 
-.market-quick > button[aria-controls] {
-  border-color: var(--color-brand);
-}
 
 .market-quick > button[aria-expanded=true],
 .market-quick > button[data-active=true],
 .market-facets > button[aria-pressed=true],
 [data-guide=flowers] [role=group] > button[aria-pressed=true] {
-  color: #fff;
+  color: var(--color-on-brand);
   background: var(--color-brand);
   border-color: var(--color-brand);
 }
@@ -80,5 +77,5 @@
   border-radius: var(--radius-ctl);
   padding: 6px 12px;
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-on-brand);
 }

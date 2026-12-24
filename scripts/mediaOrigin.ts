@@ -11,6 +11,7 @@ export const MEDIA_PREFIXES = ['bang'] as const;
 const LITERAL = new RegExp(`(["'\`])/(${MEDIA_PREFIXES.join('|')})/`, 'g');
 
 export function parseMediaOrigin(value: unknown): string | undefined {
+  // 'local' keeps files on this server; build and runtime read the same variable.
   if (typeof value !== 'string' || !value.trim() || value.trim() === 'local') return undefined;
   const url = new URL(value.trim());
   if (url.protocol !== 'https:' || url.search || url.hash || url.username || url.password)
@@ -19,9 +20,9 @@ export function parseMediaOrigin(value: unknown): string | undefined {
 }
 
 // Precedence: environment, then the committed media.json written by the AI Studio export.
-// MEDIA_ORIGIN=local ignores media.json, so tests that block the network use the files in public/.
+// MEDIA_ORIGIN=local ignores media.json: browser tests run without internet and need the files in dist.
 export function mediaOrigin(root = process.cwd(), env = process.env): string | undefined {
-  if (env.MEDIA_ORIGIN === 'local') return undefined;
+  if (env.MEDIA_ORIGIN?.trim() === 'local') return undefined;
   const fromEnv = parseMediaOrigin(env.MEDIA_ORIGIN);
   if (fromEnv) return fromEnv;
   const file = path.join(root, 'media.json');

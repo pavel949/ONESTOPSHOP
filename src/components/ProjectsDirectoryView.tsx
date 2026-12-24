@@ -1,4 +1,4 @@
-import {areaChoices,areaKey,areaLabel} from '../domain/areaNames';
+import {areaChoices,areaLabel,inDistricts} from '../domain/areaNames';
 import {CatalogState} from '../domain/catalogState'
 import {matchesStayType,residenceOffers} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
@@ -100,12 +100,10 @@ export default function ProjectsDirectoryView({
   );
 
   const districts = useMemo(() => {
-    const set: string[] = [];
-    if(destinationId==='phuket')homes.forEach(h=>set.push(h.area||'Bangtao'));
-    enrichedProjects.forEach((p) => {
-      if (p.area) set.push(p.area);
-    });
-    return areaChoices(set).map(([id]) => id);
+    return areaChoices([
+      ...(destinationId === 'phuket' ? homes.map((h) => h.area || 'Bangtao') : []),
+      ...enrichedProjects.map((p) => p.area || ''),
+    ]).map(([id]) => id);
   }, [enrichedProjects, destinationId]);
 
   const contact=React.useContext(GuideContact);
@@ -129,7 +127,7 @@ export default function ProjectsDirectoryView({
         if (!matchesBilingualQuery(hay + keywords, reference ? query.replaceAll('/', ' ') : query)) return false;
       }
 
-      if (districtFilter !== 'all' && areaKey(proj.area) !== areaKey(districtFilter) &&
+      if (districtFilter !== 'all' && !inDistricts(proj.area, [districtFilter]) &&
           !(reference && includesDistrict(reference, districtFilter))) return false;
       if (!matchesStayType(classes,proj.propertyClass,reference?.id??proj.id)) return false;
       if (dealFilter !== 'all' && !proj.dealModes.includes(dealFilter)) return false;

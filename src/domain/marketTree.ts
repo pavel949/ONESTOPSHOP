@@ -1,5 +1,5 @@
-import {areaChoices,areaKey} from './areaNames';
 import type {CatalogOffering, ServiceProvider, ServiceProviderCategory} from '../types';
+import {areaChoices,areaKey,areaParts,inDistricts,isWholeIsland} from './areaNames';
 
 export type Branch = {id:string;ru:string;en:string};
 export type Path = [Branch,Branch,Branch];
@@ -46,9 +46,9 @@ add('household',home,branch('food','Питание','Meals'),'chef','Повар 
 add('tutor',family,branch('education','Образование','Education'),'tutor','Репетитор','Tutor');
 add('household',flowers,branch('bouquets','Букеты','Bouquets'),'bouquet','Доставка букета','Bouquet delivery');
 add('household',flowers,branch('baskets','Корзины','Baskets'),'basket','Цветочная корзина','Flower basket');
-add('auto_rental',cars,rental,'rental','Прокат','Car Rental','Car & Motorbike Rental');
+add('auto_rental',cars,rental,'rental','Прокат','Car Rental','Car & Motorbike Rental','Cars','SUVs');
 add('auto_rental',bikes,branch('scooters','Скутеры','Scooters'),'scooter','Прокат скутера','Scooter rental','Scooters','Аренда скутера','Скутеры');
-add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),'motorbike','Аренда байка','Motorbike rental','Bike rental','Motorbike','Motorcycles','Байки','Аренда байков');
+add('auto_rental',bikes,branch('motorbikes','Мотоциклы','Motorcycles'),'motorbike','Аренда байка','Motorbike rental','Bike rental','Motorbike','Motorbikes','Motorcycles','Байки','Аренда байков');
 add('transfer',travel,transfer,'transfer','Трансфер','Transfer','Transfers','Executive Transfers','Boat & Yacht Transfers','Трансферы');
 add('transfer',travel,transfer,'airport','Трансфер из аэропорта','Airport Transfer');
 add('driver',travel,branch('driver','Водитель','Driver'),'driver','Личный водитель','Chauffeur','Driver');
@@ -78,6 +78,9 @@ const inVertical:Record<string,Record<string,string>>={
 const leaves=new Map(services.map(item=>[item.path[2].id,item]));
 export function serviceNode(row:Row) {
   if ('subcategory' in row) {
+    // The combined "Car & Motorbike Rental" category holds both; the title says which one this is.
+    if (row.subcategory==='Car & Motorbike Rental' && /scooter|motorbike|motorcycle|скутер|байк|мотоцикл/i.test(row.title+' '+(row.titleRu||'')))
+      return aliases.get('scooters');
     const name=row.subcategory.trim().toLowerCase();
     return aliases.get(name)??leaves.get(inVertical[row.verticalId]?.[name]??'');
   }
@@ -119,8 +122,9 @@ export function tourRoot(vertical:string,sub:string,configured:Branch){
 
 // Options keep the first stored spelling, but "Bang Tao" and "Бангтао" are one choice and one match.
 export function districtFilter(rows: {area?:string}[], selected:string[]){
-  const options=areaChoices(rows.map(row=>row.area?.trim()||'')).map(([id])=>id).sort()
-  const wanted=new Set(selected.map(areaKey))
-  const active=options.filter(area=>wanted.has(areaKey(area)))
-  return {options,active,matches:(row:{area?:string})=>!active.length||wanted.has(areaKey(row.area||''))}
+  const options=areaChoices(rows.flatMap(row=>areaParts(row.area)).filter(area=>!isWholeIsland(area)))
+    .map(([,name])=>name).sort()
+  const known=new Set(options.map(areaKey))
+  const active=areaChoices(selected).map(([,name])=>name).filter(area=>known.has(areaKey(area)))
+  return {options,active,matches:(row:{area?:string})=>inDistricts(row.area,active)}
 }

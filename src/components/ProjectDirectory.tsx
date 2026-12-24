@@ -1,4 +1,5 @@
-import {areaChoices,areaKey,areaLabel} from '../domain/areaNames';
+import { thb } from '../domain/thb';
+import {areaChoices,areaLabel,homeInDistricts} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import {fetchApprovedListings} from '../services/unitListings'
 import {fetchPropertyStructure} from '../services/propertyStructure'
@@ -61,7 +62,7 @@ function Editor({row}:{key?:string;row:ProjectRow}){
  {managedResales.filter(u=>u.project===row.id).map(u=><label key={u.id} className="flex gap-2 items-center min-h-11">
    <input type="checkbox" checked={!value.withdrawnResales?.includes(u.id)}
      onChange={e=>set({...value,withdrawnResales:e.target.checked?(value.withdrawnResales||[]).filter(id=>id!==u.id):[...(value.withdrawnResales||[]),u.id]})}/>
-   {t('Вторичное жильё','Secondary market')} · {u.label||row.title} · {u.salePriceTHB.toLocaleString()} ฿
+   {t('Вторичное жильё','Secondary market')} · {u.label||row.title} · {thb(u.salePriceTHB)}
  </label>)}
  {flags.map(([key,label,allowed,fallback])=><label key={key}><input type="checkbox" disabled={!allowed} checked={allowed&&(value[key]??fallback)} onChange={e=>set({...value,[key]:e.target.checked})}/> {label}</label>)}
  <label>{t('Роль организации','Company role')} <select value={value.role??row.role} onChange={e=>set({...value,role:e.target.value as Placement['role']})}>
@@ -153,7 +154,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  const match=(v:string)=>matchesBilingualQuery(v,query)
  const list=(admin&&edit?display:published).filter(r=>mode==='directory'||(builds?r.offPlan&&r.eligible&&!r.operating&&!r.completed:r.developerId===company))
  const verified=ready&&loaded&&list.every(r=>r.verified)
- const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(!kind||r.villas===(kind==='villa'))&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||areaKey(r.area)===areaKey(area))&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
+ const results=list.filter(r=>(!builds||channel==='all'||!!r.offers[channel])&&(!beach||r.beach===beach)&&(!kind||r.villas===(kind==='villa'))&&(builds||!stock||r[stock as 'operating'|'eligible'|'sale'|'rental'|'assignment'])&&(!area||homeInDistricts({area:r.area,searchAreas:r.h?.searchAreas},[area]))&&match([r.title,r.area,r.beach,r.developer,r.p?.propertyCode].join(' '))).sort((a,b)=>Number(!!b.setting.featuredSale)-Number(!!a.setting.featuredSale))
  const hasDirFilters=Boolean(query.trim()||area||beach||kind||(!builds&&stock)||(builds&&channel!=='all'))
  const resetDirFilters=()=>{search('');choose('');coast('');filter('');setKind('');if(builds)changeChannel('all')}
  const selected=(builds?results:list).filter(r=>compare.includes(r.id))

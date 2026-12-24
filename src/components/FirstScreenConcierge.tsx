@@ -157,11 +157,6 @@ const MODE_UI: Record<
   services: { dates: false, guests: false, group: 'services' },
 };
 
-const PHUKET_SHORTCUT_ORDER = [
-  'transfers', 'cleaning', 'car-rental', 'fast-track', 'flowers', 'visas',
-  'restaurants', 'tours', 'shows', 'yachts',
-];
-
 const QUERY_SPAN: Record<number, string> = {
   5: 'xl:col-span-5',
   7: 'xl:col-span-7',
@@ -691,13 +686,18 @@ export default function FirstScreenConcierge({
   }> = [
     {
       id: 'all',
-      title: t('Все', 'All'),
+      title: t('Всё', 'All'),
       Icon: Compass,
     },
     {
       id: 'rent',
-      title: t('Жильё', 'Stays'),
+      title: t('Аренда', 'Rent'),
       Icon: House,
+    },
+    {
+      id: 'buy',
+      title: t('Покупка', 'Buy'),
+      Icon: Building2,
     },
     {
       id: 'experiences',
@@ -708,11 +708,6 @@ export default function FirstScreenConcierge({
       id: 'services',
       title: marketLabel(t,'services'),
       Icon: Car,
-    },
-    {
-      id: 'buy',
-      title: t('Покупка', 'Buy'),
-      Icon: Building2,
     },
     {
       id: 'situations',
@@ -731,10 +726,6 @@ export default function FirstScreenConcierge({
     tab: 'crm-profile', section: 'trips', dest: destId, lang: locale,
   });
   const customerView = activeRole === 'tourist' || activeRole === 'expat';
-  const homeShortcuts = niches.filter((n) => PHUKET_SHORTCUT_ORDER.includes(n[1]));
-  if (phuketHome) {
-    homeShortcuts.sort((a, b) => PHUKET_SHORTCUT_ORDER.indexOf(a[1]) - PHUKET_SHORTCUT_ORDER.indexOf(b[1]));
-  }
   const activeModeLabel =
     searchModes.find((m) => m.id === marketMode)?.label || '';
 
@@ -868,7 +859,7 @@ export default function FirstScreenConcierge({
           </div>
 
           {showcase && (
-            <div className="flex flex-wrap items-center gap-x-4 shrink-0" data-phuket-stay-entry>
+            <div className="flex items-center gap-4 shrink-0 max-sm:order-last max-sm:justify-center" data-phuket-stay-entry>
               <a
                 data-booked-stay
                 href={bookedStayUrl}
@@ -1442,66 +1433,6 @@ export default function FirstScreenConcierge({
           )}
         </form>
         </div>
-
-        {/* 4. ONE Single Sub-Category Shortcut Rail + ONE Calm 24/7 Emergency Contact Trigger */}
-        {!query.trim() && (
-          <div className={showcase ? 'flex items-center justify-between gap-2' : 'flex flex-col sm:flex-row sm:items-center justify-between gap-2'}>
-            {marketMode === 'all' ? (
-              <div className="phone-chips flex-1 min-w-0 flex overflow-x-auto gap-1.5 py-0.5">
-                {homeShortcuts
-                  .map((n) => (
-                    <button
-                      key={n[1]}
-                      data-shortcut={n[1]}
-                      type="button"
-                      className="min-h-11 px-2.5 rounded-full bg-mist hover:bg-brand-50 border border-transparent hover:border-brand/25 text-xs font-medium text-ink hover:text-brand whitespace-nowrap shrink-0 transition-colors cursor-pointer"
-                      onClick={() =>
-                        onHeroSearch?.({
-                          ...criteria(),
-                          query: '',
-                          marketMode:
-                            n[0] === 'services' ? 'services' : 'experiences',
-                          vertical: n[5],
-                          checkInDate: '',
-                          checkOutDate: '',
-                          guests: 1,
-                        })
-                      }
-                    >
-                      {t(n[2], n[3])}
-                    </button>
-                  ))}
-              </div>
-            ) : !phuketHome ? (
-              <div className="text-xs text-muted">
-                {t(
-                  'Подборка раздела показана ниже · нажмите «Все», чтобы вернуться к общей витрине',
-                  'Showing selected section below · tap "All" to return to full overview'
-                )}
-              </div>
-            ) : null}
-
-            {marketMode !== 'situations' && (
-              <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 sm:pl-2 sm:border-l sm:border-line">
-                <button
-                  type="button"
-                  data-capsule-sos
-                  aria-label={t('Экстренная помощь', 'Emergency help') + ' · SOS'}
-                  onClick={() => onOpenSosRoute()}
-                  className="min-h-11 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap bg-white hover:bg-danger-50/60 border-line hover:border-danger/35 text-ink"
-                >
-                  <LifeBuoy
-                    className="w-3.5 h-3.5 shrink-0 text-danger"
-                    strokeWidth={2}
-                  />
-                  <span>
-                    {phuketHome ? 'SOS' : t('Экстренная помощь', 'Emergency help') + ' · SOS'}
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
 
         {menu && (
           <SearchCategories

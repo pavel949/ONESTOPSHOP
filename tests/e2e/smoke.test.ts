@@ -74,7 +74,7 @@ describe('public pages', () => {
       const arrive = form.getByLabel('Заезд', { exact: true });
       const depart = form.getByLabel('Выезд', { exact: true });
       const main = page.locator('main');
-      await main.getByRole('heading', { name: 'Виллы и жильё на Пхукете с местной командой', level: 1 }).waitFor();
+      await main.getByRole('heading', { name: /Виллы и жильё на Пхукете/, level: 1 }).waitFor();
       assert.equal(await main.locator('[data-shortcut]').first().getAttribute('data-shortcut'), 'transfers');
       await main.getByRole('button', { name: 'Выбрать даты' }).click();
       assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
@@ -149,7 +149,7 @@ describe('public pages', () => {
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Помощь и безопасность','situations']]) {
+      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Жизнь на острове','situations']]) {
         await openPublic(page,'home');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);
@@ -178,7 +178,7 @@ describe('public pages', () => {
       // The refreshed home uses the hero's marketplace chooser; desktop menus live on catalog pages.
       await openPublic(page,'stays','en');
       const nav=page.getByRole('navigation',{name:'Primary navigation',exact:true});
-      for(const label of ['Rent','Buy','Experiences','Services','Help']){
+      for(const label of ['Rent','Buy','Experiences','Services','Island life']){
         const control=nav.getByRole('button',{name:label,exact:true});
         await control.press('ArrowDown');
         const submenu=control.locator('..').locator('.site-submenu');
@@ -398,17 +398,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/Найдено:\s*5/)
+    if(slug==='restaurants')assert.match(before,/Справочник через консьержа:\s*5/)
     else assert.match(before,/Найдено:\s*[1-9]/)
     await search.fill('zzqnoresult998')
-    await main.getByText(/Найдено:\s*0/).first().waitFor()
-    assert.match(await main.innerText(),/Найдено:\s*0/)
+    await main.getByText(slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/).first().waitFor()
+    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})

@@ -7,6 +7,7 @@ import { useCurrency } from '../currency';
 import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
+import { AddToRequest } from '../conciergeList';
 
 const UNIT_LABELS: Record<string, [string, string]> = {
   airport: ['за поездку', 'per car'],
@@ -53,8 +54,8 @@ export function PhuketServiceCards({
 
   if (!rows.length) return null;
 
-  const showcaseRows = discovery ? rows.slice(0, 3) : rows;
-  const remainingRows = discovery ? rows.slice(3) : [];
+  const showcaseRows = discovery ? rows.slice(0, 4) : rows;
+  const remainingRows = discovery ? rows.slice(4) : [];
 
   const renderCard = (row: LocalService) => {
     const title = t(row.ru, row.en);
@@ -103,6 +104,7 @@ export function PhuketServiceCards({
             </div>
           )
         }
+        mediaOverlays={<AddToRequest item={{ id: row.id, ru: row.ru, en: row.en, priceThb: row.price ?? undefined }} />}
         heart={
           <MarketHeartButton
             saved={saved}

@@ -12,8 +12,8 @@ try{
  try{
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
  await p.locator('[data-support]').waitFor()
- await p.locator('[data-shelf='+key+'] .offer-strip > *').nth(i).tap()
  const service=key==='services'
+ await p.locator(service?'main button[data-shortcut='+['transfers','car-rental','fast-track'][i]+']':'[data-shelf='+key+'] .offer-strip > *:nth-child('+(i+1)+')').tap()
  const trigger=service?'Проверить даты':['Проверить яхту на мои даты','Уточнить даты и цену','Catch Beach Club'][i]
  if(service&&i===0){
  let fare=980
