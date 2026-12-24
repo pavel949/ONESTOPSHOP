@@ -103,7 +103,8 @@ try {
     await p.getByText('Petals', { exact: true }).first().waitFor();
     console.log('PASS flowers shelf');
     await open('experiences&exp=restaurants');
-    await btn('Запросить столик').first().tap();
+    // Directory restaurants carry the same button, so choose the supplier's own card.
+    await p.locator('main article').filter({ hasText: 'Bistro' }).getByRole('button', { name: 'Запросить столик' }).first().tap();
     await p.locator('input[type=time]').fill('19:30');
     await p.getByLabel('Число гостей', { exact: true }).fill('4');
     await btn('Отправить запрос столика').tap();

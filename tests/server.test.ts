@@ -346,11 +346,14 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
     assert.match(privatePage.headers.get('cache-control') ?? '', /no-store/);
     assert.match(privatePage.headers.get('x-robots-tag') ?? '', /noindex/);
   }
-  for (const path of ['/?tab=stays&project=offline', '/sitemap.xml']) {
-    const retry = await get(path);
-    assert.equal(retry.status, 503);
-    assert.equal(retry.headers.get('retry-after'), '60');
-  }
+  const retry = await get('/?tab=stays&project=offline');
+  assert.equal(retry.status, 503);
+  assert.equal(retry.headers.get('retry-after'), '60');
+  // The sections do not depend on the database, so crawlers keep getting them; nothing may cache this short list.
+  const sections = await get('/sitemap.xml');
+  assert.equal(sections.status, 200);
+  assert.equal(sections.headers.get('cache-control'), 'no-store');
+  assert.match(await sections.text(), /\/phuket\/real-estate(\?lang=en)?<\/loc>/);
 });
 
 test('SEO links retain language and destination and exclude booking parameters', () => {

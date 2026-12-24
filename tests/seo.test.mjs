@@ -7,6 +7,8 @@ import { require } from 'tsx/cjs/api';
 
 const { renderPage } = require('../server/prerender.ts', import.meta.url);
 const { PUBLIC_TABS, buildRobots, buildSitemap } = require('../server/seo.ts', import.meta.url);
+const { niches, monthly } = require("../src/domain/marketHubs.ts", import.meta.url);
+const { pageMeta } = require('../src/domain/pageMeta.ts', import.meta.url);
 const publicHubs = {
   stays: '/phuket/real-estate',
   investments: '/phuket/real-estate/sale',
@@ -203,4 +205,18 @@ test('information pages share two real translations, visible facts and stable st
     }
   }
   assert.deepEqual([titles.size, descriptions.size, people.size], [16,16,1]);
+});
+
+test('no two public sections share a search description', () => {
+  const seen = new Map();
+  for (const lang of ['ru', 'en']) for (const [tab, niche] of [
+    ...['home', 'stays', 'experiences', 'services', 'situations', 'sos', 'investments', 'become-partner'].map((tab) => [tab]),
+    ...[...niches, monthly].map((n) => [n[0], n[1]]),
+  ]) {
+    const { description } = pageMeta(tab, lang, 'Phuket', 'Thailand', undefined, 'about', undefined, niche);
+    assert.ok(description.length >= 60 && description.length <= 170, tab + ' ' + (niche ?? '') + ' ' + description.length);
+    const key = tab + '/' + (niche ?? '');
+    assert.ok(!seen.has(description), key + ' repeats ' + seen.get(description));
+    seen.set(description, key);
+  }
 });

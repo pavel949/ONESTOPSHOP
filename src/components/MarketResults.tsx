@@ -6,6 +6,8 @@ import {useLanguage} from '../i18n';
 type Snapshot = {scope:string; filters:unknown; pages:Record<string,number>; y:number};
 const snapshots=new Map<string,Snapshot>();
 const size=4;
+// One or two leftovers are shown at once: a button that reveals a single card only costs a tap.
+export const shownCount=(limit:number,total:number)=>total-limit<=2?total:limit;
 
 export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void) {
   const {t}=useLanguage();
@@ -67,12 +69,12 @@ export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void
   },[scope]);
 
   function visible<R>(group:string,rows:R[]){
-    return rows.slice(0,pages[group]??size);
+    return rows.slice(0,shownCount(pages[group]??size,rows.length));
   }
   function more(group:string,total:number){
-    const count=pages[group]??size;
+    const count=shownCount(pages[group]??size,total);
     if(total<=count)return null;
-    return <button type="button" className="w-full min-h-12 rounded-ctl border border-line text-sm font-semibold text-brand hover:bg-brand-50"
+    return <button type="button" className="mt-4 w-full min-h-12 rounded-full border border-line text-sm font-semibold text-brand hover:bg-brand-50"
       onClick={()=>set({criteria,pages:{...pages,[group]:count+6}})}>
       {t('Показать ещё','Show more')} · {t('Осталось','Remaining')} {total-count}
     </button>;

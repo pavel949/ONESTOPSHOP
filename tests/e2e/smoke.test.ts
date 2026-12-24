@@ -99,9 +99,9 @@ describe('public pages', () => {
 
   it('keeps Phuket booking and trip links available in each tested locale', async () => {
     for (const [lang, booked, myTrip] of [
-      ['en', 'Already have a place? Book a transfer', 'My trip'],
-      ['fr', 'Déjà un logement ? Réservez un transfert', 'Mon voyage'],
-      ['ru', 'Уже есть жильё? Закажите трансфер', 'Моя поездка'],
+      ['en', 'Book a transfer', 'My trip'],
+      ['fr', 'Réserver un transfert', 'Mon voyage'],
+      ['ru', 'Заказать трансфер', 'Моя поездка'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {
@@ -419,6 +419,26 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  }finally{await page.close()}
 })
 
+it('keeps made-to-order bouquets when a date is chosen and applies the price limit to them',async()=>{
+ const page=await browser.newPage({viewport:{width:1280,height:900}})
+ try{
+  await page.goto(BASE+'/phuket/services/flowers?lang=ru')
+  const total=async()=>Number((await page.locator('main').getByText(/В каталоге:\s*\d+/).first().innerText()).match(/\d+/)![0])
+  const cards=page.locator('[data-guide=flowers] button[data-offer-card]')
+  await cards.first().waitFor({timeout:12000})
+  const all=await total()
+  await page.getByRole('button',{name:'Сегодня',exact:true}).first().click()
+  await page.waitForURL(url=>url.searchParams.has('serviceDay'))
+  assert.ok(await cards.count()>0,'a date must not hide bouquets')
+  await page.getByRole('button',{name:'Цена до',exact:true}).first().click()
+  await page.getByLabel(/Максимальная цена за единицу/).fill('2500')
+  await page.waitForURL(url=>url.searchParams.has('budget'))
+  assert.ok(await cards.count()>0,'bouquets under the limit stay')
+  assert.ok(await total()<all,'dearer bouquets leave the count')
+  assert.equal(await page.getByRole('navigation',{name:'Разделы услуг'}).getByRole('button',{pressed:true}).innerText(),'Цветы')
+ }finally{await page.close()}
+})
+
 it('opens each vertical, filters and clears the query on mobile and desktop',async()=>{
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900},isMobile:width===390})
@@ -430,17 +450,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/Справочник через консьержа:\s*5/)
+    if(slug==='restaurants')assert.match(before,/Найдено:\s*5/)
     else assert.match(before,/Найдено:\s*[1-9]/)
     await search.fill('zzqnoresult998')
-    await main.getByText(slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*0/:/Найдено:\s*0/)
+    await main.getByText(/Найдено:\s*0/).first().waitFor()
+    assert.match(await main.innerText(),/Найдено:\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/Справочник через консьержа:\s*5/:/Найдено:\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})

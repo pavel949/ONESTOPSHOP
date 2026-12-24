@@ -16,7 +16,7 @@ import { ManagedHomes } from './ManagedHomes'
 import { configuredHomes } from '../domain/configuredHomes'
 import { Layantara } from './Layantara';
 import { LayantaraHero } from './LayantaraHero';
-import { DevelopmentSummary, DevelopmentContact } from './Development';
+import { DevelopmentBar, DevelopmentSummary, DevelopmentContact } from './Development';
 import React, { useState } from 'react';
 import { MapPin, ExternalLink, Compass } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -114,7 +114,7 @@ export default function ResidenceLanding({
           choose('buy')
           requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}))
         }}>
-          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {thb(u.salePriceTHB)} →
+          {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · Leasehold · {thb(u.salePriceTHB)} →
         </a>)}
         {buyingResale&&portfolio.length>0&&<button type="button" onClick={()=>choose('rent')} className="block min-h-11 text-brand underline">{t('Посмотреть аренду','View rentals')}</button>}
         {item.development&&<p className="mt-2 text-sm font-medium text-brand">{t('Новостройка','New development')} · {item.development.tenures.join(' / ')} · {t('Планируемая передача ключей','Target handover')} {item.development.handoverQuarter.replace(/(\d+)-Q(\d)/,lang==='ru'?'$2 кв. $1':'Q$2 $1')}</p>}
@@ -473,6 +473,7 @@ export default function ResidenceLanding({
         </aside>}
       </div>
       )}
+      {item.development && <DevelopmentBar item={item} selection={selection} />}
       <section className="space-y-4 pt-6 border-t border-line">
         <h2 className="text-xl font-semibold text-ink">
           {t('Другие комплексы на Пхукете', 'More residences in Phuket')}

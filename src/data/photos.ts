@@ -1,8 +1,8 @@
 export const photos: Record<string, string> = {
-  clean:'c03', deep:'c03', cleaning:'c03', scooter:'p05', motorbike:'p06',
+  clean:'c03', deep:'c16', cleaning:'c03', scooter:'p05', motorbike:'p06',
   bouquet:'p12', basket:'p12', nanny:'c07', rental:'p00', ac_repair:'c05',
-  ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c15', chef:'c19',
-  tutor:'c21', transfer:'c01', driver:'c01', fast:'c24', border:'c24', visa:'c02', dtv:'c02',
+  ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c17', chef:'c19',
+  tutor:'c21', transfer:'c01', driver:'p02', fast:'c24', border:'c02', visa:'c02', dtv:'c02',
   legal:'c04', contract:'c04', tax:'c06', accounts:'c06', company:'c06', boi:'c06',
   restaurants: 'c10',
   cars: 'p00',
@@ -13,7 +13,7 @@ export const photos: Record<string, string> = {
   scooters: 'p07',
   motorbikes: 'p06',
   travel: 'c01',
-  airport: 'c24',
+  airport: 'c01',
   visas: 'c02',
   home: 'c03',
   law: 'c04',
@@ -52,7 +52,7 @@ export const photos: Record<string, string> = {
 };
 export const photoCodes = ['c', 'p'].flatMap((prefix) =>
   Array.from(
-    { length: prefix === 'c' ? 25 : 16 },
+    { length: prefix === 'c' ? 25 : 18 },
     (_, i) => prefix + String(i).padStart(2, '0'),
   ),
 );

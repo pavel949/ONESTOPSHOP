@@ -339,7 +339,7 @@ Fix order: navigation model (§2.9, items 7–8 in §12), then result header and
 ## 3. Brand
 
 - **Name:** `myUNO` (lowercase "my", capitals "UNO"). Always this spelling in every language. The old names "One-Stop Abroad", "OneStopShop" and "myUNO Lifestyle" appear only in historical records, integration identifiers and the payment merchant name (see `docs/myuno-brand-audit.md`).
-- **Wordmark:** logo + "myUNO" in Golos Text 700, tracking −0.02em, `text-ink`.
+- **Wordmark:** logo + "myUNO" in Onest 700, tracking −0.02em, `text-ink`.
 - **Tagline:** "Make life abroad feel local." (footer and share cards).
 - **Headline pattern:** `<Destination> — <what you get> & <trust element>` (e.g. "Phuket — stays, yachts, local services & 24/7 support").
 - **Voice in one line:** a calm local host who knows the island, never a salesperson.
@@ -392,7 +392,7 @@ Mapping for migration: `teal-900/800/950` → `brand`/`brand-hover`/`ink`; `emer
 
 ### 4.2 Typography
 
-Fonts: `Golos Text Variable` (UI, Latin + Cyrillic), `JetBrains Mono` (codes, prices in tables), `Cormorant Garamond` (editorial display only, **hero cards and guides**, never UI controls or buttons).
+Fonts: `Onest` (headings and UI, one family for Latin + Cyrillic), `JetBrains Mono` (codes, prices in tables), `Cormorant Garamond` (editorial display only, **hero cards and guides**, never UI controls or buttons).
 
 | Utility | Size (mobile → desktop) | Weight | Use |
 |---|---|---|---|

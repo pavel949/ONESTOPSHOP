@@ -148,7 +148,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const params = marketParams(req.market ?? '/', qs.toString());
   const route = marketRoute(marketPath(params));
   const heading=route?.niche?.[lang==='ru'?2:3]??route?.hub[lang];
-  const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
+  const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title, 'about', undefined, route?.niche?.[1]);
   if(heading)meta.title=heading+' · '+place+' | myUNO';
   const description = useProject?.description ? useProject.description.slice(0, 280) :
     useProject && !knownLocation ? meta.title : meta.description;

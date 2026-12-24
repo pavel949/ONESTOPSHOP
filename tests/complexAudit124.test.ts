@@ -192,7 +192,8 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
         assert.ok(path.startsWith('/bang/common/'+card.id+'/'));
         assert.match(basename(path), /^\d+\.webp$/);
       } else {
-        assert.equal(path, '/bang/homes/' + prefix + '-' + (i + 1) + '.webp');
+        // Every numbered photo is present once; the card chooses which one leads.
+        assert.ok(card.images.includes('/bang/homes/' + prefix + '-' + (i + 1) + '.webp'));
         https(originals[basename(path)]);
       }
       const b = readFileSync('public' + path);

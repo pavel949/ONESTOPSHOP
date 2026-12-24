@@ -88,11 +88,14 @@ test('database downtime is retriable and does not restore a withdrawn article', 
   t.after(() => {
     stop();
   });
-  for (const url of ['/phuket/guides', '/phuket/guides/bang', '/sitemap.xml']) {
+  for (const url of ['/phuket/guides', '/phuket/guides/bang']) {
     const res = await get(url);
     assert.equal(res.status, 503);
     assert.equal(res.headers.get('retry-after'), '60');
   }
+  const sitemap = await get('/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.doesNotMatch(await sitemap.text(), /\/phuket\/guides/);
   assert.equal((await get('/phuket/guides/not%20valid')).status, 404);
 });
 

@@ -12,6 +12,7 @@ import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
 import { prioritizePhuketDemand } from './domain/phuketDemand';
 import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
+import type {GuestChannel} from './domain/guestRequest'
 import { editorialDevelopment } from './data/developments';
 import {HomeTrust} from './components/HomeTrust';
 import {HeaderPreferences,useThemePreference} from './components/HeaderPreferences';
@@ -55,7 +56,7 @@ import type { BuyCriteria } from './domain/buySearch';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
-  House, Search, UserRound,
+  House, Sailboat, Search, UserRound,
   RotateCw,
   MapPin,
   UserCheck,
@@ -1689,22 +1690,23 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     clientName?: string;
     clientEmail?: string;
     clientPhone?: string;
+    guestChannel?: GuestChannel;
     checkInDate?: string;
     checkOutDate?: string;
     guests?: number;
     message: string;
   }) => {
     if (!firebaseUser) {
-      const {onCreated:_thread,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
+      const {onCreated:_thread,guestChannel,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
       // The server takes the supplier from the listing itself; a visitor cannot choose who receives the request.
-      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail});
+      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail,channel:guestChannel});
     }
     if (!firebaseUser.emailVerified) {
       await handleSignIn();
       throw new Error(t('Чтобы отправить заявку, войдите в аккаунт и подтвердите адрес электронной почты.', 'Enquiry not sent. Sign in, verify your email and submit again.'));
     }
     const current = profile?.userId === firebaseUser.uid ? profile : null;
-    const {onCreated,...details}=params;
+    const {onCreated,guestChannel:_channel,...details}=params;
     const enquiryId=await createCustomerEnquiry({
       ...details,
       userId: firebaseUser.uid,
@@ -2216,7 +2218,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       activeDestinationCountry,
       undefined,
       'about',
-      shown && t(shown.ru, shown.en)
+      shown && t(shown.ru, shown.en),
+      route?.niche?.[1]
     );
     const nextDesc = editorial ? t(editorial.description, editorial.en) : baseDesc;
     const nextTitle=editorial ? editorial.name + ' | myUNO' : route?.niche? t(route.niche[2],route.niche[3])+' · '+activeDestinationName+' | myUNO':baseTitle;
@@ -2789,7 +2792,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         )}
                       </button>
 
-                      <button
+                      {isAdmin && <button
                         type="button"
                         onClick={() => {
                           setAccountMenuOpen(false);
@@ -2803,7 +2806,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       >
                         <HardDrive className="w-4 h-4 text-brand shrink-0" strokeWidth={1.7} />
                         <span>{t('Google Диск · Документы', 'Google Drive · Files')}</span>
-                      </button>
+                      </button>}
 
                       {!isAdmin && <>
                       <button
@@ -3777,7 +3780,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </motion.div>
               )}
 
-              {activeTab === 'destination-config' && (
+              {!isAdmin && (activeTab === 'destination-config' || activeTab === 'drive') && (
+                <section key="staff_only" data-staff-only="" className="mx-auto max-w-lg space-y-4 rounded-card border border-line bg-field p-6 text-center">
+                  <h1 className="text-xl font-semibold text-ink">{t('Этот раздел только для команды', 'This section is for our team')}</h1>
+                  <button type="button" className="min-h-12 rounded-ctl bg-brand px-5 font-semibold text-white" onClick={() => setActiveTab('home')}>{t('На главную', 'Back to home')}</button>
+                  {!isAuthenticated && <button type="button" className="block w-full min-h-11 text-brand underline" onClick={() => void handleSignIn()}>{t('Войти', 'Sign in')}</button>}
+                </section>
+              )}
+              {isAdmin && activeTab === 'destination-config' && (
                 <motion.div
                   key="destination_config_tab"
                   initial={{ opacity: 0, y: 6 }}
@@ -3786,7 +3796,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   transition={{ duration: 0.16 }}
                   className="bg-white text-ink rounded-sheet p-5 md:p-8 border border-line shadow-[0_12px_36px_rgba(20,23,26,0.08)]"
                 >
-                  {isAdmin&&activeDestinationId==='phuket'&&<ReferenceImport/>}
+                  {activeDestinationId==='phuket'&&<ReferenceImport/>}
                   <DestinationConfigLayer
                     destinations={destinations}
                     activeDestinationId={activeDestinationId}
@@ -3881,7 +3891,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 </motion.div>
               )}
 
-              {activeTab === 'drive' && (
+              {isAdmin && activeTab === 'drive' && (
                 <motion.div
                   key="drive_tab"
                   initial={{ opacity: 0, y: 6 }}
@@ -3922,12 +3932,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <div className="sm:hidden">
             <nav data-mobile-browse="" aria-label={t('Быстрая навигация','Quick navigation')}
               className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-field border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
+              {/* Signing in stays in the top bar; the fifth place goes to a section visitors look for. */}
               {([
+
                 [Compass,t('Обзор','Explore'),'home'],
                 [House,t('Аренда','Rent'),'stays'],
+                [Sailboat,t('Досуг','Leisure'),'experiences'],
                 [Briefcase,t('Услуги','Services'),'services'],
                 [Building2,t('Покупка','Buy'),'investments'],
-                [UserRound,isAuthenticated?t('Профиль','Profile'):t('Войти','Sign in'),'auth'],
+                ...(isAuthenticated?[[UserRound,t('Профиль','Profile'),'auth'] as const]:[]),
               ] as const).map(([Icon,label,target])=>{
                 const isCurrent = target !== 'auth' && activeTab === target;
                 return (
@@ -3939,11 +3952,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         setHomeMode('all');
                         setActiveProjectId(null);
                       }else if(target==='auth'){
-                        if(isAuthenticated){
-                          setActiveTab('crm-profile');
-                        }else{
-                          void handleSignIn();
-                        }
+                        setActiveTab('crm-profile');
                       }else{
                         openMarket(target);
                       }
