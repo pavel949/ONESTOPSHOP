@@ -5,7 +5,7 @@ import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
-import {isListingPhoto} from '../domain/propertyStudio'
+import {isListingPhoto,invalidStudioUnit} from '../domain/propertyStudio'
 import {childTotal} from '../domain/tourPrograms'
 import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
@@ -2442,6 +2442,7 @@ export async function createPropertyComplex(params: {
 
 export async function updatePropertyComplex(params: {
   expectedUpdatedAt?: unknown;
+  appendUnitsOnly?: boolean;
   propertyId: string;
   patch: Partial<
     Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -2512,6 +2513,17 @@ export async function updatePropertyComplex(params: {
     // Only an admin can change legal facts; for an owner the stored (verified) profile stays in force.
     const effectiveLegal =
       patch.legal !== undefined && params.isAdmin ? cleanLegal(patch.legal, true) : current.legal;
+    const append = params.appendUnitsOnly === true;
+    const prior = current.unitSummaries ?? [];
+    if (append && (!params.isAdmin || current.approvalStatus!=='approved' || current.listingScope==='standalone' || current.listingScope==='single_unit_in_project' || !('expectedUpdatedAt' in params) || Object.keys(patch).length || params.structure || units?.length!==1 || units[0].id || !units[0].unitCode?.trim() || units[0].availableCount>1 || prior.length>=20)) throw Error('Invalid append request');
+    if (append) {
+      const nightly=effectiveDealModes.includes('rent_short'), monthly=effectiveDealModes.includes('rent_long');
+      const sale=effectiveDealModes.some(m=>m.startsWith('buy_'));
+      if(invalidStudioUnit(units!,nightly,monthly,sale,nightly||monthly)!==-1 || (sale&&!nightly&&!monthly&&units![0].salePrice<=0)) throw Error('Invalid unit data');
+      const key=(u:{building?:string;unitCode?:string})=>JSON.stringify([(u.building??'').trim().toLowerCase(),(u.unitCode??'').trim().toLowerCase()]);
+      if(prior.some(u=>key(u)===key(units![0]))) throw Error('Duplicate unit code in this building');
+    }
+    const unitOwner=append?current.ownerId!:uid;
     const resaleRows: Parameters<typeof stageResaleUnits>[3] = [];
     const updateBody: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
@@ -2638,9 +2650,9 @@ export async function updatePropertyComplex(params: {
     if(units && (units.length===0||units.length>20))throw Error('Supply 1 to 20 units or use import');
     if(patch.dealModes && (!patch.dealModes.length || !units))throw Error('Supply units when changing listing channels');
     if (units && units.length > 0) {
-      const previous=new Set(current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
-      const ids=new Set<string>()
-      const summaries: PropertyComplex['unitSummaries'] = [];
+      const previous=new Set(append?[]:current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
+      const ids=new Set<string>(append?prior.map(u=>u.unitId):[])
+      const summaries: PropertyComplex['unitSummaries'] = append?[...prior]:[];
       for (let i = 0; i < Math.min(units.length, 20); i++) {
         const u = units[i];
         const unitId = u.id && isValidIdFormat(u.id) ? sanitizeId(u.id) : sanitizeId(`unit_${stamp}_${i}`);
@@ -2743,6 +2755,7 @@ export async function updatePropertyComplex(params: {
         ids.add(unitId)
         const existingUnit = await getDoc(unitRef);
         if (existingUnit.exists()) {
+          if(append) throw Error('Duplicate generated unit');
           batch.update(unitRef, {
             ...cleanUnit,
             updatedAt: serverTimestamp(),
@@ -2751,7 +2764,7 @@ export async function updatePropertyComplex(params: {
           batch.set(unitRef, {
             id: unitId,
             propertyId: cleanPropId,
-            ownerId: uid,
+            ownerId: unitOwner,
             ...cleanUnit,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -2772,7 +2785,7 @@ export async function updatePropertyComplex(params: {
     }
 
     if (params.structure) await stageStructure(batch, cleanPropId, uid, structure);
-    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, uid, resaleRows);
+    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, unitOwner, resaleRows, append);
 
     batch.update(doc(db, 'properties', cleanPropId), updateBody);
   }

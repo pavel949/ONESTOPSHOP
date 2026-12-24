@@ -174,6 +174,7 @@ interface ConsolesProps {
   isAdmin: boolean;
   activeDestinationId: string;
   destinationName?: string;
+  propertyDistricts?: string[];
   onRequireAuth: () => void;
   onCreateComplex?: (params: {
     complex: Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'image' | 'rating'>;
@@ -183,6 +184,7 @@ interface ConsolesProps {
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>>;
     units?: StudioUnitDraft[];
@@ -315,6 +317,7 @@ export default function Consoles({
   isAdmin,
   activeDestinationId,
   destinationName = 'Phuket',
+  propertyDistricts = [],
   onRequireAuth,
   onCreateComplex,
   onUpdateComplex,
@@ -3776,6 +3779,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
             }}
             destinationId={activeDestinationId}
             destinationName={destinationName}
+            propertyDistricts={propertyDistricts}
+            existingProjects={propertyComplexes}
+            onChooseExisting={setEditingComplex}
             isAdmin={isAdmin}
             initialComplex={editingComplex}
             bookings={bookings}

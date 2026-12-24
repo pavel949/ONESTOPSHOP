@@ -72,6 +72,7 @@ interface InvestmentRealEstateProps {
   sourceProjects?: PropertyComplex[];
   destinationId: string;
   destinationName: string;
+  propertyDistricts?: string[];
   /** Developers stored in Firestore (published ones); merged into the directory over the seed. */
   storedDevelopers?: DeveloperProfile[];
   onSectionChange?:(section:'all'|'new_builds'|'resale'|'assignments'|'directory'|'developers')=>void;
@@ -91,6 +92,7 @@ interface InvestmentRealEstateProps {
   }) => Promise<void>;
   onUpdateComplex?: (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -121,6 +123,7 @@ export default function InvestmentRealEstate({
   sourceProjects = complexes,
   destinationId,
   destinationName,
+  propertyDistricts = [],
   onSectionChange,
   initialSection = 'all',
   taxonomies,
@@ -1474,6 +1477,9 @@ export default function InvestmentRealEstate({
             }}
             destinationId={destinationId}
             destinationName={destinationName}
+            propertyDistricts={propertyDistricts}
+            existingProjects={sourceProjects}
+            onChooseExisting={setEditingComplex}
             isAdmin={isAdmin}
             taxonomies={taxonomies}
             initialComplex={editingComplex ? sourceProjects.find(p => p.id === editingComplex.id) ?? editingComplex : null}

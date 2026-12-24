@@ -1271,6 +1271,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const handleUpdateComplex = async (params: {
     expectedUpdatedAt: PropertyComplex['updatedAt'] | null;
+    appendUnitsOnly?: boolean;
     propertyId: string;
     patch: Partial<
       Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -3445,6 +3446,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       reviews={reviews}
                       destinationId={activeDestinationId}
                       destinationName={activeDestinationName}
+                      propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
                       isAuthenticated={isAuthenticated}
                       isAdmin={isAdmin}
                       canPublish={canPublish}
@@ -3625,6 +3627,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     sourceProjects={propertyComplexes}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
+                    propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
                     initialSection={investmentSection} onSectionChange={setInvestmentSection}
                     taxonomies={registries.taxonomies}
                     isAuthenticated={isAuthenticated}
@@ -3841,6 +3844,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     isAdmin={isAdmin}
                     activeDestinationId={activeDestinationId}
                     destinationName={activeDestinationName}
+                    propertyDistricts={(activeDestination?.neighborhoods ?? []).map(n=>n.name)}
                     onRequireAuth={handleSignIn}
                     onCreateComplex={handleCreateComplex}
                     onUpdateComplex={handleUpdateComplex}

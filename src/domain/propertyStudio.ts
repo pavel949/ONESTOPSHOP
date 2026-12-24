@@ -75,3 +75,33 @@ export function removeCalendarUnit<T extends object>(
   return overrides.filter(o => o.unitId !== removed).map(o =>
     o.unitId && shifted.has(o.unitId) ? {...o, unitId: shifted.get(o.unitId)} : o);
 }
+
+import { areaKey, areaLabel, districts } from './areaNames';
+
+/** Use the destination's editable district registry. Phuket also has a shared canonical dictionary. */
+export function propertyDistrictChoices(destinationId: string, configured: readonly string[]) {
+  const known = destinationId === 'phuket' ? districts.filter(d => d.id !== 'Island-wide') : [];
+  const rows = [...configured, ...known.map(d => d.id)];
+  const unique = new Map<string,string>();
+  for (const raw of rows) {
+    const value = raw.trim(); if (!value) continue;
+    const canonical = known.find(d => areaKey(d.id) === areaKey(value))?.id ?? value;
+    const key = areaKey(canonical);
+    if (!unique.has(key)) unique.set(key, canonical);
+  }
+  return [...unique.values()];
+}
+export function propertyDistrict(value: string, choices: readonly string[], legacy?: string) {
+  return choices.find(d => areaKey(d) === areaKey(value)) ?? (legacy && value === legacy ? legacy : '');
+}
+export const displayPropertyDistrict = areaLabel;
+export function eligiblePropertyParent(project: {destinationId: string; approvalStatus: string; listingScope?: string}, destinationId: string) {
+  return project.destinationId === destinationId && project.approvalStatus === 'approved' &&
+    project.listingScope !== 'standalone';
+}
+export function duplicatePropertyIdentity(projects: readonly {id:string;destinationId:string;propertyCode?:string;title:string;area:string;listingScope?:string}[], destinationId:string, code:string,title:string,area:string,scope:string,editingId?:string) {
+  const norm = (s: string) => s.trim().normalize('NFKC').toLowerCase();
+  return projects.find(p => p.destinationId===destinationId && p.id!==editingId &&
+    ((p.propertyCode && norm(p.propertyCode)===norm(code)) ||
+      (!editingId && scope!=='standalone' && p.listingScope!=='standalone' && norm(p.title)===norm(title) && areaKey(p.area)===areaKey(area))));
+}
