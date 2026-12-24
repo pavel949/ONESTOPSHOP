@@ -5,10 +5,14 @@ import { serviceUnits } from '../data/phuketServices';
 import type { LocalService } from '../domain/phuketReferences';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
+import { PlatformIcon } from './PlatformIcon';
 import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
 import { AddToRequest } from '../conciergeList';
+
+/** Services sold as a case, not as a day in a calendar. */
+const PAPERWORK = new Set(['law', 'visas', 'business']);
 
 export function PhuketServiceCards({
   rows,
@@ -43,6 +47,8 @@ export function PhuketServiceCards({
     const saved = ids.includes(row.id);
     const leaf = row.path[2];
     const caption = shelf.find('services', 2, leaf) ?? leaf;
+    const paperwork = PAPERWORK.has(row.path[0].id);
+    const ctaLabel = paperwork ? t('Уточнить условия', 'Ask for terms') : t('Проверить даты', 'Check dates');
     const photoKey = photoFor(row.leaf, row.path[1].id);
     const photoCode = Object.hasOwn(photos, photoKey) ? photos[photoKey] : null;
     const unitPair = serviceUnits[row.leaf];
@@ -71,8 +77,9 @@ export function PhuketServiceCards({
         key={row.id}
         dataAttrs={{ 'data-service-reference': row.id }}
         onCardClick={() => ask(title, row.id, askCategory)}
+        icon={<PlatformIcon iconKey={row.path[0].id === 'visas' ? 'rule_default' : 'legal'} category="sector" size="sm" />}
         media={
-          row.image || photoCode ? (
+          paperwork && !row.image ? undefined : row.image || photoCode ? (
             <img
               src={row.image ?? `/demo/${photoCode}.webp`}
               alt=""
@@ -118,14 +125,14 @@ export function PhuketServiceCards({
           <button
             type="button"
             data-offer-action=""
-            aria-label={t('Проверить даты', 'Check dates') + ' · ' + title}
+            aria-label={ctaLabel + ' · ' + title}
             onClick={(e) => {
               e.stopPropagation();
               ask(title, row.id, askCategory);
             }}
             className={MARKET_CTA_CLASS}
           >
-            {t('Проверить даты', 'Check dates')}
+            {ctaLabel}
           </button>
         }
       />

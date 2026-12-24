@@ -864,7 +864,7 @@ export default function FirstScreenConcierge({
                 }}
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ocean hover:underline"
               >
-                {t('Уже есть жильё? Закажите трансфер', 'Already have a place? Book a transfer')}
+                {t('Заказать трансфер', 'Book a transfer')}
               </a>
               {customerView && (
                 <a

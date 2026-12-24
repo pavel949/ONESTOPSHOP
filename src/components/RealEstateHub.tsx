@@ -1601,7 +1601,7 @@ export default function RealEstateHub({
                     </span>
                   </span>
                 </button>
-                <label className="flex-1 md:flex-none min-h-11 px-3 py-1.5 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
+                <label className="flex-1 md:flex-none min-h-11 px-3 py-1.5 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 cursor-pointer">
                   <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
                   <span className="min-w-0">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">

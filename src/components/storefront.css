@@ -1,13 +1,11 @@
 /* Unified storefront utility rules using theme tokens from src/index.css (@theme). */
 
 .market-quick,
-.market-facets,
 [data-guide=flowers] [role=group]:has(> button[aria-pressed]) {
   gap: 8px;
   min-width: 0;
 }
 
-.market-facets,
 [data-guide=flowers] [role=group]:has(> button[aria-pressed]) {
   scroll-snap-type: x proximity;
   scroll-padding-inline: 4px;
@@ -15,7 +13,6 @@
 }
 
 .market-quick > button,
-.market-facets > button,
 [data-guide=flowers] [role=group] > button[aria-pressed] {
   font-size: 13px;
   font-weight: 500;
@@ -25,16 +22,6 @@
   padding-inline: 14px;
   border-radius: 9999px;
   scroll-snap-align: start;
-}
-
-
-.market-quick > button[aria-expanded=true],
-.market-quick > button[data-active=true],
-.market-facets > button[aria-pressed=true],
-[data-guide=flowers] [role=group] > button[aria-pressed=true] {
-  color: var(--color-on-brand);
-  background: var(--color-brand);
-  border-color: var(--color-brand);
 }
 
 .market-quick > span {
@@ -47,7 +34,7 @@
   font-size: 16px;
 }
 
-:is(.market-quick, .market-facets, [data-guide=flowers], [data-offer-card]) :is(button, summary):focus-visible {
+:is(.market-quick, [data-guide=flowers], [data-offer-card]) :is(button, summary):focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
@@ -74,7 +61,7 @@
   justify-content: center;
   text-align: center;
   min-height: 44px;
-  border-radius: var(--radius-ctl);
+  border-radius: 9999px;
   padding: 6px 12px;
   background: var(--color-brand);
   color: var(--color-on-brand);

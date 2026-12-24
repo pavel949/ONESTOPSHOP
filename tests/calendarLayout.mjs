@@ -35,7 +35,7 @@ for (const name of engines.length ? engines : ['chromium']) {
         await p.evaluate(() => document.fonts.ready);
         const result = await p.evaluate(() => [
           document.documentElement.scrollWidth,
-          document.fonts.check('600 16px "Golos Text Variable"', 'Календарь'),
+          document.fonts.check('600 16px "Onest"', 'Календарь'),
           document.querySelectorAll('button[aria-pressed=true][title]').length,
           [...document.querySelectorAll('.calendar-rate')].filter(
             (el) => el.scrollWidth > el.clientWidth + 1,

@@ -60,6 +60,7 @@ export function UnifiedMarketCard({
   onMouseEnter,
   onFocus,
   media,
+  icon,
   badge,
   heart,
   eyebrow,
@@ -79,7 +80,9 @@ export function UnifiedMarketCard({
   onCardClick?: () => void;
   onMouseEnter?: () => void;
   onFocus?: () => void;
-  media: React.ReactNode;
+  media?: React.ReactNode;
+  /** Paperwork has nothing to photograph: such cards lead with an icon instead of a repeated stock picture. */
+  icon?: React.ReactNode;
   badge?: React.ReactNode;
   heart?: React.ReactNode;
   eyebrow?: React.ReactNode;
@@ -108,8 +111,8 @@ export function UnifiedMarketCard({
         onCardClick ? 'cursor-pointer' : ''
       }`}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-50 shrink-0">
-        {media}
+      <div className={media ? "relative aspect-[4/3] w-full overflow-hidden bg-brand-50 shrink-0" : "relative min-h-16 w-full shrink-0"}>
+        {media ?? <span className="absolute left-4 top-2.5 grid size-11 place-items-center rounded-full bg-ocean-50 text-ocean-ink">{icon}</span>}
         {badge && (
           <span className="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-4.75rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-ink border border-line/60">
             {badge}
@@ -120,7 +123,7 @@ export function UnifiedMarketCard({
             {heart}
           </div>
         )}
-        {mediaOverlays}
+        {media ? mediaOverlays : <div className="absolute inset-y-0 left-14 w-40">{mediaOverlays}</div>}
       </div>
 
       <div className="flex flex-col flex-1 gap-1.5 p-4 min-w-0">
@@ -151,7 +154,7 @@ export function UnifiedMarketCard({
         </h3>
 
         {facts && (
-          <p className="text-xs text-muted truncate min-w-0">{facts}</p>
+          <p className="text-xs text-muted line-clamp-2 break-words min-w-0">{facts}</p>
         )}
 
         <div className="mt-auto pt-3 border-t border-line-soft flex items-center justify-between gap-2 min-w-0">

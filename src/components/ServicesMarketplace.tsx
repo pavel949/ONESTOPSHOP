@@ -32,6 +32,10 @@ import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
 import { useOfferEdits } from '../services/offerEditsLive';
 import {findCards} from '../data/bangGuide';
+import {BrowseContext} from './Discover';
+import {niches} from '../domain/marketHubs';
+import {SectionChips} from './SectionChips';
+import {selectFlowers} from '../domain/flowerSelection';
 import {BangGuide,AddressPresets} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import DeliveryPointPicker from './DeliveryPointPicker';
@@ -323,6 +327,7 @@ export default function ServicesMarketplace({
       authenticated={isAuthenticated} login={onRequireAuth}>{actions}</FlowerCheckout>
   };
 
+  const browseNav = React.useContext(BrowseContext);
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -688,9 +693,11 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
-  // Florists belong to the flower page and to any search across all services.
-  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' || selectedCategory==='All' && !!searchQuery.trim()) && !browse.count &&
-    teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
+  // Florists belong to the flower page and to any search across all services. Bouquets are made to order,
+  // so a chosen date or district does not hide them; a price limit does apply.
+  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' || selectedCategory==='All' && !!searchQuery.trim()) && !browse.narrowed &&
+    teamFilter==='all' && billingFilter==='all'
+    ? selectFlowers(findCards('flowers',searchQuery),'',browse.maxTHB?String(browse.maxTHB):'','').length : 0;
   const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
     browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,fleetDays,pickupClock,returnClock,
@@ -1155,6 +1162,15 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||marketLabel(t,'services'))}
+      {browseNav && selectedCategory !== 'All' && (
+        <SectionChips
+          label={t('Разделы услуг', 'Service sections')}
+          all={{ active: false, open: () => { resetCategory?.(); setSelectedCategory('All'); } }}
+          items={niches.filter((n) => n[0] === 'services').map((niche) => ({
+            id: niche[1], title: t(niche[2], niche[3]), active: selectedCategory === niche[5], open: () => browseNav.open(niche),
+          }))}
+        />
+      )}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
 
       {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
@@ -1173,7 +1189,9 @@ export default function ServicesMarketplace({
                 ? t('Букет, цветы, район…', 'Bouquet, flowers, district…')
                 : selectedCategory === 'auto_rental' || selectedCategory === 'group:auto_rental'
                   ? t('Марка, модель или район…', 'Make, model or district…')
-                  : t('Трансфер, цветы или аренда авто', 'Transfer, flowers or car hire')
+                  : selectedCategory === 'All'
+                    ? t('Трансфер, цветы или аренда авто', 'Transfer, flowers or car hire')
+                    : t('Название услуги или район…', 'Service or district…')
             }
             fields={
               <>
@@ -1396,10 +1414,7 @@ export default function ServicesMarketplace({
         </MobileFilters>
           {browse.options}
           {flowerGuides > 0 && <section className="space-y-2">
-            <p className="text-sm font-semibold" role="status">{t('Подборка по запросу','By request')} · {flowerGuides}
-              {ready&&supplierCount>0&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
-            <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
-            <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
+            <BangGuide maxTHB={browse.maxTHB} pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
           </section>}
           </>
           {!ready && (catalogState==='loading' || isAdmin) && <p role="status" aria-busy={catalogState==='loading'} className="rounded-card bg-mist p-3 text-sm">

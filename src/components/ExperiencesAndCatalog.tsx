@@ -25,6 +25,7 @@ import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
 import {useMarketResults} from './MarketResults';
 import {BrowseContext, Discover} from './Discover';
+import {SectionChips} from './SectionChips';
 import {TeamHelperStrip} from './MarketplacePageHeader';
 import {niches} from '../domain/marketHubs';
 import {AddToTrip} from '../tripBundle';
@@ -981,36 +982,19 @@ export default function ExperiencesAndCatalog({
     <section className="space-y-4 text-ink" aria-label={t('Экскурсии, развлечения и аренда яхт', 'Curated Experiences and Charters')}>
       {browse.header(destinationName,heading)}
       {browseNav && (
-        <nav aria-label={t('Разделы впечатлений', 'Experience sections')} className="flex gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            aria-pressed={selectedVerticalId === 'all'}
-            onClick={() => { resetVertical?.(); setSelectedVerticalId('all'); }}
-            className={MARKET_CHIP_CLASS}
-          >
-            {t('Все', 'All')}
-          </button>
-          {([
-            ['yachts', t('Яхты', 'Yachts'), 'hub:yachts'],
-            ['tours', t('Экскурсии', 'Tours'), 'hub:tours'],
-            ['restaurants', t('Рестораны', 'Restaurants'), 'restaurants'],
-            ['shows', t('Шоу', 'Shows'), 'shows_events'],
-          ] as const).map(([slug, label, targetId]) => {
-            const target = niches.find((n) => n[0] === 'experiences' && n[1] === slug);
-            if (!target) return null;
-            return (
-              <button
-                key={slug}
-                type="button"
-                aria-pressed={selectedVerticalId === targetId}
-                onClick={() => browseNav.open(target)}
-                className={MARKET_CHIP_CLASS}
-              >
-                {label}
-              </button>
-            );
+        <SectionChips
+          label={t('Разделы впечатлений', 'Experience sections')}
+          all={{ active: selectedVerticalId === 'all', open: () => { resetVertical?.(); setSelectedVerticalId('all'); } }}
+          items={([
+            ['yachts', t('Яхты', 'Yachts')],
+            ['tours', t('Экскурсии', 'Tours')],
+            ['restaurants', t('Рестораны', 'Restaurants')],
+            ['shows', t('Шоу', 'Shows')],
+          ] as const).flatMap(([slug, title]) => {
+            const niche = niches.find((n) => n[0] === 'experiences' && n[1] === slug);
+            return niche ? [{ id: slug, title, active: selectedVerticalId === niche[5], open: () => browseNav.open(niche) }] : [];
           })}
-        </nav>
+        />
       )}
       <>
       <StorefrontQuery
@@ -1048,7 +1032,7 @@ export default function ExperiencesAndCatalog({
                 </div>
               </div>
             </div>
-            <label className="flex-1 md:flex-none min-h-11 px-3 py-1 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 border-l border-line/60 cursor-pointer">
+            <label className="flex-1 md:flex-none min-h-11 px-3 py-1 rounded-ctl hover:bg-mist/80 inline-flex items-center gap-2 cursor-pointer">
               <Users className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} />
               <span className="min-w-0">
                 <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1075,24 +1059,6 @@ export default function ExperiencesAndCatalog({
           </div>
         }
       />
-      {focused&&!restaurantNiche&&<div className="market-facets flex [&>span]:shrink-0 [&>span]:min-w-max [&>span]:flex-none min-w-0 gap-2 overflow-x-auto text-sm pb-1" role="group" aria-label={heading}>
-        <BookingDate type="date" min={today} value={dateFilter} aria-label={t('Выбрать дату','Choose date')} onChange={e=>setDateFilter(e.target.value)}/>
-        {dateFilter&&<button type="button" className="min-h-11 min-w-11 rounded-ctl border" aria-label={t('Убрать дату','Remove date')} onClick={()=>setDateFilter('')}>×</button>}
-        {days.slice(browse.todayEnabled?0:1).map((day)=><button type="button" key={day} aria-pressed={day===dateFilter}
-          className="shrink-0 min-h-11 px-3 border rounded-ctl aria-pressed:bg-brand aria-pressed:text-white"
-          onClick={()=>setDateFilter(day===dateFilter?'':day)}>{day===today?t('Сегодня','Today'):day===days[1]?t('Завтра','Tomorrow'):new Date(day+'T12:00:00').toLocaleDateString(intlLocale(locale),{weekday:'short',day:'numeric',month:'short'})}</button>)}
-        {yachting&&(['crew','fuel'] as const).map(key=>localYachts.some(c=>boatTerms[c.id]?.[key])&&<button type="button" key={key}
-          aria-pressed={boatFilter[key]} className="shrink-0 min-h-11 px-3 border rounded-ctl aria-pressed:bg-brand aria-pressed:text-white"
-          onClick={()=>{setIncludeFleet(true);filterBoat({...boatFilter,[key]:!boatFilter[key]})}}>
-          {key==='crew'?t('С экипажем','With crew'):t('Топливо включено','Fuel included')}</button>)}
-        {toursOnly&&<>
-          <button type="button" aria-pressed={withKids} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setWithKids(!withKids)}>{t('С детьми','With kids')}</button>
-          {(['short','half_day','full_day'] as const).map(v=><button type="button" key={v} aria-pressed={durationFilter===v} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setDurationFilter(durationFilter===v?'all':v)}>
-            {v==='short'?t('До 3 ч','≤ 3h'):v==='half_day'?t('> 3 и < 6 ч','> 3 to < 6 h'):t('От 6 ч','6+ h')}
-          </button>)}
-        </>}
-        {toursOnly&&<button type="button" aria-pressed={transferOnly} className="shrink-0 min-h-11 px-3 rounded-ctl border aria-pressed:bg-brand aria-pressed:text-white" onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
-      </div>}
       {restaurantNiche?<>
         <MobileFilters quick={<>
           {(['occasion','cuisine','place'] as const).flatMap(group => {
@@ -1135,7 +1101,23 @@ export default function ExperiencesAndCatalog({
           }))}
         </div>}
       </>:<>
-      <MobileFilters quick={focused?browse.quickWithoutDate:(
+      <MobileFilters quick={focused?<>
+        {days.slice(browse.todayEnabled?0:1).map((day)=><button type="button" key={day} aria-pressed={day===dateFilter}
+          className={MARKET_CHIP_CLASS}
+          onClick={()=>setDateFilter(day===dateFilter?'':day)}>{day===today?t('Сегодня','Today'):day===days[1]?t('Завтра','Tomorrow'):new Date(day+'T12:00:00').toLocaleDateString(intlLocale(locale),{weekday:'short',day:'numeric',month:'short'})}</button>)}
+        {yachting&&(['crew','fuel'] as const).map(key=>localYachts.some(c=>boatTerms[c.id]?.[key])&&<button type="button" key={key}
+          aria-pressed={boatFilter[key]} className={MARKET_CHIP_CLASS}
+          onClick={()=>{setIncludeFleet(true);filterBoat({...boatFilter,[key]:!boatFilter[key]})}}>
+          {key==='crew'?t('С экипажем','With crew'):t('Топливо включено','Fuel included')}</button>)}
+        {toursOnly&&<>
+          <button type="button" aria-pressed={withKids} className={MARKET_CHIP_CLASS} onClick={()=>setWithKids(!withKids)}>{t('С детьми','With kids')}</button>
+          {(['short','half_day','full_day'] as const).map(v=><button type="button" key={v} aria-pressed={durationFilter===v} className={MARKET_CHIP_CLASS} onClick={()=>setDurationFilter(durationFilter===v?'all':v)}>
+            {v==='short'?t('До 3 ч','≤ 3h'):v==='half_day'?t('> 3 и < 6 ч','> 3 to < 6 h'):t('От 6 ч','6+ h')}
+          </button>)}
+        </>}
+        {toursOnly&&<button type="button" aria-pressed={transferOnly} className={MARKET_CHIP_CLASS} onClick={()=>setTransferOnly(!transferOnly)}>{t('С трансфером','With transfer')}</button>}
+        {browse.quickWithoutDate}
+      </>:(
         <>
           {browseNav && (
             <>
@@ -1328,11 +1310,6 @@ export default function ExperiencesAndCatalog({
         setSelectedSubcategory('All');browse.choose(trail);
         if(trail[0]==='sea_programs')setIncludeFleet(true);
       }}/>}</>}
-          {restaurantNiche&&<p role="status" className="text-sm text-muted tabular-nums">
-            {t('Запрос столика онлайн','Online table requests')}: <strong className="text-ink font-semibold">{diningResults.offers}</strong>
-            <span aria-hidden="true"> · </span>
-            {t('Справочник через консьержа','Directory via concierge')}: <strong className="text-ink font-semibold">{diningResults.guides}</strong>
-          </p>}
       <Picks rows={[...offers,...(showChartersSection?boats:[])]} ids={browse.ids} reviews={reviews}/>
       {canPublish && (
           <button
@@ -1615,13 +1592,12 @@ export default function ExperiencesAndCatalog({
       {diningResults.guides>0&&<section className={`space-y-3 ${filteredOfferings.length > 0 ? 'pt-6 mt-2 border-t border-line' : ''}`}>
         <div className="space-y-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-panel text-ink">{t('Справочник · через консьержа','Directory · via concierge')}</h2>
-            <span className="text-xs text-muted tabular-nums">{diningResults.guides}</span>
+            <h2 className="text-panel text-ink">{t('Столик забронируем за вас','We book the table for you')}</h2>
           </div>
           <p className="text-sm text-muted">
             {dateFilter || minGuests > 0
-              ? t('Свободные места на выбранную дату и состав гостей уточняет консьерж.', 'Our concierge confirms availability for your selected date and party size.')
-              : t('В этих заведениях столик уточняет консьерж. Свободные места онлайн не показываются.', 'Ask the concierge about these venues. Live availability is not shown.')}
+              ? t('Наша команда уточнит у ресторана места на выбранную дату и число гостей.', 'Our team checks with the restaurant for your date and party size.')
+              : t('Выберите место, дату и число гостей. Наша команда свяжется с рестораном и подтвердит столик.', 'Choose a venue, date and party size. Our team contacts the restaurant and confirms the table.')}
           </p>
         </div>
         <div className="contents" key={JSON.stringify([destinationId,dateFilter,minGuests])}><BangGuide embedded pager={results} destinationId={destinationId} section="dining" query={searchQuery} diningPrefs={{ids:guideIds,day:dateFilter,party:minGuests}}/></div>

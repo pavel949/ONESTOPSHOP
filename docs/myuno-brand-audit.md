@@ -51,7 +51,7 @@ Verify Olga's preferred role, Reyaa's preferred spelling and title, individual b
 
 ![Proposed myUNO lockup in Golos Text](myuno-evidence/myuno-logo.svg)
 
-The open U, wave and sun use the product's lagoon and warm accent colours. The wordmark uses the bundled [Golos Text](../src/fonts/LICENSE). The [standalone mark](../public/myuno.svg) is the favicon. The tagline is **Make life abroad feel local.** The header uses only the compact lockup. See [mobile About in English](myuno-evidence/about-en-390.jpg), [mobile About in Russian](myuno-evidence/about-ru-390.jpg), [desktop About](myuno-evidence/about-en-1440.jpg), [Pavel](myuno-evidence/about-pavel-ignatev-en-390.jpg), [owner intake](myuno-evidence/owner-en-390.jpg) and [management intake](myuno-evidence/managed-en-390.jpg).
+The open U, wave and sun use the product's lagoon and warm accent colours. The wordmark uses the bundled [Onest](../src/fonts/LICENSE). The [standalone mark](../public/myuno.svg) is the favicon. The tagline is **Make life abroad feel local.** The header uses only the compact lockup. See [mobile About in English](myuno-evidence/about-en-390.jpg), [mobile About in Russian](myuno-evidence/about-ru-390.jpg), [desktop About](myuno-evidence/about-en-1440.jpg), [Pavel](myuno-evidence/about-pavel-ignatev-en-390.jpg), [owner intake](myuno-evidence/owner-en-390.jpg) and [management intake](myuno-evidence/managed-en-390.jpg).
 
 ### Information architecture
 

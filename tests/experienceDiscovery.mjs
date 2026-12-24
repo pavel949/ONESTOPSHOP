@@ -20,7 +20,7 @@ try{
   for(const niche of ['tours','yachts','shows']){
    const path='/phuket/experiences/'+niche
    await page.goto(base+path+'?lang=ru&party=4',{waitUntil:'domcontentloaded'})
-   await page.locator('.market-facets').waitFor()
+   await page.locator('.market-quick').waitFor()
    assert.equal(await today.count(),1)
    await today.click()
    await page.waitForURL(url=>url.pathname===path&&url.searchParams.has('date'))
@@ -35,7 +35,7 @@ try{
      await family.click()
      await page.waitForURL(url=>url.searchParams.get('withKids')==='1')
      await page.reload({waitUntil:'domcontentloaded'})
-     await page.locator('.market-facets button[aria-pressed=true]').first().waitFor()
+     await page.locator('.market-quick button[aria-pressed=true]').first().waitFor()
      assert.equal(await family.getAttribute('aria-pressed'),'true')
    }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))

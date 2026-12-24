@@ -1,4 +1,5 @@
 import {areaKey,areaLabel} from '../domain/areaNames';
+import {MARKET_CHIP_CLASS} from './UnifiedMarketCard';
 import {BrowseContext} from './Discover'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
@@ -91,13 +92,15 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function reset(){choose([]);setDistricts([]);setLimit('');filter(false);show('');setDate('')}
   const count=[categories.length,types.length,near,limit,only,trail.length>(route?.root?1:0),service&&date].filter(Boolean).length;
+  // Offers made to order have no price limit or calendar of their own to fail here.
+  const narrowed=Boolean(categories.length||types.length||only||trail.length>(route?.root?1:0));
   const todayEnabled=quickIds.includes('today')||date===today;
   const quickFilters=(includeDate:boolean)=><>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
     if(id==='today'&&!includeDate)return null;
     if(id==='near'&&!areas.length&&!near)return null;
     if(id==='near'&&areas.length)return <Fragment key={id}>{areaPicker}</Fragment>;
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
-    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-ctl border border-line px-2 text-xs font-medium '+(active?'bg-brand text-white':'bg-white')}
+    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={MARKET_CHIP_CLASS+(active?' !bg-ocean-50 !border-ocean !text-ocean-ink font-semibold':'')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
@@ -151,7 +154,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
     setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,narrowed,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
 }
 
 // Keep only public listing identifiers in memory for the life of this tab.
