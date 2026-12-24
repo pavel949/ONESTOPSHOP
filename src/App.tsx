@@ -86,16 +86,12 @@ import type { User } from 'firebase/auth';
 
 import type {ProjectLink} from './services/projectLinks';
 import { firebase, firebaseIfLoaded, live } from './firebaseLazy';
+import { readWorkspaceScope } from './services/workspaceScope';
 import {
   checkCatalogSeeded,
   seedProductionCatalog,
   ensureUserAccount,
   fetchDestinations,
-  fetchStays,
-  fetchServiceProviders,
-  fetchInvestmentProperties,
-  fetchCharters,
-  fetchOperationalRecords,
   type ListingAssignment,
   createStayBooking,
   createCharterBooking,
@@ -119,19 +115,15 @@ import {
   uploadKycDoc,
   reviewKycUpload,
 
-  fetchPendingKycUsers,
   toggleUserRelocationTask,
   addUserRelocationTask,
   updateCrmLeadPipelineStage,
   saveDestinationPreset,
-  fetchPropertyComplexes,
   createPropertyComplex,
   updatePropertyComplex,
   bookPropertyUnitRental,
   createPropertyPurchaseInquiry,
-  fetchCatalogVerticals,
   upsertCatalogVertical,
-  fetchCatalogOfferings,
   createCatalogOffering,
   bookCatalogOffering,
   fetchStaffRoster,
@@ -148,7 +140,6 @@ import {
   saveCanonicalCommissionsRegistry,
   submitPartnerApplication,
   updatePartnerAccountAdmin,
-  fetchPromotions,
   upsertPromotion,
   deletePromotion,
   confirmPartnerCalendarBooking,
@@ -737,42 +728,22 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setCatalogSeeded(seeded);
         }
 
-        const [
-          probeSeeded,
-          loadedDestinations,
-          loadedRegistries,
-          accountState,
-          initialStays,
-          initialProviders,
-          initialInvestments,
-          initialCharters,
-          initialComplexes,
-          initialVerticals,
-          initialOfferings,
-          fsStaff,
-          initialPromos,
-          fsReviews,
-          initialPendingKyc,
-          initialOps,
-        ] = await Promise.all([
+        const [probeSeeded, loadedDestinations, loadedRegistries, scoped, fsStaff, fsReviews] = await Promise.all([
           retry ? Promise.resolve(seeded) : checkCatalogSeeded(false),
           fetchDestinations(),
           fetchPlatformRegistries().catch(() => buildDefaultPlatformRegistries()),
-          signedIn ? ensureUserAccount(user!, destId, fallbackDestName) : Promise.resolve(null),
-          fetchStays(signedIn ? user!.uid : undefined, false),
-          fetchServiceProviders(signedIn ? user!.uid : undefined, false),
-          fetchInvestmentProperties(signedIn ? user!.uid : undefined, false),
-          fetchCharters(signedIn ? user!.uid : undefined, false),
-          fetchPropertyComplexes(signedIn ? user!.uid : undefined, false),
-          fetchCatalogVerticals(false),
-          fetchCatalogOfferings(signedIn ? user!.uid : undefined, false),
+          readWorkspaceScope(
+            signedIn ? user!.uid : undefined,
+            signedIn ? ensureUserAccount(user!, destId, fallbackDestName) : Promise.resolve(null),
+            () => generation === loadGeneration.current,
+          ),
           fetchStaffRoster(),
-          fetchPromotions(false).catch(() => []),
           fetchReviews().catch(() => []),
-          Promise.resolve([] as Awaited<ReturnType<typeof fetchPendingKycUsers>>),
-          signedIn ? fetchOperationalRecords(user!.uid, false, true) : Promise.resolve(null),
         ]);
-        if (generation !== loadGeneration.current) return;
+        if (generation !== loadGeneration.current || !scoped) return;
+        const {accountState, stays: fsStays, providers: fsProviders, investments: fsInvestments,
+          charters: fsCharters, complexes: fsComplexes, verticals: fsVerticals, offerings: fsOfferings,
+          promos: fsPromos, pendingKyc: fsPendingKyc, ops} = scoped;
         if (!retry) {
           seeded = probeSeeded;
           setCatalogSeeded(seeded);
@@ -812,7 +783,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setFleetNeedsSync(preview && seeded && (!fleet.length || !projects.length || !verticals.length || !staff.length));
         }
 
-        if (signedIn && accountState) {
+        if (signedIn && accountState && ops) {
           const verifiedAdmin = accountState.isAdmin;
           setIsAdmin(verifiedAdmin);
           setProfile(accountState.profile);
@@ -820,45 +791,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           const pinned = chosenRole.current;
           setActiveRole(pinned && (verifiedAdmin || !['admin', 'finance', 'crm'].includes(pinned))
             ? pinned : accountState.profile.currentRole);
-
-          let fsStays = initialStays;
-          let fsProviders = initialProviders;
-          let fsInvestments = initialInvestments;
-          let fsCharters = initialCharters;
-          let fsComplexes = initialComplexes;
-          let fsVerticals = initialVerticals;
-          let fsOfferings = initialOfferings;
-          let fsPromos = initialPromos;
-          let fsPendingKyc = initialPendingKyc;
-          let ops = initialOps!;
-
-          // Only an active admins/{uid} grant may upgrade the initial user-scoped queries.
-          if (verifiedAdmin) {
-            [
-              fsStays,
-              fsProviders,
-              fsInvestments,
-              fsCharters,
-              fsComplexes,
-              fsVerticals,
-              fsOfferings,
-              fsPromos,
-              fsPendingKyc,
-              ops,
-            ] = await Promise.all([
-              fetchStays(user!.uid, verifiedAdmin),
-              fetchServiceProviders(user!.uid, verifiedAdmin),
-              fetchInvestmentProperties(user!.uid, verifiedAdmin),
-              fetchCharters(user!.uid, verifiedAdmin),
-              fetchPropertyComplexes(user!.uid, verifiedAdmin),
-              fetchCatalogVerticals(verifiedAdmin),
-              fetchCatalogOfferings(user!.uid, verifiedAdmin),
-              fetchPromotions(verifiedAdmin).catch(() => []),
-              verifiedAdmin ? fetchPendingKycUsers().catch(() => []) : Promise.resolve([]),
-              fetchOperationalRecords(user!.uid, verifiedAdmin, true),
-            ]);
-            if (generation !== loadGeneration.current) return;
-          }
 
           applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
           setReviews(fsReviews);
@@ -870,7 +802,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           setIsAdmin(false);
           setProfile(null);
 
-          applyCatalog(initialStays, initialProviders, initialInvestments, initialCharters, initialComplexes, initialVerticals, initialOfferings, fsStaff, initialPromos);
+          applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
           setEmergencyRequests([]);
           setPartnerAccounts([]);
           setReviews(fsReviews);
