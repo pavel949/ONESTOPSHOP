@@ -303,3 +303,14 @@ export function sosHref(topic?: SosTopicId | null, lang?: string, destination = 
   const qs = params.toString();
   return `/${destination}/sos${qs ? `?${qs}` : ''}`;
 }
+
+/** Guides with first steps for each topic. A guide taken off the site disappears here too. */
+export const sosGuides: Record<SosTopicId, string[]> = {
+  accident: ['road-crash'],
+  medical: ['medical-dispatch', 'animal-bite', 'snake'],
+  border: ['border-help'],
+  police: ['tourist-police', 'police-dispatch'],
+  passport: ['russian-consulate'],
+  property: ['fire-dispatch'],
+  safety: ['beach-safety', 'tsunami', 'snake'],
+};

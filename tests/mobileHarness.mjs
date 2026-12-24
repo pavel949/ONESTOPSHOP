@@ -2,9 +2,9 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5385';
-export async function mobileRun(check, localPort, {desktop=false, inventoryPort, listingPort}={}){
+export async function mobileRun(check, localPort, {desktop=false, inventoryPort, listingPort, offersPort}={}){
 const proxy={};
-for(const [path,port] of [['/api/admin/sale-finance',localPort],['/api/inventory/availability',inventoryPort],['/api/admin/listings',listingPort]]){
+for(const [path,port] of [['/api/admin/sale-finance',localPort],['/api/inventory/availability',inventoryPort],['/api/admin/listings',listingPort],['/api/admin/offers',offersPort]]){
   if(port===undefined)continue;
   assert.ok(Number.isInteger(port)&&port>0&&port<65536);
   proxy[path]='http://127.0.0.1:'+port;

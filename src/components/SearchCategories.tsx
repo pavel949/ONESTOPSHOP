@@ -26,7 +26,7 @@ export function SearchCategories({destination,modes,current,choose,close,magazin
   experiences:t('Яхты, экскурсии, рестораны и шоу','Yachts, tours, dining and shows'),
   services:t('Трансферы, авто, цветы и бытовые услуги','Transfers, vehicles, flowers and home care'),
   buy:t('Новостройки и вторичное жильё','New developments and resale homes'),
-  situations:t('Срочная помощь и поддержка на месте','Urgent help and local support')
+  situations:t('Что делать: визы, жильё, школы, здоровье','What to do: visas, homes, schools, health')
  }
  return <dialog ref={dialog} className="search-categories" aria-labelledby="category-title" onCancel={close} onClick={e=>{if(e.target===dialog.current)close()}}>
  <div className="min-h-full bg-white px-4 pb-6">

@@ -4,6 +4,25 @@ import type { Plugin } from 'vite';
 import originals from '../src/locales/static.json';
 
 // Only literal UI copy. Never translate values, editable text, IDs or runtime user data.
+export function staticCopy(source: ts.SourceFile) {
+  const found: { start: number; end: number; ru: string; en: string }[] = [];
+  function walk(n: ts.Node) {
+    if (ts.isJsxText(n) && ts.isJsxElement(n.parent)) {
+      const tag = n.parent.openingElement.tagName.getText();
+      if (!/^[a-z]/.test(tag) || ['option', 'textarea', 'pre', 'code', 'script', 'style', 'svg', 'title'].includes(tag)) return;
+      const text = n.text.trim().replace(/\s+/g, ' ');
+      if (!text || text.includes('&') || text.length > 650) return;
+      const en = Object.hasOwn(originals, text) ? originals[text as keyof typeof originals] : text;
+      if (!/[a-zA-Z]{2,}/.test(en) || /[а-яА-Я]|https?:|@/.test(en)) return;
+      const start = n.getFullStart() + n.text.length - n.text.trimStart().length;
+      found.push({ start, end: start + n.text.trim().length, ru: text, en });
+    }
+    ts.forEachChild(n, walk);
+  }
+  walk(source);
+  return found;
+}
+
 export function localizedJsx(): Plugin {
   return {
     name: 'localize-static-copy',
@@ -21,45 +40,11 @@ export function localizedJsx(): Plugin {
         ts.ScriptTarget.Latest,
         true,
       );
-      const edits: Array<[number, number, string]> = [];
-      function walk(n: ts.Node) {
-        if (ts.isJsxText(n) && ts.isJsxElement(n.parent)) {
-          const tag = n.parent.openingElement.tagName.getText();
-          if (
-            !/^[a-z]/.test(tag) ||
-            [
-              'option',
-              'textarea',
-              'pre',
-              'code',
-              'script',
-              'style',
-              'svg',
-              'title',
-            ].includes(tag)
-          )
-            return;
-          const text = n.text.trim().replace(/\s+/g, ' ');
-          if (!text || text.includes('&') || text.length > 650) return;
-          const en = Object.hasOwn(originals, text)
-            ? originals[text as keyof typeof originals]
-            : text;
-          if (!/[a-zA-Z]{2,}/.test(en) || /[а-яА-Я]|https?:|@/.test(en)) return;
-          const a =
-            n.getFullStart() + n.text.length - n.text.trimStart().length;
-          edits.push([
-            a,
-            a + n.text.trim().length,
-            '<StaticLocalizedCopy ru={' +
-              JSON.stringify(text) +
-              '} en={' +
-              JSON.stringify(en) +
-              '}/>',
-          ]);
-        }
-        ts.forEachChild(n, walk);
-      }
-      walk(source);
+      const edits = staticCopy(source).map(({ start, end, ru, en }): [number, number, string] => [
+        start,
+        end,
+        '<StaticLocalizedCopy ru={' + JSON.stringify(ru) + '} en={' + JSON.stringify(en) + '}/>',
+      ]);
       if (!edits.length) return;
       for (const [a, b, s] of edits.reverse())
         code = code.slice(0, a) + s + code.slice(b);

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {caseFromNote,caseFromSearch,consoleSection,consoleUrl} from '../src/domain/consoleRoute'
+import {caseFromNote,caseFromSearch,consoleSection,consoleUrl,roleAfterAccountLoad} from '../src/domain/consoleRoute'
 test('desk deep links require the current role and destination',()=>{
  for(const key of ['customers','results','signals']){
    assert.equal(consoleSection(key,'admin',true,false,'phuket'),'overview')
@@ -9,7 +9,7 @@ test('desk deep links require the current role and destination',()=>{
  for(const key of ['listings','access','admin','tasks','customers','__proto__','content']){
    assert.equal(consoleSection(key,'provider',false,false,'phuket'),'provider')
  }
- assert.equal(consoleSection('content','admin',true,true,'bali'),'overview')
+ assert.equal(consoleSection('content','admin',true,true,'bali'),'content')
  assert.equal(consoleSection('content','admin',true,true,'phuket'),'content')
  assert.equal(consoleSection('listings','admin',true,false,'phuket'),'listings')
  assert.equal(consoleSection(null,'admin',false,false,'phuket'),'owner')
@@ -31,4 +31,20 @@ test('the bell opens the operator’s record and leaves personal replies in the 
  assert.equal(open({kind:'enquiry_message',referenceId:'guest'})?.desk,'admin')
  assert.equal(open({kind:'enquiry_message',referenceId:'mine'}),null)
  assert.equal(open({kind:'booking_status',referenceId:'b'}),null)
+})
+test('a role from the link survives the account load',()=>{
+ // A new supplier opens ?tab=consoles&role=provider; the stored profile role is still 'tourist'.
+ // Before the role was pinned, the late account load replaced it and the console jumped to the
+ // owner desk, unmounting the order the supplier was working on.
+ const role=roleAfterAccountLoad<string>('provider',false,'tourist')
+ assert.equal(role,'provider')
+ assert.equal(consoleSection(null,role,false,false,'phuket'),'provider')
+ assert.equal(consoleSection(null,'tourist',false,false,'phuket'),'owner')
+ // Nothing pinned: the profile decides.
+ assert.equal(roleAfterAccountLoad<string>(null,false,'owner'),'owner')
+ // Staff roles stay pinned only for a verified administrator.
+ for(const staff of ['admin','finance','crm']){
+   assert.equal(roleAfterAccountLoad<string>(staff,false,'tourist'),'tourist')
+   assert.equal(roleAfterAccountLoad<string>(staff,true,'tourist'),staff)
+ }
 })

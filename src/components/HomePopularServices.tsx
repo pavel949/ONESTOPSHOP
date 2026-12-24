@@ -6,7 +6,6 @@ import {
   Flower2,
   Headset,
   Languages,
-  LifeBuoy,
   PlaneLanding,
   Sailboat,
   Map,
@@ -19,12 +18,13 @@ import {
   Users,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { prioritizePhuketDemand } from '../domain/phuketDemand';
 import { niches, type Hub, type Niche } from '../domain/marketHubs';
 
 interface HomePopularServicesProps {
   onOpen: (entry: Hub | Niche) => void;
   onOpenShop: (category: string) => void;
-  onOpenSos: () => void;
+  demandOrder?: boolean;
 }
 
 const SERVICE_CHIPS: Array<{
@@ -51,7 +51,7 @@ const SERVICE_CHIPS: Array<{
 export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
   onOpen,
   onOpenShop,
-  onOpenSos,
+  demandOrder = false,
 }) => {
   const { t } = useLanguage();
 
@@ -104,7 +104,7 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
-        {SERVICE_CHIPS.map((chip) => {
+        {prioritizePhuketDemand(demandOrder, SERVICE_CHIPS, chip=>chip.slug).map((chip) => {
           const { Icon } = chip;
           return (
             <button
@@ -119,14 +119,6 @@ export const HomePopularServices: React.FC<HomePopularServicesProps> = ({
             </button>
           );
         })}
-        <button
-          type="button"
-          onClick={onOpenSos}
-          className="inline-flex min-h-11 items-center gap-2 rounded-full border border-ochre/20 bg-ochre-50 px-4 text-sm font-semibold text-ochre transition-colors cursor-pointer whitespace-nowrap hover:border-ochre/50"
-        >
-          <LifeBuoy className="size-4 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-          <span>{t('Экстренная помощь', 'Emergency help')}</span>
-        </button>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 rounded-card border border-line bg-mist p-4 sm:p-5">

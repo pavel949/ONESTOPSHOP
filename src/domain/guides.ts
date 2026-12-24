@@ -48,6 +48,8 @@ export type Guide = {
   review: string;
   published: number;
   updated: number;
+  /** English edition. Absent until someone writes one: a Russian text is never shown as English. */
+  en?: { title: string; body: string };
 };
 export const safeLink = (url: string) => {
   try {

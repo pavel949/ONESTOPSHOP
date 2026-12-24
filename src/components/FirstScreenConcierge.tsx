@@ -6,6 +6,7 @@ import {marketNames, marketLabel} from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
 import { LifestyleSuggestions } from './LifestyleSuggestions';
 import { SearchCategories } from './SearchCategories';
+import { searchPhuketDemand, demandAlias } from '../domain/phuketDemand';
 import {
   nearName,
   rentalDistricts,
@@ -36,7 +37,8 @@ import { GuideContact } from './GuideContact';
 import { useProjects } from './ProjectDirectory';
 import { districtKeywords } from '../data/bangGuide';
 import { marketPath, niches, type Hub } from '../domain/marketHubs';
-import type { LifeSituationCategoryId, PlatformRole, DestinationConfig } from '../types';
+import type { ChapterId } from '../domain/situations';
+import type { PlatformRole, DestinationConfig } from '../types';
 import {
   RentalFilters,
   emptyRental,
@@ -62,7 +64,6 @@ import {
 import FederatedResults from './FederatedResults';
 import {
   rentalIntent,
-  federatedSearch,
   type MarketGroup,
   type SearchHit,
   type SearchSources,
@@ -100,12 +101,12 @@ export interface HeroSearchPayload {
   monthlyUsd?: number;
   /** Quick-picked service group (see SERVICE_GROUPS_META). */
   serviceGroup?: string;
-  topic?: LifeSituationCategoryId;
+  topic?: ChapterId;
   vertical?: string;
 }
 
 interface FirstScreenConciergeProps {
-  topics?: { id: LifeSituationCategoryId; labelRu: string; labelEn: string }[];
+  topics?: { id: ChapterId; ru: string; en: string }[];
   initialSearch?: HeroSearchPayload;
   activeRole: PlatformRole;
   activeDestination: DestinationConfig | undefined;
@@ -257,7 +258,8 @@ export default function FirstScreenConcierge({
 
   function jumpToMarketplace(mode: MarketMode) {
     if (mode === 'situations') {
-      onOpenSosRoute();
+      if (query.trim()) onHeroSearch?.({ ...criteria(), marketMode: mode, timestamp: Date.now() });
+      else onOpenMarketHub?.('situations');
       return;
     }
     const hubMap: Partial<Record<MarketMode, Hub>> = {
@@ -343,7 +345,7 @@ export default function FirstScreenConcierge({
   const federated = useMemo(
     () =>
       catalogState === 'ready' && searchSources
-        ? federatedSearch(
+        ? searchPhuketDemand(
             query,
             { ...searchSources, shelfText: shelf.text },
             {
@@ -351,7 +353,7 @@ export default function FirstScreenConcierge({
               isRu: lang === 'ru',
               guests: ui.guests ? guests : 1,
               buy: marketMode === 'buy' ? buy : undefined,
-            }
+            }, marketMode === 'all'
           )
         : null,
     [
@@ -682,7 +684,6 @@ export default function FirstScreenConcierge({
     id: MarketMode;
     title: string;
     Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-    isSos?: boolean;
   }> = [
     {
       id: 'all',
@@ -711,9 +712,8 @@ export default function FirstScreenConcierge({
     },
     {
       id: 'situations',
-      title: t('Помощь', 'Help & SOS'),
+      title: marketLabel(t, 'situations'),
       Icon: LifeBuoy,
-      isSos: true,
     },
   ];
 
@@ -820,7 +820,7 @@ export default function FirstScreenConcierge({
             aria-label={t('Выбор раздела платформы', 'Choose marketplace')}
             className="inline-flex items-center gap-1 overflow-x-auto rounded-full border border-line bg-mist p-1 max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {deckTabs.map(({ id, title, Icon, isSos }) => {
+            {deckTabs.map(({ id, title, Icon }) => {
               const active = marketMode === id;
               return (
                 <button
@@ -834,21 +834,15 @@ export default function FirstScreenConcierge({
                   }}
                   className={`group relative min-h-10 px-3 sm:px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     active
-                      ? isSos
-                        ? 'bg-danger text-white font-semibold'
-                        : 'bg-navy-surface text-navy-ink font-semibold'
-                      : isSos
-                        ? 'text-danger hover:bg-danger-50/70 font-medium'
-                        : 'text-muted hover:text-ink font-medium'
+                      ? 'bg-navy-surface text-navy-ink font-semibold'
+                      : 'text-muted hover:text-ink font-medium'
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-colors ${
                       active
                         ? 'text-current'
-                        : isSos
-                          ? 'text-danger'
-                          : 'text-muted group-hover:text-ink'
+                        : 'text-muted group-hover:text-ink'
                     }`}
                     strokeWidth={active ? 2 : 1.75}
                   />
@@ -957,7 +951,7 @@ export default function FirstScreenConcierge({
               >
                 <span>
                   {marketMode === 'situations'
-                    ? t('Экстренная помощь', 'Emergency help')
+                    ? t('Все ситуации', 'All situations')
                     : t('Открыть полный каталог', 'Open full catalog')}
                 </span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -1389,7 +1383,7 @@ export default function FirstScreenConcierge({
                       filter: { vertical: n[5] },
                     }))
                 : topics.map((c) => ({
-                    label: t(c.labelRu, c.labelEn),
+                    label: t(c.ru, c.en),
                     filter: { topic: c.id },
                   }))
               ).map(({ label, filter }) => (
@@ -1763,7 +1757,10 @@ export default function FirstScreenConcierge({
                   onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))
                 }
                 onSeeAll={(group) =>
-                  validFor(group) && onSeeAllInGroup?.(group, criteria())
+                  validFor(group) && onSeeAllInGroup?.(group, (() => {
+                    const route = marketMode === 'all' ? demandAlias(query, destId) : undefined;
+                    return route?.group === group ? {...criteria(), query:route.alias} : criteria();
+                  })())
                 }
               />
             )}

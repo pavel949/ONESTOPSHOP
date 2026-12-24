@@ -1,3 +1,4 @@
+import { isEnglishId } from '../src/domain/guideBook';
 import {
   FieldPath,
   FieldValue,
@@ -37,6 +38,7 @@ export async function deliverGuidePage(db: Firestore) {
     const next = { since: published, id: article.id };
     if (
       hidden ||
+      isEnglishId(article.id) || // the English edition of a guide already announced
       !(published instanceof Timestamp) ||
       typeof content?.title !== 'string' ||
       typeof content.topic !== 'string' ||

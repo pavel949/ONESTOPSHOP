@@ -22,7 +22,7 @@ const bundle = await build({
     import {RequestMember} from './src/components/RequestSignIn';
     import {SearchAssistance} from './src/components/SearchAssistance';
     import Services from './src/components/ServicesMarketplace';
-    import Situations from './src/components/LifeSituationsHub';
+    import Situations from './src/components/IslandLife';
     const lane = new URL(location.href).searchParams.get('lane');
     window.sent = [];
     function App() {
@@ -46,7 +46,7 @@ const bundle = await build({
         <LanguageContext.Provider value={{ t:(_,en)=>en, lang:'en', locale:'fr' }}>
           <CurrencyProvider><TripBundleProvider>
             {lane==='services' ? <Services {...common} providers={[]} tickets={[]}/> :
-             lane==='situations' ? <Situations {...common}/> :
+             lane==='situations' ? <Situations {...common} tasks={[]} onOpen={()=>{}} onChapter={()=>{}} onOpenHomes={()=>{}} onOpenSos={()=>{}} onOpenPlan={()=>{}} onAddSteps={async()=>{}}/> :
                <SearchAssistance authenticated={!!id} login={login} send={send}
                  destinationId="phuket" topic="Request details" criteria={['Kamala']}
                  {...(lane==='experiences' ? {type:'experience_enquiry',kind:'tour',serviceId:'t1',
@@ -83,10 +83,11 @@ try {
       await page.goto('https://local.test/?lane='+lane);
       await page.addScriptTag({content:bundle.outputFiles[0].text});
       const service=lane==='services', situation=lane==='situations', modal=service||situation;
-      if (situation) await page.getByRole('button',{name:'See all situations', exact:true}).click();
-      if (modal) await page.getByRole('button',{name:'Send enquiry',exact:true}).last().click();
+      const formPath=situation?'section[aria-label="Ask our team"] form':'[role="dialog"] form';
+      if (situation) await page.getByRole('button',{name:'Describe the situation', exact:true}).click();
+      else if (modal) await page.getByRole('button',{name:'Send enquiry',exact:true}).last().click();
       else await page.locator('[data-assistance] summary').click();
-      const form=page.locator(modal?'[role="dialog"] form':'[data-assistance] form');
+      const form=page.locator(modal?formPath:'[data-assistance] form');
       const note=form.locator('textarea');
       const message='Private itinerary '+i;
       await note.fill(message);

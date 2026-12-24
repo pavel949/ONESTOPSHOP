@@ -1,5 +1,6 @@
 import {areaLabel} from '../domain/areaNames';
 import { HomeRail } from './HomeRail';
+import { prioritizePhuketDemand, demandNicheForVertical } from '../domain/phuketDemand';
 import { CardImage } from './CardImage';
 import { niches } from '../domain/marketHubs';
 import { CatalogState } from '../domain/catalogState';
@@ -234,6 +235,7 @@ export function Suggestions({
   tours,
   search,
   only,
+  demandOrder = false,
   reviews = [],
 }: {
   items: Record<'homes' | 'services' | 'experiences', string[]>;
@@ -242,6 +244,7 @@ export function Suggestions({
   reviews?: ReviewRecord[];
   search: (group: 'services' | 'experiences', query: string) => void;
   only?: 'experiences' | 'services';
+  demandOrder?: boolean;
 }) {
   const { t, lang } = useLanguage();
   const { formatPrice } = useCurrency();
@@ -250,7 +253,7 @@ export function Suggestions({
   const ratings = useMemo(() => ratingIndex(reviews), [reviews]);
   if (!ctx) return null;
 
-  const groups = only ? ([only] as const) : (['experiences', 'services'] as const);
+  const groups = prioritizePhuketDemand(demandOrder && ctx.region === 'phuket', only ? ([only] as const) : (['experiences', 'services'] as const), group=>group);
 
   return (
     <>
@@ -294,7 +297,8 @@ export function Suggestions({
               }
               all={() => ctx.open(group)}
             >
-              {picks.map((o) => (
+              {prioritizePhuketDemand(demandOrder && ctx.region === 'phuket', [
+                ...picks.map((o) => ({ niche:demandNicheForVertical(o.verticalId), node:(
                 <button
                   type="button"
                   key={o.id}
@@ -343,12 +347,12 @@ export function Suggestions({
                     </span>
                   </span>
                 </button>
-              ))}
+              )})),
 
-              {categories.map((n) => {
+              ...categories.map((n) => {
                 const showcase = PHUKET_NICHE_SHOWCASE[n[1]];
                 const imgSrc = showcase?.image || '/demo/' + n[6] + '.webp';
-                return (
+                return {niche:n[1],node:(
                   <button
                     type="button"
                     key={n[1]}
@@ -389,8 +393,9 @@ export function Suggestions({
                       </span>
                     </span>
                   </button>
-                );
-              })}
+                )};
+              }),
+              ], row=>row.niche).map(row=>row.node)}
             </HomeRail>
           </div>
         );

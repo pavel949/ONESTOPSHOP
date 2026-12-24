@@ -176,7 +176,7 @@ async function run() {
     assert.equal(campaign.searchParams.get('utm_source'),'newsletter');
     assert.equal(campaign.searchParams.has('project'),false);
     assert.equal(campaign.searchParams.has('tab'),false);
-    assert.equal(await page.locator('main a[href*="tab=relocation"]').count(),1);
+    assert.equal(await page.locator('main a[href*="/phuket/life?sit=move"]').count(),1);
     const owner = await page.locator('main a[href*="supply=stays"]').getAttribute('href');
     const manager = await page.locator('main a[href*="supply=managed"]').getAttribute('href');
     for (const [url,role] of [[owner,'property_owner'],[manager,'management_company']]) {

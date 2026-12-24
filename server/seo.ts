@@ -2,6 +2,7 @@ import { aboutPaths, aboutHref, type AboutId } from '../src/domain/about';
 import { developments } from '../src/data/developments';
 import { languages } from '../src/locales';
 import { marketPath } from '../src/domain/marketHubs';
+import { defaultSituations } from '../src/domain/situations';
 import type { Express } from 'express';
 
 /** Pages a search engine should index. Everything else (consoles, hub, settings) is private or per-user. */
@@ -47,6 +48,7 @@ export function buildSitemap(
   lastmod?: string,
   guides?: GuideMap,
   lifestyleEntries: LifestyleMap = [],
+  situations: string[] = defaultSituations.map((s) => s.id),
 ): string {
   // Discover only editions with a public story in this language. Preserve the legacy guide index.
   const editions = new Set<string>();
@@ -62,7 +64,9 @@ export function buildSitemap(
       (['en','ru'] as const).map(lang => origin + aboutHref(page, lang))),
     ...['ru','en','th','fr','de','zh'].map(lang=>origin+'/phuket/sos?lang='+lang),
     ...(guides ? [origin + '/phuket/guides'] : []),
-    ...PUBLIC_TABS.map(tab => {
+    ...situations.map((id) => origin + '/phuket/life/' + id),
+    // «Мой план» is personal, so its address stays out.
+    ...PUBLIC_TABS.filter((tab) => tab !== 'relocation').map(tab => {
       const path = marketPath(new URLSearchParams({ tab }));
       return origin + (path === '/' ? '/?tab=' + tab : path);
     }),
@@ -82,7 +86,7 @@ export function buildSitemap(
         .filter((g) => SAFE_ID.test(g.id))
         .map(
           (g) =>
-            `  <url><loc>${xmlEscape(origin)}/phuket/guides/${g.id}</loc><lastmod>${new Date(g.updated).toISOString()}</lastmod></url>`,
+            `  <url><loc>${xmlEscape(origin)}/phuket/guides/${g.id}</loc>${g.updated ? `<lastmod>${new Date(g.updated).toISOString()}</lastmod>` : ''}</url>`,
         ),
     )
     .concat(lifestyleEntries.map(e=>`  <url><loc>${xmlEscape(e.loc)}</loc><lastmod>${xmlEscape(e.lastmod)}</lastmod></url>`))
@@ -115,6 +119,7 @@ export function registerSeoRoutes(
   appUrl: string | undefined,
   listGuides?: () => Promise<GuideMap>,
   listLifestyle?:(origin:string)=>Promise<LifestyleMap>,
+  listSituations?: () => Promise<string[]>,
 ): void {
   app.get('/robots.txt', (req, res) => {
     res
@@ -133,8 +138,9 @@ export function registerSeoRoutes(
     let ids: string[] = [];
     let guides: GuideMap | undefined;
     let lifestyleEntries: LifestyleMap = [];
+    let situations: string[] | undefined;
     try {
-      [ids, guides, lifestyleEntries] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([])]);
+      [ids, guides, lifestyleEntries, situations] = await Promise.all([listProjectIds(), listGuides?.(),listLifestyle?.(publicOrigin(appUrl,req.get('host'),req.protocol))||Promise.resolve([]), listSituations?.()]);
     } catch {
       res
         .status(503)
@@ -143,7 +149,7 @@ export function registerSeoRoutes(
         .end();
       return;
     }
-    const xml = buildSitemap(origin, ids, undefined, guides, lifestyleEntries);
+    const xml = buildSitemap(origin, ids, undefined, guides, lifestyleEntries, situations);
     if (sitemapCache.size >= 4) sitemapCache.clear();
     sitemapCache.set(origin, { at: Date.now(), xml });
     res.type('application/xml').set('Cache-Control', 'public, max-age=300').send(xml);

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { readsAs } from '../src/domain/textLanguage';
-import { buildDefaultRelocationTasks, relocationTaskCopy } from '../src/data/relocationTasks';
+import { relocationTaskCopy } from '../src/data/relocationTasks';
 
 it('offers a translation only for text in another language', () => {
   assert.equal(readsAs('Уборка виллы Layantara перед заездом', 'ru'), true);
@@ -13,9 +13,8 @@ it('offers a translation only for text in another language', () => {
   assert.equal(readsAs('12345', 'en'), false);
 });
 
-it('starts a relocation plan with nothing marked as done, in the reader’s language', () => {
-  const tasks = buildDefaultRelocationTasks('phuket', 'Phuket');
-  assert.ok(tasks.every((task) => task.status === 'pending'));
+it('shows the starter steps older accounts hold in the reader’s language', () => {
+  const tasks = ['Submit visa application for Phuket', 'Verify lease & TM30 address compliance in Phuket', 'Open local multi-currency bank account', 'Confirm expat health insurance & clinic access'].map((title) => ({ title, details: 'Stored in English' }));
   for (const task of tasks) {
     const copy = relocationTaskCopy(task, (ru) => ru);
     assert.match(copy.title, /[а-я]/i);

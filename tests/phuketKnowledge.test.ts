@@ -12,8 +12,12 @@ it('each structured guide resolves once, has both languages and respects editori
   const rows=defaults.filter(g=>g.id===article.id)
   assert.equal(rows.length,1)
   assert.ok(topics.includes(rows[0].topic))
-  assert.equal(field(rows[0]),article)
-  assert.equal(field({...rows[0],title:'Published revision'}),undefined)
+  const page=field(rows[0])!
+  assert.deepEqual(page.title,article.title)
+  assert.deepEqual(page.intro,article.intro)
+  assert.deepEqual(page.checklist,article.checklist)
+  assert.deepEqual(page.sections.slice(0,article.sections.length),article.sections)
+  assert.equal(field({...rows[0],title:'Published revision'})!.title[0],'Published revision')
   assert.ok(article.sections.length>=2 && article.checklist.length>=2)
   for(const pair of [article.title,article.intro,...article.sections.flatMap(s=>[s.heading,s.body]),...article.checklist]){
    assert.ok(pair[0].trim()&&pair[1].trim())

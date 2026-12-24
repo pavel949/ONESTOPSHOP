@@ -1,15 +1,14 @@
 // Only section names enter browser history. Contact, case and invoice IDs stay in memory.
 const shared = ['owner','provider','dispatch','verticals','crm','finance'] as const
-const staff = ['overview','tasks','contracts','costs','portfolio','access','partners','promos','commissions','developers','admin','listings'] as const
+const staff = ['overview','tasks','contracts','costs','portfolio','access','partners','promos','commissions','developers','admin','listings','offers','content'] as const
 const executive = ['customers','results','signals'] as const
-export type ConsoleSection = typeof shared[number] | typeof staff[number] | typeof executive[number] | 'content'
+export type ConsoleSection = typeof shared[number] | typeof staff[number] | typeof executive[number]
 export function consoleSection(value:string|null,role:string,admin:boolean,owner:boolean,destination:string):ConsoleSection{
   const found=shared.find(id=>id===value)
   if(found)return found
   if(admin){
     const internal=staff.find(id=>id===value)
     if(internal)return internal
-    if(value==='content'&&destination==='phuket')return 'content'
     const restricted=executive.find(id=>id===value)
     if(owner&&restricted)return restricted
   }
@@ -41,4 +40,17 @@ export function caseFromNote(n:Note,uid:string,threads:readonly {id:string,userI
   if(n.kind==='booking_new')return {desk:'owner',id,dest}
   if(['payout_queued','payout_sent','payout_change'].includes(n.kind??''))return {desk:'finance',id:'',dest}
   return null
+}
+
+/** Roles that only a verified administrator may hold. */
+export const STAFF_ROLES = ['admin','finance','crm'] as const
+export const isStaffRole=(role:string)=>(STAFF_ROLES as readonly string[]).includes(role)
+/**
+ * The role to show once the account has loaded. A role named in the link (?role=provider) or chosen
+ * in this visit stays pinned over the role stored in the profile; otherwise a new supplier, whose
+ * profile still says 'tourist', is moved to the owner desk seconds after the page opened.
+ * Staff roles stay pinned only for a verified administrator.
+ */
+export function roleAfterAccountLoad<R extends string>(pinned:R|null,verifiedAdmin:boolean,stored:R):R{
+  return pinned&&(verifiedAdmin||!isStaffRole(pinned))?pinned:stored
 }

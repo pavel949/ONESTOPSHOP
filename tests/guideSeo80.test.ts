@@ -15,7 +15,7 @@ import {
   publicationReader,
 } from '../server/guideSeo';
 import { registerSeoRoutes } from '../server/seo';
-import { starterGuides } from '../src/data/islandGuides';
+import { defaultGuides as starterGuides } from '../src/data/guideDefaults';
 
 const origin = 'https://example.test';
 const stamp = Timestamp.fromDate(new Date('2026-10-04T06:00:00Z'));
