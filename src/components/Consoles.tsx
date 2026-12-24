@@ -29,7 +29,7 @@ import {LocalMarkets,TableDecision} from './LocalMarkets';
 import {CatalogIntake} from './CatalogIntake';
 import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
-import {ShelfEditor,VerticalEditor} from './Shelf';
+import {ShelfEditor,VerticalEditor,CatalogTaxonomyInitializer} from './Shelf';
 import HostBoard from './HostBoard';
 import {formatThb} from '../domain/seasonRules';
 import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
@@ -3488,6 +3488,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
                 {isAdmin&&<><TranslationEditor/><StorefrontEditor/></>}
+                {isAdmin&&<CatalogTaxonomyInitializer refresh={onRefresh}/>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}
@@ -3504,13 +3505,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {v.title}
                           </span>
                           <span className="text-muted capitalize">
-                            Group: {v.group} · Commission: {Math.round(v.commissionRate * 100)}% · SLA: {v.slaMinutes}m · {count} listings
+                            Group: {v.group} · {!v.isActive&&v.commissionRate===0?t('Условия требуют проверки','Commercial terms to review'):`Commission: ${Math.round(v.commissionRate * 100)}% · SLA: ${v.slaMinutes}m`} · {count} listings
                           </span>
                         </div>
                         {isAdmin && onUpsertVertical && (
                           <button
                             type="button"
                             onClick={async () => {
+                              if(!v.isActive&&!(await askConfirm(t('Подтвердите, что комиссия и срок ответа проверены. Одобренные предложения этого раздела станут доступны гостям.','Confirm that the commission and response time have been reviewed. Approved offers in this section may become visible to guests.'))))return;
                               if(v.isActive&&count&&!(await askConfirm(t('Скрыть все предложения в этом разделе?','Hide this vertical’s offers?'))))return;
                               try{await onUpsertVertical({ ...v, isActive: !v.isActive })}
                               catch{notify(t('Обновите каталог и повторите попытку','Refresh the catalog and retry'))}

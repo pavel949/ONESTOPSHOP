@@ -4,41 +4,44 @@ import {verticalTermsFromForm} from '../domain/verticalTerms';
 import {createContext,useContext,useEffect,useState,type ReactNode} from 'react';
 import {firebase,live,type FirestoreSdk,type Sdk} from '../firebaseLazy';
 // SDK bindings, filled before use so this module stays out of the first-paint bundle.
-let runTransaction!:FirestoreSdk['runTransaction'],doc!:FirestoreSdk['doc'],onSnapshot!:FirestoreSdk['onSnapshot'],serverTimestamp!:FirestoreSdk['serverTimestamp'],setDoc!:FirestoreSdk['setDoc'],db!:Sdk['db'];
-const bind=(s:Sdk)=>{({runTransaction,doc,onSnapshot,serverTimestamp,setDoc}=s.fs);db=s.db};
+let doc!:FirestoreSdk['doc'],onSnapshot!:FirestoreSdk['onSnapshot'],serverTimestamp!:FirestoreSdk['serverTimestamp'],setDoc!:FirestoreSdk['setDoc'],db!:Sdk['db'];
+const bind=(s:Sdk)=>{({doc,onSnapshot,serverTimestamp,setDoc}=s.fs);db=s.db};
 import {useLanguage} from '../i18n';
 import {services,tourRoots,formats,type Path,type Branch,label} from '../domain/marketTree';
 import type {CatalogVertical} from '../types';
 
-const propertyMenus={
-  stays:[branch('all','Все','All'),branch('rent_short','Посуточно','Nightly'),branch('rent_long','Помесячно','Monthly'),branch('buy','Купить','Buy')],
-  investments:[branch('all','Все объекты','All properties'),branch('new_builds','Новостройки','Off-plan projects'),branch('resale','Вторичное жильё','Secondary market'),branch('directory','Все комплексы','All projects'),branch('developers','Застройщики','Developers')]
-};
-type Scope='services'|'experiences'|keyof typeof propertyMenus;
-
-type Caption={ru:string;en:string;rank:number;art?:string};
-type Store=Record<string,Caption>;
+import {propertyMenus,key,type Scope,type Store} from '../domain/storefrontTaxonomy';
+import {initializeCatalogTaxonomy,readCatalogTaxonomy} from '../services/catalogTaxonomyStore';
 const ref=()=>doc(db,'platformRegistries','storefrontLabels');
-const key=(scope:Scope,level:number,id:string)=>JSON.stringify([scope,level,id]);
-// Only fill missing presentation records. Never create offers or rewrite commercial IDs.
-async function publishMissing(){
-  bind(await firebase());
-  const defaults:Store={};
-  const add=(scope:Scope,level:number,n:Branch,rank:number)=>{
-    const k=key(scope,level,n.id);
-    defaults[k]??={ru:n.ru,en:n.en,rank,art:level===0&&artwork.includes(n.id)?n.id:''};
-  };
-  primaryServices.forEach((n,i)=>add('services',0,n,10+i*5));
-  services.forEach(({path})=>path.slice(1).forEach((n,i)=>add('services',i+1,n,50)));
-  tourRoots.forEach((n,i)=>add('experiences',0,n,10+i*5));
-  formats.forEach(n=>add('experiences',2,n,50));
-  for(const scope of ['stays','investments'] as const)propertyMenus[scope].forEach((n,i)=>add(scope,0,n,10+i*5));
-  await runTransaction(db,async tx=>{
-    const reference=ref();
-    const data=(await tx.get(reference)).data();
-    const missing=Object.fromEntries(Object.entries(defaults).filter(([id])=>!data?.payload?.labels?.[id]));
-    if(Object.keys(missing).length)tx.set(reference,{id:'storefrontLabels',registryType:'taxonomies',updatedAt:serverTimestamp(),payload:{labels:missing}},{merge:true});
-  });
+
+export function CatalogTaxonomyInitializer({refresh}:{refresh:()=>Promise<void>}){
+  const {t}=useLanguage();
+  const [status,setStatus]=useState<Awaited<ReturnType<typeof readCatalogTaxonomy>>>();
+  const [busy,wait]=useState(false);
+  const [error,setError]=useState('');
+  const read=async()=>{const s=await firebase();return readCatalogTaxonomy(s.db,s.fs,artwork)};
+  useEffect(()=>{let cancelled=false;read().then(v=>{if(!cancelled)setStatus(v)},()=>{if(!cancelled)setError(t('Не удалось проверить Firebase','Could not check Firebase'))});return()=>{cancelled=true}},[]);
+  const missing=status&&(status.missingSections.length+status.missingTaxonomy.length+status.missingLabels.length+Number(!status.hierarchyPresent));
+  return <section className="rounded-card border p-4 text-sm space-y-2">
+    <h4 className="font-semibold">{t('Каталог в Firebase','Catalogue in Firebase')}</h4>
+    <p>{t('Создаёт только недостающие категории, названия и справочники. Новые разделы неактивны; комиссия и SLA требуют проверки. Предложения и бронирования не создаются.','Adds missing sections, labels and registries only. New sections are inactive; commission and SLA require review. No offers or bookings are created.')}</p>
+    {status&&<div role="status">
+      <p>{t('Разделы','Sections')}: {status.sectionCount-status.missingSections.length}/{status.sectionCount} · {t('Справочники','Registry fields')}: {status.taxonomyCount-status.missingTaxonomy.length}/{status.taxonomyCount} · {t('Названия','Labels')}: {status.labelCount-status.missingLabels.length}/{status.labelCount}</p>
+      <p>{t('Схема маршрутов (справочная)','Route hierarchy (reference)')}: {status.hierarchyPresent?t('сохранена','stored'):t('отсутствует','missing')}</p>
+      {!!status.missingSections.length&&<p>{t('Нет разделов','Missing sections')}: {status.missingSections.join(', ')}</p>}
+      {missing===0&&<p>{t('Базовая структура подтверждена сервером','Base structure verified by server')}</p>}
+    </div>}
+    {!status&&!error&&<p role="status">{t('Проверка базы…','Checking database…')}</p>}
+    {error&&<p role="alert">{error}</p>}
+    <div className="flex gap-2 flex-wrap">
+      <button type="button" disabled={busy} className="rounded-ctl px-3 py-2 border text-brand" onClick={async()=>{wait(true);setError('');try{setStatus(await read())}catch{setStatus(undefined);setError(t('Не удалось проверить Firebase','Could not check Firebase'))}finally{wait(false)}}}>{t('Проверить базу','Check database')}</button>
+      <button type="button" disabled={busy||!status||missing===0} className="rounded-ctl px-3 py-2 border text-brand" onClick={async()=>{
+        wait(true);setError('');
+        try{const s=await firebase();setStatus(await initializeCatalogTaxonomy(s.db,s.fs,artwork));await refresh()}
+        catch{setStatus(undefined);setError(t('Сохранение не подтверждено. Проверьте базу повторно.','Save not verified. Check the database again.'))}finally{wait(false)}
+      }}>{t('Добавить недостающие категории в Firebase','Add missing categories to Firebase')}</button>
+    </div>
+  </section>;
 }
 const Context=createContext<Store>({});
 export function ShelfProvider({children}:{children:ReactNode}){
@@ -76,11 +79,6 @@ export function ShelfEditor({verticals=[]}:{verticals?:CatalogVertical[]}){
   return <details className="rounded-card border p-4 text-sm" onChange={e=>{if((e.target as HTMLSelectElement).name!=='art'&&(e.target as HTMLElement).tagName==='SELECT')show('')}}>
     <summary className="font-semibold cursor-pointer">{t('Названия и порядок категорий витрины','Storefront labels and order')}</summary>
     <p className="my-3">{t('Названия изменятся во всех регионах. Коды услуг и расчёты останутся прежними. Новые разделы можно настроить ниже.','All regions. Preserves billing and service IDs. Edit new verticals below.')}</p>
-    <button type="button" disabled={busy} className="rounded-ctl px-3 py-2 border text-brand mb-3" onClick={async()=>{
-      wait(true);
-      try{await publishMissing();set(t('Базовые категории сохранены','Base categories saved'))}
-      catch{set(t('Не удалось обновить реестр','Registry update failed'))}finally{wait(false)}
-    }}>{t('Добавить недостающие категории в Firebase','Add missing categories to Firebase')}</button>
     <div className="grid gap-2 sm:grid-cols-2">
       <select aria-label={t('Витрина','Storefront')} value={scope} onChange={e=>{setScope(e.target.value as Scope);setLevel(0);select('');set('')}}>
         <option value="stays">{t('Аренда','Stays')}</option><option value="investments">{t('Покупка','Buy')}</option>
