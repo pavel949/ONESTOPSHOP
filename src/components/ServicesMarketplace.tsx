@@ -204,6 +204,7 @@ interface ServicesMarketplaceProps {
     clientName?: string;
     clientEmail?: string;
     clientPhone?: string;
+    guestChannel?: 'whatsapp' | 'telegram' | 'phone';
     checkInDate?: string;
     message: string;
   }) => Promise<void>;
@@ -427,13 +428,14 @@ export default function ServicesMarketplace({
   const guestForm=useGuestContact()
   const guestTransfer=!!transferReview&&!isAuthenticated
   const canAsk=React.useContext(GuestRequests)||isAuthenticated
+  const guestAsk=canAsk&&!isAuthenticated
   const guestAttempt=React.useRef<{body:string;id:string}|null>(null)
   const [guestReply,setGuestReply]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
   const draftKey=JSON.stringify([destinationId,requestKind,enquiryServiceId])
   const details=describe(requestKind,answers,t)
-  const enquiryBody=[enquiryMessage.trim()||(requestKind?t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.') : ''),details,
+  const enquiryBody=[enquiryMessage.trim()||t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.'),details,
     transferReview&&transferNote.trim()&&t('Пожелания','Preferences')+' · '+transferNote.trim(),
     brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
     brief.area.trim()&&t('Район','Area')+' · '+brief.area.trim(),
@@ -1006,15 +1008,11 @@ export default function ServicesMarketplace({
     if(requestKind==='vehicle'&&answers.returnDate&&(!enquiryDate||answers.returnDate<enquiryDate||(answers.returnDate===enquiryDate&&answers.start&&answers.end&&answers.end<=answers.start))){
       setEnquiryError(t('Выберите получение до возврата.','Choose pickup before return.'));return
     }
-    if (!requestKind&&enquiryMessage.trim().length<2) {
-      setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
+    if (guestAsk && !guestForm.value) {
+      setEnquiryError(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
       return;
     }
     if (guestTransfer && transferReview) {
-      if (!guestForm.value) {
-        setEnquiryError(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
-        return;
-      }
       enquiryLock.current=true;
       setEnquirySending(true);
       try {
@@ -1073,9 +1071,11 @@ export default function ServicesMarketplace({
         targetOwnerId: enquiryTargetOwnerId,
         partnerId: enquiryPartnerId,
         relatedBookingId: transferReview?(transferLink?.kind==='linked'?transferLink.id:undefined):personalStays.find(b=>b.id===preselectedBookingId)?.id,
-        clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
-        clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
-        clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
+        ...(guestAsk?{clientName:guestForm.draft.name.trim(),clientPhone:guestForm.draft.phone.trim(),guestChannel:guestForm.draft.channel}:{
+          clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
+          clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
+          clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
+        }),
         ...(transferReview?transferEnquiryFields(transferReview):{checkInDate:enquiryDate||undefined}),
         message: enquiryBody,
       });
@@ -1153,6 +1153,10 @@ export default function ServicesMarketplace({
   const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(contactText);
   const activeEnquiryMailtoUrl = buildAdminMailtoUrl(contactSubject, contactText);
 
+  // One set of fields per task: the hire block asks for its own dates, and the transfer form is the search on its page.
+  const hirePeriod = fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0);
+  const tripForm = destinationId==='phuket'&&selectedCategory==='transfer'&&!searchQuery.trim()&&!serviceArea;
+
   const bookedItemTitle = bookingForCar
     ? bookingForCar.title
     : bookingForOffering
@@ -1179,7 +1183,7 @@ export default function ServicesMarketplace({
       <div className="space-y-8">
         <div className="space-y-4">
           <>
-          <StorefrontQuery
+          {!tripForm&&<StorefrontQuery
             value={searchQuery}
             setValue={setSearchQuery}
             label={t('Поиск услуг', 'Search services')}
@@ -1213,7 +1217,7 @@ export default function ServicesMarketplace({
                   </span>
                 </label>
 
-                <div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-ctl hover:bg-mist/80">
+                {!hirePeriod&&<div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-ctl hover:bg-mist/80">
                   <Calendar className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1237,11 +1241,11 @@ export default function ServicesMarketplace({
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
-                </div>
+                </div>}
               </>
             }
-          />
-          {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+          />}
+          {hirePeriod&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-ctl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1345,15 +1349,6 @@ export default function ServicesMarketplace({
                 <option value="price_asc">{t('Сначала дешевле','Lower prices first')}</option>
                 <option value="price_desc">{t('Сначала дороже','Higher prices first')}</option>
               </select>
-              <div className="flex items-center gap-1.5">
-                <label className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2 bg-mist rounded-ctl border">
-                  <span className="whitespace-nowrap">{t('Дата услуги','Service date')}</span>
-                  <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
-                    onChange={e=>setQuickDate(e.target.value)}/>
-                </label>
-                {quickDate&&<button type="button" onClick={()=>setQuickDate('')} aria-label={t('Убрать дату','Remove date')}
-                  className="min-h-11 min-w-11 rounded-ctl border border-line bg-mist font-semibold text-ink hover:border-brand">×</button>}
-              </div>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
@@ -2283,9 +2278,9 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
-                  {guestTransfer&&<GuestContactFields contact={guestForm} id="transfer-guest" busy={enquirySending||signIn.busy} signIn={()=>void signIn.signIn()}/>}
+                  {(guestTransfer||guestAsk)&&<GuestContactFields contact={guestForm} id="transfer-guest" busy={enquirySending||signIn.busy} signIn={()=>void signIn.signIn()}/>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className={guestTransfer?'hidden':undefined}>
+                    <div className={guestTransfer||guestAsk?'hidden':undefined}>
                       <label htmlFor="service-enquiry-Name" className="text-muted block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
@@ -2311,7 +2306,7 @@ export default function ServicesMarketplace({
                     </div>
                   </div>
 
-                  <div className={guestTransfer?'hidden':'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+                  <div className={guestTransfer||guestAsk?'hidden':'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                     <div>
                       <label htmlFor="service-enquiry-Email" className="text-muted block mb-1">Email</label>
                       <input
@@ -2356,10 +2351,9 @@ export default function ServicesMarketplace({
                       <p>{t('Поставщик подтвердит время и стоимость. Не вводите паспортные или платёжные данные.','Time and price require supplier confirmation. Omit passport and payment details.')}</p>
                     </details>
                     <label htmlFor="service-enquiry-Message"  className="text-muted block mb-1">
-                      {transferReview?t('Маршрут и предварительный расчёт','Route and estimated fare'):requestKind?t('Пожелания','Preferences'):t('Детали запроса *', 'Details & requirements *')}
+                      {transferReview?t('Маршрут и предварительный расчёт','Route and estimated fare'):requestKind?t('Пожелания','Preferences'):t('Детали запроса, если нужно', 'Details (optional)')}
                     </label>
                     <textarea
-                      required={!requestKind}
                       rows={3}
                       maxLength={1800}
                       placeholder={t(
@@ -2376,14 +2370,14 @@ export default function ServicesMarketplace({
                         <input className="block min-h-11 w-full rounded-ctl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
                       </label>
                     </>}
-                    {!requestKind&&!enquiryMessage.trim() && <button type="button"
+                    {!guestAsk&&!requestKind&&!enquiryMessage.trim() && <button type="button"
                       className="min-h-11 text-left text-sm font-semibold text-brand underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>
                       {t('Вставить вопрос о цене и наличии', 'Ask about availability and price')}
                     </button>}
                   </div>
 
-                  {!guestTransfer&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
+                  {!guestTransfer&&!guestAsk&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button

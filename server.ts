@@ -896,7 +896,7 @@ async function startServer() {
       if (req.path.includes('..')) return notFound(req, res);
       res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
     });
-    app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
+    app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-7]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
     app.get(

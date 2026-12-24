@@ -708,3 +708,10 @@ body:has(.search-categories[open]){overflow:hidden}
 .market-search :is(select, span.pointer-events-none.border) {
   min-height: 28px; padding: 0 22px 0 0; border: 0; box-shadow: none; background-color: transparent; border-radius: 0;
 }
+
+/* A page with its own contact bar on phones keeps the notice and the end of the footer above it. */
+[data-bottom-bar] { margin: 0; }
+@media (width < 64rem) {
+  body:has([data-bottom-bar]) .site-footer { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); }
+  body:has([data-bottom-bar]) .storage-notice { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}

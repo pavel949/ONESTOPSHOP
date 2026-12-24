@@ -4,6 +4,7 @@ import { Compass } from 'lucide-react';
 import { resolvePropertyGallery } from '../assets/media';
 import { useLanguage } from '../i18n';
 import { useMapsApiKey } from '../services/mapsKey';
+import { phuketCoast, phuketPlaces } from '../data/phuketCoast';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
 
 type MapProps = React.ComponentProps<typeof ProjectInteractiveMap>;
@@ -34,22 +35,29 @@ function CoordinatePlot({
   if (!active) return null;
   const latitudes = projects.map(p => p.coordinates!.lat);
   const longitudes = projects.map(p => p.coordinates!.lng);
-  const south = Math.min(...latitudes);
-  const north = Math.max(...latitudes);
-  const west = Math.min(...longitudes);
-  const east = Math.max(...longitudes);
+  // On Phuket keep the west shore in view and never zoom closer than the outline is accurate.
+  const island = active.destinationId === 'phuket' && longitudes.every(lng => lng > 98.2 && lng < 98.7);
+  const middle = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
+  const south = Math.min(...latitudes, island ? middle - 0.06 : 90);
+  const north = Math.max(...latitudes, island ? middle + 0.06 : -90);
+  const west = Math.min(...longitudes, island ? 98.255 : 180);
+  const east = Math.max(...longitudes, island ? 98.36 : -180);
   const cosine = Math.cos((south + north) * Math.PI / 360);
   const scale = Math.max(0, Math.min(
     (size.width - 120) / Math.max(1e-8, (east - west) * cosine),
     (size.height - 56) / Math.max(1e-8, north - south),
   ));
 
+  const place = (lat: number, lng: number) => ({
+    x: size.width / 2 + (lng - (west + east) / 2) * cosine * scale,
+    y: size.height / 2 - (lat - (south + north) / 2) * scale,
+  });
+
   // Keep actual positions. Group overlapping labels instead of moving pins.
   const groups: { x: number; y: number; items: typeof projects }[] = [];
   for (const project of projects) {
     const { lat, lng } = project.coordinates!;
-    const x = size.width / 2 + (lng - (west + east) / 2) * cosine * scale;
-    const y = size.height / 2 - (lat - (south + north) / 2) * scale;
+    const { x, y } = place(lat, lng);
     const nearby = groups.find(group => Math.abs(group.x - x) < 112 && Math.abs(group.y - y) < 46);
     if (nearby) nearby.items.push(project);
     else groups.push({ x, y, items: [project] });
@@ -62,18 +70,37 @@ function CoordinatePlot({
       <div className="flex items-center justify-between px-4 pt-3 pb-1 text-xs font-semibold text-ocean-ink">
         <span className="inline-flex items-center gap-1.5">
           <Compass className="size-3.5 text-ocean" aria-hidden="true" />
-          {t('Схема по координатам', 'Verified map plot')}
+          {island ? t('Карта района', 'Area map') : t('Схема по координатам', 'Verified map plot')}
         </span>
-        <span className="font-mono tabular-nums text-muted">↑ N · {projects.length}</span>
+        <a className="inline-flex min-h-11 items-center underline" target="_blank" rel="noopener noreferrer"
+          href={`https://www.google.com/maps/search/?api=1&query=${active.coordinates!.lat},${active.coordinates!.lng}`}>
+          {t('Открыть в Google Maps', 'Open in Google Maps')}
+        </a>
       </div>
       <div
         ref={plot}
-        className="relative flex-1 my-1 mx-2 rounded-ctl border border-line-soft bg-field/40"
-        style={{
+        className="relative flex-1 my-1 mx-2 overflow-hidden rounded-ctl border border-line-soft bg-field/40"
+        style={island ? undefined : {
           backgroundImage: 'radial-gradient(var(--color-ocean) 0.75px, transparent 0.75px)',
           backgroundSize: '20px 20px',
         }}
       >
+        {island && (
+          <svg data-map-coast="" aria-hidden="true" className="absolute inset-0 size-full bg-ocean-50">
+            {phuketCoast.map((shore, i) => (
+              <polygon key={i} className="fill-mist stroke-line" strokeWidth={1.5} strokeLinejoin="round"
+                points={shore.map(([lng, lat]) => { const p = place(lat, lng); return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ')} />
+            ))}
+            {phuketPlaces.map(([name, lat, lng]) => {
+              const p = place(lat, lng);
+              const hidden = p.x < 30 || p.x > size.width - 30 || p.y < 16 || p.y > size.height - 8 ||
+                groups.some(g => Math.abs(g.x - p.x) < 95 && Math.abs(g.y - p.y) < 28);
+              return hidden ? null : (
+                <text key={name} x={p.x} y={p.y} textAnchor="middle" fontSize={12} fontWeight={500} className="fill-muted">{areaLabel(name, t)}</text>
+              );
+            })}
+          </svg>
+        )}
         {groups.map(({ x, y, items }) => {
           const selected = items.indexOf(active);
           const first = items[0];

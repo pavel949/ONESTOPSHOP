@@ -66,6 +66,21 @@ const server=http.createServer((req,res)=>{
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390)
     await page.context().close()
 
+    // A service from the list: contacts typed in the form are not asked for again, and details are optional.
+    page=await open('/phuket/services/cleaning?lang=ru')
+    await page.locator('main').getByText('Проверить даты',{exact:true}).first().click()
+    await contact(page,'transfer-guest')
+    await shot(page,'service-form')
+    await page.locator('form:has(#transfer-guest-name) button[type=submit]').click()
+    await page.getByText(/ABCD1234/).first().waitFor()
+    await shot(page,'service-sent')
+    assert.equal(await page.locator('#guest-request-name').count(),0)
+    const service=posts.pop()
+    assert.equal(service.path,'/api/guest/enquiry')
+    assert.equal(service.auth,undefined)
+    assert.match(JSON.stringify(service.input),/Анна/)
+    await page.context().close()
+
     // Layantara: choose a villa, leave a phone, get the reply channel back.
     page=await open('/?tab=stays&project=layantara-villa-resort&lang=ru&villaIn=2032-06-20&villaOut=2032-06-23')
     // One villa of this category is free, so its card adds it straight to the request.

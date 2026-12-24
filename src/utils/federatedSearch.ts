@@ -108,7 +108,7 @@ export function federatedSearch(
   const resortScore = opts.destinationId==='phuket' && !src.complexes.some(c=>c.id===resortId && !visible(c)) ? resortMatch(q) : 0;
   if(resortScore)groups.rentals.push({id:resortId,group:'rentals',title:'Layantara Villa Resort',
     subtitle:opts.isRu?'Лаян · Проверить свободные виллы':'Layan · Check villa availability',
-    image:'/bang/layantara/hero.jpg',score:resortScore,priceUnit:'night'});
+    image:'/bang/layantara/2gd-1.jpg',score:resortScore,priceUnit:'night'});
   for (let c of src.complexes) {
     if (!visible(c)) continue;
     const projectMatch = !!wanted && codeKey(c.propertyCode) === wanted;

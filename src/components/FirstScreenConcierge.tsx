@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import heroBeach800 from '../assets/images/hero_phuket_beach_800.webp';
 import heroBeach1200 from '../assets/images/hero_phuket_beach_1200.webp';
 import { HERO_PHOTO_CREDIT } from '../assets/media';
@@ -47,6 +48,9 @@ import {
 import { StayFields } from './StayFields';
 import { CatalogState } from '../domain/catalogState';
 import { useShelf } from './Shelf';
+import { useSituations } from '../services/situationsLive';
+import { showcaseSearch } from '../utils/showcaseSearch';
+import { ShowcaseResults } from './ShowcaseResults';
 import { hitCriteria, nextDay, stayDefaults } from '../domain/heroNavigation';
 import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useLanguage, localizeDestinationName } from '../i18n';
@@ -415,6 +419,16 @@ export default function FirstScreenConcierge({
       return words.every((word) => text.includes(word));
     });
   }, [destId, marketMode, guide, query, federated, projects, resaleMatches]);
+
+  const { rows: situationRows } = useSituations();
+  const cards = useMemo(() => {
+    if (marketMode !== 'all' || !['phuket', 'bali'].includes(destId)) return [];
+    const listed = new Set([
+      ...profiles.map((row) => row.id),
+      ...(Object.values(federated?.groups ?? {}) as SearchHit[][]).flat().map((hit) => hit.id),
+    ]);
+    return showcaseSearch(query, { ru: lang === 'ru', lang: locale, destination: destId, situations: situationRows, skip: listed });
+  }, [marketMode, destId, profiles, federated, query, lang, locale, situationRows]);
 
   const matchedSosTopics = useMemo(() => matchSosTopics(query), [query]);
 
@@ -1670,7 +1684,7 @@ export default function FirstScreenConcierge({
                       })
                     }
                   >
-                    {d}
+                    {areaLabel(d, t)}
                   </button>
                 ))}
               </div>
@@ -1692,7 +1706,7 @@ export default function FirstScreenConcierge({
                   <span className="flex-1 text-sm font-semibold">
                     {[s.home.name, s.label].filter(Boolean).join(' · ')}
                     <span className="block text-brand tabular-nums">
-                      {s.salePriceTHB.toLocaleString(lang)} THB · Leasehold
+                      {thb(s.salePriceTHB)} · Leasehold
                     </span>
                   </span>
                   <ArrowRight
@@ -1739,6 +1753,8 @@ export default function FirstScreenConcierge({
             </section>
           )}
 
+          <ShowcaseResults groups={cards} />
+
           {!filteredRent &&
             scoped &&
             ((!resaleMatches.length &&
@@ -1746,6 +1762,7 @@ export default function FirstScreenConcierge({
               !districts.length &&
               !categories.length &&
               !correction &&
+              !cards.length &&
               !matchedSosTopics.length) ||
               Object.values(scoped.totals).some((n) => Number(n) > 0)) && (
               <FederatedResults
