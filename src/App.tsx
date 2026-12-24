@@ -10,6 +10,7 @@ import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
 import {HomeRentals} from './components/HomeRail'
+import { prioritizePhuketDemand } from './domain/phuketDemand';
 import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import { editorialDevelopment } from './data/developments';
 import {HomeTrust} from './components/HomeTrust';
@@ -3393,43 +3394,41 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           />
                         )}
 
-                        {(homeMode === 'all' || homeMode === 'rent') && (
+                        {prioritizePhuketDemand(activeDestinationId === 'phuket' && homeMode === 'all', [
+                          {slot:'rentals', element: (homeMode === 'all' || homeMode === 'rent') && (
                           <HomeRentals
                             projects={market.projects}
                             region={activeDestinationId}
                             open={openHomeProject}
                             all={()=>{openMarket('stays');setRealEstateView('projects')}}
                           />
-                        )}
-
-                        {activeDestinationId === 'phuket' && (homeMode === 'all' || homeMode === 'rent') && (
+                        )},
+                          {slot:'neighbourhoods', element: activeDestinationId === 'phuket' && (homeMode === 'all' || homeMode === 'rent') && (
                           <HomeNeighbourhoods allHref={magazineHref} />
-                        )}
-
-                        {(homeMode === 'all' || homeMode === 'experiences' || homeMode === 'services') && (
+                        )},
+                          {slot:'suggestions', element: (homeMode === 'all' || homeMode === 'experiences' || homeMode === 'services') && (
                           <Suggestions
                             items={shelf.items}
                             services={market.services}
                             tours={market.tours}
                             reviews={reviews}
-                            only={homeMode === 'services' ? 'services' : 'experiences'}
+                            only={homeMode === 'services' ? 'services' : activeDestinationId === 'phuket' && homeMode === 'all' ? undefined : 'experiences'}
+                            demandOrder={activeDestinationId === 'phuket' && homeMode === 'all'}
                             search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                           />
-                        )}
-
-                        {homeMode === 'all' && (
+                        )},
+                          {slot:'popular-services', element: homeMode === 'all' && (
                           <HomePopularServices
+                            demandOrder={activeDestinationId === 'phuket'}
                             onOpen={openMarket}
                             onOpenShop={(id) => { openMarket('services'); setShopId(id); }}
                             onOpenSos={() => openSosRoute()}
                           />
-                        )}
-
-                        {homeMode === 'all' && (
+                        )},
+                          {slot:'how-we-work', element: homeMode === 'all' && (
                           <HomeHowWeWork destinationName={activeDestinationName} />
-                        )}
-
-                        {(homeMode === 'all' || homeMode === 'buy') && (
+                        )},
+                          {slot:'sale', element: (homeMode === 'all' || homeMode === 'buy') && (
                           <HomeOffers
                             all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                             projects={market.projects}
@@ -3442,7 +3441,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                               if(unitId)setHeroBuySearch({query,timestamp:Date.now(),unitId,projectId:p.id})
                             }}
                           />
-                        )}
+                        )},
+                        ], row=>row.slot).map(({slot,element})=><React.Fragment key={slot}>{element}</React.Fragment>)}
 
                         {homeMode === 'situations' && (
                           <section data-home-help className="grid gap-3 sm:grid-cols-2">
