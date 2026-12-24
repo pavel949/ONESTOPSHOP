@@ -3,8 +3,7 @@ import {areaKey,homeInDistricts,inDistricts} from '../src/domain/areaNames';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
 import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
-import { matchesSituation } from '../src/domain/arrivalSituations';
-import { LIFE_SITUATION_CATEGORIES } from '../src/components/LifeSituationsHub';
+import { chapterOf, defaultSituations, matchesWords, situationText } from '../src/domain/situations';
 import {activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
 import {districtFilter,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
 import { getBestPromoForTarget, SERVICE_GROUPS_META } from '../src/utils/platformRegistries';
@@ -222,19 +221,15 @@ cases('buy',sales,[
     criteria:{...EMPTY_BUY_CRITERIA,priceBands:['b2']}},['mixed']],
 ]);
 
-const situation={titleEn:'Help',titleRu:'Помощь',problemRu:'',problemEn:'',deliverablesRu:['План'],deliverablesEn:['Plan']};
-const situations = catalog('LifeSituationsHub',['matchingSituations','filteredSituations'],{
-  t:(_ru:string,en:string)=>en, matchesSituation, LIFE_SITUATIONS_CATEGORY_LOOKUP:Object.fromEntries(LIFE_SITUATION_CATEGORIES.map(c=>[c.id,c])),
-  LIFE_SITUATIONS_CATALOG:[{...situation,id:'family',category:'family_kids',urgency:'planned'},
-    {...situation,id:'sos',category:'health_safety',urgency:'urgent'}],
-  selectedCategory:'all',urgencyFilter:'all',searchQuery:'',
+for (const [name, query, chapter, ids] of [
+  ['title in English', 'Rent a home', undefined, ['lease']],
+  ['another word form', 'школу', undefined, ['school']],
+  ['former topic + word', 'визу', 'relocation_pmzh', ['visa']],
+  ['topic without a match', 'визу', 'own', []],
+] as const) test('situations: ' + name, () => {
+  const at = chapterOf(chapter);
+  assert.deepEqual(defaultSituations.filter((s) => (!at || s.chapter === at) && matchesWords(situationText(s), query)).map((s) => s.id), ids);
 });
-cases('situations',situations,[
-  ['translated topic search',{searchQuery:'aide',t:()=> 'Aide'},['family','sos']],
-  ['urgency + localized deliverable',{urgencyFilter:'planned',searchQuery:' ПЛАН '},['family']],
-  ['category + urgency mismatch',{selectedCategory:'family_kids',urgencyFilter:'urgent'},[]],
-  ['English title + category',{searchQuery:'help',selectedCategory:'health_safety'},['sos']],
-]);
 
 const transferCases: [string, boolean][] = [
   ['Optional transfer available for a fee', false],

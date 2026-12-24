@@ -62,9 +62,9 @@ try {
     };
     await run('situations',async()=>{
       await open('situations');
-      await btn('Оставить заявку').last()[action]();
+      await btn('Описать ситуацию')[action]();
       const form=p.locator('form').filter({has:p.locator('input[type=email]')});
-      await form.locator('input[type=text]').first().fill('Test Guest');
+      await form.locator('#situationName').fill('Test Guest');
       await form.locator('input[type=email]').fill(email);
       await form.locator('textarea').fill('Synthetic relocation question');
       await form.locator('button[type=submit]')[action]();

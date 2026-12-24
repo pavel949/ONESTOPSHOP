@@ -77,7 +77,6 @@ import {
   resolveCommission,
 } from '../utils/platformRegistries';
 import { SEED_DESTINATIONS } from '../data/seedDestinations';
-import { buildDefaultRelocationTasks } from '../data/relocationTasks';
 import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
@@ -328,7 +327,7 @@ export async function ensureUserAccount(
       getDoc(privateRef),
       getDocFromServer(doc(db, 'admins', uid)).catch(() => null),
       getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
-      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
+      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(200))),
       getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
       getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
       getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
@@ -341,11 +340,10 @@ export async function ensureUserAccount(
     }
     let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
     let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
-    let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
-    const hasTasksForDest = relocationTasks.some((task) => task.destinationId === cleanDestId);
+    const relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
 
     const needsProfileInit = !publicSnap.exists() || !privateSnap.exists();
-    if (needsProfileInit || !hasTasksForDest) {
+    if (needsProfileInit) {
       const displayName = clampStr(
         user.displayName || user.email?.split('@')[0] || 'Member',
         120
@@ -446,23 +444,6 @@ export async function ensureUserAccount(
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-      }
-
-      if (!hasTasksForDest) {
-        const defaults = buildDefaultRelocationTasks(cleanDestId, activeDestinationName);
-        const existingIds = new Set(relocationTasks.map((t) => t.id));
-        const appended: RelocationTask[] = [];
-        for (const t of defaults) {
-          if (existingIds.has(t.id)) continue;
-          const fullTask = { ...t, userId: uid } as RelocationTask;
-          batch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
-            ...fullTask,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          appended.push(fullTask);
-        }
-        relocationTasks = [...relocationTasks, ...appended];
       }
 
       await batch.commit();
@@ -2065,15 +2046,16 @@ export async function toggleUserRelocationTask(
   }
 }
 
-export async function addUserRelocationTask(
+export async function addUserRelocationTasks(
   uid: string,
-  input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
+  inputs: Omit<RelocationTask, 'id' | 'userId' | 'status'>[]
 ): Promise<void> {
   await sdk();
   const cleanUid = sanitizeId(uid);
-  const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
-  try {
-    await setDoc(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
+  const batch = writeBatch(db);
+  for (const input of inputs) {
+    const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
+    batch.set(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
       id: taskId,
       userId: cleanUid,
       destinationId: sanitizeId(input.destinationId),
@@ -2085,8 +2067,23 @@ export async function addUserRelocationTask(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+  }
+  try {
+    await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `users/${cleanUid}/relocationTasks/${taskId}`);
+    handleFirestoreError(err, OperationType.CREATE, `users/${cleanUid}/relocationTasks`);
+  }
+}
+
+export async function removeUserRelocationTasks(uid: string, ids: string[]): Promise<void> {
+  await sdk();
+  const cleanUid = sanitizeId(uid);
+  const batch = writeBatch(db);
+  for (const id of ids) batch.delete(doc(db, 'users', cleanUid, 'relocationTasks', sanitizeId(id)));
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `users/${cleanUid}/relocationTasks`);
   }
 }
 

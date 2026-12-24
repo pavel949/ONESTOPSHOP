@@ -2,26 +2,44 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import LifeSituationsHub,{LIFE_SITUATIONS_CATALOG as catalogue} from '../src/components/LifeSituationsHub';
+import IslandLife from '../src/components/IslandLife';
+import {defaultSituations} from '../src/domain/situations';
+import {CurrencyProvider} from '../src/currency';
 
 const noop = () => {};
-const render = (initialQuery = '') => renderToStaticMarkup(createElement(LifeSituationsHub,{
-  initialQuery, destinationId:'phuket', destinationName:'Phuket', profile:null, isAuthenticated:false,
-  onRequireAuth:noop, onOpenSos:noop, onNavigateMarketplace:noop, onCreateEnquiry:async()=>{}
-}));
-const title = catalogue.find(item=>item.id==='sit_airport_transfer')!.titleRu;
+const saved = async () => {};
+const render = (initialQuery = '', situationId?: string, destinationId = 'phuket') => renderToStaticMarkup(createElement(CurrencyProvider,null,createElement(IslandLife,{
+  initialQuery, situationId, destinationId, destinationName:destinationId, profile:null, isAuthenticated:false, tasks:[],
+  onOpen:noop, onChapter:noop, onOpenHomes:noop, onOpenSos:noop, onOpenPlan:noop, onAddSteps:saved,
+  onRequireAuth:noop, onCreateEnquiry:saved
+})));
 
-test('guest safety entry has direct emergency links and topics before any offer',()=>{
+test('the section lists every situation as a link and leaves emergencies to SOS',()=>{
   const html = render();
-  assert.ok(html.includes('tel:1669') && html.includes('tel:191'));
-  assert.ok(html.includes('Все ситуации') && html.includes('Выберите тему'));
-  assert.ok(!html.includes(title));
+  for(const s of defaultSituations) assert.ok(html.includes('/phuket/life/'+s.id+'?lang=ru'),s.id);
+  assert.ok(!html.includes('tel:'));
 });
-test('specific query opens matching help and no match removes empty topics',()=>{
-  assert.ok(render(title).includes(title));
+test('a query finds situations, guides and services; an empty result still offers the team',()=>{
+  const found = render('залог');
+  assert.ok(found.includes('data-situation="deposit"') && !found.includes('data-situation="school"'));
+  assert.ok(found.includes('aria-label="Гиды"'));
   const empty = render('zzznomatch123');
-  assert.ok(!empty.includes('aria-label="Все темы"'));
-  assert.ok(empty.includes('Сбросить фильтры') && empty.includes('tel:1669'));
+  assert.ok(empty.includes('Показать все ситуации') && empty.includes('Описать ситуацию'));
+  assert.ok(!empty.includes('data-situation='));
+});
+test('a situation shows steps, guides and priced services, and always a way to ask',()=>{
+  for(const s of defaultSituations){
+    const html = render('',s.id);
+    assert.ok(html.includes('data-situation-page="'+s.id+'"') && html.includes('Написать команде'),s.id);
+    assert.equal(html.includes('aria-label="Гиды"'),s.guides.length>0,s.id);
+    assert.equal(html.includes('aria-label="Кто поможет"'),s.services.length>0,s.id);
+  }
+  assert.ok(render('','lease').includes('Добавить шаги в мой план'));
+});
+test('another destination gets no Phuket guides or prices',()=>{
+  const html = render('','lease','bali');
+  assert.ok(html.includes('data-situation-page="lease"') && !html.includes('aria-label="Гиды"') && !html.includes('฿'));
+  assert.ok(!render('','','bali').includes('/bali/life/tm30'));
 });
 
 import {emergencyMatches} from '../src/components/Safety'
@@ -35,10 +53,7 @@ test('urgent intent exposes a direct relevant hotline even without a catalogue m
  }
 })
 test('another destination does not inherit Thai hotlines or leak a personal search to WhatsApp',()=>{
- const html=renderToStaticMarkup(createElement(LifeSituationsHub,{
-   initialQuery:'fire guestPrivate123',destinationId:'bali',destinationName:'Bali',profile:null,isAuthenticated:false,
-   onRequireAuth:noop,onOpenSos:noop,onNavigateMarketplace:noop,onCreateEnquiry:async()=>{}
- }))
+ const html=render('fire guestPrivate123','','bali')
  assert.ok(!html.includes('tel:199')&&!html.includes('tel:1669'))
  assert.doesNotMatch(html,/href="[^"]*guestPrivate123/)
 })

@@ -455,8 +455,6 @@ export function buildSeedInvestments(ownerId: string): InvestmentProperty[] {
   ];
 }
 
-export { buildDefaultRelocationTasks } from './relocationTasks';
-
 function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
   return [
     {

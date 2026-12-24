@@ -83,7 +83,7 @@ test('OSS-10 diagnostics hide synthetic details',async()=>{
 });
 test('OSS-18 totals and lowest positive price use the selected market inputs',()=>{
   const market={projects:[{dealModes:['rent_long'],minPricePerNight:0},{dealModes:['rent_short'],minPricePerNight:99},{dealModes:['buy_new'],minPricePerNight:1}],sales:[{minSalePrice:40000}],tours:[{priceAmount:44}],yachts:[{pricePerDay:245}],providers:[{priceAmount:26}],services:[],cars:[{pricePerDay:15}]};
-  const stats=extract('App',['marketplaceStats'],{market,useMemo:f=>f(),LIFE_SITUATIONS_CATALOG:[]});
+  const stats=extract('App',['marketplaceStats'],{market,useMemo:f=>f(),situations:[]});
   assert.deepEqual(['stays','investments','experiences','services'].map(key=>[stats[key].count,stats[key].fromUsd]),[[2,99],[1,40000],[2,44],[2,15]]);
 });
 test('OSS-24 zero, one, two reviews and unrelated provider',()=>{
@@ -120,7 +120,7 @@ test('HIST-27-P1 receipt action requires matching customer, booking and paid inv
 });
 test('OSS-04 six draft payloads and history restoration for each routed marketplace',()=>{
   const fields=['setHeroSearchRequest','setHeroBuySearch','setHeroExpSearch','setHeroServiceSearch'];
-  const controls=['setSituationQuery','setSituationCategoryFilter','setSosTopic','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
+  const controls=['setSituationQuery','setChapter','setSituationId','setSosTopic','setServiceCategoryFilter','setExperienceVerticalFilter','setInvestmentSection','setRealEstateDealIntent','setActiveTab','setActiveProjectId','setRealEstateView'];
   for(const [i, marketMode] of ['rent','buy','experiences','services','situations','all'].entries()) {
     const rental={areas:['Kata'],classes:['villa'],bedrooms:3};
     const draft=extract('FirstScreenConcierge',['filteredRent','criteria'],{multi:false,rental,query:' Test ',checkInDate:'2030-01-01',checkOutDate:'2030-01-03',guests:4,marketMode,mode:'rent_short',buy:{areas:['Kata']}})();
@@ -138,12 +138,13 @@ test('OSS-04 six draft payloads and history restoration for each routed marketpl
     const history={state:{search:structuredClone(draft)}};
     extract('App',['onPop'],{history,readShopId:()=> 'local58',setShopId:v=>{values.shopId=v},
       destinationRef:{current:'phuket'},nextSearch:{},switchWorkspace:id=>values.dest=id,
-      getInitialUrlParams:()=>({dest:'bangkok',sit:'arrival_everyday'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
+      getInitialUrlParams:()=>({dest:'bangkok',sit:'before',life:'entry'}),restoringHistoryRef:{},lastPageKeyRef:{current:''},marketPageKey:()=>'stays|',marketParams:()=>new URLSearchParams(),location:{pathname:'/',search:''},window:{history,scrollTo(){}},
       ...Object.fromEntries([...fields,...controls].map(k=>[k,v=>values[k]=v])),
     })();
     assert.equal(values.shopId,'local58');
     assert.equal(values.dest,'bangkok');
-    assert.equal(values.setSituationCategoryFilter,'arrival_everyday');
+    assert.equal(values.setChapter,'before');
+    assert.equal(values.setSituationId,'entry');
     assert.equal(values.setSituationQuery,marketMode==='situations'?'Test':'');
     if(marketMode==='situations'){
       assert.ok(fields.every(k=>values[k]===null));

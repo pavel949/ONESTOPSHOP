@@ -60,7 +60,9 @@ import {
 import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
+import { visibleSituations } from './src/domain/situations';
 import { guideIndex, publicationReader, registerGuidePages } from './server/guideSeo';
+import { lifeReader } from './server/lifeContent';
 import { registerSeoRoutes } from './server/seo';
 import { notFound, registerPrerender } from './server/prerender';
 import { readFile } from 'node:fs/promises';
@@ -245,7 +247,8 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
+const readLife = lifeReader(ledgerDb(), promoDb, () => guideIndex(guideReader));
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin), async () => visibleSituations((await readLife()).situations).map((s) => s.id));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -867,7 +870,8 @@ async function startServer() {
         if (!ledgerActive()) throw new Error('Project directory unavailable');
         return getApprovedProjectSummary(id);
       },
-      process.env.APP_URL
+      process.env.APP_URL,
+      readLife
     );
     app.get(/^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/, (req, res, next) => {
       res.vary('Accept-Encoding');

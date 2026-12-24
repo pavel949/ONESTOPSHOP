@@ -210,7 +210,7 @@ it('89–90 custom task, isolation and two-way transition', async () => {
     dueDate: '2030-01-01',
     details: 'Test',
   };
-  await client.addUserRelocationTask(user, input);
+  await client.addUserRelocationTasks(user, [input]);
   const col = path + '/relocationTasks';
   const task = (await getDocs(query(collection(client.db, col), where('userId', '==', user)))).docs
     .map((d) => d.data())

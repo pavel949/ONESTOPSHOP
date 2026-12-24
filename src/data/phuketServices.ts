@@ -263,6 +263,27 @@ export const phuketServices = [
   ),
 ];
 
+/** What one price covers. */
+export const serviceUnits: Record<string, [string, string]> = {
+  airport: ['за поездку', 'per car'],
+  transfer: ['за поездку', 'per car'],
+  bouquet: ['за букет', 'per box'],
+  basket: ['за корзину', 'per basket'],
+  rental: ['в сутки', 'per day'],
+  scooter: ['в сутки', 'per day'],
+  motorbike: ['в сутки', 'per day'],
+  clean: ['в час', 'per hour'],
+  deep: ['за визит', 'per visit'],
+  nanny: ['в час', 'per hour'],
+  chef: ['за заказ', 'per booking'],
+  tutor: ['за урок', 'per lesson'],
+  accounts: ['в месяц', 'per month'],
+  fast: ['за гостя', 'per person'],
+  border: ['за консультацию', 'per consultation'],
+  dtv: ['за заявку', 'per application'],
+  driver: ['за поездку', 'per booking'],
+};
+
 export type PhuketService = (typeof phuketServices)[number];
 // Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
 let shown: PhuketService[] = phuketServices;
@@ -270,3 +291,6 @@ export function setShownServices(rows: PhuketService[]) {
   shown = rows;
 }
 export const shownServices = () => shown.filter((s) => !s.hidden);
+/** The catalogue opened on one kind of service. */
+export const serviceHref = (path: readonly { id: string }[]) =>
+  '/phuket/services?' + new URLSearchParams({ pathFilter: JSON.stringify(path.slice(0, 3).map((p) => p.id)) });

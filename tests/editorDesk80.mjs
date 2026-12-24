@@ -55,7 +55,6 @@ try {
     );
     await login(author);
     await desk();
-    await p.getByText('Редакция гидов по Пхукету').tap();
     await button('Новый материал').tap();
     assert.equal(await button('Опубликовать').count(), 0);
     await p.getByLabel('Заголовок').fill('QA');

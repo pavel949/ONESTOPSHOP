@@ -626,7 +626,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
     assert.equal(await guide.getAttribute('href'),'/lifestyle/phuket?lang='+lang)
-    const trigger=page.locator('[data-support]').getByRole('link',{name:/Emergency help|Экстренная помощь/})
+    const trigger=assistance
     await trigger.focus()
     await page.keyboard.press('Enter')
     await page.locator('[data-sos-route] a[href="tel:1669"]').first().waitFor()

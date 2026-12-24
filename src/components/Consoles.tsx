@@ -10,9 +10,7 @@ import {IncidentSummary} from './IncidentSummary';
 import {LeadDesk} from './LeadDesk';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
-import {TranslationEditor} from './Translations';
 import {openCenter} from '../domain/resolution';
-import {StorefrontEditor} from './Storefront'
 import { KycReview, type KycReviewAction } from './KycReview';
 import { savedCancellation } from '../domain/savedCancellation';
 import type {CrmEntry} from './CrmOverview';
@@ -79,6 +77,7 @@ import {
   Hash,
   X,
   Megaphone,
+  BookOpen,
   Percent,
   Wallet,
   Kanban,
@@ -144,7 +143,7 @@ const OperatorAccess=React.lazy(()=>import('./OperatorAccess'))
 const MarketSignals=React.lazy(()=>import('./MarketSignals'))
 const StaffAccess=React.lazy(()=>import('./StaffAccess'))
 const OwnerCustomers=React.lazy(()=>import('./OwnerCustomers'))
-const Library=React.lazy(()=>import('./IslandLibrary'))
+const ContentDesk=React.lazy(()=>import('./ContentDesk'))
 interface ConsolesProps {
   synced:boolean;
   queueReady?:boolean;
@@ -454,8 +453,7 @@ export default function Consoles({
   const consoleView = resolveSection(requested)
   const ownerOnlyView=(['results','signals','customers'] as string[]).includes(consoleView)
   const deniedKind=(ownerOnlyView&&!platformOwner)?'owner'
-    :((consoleView==='developers'&&!(isAdmin&&currentUid))||(consoleView==='verticals'&&!isAdmin))?'admin'
-    :(consoleView==='content'&&activeDestinationId!=='phuket')?'destination':null
+    :((consoleView==='developers'&&!(isAdmin&&currentUid))||(consoleView==='verticals'&&!isAdmin))?'admin':null
   const viewDenied=deniedKind!==null
   const [consoleNotice, setConsoleNotice] = React.useState<{kind:'error'|'success'; text:string}|null>(null);
   const notify = React.useCallback((text:string, kind:'error'|'success'='error')=>setConsoleNotice({kind,text}),[]);
@@ -824,7 +822,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
     { title: t('Витрина', 'Storefront'), items: [
       ...nav(isAdmin, 'promos', t('Акции и скидки', 'Offers and discounts'), Megaphone, activePromosCount),
       ...nav(isAdmin, 'verticals', t('Разделы каталога', 'Catalogue sections'), Layers),
-      ...nav(isAdmin && activeDestinationId === 'phuket', 'content', t('Библиотека гидов', 'Guide library'), Megaphone),
+    ] },
+    { title: t('Контент', 'Content'), items: [
+      ...nav(isAdmin, 'content', t('Гиды, ситуации и тексты', 'Guides, situations and texts'), BookOpen),
     ] },
     { title: t('Команда', 'Team'), items: [
       ...nav(isAdmin, 'access', t('Сотрудники и доступ', 'Team access'), ShieldAlert),
@@ -958,7 +958,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
           {consoleView==='portfolio'&&t('Объекты в управлении','Managed properties')}
               {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
-              {consoleView==='content'&&t('Библиотека гидов','Guide library')}
+              {consoleView==='content'&&t('Контент','Content')}
               {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
               {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service provider workspace')}
               {consoleView === 'dispatch' && (isAdmin ? t('Экстренные обращения и дежурная команда', 'Emergency response team') : t('Мои обращения SOS', 'My SOS requests'))}
@@ -1050,14 +1050,13 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
           {consoleView==='access'&&<StaffAccess uid={currentUid} admin={isAdmin}/>}
           {consoleView==='customers'&&platformOwner&&<OwnerCustomers initialUid={clientFocus}/>}
-          {consoleView==='content'&&activeDestinationId==='phuket'&&<Library editor uid={currentUid} login={onRequireAuth} close={()=>setConsoleView('overview')}/>}
+          {consoleView==='content'&&<ContentDesk/>}
         </React.Suspense>}
         {viewDenied&&(
           <section role="status" className="rounded-card bg-white border border-line p-4 text-sm text-ink" data-console-denied="">
             <p className="font-medium">
               {deniedKind==='owner'&&t('Раздел доступен только владельцу платформы.','This section is available to the platform owner only.')}
               {deniedKind==='admin'&&t('Раздел доступен только администратору.','This section is available to administrators only.')}
-              {deniedKind==='destination'&&t('Библиотека гидов настроена для Пхукета.','The guide library is set up for Phuket.')}
             </p>
             <p className="text-muted mt-1">{t('Другие разделы — в меню.','Other sections are in the menu.')}</p>
           </section>
@@ -3487,7 +3486,6 @@ Internal statement only. Not a tax receipt or proof of transfer.
               <div className="space-y-3">
                 {isAdmin&&<CategorySales destination={activeDestinationId} {...{providers,catalogOfferings,catalogVerticals,charters,bookings,tickets,invoices}}/>}
                 {isAdmin&&onUpsertVertical&&<LocalMarkets rows={catalogVerticals} save={onUpsertVertical}/>}
-                {isAdmin&&<><TranslationEditor/><StorefrontEditor/></>}
                 {isAdmin&&<ShelfEditor verticals={catalogVerticals}/>}
                 {isAdmin&&<ShowcaseEditor/>}
                 {catalogButton}

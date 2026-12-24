@@ -9,7 +9,7 @@ test('desk deep links require the current role and destination',()=>{
  for(const key of ['listings','access','admin','tasks','customers','__proto__','content']){
    assert.equal(consoleSection(key,'provider',false,false,'phuket'),'provider')
  }
- assert.equal(consoleSection('content','admin',true,true,'bali'),'overview')
+ assert.equal(consoleSection('content','admin',true,true,'bali'),'content')
  assert.equal(consoleSection('content','admin',true,true,'phuket'),'content')
  assert.equal(consoleSection('listings','admin',true,false,'phuket'),'listings')
  assert.equal(consoleSection(null,'admin',false,false,'phuket'),'owner')

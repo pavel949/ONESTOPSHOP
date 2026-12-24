@@ -37,7 +37,7 @@ try {
     console.log("PASS Kamala guide");
     await open("home");
     await p.getByRole("button",{name:"Планирую переезд",exact:true}).tap();
-    await p.waitForURL(u=>u.searchParams.get("tab")==="situations"&&u.searchParams.get("sit")==="relocation_pmzh");
+    await p.waitForURL(u=>u.pathname==="/phuket/life"&&u.searchParams.get("sit")==="move");
     console.log("PASS relocation");
     })
     }finally{await deleteApp(app)}
