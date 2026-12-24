@@ -18,12 +18,14 @@ import {GuideContact} from './GuideContact'
 import {HomePurchase} from './HomePurchase'
 import {buildAdminWhatsAppUrl} from '../utils/contactRouting'
 
+import {useOfferEdits} from '../services/offerEditsLive'
 import {Publications} from './ProjectPublications'
 export {Publications,usePublications} from './ProjectPublications'
 export function useProjects(region:string,projects:PropertyComplex[]){
  const {items}=useContext(Publications)
  const contact=useContext(GuideContact)
- return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items])
+ const edits=useOfferEdits()
+ return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items,edits])
 }
 const btn="min-h-11 px-3 py-2 rounded-ctl border border-line text-sm font-semibold hover:bg-mist"
 function Editor({row}:{key?:string;row:ProjectRow}){

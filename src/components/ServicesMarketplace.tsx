@@ -702,7 +702,8 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
-  const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
+  // Florists belong to the flower page and to any search across all services.
+  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' || selectedCategory==='All' && !!searchQuery.trim()) && !browse.count &&
     teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
   const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
