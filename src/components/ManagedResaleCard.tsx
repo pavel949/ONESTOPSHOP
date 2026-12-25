@@ -1,7 +1,10 @@
+import { WholePhoto } from './WholePhoto';
+import { thb } from '../domain/thb';
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import React, { useContext, useRef, useState } from 'react';
-import { ArrowRight, Heart } from 'lucide-react';
+import { MARKET_CTA_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import type { ManagedResale } from '../domain/managedResales';
@@ -12,7 +15,7 @@ function saleTitle(u: ManagedResale) {
   return [u.home.name, u.label].filter(Boolean).join(' · ');
 }
 
-const amountThb = (u: ManagedResale) => u.salePriceTHB.toLocaleString('en-US') + ' ฿';
+const amountThb = (u: ManagedResale) => thb(u.salePriceTHB);
 
 function Features({ unit: u }: { unit: ManagedResale }) {
   const { t } = useLanguage();
@@ -61,65 +64,72 @@ export function ManagedResaleCard({
       ? `≈ ${formatPrice(unit.salePriceTHB / ratesPerUsd.THB)}`
       : '';
 
+  const factsLine = !unit.label
+    ? t('Кондоминиум · Фото комплекса', 'Condominium · Photo of the complex')
+    : [
+        unit.bedrooms === 1
+          ? t('1 спальня', '1 bedroom')
+          : unit.bedrooms
+            ? unit.bedrooms + t(' спальни', ' bedrooms')
+            : undefined,
+        unit.sqm && unit.sqm + t(' м²', ' m²'),
+        unit.floor && t('Этаж ', 'Floor ') + unit.floor,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
   return (
-    <article data-offer-card="" className="group relative flex flex-col rounded-card border border-line bg-white hover:border-brand/50 shadow-[0_2px_10px_rgba(20,23,26,0.03)] hover:shadow-[0_10px_24px_rgba(20,23,26,0.07)] transition-all overflow-hidden w-full min-w-0">
-      <div className="relative aspect-[4/3] w-full bg-mist overflow-hidden">
+    <UnifiedMarketCard
+      squareMedia
+      onCardClick={() => open(unit.project)}
+      media={
+        <img
+          loading="lazy"
+          alt=""
+          {...responsive(unit.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
+          className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
+        />
+      }
+      heart={
+        onToggleSave ? (
+          <MarketHeartButton
+            saved={saved}
+            label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + title}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSave(unit.id);
+            }}
+          />
+        ) : undefined
+      }
+      eyebrow={`${areaLabel(unit.home.area,t)} · ${t('Вторичка', 'Resale')}`}
+      title={title}
+      onTitleClick={(e) => {
+        e.stopPropagation();
+        open(unit.project);
+      }}
+      facts={`${factsLine} · Leasehold`}
+      price={
+        <span className="tabular-nums">
+          {thbText}
+          {convertedHint && <span className="block text-xs font-normal text-muted">{convertedHint}</span>}
+        </span>
+      }
+      action={
         <button
           type="button"
-          onClick={() => open(unit.project)}
-          aria-label={title}
-          className="block w-full h-full cursor-pointer text-left"
+          data-managed-resale={unit.id}
+          data-offer-action=""
+          onClick={(e) => {
+            e.stopPropagation();
+            open(unit.project);
+          }}
+          className={MARKET_CTA_CLASS}
         >
-          <img
-            loading="lazy"
-            alt=""
-            {...responsive(unit.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
-            className="object-cover w-full h-full motion-safe:transition-transform motion-safe:group-hover:scale-[1.03]"
-          />
+          {t('Посмотреть', 'View')}
         </button>
-        {onToggleSave && (
-          <button
-            type="button"
-            aria-pressed={saved}
-            aria-label={(saved ? t('Убрать из избранного', 'Remove from saved') : t('В избранное', 'Save')) + ' · ' + title}
-            onClick={() => onToggleSave(unit.id)}
-            className="absolute top-2.5 right-2.5 grid min-h-11 min-w-11 place-items-center rounded-full bg-white/95 text-brand shadow-xs hover:bg-white cursor-pointer transition-colors"
-          >
-            <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
-          </button>
-        )}
-      </div>
-
-      <button
-        type="button"
-        data-managed-resale={unit.id}
-        onClick={() => open(unit.project)}
-        className="flex flex-1 flex-col gap-1.5 p-4 w-full text-left cursor-pointer"
-      >
-        <span className="text-xs font-medium text-muted">
-          {unit.home.area} · {t('Вторичка', 'Resale')} · Leasehold
-        </span>
-        <strong className="text-base leading-snug font-semibold text-ink group-hover:text-brand transition-colors">
-          {title}
-        </strong>
-        <Features unit={unit} />
-        <span className="mt-auto pt-2.5 w-full flex items-center justify-between gap-2 border-t border-line/60">
-          <span className="inline-flex flex-wrap items-baseline gap-x-2">
-            <strong className="text-sm sm:text-base font-bold tabular-nums text-ink">
-              {thbText}
-            </strong>
-            {convertedHint && (
-              <span className="text-xs text-muted tabular-nums">{convertedHint}</span>
-            )}
-          </span>
-          <ArrowRight
-            aria-hidden="true"
-            size={16}
-            className="text-brand shrink-0 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5"
-          />
-        </span>
-      </button>
-    </article>
+      }
+    />
   );
 }
 
@@ -171,16 +181,14 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
   return (
     <section
       data-managed-viewing={unit.id}
-      className="rounded-card border border-brand/25 bg-white p-4 sm:p-5 shadow-[0_6px_24px_rgba(7,94,89,0.06)] min-w-0"
+      className="rounded-card border border-brand/25 bg-white p-4 sm:p-5 shadow-card min-w-0"
     >
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
         {photos.length > 0 && (
           <div className="relative overflow-hidden bg-mist rounded-card border border-line/70 min-w-0">
-            <img
-              className={'w-full aspect-[4/3] ' + (unit.label ? 'object-contain' : 'object-cover')}
-              src={photos[image]}
-              alt={title + ' · ' + (image + 1)}
-            />
+            <div className="relative aspect-[4/3] w-full overflow-hidden">
+              <WholePhoto src={photos[image]} alt={title + ' · ' + (image + 1)}/>
+            </div>
             {!unit.label && (
               <span className="block px-3 py-1.5 bg-ink/80 text-white text-xs">
                 {t(

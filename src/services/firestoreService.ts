@@ -1,3 +1,5 @@
+import {serviceCategoriesFromPayload} from '../domain/serviceCategoryRegistry';
+import {experienceCategories} from '../domain/supplierExperience';
 import { rangeAvailability } from './inventoryAvailability';
 import { isBootstrappedAdmin } from '../firebaseErrors';
 import { publicReviews } from '../domain/catalogPresentation';
@@ -5,7 +7,7 @@ import { offlinePayment } from './paymentMode';
 import {enquiryTarget} from '../domain/guestThread';
 import {purchaseIntent,samePurchase} from '../domain/purchaseIntent';
 import {channelMinimums,unitPrices} from '../domain/listingChannels'
-import {isListingPhoto} from '../domain/propertyStudio'
+import {isListingPhoto,invalidStudioUnit} from '../domain/propertyStudio'
 import {childTotal} from '../domain/tourPrograms'
 import {routeUsd} from '../domain/yachtOptions'
 import {guestCount as charterGuests} from '../domain/yachtOptions'
@@ -18,7 +20,7 @@ import {attribution} from '../domain/attribution';
 import { isDeliveryPoint, type DeliveryPoint } from '../domain/deliveryPoint';
 import {rentalProblem} from '../domain/rentalGuard';
 import {resolveCalendarUnits} from '../domain/calendarUnits';
-import { validateDestination } from '../domain/destinationPolicy';
+import { validateDestination, publicPartner, publicPaymentMethod } from '../domain/destinationPolicy';
 import { isDemoDocument } from '../data/demoIds';
 import { commitCrmReply } from './crmThread';
 import { conversationStatus } from '../domain/crmThread';
@@ -77,11 +79,11 @@ import {
   resolveCommission,
 } from '../utils/platformRegistries';
 import { SEED_DESTINATIONS } from '../data/seedDestinations';
-import { buildDefaultRelocationTasks } from '../data/relocationTasks';
 import { authHeaders, loadLedgerMode, ledgerEnforced, payWithStripe, settleEscrowOnServer, settleWithLedger } from './ledgerClient';
 import { inventoryResourceId, nightsFor, releaseInventoryLocks, stageInventoryLocks } from './inventory';
 import {
   cleanLegal,
+  fetchPropertyStructure,
   stageResaleUnits,
   stageStructure,
   unitExtrasFor,
@@ -176,6 +178,9 @@ export async function seedProductionCatalog(adminUid: string): Promise<void> {
     for (const dest of SEED_DESTINATIONS) {
       batch.set(doc(db, 'destinations', dest.id), {
         ...dest,
+        partners: dest.partners.map(publicPartner),
+        paymentMethods: dest.paymentMethods.map(publicPaymentMethod),
+        entrySchema: 2,
         updatedAt: serverTimestamp(),
       });
     }
@@ -325,7 +330,7 @@ export async function ensureUserAccount(
       getDoc(privateRef),
       getDocFromServer(doc(db, 'admins', uid)).catch(() => null),
       getDocs(query(collection(db, 'users', uid, 'kycDocuments'), where('userId', '==', uid), limit(25))),
-      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(50))),
+      getDocs(query(collection(db, 'users', uid, 'relocationTasks'), where('userId', '==', uid), limit(200))),
       getDocs(query(collection(db, 'bookings'), where('userId', '==', uid))),
       getDocs(query(collection(db, 'serviceTickets'), where('userId', '==', uid))),
       getDocs(query(collection(db, 'investmentProperties'), where('ownerId', '==', uid), limit(25))),
@@ -338,11 +343,10 @@ export async function ensureUserAccount(
     }
     let pData: Record<string, any> | undefined = privateSnap.exists() ? (privateSnap.data() as Record<string, any>) : undefined;
     let kycDocuments = kycSnap.docs.map((d) => d.data() as KycDocument);
-    let relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
-    const hasTasksForDest = relocationTasks.some((task) => task.destinationId === cleanDestId);
+    const relocationTasks = tasksSnap.docs.map((d) => d.data() as RelocationTask);
 
     const needsProfileInit = !publicSnap.exists() || !privateSnap.exists();
-    if (needsProfileInit || !hasTasksForDest) {
+    if (needsProfileInit) {
       const displayName = clampStr(
         user.displayName || user.email?.split('@')[0] || 'Member',
         120
@@ -443,23 +447,6 @@ export async function ensureUserAccount(
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
-      }
-
-      if (!hasTasksForDest) {
-        const defaults = buildDefaultRelocationTasks(cleanDestId, activeDestinationName);
-        const existingIds = new Set(relocationTasks.map((t) => t.id));
-        const appended: RelocationTask[] = [];
-        for (const t of defaults) {
-          if (existingIds.has(t.id)) continue;
-          const fullTask = { ...t, userId: uid } as RelocationTask;
-          batch.set(doc(db, 'users', uid, 'relocationTasks', t.id), {
-            ...fullTask,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-          appended.push(fullTask);
-        }
-        relocationTasks = [...relocationTasks, ...appended];
       }
 
       await batch.commit();
@@ -1588,7 +1575,8 @@ function listingImage(value?: string) {
 export async function createServiceProviderListing(
   input: Omit<ServiceProvider, 'id' | 'ownerId' | 'approvalStatus' | 'verifiedBadge' | 'rating'>,
   userId: string,
-  isAdmin: boolean
+  isAdmin: boolean,
+  reviewOnly = false
 ): Promise<string> {
   await sdk();
   const providerId = `prov_${doc(collection(db, 'serviceProviders')).id}`;
@@ -1596,7 +1584,10 @@ export async function createServiceProviderListing(
   const priceAmount = Number(input.priceAmount);
   if (!(priceAmount > 0 && priceAmount <= 100000)) throw Error('invalid-price');
   try {
-    await setDoc(doc(db, 'serviceProviders', providerId), {
+    await runTransaction(db,async tx=>{
+      const registry=await tx.get(doc(db,'platformRegistries','taxonomies'));
+      if(!serviceCategoriesFromPayload(registry.data()?.payload).categories.some(row=>row.id===input.category))throw Error('inactive-service-category');
+      tx.set(doc(db, 'serviceProviders', providerId), {
       ...(input.area?.trim() ? {area: clampStr(input.area,80)} : {}),
       ...(input.image ? {image: listingImage(input.image)} : {}),
       ...(input.offerType ? {offerType:input.offerType} : {}),
@@ -1607,12 +1598,13 @@ export async function createServiceProviderListing(
       rating: 0,
       priceRate: clampStr(input.priceRate || `$${priceAmount} / Session`, 64),
       priceAmount,
-      verifiedBadge: isAdmin,
+      verifiedBadge: isAdmin && !reviewOnly,
       description: clampStr(input.description, 1500),
       ownerId: uid,
-      approvalStatus: isAdmin ? 'approved' : 'pending',
+      approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      });
     });
     return providerId;
   } catch (err) {
@@ -2062,15 +2054,16 @@ export async function toggleUserRelocationTask(
   }
 }
 
-export async function addUserRelocationTask(
+export async function addUserRelocationTasks(
   uid: string,
-  input: Omit<RelocationTask, 'id' | 'userId' | 'status'>
+  inputs: Omit<RelocationTask, 'id' | 'userId' | 'status'>[]
 ): Promise<void> {
   await sdk();
   const cleanUid = sanitizeId(uid);
-  const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
-  try {
-    await setDoc(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
+  const batch = writeBatch(db);
+  for (const input of inputs) {
+    const taskId = `rel_custom_${doc(collection(db, 'users', cleanUid, 'relocationTasks')).id}`;
+    batch.set(doc(db, 'users', cleanUid, 'relocationTasks', taskId), {
       id: taskId,
       userId: cleanUid,
       destinationId: sanitizeId(input.destinationId),
@@ -2082,8 +2075,39 @@ export async function addUserRelocationTask(
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+  }
+  try {
+    await batch.commit();
   } catch (err) {
-    handleFirestoreError(err, OperationType.CREATE, `users/${cleanUid}/relocationTasks/${taskId}`);
+    handleFirestoreError(err, OperationType.CREATE, `users/${cleanUid}/relocationTasks`);
+  }
+}
+
+/** The trip plan is one record of the private checklist. Its id is fixed, so two devices edit the same plan. */
+export async function saveUserTrip(uid: string, destinationId: string, taskId: string, details: string): Promise<void> {
+  await sdk();
+  const cleanUid = sanitizeId(uid), id = sanitizeId(taskId);
+  const ref = doc(db, 'users', cleanUid, 'relocationTasks', id);
+  try {
+    if ((await getDoc(ref)).exists()) await updateDoc(ref, { details: clampStr(details, 1000), updatedAt: serverTimestamp() });
+    else await setDoc(ref, {
+      id, userId: cleanUid, destinationId: sanitizeId(destinationId), title: 'Trip plan', category: 'arrival',
+      status: 'pending', dueDate: '', details: clampStr(details, 1000), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `users/${cleanUid}/relocationTasks/${id}`);
+  }
+}
+
+export async function removeUserRelocationTasks(uid: string, ids: string[]): Promise<void> {
+  await sdk();
+  const cleanUid = sanitizeId(uid);
+  const batch = writeBatch(db);
+  for (const id of ids) batch.delete(doc(db, 'users', cleanUid, 'relocationTasks', sanitizeId(id)));
+  try {
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `users/${cleanUid}/relocationTasks`);
   }
 }
 
@@ -2119,7 +2143,8 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
       ...(config.timeZone ? { timeZone: config.timeZone } : {}),
       visas: (config.visas || []).slice(0, 20),
       ownershipRules: (config.ownershipRules || []).slice(0, 10),
-      paymentMethods: (config.paymentMethods || []).slice(0, 15),
+      // Public document: store only allow-listed keys so no rate or contract term can leak.
+      paymentMethods: (config.paymentMethods || []).slice(0, 15).map(publicPaymentMethod),
       neighborhoods: (config.neighborhoods || []).slice(0, 30),
       pointsOfInterest: (config.pointsOfInterest || []).slice(0, 30),
       languages: (config.languages || ['English']).slice(0, 15),
@@ -2129,7 +2154,9 @@ export async function saveDestinationPreset(config: DestinationConfig): Promise<
         taxRate: 0,
         disclaimerText: 'Subject to local property regulations.',
       },
-      partners: (config.partners || []).slice(0, 30),
+      partners: (config.partners || []).slice(0, 30).map(publicPartner),
+      // Required by firestore.rules: marks a writer that stores only allow-listed partner and payment keys.
+      entrySchema: 2,
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -2438,6 +2465,7 @@ export async function createPropertyComplex(params: {
 
 export async function updatePropertyComplex(params: {
   expectedUpdatedAt?: unknown;
+  appendUnitsOnly?: boolean;
   propertyId: string;
   patch: Partial<
     Omit<PropertyComplex, 'id' | 'ownerId' | 'approvalStatus' | 'rating' | 'image'>
@@ -2502,12 +2530,24 @@ export async function updatePropertyComplex(params: {
   }
 
   async function stageEdit(batch: import('firebase/firestore').Transaction, current: Partial<PropertyComplex>) {
-    const structure: PropertyStructureInput = params.structure ?? { phases: [], buildings: [] };
+    const append = params.appendUnitsOnly === true;
+    const structure: PropertyStructureInput = append ? await fetchPropertyStructure(cleanPropId) : params.structure ?? { phases: [], buildings: [] };
     const effectiveDealModes = patch.dealModes ?? current.dealModes ?? ['rent_long'];
     const effectiveClass = patch.propertyClass ?? current.propertyClass ?? 'condo';
     // Only an admin can change legal facts; for an owner the stored (verified) profile stays in force.
     const effectiveLegal =
       patch.legal !== undefined && params.isAdmin ? cleanLegal(patch.legal, true) : current.legal;
+    const prior = current.unitSummaries ?? [];
+    if (append && (!params.isAdmin || current.approvalStatus!=='approved' || current.listingScope==='standalone' || current.listingScope==='single_unit_in_project' || !('expectedUpdatedAt' in params) || Object.keys(patch).length || params.structure || units?.length!==1 || units[0].id || !units[0].unitCode?.trim() || units[0].availableCount>1 || prior.length>=20)) throw Error('Invalid append request');
+    if (append) {
+      const nightly=effectiveDealModes.includes('rent_short'), monthly=effectiveDealModes.includes('rent_long');
+      const sale=effectiveDealModes.some(m=>m.startsWith('buy_'));
+      if(invalidStudioUnit(units!,nightly,monthly,sale,nightly||monthly)!==-1 || (sale&&!nightly&&!monthly&&units![0].salePrice<=0)) throw Error('Invalid unit data');
+      if (units![0].building && structure.buildings.length && !structure.buildings.some(b=>b.name===units![0].building)) throw Error('Unknown building in this complex');
+      const key=(u:{building?:string;unitCode?:string})=>JSON.stringify([(u.building??'').trim().toLowerCase(),(u.unitCode??'').trim().toLowerCase()]);
+      if(prior.some(u=>key(u)===key(units![0]))) throw Error('Duplicate unit code in this building');
+    }
+    const unitOwner=append?current.ownerId!:uid;
     const resaleRows: Parameters<typeof stageResaleUnits>[3] = [];
     const updateBody: Record<string, unknown> = {
       updatedAt: serverTimestamp(),
@@ -2634,9 +2674,9 @@ export async function updatePropertyComplex(params: {
     if(units && (units.length===0||units.length>20))throw Error('Supply 1 to 20 units or use import');
     if(patch.dealModes && (!patch.dealModes.length || !units))throw Error('Supply units when changing listing channels');
     if (units && units.length > 0) {
-      const previous=new Set(current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
-      const ids=new Set<string>()
-      const summaries: PropertyComplex['unitSummaries'] = [];
+      const previous=new Set(append?[]:current.unitSummaries?.map(u=>u.unitId).filter(Boolean))
+      const ids=new Set<string>(append?prior.map(u=>u.unitId):[])
+      const summaries: PropertyComplex['unitSummaries'] = append?[...prior]:[];
       for (let i = 0; i < Math.min(units.length, 20); i++) {
         const u = units[i];
         const unitId = u.id && isValidIdFormat(u.id) ? sanitizeId(u.id) : sanitizeId(`unit_${stamp}_${i}`);
@@ -2739,6 +2779,7 @@ export async function updatePropertyComplex(params: {
         ids.add(unitId)
         const existingUnit = await getDoc(unitRef);
         if (existingUnit.exists()) {
+          if(append) throw Error('Duplicate generated unit');
           batch.update(unitRef, {
             ...cleanUnit,
             updatedAt: serverTimestamp(),
@@ -2747,7 +2788,7 @@ export async function updatePropertyComplex(params: {
           batch.set(unitRef, {
             id: unitId,
             propertyId: cleanPropId,
-            ownerId: uid,
+            ownerId: unitOwner,
             ...cleanUnit,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
@@ -2768,7 +2809,7 @@ export async function updatePropertyComplex(params: {
     }
 
     if (params.structure) await stageStructure(batch, cleanPropId, uid, structure);
-    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, uid, resaleRows);
+    if (units && units.length > 0) await stageResaleUnits(batch, cleanPropId, unitOwner, resaleRows, append);
 
     batch.update(doc(db, 'properties', cleanPropId), updateBody);
   }
@@ -2846,7 +2887,7 @@ export async function bookPropertyUnitRental(params: {
   if(bookingNotice(complex.rateCard,checkInDate,bookedUnit?.unitId,complex.destinationId).closed)throw Error('Booking deadline passed');
   const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId,stayRange(checkInDate,safeCount,durationUnit)?.days);
   if(durationUnit==='days'&&safeCount<rentalTerms.minNights)throw Error('Below arrival minimum');
-  if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard?.dateOverrides))
+  if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard))
     throw Error('Unit unavailable for this interval');
   const precision=durationUnit==='days'&&(complex.rateCard?.bahtRates?.length||complex.rateCard?.dateOverrides?.some(rule=>rule.nightlyThb!=null))?100:1;
   const baseTotal =
@@ -3203,7 +3244,8 @@ export async function fetchCatalogOfferings(
 export async function createCatalogOffering(
   input: Omit<CatalogOffering, 'id' | 'ownerId' | 'approvalStatus' | 'image'> & { image?: string },
   userId: string,
-  isAdmin: boolean
+  isAdmin: boolean,
+  reviewOnly = false
 ): Promise<string> {
   await sdk();
   if (!Number.isFinite(input.priceAmount) || input.priceAmount <= 0 || input.priceAmount > 1000000) throw Error('invalid-price');
@@ -3214,7 +3256,7 @@ export async function createCatalogOffering(
   try {
     await runTransaction(db, async transaction => {
       const category = await transaction.get(doc(db, 'catalogVerticals', input.verticalId));
-      if (!category.exists() || category.get('isActive') !== true) throw Error('inactive-category');
+      if (!category.exists() || category.get('isActive') !== true || !experienceCategories(category.data() as CatalogVertical).includes(clampStr(input.subcategory,80,'Featured'))) throw Error('inactive-category');
       transaction.set(doc(db, 'catalogOfferings', offeringId), {
         ...(input.offerType ? {offerType:input.offerType} : {}),
         id: offeringId,
@@ -3233,7 +3275,7 @@ export async function createCatalogOffering(
         image: listingImage(input.image) || `local://${offeringId}`,
         description: clampStr(input.description, 2000, 'Curated offering'),
         ownerId: uid,
-        approvalStatus: isAdmin ? 'approved' : 'pending',
+        approvalStatus: isAdmin && !reviewOnly ? 'approved' : 'pending',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
@@ -3769,40 +3811,30 @@ export async function appendEnquiryMessage(params: {
 export async function fetchPlatformRegistries(): Promise<PlatformRegistriesState> {
   await sdk();
   const defaults = buildDefaultPlatformRegistries();
-  try {
-    const [curSnap, taxSnap, comSnap] = await Promise.all([
-      getDoc(doc(db, 'platformRegistries', 'currencies')),
-      getDoc(doc(db, 'platformRegistries', 'taxonomies')),
-      getDoc(doc(db, 'platformRegistries', 'commissions')),
-    ]);
-
-    const currencies = curSnap.exists()
-      ? normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[])
-      : defaults.currencies;
-
-    const taxonomies = taxSnap.exists()
-      ? ({
-          ...defaults.taxonomies,
-          ...(taxSnap.data()?.payload as Partial<CanonicalTaxonomiesRegistry>),
-        } as CanonicalTaxonomiesRegistry)
-      : defaults.taxonomies;
-
-    const commissions = comSnap.exists()
-      ? ({
-          ...defaults.commissions,
-          ...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
-          verticalDefaults: {
-            ...defaults.commissions.verticalDefaults,
-            ...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)
-              ?.verticalDefaults || {}),
-          },
-        } as CanonicalCommissionsRegistry)
-      : defaults.commissions;
-
-    return { currencies, taxonomies, commissions };
-  } catch {
-    return defaults;
-  }
+  const [curResult,taxResult,comResult] = await Promise.allSettled([
+    getDocFromServer(doc(db, 'platformRegistries', 'currencies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'taxonomies')),
+    getDocFromServer(doc(db, 'platformRegistries', 'commissions')),
+  ]);
+  const curSnap=curResult.status==='fulfilled'?curResult.value:undefined;
+  const taxSnap=taxResult.status==='fulfilled'?taxResult.value:undefined;
+  const comSnap=comResult.status==='fulfilled'?comResult.value:undefined;
+  // Missing/unavailable is different from explicitly empty. Keep the legacy display
+  // defaults only for a missing field, and expose failed verification to creation forms.
+  const rawTax=taxSnap?.data()?.payload as Partial<CanonicalTaxonomiesRegistry>|undefined;
+  const serviceCategoriesSource=taxResult.status==='rejected'?'unavailable':serviceCategoriesFromPayload(rawTax).source;
+  const taxonomies={...defaults.taxonomies,...rawTax};
+  // The registry editor preserves unsupported legacy IDs for inspection; consumers
+  // limit creation to the existing stable commerce schema.
+  if(!Array.isArray(taxonomies.serviceCategories))taxonomies.serviceCategories=[];
+  const currencies=curSnap?.exists()?normalizeCanonicalCurrencies(curSnap.data()?.items as CanonicalCurrencyEntry[]):defaults.currencies;
+  const commissions=comSnap?.exists()?{
+    ...defaults.commissions,...(comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>),
+    verticalDefaults:{...defaults.commissions.verticalDefaults,...((comSnap.data()?.payload as Partial<CanonicalCommissionsRegistry>)?.verticalDefaults||{})}
+  }:defaults.commissions;
+  const currenciesSource=curResult.status==='rejected'?'unavailable':curSnap?.exists()&&curSnap.data()?.items!==undefined?'stored':'missing';
+  const commissionsSource=comResult.status==='rejected'?'unavailable':comSnap?.exists()&&comSnap.data()?.payload!==undefined?'stored':'missing';
+  return {currencies,taxonomies,commissions,currenciesSource,serviceCategoriesSource,commissionsSource};
 }
 
 export async function saveCanonicalCurrenciesRegistry(
@@ -4149,7 +4181,7 @@ export async function upsertPromotion(
       targetId: sanitizeId(promo.targetId || 'all'),
       targetTitle: clampStr(promo.targetTitle, 160, 'Featured Listing'),
       title: clampStr(promo.title, 180, 'Special Platform Offer'),
-      subtitle: clampStr(promo.subtitle, 500, 'Curated privilege with escrow protection'),
+      subtitle: clampStr(promo.subtitle, 500, 'Selected partner offer'),
       badgeLabel: clampStr(promo.badgeLabel, 60, 'Featured'),
       ...(typeof promo.discountPct === 'number'
         ? { discountPct: Math.min(80, Math.max(0, promo.discountPct)) }
@@ -4297,6 +4329,9 @@ async function checkSupplierAvailability(id: string, date: string) {
 export async function fetchOfferEdits(): Promise<Record<string, import('../domain/offerEdits').OfferEdit>> {
   await sdk();
   const snap = await getDocs(collection(db, 'offerEdits'));
+  // Without a connection Firestore answers with an empty local copy, not an error. Treating it as
+  // "no edits" would bring back old prices and let the editor overwrite stored text.
+  if (snap.metadata.fromCache) throw new Error('offerEdits unavailable');
   const out: Record<string, import('../domain/offerEdits').OfferEdit> = {};
   snap.docs.forEach((d: QueryDocumentSnapshot) => {
     const { updatedAt: _u, updatedBy: _b, id: _i, ...edit } = d.data() as Record<string, unknown>;

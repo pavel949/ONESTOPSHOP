@@ -1,5 +1,6 @@
 import { askConfirm } from './ConfirmDialog';
 import {validThb,formatThb} from '../domain/seasonRules';
+import {tariffFor} from '../domain/tariffs';
 import WeekBookingBars from './WeekBookingBars';
 import React, { useMemo, useState } from 'react';
 
@@ -40,7 +41,6 @@ interface CanonicalCalendarProps {
   selectedCheckOut?: string;
   onSelectGuestRange?: (checkIn: string, checkOut: string) => void;
   // Host override editing props
-  onBahtRates?: (rates:NonNullable<PropertyRateCard["bahtRates"]>)=>void;
   onChangeOverrides?: (nextOverrides: CalendarDateOverride[]) => void | false;
   unitOptions?: Array<{ id: string; label: string }>;
   activeScopeUnitId?: string;
@@ -73,7 +73,6 @@ export default function CanonicalCalendar({
   selectedCheckIn,
   selectedCheckOut,
   onSelectGuestRange,
-  onBahtRates,
   onChangeOverrides,
   unitOptions,
   activeScopeUnitId = 'all',
@@ -127,10 +126,7 @@ export default function CanonicalCalendar({
         : undefined
       : unitId;
 
-  const nativeRates=rateCard?.bahtRates??[];
-  const native=nativeRates.find(r=>r.unitId===effectiveUnitId);
-  const displayCurrency=mode==='host'&&(native||nativeRates.some(r=>!r.unitId))?'THB':currency;
-  const otherRates=nativeRates.filter(r=>r.unitId!==effectiveUnitId);
+  const displayCurrency=mode==='host'&&tariffFor(rateCard,effectiveUnitId).nightly?'THB':currency;
   const bookedMap = useMemo(
     () =>
       buildBookedDatesMap({
@@ -499,6 +495,7 @@ export default function CanonicalCalendar({
             <button
               key={iso}
               type="button"
+              data-night={info.status === 'available' ? info.source : info.status}
               aria-current={iso === todayIso ? "date" : undefined}
               aria-pressed={isRangeEdge || isSelectedRange}
               onFocus={() => inspect(iso)}
@@ -507,10 +504,10 @@ export default function CanonicalCalendar({
               onClick={() => { inspect(iso); handleDayClick(iso, info.status); }}
               title={
                 info.status === 'booked'
-                  ? `Booked${mode==='host' && info.guestName ? ` (${info.guestName})` : ''}`
+                  ? `${t('Забронировано','Booked')}${mode==='host' && info.guestName ? ` (${info.guestName})` : ''}`
                   : info.status === 'blocked'
-                    ? info.label || 'Blocked by host'
-                    : `${displayCurrency==="THB"&&info.priceThb?formatThb(info.priceThb):formatPrice(info.priceUsd,displayCurrency)} / night (${info.source})`
+                    ? info.label || t('Закрыто владельцем','Blocked by host')
+                    : `${displayCurrency==="THB"&&info.priceThb?formatThb(info.priceThb):formatPrice(info.priceUsd,displayCurrency)}${t(' за ночь',' per night')}`
               }
               className={`min-w-0 min-h-16 rounded-card border px-0.5 py-2 flex flex-col items-center justify-between ${cellStyle} ${
                 isPast && mode === 'guest'
@@ -558,20 +555,6 @@ export default function CanonicalCalendar({
         })}
       </div>
 
-      {mode==='host'&&onBahtRates&&<details key={effectiveUnitId??'all'} className="p-3 border rounded-card text-sm">
-        <summary className="cursor-pointer">{t('Базовая цена в батах','Base rate in baht')} · {native?formatThb(native.nightly):t('Не задана','Not set')}</summary>
-        <p className="my-2">{t('Для выбранной строки заменяет стандартные цены и сезонные ставки в USD. Цены на конкретные даты сохраняют приоритет.','Replaces USD defaults and seasons for this scope. Date rules still take priority.')}</p>
-        <div key={JSON.stringify(native)} className="grid grid-cols-2 gap-2">
-          <label>{t('За ночь, ฿','Night, ฿')}<input className="w-full border p-2 rounded-ctl" type="number" step="0.01" min="1" defaultValue={native?.nightly}/></label>
-          <label>{t('Выходные, ฿','Weekend, ฿')}<input className="w-full border p-2 rounded-ctl" type="number" step="0.01" min="1" defaultValue={native?.weekend}/></label>
-          <button type="button" className="bg-brand text-white p-2 rounded-ctl" onClick={e=>{
-            const [n,w]=Array.from(e.currentTarget.parentElement!.querySelectorAll('input')) as HTMLInputElement[];
-            if(!validThb(+n.value)||(w.value&&!validThb(+w.value)))return alert(t('Укажите цену от 1 до 8 000 000 ฿ с точностью до сатанга.','Enter 1–8,000,000 THB with up to two decimals.'));
-            onBahtRates([...otherRates,{...(effectiveUnitId?{unitId:effectiveUnitId}:{}),nightly:+n.value,...(w.value?{weekend:+w.value}:{})}])
-          }}>{t('Применить','Apply')}</button>
-          {native&&<button type="button" onClick={()=>onBahtRates(otherRates)}>{t('Снять тариф','Remove rate')}</button>}
-        </div>
-      </details>}
       {/* HOST RANGE ACTION BAR */}
       {mode === 'host' && rangeStart && onChangeOverrides && (
         <div

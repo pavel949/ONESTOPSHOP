@@ -11,9 +11,12 @@ import zh from '../src/locales/zh.json';
 const serverCatalogs = { de, fr, th, zh, en: {}, ru: {} };
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
-import {SafetyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
-import {marketCanonicalHref, marketParams, marketPath, marketRoute} from '../src/domain/marketHubs';
+import {EmergencyPage,safetyLang,safetyCopy,safetyLocales,safetyUrl} from '../src/components/Safety';
+import {emergencyDestination, marketCanonicalHref, marketParams, marketPath, marketRoute, regions} from '../src/domain/marketHubs';
+import { lifeHref, lifePath, planSlug } from '../src/domain/lifeRoute';
+import { chapters, defaultSituations, visibleSituations, type Situation } from '../src/domain/situations';
 import type { Express, Request, Response } from 'express';
+import { marketNames } from '../src/domain/marketCopy';
 import { pageMeta, type MetaTab } from '../src/domain/pageMeta';
 import { PUBLIC_TABS, publicOrigin } from './seo';
 
@@ -40,7 +43,7 @@ const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
 // HTML names hashed bundles that a new deploy removes, so browsers revalidate it (ETag) every time.
 export const HTML_CACHE = 'public, no-cache';
 const KNOWN_TABS = new Set<string>(['home', 'sos', ...PUBLIC_TABS]);
-const PRIVATE_TABS = new Set(['consoles', 'crm-profile', 'destination-config', 'drive']);
+const PRIVATE_TABS = new Set(['trip', 'consoles', 'crm-profile', 'destination-config', 'drive']);
 
 export function notFound(req: Request, res: Response): void {
   res.status(404).set('X-Robots-Tag', 'noindex').set('Cache-Control', 'no-store');
@@ -85,9 +88,9 @@ const h1For = (tab: MetaTab, lang: 'ru' | 'en', place = 'Phuket'): string => {
     stays: ['Аренда жилья', 'Stays'],
     experiences: ['Впечатления', 'Experiences'],
     services: ['Услуги для жизни на острове', 'Services for island life'],
-    situations: ['Особые ситуации', 'Expat life'],
-    sos: ['Экстренная помощь SOS · Пхукет', 'Emergency SOS · Phuket'],
-    relocation: ['Переезд и визы', 'Visas & relocation'],
+    situations: [marketNames.situations.ru, marketNames.situations.en],
+    sos: ['Экстренная помощь', 'Emergency help'],
+    relocation: ['Мой план', 'My plan'],
     investments: ['Покупка недвижимости', 'Property for sale'],
     'become-partner': ['Стать партнёром', 'Become a partner'],
   };
@@ -145,7 +148,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const params = marketParams(req.market ?? '/', qs.toString());
   const route = marketRoute(marketPath(params));
   const heading=route?.niche?.[lang==='ru'?2:3]??route?.hub[lang];
-  const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title);
+  const meta = pageMeta(tab, lang, place, place === 'Bali' ? 'Indonesia' : 'Thailand', useProject?.title, 'about', undefined, route?.niche?.[1]);
   if(heading)meta.title=heading+' · '+place+' | myUNO';
   const description = useProject?.description ? useProject.description.slice(0, 280) :
     useProject && !knownLocation ? meta.title : meta.description;
@@ -201,7 +204,7 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
         <div><h1>${heading}</h1><p>${lang === 'ru' ? 'Найдите квартиру, выберите экскурсию или закажите трансфер.' : 'Rent, buy, explore and get local support.'}</p>
           <nav>${['stays', 'experiences', 'services', 'investments'].map(key =>
             `<a href="/?tab=${key}&amp;lang=${lang}">${escapeHtml(h1For(key as MetaTab, lang))}</a>`
-          ).join('')}<a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav>
+          ).join('')}<a href="${lifeHref('phuket', lang)}">${escapeHtml(h1For('situations', lang))}</a><a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav>
         </div>
       </main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
@@ -210,13 +213,45 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   return html.replace('<div id="root"></div>', () => block);
 }
 
-export function safetyHtml(template:string,origin:string,raw:unknown){
+export interface LifeContent {
+  situations: Situation[];
+  guides: { id: string; title: string }[];
+}
+
+/** «Жизнь на острове» and one situation, readable without scripts. Undefined: no such page. */
+export function renderLifePage(template: string, origin: string, dest: string, lang: 'ru' | 'en', content: LifeContent, id?: string) {
+  const ru = lang === 'ru';
+  const rows = visibleSituations(content.situations, dest);
+  const row = id && id !== planSlug ? rows.find((r) => r.id === id) : undefined;
+  if (id && id !== planSlug && !row) return undefined;
+  const place = dest === 'bangkok' ? 'Bangkok' : dest === 'bali' ? 'Bali' : dest === 'chiang_mai' ? 'Chiang Mai' : 'Phuket';
+  const meta = pageMeta(id === planSlug ? 'relocation' : 'situations', lang, place, dest === 'bali' ? 'Indonesia' : 'Thailand',
+    undefined, 'about', row && (ru ? row.ru : row.en));
+  const lead = (row && (ru ? row.leadRu : row.leadEn)) || meta.description;
+  const url = (l: string) => origin + lifeHref(dest, l, id);
+  const link = (href: string, text: string) => `<li><a href="${escapeHtml(href)}">${escapeHtml(text)}</a></li>`;
+  const guides = row ? row.guides.flatMap((g) => content.guides.filter((x) => x.id === g)) : [];
+  const list = row
+    ? (guides.length ? `<h2>${ru ? 'Гиды' : 'Guides'}</h2><ul>${guides.map((g) => link('/phuket/guides/' + g.id, g.title)).join('')}</ul>` : '')
+      + `<p><a href="${lifeHref(dest, lang)}">${ru ? 'Все ситуации' : 'All situations'}</a></p>`
+    : id ? '' : chapters.map((c) => {
+      const own = rows.filter((r) => r.chapter === c.id);
+      return own.length ? `<h2>${escapeHtml(ru ? c.ru : c.en)}</h2><ul>${own.map((r) => link(lifeHref(dest, lang, r.id), ru ? r.ru : r.en)).join('')}</ul>` : '';
+    }).join('');
+  const h1 = row ? (ru ? row.ru : row.en) : h1For(id ? 'relocation' : 'situations', lang);
+  return renderHead(template, lang, meta.title, lead, url(lang))
+    .replace(/<link rel="preload" as="image"[^>]*>/g, '')
+    .replace('</head>', () => ['ru', 'en'].map((l) => `<link rel="alternate" hreflang="${l}" href="${escapeHtml(url(l))}" />`).join('\n') + '\n  </head>')
+    .replace('<div id="root"></div>', () => `<div id="root"><main><h1>${escapeHtml(h1)}</h1><p>${escapeHtml(lead)}</p>${list}</main></div>`);
+}
+
+export function emergencyHtml(template:string,origin:string,raw:unknown){
   const locale=safetyLang(raw);
   const title=escapeHtml(safetyCopy(locale,'title')+' · '+safetyCopy(locale,'place')+' | myUNO');
   const description=escapeHtml(safetyCopy(locale,'hint')+' · '+safetyCopy(locale,'urgent'));
   const url=escapeHtml(origin+safetyUrl(locale));
   const alternates=safetyLocales.map(lang=>`<link rel="alternate" hreflang="${lang}" href="${escapeHtml(origin+safetyUrl(lang))}" />`).join('');
-  const body=renderToStaticMarkup(createElement(SafetyPage,{locale}));
+  const body=renderToStaticMarkup(createElement(EmergencyPage,{locale}));
   return template.replace(/<html lang="[^"]*"/,`<html lang="${locale}"`)
     .replace(/<link rel="preload" as="image"[^>]*>/g,'')
     .replace(/<title>.*?<\/title>/,`<title>${title}</title>`)
@@ -230,7 +265,8 @@ export function registerPrerender(
   app: Express,
   readTemplate: () => Promise<string>,
   loadProject: (id: string) => Promise<ProjectSummary | null>,
-  appUrl: string | undefined
+  appUrl: string | undefined,
+  loadLife: () => Promise<LifeContent> = async () => ({ situations: defaultSituations, guides: [] })
 ): void {
   // People with short bios share the team page. Preserve referral and language parameters.
   app.get(['/about/olga-ignateva', '/about/reyaa'], (req, res) => {
@@ -254,20 +290,45 @@ export function registerPrerender(
     }
   });
   // registerLifestylePages owns the edition, archives and articles, including /lifestyle.
-  app.get('/phuket/safety',async(req,res,next)=>{
-    try{
-      const origin=publicOrigin(appUrl,req.get('host'),req.protocol);
-      res.type('html').send(safetyHtml(await readTemplate(),origin,req.query.lang));
-    }catch(error){next(error)}
+  // One emergency page. The former safety guide address keeps its language on the way there.
+  app.get(/^\/([a-z_]+)\/safety\/?$/, (req, res) => {
+    const dest = emergencyDestination(req.path);
+    if (!dest) return notFound(req, res);
+    res.redirect(308, '/' + dest + '/sos' + new URL(req.originalUrl, 'https://localhost').search);
   });
-  app.get(['/','/index.html','/phuket/sos','/phuket/sos/',/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
+  app.get('/phuket/sos', async (req, res, next) => {
+    try {
+      const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
+      const lang = language(typeof req.query.lang === 'string' ? req.query.lang : null);
+      if (!lang) res.vary('Accept-Language');
+      const preferred = lang ?? language(req.get('accept-language')?.split(/[,;]/)[0] ?? '') ?? 'en';
+      res.type('html').send(emergencyHtml(await readTemplate(), origin, preferred));
+    } catch (error) { next(error) }
+  });
+  app.get(/^\/[a-z_]+\/life(\/[^/]+)?\/?$/, async (req, res, next) => {
+    try {
+      const route = lifePath(req.path);
+      if (!route || !regions.includes(route.dest)) return notFound(req, res);
+      const explicit = req.query.lang === 'ru' || req.query.lang === 'en';
+      if (!explicit) res.vary('Accept-Language');
+      const lang = explicit ? (req.query.lang as 'ru' | 'en') : /^ru(?:-|$)/i.test(req.get('accept-language')?.split(/[,;]/)[0].trim() ?? '') ? 'ru' : 'en';
+      const html = renderLifePage(await readTemplate(), publicOrigin(appUrl, req.get('host'), req.protocol), route.dest, lang, await loadLife(), route.id);
+      if (!html) return notFound(req, res);
+      // The plan is personal: nothing in it for a search engine.
+      if (route.id === planSlug) res.set('X-Robots-Tag', 'noindex, nofollow');
+      res.type('html').set('Cache-Control', HTML_CACHE).send(html);
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.get(['/','/index.html',/^\/[a-z_]+\/sos\/?$/,/^\/[a-z_]+\/(real-estate|experiences|services)(\/[a-z-]+)?\/?$/], async (req: Request, res: Response, next) => {
     try {
       const origin = publicOrigin(appUrl, req.get('host'), req.protocol);
       const explicitLang = req.query.lang === 'ru' || req.query.lang === 'en';
       if (!explicitLang) res.vary('Accept-Language');
       const firstLanguage = req.get('accept-language')?.split(/[,;]/)[0].trim();
       const preferred = /^ru(?:-|$)/i.test(firstLanguage ?? '') ? 'ru' : 'en';
-      const isSosRoute = /^\/phuket\/sos\/?$/.test(req.path);
+      const isSosRoute = Boolean(emergencyDestination(req.path));
       const route=marketRoute(req.path);
       if(!isSosRoute&&!route&&!['/','/index.html'].includes(req.path))return notFound(req,res);
       const url = new URL(req.originalUrl, 'http://localhost');

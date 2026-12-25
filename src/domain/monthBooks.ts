@@ -75,9 +75,10 @@ export function monthBooks(
         const correction = safe(cents(r.feeUsd) - original);
         const refunded = entries.some((e) => e.category === 'refund');
         const fee = safe(original + (refunded ? correction : 0));
-        row.payable = safe(cumulative - fee);
+        const kept = r.retainedCents ?? 0;
+        row.payable = safe(cumulative - fee - kept);
         row.income = safe(
-          (r.date!.startsWith(month) ? original : 0) +
+          (r.date!.startsWith(month) ? original + kept : 0) +
             (current.some((e) => e.category === 'refund') ? correction : 0),
         );
       }

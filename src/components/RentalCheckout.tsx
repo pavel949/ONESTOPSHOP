@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { createDirect } from '../services/directClient';
 import { usePaymentPolicy } from '../services/paymentPolicy';
+import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { usePaymentRails } from '../services/paymentRails';
 
 type Props = {
@@ -98,17 +99,23 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
   const draft = mode && (mode !== 'supplier' || internal) && !direct && props.draftAction;
   if (!platform && !supplier) return <>
     {draft}
-    <p role="status">{t('Оплата пока недоступна.','Payment unavailable right now.')} {draft && t('Корзина не резервирует даты.', 'Dates are not reserved by adding to the basket.')}</p>
+    <div className="space-y-2 rounded-card bg-brand-50 p-4 text-sm text-ink">
+      <p role="status">{mode ? t('Забронировать на сайте сейчас нельзя. Напишите нам, и мы проверим даты и примем бронь.', 'Online booking is unavailable right now. Message us and we will check the dates and take your booking.')
+        : t('Загружаем способы оплаты…', 'Loading payment options…')} {draft && t('Корзина не резервирует даты.', 'Dates are not reserved by adding to the basket.')}</p>
+      {mode && <a className="inline-flex min-h-11 items-center rounded-ctl bg-brand px-4 font-semibold text-white" target="_blank" rel="noopener noreferrer"
+        href={buildAdminWhatsAppUrl(t(`Здравствуйте. Хочу забронировать жильё с ${props.date}. Объект ${item.id}.`, `Hello. I would like to book from ${props.date}. Listing ${item.id}.`))}>
+        {t('Забронировать в WhatsApp', 'Book on WhatsApp')}</a>}
+    </div>
   </>;
   return <>
-    <div className="flex flex-wrap gap-1 rounded-card bg-mist p-1 text-sm font-medium">
-      {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
+    {supplier && <div className="flex flex-wrap gap-1 rounded-card bg-mist p-1 text-sm font-medium">
+      {platform && <button type="button" aria-pressed={!direct} disabled={busy}
         className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(false)}>{t('Оплата платформе', 'Pay the platform')}</button>}
-      {supplier && <button type="button" aria-pressed={direct} disabled={busy || !platform}
+      <button type="button" aria-pressed={direct} disabled={busy || !platform}
         className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
-        onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
-    </div>
+        onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>
+    </div>}
     {draft}
     {direct ? <div className="space-y-3 rounded-card bg-brand-50 p-4 text-sm text-ink">
       <strong>{t('К оплате поставщику без промокода', 'Supplier total without a promo code')} · {invalid ? '—' : amountUsd} USD</strong>

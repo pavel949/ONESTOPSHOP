@@ -68,15 +68,22 @@ export async function markAnswered(db: Firestore, id: string, by: string, at = D
   })
 }
 
-const link = (id: string) => {
-  try { return new URL('/?tab=consoles&role=admin&desk=crm&thread=' + encodeURIComponent(id), process.env.APP_URL).href } catch { return '' }
+/** Opens one record in the console. The app reads `thread` once and keeps it out of browser history. */
+export const consoleLink = (desk: string, id = '', destinationId = '') => {
+  try {
+    const url = new URL('/', process.env.APP_URL)
+    for (const [k, v] of Object.entries({tab: 'consoles', role: 'admin', dest: destinationId, desk, thread: id})) if (v) url.searchParams.set(k, v)
+    return url.href
+  } catch { return '' }
 }
+const link = (lead: Lead) => lead.kind === 'partner' ? consoleLink('partners', lead.id.replace(/^enq_/, ''), lead.destinationId)
+  : consoleLink('admin', lead.id, lead.destinationId)
 const button = (label: string, action: 'take' | 'done', key: string) => ({text: label, callback_data: action + ':' + key})
 // A button does nothing until the webhook is connected, so it is not shown before that.
-const buttonsReady = async (db: Firestore) => (await db.doc('opsSettings/telegram').get()).get('chat') === process.env.RESORT_TELEGRAM_CHAT
+export const buttonsReady = async (db: Firestore) => (await db.doc('opsSettings/telegram').get()).get('chat') === process.env.RESORT_TELEGRAM_CHAT
 const markup = (lead: Lead, buttons: boolean) => ({inline_keyboard: [[
   ...(!buttons ? [] : lead.state === 'open' ? [button('Беру', 'take', lead.key)] : lead.state === 'taken' ? [button('Ответил гостю', 'done', lead.key)] : []),
-  ...(link(lead.id) ? [{text: 'Открыть', url: link(lead.id)}] : []),
+  ...(link(lead) ? [{text: 'Открыть', url: link(lead)}] : []),
 ]]})
 
 /** Message for the operators' group. Never carries the guest's name, contact or text. */
@@ -87,22 +94,23 @@ export async function telegramNotice(db: Firestore, id: string, isNew: boolean) 
     ...(isNew ? {reply_markup: markup(lead, await buttonsReady(db))} : {})}
 }
 
-const bot = (method: string, body: unknown) => fetch(`https://api.telegram.org/bot${process.env.RESORT_TELEGRAM_TOKEN}/${method}`, {
+export const bot = (method: string, body: unknown) => fetch(`https://api.telegram.org/bot${process.env.RESORT_TELEGRAM_TOKEN}/${method}`, {
   method: 'POST', redirect: 'error', headers: {'content-type': 'application/json'}, body: JSON.stringify(body), signal: AbortSignal.timeout(8000),
 }).then(async r => r.ok && (await r.json())?.ok === true).catch(() => false)
-const telegramReady = () => !!(process.env.RESORT_TELEGRAM_TOKEN && process.env.RESORT_TELEGRAM_CHAT)
-const emailReady = () => !!(process.env.BREVO_API_KEY && process.env.RESORT_MAIL_FROM)
+export const telegramReady = () => !!(process.env.RESORT_TELEGRAM_TOKEN && process.env.RESORT_TELEGRAM_CHAT)
+export const emailReady = () => !!(process.env.BREVO_API_KEY && process.env.RESORT_MAIL_FROM)
+export const sendDeskEmail = (emails: string[], subject: string, textContent: string) => fetch('https://api.brevo.com/v3/smtp/email', {
+  method: 'POST', redirect: 'error', headers: {'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json'},
+  body: JSON.stringify({sender: {email: process.env.RESORT_MAIL_FROM}, to: emails.map(email => ({email})), subject, textContent}),
+  signal: AbortSignal.timeout(9000),
+}).then(r => r.ok).catch(() => false)
 
 async function remind(db: Firestore, lead: Lead, s: DeskSettings, owner: string) {
   const text = lead.state === 'open' ? `Заявку никто не взял ${s.takeMinutes * (lead.level + 1)} мин` : `Гость ждёт ответа ${s.replyMinutes} мин · взял(а) ${lead.takenBy}`
   const buttons = telegramReady() && await buttonsReady(db)
   const sent = await Promise.all([
     telegramReady() ? bot('sendMessage', {chat_id: process.env.RESORT_TELEGRAM_CHAT, text: `${text} · ${kindName[lead.kind]}\nmyUNO · CRM ${lead.id}`, reply_markup: markup(lead, buttons)}) : false,
-    emailReady() ? fetch('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST', redirect: 'error', headers: {'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json'},
-      body: JSON.stringify({sender: {email: process.env.RESORT_MAIL_FROM}, to: s.emails.map(email => ({email})), subject: 'myUNO · ' + text, textContent: (link(lead.id) || 'CRM ' + lead.id)}),
-      signal: AbortSignal.timeout(9000),
-    }).then(r => r.ok).catch(() => false) : false,
+    emailReady() ? sendDeskEmail(s.emails, 'myUNO · ' + text, link(lead) || 'CRM ' + lead.id) : false,
     owner ? db.doc(`users/${owner}/notifications/late_${lead.key}_${lead.state}_${lead.level}`).set({
       id: `late_${lead.key}_${lead.state}_${lead.level}`, read: false, createdAt: FieldValue.serverTimestamp(), kind: 'enquiry_new', referenceId: lead.id,
       titleRu: 'Заявка ждёт ответа', titleEn: 'Request is waiting', bodyRu: text, bodyEn: 'Open CRM',
@@ -158,10 +166,16 @@ export function registerLeadDesk(app: Express, deps: {
     if (!token || !chat || !db) return res.sendStatus(404)
     if (!same(String(req.get('x-telegram-bot-api-secret-token') ?? ''), webhookSecret(token))) return res.sendStatus(403)
     const query = req.body?.callback_query
-    const match = /^(take|done):([a-f0-9]{24})$/.exec(String(query?.data ?? ''))
+    const match = /^(take|done|ack):([a-f0-9]{24})$/.exec(String(query?.data ?? ''))
     // Only the operators' group may act: a forwarded message has another chat id.
     if (!match || String(query?.message?.chat?.id) !== chat || !Number.isSafeInteger(query?.from?.id)) return res.json({ok: true})
     try {
+      if (match[1] === 'ack') {
+        const {acceptAlert} = await import('./ownerAlerts')
+        const ok = await acceptAlert(db, match[2], String(query.from.first_name || query.from.username || 'Telegram'))
+        await bot('answerCallbackQuery', {callback_query_id: query.id, text: ok ? 'Напоминания остановлены. Свяжитесь с гостем и отметьте выезд в консоли.' : 'Обращение уже обработано'})
+        return res.json({ok: true})
+      }
       const found = await leads(db).where('key', '==', match[2]).limit(1).get()
       const id = found.docs[0]?.id
       const person = (await deskSettings(db)).operators.find(o => o.telegramId === String(query.from.id))

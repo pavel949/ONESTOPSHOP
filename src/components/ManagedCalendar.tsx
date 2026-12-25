@@ -1,3 +1,4 @@
+import { thb } from '../domain/thb';
 import {StockTools} from './StockTools'
 import {useWeek,StayInfo,WeekSummary} from './StockWeek'
 import type {BookingRecord} from '../types'
@@ -96,7 +97,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
     {forSale.map(u=><a key={u.id} className="flex flex-wrap gap-2 items-center justify-between py-3 min-h-12 border-t border-line text-sm hover:underline"
       href={'/?'+new URLSearchParams({tab:'investments',inv:'resale',project:u.project,lang:locale.split('-')[0]})}>
       <span>{names.get(u.project)} {u.label} · Leasehold</span>
-      <strong className="text-brand tabular-nums">{u.salePriceTHB.toLocaleString(locale)} ฿ →</strong>
+      <strong className="text-brand tabular-nums">{thb(u.salePriceTHB)} →</strong>
     </a>)}
   </details>}
   <h4 className="font-semibold">{t('Квартиры по запросу и виллы Layantara','On-request apartments and Layantara villas')} · {filtered.length}</h4>

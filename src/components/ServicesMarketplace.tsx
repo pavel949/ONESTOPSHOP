@@ -1,4 +1,7 @@
+import {serviceCategoryOptions,canCreateServiceCategory,type ServiceCategorySource} from '../domain/serviceCategoryRegistry';
+import {areaLabel,canonicalArea} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
+import { ConciergeRequestRail } from './ConciergeRequestRail';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
 import { RequestSignInNote, useRequestSignIn } from './RequestSignIn';
@@ -29,6 +32,10 @@ import {PhuketServiceCards} from './PhuketServiceCards';
 import {localMatches,phuketScope} from '../domain/phuketReferences';
 import { useOfferEdits } from '../services/offerEditsLive';
 import {findCards} from '../data/bangGuide';
+import {BrowseContext} from './Discover';
+import {niches} from '../domain/marketHubs';
+import {SectionChips} from './SectionChips';
+import {selectFlowers} from '../domain/flowerSelection';
 import {BangGuide,AddressPresets} from './BangGuide';
 import { DeliveryPointLink } from './DeliveryPointLink';
 import DeliveryPointPicker from './DeliveryPointPicker';
@@ -41,6 +48,7 @@ import {destinationDay,destinationZone} from '../domain/destinationClock';
 import {useShelf} from './Shelf';
 import {activeFleet,catalogServicePath,matchesStorefront,sameFleetQuote,sortPrices,type ServiceSort} from '../domain/storefrontSearch';
 import {MarketTree, OfferType, Picks, useBrowse} from './MarketTree';
+import {subcategoryLabel} from '../domain/catalogTaxonomy';
 import {label, primaryServices, carPath, pathText, serviceNode, servicePath} from '../domain/marketTree';
 import { useListingClosed } from '../services/useListingClosed';
 import { MobileFilters } from './MobileFilters';
@@ -85,7 +93,7 @@ import {
   EnquiryType,
   UnifiedUserProfile,
 } from '../types';
-import { pickText } from '../domain/localize';
+import { pickText, pickList } from '../domain/localize';
 import { useLanguage } from '../i18n';
 import GooglePlacesSearchInput from './GooglePlacesSearchInput';
 import { useCurrency } from '../currency';
@@ -98,12 +106,10 @@ import {
 } from './CheckoutSettlementPanel';
 import { findDateRangeOverlap } from '../utils/pricingCalendar';
 import {
-  DEFAULT_TAXONOMIES_REGISTRY,
   SERVICE_GROUPS_META,
 } from '../utils/platformRegistries';
 import {
-  ADMIN_CONTACT_EMAIL,
-  HAS_PUBLIC_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
   buildAdminWhatsAppUrl,
@@ -123,6 +129,7 @@ interface ServicesMarketplaceProps {
   catalogVerticals?: CatalogVertical[];
   carCharters?: CharterListing[];
   taxonomies?: CanonicalTaxonomiesRegistry;
+  serviceCategoriesSource?: ServiceCategorySource;
   tickets: ServiceTicket[];
   userBookings?: BookingRecord[];
   preselectedBookingId?: string | null;
@@ -197,26 +204,13 @@ interface ServicesMarketplaceProps {
     clientName?: string;
     clientEmail?: string;
     clientPhone?: string;
+    guestChannel?: 'whatsapp' | 'telegram' | 'phone';
     checkInDate?: string;
     message: string;
   }) => Promise<void>;
   profile?: UnifiedUserProfile | null;
   loading: boolean;
 }
-
-const OFFERING_SUBCATEGORY_RU: Record<string, string> = {
-  'Deep Cleaning': 'Генеральная уборка вилл',
-  'Engineering & AC Repair': 'Электрика, сантехника и ремонт кондиционеров',
-  'Pest Control': 'Дезинсекция и защита от термитов',
-  'Pool & Garden': 'Бассейн и сад',
-  'Turnkey Care': 'Ежемесячный уход за домом',
-  'Airport Fast-Track': 'Fast Track в аэропорту',
-  'Executive Transfers': 'Трансферы с водителем',
-  'Visa & Legal Filing': 'Визы и юридическое сопровождение',
-  'Company Registration (Co. Ltd / PMA)': 'Регистрация компании (Co. Ltd / PMA)',
-  'BOI & Work Permits': 'Поддержка BOI и разрешения на работу',
-  'Corporate Accounting & Tax': 'Бухгалтерия и налоговое резидентство',
-};
 
 const PRICING_UNIT_RU: Record<string, string> = {
   per_visit: 'за визит',
@@ -227,12 +221,15 @@ const PRICING_UNIT_RU: Record<string, string> = {
   monthly: 'в мес.',
 };
 
+const serviceDistricts = ['Phuket Airport', 'Bangtao', 'Kamala', 'Patong', 'Kata', 'Chalong', 'Rawai', 'Phuket Town'];
+
 export default function ServicesMarketplace({
   providers,
   catalogOfferings = [],
   catalogVerticals = [],
   carCharters = [],
   taxonomies,
+  serviceCategoriesSource,
   tickets,
   userBookings = [],
   preselectedBookingId = null,
@@ -300,7 +297,7 @@ export default function ServicesMarketplace({
     );
     const actions=(
       <>
-        <span className="text-sm font-medium">{t('Способ заказа','Order options')}</span>
+        {platform&&supplier&&<span className="text-sm font-medium">{t('Кому платить','Who to pay')}</span>}
         {platform && <button type="button"
           onClick={() => {
             setPolicyNotice(false);
@@ -308,7 +305,7 @@ export default function ServicesMarketplace({
             else handleOpenBooking(item);
           }}
           className="min-h-11 flex-1 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-ctl transition-colors whitespace-nowrap text-center cursor-pointer">
-          {t('Оплата платформе', 'Pay the platform')}
+          {supplier?t('Оплата платформе', 'Pay the platform'):t('Заказать', 'Place order')}
         </button>}
         {supplier && <button type="button"
           onClick={() => {
@@ -331,6 +328,7 @@ export default function ServicesMarketplace({
       authenticated={isAuthenticated} login={onRequireAuth}>{actions}</FlowerCheckout>
   };
 
+  const browseNav = React.useContext(BrowseContext);
   const [selectedCategory, setSelectedCategory] = useState<ServicesFilterKey>(initialCategory);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -430,13 +428,14 @@ export default function ServicesMarketplace({
   const guestForm=useGuestContact()
   const guestTransfer=!!transferReview&&!isAuthenticated
   const canAsk=React.useContext(GuestRequests)||isAuthenticated
+  const guestAsk=canAsk&&!isAuthenticated
   const guestAttempt=React.useRef<{body:string;id:string}|null>(null)
   const [guestReply,setGuestReply]=useState('')
   const [requestKind,setKind]=useState<Kind>()
   const [answers,answer]=useState<Answers>({})
   const draftKey=JSON.stringify([destinationId,requestKind,enquiryServiceId])
   const details=describe(requestKind,answers,t)
-  const enquiryBody=[enquiryMessage.trim()||(requestKind?t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.') : ''),details,
+  const enquiryBody=[enquiryMessage.trim()||t('Уточните доступность и итоговую стоимость.','Please confirm availability and total price.'),details,
     transferReview&&transferNote.trim()&&t('Пожелания','Preferences')+' · '+transferNote.trim(),
     brief.language.trim()&&t('Язык','Language')+' · '+brief.language.trim(),
     brief.area.trim()&&t('Район','Area')+' · '+brief.area.trim(),
@@ -484,10 +483,7 @@ export default function ServicesMarketplace({
     description: '',
   });
 
-  const canonicalServiceCategories =
-    taxonomies?.serviceCategories && taxonomies.serviceCategories.length > 0
-      ? taxonomies.serviceCategories
-      : DEFAULT_TAXONOMIES_REGISTRY.serviceCategories;
+  const canonicalServiceCategories = serviceCategoryOptions(taxonomies?.serviceCategories);
 
   const shelf=useShelf();
   const verticalById=new Map(catalogVerticals.map(v=>[v.id,v]));
@@ -522,7 +518,7 @@ export default function ServicesMarketplace({
     if(selectedCategory==='flowers')return offeringPath(o)[0].id==='flowers';
     if(['auto_rental','group:auto_rental'].includes(selectedCategory)&&['cars','bikes'].includes(offeringPath(o)[0].id))return true;
     const item=serviceNode(o);
-    if(!item)return false;
+    if(!item||item.path[0].id==='flowers')return false;
     if(selectedCategory.startsWith('group:'))return SERVICE_GROUPS_META.some(g=>'group:'+g.id===selectedCategory&&g.categories.includes(item.category));
     return selectedCategory===item.category && !(item.category==='cleaning' && item.path[1].id!=='cleaning');
   };
@@ -596,19 +592,10 @@ export default function ServicesMarketplace({
     serviceBrowse.matches(...args)&&(!checkedVehicles.has(args[0].id)||rentalAvailability.allows(args[0].id))}
   const areaMatchesText = (text: string, area: string) => {
     if (!area || area === 'All') return true;
-    const tLow = text.toLowerCase();
-    const map: Record<string, RegExp> = {
-      airport: /airport|hkt|аэропорт/,
-      bangtao: /bang\s*tao|банг[-\s]?тао|laguna|лагуна/,
-      kamala: /kamala|камал/,
-      patong: /patong|патонг/,
-      town: /phuket\s*town|пхукет[-\s]?таун/,
-      chalong: /chalong|чалон/,
-      rawai: /rawai|рава[йи]/,
-      kata: /kata|ката/,
-    };
-    const rx = map[area];
-    return rx ? rx.test(tLow) : tLow.includes(area.toLowerCase());
+    if (area === 'Phuket Airport') return /airport|hkt|аэропорт/i.test(text);
+    // Laguna sits inside Bang Tao, so a Bang Tao guest should see its services too.
+    const found = canonicalArea(text);
+    return (area === 'Bangtao' ? ['Bangtao', 'Laguna'] : [area]).some((id) => found.includes(id));
   };
   const areaFilter=browse.near||'All';
   const directory=phuketScope(destinationId,selectedCategory);
@@ -708,8 +695,11 @@ export default function ServicesMarketplace({
     selectedCategory === 'auto_rental';
 
   const supplierCount = filteredOfferings.length + filteredProviders.length + (showCarsSection ? scopedCars.length : 0);
-  const flowerGuides = destinationId==='phuket' && selectedCategory==='flowers' && !browse.count &&
-    teamFilter==='all' && billingFilter==='all' ? findCards('flowers',searchQuery).length : 0;
+  // Florists belong to the flower page and to any search across all services. Bouquets are made to order,
+  // so a chosen date or district does not hide them; a price limit does apply.
+  const flowerGuides = destinationId==='phuket' && (selectedCategory==='flowers' || selectedCategory==='All' && !!searchQuery.trim()) && !browse.narrowed &&
+    teamFilter==='all' && billingFilter==='all'
+    ? selectFlowers(findCards('flowers',searchQuery),'',browse.maxTHB?String(browse.maxTHB):'','').length : 0;
   const resultCount = localRows.length + supplierCount + flowerGuides;
   const results=useMarketResults(JSON.stringify(['services',destinationId,selectedCategory,profile?.userId]),{
     browse:browse.criteria,searchQuery,teamFilter,billingFilter,carCapacityFilter,gear,sortBy,quickDate,fleetDays,pickupClock,returnClock,
@@ -1018,15 +1008,11 @@ export default function ServicesMarketplace({
     if(requestKind==='vehicle'&&answers.returnDate&&(!enquiryDate||answers.returnDate<enquiryDate||(answers.returnDate===enquiryDate&&answers.start&&answers.end&&answers.end<=answers.start))){
       setEnquiryError(t('Выберите получение до возврата.','Choose pickup before return.'));return
     }
-    if (!requestKind&&enquiryMessage.trim().length<2) {
-      setEnquiryError(t('Опишите, какая услуга вам нужна.', 'Please describe the service you need.'));
+    if (guestAsk && !guestForm.value) {
+      setEnquiryError(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
       return;
     }
     if (guestTransfer && transferReview) {
-      if (!guestForm.value) {
-        setEnquiryError(t('Укажите имя и телефон с кодом страны.','Add your name and a phone number with the country code.'));
-        return;
-      }
       enquiryLock.current=true;
       setEnquirySending(true);
       try {
@@ -1085,9 +1071,11 @@ export default function ServicesMarketplace({
         targetOwnerId: enquiryTargetOwnerId,
         partnerId: enquiryPartnerId,
         relatedBookingId: transferReview?(transferLink?.kind==='linked'?transferLink.id:undefined):personalStays.find(b=>b.id===preselectedBookingId)?.id,
-        clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
-        clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
-        clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
+        ...(guestAsk?{clientName:guestForm.draft.name.trim(),clientPhone:guestForm.draft.phone.trim(),guestChannel:guestForm.draft.channel}:{
+          clientName: enquiryName.trim() || requestProfile?.name || 'Guest',
+          clientEmail: enquiryEmail.trim() || requestProfile?.email || '',
+          clientPhone: enquiryPhone.trim() || requestProfile?.phone || '',
+        }),
         ...(transferReview?transferEnquiryFields(transferReview):{checkInDate:enquiryDate||undefined}),
         message: enquiryBody,
       });
@@ -1116,6 +1104,7 @@ export default function ServicesMarketplace({
   const handleSubmitProvider = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreateError(null);
+    if(!canCreateServiceCategory(newProv.category,canonicalServiceCategories,serviceCategoriesSource)){setCreateError(t('Категория услуги недоступна. Проверьте справочник.','Service category unavailable. Check the registry.'));return;}
     if (!newProv.name.trim() || !newProv.description.trim()) {
       setCreateError(t('Заполните название и описание услуги.', 'Please fill in service name and scope.'));
       return;
@@ -1164,6 +1153,10 @@ export default function ServicesMarketplace({
   const activeEnquiryWhatsappUrl = buildAdminWhatsAppUrl(contactText);
   const activeEnquiryMailtoUrl = buildAdminMailtoUrl(contactSubject, contactText);
 
+  // One set of fields per task: the hire block asks for its own dates, and the transfer form is the search on its page.
+  const hirePeriod = fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0);
+  const tripForm = destinationId==='phuket'&&selectedCategory==='transfer'&&!searchQuery.trim()&&!serviceArea;
+
   const bookedItemTitle = bookingForCar
     ? bookingForCar.title
     : bookingForOffering
@@ -1173,6 +1166,15 @@ export default function ServicesMarketplace({
   return (
     <div className="space-y-4">
       {browse.header(destinationName,selectedCategory==='flowers'?t('Цветы и подарки','Flowers and gifts'):selectedCategory==='auto_rental'?t('Аренда транспорта','Vehicle rental'):canonicalServiceCategories.find(c=>c.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||SERVICE_GROUPS_META.find(g=>'group:'+g.id===selectedCategory)?.[lang==='ru'?'labelRu':'labelEn']||marketLabel(t,'services'))}
+      {browseNav && selectedCategory !== 'All' && (
+        <SectionChips
+          label={t('Разделы услуг', 'Service sections')}
+          all={{ active: false, open: () => { resetCategory?.(); setSelectedCategory('All'); } }}
+          items={niches.filter((n) => n[0] === 'services').map((niche) => ({
+            id: niche[1], title: t(niche[2], niche[3]), active: selectedCategory === niche[5], open: () => browseNav.open(niche),
+          }))}
+        />
+      )}
       {isAdmin&&selectedCategory==='auto_rental'&&<MigrateVehicleTerms region={destinationId} registry={termRegistry} bindings={bindings}/>}
 
       {isAdmin&&destinationId==="phuket"&&selectedCategory==="transfer"&&<TransferTermsEditor/>}
@@ -1181,7 +1183,7 @@ export default function ServicesMarketplace({
       <div className="space-y-8">
         <div className="space-y-4">
           <>
-          <StorefrontQuery
+          {!tripForm&&<StorefrontQuery
             value={searchQuery}
             setValue={setSearchQuery}
             label={t('Поиск услуг', 'Search services')}
@@ -1191,7 +1193,9 @@ export default function ServicesMarketplace({
                 ? t('Букет, цветы, район…', 'Bouquet, flowers, district…')
                 : selectedCategory === 'auto_rental' || selectedCategory === 'group:auto_rental'
                   ? t('Марка, модель или район…', 'Make, model or district…')
-                  : t('Трансфер, цветы или аренда авто', 'Transfer, flowers or car hire')
+                  : selectedCategory === 'All'
+                    ? t('Трансфер, цветы или аренда авто', 'Transfer, flowers or car hire')
+                    : t('Название услуги или район…', 'Service or district…')
             }
             fields={
               <>
@@ -1208,19 +1212,12 @@ export default function ServicesMarketplace({
                       className="w-full min-w-0 bg-transparent text-xs sm:text-sm font-medium text-ink cursor-pointer"
                     >
                       <option value="">{t('Любой район', 'Any area')}</option>
-                      <option value="airport">{t('Аэропорт Пхукета', 'Phuket Airport')}</option>
-                      <option value="bangtao">{t('Банг-Тао', 'Bang Tao')}</option>
-                      <option value="kamala">{t('Камала', 'Kamala')}</option>
-                      <option value="patong">{t('Патонг', 'Patong')}</option>
-                      <option value="kata">{t('Ката', 'Kata')}</option>
-                      <option value="chalong">{t('Чалонг', 'Chalong')}</option>
-                      <option value="rawai">{t('Раваи', 'Rawai')}</option>
-                      <option value="town">{t('Пхукет-Таун', 'Phuket Town')}</option>
+{serviceDistricts.map((id) => <option key={id} value={id}>{areaLabel(id, t)}</option>)}
                     </select>
                   </span>
                 </label>
 
-                <div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-ctl hover:bg-mist/80">
+                {!hirePeriod&&<div className="flex-1 min-w-[140px] flex items-center gap-1.5 px-3 py-1 rounded-ctl hover:bg-mist/80">
                   <Calendar className="w-4 h-4 text-muted shrink-0" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
                     <span className="hidden md:block text-xs font-semibold text-muted leading-tight">
@@ -1244,11 +1241,11 @@ export default function ServicesMarketplace({
                       <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   )}
-                </div>
+                </div>}
               </>
             }
-          />
-          {fleetSearch&&(nicheCars.length>0||nicheProviders.some(p=>!!providerKey(p))||nicheOffers.some(o=>!!offerKey(o)||isVehicle(o)&&o.pricingUnit==='per_day')||directory.length>0)&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
+          />}
+          {hirePeriod&&<div className="market-vehicle-filter grid grid-cols-2 gap-2 text-sm">
             <label className="min-w-0">{t('Получение','Pickup date')}
               <BookingDate type="date" min={today} value={quickDate} className="min-h-11 w-full rounded-ctl border px-2" onChange={e=>setQuickDate(e.target.value)}/>
             </label>
@@ -1305,8 +1302,8 @@ export default function ServicesMarketplace({
                         }}
                         className={`shrink-0 inline-flex items-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                           active
-                            ? 'bg-brand border-brand text-white'
-                            : 'bg-white border-line text-ink hover:border-brand/50'
+                            ? 'bg-ocean-50 border-ocean text-ocean-ink font-semibold'
+                            : 'bg-field border-line text-ink hover:border-ocean'
                         }`}
                       >
                         <PlatformIcon iconKey={chip.iconKey} category="sector" size="xs" />
@@ -1338,7 +1335,7 @@ export default function ServicesMarketplace({
             onClear={resetFilters}
           >
           {/* Search & Structured Service Filters Bar */}
-          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-white border border-line rounded-card p-3.5 shadow-[0_2px_12px_rgba(20,23,26,0.03)] space-y-2.5 text-sm">
+          <div className="[&_select]:min-w-0 [&_select]:max-w-full [&_select]:min-h-11 [&_button]:min-h-11 [&_label]:min-h-11 max-md:[&_select]:text-base max-md:[&_input]:text-base bg-field border border-line rounded-card p-3.5 shadow-card space-y-2.5 text-sm">
             {selectedCategory === 'All' && (
               <div className="flex flex-wrap items-center gap-2 pb-2 border-b border-ink/[0.06]">
                 {browse.quick}
@@ -1352,15 +1349,6 @@ export default function ServicesMarketplace({
                 <option value="price_asc">{t('Сначала дешевле','Lower prices first')}</option>
                 <option value="price_desc">{t('Сначала дороже','Higher prices first')}</option>
               </select>
-              <div className="flex items-center gap-1.5">
-                <label className="min-w-0 flex-1 flex items-center gap-2 px-3 py-2 bg-mist rounded-ctl border">
-                  <span className="whitespace-nowrap">{t('Дата услуги','Service date')}</span>
-                  <BookingDate className="min-w-0 flex-1" type="date" min={today} value={quickDate}
-                    onChange={e=>setQuickDate(e.target.value)}/>
-                </label>
-                {quickDate&&<button type="button" onClick={()=>setQuickDate('')} aria-label={t('Убрать дату','Remove date')}
-                  className="min-h-11 min-w-11 rounded-ctl border border-line bg-mist font-semibold text-ink hover:border-brand">×</button>}
-              </div>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
@@ -1421,10 +1409,7 @@ export default function ServicesMarketplace({
         </MobileFilters>
           {browse.options}
           {flowerGuides > 0 && <section className="space-y-2">
-            <p className="text-sm font-semibold" role="status">{t('Подборка по запросу','By request')} · {flowerGuides}
-              {ready&&supplierCount>0&&<>　{t('Предложения поставщиков','Supplier listings')} · {supplierCount}</>}</p>
-            <p className="text-sm text-muted">{t('Флорист подтвердит состав, стоимость и срок доставки. Заявка не резервирует цветы.','The florist will confirm the arrangement, price and delivery time. Enquiries do not reserve flowers.')}</p>
-            <BangGuide pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
+            <BangGuide maxTHB={browse.maxTHB} pager={results} destinationId={destinationId} section="flowers" query={searchQuery}/>
           </section>}
           </>
           {!ready && (catalogState==='loading' || isAdmin) && <p role="status" aria-busy={catalogState==='loading'} className="rounded-card bg-mist p-3 text-sm">
@@ -1447,13 +1432,29 @@ export default function ServicesMarketplace({
             <span>{isAdmin ? t('Добавить сервис', 'Add Service') : t('Добавить услугу', 'Add a service')}</span>
           </button>
           )}</div>
+          {!hasActiveFilters && (
+            <MarketTree
+              compact={selectedCategory !== 'All'}
+              scope="services"
+              paths={paths}
+              roots={primaryServices.filter((r) => paths.some((p) => p[0].id === r.id))}
+              trail={browse.trail}
+              choose={(trail) => {
+                browse.choose(trail);
+                setCarCapacityFilter('all');
+                setGear('all');
+              }}
+            />
+          )}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
+          <div className="min-w-0 space-y-4">
           <div className="space-y-4">
             {/* In-House 40+ Team & Vertical Property Care Offerings */}
             {ready&&offers.length>0&&<h2 className="text-lg font-semibold">{t('Предложения поставщиков','Supplier listings')}</h2>}
             {ready&&offers.map((off) => {
               const matchedVert = catalogVerticals.find((v) => v.id === off.verticalId);
               const subLabel =
-                lang === 'ru' ? OFFERING_SUBCATEGORY_RU[off.subcategory] || off.subcategory : off.subcategory;
+                subcategoryLabel(off.subcategory, lang);
               const unitSuffix =
                 lang === 'ru'
                   ? `/ ${PRICING_UNIT_RU[off.pricingUnit] || off.pricingUnit}`
@@ -1465,12 +1466,13 @@ export default function ServicesMarketplace({
                 className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
               >
                   {browse.heart(off)}
-                <MarketplaceMedia kind="service" listing={off} />
+                <div className="w-full shrink-0 self-start md:w-60"><MarketplaceMedia kind="service" listing={off} /></div>
                 <div className="space-y-2.5 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
-                  {off.area && <p className="text-xs font-semibold text-brand">{off.area}</p>}
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                    <span className="text-ochre font-semibold">{subLabel}</span>
-                    <span aria-hidden="true">·</span>
+                  <p className="text-xs font-semibold text-brand">{[areaLabel(off.area,t),subLabel].filter(Boolean).join(' · ')}</p>
+                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
+                    {pickText(lang, off.title, off.titleRu)}
+                  </h3>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     {publishedPrice(off.priceAmount) ? <InstantPriceConverter
                       usdAmount={off.priceAmount}
                       suffix={unitSuffix}
@@ -1478,37 +1480,22 @@ export default function ServicesMarketplace({
                       tone="light"
                       priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                     /> : t('Цена по запросу','Price on request')}
-                    <span aria-hidden="true">·</span>
                     <span>{off.durationLabel}</span>
-                    {matchedVert && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className="text-brand font-semibold">
-                          {t(`Ориентировочное время ответа — ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}
-                        </span>
-                      </>
-                    )}
+                    {matchedVert && <span>{t(`Срок ответа — до ${matchedVert.slaMinutes} мин`, `Reply in ${matchedVert.slaMinutes} min`)}</span>}
                     {off.managedByInHouseTeam && (
-                      <>
-                        <span aria-hidden="true">·</span>
                         <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>{t('Наша команда', 'In-house team')}</span>
                         </span>
-                      </>
                     )}
                   </div>
-
-                  <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                    {pickText(lang, off.title, off.titleRu)}
-                  </h3>
 
                   <p className="text-sm text-muted leading-relaxed">{pickText(lang, off.description, off.descriptionRu)}<LocalTranslation text={pickText(lang, off.description, off.descriptionRu)}/></p>
 
                   {vehicleCard(offerKey(off),off.capacity)}
                   {off.highlights && off.highlights.length > 0 && (
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1 text-xs text-body">
-                      {off.highlights.slice(0, 3).map((hl) => (
+                      {pickList(lang, off.highlights, off.highlightsRu).slice(0, 3).map((hl) => (
                         <span key={hl} className="inline-flex items-center gap-1.5">
                           <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0" />
                           <span>{hl}</span>
@@ -1550,25 +1537,25 @@ export default function ServicesMarketplace({
                     {scopedCars.length} {t('авто', 'vehicles')}
                   </span>
                 </div>
-                <div className="grid grid-cols-1 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                   {cars.map((car) => (
                     <div
                       key={car.id} data-layout="vehicle" data-offer-card="" id={'fleet-'+car.id} tabIndex={-1}
-                      className="bg-white border border-line rounded-card overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
+                      className="relative bg-white border border-line rounded-card overflow-hidden hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] flex flex-col justify-between group"
                     >
-                  {browse.heart(car)}
+                      <div className="absolute right-2.5 top-2.5 z-10">{browse.heart(car)}</div>
                       <MarketplaceMedia kind="car" listing={car} />
                       <div className="p-4 space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                          <span className="text-ochre font-semibold">{car.area}</span>
+                          <span className="text-ochre font-semibold">{areaLabel(car.area,t)}</span>
                           <div className="flex items-center gap-2.5">
                             <span className={`inline-flex items-center gap-1 font-medium ${publishedPrice(car.pricePerDay) ? 'text-confirmed' : 'text-brand'}`}>
                               <PlatformIcon iconKey={publishedPrice(car.pricePerDay) ? 'instant_book' : 'on_request'} category="mode" size="xs" />
                               <span>{publishedPrice(car.pricePerDay) ? t('Онлайн-бронь', 'Online booking') : t('По запросу', 'By request')}</span>
                             </span>
-                            <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                            {!bindings[carKey(car.id)]&&<span className="inline-flex items-center gap-1 font-mono tabular-nums">
                               <Users className="w-3.5 h-3.5" aria-hidden="true" /> {car.capacity} {t('мест', 'seats')}
-                            </span>
+                            </span>}
                           </div>
                         </div>
                         <h3 className="text-card text-ink">
@@ -1633,17 +1620,16 @@ export default function ServicesMarketplace({
                   className="service-result bg-white border border-line p-4 md:p-6 rounded-card hover:border-brand/35 shadow-[0_2px_12px_rgba(20,23,26,0.03)] transition-colors flex flex-col md:flex-row justify-between gap-5 items-start md:items-center group"
                 >
                   {browse.heart(provider)}
-                  <MarketplaceMedia kind="service" listing={{
+                  <div className="w-full shrink-0 self-start md:w-60"><MarketplaceMedia kind="service" listing={{
                       title: pickText(lang, provider.name, provider.nameRu), image: provider.image, area: provider.area || ''
-                    }} />
+                    }} /></div>
                 <div className="space-y-2 w-full max-w-xl min-w-0 [overflow-wrap:anywhere]">
                     {vehicleCard(providerKey(provider))}
-                    {provider.area && <p className="text-xs font-semibold text-brand">{provider.area}</p>}
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-                      <span className="text-ochre font-semibold">
-                        {label(servicePath(provider)[2],lang)}
-                      </span>
-                      <span aria-hidden="true">·</span>
+                    <p className="text-xs font-semibold text-brand">{[areaLabel(provider.area,t),label(servicePath(provider)[2],lang)].filter(Boolean).join(' · ')}</p>
+                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
+                      {pickText(lang, provider.name, provider.nameRu)}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                       {publishedPrice(provider.priceAmount) ? <InstantPriceConverter
                         usdAmount={provider.priceAmount}
                         suffix={unitSuffix}
@@ -1651,15 +1637,11 @@ export default function ServicesMarketplace({
                         tone="light"
                         priceClassName="font-mono font-bold tabular-nums text-ink text-xs"
                       /> : t('Цена по запросу','Price on request')}
-                      <span aria-hidden="true">·</span>
-                      <span className="tabular-nums text-ink font-medium">
-                        {avgReview === null ? t('Пока нет отзывов', 'No reviews yet') : (
-                          <><span className="text-gold">★</span> {avgReview} ({provReviews.length})</>
-                        )}
-                      </span>
+                      {avgReview !== null && <span className="tabular-nums text-ink font-medium">
+                        <span className="text-gold">★</span> {avgReview} ({provReviews.length})
+                      </span>}
                       {provider.verifiedBadge && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                             <ShieldCheck className="w-3.5 h-3.5" />
                             <span>{t('Исполнитель проверен', 'Vetted by our team')}</span>
@@ -1668,7 +1650,6 @@ export default function ServicesMarketplace({
                       )}
                       {provider.partnerConfirmationSlaHours && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="text-brand font-medium">
                             {t(`Срок ответа — до ${provider.partnerConfirmationSlaHours} ч`, `Reply within ${provider.partnerConfirmationSlaHours}h`)}
                           </span>
@@ -1676,15 +1657,10 @@ export default function ServicesMarketplace({
                       )}
                       {provider.approvalStatus !== 'approved' && (
                         <>
-                          <span aria-hidden="true">·</span>
                           <span className="text-ochre font-medium capitalize">{provider.approvalStatus}</span>
                         </>
                       )}
                     </div>
-
-                    <h3 className="text-card text-ink group-hover:text-brand transition-colors">
-                      {pickText(lang, provider.name, provider.nameRu)}
-                    </h3>
 
                     <p className="text-sm text-muted leading-relaxed">{pickText(lang, provider.description, provider.descriptionRu)}<LocalTranslation text={pickText(lang, provider.description, provider.descriptionRu)}/></p>
                     {provReviews[0] && (
@@ -1763,20 +1739,9 @@ export default function ServicesMarketplace({
             }
           />
           {results.more('local',localRows.length)}
-          {!hasActiveFilters && (
-            <MarketTree
-              compact={selectedCategory !== 'All'}
-              scope="services"
-              paths={paths}
-              roots={primaryServices.filter((r) => paths.some((p) => p[0].id === r.id))}
-              trail={browse.trail}
-              choose={(trail) => {
-                browse.choose(trail);
-                setCarCapacityFilter('all');
-                setGear('all');
-              }}
-            />
-          )}
+          </div>
+          <ConciergeRequestRail type="service_enquiry" destinationId={destinationId} authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
+          </div>
         </div>
 
         {/* Assistance and existing orders */}
@@ -1991,7 +1956,7 @@ export default function ServicesMarketplace({
                     </h4>
                     <p className="text-muted mt-0.5 text-xs capitalize">
                       {bookingForCar
-                        ? `${bookingForCar.area} · ${bookingForCar.specs}`
+                        ? `${areaLabel(bookingForCar.area,t)} · ${bookingForCar.specs}`
                         : bookingForOffering
                           ? `${bookingForOffering.subcategory} · ${bookingForOffering.durationLabel}`
                           : `${bookingForProvider?label(servicePath(bookingForProvider)[2],lang):''} · ${bookingForProvider?.priceRate}`}
@@ -2267,7 +2232,7 @@ export default function ServicesMarketplace({
                       className="w-full py-2.5 px-3 bg-mist hover:bg-wash border border-ink/[0.14] text-ink font-semibold rounded-ctl text-xs inline-flex items-center justify-center gap-1.5"
                     >
                       <Mail className="w-3.5 h-3.5 text-brand" />
-                      <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
+                      <span>{PUBLIC_CONTACT_EMAIL}</span>
                     </a>
                     <button
                       type="button"
@@ -2313,9 +2278,9 @@ export default function ServicesMarketplace({
                     />
                   </div>
 
-                  {guestTransfer&&<GuestContactFields contact={guestForm} id="transfer-guest" busy={enquirySending||signIn.busy} signIn={()=>void signIn.signIn()}/>}
+                  {(guestTransfer||guestAsk)&&<GuestContactFields contact={guestForm} id="transfer-guest" busy={enquirySending||signIn.busy} signIn={()=>void signIn.signIn()}/>}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div className={guestTransfer?'hidden':undefined}>
+                    <div className={guestTransfer||guestAsk?'hidden':undefined}>
                       <label htmlFor="service-enquiry-Name" className="text-muted block mb-1">
                         {t('Ваше имя', 'Your name')}
                       </label>
@@ -2341,7 +2306,7 @@ export default function ServicesMarketplace({
                     </div>
                   </div>
 
-                  <div className={guestTransfer?'hidden':'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
+                  <div className={guestTransfer||guestAsk?'hidden':'grid grid-cols-1 sm:grid-cols-2 gap-3'}>
                     <div>
                       <label htmlFor="service-enquiry-Email" className="text-muted block mb-1">Email</label>
                       <input
@@ -2386,10 +2351,9 @@ export default function ServicesMarketplace({
                       <p>{t('Поставщик подтвердит время и стоимость. Не вводите паспортные или платёжные данные.','Time and price require supplier confirmation. Omit passport and payment details.')}</p>
                     </details>
                     <label htmlFor="service-enquiry-Message"  className="text-muted block mb-1">
-                      {transferReview?t('Маршрут и предварительный расчёт','Route and estimated fare'):requestKind?t('Пожелания','Preferences'):t('Детали запроса *', 'Details & requirements *')}
+                      {transferReview?t('Маршрут и предварительный расчёт','Route and estimated fare'):requestKind?t('Пожелания','Preferences'):t('Детали запроса, если нужно', 'Details (optional)')}
                     </label>
                     <textarea
-                      required={!requestKind}
                       rows={3}
                       maxLength={1800}
                       placeholder={t(
@@ -2406,14 +2370,14 @@ export default function ServicesMarketplace({
                         <input className="block min-h-11 w-full rounded-ctl border px-3" maxLength={300} value={transferNote} onChange={e=>setTransferNote(e.target.value)}/>
                       </label>
                     </>}
-                    {!requestKind&&!enquiryMessage.trim() && <button type="button"
+                    {!guestAsk&&!requestKind&&!enquiryMessage.trim() && <button type="button"
                       className="min-h-11 text-left text-sm font-semibold text-brand underline"
                       onClick={() => setEnquiryMessage(quoteRequest)}>
                       {t('Вставить вопрос о цене и наличии', 'Ask about availability and price')}
                     </button>}
                   </div>
 
-                  {!guestTransfer&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
+                  {!guestTransfer&&!guestAsk&&<RequestSignInNote authenticated={canAsk} review={signIn.review}/>}
                   <RequestReview title={enquiryTopic} body={[enquiryDate,enquiryBody].filter(Boolean).join('\n')}/>
                   {enquiryError&&<p className="text-danger">{enquiryError}</p>}
                   <button
@@ -2447,7 +2411,7 @@ export default function ServicesMarketplace({
                         className="text-brand font-medium hover:underline inline-flex items-center gap-1"
                       >
                         <Mail className="w-3 h-3" />
-                        <span>{HAS_PUBLIC_CONTACT_EMAIL ? ADMIN_CONTACT_EMAIL : t('Написать по почте', 'Email us')}</span>
+                        <span>{PUBLIC_CONTACT_EMAIL}</span>
                       </a>
                     </div>
                   </div>
@@ -2543,8 +2507,10 @@ export default function ServicesMarketplace({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <label className="text-muted block mb-1">{t('Категория', 'Category')}</label>
+                      {serviceCategoriesSource!=='stored'&&<p>{serviceCategoriesSource==='unavailable'?t('Справочник недоступен. Обновите страницу.','Registry unavailable. Refresh this page.'):t('Справочник не заполнен; базовые коды.','Registry not initialized; base IDs.')}</p>}
+                      {!canonicalServiceCategories.length&&<p>{t('Нет доступных категорий','No available categories')}</p>}
                       <select
-                        value={newProv.category}
+                        required disabled={serviceCategoriesSource==='unavailable'} value={canCreateServiceCategory(newProv.category,canonicalServiceCategories,serviceCategoriesSource)?newProv.category:''}
                         onChange={(e) =>
                           setNewProv({
                             ...newProv,
@@ -2553,6 +2519,7 @@ export default function ServicesMarketplace({
                         }
                         className="w-full px-3 py-2 bg-mist border border-ink/[0.14] rounded-ctl text-ink"
                       >
+                        <option value="" disabled>{t('Выберите категорию','Choose category')}</option>
                         {canonicalServiceCategories.map((cat) => (
                           <option key={cat.id} value={cat.id}>
                             {lang === 'ru' ? cat.labelRu : cat.labelEn}

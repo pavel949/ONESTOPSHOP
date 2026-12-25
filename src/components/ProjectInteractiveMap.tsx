@@ -1,3 +1,4 @@
+import {areaLabel} from '../domain/areaNames';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -333,7 +334,7 @@ export default function ProjectInteractiveMap({
                 {activeDirectoryProject.title}
               </div>
               <div className="text-xs text-muted truncate">
-                {activeDirectoryProject.area}{markerLabel&&' · '+markerLabel(activeDirectoryProject)}
+                {areaLabel(activeDirectoryProject.area,t)}{markerLabel&&' · '+markerLabel(activeDirectoryProject)}
               </div>
             </div>
             {onOpenProject && (
@@ -467,7 +468,7 @@ export default function ProjectInteractiveMap({
                 </div>
                 <div className="px-1.5 pb-1.5 space-y-1.5">
                   <div className={`text-xs ${isLight ? 'text-muted' : 'text-muted'}`}>
-                    {activeDirectoryProject.area} ·{' '}
+                    {areaLabel(activeDirectoryProject.area,t)} ·{' '}
                     {activeDirectoryProject.distances?.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)
                       ? `${activeDirectoryProject.distances.find((d) => d.category === 'beach' && Number.isFinite(d.distanceKm) && d.distanceKm>=0)?.distanceKm} ${t('км','km')} ${t('до пляжа', 'to beach')}`
                       : activeDirectoryProject.developerOrBrand || ''}

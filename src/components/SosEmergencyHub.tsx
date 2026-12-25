@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   Car,
   CheckCircle,
@@ -18,9 +17,12 @@ import {
 } from 'lucide-react';
 import type { EmergencyCategory, EmergencyRequest } from '../types';
 import { useLanguage, type AppLang } from '../i18n';
+import { guideHref } from '../domain/lifeRoute';
+import { useGuides } from '../services/guidesLive';
 import {
   SOS_TEAM_SCOPE,
   SOS_TOPICS,
+  sosGuides,
   getSosTopic,
   type SosTopicId,
 } from '../domain/sosTopics';
@@ -30,7 +32,7 @@ import {
 } from '../utils/contactRouting';
 import { track } from '../utils/analytics';
 import { enumLabel } from '../utils/enumLabels';
-import { PhuketHelp } from './PhuketHelp';
+import { EmergencyCalls, PhuketHelp } from './PhuketHelp';
 import { TeamContact } from './TeamContact';
 
 const GooglePlacesSearchInput = React.lazy(
@@ -77,7 +79,6 @@ export interface SosEmergencyHubProps {
   selectedTopicId: SosTopicId;
   onSelectTopic: (topicId: SosTopicId) => void;
   onBackHome: () => void;
-  onOpenSafetyGuides?: () => void;
   destinationId: string;
   destinationName: string;
   isAuthenticated: boolean;
@@ -99,7 +100,6 @@ export default function SosEmergencyHub({
   selectedTopicId,
   onSelectTopic,
   onBackHome,
-  onOpenSafetyGuides,
   destinationId,
   destinationName,
   isAuthenticated,
@@ -112,7 +112,10 @@ export default function SosEmergencyHub({
 }: SosEmergencyHubProps) {
   const { lang, locale, t } = useLanguage();
   const activeTopic = getSosTopic(selectedTopicId);
+  // The numbers and steps below are Thai. Elsewhere the page says so and keeps the team contact.
+  const thai = destinationId !== 'bali';
 
+  const actions = useRef<HTMLElement>(null);
   const [category, setCategory] = useState<EmergencyCategory>(
     activeTopic.emergencyCategory
   );
@@ -224,10 +227,12 @@ export default function SosEmergencyHub({
 
   const teamMessage = lang === 'ru' ? activeTopic.whatsappRu : activeTopic.whatsappEn;
   const whatsappHref = buildAdminWhatsAppUrl(teamMessage);
-  const teamCan = lang === 'ru' ? SOS_TEAM_SCOPE.canRu : SOS_TEAM_SCOPE.canEn;
+  const teamCan = SOS_TEAM_SCOPE.canRu.map((ru, i) => t(ru, SOS_TEAM_SCOPE.canEn[i]));
   const clicked = (channel: string) => () =>
     track('contact_click', { channel, kind: 'sos', project: activeTopic.id });
-  const steps = lang === 'ru' ? activeTopic.stepsRu : activeTopic.stepsEn;
+  const { rows: library } = useGuides();
+  const guides = destinationId === 'phuket' ? sosGuides[activeTopic.id].flatMap((id) => library.filter((g) => g.id === id)) : [];
+  const steps = activeTopic.stepsRu.map((ru, i) => t(ru, activeTopic.stepsEn[i]));
 
   return (
     <section
@@ -245,62 +250,49 @@ export default function SosEmergencyHub({
           <ArrowLeft className="w-4 h-4 shrink-0" />
           <span>{t('На главную и к поиску', 'Back to search & home')}</span>
         </button>
-        {onOpenSafetyGuides && (
-          <button
-            type="button"
-            onClick={onOpenSafetyGuides}
-            className="min-h-11 text-sm font-semibold text-brand underline underline-offset-4 cursor-pointer"
-          >
-            {t(
-              'Инструкции при ДТП, болезни и других происшествиях →',
-              'Guides for accidents, illness and emergencies →'
-            )}
-          </button>
-        )}
       </div>
 
-      <div className="rounded-sheet bg-gradient-to-b from-danger-50/80 via-danger-50/35 to-white border border-danger/20 p-5 sm:p-7 space-y-5">
+      <div className="rounded-sheet bg-field border border-danger/25 p-5 sm:p-7 space-y-5 shadow-card">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-danger">
-              <AlertTriangle className="w-4 h-4 shrink-0" />
-              <span>
-                {t(
-                  'Экстренные номера и связь с командой · Пхукет',
-                  'Emergency numbers and our team · Phuket'
-                )}
-              </span>
-            </div>
             <h1 id="sos-page-heading" className="text-page text-ink">
-              {t(
-                'Что произошло? Выберите ситуацию в одно нажатие',
-                'What happened? Choose your situation in one tap'
-              )}
+              {t('Экстренная помощь', 'Emergency help')} · {destinationName}
             </h1>
             <p className="text-sm text-muted">
-              {t(
+              {thai ? t(
                 'При угрозе жизни сначала звоните в службу Таиланда. Потом напишите нам: подскажем, что делать дальше. Вход в аккаунт не нужен.',
                 'In immediate danger, call Thailand emergency services first. Then message us for help with next steps. No sign-in needed.'
+              ) : t(
+                'При угрозе жизни звоните в местные экстренные службы. Не ждите ответа команды.',
+                'In immediate danger call local emergency services. Do not wait for our team.'
               )}
             </p>
           </div>
 
-          <a
-            href={whatsappHref}
-            onClick={clicked('whatsapp')}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-sos-team-whatsapp
-            className="min-h-12 px-5 py-3 rounded-card bg-confirmed hover:opacity-95 text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 shadow-xs transition-opacity shrink-0 whitespace-nowrap"
-          >
-            <MessageCircle className="w-4 h-4 shrink-0" />
-            <span>
-              {t('Написать команде · WhatsApp', 'Message our team · WhatsApp')}
-            </span>
-          </a>
         </div>
 
-        {/* 7 One-Tap SOS Category Cards */}
+        {thai && <EmergencyCalls />}
+
+        <a
+          href={whatsappHref}
+          onClick={clicked('whatsapp')}
+          target="_blank"
+          rel="noopener noreferrer"
+          data-sos-team-whatsapp
+          className="w-full sm:w-auto min-h-12 px-5 py-3 rounded-card bg-confirmed hover:opacity-95 text-white text-sm font-semibold inline-flex items-center justify-center gap-2.5 shadow-xs transition-opacity shrink-0 whitespace-nowrap"
+        >
+          <MessageCircle className="w-4 h-4 shrink-0" />
+          <span>
+            {t('Написать команде · WhatsApp', 'Message our team · WhatsApp')}
+          </span>
+        </a>
+
+        <h2 className="text-section text-ink">
+          {t(
+            'Что произошло? Выберите ситуацию в одно нажатие',
+            'What happened? Choose your situation in one tap'
+          )}
+        </h2>
         <div
           role="group"
           aria-label={t('Категории экстренных ситуаций', 'Emergency categories')}
@@ -315,7 +307,11 @@ export default function SosEmergencyHub({
                 type="button"
                 data-sos-topic={topic.id}
                 aria-pressed={selected}
-                onClick={() => onSelectTopic(topic.id)}
+                onClick={() => {
+                  onSelectTopic(topic.id);
+                  // On a phone the steps are below the seven situations: without this a tap looks like nothing happened.
+                  requestAnimationFrame(() => actions.current?.scrollIntoView({ block: 'start' }));
+                }}
                 className={`min-h-[68px] p-3.5 rounded-ctl border text-left flex items-start gap-3 transition-colors cursor-pointer ${
                   selected
                     ? 'bg-white border-danger ring-2 ring-danger/20 shadow-xs'
@@ -336,13 +332,13 @@ export default function SosEmergencyHub({
                     <span className="text-sm font-semibold text-ink leading-snug">
                       {t(topic.titleRu, topic.titleEn)}
                     </span>
-                    <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
+                    {thai && <span className="text-xs font-mono font-bold tabular-nums text-danger shrink-0">
                       {topic.hotline}
-                    </span>
+                    </span>}
                   </span>
-                  <span className="block text-xs text-muted mt-0.5 leading-snug">
+                  {thai && <span className="block text-xs text-muted mt-0.5 leading-snug">
                     {t(topic.shortRu, topic.shortEn)}
-                  </span>
+                  </span>}
                 </span>
               </button>
             );
@@ -353,9 +349,10 @@ export default function SosEmergencyHub({
       {/* Selected SOS Topic Immediate Action & Guidance */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <section
+          {thai && <section
+            ref={actions}
             aria-label={t('Немедленные действия', 'Immediate actions')}
-            className="rounded-sheet bg-white border border-line p-5 sm:p-6 space-y-5"
+            className="scroll-mt-20 rounded-sheet bg-white border border-line p-5 sm:p-6 space-y-5"
           >
             <div className="space-y-1">
               <p className="text-xs font-semibold text-danger">
@@ -475,7 +472,18 @@ export default function SosEmergencyHub({
                 ))}
               </ol>
             </div>
-          </section>
+            {guides.length > 0 && (
+              <div data-sos-guides className="space-y-1">
+                <h3 className="text-subhead text-ink">{t('Гиды', 'Guides')}</h3>
+                {guides.map((g) => (
+                  <a key={g.id} href={guideHref(g.id, locale)} className="flex min-h-11 items-center gap-2 text-sm font-semibold text-ocean hover:underline">
+                    <span lang={lang === 'en' && !g.en ? 'ru' : undefined}>{lang === 'ru' ? g.title : g.en ? t(g.title, g.en.title) : g.title}</span>
+                    {lang === 'en' && !g.en && <span className="text-xs font-normal text-muted">{t('На русском', 'In Russian')}</span>}
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>}
 
           {/* What our team does, honestly, and every way to reach it */}
           <section
@@ -572,6 +580,11 @@ export default function SosEmergencyHub({
                         </button>
                       )}
                     </div>
+                    {req.dispatchNotes && (
+                      <p className="text-xs text-confirmed">
+                        {t('Комментарий команды:', 'Team note:')} {req.dispatchNotes}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -744,9 +757,12 @@ export default function SosEmergencyHub({
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
                     <span className="text-xs text-muted inline-flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5 text-danger shrink-0" />
-                      {t(
+                      {thai ? t(
                         'Заявка приходит нашей команде. Скорую и полицию она не вызывает: звоните 1669 / 191.',
                         'Goes to our team only. It does not call an ambulance or police: dial 1669 / 191.'
+                      ) : t(
+                        'Обращение получит наша команда. Чтобы вызвать скорую, полицию или пожарных, позвоните им напрямую.',
+                        'Goes to our team only. Call emergency services directly.'
                       )}
                     </span>
                     <button
@@ -767,8 +783,8 @@ export default function SosEmergencyHub({
 
         {/* Right column: Full Phuket Emergency Directory */}
         <div className="lg:col-span-5 space-y-4">
-          {destinationId === 'phuket' ? (
-            <PhuketHelp team={false} />
+          {thai ? (
+            <PhuketHelp />
           ) : (
             <p role="alert" className="p-4 rounded-card bg-danger-50 text-danger font-semibold text-sm">
               {t(

@@ -12,6 +12,7 @@ import MarketplaceMedia from './MarketplaceMedia';
 type Props = {
   uid: string;
   destinationId: string;
+  destinationAreas?: string[];
   isAdmin: boolean;
   charters: FleetRow[];
   refresh: () => Promise<void>;
@@ -24,7 +25,7 @@ export default function FleetStudio(props: Props) {
   return <React.Fragment key={fleetKey(props.uid, props.destinationId)}><Studio {...props} /></React.Fragment>;
 }
 
-function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
+function Studio({ uid, destinationId, destinationAreas, isAdmin, charters, refresh }: Props) {
   const { t, lang } = useLanguage();
   const [step, setStep] = useState(0);
   const [editing, setEditing] = useState<FleetRow>();
@@ -99,12 +100,14 @@ function Studio({ uid, destinationId, isAdmin, charters, refresh }: Props) {
     } finally { setBusy(false); }
   }
   const car = draft.category === 'car';
+  const areaList=React.useId();
   const text = (key: 'title' | 'area' | 'specs' | 'image', label: string, max: number) =>
-    <label>{label}<input className={field} maxLength={max} type={key === 'image' ? 'url' : 'text'} value={draft[key]} onChange={e => patch({ [key]: e.target.value })} /></label>;
+    <label>{label}<input className={field} list={key==='area'?areaList:undefined} maxLength={max} type={key === 'image' ? 'url' : 'text'} value={draft[key]} onChange={e => patch({ [key]: e.target.value })} /></label>;
   const number = (key: 'capacity' | 'pricePerDay' | 'pricePerWeek', label: string, max: number) =>
     <label>{label}<input className={field} type="number" inputMode="numeric" min={1} max={max} step={1} value={draft[key]} onChange={e => patch({ [key]: e.target.value })} /></label>;
 
   return <section className="fleet-studio lg:col-span-3 min-w-0 rounded-card border border-line bg-white p-4 text-sm text-ink">
+    <datalist id={areaList}>{destinationAreas?.map(name=><option key={name} value={name}/>)}</datalist>
     <h3 className="font-bold text-lg">{t('Мои автомобили и яхты', 'My cars and yachts')} · {destinationId}</h3>
     {message && <p role="status" className="text-brand py-2">{message}</p>}
     {storageError && <p role="alert">{t('Не удалось обновить локальный черновик.', 'Could not update local draft.')}</p>}

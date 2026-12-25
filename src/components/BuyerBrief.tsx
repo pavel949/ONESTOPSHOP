@@ -5,19 +5,22 @@ import {RequestReceipt} from './RequestFields'
 import {buyerBrief, type PurchaseBrief} from '../domain/buyerBrief'
 
 type Props = {
+  /** Side card on wide screens: already open, one column. */
+  rail?:boolean
   signedIn:boolean
   login:()=>void
   send:(request:{enquiryType:'purchase_inquiry',subjectTitle:string,message:string,buyerBrief:PurchaseBrief,onCreated:(id:string)=>void})=>Promise<void>
 }
 
 // This is an introduction request. Neither the URL nor an external messenger receives the brief.
-export function BuyerBrief({signedIn:member,login,send}:Props){
+export function BuyerBrief({rail,signedIn:member,login,send}:Props){
   const {t}=useLanguage()
   const signedIn=useContext(GuestRequests)||member
   const [guestDone,finishGuest]=useState(false)
   const [receipt,complete]=useState('')
   const pending=useRef(false)
   const [busy,working]=useState(false)
+  const [open]=useState(()=>!!rail&&matchMedia('(min-width: 1024px)').matches)
   const [error,fail]=useState('')
   const title=t('Индивидуальный подбор недвижимости','Private property search')
   const options={
@@ -44,13 +47,13 @@ export function BuyerBrief({signedIn:member,login,send}:Props){
     }catch(cause){if(!guestCancelled(cause))fail(t('Не удалось подтвердить отправку. Повторите попытку.','Could not confirm submission. Please try again.'))}
     finally{pending.current=false;working(false)}
   }
-  return <details data-buyer-brief className="group rounded-card border border-brand/15 bg-mist text-ink">
+  return <details data-buyer-brief open={open||undefined} className={'group rounded-card border border-line text-ink '+(rail?'bg-field shadow-card lg:sticky lg:top-36':'bg-mist')}>
     <summary className="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 text-sm font-semibold text-brand min-h-12">
       {title}<span aria-hidden="true" className="text-xl transition-transform group-open:rotate-45">+</span>
     </summary>
     <div className="px-4 pb-4">
       {guestDone?<p role="status" className="font-semibold">{t('Запрос на подбор отправлен. Ответим по указанному контакту.','Search request sent. We will reply to the contact you gave.')}</p>:receipt?<div role="status"><RequestReceipt id={receipt} title={t('Запрос на подбор отправлен','Search request sent')} detail={t('Продолжите обсуждение с командой в сообщениях.','Continue with our team in Messages.')}/></div>:
-      <form className="grid gap-3 text-sm sm:grid-cols-2" onSubmit={submit}>
+      <form className={'grid gap-3 text-sm '+(rail?'sm:grid-cols-2 lg:grid-cols-1 lg:[&>*]:col-span-1':'sm:grid-cols-2')} onSubmit={submit}>
         <p className="sm:col-span-2">{t('Подберём варианты для покупки, в том числе вне открытого каталога. Условия и наличие проверим у продавца.','We can look beyond public listings. Our team checks terms and availability with the seller.')}</p>
         <label>{t('Цель подбора','Search preference')}<select name="purpose" className={field}>{Object.entries(options).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
         <label>{t('Район или проект','Area or project')}<input name="area" required minLength={2} maxLength={100} className={field}/></label>

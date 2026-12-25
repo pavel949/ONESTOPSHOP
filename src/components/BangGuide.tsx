@@ -1,3 +1,5 @@
+import { WholePhoto } from './WholePhoto';
+import { thb } from '../domain/thb';
 import { responsive } from '../utils/responsiveImage';
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {RequestReview,ScheduleDraft} from './RequestReview'
@@ -18,6 +20,7 @@ import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
 export { GuideContact };
 import React, { useState, useRef, useEffect } from 'react';
+import { MARKET_CTA_CLASS, MARKET_GRID_CLASS, UnifiedMarketCard } from './UnifiedMarketCard';
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -30,6 +33,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { useLanguage } from '../i18n';
+import { useCurrency } from '../currency';
 import {
   addressOf,
   findCards,
@@ -41,7 +45,8 @@ import type { BangCard } from '../data/bangTypes';
 import { homes } from '../data/bangGuide';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
 
-const price = (n: number) => '฿' + n.toLocaleString('en-US');
+/** Property keeps baht; bouquets and menus follow the currency the guest picked, like every other card. */
+const price = thb;
 export function AddressPresets({
   destinationId,
   onChoose,
@@ -95,6 +100,8 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
   const [manual, setManual] = useState(false);
   const contact = React.useContext(GuideContact);
   const linked = item.project && contact?.linkedProject?.(item.id);
+  // A table or a bouquet is chosen on the card, so its request comes before the reference details.
+  const orderFirst = !item.project && !!(item.cuisine || item.productType);
   const count = item.images.length;
   function move(delta: number) {
     setIndex((i) => (i + delta + count) % count);
@@ -126,12 +133,8 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
       }}
     >
       <div>
-        <div className="relative bg-wash">
-          <img
-            src={item.images[index]}
-            alt={item.name + ' · ' + (index + 1)}
-            className="w-full h-[min(43dvh,410px)] object-contain"
-          />
+        <div className={'relative overflow-hidden bg-wash ' + (orderFirst ? 'h-[min(28dvh,300px)]' : 'h-[min(43dvh,410px)]')}>
+          <WholePhoto src={item.images[index]} alt={item.name + ' · ' + (index + 1)}/>
           <button
             type="button"
             aria-label={t('Закрыть', 'Close')}
@@ -217,6 +220,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <p className="text-sm leading-relaxed">
             {t(item.description, item.en)}
           </p>
+          {orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
           <ul className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
@@ -282,7 +286,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
           )}
-          <GuideRequest item={item} diningPrefs={diningPrefs}/>
+          {!orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
           {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-ctl bg-brand text-white font-semibold"
@@ -311,10 +315,12 @@ export function BangGuide({
   diningPrefs,
   pager,
   compact=false,
+  embedded=false,
   section,
   destinationId,
   query = '',
   standalone = false,
+  maxTHB,
   district = 'all',
   kind = 'all',
 }: {
@@ -323,12 +329,16 @@ export function BangGuide({
   destinationId: string;
   query?: string;
   compact?: boolean;
+  embedded?: boolean;
   pager?:ReturnType<typeof useMarketResults>;
   standalone?: boolean;
+  maxTHB?: number;
   district?: string;
   kind?: string;
 }) {
   const { t, lang } = useLanguage();
+  const { formatPrice, ratesPerUsd } = useCurrency();
+  const offerPrice = (baht: number) => ratesPerUsd.THB > 0 ? formatPrice(baht / ratesPerUsd.THB) : price(baht);
   const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
   const [flowers,filterFlowers]=useState(defaultFlowers)
@@ -347,7 +357,7 @@ export function BangGuide({
       en: 'Handover confirmed. Specifications below come from project materials.',
     };
   });
-  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,flowers.ceiling,flowers.order,flowers.facets):candidates
+  const rows=section==='flowers'&&!compact?selectFlowers(candidates,flowers.type,maxTHB?String(maxTHB):'',flowers.order,flowers.facets):candidates
   if (!candidates.length && !standalone) return null;
   if(compact) return <>
     <div className="grid gap-3 sm:grid-cols-3">
@@ -365,36 +375,96 @@ export function BangGuide({
     section === 'homes'
       ? t('Жилые комплексы', 'Residences')
       : section === 'flowers'
-        ? t('Примеры букетов и композиций', 'Bouquets and arrangements for inspiration')
+        ? t('Букеты и композиции под заказ', 'Bouquets and arrangements to order')
         : t('Рестораны', 'Restaurants');
+  const hideHeader = embedded && section === 'dining';
   return (
     <section
       data-guide={section}
       aria-label={title}
-      className="min-w-0 text-ink my-5"
+      className={hideHeader ? 'min-w-0 text-ink' : 'min-w-0 text-ink my-5'}
     >
-      <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-brand'}>
-        {section === 'homes'||section==='flowers'
-          ? t('Пхукет', 'Phuket')
-          : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
-      </p>
-      <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
-        {title}{' '}
-        <span className="text-base font-normal text-muted">
-          {rows.length}
-        </span>
-      </h2>
-      <p className="mb-4 text-sm text-muted">
-        {section==='flowers'?t('Цены до доставки. Флорист подтвердит состав и итоговую цену.','Estimates exclude delivery. The florist will confirm the flowers and total.'):t(
-          section === 'homes'
-            ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
-            : 'Перед заказом мы уточним цену и наличие.',
-          section === 'homes'
-            ? 'Residence directory · check individual apartment and villa listings for availability'
-            : 'Local guide · confirm availability and prices',
-        )}
-      </p>
-      {section==='flowers'&&<FlowerSelection candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
+      {!hideHeader && (
+        <>
+          <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-brand'}>
+            {section === 'homes'||section==='flowers'
+              ? t('Пхукет', 'Phuket')
+              : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
+          </p>
+          <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
+            {title}{' '}
+            <span className="text-base font-normal text-muted">
+              {rows.length}
+            </span>
+          </h2>
+          <p className="mb-4 text-sm text-muted">
+            {section==='flowers'?t('Цены ориентировочные, без доставки. Флорист подтвердит состав, стоимость и время. Заявка не резервирует цветы.','Estimates, delivery excluded. The florist will confirm the arrangement, price and time. An enquiry does not reserve flowers.'):t(
+              section === 'homes'
+                ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
+                : 'Перед заказом мы уточним цену и наличие.',
+              section === 'homes'
+                ? 'Residence directory · check individual apartment and villa listings for availability'
+                : 'Local guide · confirm availability and prices',
+            )}
+          </p>
+        </>
+      )}
+      {section==='flowers'&&<FlowerSelection capped={!!maxTHB} candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
+      {section==='dining' ? (
+        <div className={MARKET_GRID_CLASS}>
+          {(pager?.visible('guide',rows)??rows).map((row) => {
+            const tags = (lang === 'ru' ? row.tags : row.tagsEn.map(x => t(x, x))).slice(0, 2).join(' · ');
+            const eyebrow = [row.area || t('Пхукет', 'Phuket'), tags].filter(Boolean).join(' · ');
+            const openRow = () => select(row);
+            return (
+              <UnifiedMarketCard
+                key={row.id}
+                onCardClick={openRow}
+                media={
+                  <img
+                    {...responsive(row.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
+                    className="w-full h-full object-cover motion-safe:transition-transform group-hover:scale-[1.03]"
+                    loading="lazy"
+                    decoding="async"
+                    alt={row.name}
+                  />
+                }
+                mediaOverlays={
+                  row.images.length > 1 ? (
+                    <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 bg-ink/75 text-xs font-semibold text-white px-2 py-1 rounded-full tabular-nums">
+                      <Images size={13} aria-hidden="true" />
+                      {row.images.length}
+                    </span>
+                  ) : undefined
+                }
+                eyebrow={eyebrow}
+                title={row.name}
+                onTitleClick={(e) => {
+                  e.stopPropagation();
+                  openRow();
+                }}
+                facts={row.address}
+                price={row.priceTHB != null ? <span className="tabular-nums">≈ {offerPrice(row.priceTHB)}</span> : (
+                  <span className="font-sans text-xs font-medium text-muted">{t('Столик через нас', 'Booked through us')}</span>
+                )}
+                action={
+                  <button
+                    type="button"
+                    data-offer-action=""
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openRow();
+                    }}
+                    className={MARKET_CTA_CLASS}
+                  >
+                    {t('Запросить столик', 'Request table')}
+                  </button>
+                }
+              />
+            );
+          })}
+        </div>
+      ) : (
       <div
         className={
           section === 'flowers' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'
@@ -431,7 +501,7 @@ export function BangGuide({
               <h3 className="text-sm font-semibold">{row.name}</h3>
               <span className="text-xs text-muted">{(lang==='ru'?row.tags:row.tagsEn).slice(0,2).join(' · ')}</span>
               {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
-              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+price(row.priceTHB)}</strong>
+              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+offerPrice(row.priceTHB)}</strong>
               <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
             </div>:<><div className="p-4 space-y-2 w-full">
               <p className="text-xs font-medium text-brand">
@@ -462,6 +532,7 @@ export function BangGuide({
           </button>
         ))}
       </div>
+      )}
       {pager?.more('guide',rows.length)}
       {item && <Details diningPrefs={diningPrefs} item={item} close={() => select(undefined)} />}
     </section>
@@ -605,7 +676,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       </div>
     );
   const draftKey=JSON.stringify(['guide',item.id,unitName,intent])
-  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bang Tao']
+  const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bangtao']
     .filter(Boolean)
     .join(' · ');
   // WhatsApp needs no account and carries what the guest has filled in so far. For a guest who

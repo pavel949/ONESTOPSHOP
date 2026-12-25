@@ -139,7 +139,7 @@ export default function MarketplacePageHeader({
       : t('Команда на Пхукете', 'Ask our Phuket team');
 
   return (
-    <header className="space-y-2 pb-1">
+    <header data-page-band="" className="space-y-2 bg-field py-4 sm:py-6">
       {backAction && (
         <div>
           <button
@@ -154,7 +154,7 @@ export default function MarketplacePageHeader({
       )}
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h1 className="text-page text-ink">
+          <h1 className="text-section text-ink">
             {title}
           </h1>
           {locationNode && (

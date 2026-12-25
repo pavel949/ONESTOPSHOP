@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
   isLedgerAdmin,
   ledgerDb,
   requireUser,
@@ -271,8 +271,7 @@ export function registerJourney(app: Express) {
         const u = await requireUser(req);
         if (
           !u ||
-          u.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-          !(await isLedgerAdmin(u))
+          !(await isPlatformOwner(u))
         )
           return res.sendStatus(403);
         if (req.body?.action === 'save') {

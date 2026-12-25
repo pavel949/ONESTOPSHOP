@@ -31,7 +31,7 @@ export const phuketServices = [
   item(
     'airport',
     750,
-    'Аэропорт Пхукета → пляж Банг-Тао',
+    'Аэропорт Пхукета → пляж Бангтао',
     'Phuket Airport → Bang Tao Beach',
     'Цена за поездку в одну сторону на седане для 1–3 пассажиров. Минивэн для группы до 8 человек — 1 050 ฿. Детское кресло — по запросу заранее, от 300 ฿. Укажите рейс и количество чемоданов.',
     'One-way fare per sedan for 1–3 passengers. A van for up to eight costs ฿1,050. Child seats on request in advance, from ฿300. Include flight number and luggage count.',
@@ -263,6 +263,27 @@ export const phuketServices = [
   ),
 ];
 
+/** What one price covers. */
+export const serviceUnits: Record<string, [string, string]> = {
+  airport: ['за поездку', 'per car'],
+  transfer: ['за поездку', 'per car'],
+  bouquet: ['за букет', 'per box'],
+  basket: ['за корзину', 'per basket'],
+  rental: ['в сутки', 'per day'],
+  scooter: ['в сутки', 'per day'],
+  motorbike: ['в сутки', 'per day'],
+  clean: ['в час', 'per hour'],
+  deep: ['за визит', 'per visit'],
+  nanny: ['в час', 'per hour'],
+  chef: ['за заказ', 'per booking'],
+  tutor: ['за урок', 'per lesson'],
+  accounts: ['в месяц', 'per month'],
+  fast: ['за гостя', 'per person'],
+  border: ['за консультацию', 'per consultation'],
+  dtv: ['за заявку', 'per application'],
+  driver: ['за поездку', 'per booking'],
+};
+
 export type PhuketService = (typeof phuketServices)[number];
 // Cards as shown: bundled defaults with admin edits from Firestore applied (see offerEditsLive).
 let shown: PhuketService[] = phuketServices;
@@ -270,3 +291,6 @@ export function setShownServices(rows: PhuketService[]) {
   shown = rows;
 }
 export const shownServices = () => shown.filter((s) => !s.hidden);
+/** The catalogue opened on one kind of service. */
+export const serviceHref = (path: readonly { id: string }[]) =>
+  '/phuket/services?' + new URLSearchParams({ pathFilter: JSON.stringify(path.slice(0, 3).map((p) => p.id)) });

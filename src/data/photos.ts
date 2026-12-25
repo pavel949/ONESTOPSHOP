@@ -1,19 +1,22 @@
 export const photos: Record<string, string> = {
-  clean:'c03', deep:'c03', cleaning:'c03', scooter:'p05', motorbike:'p06',
-  bouquet:'p12', basket:'p12', nanny:'c07', rental:'p00', ac_repair:'c05',
-  ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c15', chef:'c19',
-  tutor:'c21', transfer:'c01', driver:'c01', fast:'c24', border:'c24', visa:'c02', dtv:'c02',
+  clean:'c03', deep:'c16', cleaning:'c03',
+  // Scenes for offers that name a model: no other model is recognisable in them.
+  // Unsplash: Trương Tuyết Ly (p18), Sergio Aguirre (p19), Sergei Bezzubov (p20), Rhodi Lopez (p21).
+  rental:'p18', scooter:'p19', motorbike:'p20', basket:'p21',
+  bouquet:'p12', nanny:'c07', ac_repair:'c05',
+  ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c17', chef:'c19',
+  tutor:'c21', transfer:'p02', driver:'p02', fast:'c24', border:'c02', visa:'c02', dtv:'c02',
   legal:'c04', contract:'c04', tax:'c06', accounts:'c06', company:'c06', boi:'c06',
   restaurants: 'c10',
-  cars: 'p00',
-  bikes: 'p04',
+  cars: 'p18',
+  bikes: 'p19',
   flowers: 'p12',
   bouquets: 'p14',
-  baskets: 'p15',
-  scooters: 'p07',
-  motorbikes: 'p06',
+  baskets: 'p21',
+  scooters: 'p19',
+  motorbikes: 'p20',
   travel: 'c01',
-  airport: 'c24',
+  airport: 'c01',
   visas: 'c02',
   home: 'c03',
   law: 'c04',
@@ -52,7 +55,7 @@ export const photos: Record<string, string> = {
 };
 export const photoCodes = ['c', 'p'].flatMap((prefix) =>
   Array.from(
-    { length: prefix === 'c' ? 25 : 16 },
+    { length: prefix === 'c' ? 25 : 22 },
     (_, i) => prefix + String(i).padStart(2, '0'),
   ),
 );

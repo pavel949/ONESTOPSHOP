@@ -309,6 +309,7 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
             if(validId(i.partialRefundId))refs.add('auditLog/'+i.partialRefundId);
           }
           refs.add('auditLog/sent_' + doc.id);
+          refs.add('auditLog/retained_' + doc.id);
           refs.add('auditLog/release_' + doc.id);
         }
         if (i.status === 'refunded') {
@@ -376,12 +377,15 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
           reviewReason: i.serviceReviewId && i.reviewRequired ? String(i.serviceReviewReason ?? '') : '',
           rail: i.paymentMethod,
           amount: cents(i.amount),
+          // Baht total quoted to the guest for the whole payment.
+          ...(session?.thbAmount > 0 ? { quotedThb: Number(session!.thbAmount) } : {}),
           fee: cents(i.platformCommission),
           net: cents(i.providerPayout),
           received: '',
           released: '',
           returned: '',
           sent: '',
+          retained: 0,
           state: 'review',
         };
         if (
@@ -437,6 +441,11 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
         if(credit)Object.assign(row,{originalFee:credit.originalFee,refundAmount:cents(i.partialRefundUsd),returned:credit.at.toDate().toISOString(),refundRef:credit.reference});
         if (payout.status === 'queued')
           return { ...row, received, released, state: row.net ? 'queued' : 'closed' };
+        // Company listing: nobody to pay, the supplier share stays with the company.
+        const kept = data.get('auditLog/retained_' + doc.id);
+        if (payout.status === 'retained' && kept?.action === 'payout_retained' && kept.invoiceId === doc.id &&
+            kept.amountUsd === payout.amountUsd && kept.payeeId === payout.payeeId && kept.by === payout.retainedBy && kept.by === i.payeeId)
+          return { ...row, received, released, retained: row.net, state: 'closed' };
         if (payout.status === 'sent' && payout.sentAt && payout.disbursementId &&
             payoutProofMatches(doc.id, payout, data.get('offlineDisbursements/' + payout.disbursementId),
               data.get('auditLog/offline_' + payout.disbursementId)) &&

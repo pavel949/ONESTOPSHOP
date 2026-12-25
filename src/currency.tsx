@@ -141,6 +141,11 @@ function formatAmountWithMeta(
 }
 
 
+// USD is the stored accounting base, not an automatically reactivated exchange option.
+export function activeDisplayCurrencies(entries:CanonicalCurrencyEntry[]) {
+  const active=entries.filter(c=>c.active!==false);
+  return active.length?active:[DEFAULT_CANONICAL_CURRENCIES[0]];
+}
 const CurrencyContext = createContext<CurrencyContextValue | undefined>(undefined);
 
 export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -156,13 +161,11 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       // ignore storage errors
     }
-    return 'USD';
+    // Contracts and prices in Phuket are in baht, so guests see baht until they choose otherwise.
+    return 'THB';
   });
 
-  const activeCurrencies = useMemo(() => {
-    const active = currencies.filter((c) => c.active !== false);
-    return active.length > 0 ? active : DEFAULT_CANONICAL_CURRENCIES;
-  }, [currencies]);
+  const activeCurrencies=useMemo(()=>activeDisplayCurrencies(currencies),[currencies]);
 
   const currencyMap = useMemo(() => {
     const map: Record<string, CurrencyMeta> = {};
@@ -176,7 +179,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [activeCurrencies]);
 
   useEffect(() => {
-    if (!currencyMap[currency]) {
+    if (!activeCurrencies.some(c=>c.code===currency)) {
       setCurrencyState(activeCurrencies[0]?.code || 'USD');
     }
   }, [currency, currencyMap, activeCurrencies]);
@@ -217,7 +220,7 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const syncCanonicalCurrencies = useCallback((entries: CanonicalCurrencyEntry[]) => {
-    if (!entries || entries.length === 0) return;
+    if (!entries) return;
     hasAdminRegistryRef.current = true;
     setCurrencies(entries);
     // Keep module-level CURRENCY_META and runtime THB/USD rate synchronized across the entire platform
@@ -232,11 +235,11 @@ export const CurrencyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setCurrency = useCallback(
     (code: CurrencyCode) => {
       const normalized = code.toUpperCase();
-      if (currencyMap[normalized]) {
+      if (activeCurrencies.some(c=>c.code===normalized)) {
         setCurrencyState(normalized);
       }
     },
-    [currencyMap]
+    [activeCurrencies]
   );
 
   const cycleCurrency = useCallback(() => {

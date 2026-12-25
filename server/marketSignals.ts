@@ -4,9 +4,8 @@ import {shopTotals} from '../src/domain/storefrontSignals';
 import type { Express } from 'express';
 import { type Firestore, Timestamp } from 'firebase-admin/firestore';
 import {
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
   requireUser,
-  isLedgerAdmin,
   ledgerDb,
 } from './ledger';
 import { createRateLimiter, clientIp } from './security';
@@ -57,6 +56,7 @@ export function signals(rows: Signal[], destination: string) {
           'mobility',
           'become-partner',
           'relocation',
+          'trip',
         ].includes(String(p.tab))
       )
         continue;
@@ -278,8 +278,7 @@ export function registerMarketSignals(app: Express) {
         const user = await requireUser(req);
         if (!user) return res.sendStatus(401);
         if (
-          user.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-          !(await isLedgerAdmin(user))
+          !(await isPlatformOwner(user))
         )
           return res.sendStatus(403);
         const days = Number(req.query.days),

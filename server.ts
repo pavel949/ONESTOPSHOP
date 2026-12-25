@@ -6,7 +6,12 @@ import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
 import {registerGuestRequests} from './server/guestRequest'
-import {registerLeadDesk} from './server/leadDesk'
+import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
+import {registerOwnerAlerts} from './server/ownerAlerts'
+import {registerListingTrash} from './server/listingTrash'
+import {registerInquiryReferenceImport} from './server/inquiryReferenceImport'
+import {registerSupplierOffers} from './server/supplierOffers'
+import {supplierBucket} from './server/supplierFiles'
 import {ownerUid} from './server/resortInbox'
 import {fetchImportSource} from './server/importFetch'
 import {publicLink,reviewedFacts} from './src/domain/developerSources'
@@ -58,7 +63,9 @@ import {
 import firebaseConfig from './firebase-applet-config.json';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getApps as getAdminApps } from 'firebase-admin/app';
+import { visibleSituations } from './src/domain/situations';
 import { guideIndex, publicationReader, registerGuidePages } from './server/guideSeo';
+import { lifeReader } from './server/lifeContent';
 import { registerSeoRoutes } from './server/seo';
 import { notFound, registerPrerender } from './server/prerender';
 import { readFile } from 'node:fs/promises';
@@ -69,13 +76,14 @@ import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
-import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
+import { loadBankWire, registerManualPayment } from './server/manualPayment';
+import { promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { apiBackstopLimiter, clientIp, createRateLimiter, securityHeaders } from './server/security';
 import { readStayBrief, validStayRequest } from './server/stayBrief';
 import { compressText } from './server/compress';
 import { loadLayantaraTerms } from './server/layantaraTerms';
 import { registerInventoryAvailability } from './server/inventoryAvailability';
-import { MEDIA_PREFIXES, parseMediaOrigin } from './scripts/mediaOrigin';
+import { MEDIA_PREFIXES, mediaOrigin, parseMediaOrigin } from './scripts/mediaOrigin';
 
 dotenv.config();
 
@@ -141,7 +149,13 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Платёжный реестр':await paymentBackendReady(),
     'Stripe':Boolean(stripeConfig()),
     'Карты':Boolean(process.env.GOOGLE_MAPS_API_KEY?.trim()),
+    'Уведомления в Telegram':telegramReady(),
+    'Уведомления на почту':emailReady(),
+    'Аккаунт владельца платформы':Boolean(await ownerUid()),
+    'Адрес сайта для ссылок':/^https:\/\//.test(process.env.APP_URL||''),
+    'Банковские реквизиты':Boolean(await loadBankWire(ledgerDb())),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
+    'Журнал':process.env.LIFESTYLE_CMS_ENABLED==='true',
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
     'Мониторинг новостей':process.env.GUIDE_WATCH_ENABLED==='true',
     // Operator data, not secrets: without valid terms every Layantara/transfer price is "по запросу".
@@ -159,6 +173,11 @@ app.post('/api/transfers/estimate',createRateLimiter({windowMs:60000,max:()=>90,
 registerLayantara(app)
 registerGuestRequests(app)
 registerLeadDesk(app,{db:ledgerDb,user:requireUser,admin:isLedgerAdmin,owner:ownerUid})
+registerOwnerAlerts(app,{db:ledgerDb,user:requireUser,owner:ownerUid})
+registerListingTrash(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user)})
+registerInquiryReferenceImport(app,{db:ledgerDb,user:requireUser})
+registerSupplierOffers(app,{db:ledgerDb,user:requireUser,admin:user=>isLedgerAdmin(user),rate:resolveServerThbPerUsd,files:supplierBucket(),
+  ai:()=>{const client=getGeminiClient();return client?request=>client.models.generateContent(request as never):null}})
 app.post('/api/experiences/proposal', async (req,res,next) => {
   res.set('Cache-Control','no-store')
   const db = ledgerDb()
@@ -236,7 +255,8 @@ const promoDb = getFirestoreLite(
 );
 const guideReader = publicationReader(ledgerDb(), promoDb);
 registerGuidePages(app, guideReader, process.env.APP_URL);
-registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin));
+const readLife = lifeReader(ledgerDb(), promoDb, () => guideIndex(guideReader));
+registerSeoRoutes(app, listApprovedProjectIds, process.env.APP_URL, () => guideIndex(guideReader), async(origin)=>lifestyleSitemapEntries(await listPublishedLifestyle(ledgerDb()),origin), async () => visibleSituations((await readLife()).situations).map((s) => s.id));
 const promoCache = new Map<string, { pct: number; at: number }>();
 const BUNDLE_TOKEN = 'BUNDLE5';
 const BUNDLE_PCT = 5;
@@ -375,16 +395,17 @@ function getGeminiClient(): GoogleGenAI | null {
 // browser key restricted by HTTP referrer in Google Cloud Console.
 app.get('/api/public-config', async (req, res) => {
   if (req.query.refresh === '1') invalidateServerFxCache();
-  const [ready, liveRate] = await Promise.all([
+  const [ready, liveRate, bankWire] = await Promise.all([
     paymentBackendReady(),
     resolveServerThbPerUsd(ledgerDb()),
+    loadBankWire(ledgerDb()),
   ]);
   res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
     ...publicPaymentRails(liveRate),
     managerInvoice: ready,
     directSupplier: ready && Boolean(commissionDays()),
-    bankWire: ready ? bankWireDetails() : null,
+    bankWire: ready ? bankWire : null,
     card: ready && Boolean(stripeConfig()),
   } });
 });
@@ -409,6 +430,8 @@ const paymentLimiter = createRateLimiter({
   message: 'Too many payment requests. Please wait a minute.',
 });
 app.use('/api/payments', paymentLimiter);
+
+registerManualPayment(app, { db: ledgerDb, user: requireUser });
 
 app.post('/api/payments/session', async (req, res) => {
   const {
@@ -439,7 +462,7 @@ app.post('/api/payments/session', async (req, res) => {
       !process.env.FIRESTORE_EMULATOR_HOST && !stripeConfig()) {
     return res.status(503).json({ error: 'Online payments are not configured' });
   }
-  const bankDetails = bankWireDetails();
+  const bankDetails = method === 'bank_wire' ? await loadBankWire(ledgerDb()) : null;
   if (method === 'bank_wire' && !bankDetails) {
     return res.status(400).json({ error: 'Bank transfer is not available yet' });
   }
@@ -835,6 +858,11 @@ ${voiceInstruction(lang)}`;
 
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
+    const media = mediaOrigin();
+    if (media) app.get(new RegExp('^/(' + MEDIA_PREFIXES.join('|') + ')/[\\w./-]+$'), (req, res) => {
+      if (req.path.includes('..')) return notFound(req, res);
+      res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
+    });
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },
@@ -853,7 +881,8 @@ async function startServer() {
         if (!ledgerActive()) throw new Error('Project directory unavailable');
         return getApprovedProjectSummary(id);
       },
-      process.env.APP_URL
+      process.env.APP_URL,
+      readLife
     );
     app.get(/^\/assets\/[a-zA-Z0-9_.-]+\.(js|css)$/, (req, res, next) => {
       res.vary('Accept-Encoding');
@@ -872,7 +901,7 @@ async function startServer() {
       if (req.path.includes('..')) return notFound(req, res);
       res.set('Cache-Control', 'public, max-age=86400').redirect(301, media + req.path);
     });
-    app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-5]))\.webp$/, (req,res)=>{
+    app.get(/^\/demo\/(c(0[0-9]|1[0-9]|2[0-4])|p(0[0-9]|1[0-9]|2[01]))\.webp$/, (req,res)=>{
       res.sendFile(path.join(distPath,req.path),{maxAge:'1h'});
     });
     app.get(
@@ -889,7 +918,8 @@ async function startServer() {
   }
 
   app.use(requestFailure);
-  await startLedger();
+  // The site must open even when the database does not answer: Cloud Run drops a version that is not listening within minutes.
+  await Promise.race([startLedger(), new Promise(resolve => setTimeout(resolve, 5_000))]);
   startDirectExpiry();
   startGuideDelivery(ledgerDb());
   startGuestMessages(ledgerDb());

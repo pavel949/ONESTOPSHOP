@@ -17,7 +17,7 @@ export default function InviteLinks({ destination }: { destination: string }) {
   const lanes = partnerLanes(t);
   const options = [
     ...[...hubs, salesHub].map(h => ({ label: t(h.ru,h.en), route:h.id, id:h.id })),
-    { label:t('Особенные ситуации','Special situations'), route:'situations' as const, id:'situations' },
+    { label:t('Жизнь на острове','Island life'), route:'situations' as const, id:'situations' },
     ...[...niches,monthly].map(n => ({ label:t(n[2],n[3]), route:n, id:n[1] })),
   ];
   const partner = audience === 'partners';

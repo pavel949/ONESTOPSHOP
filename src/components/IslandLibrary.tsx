@@ -8,7 +8,6 @@ import React, { useEffect, useState, useRef } from 'react';
 import {
   arrayRemove,
   arrayUnion,
-  collection,
   doc,
   onSnapshot,
   serverTimestamp,
@@ -16,7 +15,7 @@ import {
 } from 'firebase/firestore';
 import { db } from '../firebase';
 import {useLanguage} from '../i18n';
-import {defaults,indexEntry,FieldGuide,type ReaderActions,type IndexEntry} from './FieldGuide';
+import {indexEntry,FieldGuide,type ReaderActions,type IndexEntry} from './FieldGuide';
 import { beaches } from '../data/islandGuides';
 import {
   areas,
@@ -29,8 +28,11 @@ import {
   phuketDay,
   type Guide,
 } from '../domain/guides';
-import { shownServices } from '../data/phuketServices';
+import { serviceHref, shownServices } from '../data/phuketServices';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
+import { useGuides } from '../services/guidesLive';
+import { chapters } from '../domain/situations';
+import { GuideText } from './GuideText';
 import { BangGuide } from './BangGuide';
 import { GuideEditor } from './GuideEditor';
 const format = (ms: number) =>
@@ -68,14 +70,14 @@ export default function IslandLibrary({
   function label(value:string){
     if(!i)return value
     for(const [keys,values] of [
-      [areas,'All Phuket|Bangtao / Layan|Kamala|Surin|Nai Yang|Thep Krasattri|Patong|Karon|Kata|Kata Noi|Mai Khao|Nai Thon|Nai Harn|Rawai|Chalong|Phuket Town|Cape Panwa|Kathu|Wichit|Koh Kaew'],
+      [areas,'All Phuket|Bang Tao / Layan|Kamala|Surin|Nai Yang|Thep Krasattri|Patong|Karon|Kata|Kata Noi|Mai Khao|Nai Thon|Nai Harn|Rawai|Chalong|Phuket Town|Cape Panwa|Kathu|Wichit|Koh Kaew'],
       [topics,'Areas|Emergency help|Healthcare|Relocation|Schools|Buying a home|Renting|Owners|Business|Events|Transport|Leisure|Documents|Legislation|Yachts|Restaurants|Delivery'],
       [kinds,'Article|Video|Collection|Development plans|Area guide|Playbook|News|Rule change|Directory']
     ] as const)if(keys.includes(value))return values.split('|')[keys.indexOf(value)]||value
     return names[value]||value
   }
   const modal = useRef<HTMLDialogElement>(null);
-  const [rows, store] = useState<Guide[]>(defaults);
+  const {rows,offline} = useGuides();
   const [id, pick] = useState(current() ?? '');
   const [text, search] = useState(page?initial.q:''),
     [topic, filter] = useState(page&&!['news','civic'].includes(initial.group)?lifestyleTopic(initial.group):''),
@@ -84,34 +86,7 @@ export default function IslandLibrary({
     [sort, order] = useState('По обновлению');
   const [following, follow] = useState<string[]>([]);
   const [status, say] = useState(''),
-    [offline, warn] = useState(false),
     [busy, wait] = useState(false);
-  useEffect(
-    () =>
-      onSnapshot(
-        collection(db, 'guideBooks/phuket/published'),
-        { includeMetadataChanges: true },
-        (snapshot) => {
-          if (snapshot.metadata.hasPendingWrites) return;
-          warn(snapshot.metadata.fromCache);
-          const all = new Map(defaults.map((g) => [g.id, g]));
-          snapshot.forEach((d) => {
-            const data = d.data();
-            if (data.hidden) all.delete(d.id);
-            else if (data.content && data.updated && data.published)
-              all.set(d.id, {
-                ...data.content,
-                id: d.id,
-                updated: data.updated.toMillis(),
-                published: data.published.toMillis(),
-              });
-          });
-          store([...all.values()]);
-        },
-        () => warn(true),
-      ),
-    [],
-  );
   useEffect(() => {
     if (!uid) {
       follow([]);
@@ -204,8 +179,8 @@ export default function IslandLibrary({
   const selected=entries.find(g=>g.id===id)
   const panel=panels && Object.hasOwn(panels,id)?panels[id]:null
   const searchable=entries.map(g=>({...g,body:[g.body,label(g.topic),label(g.kind),label(g.area)].join(' ')}))
-  const inLanguage=!i||includeRussian ? searchable : searchable.filter(g=>g.article)
-  const scoped=inLanguage.filter(g=>(!category||(g.article&&'category' in g.article&&g.article.category===category))&&(!page||initial.view!=='photos'||photo(g.image))&&(!page||initial.view!=='tools'||(g.article?.checklist.length??0)>0));
+  const inLanguage=!i||includeRussian ? searchable : searchable.filter(g=>g.local)
+  const scoped=inLanguage.filter(g=>(!category||g.article?.category===category)&&(!page||initial.view!=='photos'||photo(g.image))&&(!page||initial.view!=='tools'||(g.article?.checklist.length??0)>0));
   const found=selectGuides(scoped,text,topic,area,kind,sort,following) as IndexEntry[];
   if(page&&text.trim()&&sort==='По обновлению')found.sort((a,b)=>lifestyleRank(b.title,text)-lifestyleRank(a.title,text));
   const sub = (key: string) => (
@@ -224,20 +199,18 @@ export default function IslandLibrary({
           <p>{t('Показываем доступные материалы. Обновления пока не получены.','Showing saved guides. Updates are pending.')}</p>
         )}
         {status && <p role="status">{status}</p>}
-        {(!id||id==='all')&&panels?.safety&&<button type="button" className={button} onClick={()=>open('safety')}>{t('Безопасность и экстренные контакты','Safety and emergency contacts')} →</button>}
         {panel ?? (selected ? (
           <>
             {selected.article ? <div key={id}>
               <FieldGuide article={selected.article} image={selected.image} i={i} go={(mode,query,vertical)=>{close();explore?.(mode,query,vertical)}}/>
-              {selected.kind==='Район'&&<details open={!i&&id==='bang'}><summary className="cursor-pointer min-h-11 font-semibold">{t('Что важно знать о районе','About this area')}</summary><Article g={rows.find(g=>g.id===id)!}/></details>}
-            </div>:<Article g={selected} />}
+            </div>:<Article g={rows.find(g=>g.id===selected.id)!} i={selected.local?i:0} name={selected.local?label:value=>value} />}
             <div className="flex gap-2 flex-wrap">
               {keyFor(selected).map(sub)}
             </div>
             <p>
               {t('Подписки доступны после входа. Новые материалы появятся в вашей ленте на сайте.','Sign in to follow topics and see new articles here.')}
             </p>
-            {(!selected.article||!i)&&<Related g={selected} />}
+            <Related g={selected} />
           </>
         ) : id && id !== 'all' ? (
           <p>
@@ -257,14 +230,14 @@ export default function IslandLibrary({
                 {t('Все статьи','All articles · RU')}
               </a>
             </div>
-            {i===1&&searchable.some(g=>!g.article)&&<label className="flex items-center gap-2 min-h-11 cursor-pointer">
+            {i===1&&searchable.some(g=>!g.local)&&<label className="flex items-center gap-2 min-h-11 cursor-pointer">
               <input type="checkbox" checked={includeRussian} onChange={e=>setIncludeRussian(e.target.checked)} className="size-5 accent-brand"/>
               {t('Показывать также материалы на русском','Include Russian-language guides')}
             </label>}
             <input
               className="w-full min-h-12 border border-line rounded-ctl p-3 text-base bg-white"
               aria-label={t('Поиск по гидам','Search guides')}
-              placeholder={t('Например, школа или Бангтао','Try school or Bangtao')}
+              placeholder={t('Например, школа или Бангтао','Try school or Bang Tao')}
               value={text}
               onChange={(e) => search(e.target.value)}
             />
@@ -366,20 +339,20 @@ export default function IslandLibrary({
                     <span className="text-brand">
                       {g.kind === 'Район'
                         ? t('Районы Пхукета','Phuket areas')
-                        : label(g.topic) + ' · ' + label(g.kind)}{i&&!g.article?' · RU':''}
+                        : label(g.topic) + ' · ' + label(g.kind)}{g.local?'':' · RU'}
                     </span>
                     <strong className="block text-lg leading-snug">
                       {g.article&&!i&&g.kind==='Район'?g.area:g.title}
                     </strong>
-                    <span className="line-clamp-2 text-muted leading-relaxed">{g.article?.intro[i]??rows.find(row=>row.id===g.id)?.body}</span>
+                    <span className="line-clamp-2 text-muted leading-relaxed">{g.summary}</span>
                     <span className="block text-muted">
-                      {g.article?t('Чек-лист','Checklist')+' · '+g.article.checklist.length+' →':t('Обновлено','Updated')+' '+format(g.updated)}
+                      {g.article?.checklist.length?t('Чек-лист','Checklist')+' · '+g.article.checklist.length+' →':g.updated?t('Обновлено','Updated')+' '+format(g.updated):t('Открыть гид','Open guide')+' →'}
                     </span>
                   </span>
                 </button>
               ))}
             </div>
-            {situation&&<div className="flex flex-wrap gap-2">{([['arrival_everyday','По прибытии','Arrival services'],['relocation_pmzh','Переезд','Moving services'],['events_celebrations','Праздники','Event services'],['emergency_24_7','Срочная помощь','Urgent help']] as const).map(([key,ru,en])=><button type="button" key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
+            {situation&&<div className="flex flex-wrap gap-2">{chapters.map(({id:key,ru,en})=><button type="button" key={key} className={button} onClick={()=>{close();situation(key)}}>{t(ru,en)} →</button>)}</div>}
           </>
         ))}
       </div>);
@@ -412,23 +385,22 @@ export default function IslandLibrary({
     </dialog>
   );
 }
-function Article({ g }: { g: Guide }) {
-  const {locale}=useLanguage();
+function Article({ g, i, name }: { g: Guide; i: 0 | 1; name: (value: string) => string; key?: string }) {
+  const {locale,t}=useLanguage();
+  const text=i&&g.en?g.en:g;
   const beach = beaches[g.id];
   return (
-    <article lang="ru" className="max-w-3xl mx-auto space-y-4">
+    <article lang={i?'en':'ru'} className="max-w-3xl mx-auto space-y-4">
       <p>
-        {g.topic} · {g.area} · {g.kind}
+        {name(g.topic)} · {name(g.area)} · {name(g.kind)}
       </p>
-      <h2 className="text-3xl font-semibold">{g.title}</h2>
-      <p>
-        Опубликовано {format(g.published)} · Обновлено {format(g.updated)} по
-        времени Пхукета
-      </p>
-      {g.review <= phuketDay(Date.now()) && (
+      <h2 className="text-3xl font-semibold">{text.title}</h2>
+      {g.updated>0&&<p>
+        {t('Опубликовано','Published')} {format(g.published)} · {t('Обновлено','Updated')} {format(g.updated)} · {t('время Пхукета','Phuket time')}
+      </p>}
+      {!!g.review && g.review <= phuketDay(Date.now()) && (
         <p className="bg-ochre-50 p-3">
-          Материал требует обновления. Уточните условия перед тем, как принять
-          решение.
+          {t('Материал требует обновления. Уточните условия перед тем, как принять решение.','This guide is due for a review. Check the details before you decide.')}
         </p>
       )}
       {g.topic === 'Экстренная помощь' && (
@@ -445,7 +417,7 @@ function Article({ g }: { g: Guide }) {
       {photo(g.image) && (
         <img
           className="w-full rounded-card max-h-72 object-cover"
-          alt={g.title}
+          alt={text.title}
           referrerPolicy="no-referrer"
           src={g.image}
         />
@@ -454,7 +426,7 @@ function Article({ g }: { g: Guide }) {
         <div>
           {g.image === '/guides/' + g.id + '.webp' && (
             <p className="text-xs">
-              Фото ·{' '}
+              {t('Фото','Photo')} ·{' '}
               <a
                 className="underline"
                 href={'https://commons.wikimedia.org/wiki/File:' + beach[3]}
@@ -472,14 +444,13 @@ function Article({ g }: { g: Guide }) {
                   CC {beach[5].toUpperCase()}
                 </a>
               ) : (
-                'Общественное достояние'
+                t('Общественное достояние','Public domain')
               )}{' '}
-              · WebP, кадрирование
+              · {t('WebP, кадрирование','WebP crop')}
             </p>
           )}
           <p className="mt-3">
-            От аэропорта до ориентира в районе около{' '}
-            {airportDistance(beach[0], beach[1])} км по прямой.{' '}
+            {t('По прямой от аэропорта, км:','Straight-line distance from the airport, km:')} {airportDistance(beach[0], beach[1])}.{' '}
             <a
               className="underline"
               target="_blank"
@@ -491,29 +462,18 @@ function Article({ g }: { g: Guide }) {
                 beach[1]
               }
             >
-              Построить маршрут от аэропорта
+              {t('Построить маршрут от аэропорта','Directions from the airport')}
             </a>
           </p>
         </div>
       )}
-      <LocalTranslation text={g.body}/>
-      {g.body.split(/\n\n+/).map((part, i) => (
-        <p key={i} className="text-base leading-7 whitespace-pre-line">
-          {part.includes('\n') ? (
-            <>
-              <strong>{part.split('\n')[0]}</strong>
-              {phoneLinks(part.slice(part.indexOf('\n')))}
-            </>
-          ) : (
-            phoneLinks(part)
-          )}
-        </p>
-      ))}
+      <LocalTranslation text={text.body}/>
+      <GuideText key={g.id+i} id={g.id} body={text.body} lang={i?'en':'ru'}/>
       <a
         className="underline block"
         href={'/phuket/guides/' + encodeURIComponent(g.id)}
       >
-        Открыть отдельную страницу
+        {t('Открыть отдельную страницу','Open as a separate page')}
       </a>
       {safeLink(g.source) && (
         <a
@@ -522,7 +482,7 @@ function Article({ g }: { g: Guide }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          {guideLinkLabel(g.id)} · {new URL(g.source).hostname}
+          {i?'Source':guideLinkLabel(g.id)} · {new URL(g.source).hostname}
         </a>
       )}
       {safeLink(g.video) && (
@@ -532,21 +492,22 @@ function Article({ g }: { g: Guide }) {
           target="_blank"
           rel="noopener noreferrer"
         >
-          Посмотреть видео · {new URL(g.video).hostname}
+          {t('Посмотреть видео','Watch the video')} · {new URL(g.video).hostname}
         </a>
       )}
       <a
         className="block p-4 bg-brand text-white rounded-card text-center"
         href={buildAdminWhatsAppUrl(
-          'Помогите разобраться. Мой вопрос по материалу «' + g.title + '»',
+          t('Помогите разобраться. Мой вопрос по материалу','I have a question about the guide') + ' «' + text.title + '»',
         )}
       >
-        Задать вопрос команде в WhatsApp
+        {t('Задать вопрос команде в WhatsApp','Ask the team on WhatsApp')}
       </a>
     </article>
   );
 }
 function Related({ g }: { g: Guide }) {
+  const {t}=useLanguage();
   const target = guideDestination(g.topic);
   const services = shownServices().filter((s) =>
     g.services.split(',').includes(s.leaf),
@@ -562,24 +523,19 @@ function Related({ g }: { g: Guide }) {
     )[g.area];
   return (
     <>
-      {target && <a className="block py-3 text-brand underline" href={target[0]}>Перейти в каталог · {target[1]}</a>}
+      {target && <a className="block py-3 text-brand underline" href={target[0]}>{t('Перейти в каталог','Open the catalogue')} →</a>}
       {services.length > 0 && (
         <section>
-          <h3 className="font-bold text-lg">Услуги по теме</h3>
+          <h3 className="font-bold text-lg">{t('Услуги по теме','Services for this')}</h3>
           {services.map((s) => (
             <div key={s.id} className="border rounded-card p-4 my-2 bg-white">
-              <b>{s.ru}</b>
-              <p>{s.detailRu}</p>
+              <b>{t(s.ru, s.en)}</b>
+              <p>{t(s.detailRu, s.detailEn)}</p>
               <a
                 className="underline inline-block py-2"
-                href={buildAdminWhatsAppUrl(
-                  'Хочу уточнить условия и стоимость услуги «' +
-                    s.ru +
-                    '» · ' +
-                    s.id,
-                )}
+                href={serviceHref(s.path)}
               >
-                Уточнить условия
+                {t('Открыть в каталоге','Open in the catalogue')} →
               </a>
             </div>
           ))}
@@ -595,21 +551,5 @@ function Related({ g }: { g: Guide }) {
         />
       )}
     </>
-  );
-}
-
-function phoneLinks(text: string) {
-  return text.split(/(\+66 \d{1,2} \d{3} \d{3,4})/g).map((part, i) =>
-    i % 2 ? (
-      <a
-        className="text-brand underline"
-        key={i}
-        href={'tel:' + part.replaceAll(' ', '')}
-      >
-        {part}
-      </a>
-    ) : (
-      part
-    ),
   );
 }

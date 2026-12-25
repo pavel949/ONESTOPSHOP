@@ -39,6 +39,7 @@ import { useLanguage } from '../i18n';
 import type { ListingAssignment } from '../services/firestoreService';
 import { useCurrency } from '../currency';
 
+import { areaLabel } from '../domain/areaNames';
 import { enumLabel } from '../utils/enumLabels';
 
 interface AdminPlatformGrowthPanelsProps {
@@ -57,6 +58,8 @@ interface AdminPlatformGrowthPanelsProps {
   onOpenModeration?: () => void;
   bookings: BookingRecord[];
   invoices: Invoice[];
+  /** Shows one partner when an alert opened this section. */
+  focusPartnerId?: string;
   onUpdatePartner: (params: {
     partnerId: string;
     status: PartnerAccount['status'];
@@ -77,6 +80,7 @@ interface AdminPlatformGrowthPanelsProps {
 
 export default function AdminPlatformGrowthPanels({
   mode,
+  focusPartnerId,
   synced,
   destinations,
   activeDestinationId,
@@ -115,6 +119,7 @@ export default function AdminPlatformGrowthPanels({
     return () => window.clearInterval(timer);
   }, [mode, synced]);
   const [partnerSearch, setPartnerSearch] = useState('');
+  React.useEffect(()=>{if(focusPartnerId){setPartnerSearch(focusPartnerId);setPartnerFilter('all');setActivationFilter(allActivations)}},[focusPartnerId]);
   const [calendarError, setCalendarError] = useState(false);
   const [partnerFilter, setPartnerFilter] = useState<'all' | PartnerAccount['status']>('all');
   const [partnerEdits, setPartnerEdits] = useState<
@@ -189,6 +194,10 @@ export default function AdminPlatformGrowthPanels({
       setPartnerError(t('Укажите в ответе заявителю, что нужно исправить.','Explain what needs to change in the applicant feedback.'))
       return
     }
+    if (nextStatus === 'approved' && acc.status !== 'approved' && !await askConfirm(
+      t('Одобрить партнёра и открыть ему доступ?', 'Approve this partner and give them access?') + '\n' + acc.companyName + ' · ' + acc.destinationId + '\n' +
+      t('Комиссия', 'Commission') + ': ' + (typeof (parsedRate === undefined ? acc.commissionOverridePct : parsedRate) === 'number'
+        ? (parsedRate === undefined ? acc.commissionOverridePct : parsedRate) + '%' : t('стандартная', 'standard')))) return;
     const tier = nextStatus === 'approved' && selectedTier === 'pending_review' ? 'verified_partner' : selectedTier;
     setBusyId(acc.id);
     try {
@@ -362,6 +371,7 @@ export default function AdminPlatformGrowthPanels({
               return (
                 <div
                   key={acc.id}
+                  data-record={acc.id}
                   className="min-w-0 [overflow-wrap:anywhere] bg-mist border border-line rounded-card p-3 sm:p-5 space-y-4"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -389,7 +399,7 @@ export default function AdminPlatformGrowthPanels({
                       </div>
                       <div className="text-xs text-muted">
                         {acc.contactName} · {acc.email} · {acc.phone} · {acc.destinationId} (
-                        {acc.districtsServed.join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
+                        {acc.districtsServed.map(d => areaLabel(d, t)).join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
                         {t('позиций в заявке', 'listings declared')}
                       </div>
                     </div>
@@ -641,7 +651,7 @@ export default function AdminPlatformGrowthPanels({
                 type="text"
                 required
                 placeholder={t(
-                  'Например, «Скидка 15 % при раннем бронировании виллы в Банг-Тао»',
+                  'Например, «Скидка 15 % при раннем бронировании виллы в Бангтао»',
                   'e.g. Early-Season Bang Tao Villa Privilege -15% + Fast-Track'
                 )}
                 value={promoDraft.title}
@@ -852,7 +862,7 @@ export default function AdminPlatformGrowthPanels({
               {invoiceUsd(totals.paid)}
             </span>
             <p className="text-xs text-body">
-              {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(totals.unpaid)} · {t('Удержано', 'Escrow')} {invoiceUsd(totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
+              {t('Ожидают оплаты', 'Unpaid')} {invoiceUsd(totals.unpaid)} · {t('Удержано', 'Held')} {invoiceUsd(totals.escrow)} · {t('Возвращено', 'Refunded')} {invoiceUsd(refunded)}
             </p>
           </div>
           <div className="bg-mist border border-line rounded-card p-4">

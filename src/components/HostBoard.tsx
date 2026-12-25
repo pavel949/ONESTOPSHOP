@@ -53,7 +53,7 @@ export default function HostBoard({properties,orders,destination,show,refresh,op
       <table className="text-xs w-full text-center border-separate border-spacing-1">
         <thead><tr><th className="bg-white sticky left-0 top-0 z-20">{t('Объект','Property')}</th>{days.map(d=><th key={d} className="bg-white sticky top-0 z-10 py-2">{d.slice(8)}.{d.slice(5,7)}</th>)}</tr></thead>
         <tbody>{filtered.slice(current*20,current*20+20).map(r=><tr key={JSON.stringify([r.property,r.id])}>
-          <th scope="row" className="sticky left-0 bg-white text-left"><div className="w-28 break-words">{r.title}<span className="block font-normal">{r.unit??(r.capacity===null?t('Без привязки','Unassigned'):'')} {r.id}</span></div></th>
+          <th scope="row" className="sticky left-0 bg-white text-left"><div className="w-28 break-words">{r.title}<span className="block font-normal">{r.unit??(r.capacity===null?t('Без привязки','Unassigned'):'')}</span></div></th>
           {r.cells.map(c=><td key={c.day}><button type="button" onClick={()=>show(c.day,'night',r.property,r.id)} className={'w-full min-w-14 min-h-11 rounded-ctl '+(c.conflict?'bg-danger-50 text-danger':c.closed?'bg-line-soft':c.held?'bg-ochre-50':c.total?'bg-brand text-white':'bg-mist')}>
             {c.conflict?'! ':''}{c.closed?'× ':''}{c.total}/{r.capacity??'?'}{c.prep&&<span className="block">{t('П','P')} {c.prep}</span>}
             {c.rate&&<span className="block text-xs tabular-nums">{c.rate.value.toLocaleString(locale)} {c.rate.currency}</span>}

@@ -1,4 +1,5 @@
-// Admin edits to the bundled enquiry cards (experiences and local services).
+// Admin edits to the cards that ship with the site: trips, services, projects, restaurants,
+// flowers and resale asking prices.
 // The bundle keeps the reviewed defaults for prerendering and offline use; an edit stored in
 // Firestore `offerEdits/{cardId}` replaces only the fields it names. No supplier data lives here.
 //
@@ -31,15 +32,18 @@ export interface EditableCard {
   hidden?: boolean;
 }
 
-export const offerEditLimits = { title: 160, text: 2000, price: 1_000_000, image: 500 } as const;
-const cardId = /^hkt_(trip|ref)_[a-z0-9-]{1,60}$/;
+export const offerEditLimits = { title: 160, text: 2000, price: 1_000_000, salePrice: 500_000_000, image: 500 } as const;
+const cardId = /^(hkt_(trip|ref)_[a-z0-9_-]{1,60}|(site|sale)_[A-Za-z0-9-]{1,80})$/;
+/** Projects, restaurants and flowers; the asking price of one resale home. */
+export const siteEditId = (id: string) => 'site_' + id;
+export const saleEditId = (id: string) => 'sale_' + id;
 
 export function isEditableCardId(id: string) {
   return cardId.test(id);
 }
 
 /** Validated edit or a list of problems. Empty strings drop the override and keep the default. */
-export function cleanOfferEdit(raw: Record<string, unknown>): { edit: OfferEdit; errors: string[] } {
+export function cleanOfferEdit(raw: Record<string, unknown>, id = ''): { edit: OfferEdit; errors: string[] } {
   const edit: OfferEdit = {};
   const errors: string[] = [];
   const text = (key: 'titleRu' | 'titleEn' | 'textRu' | 'textEn', max: number) => {
@@ -60,7 +64,7 @@ export function cleanOfferEdit(raw: Record<string, unknown>): { edit: OfferEdit;
     if (p === null) edit.priceThb = null;
     else {
       const n = typeof p === 'string' ? Number(p.replace(/[\s,]/g, '')) : p;
-      if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0 || n > offerEditLimits.price) errors.push('priceThb');
+      if (typeof n !== 'number' || !Number.isFinite(n) || n <= 0 || n > (id.startsWith('sale_') ? offerEditLimits.salePrice : offerEditLimits.price)) errors.push('priceThb');
       else edit.priceThb = Math.round(n);
     }
   }

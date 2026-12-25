@@ -1,3 +1,5 @@
+import { lifePath, planSlug } from './lifeRoute';
+import { chapterOf } from './situations';
 // Stable public links reuse the existing catalogues, booking flows and query keys.
 import {marketNames} from './marketCopy';
 export const hubs = [
@@ -117,7 +119,7 @@ export const niches = [
 ] as const;
 export const monthly = ['stays','monthly','Помесячная аренда','Monthly rentals','reMode','rent_long','c16'] as const;
 export type Niche = (typeof niches)[number] | typeof monthly;
-const regions = ['phuket', 'chiang_mai', 'bali', 'bangkok'];
+export const regions = ['phuket', 'chiang_mai', 'bali', 'bangkok'];
 const routeNiches = [...niches, monthly];
 export function marketRoute(path: string) {
   const [, dest, slug, leaf, extra] = path.replace(/\/$/, '').split('/');
@@ -128,10 +130,17 @@ export function marketRoute(path: string) {
   if (leaf && !niche) return;
   return { dest, tab: niche?.[0] ?? hub.id, hub: niche ? parentHub(niche[0])! : hub, niche };
 }
+/** /{destination}/sos is the only emergency page; /{destination}/safety is its former address. */
+export function emergencyDestination(path: string) {
+  const [, dest] = path.match(/^\/([a-z_]+)\/(?:sos|safety)\/?$/) ?? [];
+  return regions.includes(dest) ? dest : undefined;
+}
 export function marketPath(p: URLSearchParams) {
   const tab = p.get('tab') || '';
-  if (tab === 'sos') return '/phuket/sos';
   const dest = p.get('dest') || 'phuket';
+  if (tab === 'sos') return '/' + (regions.includes(dest) ? dest : 'phuket') + '/sos';
+  if ((tab === 'situations' || tab === 'relocation') && regions.includes(dest))
+    return '/' + dest + '/life' + (tab === 'relocation' ? '/' + planSlug : p.get('life') ? '/' + p.get('life') : '');
   const hub = parentHub(tab);
   if (!hub || !regions.includes(dest) || p.has('project')) return '/';
   const niche = routeNiches.find(n => n[0] === tab && n[5] === (
@@ -142,13 +151,27 @@ export function marketPath(p: URLSearchParams) {
 }
 export function marketParams(path: string, search: string) {
   const p = new URLSearchParams(search);
-  if (/^\/phuket\/sos\/?$/.test(path)) {
+  const help = emergencyDestination(path);
+  if (help || p.get('read') === 'safety' || (p.get('tab') === 'situations' && p.get('sit') === 'emergency_24_7')) {
     p.set('tab', 'sos');
-    p.set('dest', 'phuket');
-    p.delete('project');
-    p.delete('view');
+    if (help) p.set('dest', help);
+    for (const key of ['project', 'view', 'sit', 'read']) p.delete(key);
     return p;
   }
+  const life = lifePath(path);
+  if (life && regions.includes(life.dest)) {
+    p.set('dest', life.dest);
+    p.set('tab', life.id === planSlug ? 'relocation' : 'situations');
+    for (const key of ['project', 'view', 'life']) p.delete(key);
+    if (life.id && life.id !== planSlug) p.set('life', life.id);
+  }
+  if (p.get('tab') === 'situations') {
+    // Former topic ids become chapters.
+    const chapter = chapterOf(p.get('sit'));
+    if (chapter && !p.has('life')) p.set('sit', chapter);
+    else p.delete('sit');
+    if (!/^[a-z][a-z0-9-]{1,39}$/.test(p.get('life') ?? '')) p.delete('life');
+  } else p.delete('life');
   const route = marketRoute(path);
   if (route) {
     p.set('tab', route.tab);
@@ -207,8 +230,9 @@ export function marketCanonicalHref(p: URLSearchParams, locale: string) {
 // tab prefix used when carrying an existing search into a project detail.
 export function marketPageKey(params: URLSearchParams) {
   const tab = params.get('tab') || 'home';
-  if (tab === 'sos') return 'sos|["phuket"]';
+  if (tab === 'sos') return 'sos|' + JSON.stringify([params.get('dest') || 'phuket']);
   const destination = params.get('dest') || 'phuket';
+  if (tab === 'situations') return tab + '|' + JSON.stringify([destination, params.get('life')]);
   const project = tab === 'stays' || tab === 'investments' ? params.get('project') : null;
   const niche = tab==='investments' && !project && params.get('inv')==='assignments' ? 'assignments' : marketRoute(marketPath(params))?.niche?.[1];
   return tab + '|' + JSON.stringify([destination, project, niche, tab === 'stays' && !project && params.get('view') === 'featured' ? 'featured' : null,...(params.has('shop')?[params.get('shop')]:[])]);

@@ -1,4 +1,5 @@
 import {localizedJsx} from './scripts/localizeJsx';
+import {siteTexts} from './scripts/siteTexts';
 import {mediaOriginPlugin} from './scripts/mediaOrigin';
 import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { writeFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
-    plugins: [mediaOriginPlugin(), localizedJsx(), react(), tailwindcss(), {
+    plugins: [mediaOriginPlugin(), localizedJsx(), siteTexts(), react(), tailwindcss(), {
       name: 'precompress-static',
       apply: 'build',
       writeBundle(options, bundle) {
@@ -29,17 +30,25 @@ export default defineConfig(() => {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+      dedupe: ['react', 'react-dom'],
     },
     optimizeDeps: {
       include: [
         'react',
+        'react/jsx-runtime',
+        'react/jsx-dev-runtime',
         'react-dom',
         'react-dom/client',
+        '@firebase/util',
+        '@vis.gl/react-google-maps',
         'firebase/app',
         'firebase/auth',
         'firebase/firestore',
+        'firebase/storage',
         'lucide-react',
         'motion/react',
+        'read-excel-file/universal-single-thread',
+        'web-vitals',
       ],
     },
     build: {

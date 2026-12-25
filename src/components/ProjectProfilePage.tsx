@@ -1,3 +1,6 @@
+import GuestParty,{emptyParty,partyNote} from './GuestParty';
+import { thb } from '../domain/thb';
+import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { responsive } from '../utils/responsiveImage';
 import { StayHost } from './StayHost'
@@ -19,7 +22,7 @@ import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
 import {useResidence} from './ResidenceLanding';
 import {ProfileFields} from './BangGuide';
-import {bookingNotice} from '../domain/residenceTerms';
+import { depositUsd, bookingNotice} from '../domain/residenceTerms';
 import {ArrivalTerms} from './ArrivalTerms';
 import {UnitBoard} from './UnitBoard';
 import {rentalProblem} from '../domain/rentalGuard';
@@ -77,7 +80,7 @@ import {
   UnifiedUserProfile,
 } from '../types';
 import {
-  ADMIN_CONTACT_EMAIL,
+  PUBLIC_CONTACT_EMAIL,
   HAS_PUBLIC_CONTACT_EMAIL,
   ADMIN_WHATSAPP_DISPLAY,
   buildAdminMailtoUrl,
@@ -362,6 +365,7 @@ export default function ProjectProfilePage({
   const [durationMonths, setDurationMonths] = useState(3);
   const [durationNights, setDurationNights] = useState(initialStay?Math.max(1,diffDaysIso(initialStay.from,initialStay.until)):7);
   const [guestsCount, setGuestsCount] = useState(initialStay?.guests||2);
+  const [party, setParty] = useState(emptyParty);
   const [includeTransfer, setIncludeTransfer] = useState(false);
   const [bookingNotes, setBookingNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
@@ -573,7 +577,7 @@ export default function ProjectProfilePage({
         promoDiscountUsd: 0,
         extraGuestFeeTotal: 0,
         cleaningFee: 0,
-        securityDeposit: project.rateCard?.securityDeposit ?? 0,
+        securityDeposit: depositUsd(project.rateCard, selectedUnit.id),
         unavailableDates: [] as string[],
         belowMinNights: !rentalRange || rentalRange.days < legalMinimum,
         minNightsRequired: legalMinimum,
@@ -616,7 +620,7 @@ export default function ProjectProfilePage({
   const inventory=useRentalInventory(selectedUnit&&effectiveBookingMode!=='buy'?project.id:undefined,selectedUnit?.id,selectedUnit?.availableCount);
   const blockedRental=effectiveBookingMode!=='buy'&&selectedUnit&&(!inventory?.locked||rentalProblem(checkInDate,
     effectiveBookingMode==='rent_long'?durationMonths:durationNights,effectiveBookingMode==='rent_long'?'months':'days',
-    selectedUnit.id,selectedUnit,project.rateCard?.dateOverrides,inventory.locked));
+    selectedUnit.id,selectedUnit,project.rateCard,inventory.locked));
   const guestLimit = selectedUnit?.maxGuests ?? project.maxGuests;
   const transferNote = includeTransfer ? t('Нужна помощь с трансфером и регистрацией TM30','Airport pickup and TM30 assistance requested') : '';
   const rentalWarning = effectiveBookingMode==='buy' ? '' :
@@ -676,6 +680,7 @@ export default function ProjectProfilePage({
       const extraNotes = [
         bookingNotes.trim(),
         `${guestsCount} ${lang === 'ru' ? 'гост.' : 'guests'}`,
+        partyNote(party, guestsCount, t),
         transferNote,
       ]
         .filter(Boolean)
@@ -737,11 +742,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Квартира ${unitLabel}. Срок аренды — ${durationNights} ноч., заезд — ${checkInDate}. Счёт № ${payment.receiptNumber} в личном кабинете ещё не оплачен.`,
+                `${unitLabel}, ${durationNights} ноч., заезд ${checkInDate}. Счёт и реквизиты ждут вас в кабинете, в разделе «Мои бронирования».`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (check-in ${checkInDate}). Invoice ${payment.receiptNumber} ready to pay in My Hub.`
               )
             : t(
-                `Бронирование квартиры ${unitLabel} на ${durationNights} ноч. оформлено. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
+                `Бронь оформлена: ${unitLabel}, ${durationNights} ноч. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
               )
         );
@@ -904,8 +909,8 @@ export default function ProjectProfilePage({
   return (
     <div className="space-y-10 pb-24 md:pb-0">
       {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/[0.1] bg-white/95 px-3 py-2 backdrop-blur md:hidden">
-        <ContactActions publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-field/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur md:hidden">
+        <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
       </div>
       {/* Top Navigation Breadcrumb & Project Header */}
       <div className="space-y-4">
@@ -955,31 +960,24 @@ export default function ProjectProfilePage({
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-              <span className="font-mono font-semibold text-brand">
-                ID: {projectCode}
-              </span>
-              <span aria-hidden="true">·</span>
               <span className="text-brand font-semibold">
                 {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
               </span>
-              <span aria-hidden="true">·</span>
+              <span className="font-mono">ID: {projectCode}</span>
               <span className="inline-flex items-center gap-1">
                 <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-                <span>{project.address || `${project.area}, ${destinationName}`}</span>
+                <span>{project.address || `${areaLabel(project.area,t)}, ${destinationName}`}</span>
               </span>
-              <span aria-hidden="true">·</span>
-              <span className={`inline-flex items-center gap-1 font-medium ${displayMode === 'marketplace' ? 'text-confirmed' : 'text-brand'}`}>
+              {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
                 <PlatformIcon
-                  iconKey={displayMode === 'marketplace' ? 'instant_book' : 'on_request'}
+                  iconKey="instant_book"
                   category="mode"
                   size="xs"
                 />
                 <span>
-                  {displayMode === 'marketplace'
-                    ? t('Доступно бронирование онлайн', 'Online booking available')
-                    : t('Витрина · Подбор и условия по запросу', 'Showcase · Availability on request')}
+                  {t('Доступно бронирование онлайн', 'Online booking available')}
                 </span>
-              </span>
+              </span>}
             </div>
 
             <h1 className="text-page text-ink">
@@ -995,7 +993,7 @@ export default function ProjectProfilePage({
             }} className={effectiveBookingMode==='buy'
               ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
               : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
-              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · {t('Лизхолд','Leasehold')} · {u.salePriceTHB.toLocaleString('en-US')} ฿ →
+              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · Leasehold · {thb(u.salePriceTHB)} →
             </a>)}
             {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
             <div className="flex flex-wrap items-center gap-4 text-xs text-body">
@@ -1029,7 +1027,7 @@ export default function ProjectProfilePage({
       </div>
 
       <nav
-        className="sticky top-0 z-20 -mx-1 px-2 bg-white/95 backdrop-blur-sm border-b border-line flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
+        className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
         aria-label={t('Разделы комплекса','Residence sections')}
       >
         <div className="flex items-center gap-1 shrink-0">
@@ -1047,7 +1045,7 @@ export default function ProjectProfilePage({
                 onClick={() => jumpToSection(id)}
                 className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                   activeAnchor === id
-                    ? 'border-brand text-brand font-semibold'
+                    ? 'border-ocean text-ocean font-semibold'
                     : 'border-transparent text-muted hover:text-ink font-medium'
                 }`}
               >
@@ -1062,9 +1060,9 @@ export default function ProjectProfilePage({
               <button
                 key={mode}
                 type="button"
-                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer tabular-nums ${
+                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer font-mono tabular-nums ${
                   unitTermView === mode
-                    ? 'bg-brand-50 text-brand font-semibold'
+                    ? 'bg-ocean-50 text-ocean-ink font-semibold'
                     : 'text-muted hover:text-ink hover:bg-mist'
                 }`}
                 onClick={() => {
@@ -1084,7 +1082,7 @@ export default function ProjectProfilePage({
       </section>}
       {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
       {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
             <button
               type="button"
@@ -1141,7 +1139,7 @@ export default function ProjectProfilePage({
                 id={project.id}
                 imageSrc={gallery[0]}
                 title={project.title}
-                area={project.area}
+                area={areaLabel(project.area,t)}
                 destinationId={project.destinationId}
                 className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
               />
@@ -1160,7 +1158,7 @@ export default function ProjectProfilePage({
                   id={project.id}
                   imageSrc={imgSrc}
                   title={`${project.title} ${idx + 2}`}
-                  area={project.area}
+                  area={areaLabel(project.area,t)}
                   destinationId={project.destinationId}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -1488,7 +1486,7 @@ export default function ProjectProfilePage({
                   {project.projectDetails.isGatedCommunity
                     ? t('Закрытая охраняемая территория', 'Gated Community')
                     : t('Свободный подъезд', 'Open Access')}
-                  {project.projectDetails.security247 ? ' · 24/7 CCTV' : ''}
+                  {project.projectDetails.security247 ? t(' · охрана и камеры', ' · guards and CCTV') : ''}
                 </div>
                 {project.projectDetails.visitorAccessPolicy && (
                   <p className="text-muted leading-relaxed">
@@ -1882,12 +1880,12 @@ export default function ProjectProfilePage({
                             )}
                             {unit.wifiMbps && (
                               <span className="px-2 py-0.5 rounded bg-mist border border-line font-mono text-confirmed">
-                                Wi-Fi {unit.wifiMbps} Mbps
+                                Wi-Fi {unit.wifiMbps} {t('Мбит/с', 'Mbps')}
                               </span>
                             )}
                             {unit.checkInMethod && (
-                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-muted capitalize">
-                                {unit.checkInMethod.replace('_', ' ')}
+                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-muted">
+                                {enumLabel(unit.checkInMethod, t)}
                               </span>
                             )}
                             {(unit.unitAmenities || []).slice(0, 3).map((ua) => (
@@ -1967,7 +1965,7 @@ export default function ProjectProfilePage({
           </div>
 
           {/* RIGHT: STICKY INSTANT BOOKING PANEL */}
-          <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-line rounded-card p-5 space-y-5 shadow-2xl text-xs">
+          <div className="lg:col-span-5 lg:sticky lg:top-28 bg-field border border-line rounded-card p-5 sm:p-6 space-y-5 shadow-raised text-xs">
             {submitSuccess ? (
               <div className="py-8 text-center space-y-4">
                 <CheckCircle className="w-11 h-11 text-confirmed mx-auto" />
@@ -2018,7 +2016,7 @@ export default function ProjectProfilePage({
                     className="px-3 py-1.5 rounded-ctl bg-mist border border-line text-ink inline-flex items-center gap-1.5"
                   >
                     <Mail className="w-3.5 h-3.5 text-brand" />
-                    <span>{ADMIN_CONTACT_EMAIL}</span>
+                    <span>{PUBLIC_CONTACT_EMAIL}</span>
                   </a>}
                 </div>
               </div>
@@ -2317,6 +2315,8 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
+                {effectiveBookingMode !== 'buy' && <GuestParty value={party} guests={guestsCount} change={setParty}/>}
+
                 {/* Canonical Platform Availability Calendar for Selected Unit */}
                 {effectiveBookingMode === 'rent_short' && (
                   <CanonicalCalendar
@@ -2460,7 +2460,7 @@ export default function ProjectProfilePage({
                 <RentalCheckout source={effectiveBookingMode==='buy'?undefined:'properties'} item={project}
                   buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                   busy={submitting} unitId={selectedUnit.id} guestsCount={guestsCount}
-                  date={checkInDate} notes={[bookingNotes.trim(),transferNote].filter(Boolean).join(' · ')}
+                  date={checkInDate} notes={[bookingNotes.trim(),partyNote(party, guestsCount, t),transferNote].filter(Boolean).join(' · ')}
                   durationUnit={effectiveBookingMode==='rent_short'?'days':'months'}
                   quantity={effectiveBookingMode==='rent_short'?durationNights:durationMonths}
                   amountUsd={bookingCalculation.totalUsd} invalid={invalidRental}>
@@ -2484,7 +2484,7 @@ export default function ProjectProfilePage({
                 )}
 
                 <BookingAction t={t} signedIn={isAuthenticated} busy={submitting} disabled={invalidRental}
-                  mode={effectiveBookingMode==='buy'?'viewing':paymentMethod==='manager_invoice'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
+                  mode={effectiveBookingMode==='buy'?'viewing':paymentMethod!=='card'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
                   onClick={handleSubmitUnitBooking}/>
 
                 <p className="text-xs text-muted text-center">

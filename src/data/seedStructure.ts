@@ -69,12 +69,15 @@ const PROJECT_SEEDS: Record<string, ProjectSeed> = {
   prop_bali_newbuild_1: {
     legal: { rentalLicense: 'unknown', landTitle: 'other', notes: 'Outside Thailand: Thai rules are not modelled. Demo data.' },
     phases: [{ name: 'Phase 1', constructionStage: 'finishing' }],
+    buildings: { 'Plot 04': { phase: 'Phase 1' }, 'Plot 09': { phase: 'Phase 1' } },
   },
   prop_phuket_villa_resale: {
     legal: { rentalLicense: 'hotel_licensed', landTitle: 'chanote', reviewedAt: REVIEWED, notes: 'Estate operated under the operator hotel licence. Demo data.' },
+    buildings: { 'Plot 06': {}, 'Plot 12': {} },
   },
   prop_bali_resort_1: {
     legal: { rentalLicense: 'hotel_licensed', landTitle: 'other', reviewedAt: REVIEWED, notes: 'Outside Thailand. Demo data.' },
+    buildings: { 'Ocean Wing': {} },
   },
   prop_cm_condo_1: {
     legal: { rentalLicense: 'residential_only', condoRegistrationNo: 'CM-CONDO-0233', reviewedAt: REVIEWED, notes: 'Serviced apartments let monthly. Demo data.' },

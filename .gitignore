@@ -11,3 +11,6 @@ coverage/
 .claude-flow/
 .swarm/
 .media-out/
+
+# Private backup written by scripts/scrubDestinationTerms.ts (contains partner rates)
+destination-terms-backup-*.json

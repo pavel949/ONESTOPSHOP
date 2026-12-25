@@ -24,14 +24,14 @@ export const sudara: BangCard & { project: ProjectFacts } = {
   },
   name: 'Sudara Residences Phuket',
   address:
-    '20/7 Moo 5, Choeng Thale, Thalang, Phuket 83110, Thailand (site sales office)',
+    '20/7 Moo 5, Choeng Thale, Thalang, Phuket 83110',
   lat: 7.9925468,
   lng: 98.2953744,
   description:
-    'В 500 м от пляжа Банг-Тао строят первую очередь Sudara. Между корпусами A и B запланирован 50-метровый бассейн, рядом с ним — клубный дом The Pavilion. У некоторых квартир на первом этаже будут свой сад и небольшой бассейн. В галерее — визуализации застройщика, генплан и примеры планировок.',
+    'В 500 м от пляжа Бангтао строят первую очередь Sudara. Между корпусами A и B запланирован 50-метровый бассейн, рядом с ним — клубный дом The Pavilion. У некоторых квартир на первом этаже будут свой сад и небольшой бассейн. В галерее — визуализации застройщика, генплан и примеры планировок.',
   en: 'Phase 1 of Sudara is under construction 500 m from Bang Tao Beach. A 50 m pool runs between blocks A and B, with The Pavilion clubhouse at one end. Some ground-floor homes have a private garden and plunge pool. The gallery shows developer renderings, the master plan and sample layouts.',
   tags: [
-    'Банг-Тао',
+    'Бангтао',
     'Строится',
     '1–3 спальни',
     '52–144 м²',
@@ -104,7 +104,7 @@ export const sudara: BangCard & { project: ProjectFacts } = {
       '24-hour security',
     ],
     nearby: [
-      'Пляж Банг-Тао — 500 м',
+      'Пляж Бангтао — 500 м',
       'Catch Beach Club — 4 мин на машине по оценке застройщика',
       'Клиника Bangkok Hospital Bang Tao — 5 мин',
       'Boat Avenue и Porto de Phuket — 6 мин',

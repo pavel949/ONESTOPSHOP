@@ -55,18 +55,18 @@ export function BookingDate(props:React.InputHTMLAttributes<HTMLInputElement>){
  const date=props.value?new Date(String(props.value)+'T12:00:00'):null
  return <span className="relative flex flex-1 min-w-0 rounded-card focus-within:ring-2 focus-within:ring-brand">
   <input {...props} type="date" className="absolute inset-0 w-full h-full opacity-0 text-base"/>
-  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-ctl border bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
+  <span aria-hidden="true" className="pointer-events-none flex min-h-11 items-center rounded-ctl border border-line bg-white px-3 text-sm">{date?date.toLocaleDateString(locale,{day:'numeric',month:'short',year:'numeric'}):t('Выбрать дату','Choose date')}</span>
  </span>
 }
 
 export function RequestReceipt({id,title,detail,onClose,trips,destinationId}:{destinationId?:string;trips?:boolean;id?:string;title?:string;detail?:string;onClose?:()=>void}){
  const {t,locale}=useLanguage()
  if(!id&&!trips)return null
- const query=new URLSearchParams({tab:'crm-profile',section:id?'enquiries':'trips',...(id?{thread:id}:{}),lang:locale,dest:destinationId||new URLSearchParams(location.search).get('dest')||'phuket'})
+ const query=new URLSearchParams({...(id?{tab:'crm-profile',section:'enquiries',thread:id}:{tab:'trip'}),lang:locale,dest:destinationId||new URLSearchParams(location.search).get('dest')||'phuket'})
  return <span data-request-receipt="" className="block space-y-2 text-center text-sm normal-case tracking-normal">
    {title&&<strong className="block break-words text-ink">{title}</strong>}
    {detail&&<span className="block text-muted">{detail}</span>}
-   <a className="flex w-full items-center justify-center min-h-12 rounded-ctl bg-brand px-3 font-semibold text-white hover:brightness-95 focus-visible:outline-offset-2" href={'/?'+query}>{id?t('Открыть переписку','Open conversation'):t('Мои поездки','My trips')} →</a>
+   <a className="flex w-full items-center justify-center min-h-12 rounded-ctl bg-brand px-3 font-semibold text-white hover:brightness-95 focus-visible:outline-offset-2" href={'/?'+query}>{id?t('Открыть переписку','Open conversation'):t('План поездки','Trip plan')} →</a>
    {onClose&&<button type="button" className="min-h-11 text-brand" onClick={onClose}>{t('Продолжить просмотр','Continue browsing')}</button>}
  </span>
 }

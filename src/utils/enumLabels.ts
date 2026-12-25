@@ -43,6 +43,11 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   on_duty: ['На дежурстве', 'On duty'],
   busy: ['Занят', 'Busy'],
   off_duty: ['Не на смене', 'Off duty'],
+  // Check-in methods
+  smart_lock: ['Электронный замок', 'Smart lock'],
+  host_greet: ['Встретим на месте', 'We meet you'],
+  reception: ['Стойка регистрации', 'Reception'],
+  keybox: ['Сейф с ключом', 'Key safe'],
   // Deal modes
   rent_short: ['Посуточно', 'Nightly'],
   rent_long: ['Помесячно', 'Monthly'],
@@ -78,6 +83,12 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   purchase_inquiry: ['Покупка', 'Purchase inquiry'],
   service_enquiry: ['Запрос услуги', 'Service enquiry'],
   experience_enquiry: ['Запрос впечатления', 'Experience enquiry'],
+  life_before: ['Перед поездкой', 'Before you travel'],
+  life_here: ['На острове', 'On the island'],
+  life_move: ['Переезд', 'Moving here'],
+  life_live: ['Живу здесь', 'Living here'],
+  life_own: ['Свой дом', 'Own home'],
+  life_biz: ['Бизнес', 'Business'],
   life_situation: ['Жизненная ситуация', 'Life situation'],
   partner_application: ['Заявка партнёра', 'Partner application'],
   // Billing & payment
@@ -127,6 +138,8 @@ const LABELS: Record<string, [ru: string, en: string]> = {
 
 export function enumLabel(value: string | null | undefined, t: Translate): string {
   if (!value) return '—';
+  // A request from the trip plan lists its steps after the colon; staff read their names in the subject.
+  if (value.startsWith('trip:')) return t('План поездки', 'Trip plan');
   const hit = LABELS[value];
   if (hit) return t(hit[0], hit[1]);
   // Unknown values (custom verticals etc.): humanize instead of leaking snake_case.

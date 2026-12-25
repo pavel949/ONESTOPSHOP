@@ -295,14 +295,22 @@ export function matchSosTopics(rawQuery: string): SosTopic[] {
   return SOS_TOPICS.filter((topic) => topic.keywords.test(q));
 }
 
-export function isSosPathname(pathname: string): boolean {
-  return /^\/phuket\/sos\/?$/.test(pathname);
-}
-
-export function sosHref(topic?: SosTopicId | null, lang?: string): string {
+/** The one address of emergency help. Older links (/phuket/safety, ?tab=situations&sit=emergency_24_7) lead here. */
+export function sosHref(topic?: SosTopicId | null, lang?: string, destination = 'phuket'): string {
   const params = new URLSearchParams();
   if (topic) params.set('topic', topic);
   if (lang) params.set('lang', lang);
   const qs = params.toString();
-  return `/phuket/sos${qs ? `?${qs}` : ''}`;
+  return `/${destination}/sos${qs ? `?${qs}` : ''}`;
 }
+
+/** Guides with first steps for each topic. A guide taken off the site disappears here too. */
+export const sosGuides: Record<SosTopicId, string[]> = {
+  accident: ['road-crash'],
+  medical: ['medical-dispatch', 'animal-bite', 'snake'],
+  border: ['border-help'],
+  police: ['tourist-police', 'police-dispatch'],
+  passport: ['russian-consulate'],
+  property: ['fire-dispatch'],
+  safety: ['beach-safety', 'tsunami', 'snake'],
+};

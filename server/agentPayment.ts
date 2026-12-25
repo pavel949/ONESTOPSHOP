@@ -2,15 +2,33 @@ import type { Express } from 'express';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
   requireUser,
-  isLedgerAdmin,
   ledgerDb,
-  BOOTSTRAPPED_ADMIN_EMAIL,
+  isPlatformOwner,
 } from './ledger';
 import { createRateLimiter, clientIp } from './security';
 import { readBooks } from './businessReport';
 import { fingerprint, hash87 } from './agentBooks';
 import { paymentReference } from '../src/domain/paymentReference';
 type Actor = { uid: string; email?: string };
+// The SDK retries INVALID_ARGUMENT only when its message says "transaction has
+// expired". Under contention the backend can instead close an existing
+// transaction with the exact error observed in CI #583. Restart the whole
+// idempotent payment transaction (including all reads), never an individual
+// write. Deterministic payment and marker IDs make a replay after commit safe.
+export async function retryClosedAgentPayment<T>(write: () => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await write();
+    } catch (error) {
+      const { code, message } = (error ?? {}) as { code?: number; message?: string };
+      const closed =
+        code === 3 &&
+        /^(?:3 INVALID_ARGUMENT: )?Transaction is invalid or closed\.?$/i.test(message ?? '');
+      if (!closed || attempt >= 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 50 * 2 ** attempt + Math.random() * 50));
+    }
+  }
+}
 export async function agentPayment(db: Firestore, actor: Actor, body: any) {
   const {
     destination,
@@ -51,10 +69,9 @@ export async function agentPayment(db: Firestore, actor: Actor, body: any) {
   const root = db.doc('businessOperations/' + destination);
   const payment = root.collection('agentPayments').doc(id);
   const marker = db.doc('auditLog/offline_' + id);
-  return db.runTransaction(async (tx) => {
+  return retryClosedAgentPayment(() => db.runTransaction(async (tx) => {
     if (
-      actor.email !== BOOTSTRAPPED_ADMIN_EMAIL ||
-      !(await isLedgerAdmin(actor, tx)) ||
+      !(await isPlatformOwner(actor, tx)) ||
       actor.uid === partner
     )
       throw Error('access');
@@ -122,7 +139,7 @@ export async function agentPayment(db: Firestore, actor: Actor, body: any) {
     for (const key of keys)
       tx.update(root.collection('channels').doc(key), { agentPayment: id });
     return { recorded: true, duplicate: false };
-  });
+  }));
 }
 export function registerAgentPayment(app: Express) {
   app.post(

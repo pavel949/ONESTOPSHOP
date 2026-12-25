@@ -1,3 +1,4 @@
+import { useGuides } from '../services/guidesLive';
 import {editionTrip, withEditionTrip} from '../domain/editionTrip';
 import React, {useState, useEffect, useRef} from 'react';
 import {Archive, ArrowRight, Bookmark, SlidersHorizontal, MapPin} from 'lucide-react';
@@ -9,7 +10,7 @@ import {safeLifestyleUrl, type LifestyleArticle} from '../domain/lifestyle';
 import EditionSearchResults from './EditionSearchResults';
 import {areaChoices} from '../domain/areaNames';
 import LifestyleArticlePage, {type EditionProps, SaveStory} from './LifestyleArticlePage';
-import {PublishedLifestyleIssues} from './LifestyleIssueDesk';
+import {LifestylePublishedIssues} from './LifestyleIssueDesk';
 
 type Books={saved:string[];toggle:(key:string,article?:LifestyleArticle)=>void};
 
@@ -50,6 +51,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const list=archive||!!topic||!!filters.size;
   const day=editionDay(destination);
   const [stories,setStories]=useState<Item[]>([]);
+  const {rows:guideRows}=useGuides();
   const [next,setNext]=useState<string|null>(null);
   const [request,setRequest]=useState({cursor:''});
   const [status,setStatus]=useState<'loading'|'failed'|'ready'>('loading');
@@ -106,7 +108,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
     const frame=requestAnimationFrame(()=>{restoreStory();restored.current=true});
     return ()=>cancelAnimationFrame(frame);
   },[status,next,stories]);
-  const guides=destination==='phuket'&&!archive?lifestyleGuides(locale).map(guideItem):[];
+  const guides=destination==='phuket'&&!archive?lifestyleGuides(locale,guideRows).map(guideItem):[];
   const items=[...stories,...guides];
   const visible=items.filter(item=>(!bookmarks||saved.includes(item.key))&&matchItem(item,topic,filters,day,destination));
   if(bookmarks)visible.sort((a,b)=>saved.indexOf(a.key)-saved.indexOf(b.key));
@@ -182,7 +184,7 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
   const timings:Record<string,string>={today:t('Сегодня','Today'),tomorrow:t('Завтра','Tomorrow'),weekend:t('В выходные','This weekend'),
     free:t('Бесплатно','Free'),family:t('С детьми','With kids'),indoor:t('В помещении','Indoors'),accessible:t('Безбарьерный доступ','Accessible'),reservation:t('По записи','Reservation required')};
   const audienceNames:Record<string,string>={family:t('Семьи','Families'),owner:t('Собственники','Owners'),resident:t('Жители','Residents'),visitor:t('Гости','Visitors')};
-  const areas=areaChoices(items.map(i=>i.area));
+  const areas=areaChoices(items.map(i=>i.area),t);
   const quick=Object.keys(timings).filter(k=>items.some(i=>withinPeriod(i,k,day,destination)));
   const results=archive||topic||filters.size;
   const navTitle=t('Рубрики','Sections');
@@ -257,6 +259,6 @@ function Feed({destination,locale,saved,toggle}:EditionProps&Books) {
       <div className="ed-grid">{items.slice(0,3).map(i=>card(i))}</div>
     </section>)}
     {list&&status==='ready'&&next&&<button className="ed-link mt-5" onClick={()=>setRequest({cursor:next})}>{t('Показать ещё','Load more')}</button>}
-    {!list&&status==='ready'&&<PublishedLifestyleIssues destination={destination} locale={locale}/>}
+    {!list&&status==='ready'&&<LifestylePublishedIssues destination={destination} locale={locale}/>}
   </>;
 }

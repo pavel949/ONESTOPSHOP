@@ -124,6 +124,7 @@ export async function verifyAndConfirmPayment(params: {
     paymentReference: confirmData.paymentReference,
     receiptNumber: confirmData.receiptNumber,
     netAmountUsd: confirmData.netAmountUsd,
+    thbAmount: sessionData.thbAmount,
     discountUsd: sessionData.discountUsd || 0,
     promoCode: sessionData.appliedPromoCode,
     invoiceStatus: confirmData.invoiceStatus,
@@ -178,7 +179,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   const liveThbRate = isValidThbPerUsd(paymentRails.thbPerUsd) ? paymentRails.thbPerUsd : getThbPerUsd();
   const knownThbRate = isValidThbPerUsd(liveThbRate);
   const estimate = (usd: number) => currency === 'THB'
-    ? formatThb(checkoutBaht(usd, liveThbRate))
+    ? formatThb(Math.round(checkoutBaht(usd, liveThbRate)))
     : formatPrice(usd, undefined, { exact: true });
   const allRails: Array<{
     id: PaymentMethodId;
@@ -194,8 +195,8 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
     },
     {
       id: 'bank_wire',
-      label: t('Банковским переводом / SWIFT', 'Bank Wire'),
-      sub: t('На счёт платформы · USD', 'Platform account · USD'),
+      label: t('Банковским переводом', 'Bank transfer'),
+      sub: t('По реквизитам из счёта', 'To the account on the invoice'),
       icon: Landmark,
     },
     ...(allowDeferredInvoice
@@ -203,7 +204,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
           {
             id: 'manager_invoice' as const,
             label: t('Через специалиста', 'Via manager'),
-            sub: t('Касса платформы · USD', 'Platform cashier · USD'),
+            sub: t('Договоримся в WhatsApp', 'Agreed on WhatsApp'),
             icon: FileText,
           },
         ]
@@ -264,7 +265,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       </div>
 
       {/* Payment Rail Selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1.5">
         {rails.map((rail) => {
           const Icon = rail.icon;
           const active = paymentMethod === rail.id;
@@ -387,11 +388,11 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
 
       <p className={`text-xs leading-relaxed ${isDark ? 'text-muted' : 'text-muted'}`}>
         {selected && (paymentMethod === 'manager_invoice'
-          ? t('Когда счёт будет готов, согласуйте со специалистом оплату в кассе платформы. Касса принимает оплату в USD. Дождитесь подтверждения заявки.',
-              'Once invoiced, arrange payment in USD at the platform cashier with a manager. Your request requires confirmation.')
+          ? t('Мы получим заявку, проверим даты и договоримся с вами об оплате. Сейчас платить не нужно.',
+              'We receive your request, check the dates and agree on payment with you. Nothing to pay now.')
           : paymentMethod === 'bank_wire'
-            ? t('Дождитесь счёта и реквизитов платформы. Перевод в USD проверим отдельно. Бронь пока не подтверждена.',
-                'Wait for invoice registration and platform bank details. USD transfers require verification. Booking is pending.')
+            ? t('Сразу после заявки покажем реквизиты, сумму и код платежа. Они останутся в вашем кабинете. Бронь подтвердим, когда придёт перевод.',
+                'Right after the request you get the account, amount and payment code. They stay in your account. We confirm the booking once the transfer arrives.')
             : t('Оплатить картой можно после проверки заявки. Дождитесь подтверждения брони.',
                 'Card payment follows order validation. Booking requires confirmation.'))}
       </p>

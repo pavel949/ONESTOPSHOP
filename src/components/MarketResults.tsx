@@ -5,7 +5,11 @@ import {useLanguage} from '../i18n';
 // market again starts fresh, while Back restores that particular result list.
 type Snapshot = {scope:string; filters:unknown; pages:Record<string,number>; y:number};
 const snapshots=new Map<string,Snapshot>();
-const size=3;
+// Six fills whole rows in the three-column grid. Guide cards stand four across, so they come in eights.
+export const FIRST_PAGE=6;
+const pageOf=(group:string)=>group==='guide'?8:FIRST_PAGE;
+// One or two leftovers are shown at once: a button that reveals a single card only costs a tap.
+export const shownCount=(limit:number,total:number)=>total-limit<=2?total:limit;
 
 export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void) {
   const {t}=useLanguage();
@@ -67,13 +71,13 @@ export function useMarketResults<T>(scope:string, filters:T, restore:(v:T)=>void
   },[scope]);
 
   function visible<R>(group:string,rows:R[]){
-    return rows.slice(0,pages[group]??size);
+    return rows.slice(0,shownCount(pages[group]??pageOf(group),rows.length));
   }
   function more(group:string,total:number){
-    const count=pages[group]??size;
+    const count=shownCount(pages[group]??pageOf(group),total);
     if(total<=count)return null;
-    return <button type="button" className="w-full min-h-12 rounded-ctl border border-line text-sm font-semibold text-brand hover:bg-brand-50"
-      onClick={()=>set({criteria,pages:{...pages,[group]:count+6}})}>
+    return <button type="button" className="mt-4 w-full min-h-12 rounded-full border border-line text-sm font-semibold text-brand hover:bg-brand-50"
+      onClick={()=>set({criteria,pages:{...pages,[group]:count+pageOf(group)}})}>
       {t('Показать ещё','Show more')} · {t('Осталось','Remaining')} {total-count}
     </button>;
   }

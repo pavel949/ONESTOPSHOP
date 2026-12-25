@@ -1,4 +1,4 @@
-import { FieldPath, type Firestore, type Transaction, type DocumentSnapshot, type DocumentReference } from 'firebase-admin/firestore';
+import { type Firestore, type Transaction, type DocumentSnapshot, type DocumentReference } from 'firebase-admin/firestore';
 import { DEFAULT_COMMISSIONS_REGISTRY } from '../src/utils/platformRegistries';
 import { acceptedCommissionPcts, categoryCommissionPct, commissionIsSufficient, issuedAt, rentalVertical } from '../src/domain/pricing';
 
@@ -30,19 +30,6 @@ function fail(): never { throw new OrderBindingError('Order requires manual revi
 function exact(a: unknown, b: unknown): void { if (a !== b) fail(); }
 function id(value: unknown): string { if (typeof value !== 'string' || !ID.test(value)) fail(); return value; }
 function cents(value: unknown): number { const n = Math.round(Number(value) * 100); if (!Number.isSafeInteger(n) || n < 0) fail(); return n; }
-
-/** Numeric aggregates use fixed-size pages, never a full collection scan. */
-export async function readExactCount(query: FirebaseFirestore.Query): Promise<number> {
-  let count = 0;
-  let cursor: DocumentSnapshot | undefined;
-  for (;;) {
-    const base = query.orderBy(FieldPath.documentId()).limit(101);
-    const page = await (cursor ? base.startAfter(cursor) : base).get();
-    count += page.docs.length;
-    if (count > 100 || page.docs.length < 101) return count;
-    cursor = page.docs[page.docs.length - 1];
-  }
-}
 
 export interface BindingReader { get(ref: DocumentReference): Promise<DocumentSnapshot>; }
 

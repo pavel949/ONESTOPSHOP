@@ -22,7 +22,7 @@ if (media) for (const prefix of MEDIA_PREFIXES) rmSync('dist/'+prefix, {recursiv
 const runtime = Object.keys(JSON.parse(readFileSync('package.json','utf8')).dependencies);
 const external = [...runtime,'vite'].flatMap(name=>[name,name+'/*']);
 await server({entryPoints:['server.ts'],bundle:true,platform:'node',format:'cjs',external,
-  sourcemap:true,outfile:'dist/server.cjs',define:{'import.meta.env':'{}',__OSS_SOURCE__:JSON.stringify(id),__MEDIA_ORIGIN__:JSON.stringify(media??'')}});
+  sourcemap:false,outfile:'dist/server.cjs',define:{'import.meta.env':'{}',__OSS_SOURCE__:JSON.stringify(id),__MEDIA_ORIGIN__:JSON.stringify(media??'')}});
 if (id !== sourceId()) throw Error('Source changed during build');
 console.log('OneStopShop source',id);
 console.log('Media', media ? 'from '+media : 'served locally');

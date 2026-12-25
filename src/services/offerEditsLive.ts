@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { applySiteEdits } from '../domain/siteCards';
 import { applyOfferEdits, type OfferEdit } from '../domain/offerEdits';
 import { trips, setShownTrips } from '../data/phuketTrips';
 import { phuketServices, setShownServices } from '../data/phuketServices';
@@ -13,6 +14,7 @@ const listeners = new Set<() => void>();
 function apply(edits: Record<string, OfferEdit>) {
   setShownTrips(applyOfferEdits(trips, edits));
   setShownServices(applyOfferEdits(phuketServices, edits));
+  applySiteEdits(edits);
   version++;
   listeners.forEach((l) => l());
 }

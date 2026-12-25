@@ -1,4 +1,3 @@
-import {localMarkets} from '../domain/localMarkets';
 import { withSeedRu } from './seedRu';
 import {
   StayListing,
@@ -6,7 +5,6 @@ import {
   InvestmentProperty,
   CharterListing,
   PropertyComplex,
-  CatalogVertical,
   CatalogOffering,
   StaffMember,
   DeveloperProfile,
@@ -31,7 +29,7 @@ export function buildSeedStays(ownerId: string): StayListing[] {
       amenities: ['Private Pool', 'Ocean View', 'Gym', 'Fiber Wi-Fi', '24/7 Security'],
       occupancyRate: 85,
       adr: 420,
-      description: '4-bedroom luxury pool villa overlooking Bangtao Bay with TM30 registration and dedicated workspace.',
+      description: '4-bedroom luxury pool villa overlooking Bang Tao Bay with TM30 registration and dedicated workspace.',
       ownerId,
       approvalStatus: 'approved',
       otaSync: { airbnb: true, booking: false, expedia: true },
@@ -308,13 +306,13 @@ export function buildSeedCharters(ownerId: string): CharterListing[] {
       destinationId: 'phuket',
       title: 'Range Rover Autobiography & Chauffeur Option',
       category: 'car',
-      area: 'Bangtao / Airport',
+      area: 'Phuket Airport',
       pricePerDay: 290,
       pricePerWeek: 1750,
       capacity: 5,
       specs: 'Plug-in Hybrid · Comprehensive Insurance · Villa Delivery',
       image: 'local://ch_car_1',
-      description: 'Delivered directly to Phuket Airport or your Bangtao/Laguna villa with full first-class expat insurance and optional bilingual driver.',
+      description: 'Delivered directly to Phuket Airport or your Bang Tao/Laguna villa with full first-class expat insurance and optional bilingual driver.',
       ownerId,
       approvalStatus: 'approved',
     },
@@ -387,7 +385,7 @@ export function buildSeedInvestments(ownerId: string): InvestmentProperty[] {
     {
       id: 'inv_1',
       destinationId: 'phuket',
-      title: 'Bangtao Premium Heights Sea-View Condo',
+      title: 'Bang Tao Premium Heights Sea-View Condo',
       area: 'Bangtao',
       purchasePrice: 280000,
       projectedYield: 8.9,
@@ -455,14 +453,12 @@ export function buildSeedInvestments(ownerId: string): InvestmentProperty[] {
   ];
 }
 
-export { buildDefaultRelocationTasks } from './relocationTasks';
-
 function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
   return [
     {
       id: 'prop_phuket_resort_1',
       destinationId: 'phuket',
-      title: 'Andaman Kamala Beach Resort & Residences',
+      title: 'Andaman Bang Tao Beach Resort & Residences',
       propertyClass: 'resort',
       dealModes: ['rent_short', 'rent_long', 'buy_resale'],
       area: 'Bangtao',
@@ -481,9 +477,9 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       maxGuests: 4,
       areaSqm: 145,
       coordinates: { lat: 7.9884, lng: 98.2932 },
-      address: '88/12 Moo 5, Bangtao Beach Road, Cherngtalay, Phuket 83110',
+      address: '88/12 Moo 5, Bang Tao Beach Road, Cherngtalay, Phuket 83110',
       distances: [
-        { label: 'Bangtao Beach Access', category: 'beach', distanceKm: 0.2, driveMinutes: 1, walkMinutes: 3, lat: 7.9911, lng: 98.2908 },
+        { label: 'Bang Tao Beach Access', category: 'beach', distanceKm: 0.2, driveMinutes: 1, walkMinutes: 3, lat: 7.9911, lng: 98.2908 },
         { label: 'Boat Avenue & Porto de Phuket', category: 'shopping', distanceKm: 2.1, driveMinutes: 5, lat: 7.9905, lng: 98.3085 },
         { label: 'HeadStart International School (North)', category: 'school', distanceKm: 4.8, driveMinutes: 9, lat: 7.9772, lng: 98.3292 },
         { label: 'Phuket International Airport (HKT)', category: 'airport', distanceKm: 19.4, driveMinutes: 26, lat: 8.1132, lng: 98.3169 },
@@ -690,7 +686,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       highlights: [
         'Quiet botanical enclave 900m from uncrowded Layan Beach',
         'Dedicated pet-friendly wing & acoustic remote-work library',
-        'Managed by our 40+ Phuket team with same-day technical support',
+        'Managed by our Phuket team with same-day technical support',
       ],
       houseRules: ['Check-in 14:00 · Check-out 11:00', 'Registered pets allowed in Wings C & D', 'Non-smoking interiors'],
       amenities: ['80m Lagoon Pool', 'Pet-Friendly Wings', 'Co-Working Library', 'Sauna & Cold Plunge', 'EV Charging', 'Beach Shuttle'],
@@ -808,7 +804,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       coordinates: { lat: 7.9978, lng: 98.3019 },
       address: '112 Lagoon Road, Laguna Precinct, Cherngtalay, Phuket 83110',
       distances: [
-        { label: 'Bangtao / Laguna Beach', category: 'beach', distanceKm: 1.2, driveMinutes: 4, walkMinutes: 15, lat: 7.9998, lng: 98.2912 },
+        { label: 'Bang Tao / Laguna Beach', category: 'beach', distanceKm: 1.2, driveMinutes: 4, walkMinutes: 15, lat: 7.9998, lng: 98.2912 },
         { label: 'Boat Avenue Mall & Gourmet Market', category: 'shopping', distanceKm: 1.5, driveMinutes: 4, lat: 7.9905, lng: 98.3085 },
         { label: 'HeadStart International School', category: 'school', distanceKm: 4.1, driveMinutes: 8, lat: 7.9772, lng: 98.3292 },
         { label: 'Phuket International Airport (HKT)', category: 'airport', distanceKm: 17.8, driveMinutes: 23, lat: 8.1132, lng: 98.3169 },
@@ -911,7 +907,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
     {
       id: 'prop_phuket_newbuild_2',
       destinationId: 'phuket',
-      title: 'Bangtao Beachfront Residences Phase II (Off-Plan)',
+      title: 'Bang Tao Beachfront Residences Phase II (Off-Plan)',
       propertyClass: 'resort',
       dealModes: ['buy_new'],
       area: 'Bangtao',
@@ -951,9 +947,9 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       maxGuests: 4,
       areaSqm: 54,
       coordinates: { lat: 7.9942, lng: 98.2918 },
-      address: '62 Bangtao Beachfront Promenade, Cherngtalay, Phuket 83110',
+      address: '62 Bang Tao Beachfront Promenade, Cherngtalay, Phuket 83110',
       distances: [
-        { label: 'Bangtao Beach Waterfront', category: 'beach', distanceKm: 0.15, driveMinutes: 1, walkMinutes: 2, lat: 7.9948, lng: 98.2902 },
+        { label: 'Bang Tao Beach Waterfront', category: 'beach', distanceKm: 0.15, driveMinutes: 1, walkMinutes: 2, lat: 7.9948, lng: 98.2902 },
         { label: 'Boat Avenue & Villa Market', category: 'shopping', distanceKm: 2.3, driveMinutes: 5, lat: 7.9905, lng: 98.3085 },
         { label: 'HeadStart International School', category: 'school', distanceKm: 4.9, driveMinutes: 9, lat: 7.9772, lng: 98.3292 },
         { label: 'Phuket International Airport (HKT)', category: 'airport', distanceKm: 18.8, driveMinutes: 24, lat: 8.1132, lng: 98.3169 },
@@ -970,11 +966,11 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       },
       facilityGroups: [
         { category: 'Pools & Wellness', items: ['Beachfront Rooftop Pool', 'Thermal Longevity Spa', 'Sea-View Fitness Club'] },
-        { category: 'Investor Rights', items: ['38% Foreign Freehold Quota Left', 'Escrow Milestone Schedule', 'Chanote Land Title Verified'] },
+        { category: 'Investor Rights', items: ['38% Foreign Freehold Quota Left', 'Milestone Payment Schedule', 'Chanote Land Title Verified'] },
       ],
       rateCard: { cancellationPolicy: 'moderate', instantBook: false },
       highlights: [
-        '150m walk to Bangtao Beach with EIA approved',
+        '150m walk to Bang Tao Beach with EIA approved',
         '25% down payment · 40% upon Q2 2027 key handover',
         'Hospitality-managed rental pool with owner stay privileges',
       ],
@@ -1023,7 +1019,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       managedByTeam: true,
       otaSync: { airbnb: false, booking: false, expedia: false },
       image: 'local://prop_phuket_newbuild_2',
-      description: 'Second-phase beachfront launch in Bangtao with full EIA approval, remaining Foreign Freehold quota, and staged construction escrow payments.',
+      description: 'Second-phase beachfront launch in Bang Tao with full EIA approval, remaining Foreign Freehold quota, and staged construction payments.',
       ownerId,
       approvalStatus: 'approved',
     },
@@ -1091,7 +1087,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       rateCard: { cancellationPolicy: 'moderate', instantBook: false },
       highlights: [
         '30-year Hak Sewa leasehold + guaranteed extension',
-        'PBG building permit & notary escrow verified',
+        'PBG building permit',
         'Show villa completed and inspectable today in Berawa',
       ],
       houseRules: ['Notary due diligence lock included'],
@@ -1146,7 +1142,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
     {
       id: 'prop_phuket_villa_resale',
       destinationId: 'phuket',
-      title: 'Bangtao Private Pool Villa Estate',
+      title: 'Bang Tao Private Pool Villa Estate',
       propertyClass: 'villa',
       dealModes: ['rent_short', 'rent_long', 'buy_resale'],
       area: 'Bangtao',
@@ -1165,9 +1161,9 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       maxGuests: 8,
       areaSqm: 480,
       coordinates: { lat: 8.0064, lng: 98.3135 },
-      address: '19/8 Pasak Soi 8, Cherngtalay, Bangtao, Phuket 83110',
+      address: '19/8 Pasak Soi 8, Cherngtalay, Bang Tao, Phuket 83110',
       distances: [
-        { label: 'Bangtao Beach Club Strip', category: 'beach', distanceKm: 3.1, driveMinutes: 7, lat: 7.9911, lng: 98.2908 },
+        { label: 'Bang Tao Beach Club Strip', category: 'beach', distanceKm: 3.1, driveMinutes: 7, lat: 7.9911, lng: 98.2908 },
         { label: 'Blue Tree & Porto de Phuket', category: 'shopping', distanceKm: 1.8, driveMinutes: 4, lat: 7.9912, lng: 98.3088 },
         { label: 'HeadStart International School (North)', category: 'school', distanceKm: 3.6, driveMinutes: 7, lat: 7.9772, lng: 98.3292 },
         { label: 'Phuket International Airport (HKT)', category: 'airport', distanceKm: 16.5, driveMinutes: 22, lat: 8.1132, lng: 98.3169 },
@@ -1270,7 +1266,7 @@ function buildBaseSeedProperties(ownerId: string): PropertyComplex[] {
       managedByTeam: true,
       otaSync: { airbnb: true, booking: false, expedia: false },
       image: 'local://prop_phuket_villa_resale',
-      description: 'Expansive private pool villa enclave five minutes from Bangtao Beach, available for short retreats, monthly stays, or private acquisition.',
+      description: 'Expansive private pool villa enclave five minutes from Bang Tao Beach, available for short retreats, monthly stays, or private acquisition.',
       ownerId,
       approvalStatus: 'approved',
     },
@@ -1645,150 +1641,7 @@ export function enrichProjectWithDefaults(complex: PropertyComplex): PropertyCom
   };
 }
 
-export function buildSeedCatalogVerticals(): CatalogVertical[] {
-  return [
-    ...localMarkets,
-    {
-      id: 'sea_programs',
-      slug: 'sea_programs',
-      title: 'Sea Programs, Yachts & Catamarans',
-      titleRu: 'Морские прогулки, яхты и катамараны',
-      group: 'experiences',
-      description: 'Private yacht charters, sailing catamarans, Phi Phi & Similan routes, and island hopping.',
-      descriptionRu: 'Приватные чартеры, парусные катамараны, маршруты на Пхи-Пхи, Симиланы и острова.',
-      commissionRate: 0.15,
-      slaMinutes: 20,
-      subcategories: ['Private Yachts', 'Sailing Catamarans', 'Island Excursions', 'Fishing Charters', 'Diving & Snorkeling'],
-      attributeSchema: [
-        { key: 'marinaPier', label: 'Departure Pier / Marina', type: 'text', placeholder: 'Ao Po Grand Marina' },
-        { key: 'vesselLengthFt', label: 'Vessel Length (ft)', type: 'number', placeholder: '55' },
-        { key: 'captainIncluded', label: 'Captain & Crew Included', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 1,
-    },
-    {
-      id: 'shows_events',
-      slug: 'shows_events',
-      title: 'Shows, Tickets & Beach Clubs',
-      titleRu: 'Шоу, билеты и пляжные клубы',
-      group: 'experiences',
-      description: 'VIP seating for cultural spectacles, Siam Niramit, Carnival Magic, Muay Thai & beach club cabanas.',
-      descriptionRu: 'VIP-ложи на шоу, Сиам Нирамит, Carnival Magic, Muay Thai и кабаны в пляжных клубах.',
-      commissionRate: 0.12,
-      slaMinutes: 15,
-      subcategories: ['Cultural Shows', 'Muay Thai VIP', 'Beach Club Cabanas', 'Waterparks'],
-      attributeSchema: [
-        { key: 'venueName', label: 'Venue Name', type: 'text', placeholder: 'Kamala Cultural Park' },
-        { key: 'transferIncluded', label: 'Roundtrip Hotel Transfer', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 2,
-    },
-    {
-      id: 'food_culture',
-      slug: 'food_culture',
-      title: 'Food, Private Chefs & Culture',
-      titleRu: 'Гастрономия, шеф-повар на виллу и культура',
-      group: 'experiences',
-      description: 'In-villa Michelin-trained chefs, Phuket Old Town culinary walks, and private mixology sessions.',
-      descriptionRu: 'Выездной шеф-повар на виллу, гастро-туры по Старому городу и дегустации.',
-      commissionRate: 0.12,
-      slaMinutes: 30,
-      subcategories: ['Private Villa Chef', 'Culinary Tours', 'Cooking Classes', 'Sunset Dinner Cruise', 'Wine & Tasting'],
-      attributeSchema: [
-        { key: 'cuisineStyle', label: 'Cuisine & Dietary Scope', type: 'text', placeholder: 'Southern Thai & Seafood' },
-        { key: 'coursesCount', label: 'Courses Included', type: 'number', placeholder: '5' },
-      ],
-      isActive: true,
-      sortOrder: 3,
-    },
-    {
-      id: 'wellness_nature',
-      slug: 'wellness_nature',
-      title: 'Wellness, Golf & Nature Outdoors',
-      titleRu: 'Велнес, гольф и заповедная природа',
-      group: 'experiences',
-      description: 'Ethical elephant sanctuaries, championship golf tee times, in-villa spa, and longevity retreats.',
-      descriptionRu: 'Этичные слоновьи заповедники, гольф-клубы, выездной SPA и ретриты.',
-      commissionRate: 0.12,
-      slaMinutes: 30,
-      subcategories: ['In-Villa Spa & Longevity', 'Traditional Massage', 'Yoga & Retreats', 'Muay Thai & Fitness', 'Ice Bath & Recovery', 'Golf Tee Times', 'Ethical Sanctuaries', 'Jungle & Waterfall'],
-      attributeSchema: [
-        { key: 'locationZone', label: 'Club / Sanctuary Zone', type: 'text', placeholder: 'Laguna / Blue Canyon' },
-        { key: 'equipmentIncluded', label: 'Gear & Caddie Included', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 4,
-    },
-    {
-      id: 'property_care',
-      slug: 'property_care',
-      title: 'Cleaning, Repairs & Pest Control',
-      group: 'services',
-      description: '40+ on-island maintenance crews for housekeeping, AC & MEP engineering, pool care, and pest control.',
-      commissionRate: 0.1,
-      slaMinutes: 45,
-      subcategories: ['Deep Cleaning', 'Engineering & AC Repair', 'Pest Control', 'Pool & Garden', 'Turnkey Care'],
-      attributeSchema: [
-        { key: 'serviceFrequency', label: 'Frequency / Warranty', type: 'text', placeholder: 'One-off or Monthly SLA' },
-        { key: 'inHouseCrew', label: '40+ Phuket Crew Dispatched', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 5,
-    },
-    {
-      id: 'arrival_concierge',
-      slug: 'arrival_concierge',
-      title: 'VIP Fast-Track, Transfers & Relocation',
-      group: 'services',
-      description: 'HKT meet and assist, border entry consultations, airport transfers, visas, TM30 and school tours.',
-      commissionRate: 0.1,
-      slaMinutes: 15,
-      subcategories: ['Airport Fast-Track', 'Executive Transfers', 'Car & Motorbike Rental', 'Boat & Yacht Transfers', 'Visa & Legal Filing'],
-      attributeSchema: [
-        { key: 'terminalOrZone', label: 'Terminal / Coverage Zone', type: 'text', placeholder: 'HKT International' },
-        { key: 'bilingualEscort', label: 'EN / RU / TH Escort', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 6,
-    },
-    {
-      id: 'business_services',
-      slug: 'business_services',
-      title: 'Business Incorporation, BOI & Tax Advisory',
-      group: 'services',
-      description: 'Turnkey Thai Co. Ltd. / BOI / Bali PT PMA company setup, corporate banking, Non-B work permits, and tax residency structuring.',
-      commissionRate: 0.12,
-      slaMinutes: 30,
-      subcategories: ['Company Registration (Co. Ltd / PMA)', 'BOI & Work Permits', 'Corporate Accounting & Tax'],
-      attributeSchema: [
-        { key: 'jurisdiction', label: 'Jurisdiction / Board', type: 'text', placeholder: 'Thailand BOI / DBD / Indonesia OSS' },
-        { key: 'bilingualCounsel', label: 'EN / RU Corporate Lawyer', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 7,
-    },
-    {
-      id: 'tours_excursions',
-      slug: 'tours_excursions',
-      title: 'Tours & Excursions',
-      titleRu: 'Туры и экскурсии',
-      group: 'experiences',
-      description: 'Island hopping, temples and Old Town, jungle adventures and ethical elephant sanctuaries with licensed guides.',
-      descriptionRu: 'Острова, храмы и Старый город, джунгли и этичные приюты для слонов с лицензированными гидами.',
-      commissionRate: 0.15,
-      slaMinutes: 20,
-      subcategories: ['Island Hopping', 'Temples & Culture', 'Jungle & Adventure', 'Eco & Elephants'],
-      attributeSchema: [
-        { key: 'guideLanguages', label: 'Guide Languages', type: 'text', placeholder: 'RU / EN' },
-        { key: 'privateOption', label: 'Private Option Available', type: 'boolean' },
-      ],
-      isActive: true,
-      sortOrder: 8,
-    },
-  ];
-}
+export {buildSeedCatalogVerticals} from '../domain/catalogSections';
 
 export function buildSeedCatalogOfferings(ownerId: string): CatalogOffering[] {
   const items: CatalogOffering[] = [
@@ -2609,12 +2462,12 @@ const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
     activeProjectsCount: 2,
     totalUnitsDelivered: 890,
     avgProjectedYieldPct: 9.8,
-    specialtyArea: 'Bangtao & Surin Beachfront',
+    specialtyArea: 'Bang Tao & Surin Beachfront',
     ownershipFocus: 'Beachfront Branded Residences & Rental Pool Condos',
     trackRecordSummary:
-      'Coastal boutique developer focused on walkable beachfront launches within 200m of Bangtao and Surin sands, backed by milestone escrow and hotel rental management.',
+      'Coastal boutique developer focused on walkable beachfront launches within 200m of Bang Tao and Surin sands, with milestone payment plans and hotel rental management.',
     trackRecordSummaryRu:
-      'Девелопер первой береговой линии Бангтао и Сурина: проекты в 150–200 м от пляжа с поэтапной эскроу-рассрочкой, согласованным EIA и отельным пулом аренды.',
+      'Девелопер первой береговой линии Бангтао и Сурина: проекты в 150–200 м от пляжа с поэтапной рассрочкой, согласованным EIA и отельным пулом аренды.',
     verifiedTier: 'boutique_verified',
     warrantyYears: 5,
   },
@@ -2645,7 +2498,7 @@ const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
     activeProjectsCount: 1,
     totalUnitsDelivered: 1950,
     avgProjectedYieldPct: 8.6,
-    specialtyArea: 'Bangtao & Kamala Coastal Strips',
+    specialtyArea: 'Bang Tao & Kamala Coastal Strips',
     ownershipFocus: '5-Star Hotel-Managed Suites & Resort Residences',
     trackRecordSummary:
       'Institutional coastal hospitality operator managing resort-grade suites with audited year-round ADR, OTA distribution, and 24/7 concierge.',
@@ -2663,7 +2516,7 @@ const SEED_DEVELOPER_PROFILES: DeveloperProfile[] = [
     activeProjectsCount: 1,
     totalUnitsDelivered: 145,
     avgProjectedYieldPct: 9.8,
-    specialtyArea: 'Pasak, Bangtao & Layan Hills',
+    specialtyArea: 'Pasak, Bang Tao & Layan Hills',
     ownershipFocus: 'Private Gated Pool Villas (Leasehold / Thai Co. Freehold)',
     trackRecordSummary:
       'Architectural villa builder crafting double-gated 3–5BR saltwater pool estates engineered for multi-generational families and high-ADR seasonal charters.',

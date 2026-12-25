@@ -1,3 +1,4 @@
+import type {ServiceCategorySource} from '../domain/serviceCategoryRegistry';
 import { askConfirm } from './ConfirmDialog';
 import {CatalogIntake} from './CatalogIntake';
 import {catalogCsv} from '../domain/catalogIntake';
@@ -7,7 +8,7 @@ import { useLanguage } from '../i18n';
 import type { CatalogOffering, CatalogVertical, ServiceProvider } from '../types';
 import { availableExperiences, experienceCategories } from '../domain/supplierExperience';
 import {
-  eligiblePrices, maxPreviewBytes, supplierBatch, maxSupplierRows, planSupplierImport, serviceCategories, serviceUnits,
+  eligiblePrices, maxPreviewBytes, supplierBatch, maxSupplierRows, planSupplierImport, serviceUnits,
   serviceAreaHeader, supplierHeaders, supplierTemplate, supplierTitle, type ImportMode, type SupplierPlan,
 } from '../domain/supplierImport';
 import { commitSupplierImport, resumeSupplierImport } from '../services/supplierImport';
@@ -19,6 +20,8 @@ interface Props {
   providers: ServiceProvider[];
   offerings: CatalogOffering[];
   verticals: CatalogVertical[];
+  serviceCategoryIds: readonly string[];
+  serviceCategoriesSource?: ServiceCategorySource;
   refresh: () => Promise<void>;
 }
 
@@ -28,7 +31,7 @@ export default function SupplierImport(props: Props) {
   return <ImportForm key={JSON.stringify([props.uid,props.destinationId])} {...props}/>;
 }
 
-function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refresh}: Props & {key?:string}) {
+function ImportForm({admin,uid,destinationId,providers,offerings,verticals,serviceCategoryIds,serviceCategoriesSource,refresh}: Props & {key?:string}) {
   const {t,locale} = useLanguage();
   const thai=locale==='th';
   const [mode,setMode] = useState<ImportMode>('service');
@@ -38,7 +41,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
   const [plan,setPlan] = useState<SupplierPlan>();
   const [message,setMessage] = useState('');
   const [receipt,setReceipt] = useState<SupplierPlan['rows']>([]);
-  const scope = {uid,destinationId,verticals,listings:[...providers,...offerings]};
+  const scope = {uid,destinationId,verticals,serviceCategoryIds,listings:[...providers,...offerings]};
   const modes = {
     service:thai?'เพิ่มบริการ':t('Новые услуги','New services'),
     experience:thai?'เพิ่มกิจกรรม':t('Новые впечатления','New experiences'),
@@ -61,6 +64,7 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
     setPlan(undefined);
   }
   async function preview(resume = false) {
+    if(mode==='service'&&serviceCategoriesSource==='unavailable'){setMessage(t('Справочник недоступен. Обновите страницу.','Registry unavailable. Refresh the page.'));return;}
     setBusy(true);
     setMessage('');
     setPlan(undefined);
@@ -124,8 +128,10 @@ function ImportForm({admin,uid,destinationId,providers,offerings,verticals,refre
         <p>{t('Новые названия должны быть уникальны. После сохранения нужна модерация.',
           'Use unique titles. New records require review.')}</p>
         {mode === 'service' ? <>
-          <p>category · {serviceCategories.join(', ')}</p>
+          <p>category · {serviceCategoryIds.join(', ')}</p>
           <p>pricingUnit · {serviceUnits.join(', ')}</p>
+          {!serviceCategoryIds.length&&<p role="status">{t('Нет доступных категорий услуг. Обратитесь к администратору.','No available service categories. Contact an administrator.')}</p>}
+          {serviceCategoriesSource!=='stored'&&<p>{serviceCategoriesSource==='unavailable'?t('Справочник недоступен. Повторите после обновления.','Registry unavailable. Refresh before retrying.'):t('Справочник не заполнен. Используются базовые коды.','Registry not initialized; base IDs are shown.')}</p>}
         </> : <>
           <p>pricingUnit · per_trip, per_day, per_person, per_hour, per_visit, monthly</p>
           <p>{t('Вместимость от 1 до 500. Доступные направления и подкатегории','Capacity from 1 to 500. Available vertical IDs and subcategories')}</p>

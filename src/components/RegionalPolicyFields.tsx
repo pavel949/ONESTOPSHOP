@@ -56,14 +56,12 @@ export default function RegionalPolicyFields({policy, change, partners, setPartn
       <label>{t('Название','Name')}<input className={style} required value={p.name} onChange={e=>edit(i,{name:e.target.value})}/></label>
       <label>{t('Категория','Category')}<select className={style} value={p.category} onChange={e=>edit(i,{category:e.target.value as Partner['category']})}>
         {['legal','visa','cleaning','driver','tutor','developer'].map(c=><option key={c}>{c}</option>)}</select></label>
-      <label>{t('Комиссия, доля от 0 до 1','Commission fraction, 0 to 1')}<input className={style} type="number" min="0" max="1" step="any" required
-        value={p.commissionRate} onChange={e=>edit(i,{commissionRate:e.target.valueAsNumber})}/></label>
       <label>{t('Ответ, минут','Response time in minutes')}<input className={style} type="number" required min="0" value={p.slaResponseMin}
         onChange={e=>edit(i,{slaResponseMin:e.target.valueAsNumber})}/></label>
       {editable && <button type="button" className="text-danger text-left py-2" onClick={()=>setPartners(partners.filter((_,j)=>j!==i))}>{t('Удалить','Remove')} {p.name}</button>}
     </div>)}
     {editable && <button type="button" className="p-3 rounded-ctl bg-brand text-white" disabled={partners.length>=30}
-      onClick={()=>setPartners([...partners,{id:crypto.randomUUID(),name:'',category:'legal',commissionRate:0,slaResponseMin:0}])}>
+      onClick={()=>setPartners([...partners,{id:crypto.randomUUID(),name:'',category:'legal',slaResponseMin:0}])}>
       {t('Добавить партнёра','Add regional partner')}</button>}
   </fieldset>;
 }

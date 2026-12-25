@@ -1,3 +1,5 @@
+import {areaKey,areaLabel} from '../domain/areaNames';
+import {MARKET_CHIP_CLASS} from './UnifiedMarketCard';
 import {BrowseContext} from './Discover'
 import {ShopRoute} from './ShopRoute'
 import {useUrlFilters} from '../hooks/useUrlFilters'
@@ -7,11 +9,9 @@ import {publishedPrice} from '../domain/catalogPresentation';
 import './storefront.css';
 import {AccountShelf} from './AccountShelf';
 import {Fragment,useContext} from 'react';
-import {photoFor} from '../data/photos';
-import {CategoryArt} from './CategoryArt';
 import {useShelf} from './Shelf';
 import {useEffect,useState} from 'react';
-import {Heart} from 'lucide-react';
+import {MarketHeartButton} from './UnifiedMarketCard';
 import MarketplacePageHeader from './MarketplacePageHeader';
 import {districtFilter,primaryServices,type Branch} from '../domain/marketTree';
 import type {ServiceProvider,CatalogOffering,CharterListing,ReviewRecord} from '../types';
@@ -34,7 +34,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   const [categories,setCategories]=useState<string[]>([]);
   const [types,setTypes]=useState<string[]>([]);
   const {options:areas,active,matches:inDistrict}=districtFilter(rows,districts);
-  const near=active.join(', ');
+  const near=active.map(a=>areaLabel(a,t)).join(', ');
   useEffect(()=>{if(rows.length&&active.length!==districts.length)setDistricts(active)},[near,districts]);
   function choose(path:string[]){setTrail(path);setCategories([]);setTypes([])}
   function accepts(root:string,type:string){
@@ -85,20 +85,22 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   useEffect(()=>{if(unit!==currency){setUnit(currency);setLimit('')}},[currency,unit])
 
 
-  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a!,a!])} values={districts} change={setDistricts}/>;
+  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a,areaLabel(a,t)])} values={districts} change={setDistricts}/>;
   function matches(row:Listing,path:Path){
     return accepts(path[0].id,path[1].id) && under(path,trail) && (!only||ids.includes(keyOf(row))) && inDistrict(row) &&
       (!limit||(publishedPrice(price(row))&&price(row)*rate<=Number(limit)+1e-8)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
   }
   function reset(){choose([]);setDistricts([]);setLimit('');filter(false);show('');setDate('')}
   const count=[categories.length,types.length,near,limit,only,trail.length>(route?.root?1:0),service&&date].filter(Boolean).length;
+  // Offers made to order have no price limit or calendar of their own to fail here.
+  const narrowed=Boolean(categories.length||types.length||only||trail.length>(route?.root?1:0));
   const todayEnabled=quickIds.includes('today')||date===today;
   const quickFilters=(includeDate:boolean)=><>{[['today',t('Сегодня','Today')],['near',t('Район','Area')],['price',t('Цена до','Max price')]].filter(([id])=>quickIds.includes(id)|| (id==='today'?date===today:id==='near'?near:limit)||panel===id).map(([id,title])=>{
     if(id==='today'&&!includeDate)return null;
     if(id==='near'&&!areas.length&&!near)return null;
     if(id==='near'&&areas.length)return <Fragment key={id}>{areaPicker}</Fragment>;
     const active=id==='today'?date===today:panel===id||Boolean(id==='near'?near:limit);
-    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={'min-h-11 rounded-ctl border border-line px-2 text-xs font-medium '+(active?'bg-brand text-white':'bg-white')}
+    return <button key={id} type="button" aria-pressed={id==='today'?active:undefined} aria-expanded={id==='today'?undefined:panel===id} data-active={active} className={MARKET_CHIP_CLASS+(active?' !bg-ocean-50 !border-ocean !text-ocean-ink font-semibold':'')}
       onClick={()=>id==='today'?setDate(active?'':today):show(panel===id?'':id)}>{title}</button>
   })}</>;
   const options=<div className="text-sm space-y-2">
@@ -141,15 +143,18 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   }
   function heart(row:Listing){
     const key=keyOf(row),active=ids.includes(key);
-    return <button type="button" className="min-h-11 min-w-11 inline-grid place-items-center text-brand self-end" aria-pressed={active}
-      aria-label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)} onClick={()=>toggle(key)}><Heart size={19} fill={active?'currentColor':'none'}/></button>
+    return <MarketHeartButton
+      saved={active}
+      label={(active?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+('name' in row?row.name:row.title)}
+      onClick={(e)=>{e.stopPropagation();toggle(key)}}
+    />
   }
   const criteria={trail,districts,categories,types,only,limit,currency};
   function restore(value:typeof criteria){
     setTrail(value.trail);setDistricts(value.districts??[]);setCategories(value.categories??[]);setTypes(value.types??[]);filter(value.only);
     setLimit(currency===value.currency?value.limit:'');
   }
-  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
+  return {criteria,restore,maxTHB:limit?Number(limit)*ratesPerUsd.THB/rate:undefined,toggle,near,facets,accepts,matches,trail,choose,count,narrowed,quick:quickFilters(true),quickWithoutDate:quickFilters(false),todayEnabled,options,header,heart,reset,ids,only};
 }
 
 // Keep only public listing identifiers in memory for the life of this tab.
@@ -188,8 +193,8 @@ export function Picks({rows,reviews,ids,service=false}:{rows:Listing[];reviews:R
   }
   const score=(r:Listing)=>counts.get(r.destinationId+'/'+r.id)?.size||0;
   const popular=rows.filter(score).sort((a,b)=>score(b)-score(a)).slice(0,4);
-  const areas=new Set(rows.filter(r=>ids.includes(keyOf(r))).map(r=>r.area).filter(Boolean));
-  const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(r.area)).slice(0,4);
+  const areas=new Set(rows.filter(r=>ids.includes(keyOf(r))).map(r=>areaKey(r.area||'')).filter(Boolean));
+  const suggested=rows.filter(r=>!popular.includes(r)&&!ids.includes(keyOf(r))&&areas.has(areaKey(r.area||''))).slice(0,4);
   function section(title:string,reason:string,list:Listing[]){
     if(!list.length)return null;
     return <section><h2 className="font-semibold text-lg">{title}</h2><p className="text-xs text-muted">{reason}</p>
@@ -237,14 +242,14 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
   const browse=useContext(BrowseContext)
   const landing=browse&&route&&!route.root&&!route.slug&&!trail.length
   if(landing&&!expanded)return paths.length ? (
-    <div className="flex justify-end">
+    <div data-all-categories="" className="relative -mt-11 flex justify-end">
       <button type="button" className="min-h-10 text-xs sm:text-sm text-brand font-semibold hover:underline cursor-pointer" aria-expanded={false} onClick={()=>expand(true)}>
         {t('Все категории','All categories')} ›
       </button>
     </div>
   ) : null;
   const names=[t('Категория','Category'),t('Подкатегория','Subcategory'),t('Тип предложения','Offer type')];
-  return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-3">
+  return <nav aria-label={t('Каталог предложений','Browse listings')} className="space-y-2.5">
     {names.slice(0,trail.length+1).map((name,i)=>{
       if(!i&&(route?.root||(route?.slug&&route.slug!=='car-rental')))return null
       const prefix=trail.slice(0,i);
@@ -255,23 +260,26 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
       const limit=scope==="services"?9:6;
       const visible=[...nodes.values()].sort((a,b)=>(shelf.find(scope,i,a)?.rank??50)-(shelf.find(scope,i,b)?.rank??50)).filter((n,index)=>i||expanded||index<limit||n.id===trail[i]);
       if((route?.root&&nodes.size===1&&!trail[i])||!nodes.size||(compact&&!i&&nodes.size===1&&!trail.length&&rows.every(p=>p[1].id===rows[0][1].id&&p[2]?.id===rows[0][2]?.id)))return null;
-      return <div key={i} role="group" aria-label={name}>
-        <div className="flex items-center justify-between text-sm font-semibold mb-2">{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}
-        {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-11 text-sm font-semibold text-brand" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть категории','Show fewer categories'):t('Все категории','All categories')}</button>}
-          {trail[i]&&<button type="button" className="min-h-11 text-brand underline" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}</div>
-        <div className={i||compact?'flex overflow-x-auto gap-2 [&>button]:shrink-0 [&>button]:max-w-[80%]':'market-photos grid grid-cols-3 gap-2 '+(expanded?'':'market-strip ')+(visible.length===5?'market-five':'')}>
+      return <div key={i} role="group" aria-label={name} className="space-y-1.5">
+        <div className="flex items-center justify-between gap-2 text-xs font-semibold text-muted">
+          <span>{i?name:scope==='services'?t('Категории услуг','Service categories'):t('Категории впечатлений','Experience categories')}</span>
+          <div className="flex items-center gap-3">
+            {!i&&(landing||nodes.size>limit)&&<button type="button" className="min-h-9 text-xs font-semibold text-brand hover:underline cursor-pointer" aria-expanded={expanded} onClick={()=>expand(!expanded)}>{expanded?t('Свернуть','Show less'):t('Все категории','All categories')}</button>}
+            {trail[i]&&<button type="button" className="min-h-9 text-xs font-semibold text-brand hover:underline cursor-pointer" onClick={()=>choose(prefix)}>{t('Все','All')}</button>}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] py-0.5 sm:flex-wrap">
           {visible.map(n=>{
             const active=trail[i]===n.id;
             const caption=shelf.find(scope,i,n);
+            const chipText=caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en);
             return <button type="button" key={n.id} aria-pressed={active}
               onClick={()=>!i&&route?route.enter(n):choose(active?prefix:[...prefix,n.id])}
-              className={'min-h-11 min-w-0 break-words rounded-ctl border p-1.5 pb-2 text-xs font-semibold transition-colors sm:text-sm focus-visible:outline-offset-2 '+(active?'border-brand bg-brand text-white':'bg-white border-line text-ink hover:border-brand')}>
-              <CategoryArt small={!!i||compact} id={caption?.art||(i?photoFor(n.id,trail[0]):n.id)}/>
-              <span className="px-1">{caption?(t(caption.ru,caption.en)):!i&&lang==='ru'?(({home:'Уборка и быт',cars:'Авто',law:'Юристы'} as Record<string,string>)[n.id]||n.ru):t(n.ru,n.en)}</span>
+              className={'shrink-0 inline-flex items-center justify-center min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap '+(active?'border-brand bg-brand text-white font-semibold':'bg-white border-line text-ink hover:border-brand/50')}>
+              <span>{chipText}</span>
             </button>
           })}
         </div>
-
       </div>
     })}
   </nav>
@@ -279,13 +287,15 @@ export function MarketTree({compact=false,paths,trail,choose,roots=primaryServic
 
 export function OfferType({category,value,onChange}:{category?:string;value:string;onChange:(v:string)=>void}){
   const {t}=useLanguage();
+  const shelf=useShelf();
+  const caption=(scope:'experiences'|'services',level:number,n:Branch)=>{const saved=shelf.find(scope,level,n);return saved?t(saved.ru,saved.en):t(n.ru,n.en)};
   const items=services.filter(s=>s.category===category);
   return <label className="block text-sm">{t('Тип предложения','Offer type')}
-    <select className="block w-full min-w-0 rounded-ctl border p-2" value={value} onChange={e=>onChange(e.target.value)}>
+    <select className="block w-full min-w-0 rounded-ctl border p-2" value={category===undefined?value:items.some(i=>i.path[2].id===value)?value:''} onChange={e=>onChange(e.target.value)}>
       {category===undefined ? <>
         <option value="">{t('Программа','Experience')}</option>
-        {formats.map(f=><option key={f.id} value={f.id}>{t(f.ru,f.en)}</option>)}
-      </> : items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map(n=>t(n.ru,n.en)).join(' › ')}</option>)}
+        {formats.map(f=><option key={f.id} value={f.id}>{caption('experiences',2,f)}</option>)}
+      </> : <><option value="">{t('Не выбран','Not selected')}</option>{items.map(({path})=><option key={path[2].id} value={path[2].id}>{path.map((n,i)=>caption('services',i,n)).join(' › ')}</option>)}</>}
     </select>
   </label>
 }

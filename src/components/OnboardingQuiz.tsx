@@ -162,8 +162,8 @@ export default function OnboardingQuiz({
               text: t('Если нужен быстрый проход в аэропорту (Fast Track), заранее уточните условия сопровождения в аэропорту. Договоритесь с водителем, где встретиться после прилёта.', 'Schedule fast-track immigration and private chauffeur transfers from arrival.'),
             },
             {
-              title: t('Условия бронирования', 'Payment Protection'),
-              text: t('Перед оплатой проверьте договор, условия отмены и возврата денег. Узнайте, с кем связаться, если помощь понадобится ночью.', 'All bookings are covered by verified lease protection and 24/7 local support.'),
+              title: t('Условия бронирования', 'Booking terms'),
+              text: t('Перед оплатой проверьте договор, условия отмены и возврата денег. Узнайте, с кем связаться, если помощь понадобится ночью.', 'Before you pay, check the agreement and the cancellation and refund terms. Ask who to contact if you need help at night.'),
             },
           ],
         };
@@ -493,7 +493,7 @@ export default function OnboardingQuiz({
                     {[
                       { id: 'visa', label: t('Подготовить документы на визу, например DTV', 'DTV / Immigration Visa Filing') },
                       { id: 'banking', label: t('Открыть счёт в местном банке', 'Local Bank Account Setup') },
-                      { id: 'escrow', label: t('Проверить договор и условия возврата залога', 'Protected Lease & Deposit Check') },
+                      { id: 'escrow', label: t('Проверить договор и условия возврата залога', 'Lease and deposit terms check') },
                       { id: 'schools', label: t('Посетить международные школы', 'International School Tours') },
                     ].map((serv) => {
                       const isSelected = services.includes(serv.id);
