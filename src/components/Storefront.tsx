@@ -6,7 +6,6 @@ import {
   normalize,
   fields,
   blocks,
-  filters,
   type Settings,
   type Market,
 } from '../domain/storefront';
@@ -130,11 +129,11 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
       lock(false);
     }
   }
-  const toggle = (key: 'enabled' | 'targets', v: string) =>
+  const toggleTarget = (v: string) =>
     update({
-      [key]: s[key].includes(v)
-        ? s[key].filter((x) => x !== v)
-        : [...s[key], v],
+      targets: s.targets.includes(v)
+        ? s.targets.filter((x) => x !== v)
+        : [...s.targets, v],
     });
   return (
     <fieldset
@@ -171,19 +170,6 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
           ))}
         <p>Пустое поле вернёт стандартный текст.</p>
       </details>
-      <h3 className="font-semibold">Быстрые фильтры</h3>
-      <div className="flex flex-wrap gap-4">
-        {Object.entries(filters[m]).map(([k, v]) => (
-          <label key={k}>
-            <input
-              type="checkbox"
-              checked={s.enabled.includes(k)}
-              onChange={() => toggle('enabled', k)}
-            />{' '}
-            {v}
-          </label>
-        ))}
-      </div>
       <h3 className="font-semibold">Порядок блоков</h3>
       {s.order.map((k, i) =>
         m === 'situations' && k === 'extras' ? null : (
@@ -266,7 +252,7 @@ function Edit({ m, mark }: { m: Market; mark: (dirty: boolean) => void }) {
                 <input
                   type="checkbox"
                   checked={s.targets.includes(n[1])}
-                  onChange={() => toggle('targets', n[1])}
+                  onChange={() => toggleTarget(n[1])}
                 />{' '}
                 {s.targets.includes(n[1]) &&
                   s.targets.indexOf(n[1]) + 1 + ' · '}

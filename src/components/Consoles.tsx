@@ -36,7 +36,7 @@ import {formatThb} from '../domain/seasonRules';
 import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
 import {stayRange} from '../domain/realEstate';
 import {services as serviceTypes,formats,label} from '../domain/marketTree';
-import {OfferType} from './MarketTree';
+import {OfferType} from './Browse';
 import {changePropertyPublication} from '../services/supplierPublication';
 import {auth,db,isBootstrappedAdmin} from '../firebase';
 import {Operations,Portfolio} from './BusinessDesk'

@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,X} from 'lucide-react'
 import {useLanguage} from '../i18n'
+import {opensPicker} from '../domain/dateRange'
 
 const iso=(date:Date)=>[String(date.getFullYear()).padStart(4,'0'),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 const parse=(value:string)=>new Date(value+'T12:00:00')
@@ -11,8 +12,9 @@ export function DatePicker(){
   useEffect(()=>{
     function activate(e:MouseEvent|KeyboardEvent){
       const target=e.target
-      if(!(target instanceof HTMLInputElement)||(target.type!=='date'&&target.type!=='time')||target.disabled||target.readOnly)return
-      if(e instanceof KeyboardEvent&&!['Enter',' ','F4'].includes(e.key)&&!(e.altKey&&e.key==='ArrowDown'))return
+      if(!(target instanceof HTMLInputElement)||(target.type!=='date'&&target.type!=='time')||target.disabled||target.readOnly||!opensPicker(e))return
+      // Check-in and check-out are chosen together: StayFields opens its own calendar.
+      if(target.type==='date'&&target.closest('[data-stay-dates]'))return
       e.preventDefault()
       e.stopPropagation()
       setField(target)

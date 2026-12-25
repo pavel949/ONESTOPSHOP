@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react';
 import { MARKET_CTA_CLASS, MARKET_GRID_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
-import { LocalCollections } from './LocalCollections';
 import { serviceUnits } from '../data/phuketServices';
 import type { LocalService } from '../domain/phuketReferences';
 import { useLanguage } from '../i18n';
@@ -9,7 +7,6 @@ import { PlatformIcon } from './PlatformIcon';
 import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
-import { FIRST_PAGE } from './MarketResults';
 import { AddToRequest } from '../conciergeList';
 
 /** Services sold as a case, not as a day in a calendar. */
@@ -17,31 +14,23 @@ const PAPERWORK = new Set(['law', 'visas', 'business']);
 
 export function PhuketServiceCards({
   rows,
-  total,
-  discovery,
+  heading,
   ask,
   ids,
   toggle,
-  headerAction,
-  helperStrip,
 }: {
   rows: LocalService[];
-  total: number;
-  discovery?: boolean;
+  /** Named only when supplier listings stand above. */
+  heading?: boolean;
   ask: (title: string, id: string, category?: string) => void;
   ids: string[];
   toggle: (id: string) => void;
-  headerAction?: ReactNode;
-  helperStrip?: ReactNode;
 }) {
   const { lang, t } = useLanguage();
   const shelf = useShelf();
   const { formatPrice, ratesPerUsd } = useCurrency();
 
   if (!rows.length) return null;
-
-  const showcaseRows = discovery ? rows.slice(0, FIRST_PAGE) : rows;
-  const remainingRows = discovery ? rows.slice(FIRST_PAGE) : [];
 
   const renderCard = (row: LocalService) => {
     const title = t(row.ru, row.en);
@@ -116,7 +105,7 @@ export function PhuketServiceCards({
             <>
               <span className="whitespace-nowrap">{t('от ', 'from ')}{priceDisplay}</span>
               {unitSuffix && (
-                <>{' '}<span className="inline-block font-sans text-xs font-normal text-muted">{unitSuffix.trim()}</span></>
+                <>{' '}<span className="inline-block text-sm font-normal text-muted">{unitSuffix.trim()}</span></>
               )}
             </>
           ) : undefined
@@ -141,39 +130,8 @@ export function PhuketServiceCards({
 
   return (
     <section className="space-y-4" data-phuket-directory="">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold text-ink">
-          {discovery
-            ? t('Повседневные услуги', 'Everyday essentials')
-            : t('Подбор через консьержа', 'Concierge requests')}{' '}
-          {!discovery && <span className="text-muted font-normal">· {total}</span>}
-        </h2>
-        {headerAction}
-      </div>
-
-      <div className={MARKET_GRID_CLASS}>
-        {showcaseRows.map(renderCard)}
-      </div>
-
-      {helperStrip}
-
-      {remainingRows.length > 0 && (
-        <div className="pt-2 space-y-4">
-          <LocalCollections
-            rows={remainingRows}
-            group={(row) => {
-              const root = row.path[0].id;
-              if (['travel', 'cars', 'bikes'].includes(root))
-                return t('По прилёте и в дороге', 'Arrivals and transport');
-              if (['law', 'visas', 'business'].includes(root))
-                return t('Документы и бизнес', 'Documents and business');
-              if (root === 'flowers') return t('Цветы и подарки', 'Flowers and gifts');
-              return t('Для дома и семьи', 'Home and family');
-            }}
-            render={renderCard}
-          />
-        </div>
-      )}
+      {heading && <h2 className="text-panel text-ink">{t('По запросу', 'By request')}</h2>}
+      <div className={MARKET_GRID_CLASS}>{rows.map(renderCard)}</div>
     </section>
   );
 }
