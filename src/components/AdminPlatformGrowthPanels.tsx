@@ -39,6 +39,7 @@ import { useLanguage } from '../i18n';
 import type { ListingAssignment } from '../services/firestoreService';
 import { useCurrency } from '../currency';
 
+import { areaLabel } from '../domain/areaNames';
 import { enumLabel } from '../utils/enumLabels';
 
 interface AdminPlatformGrowthPanelsProps {
@@ -398,7 +399,7 @@ export default function AdminPlatformGrowthPanels({
                       </div>
                       <div className="text-xs text-muted">
                         {acc.contactName} · {acc.email} · {acc.phone} · {acc.destinationId} (
-                        {acc.districtsServed.join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
+                        {acc.districtsServed.map(d => areaLabel(d, t)).join(', ') || t('район не указан','district unspecified')}) · {acc.unitOrServiceCount}{' '}
                         {t('позиций в заявке', 'listings declared')}
                       </div>
                     </div>
