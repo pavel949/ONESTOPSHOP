@@ -5,8 +5,8 @@ import { responsive } from "../utils/responsiveImage";
 
 /** A page can open without its media: nothing here depends on the film or the loop. */
 export type CoverMedia = {
-  /** The first frame, light enough to read as a photo on its own. */
-  poster: { src: string; small?: string };
+  /** The first frame, light enough to read as a photo on its own. A listing without photos has none. */
+  poster?: { src: string; small?: string };
   /** Short silent loop shown in place of the poster. */
   loop?: string;
   /** Full film, opened on request only. */
@@ -44,6 +44,9 @@ export function PropertyCover({
   const stopped = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  // When the main picture is itself the first photo, the side pictures start from the next one.
+  const first = images[0] === media.poster?.src ? 1 : 0;
+  const side = images.slice(first, first + 2);
 
   // The loop runs only while it is on screen, and never for people who asked for less motion or less data.
   useEffect(() => {
@@ -73,10 +76,10 @@ export function PropertyCover({
             ))}
           </ul>
         </div>
-        <p className="text-sm md:text-base text-body leading-relaxed">{text}</p>
+        {text && <p className="text-sm md:text-base text-body leading-relaxed">{text}</p>}
       </div>
 
-      <div className={"grid gap-2 " + (images.length > 1 ? "md:grid-cols-[minmax(0,2.35fr)_minmax(0,1fr)]" : "")}>
+      {media.poster && <div className={"grid gap-2 " + (side.length > 1 ? "md:grid-cols-[minmax(0,2.35fr)_minmax(0,1fr)]" : "")}>
         <div className="relative overflow-hidden rounded-sheet bg-mist aspect-[4/3] sm:aspect-[16/9] md:aspect-auto md:h-[clamp(18rem,27vw,25rem)]">
           <img
             src={media.poster.src}
@@ -150,14 +153,14 @@ export function PropertyCover({
             )}
           </div>
         </div>
-        {images.length > 1 && (
+        {side.length > 1 && (
           <div className="hidden min-h-0 gap-2 md:grid md:h-[clamp(18rem,27vw,25rem)] md:grid-rows-2">
-            {images.slice(0, 2).map((src, i) => (
+            {side.map((src, i) => (
               <button
                 type="button"
                 key={src}
-                aria-label={t("Открыть фото", "Open photo") + " " + (i + 1)}
-                onClick={() => onOpenImage(i)}
+                aria-label={t("Открыть фото", "Open photo") + " " + (first + i + 1)}
+                onClick={() => onOpenImage(first + i)}
                 className="group min-h-0 overflow-hidden rounded-card bg-mist cursor-pointer"
               >
                 <img
@@ -170,7 +173,7 @@ export function PropertyCover({
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       {media.film && (
         <dialog
@@ -200,7 +203,7 @@ export function PropertyCover({
             ref={filmPlayer}
             className="block w-full max-h-[78vh] bg-mist"
             src={media.film}
-            poster={media.poster.src}
+            poster={media.poster?.src}
             playsInline
             controls
             preload="none"

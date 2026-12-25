@@ -16,6 +16,8 @@ import { ManagedHomes } from './ManagedHomes'
 import { configuredHomes } from '../domain/configuredHomes'
 import { Layantara } from './Layantara';
 import { LayantaraHero } from './LayantaraHero';
+import { HotelPlaces } from './HotelSections';
+import { useHotelCard } from '../services/hotelCard';
 import { DevelopmentBar, DevelopmentSummary, DevelopmentContact } from './Development';
 import React, { useState } from 'react';
 import { MapPin, ExternalLink, Compass } from 'lucide-react';
@@ -60,6 +62,7 @@ export default function ResidenceLanding({
   const [zoom, expand] = useState(false);
   const verified=React.useContext(CatalogState)==='ready'
   const resort=item.id==='layantara-villa-resort'
+  const hotel=useHotelCard(item.id,resort)
   const stay=React.useContext(StayDates)
   const touch=React.useRef(0)
   const stock=useStock()
@@ -84,6 +87,7 @@ export default function ResidenceLanding({
       </button>
       {resort ? (
         <LayantaraHero
+          card={hotel}
           images={item.images}
           onOpenImage={(idx) => {
             show(idx);
@@ -221,6 +225,7 @@ export default function ResidenceLanding({
           onEnquiry={setResortEnquiry}
           overview={
             <div className="space-y-8">
+              <HotelPlaces card={hotel} hotel={item.name}/>
               <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] items-start">
                 <section id="resort-overview" className="scroll-mt-24 space-y-6 min-w-0">
                   <div className="space-y-3">
@@ -264,10 +269,8 @@ export default function ResidenceLanding({
                         </h3>
                         <ul className="space-y-1.5 text-sm text-body">
                           {[
-                            t('Шаттл до пляжа Лаян (~7 мин)', 'Shuttle to Layan Beach (~7 min)'),
                             t('Консьерж', 'Concierge'),
                             t('Завтрак и ежедневная уборка (до 29 ночей)', 'Breakfast & daily housekeeping (up to 29 nights)'),
-                            t('Ресторан на территории', 'On-site restaurant'),
                             t('Доп. кровать и питомцы по согласованию', 'Extra bed & pets on prior request'),
                           ].map((line) => (
                             <li key={line} className="flex items-center gap-2">

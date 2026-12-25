@@ -21,6 +21,10 @@ import RentalCheckout from './RentalCheckout';
 import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
 import {useResidence} from './ResidenceLanding';
+import {PropertyCover} from './PropertyCover';
+import {HotelMenu,HotelPlaces,HotelStrengths,hasHalls} from './HotelSections';
+import {useHotelCard} from '../services/hotelCard';
+import {isHotel,propertyFacts} from '../domain/hotelCard';
 import {ProfileFields} from './BangGuide';
 import { depositUsd, bookingNotice} from '../domain/residenceTerms';
 import {ArrivalTerms} from './ArrivalTerms';
@@ -242,6 +246,8 @@ export default function ProjectProfilePage({
   const demo = Boolean(import.meta.env?.DEV && import.meta.env.VITE_CATALOG_PREVIEW === 'true' && rawProject.ownerId === 'catalog_preview');
   const project = useMemo(() => demo ? enrichProjectWithDefaults(rawProject) : rawProject, [rawProject, demo]);
   const projectCode = useMemo(() => getPropertyDisplayCode(project), [project]);
+  const hotel = isHotel(project);
+  const hotelCard = useHotelCard(project.id, hotel);
   const canEdit = isAdmin || Boolean(profile?.userId && project.ownerId === profile.userId);
 
   // Media Hub state
@@ -893,6 +899,9 @@ export default function ProjectProfilePage({
     [project, effectiveBookingMode, totalAvailableUnits]
   );
   const hasLocationSection = validPoint(project.coordinates);
+  const roomCount = project.projectSpecs?.totalUnits || project.unitSummaries?.reduce((n, u) => n + (u.availableCount || 0), 0);
+  // One film file opens from the header. Several videos, or a video hosted elsewhere, keep their own section.
+  const hotelVideos = videos.length > 1 || (videos.length === 1 && activeVideoEmbed?.kind === 'iframe');
   const jumpToSection = (id: string) => {
     setActiveAnchor(id);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -906,692 +915,8 @@ export default function ProjectProfilePage({
     setUnitFloorTier('all');
   };
 
-  return (
-    <div className="space-y-10 pb-24 md:pb-0">
-      {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-field/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur md:hidden">
-        <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
-      </div>
-      {/* Top Navigation Breadcrumb & Project Header */}
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={()=>{if(effectiveBookingMode==='rent_short')initialStay?.update?.(checkInDate,addDaysIso(checkInDate,durationNights),guestsCount);onBack()}}
-            className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-brand transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>
-              {t(
-                `${destinationName} · Все жилые комплексы`,
-                `All Residential Projects in ${destinationName}`
-              )}
-            </span>
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {canEdit && onEditProject && (
-              <button
-                type="button"
-                onClick={() => onEditProject(project)}
-                className="px-3 py-1.5 rounded-ctl border border-line hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Edit3 className="w-3.5 h-3.5 text-brand" />
-                <span>{t('Редактировать проект', 'Edit Project')}</span>
-              </button>
-            )}
-            {onToggleSave && (
-              <button
-                type="button"
-                onClick={onToggleSave}
-                className="px-3 py-1.5 rounded-ctl border border-line hover:border-ink/30 text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Heart
-                  className={`w-3.5 h-3.5 ${
-                    isSaved ? 'fill-danger text-danger' : 'text-muted'
-                  }`}
-                />
-                <span>{isSaved ? t('В избранном', 'Saved') : t('Сохранить', 'Save')}</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-              <span className="text-brand font-semibold">
-                {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
-              </span>
-              <span className="font-mono">ID: {projectCode}</span>
-              <span className="inline-flex items-center gap-1">
-                <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-                <span>{project.address || `${areaLabel(project.area,t)}, ${destinationName}`}</span>
-              </span>
-              {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
-                <PlatformIcon
-                  iconKey="instant_book"
-                  category="mode"
-                  size="xs"
-                />
-                <span>
-                  {t('Доступно бронирование онлайн', 'Online booking available')}
-                </span>
-              </span>}
-            </div>
-
-            <h1 className="text-page text-ink">
-              {project.title}
-            </h1>
-
-            <ResidenceCounts id={project.id}/>
-            {resales.map(u=><a key={u.id} href="#managed-sale" onClick={e=>{
-              if(effectiveBookingMode==='buy')return;
-              e.preventDefault();
-              setUnitTermView('buy');
-              requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
-            }} className={effectiveBookingMode==='buy'
-              ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
-              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
-              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · Leasehold · {thb(u.salePriceTHB)} →
-            </a>)}
-            {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
-            <div className="flex flex-wrap items-center gap-4 text-xs text-body">
-              {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
-                <Star className="w-4 h-4 fill-gold text-brand" aria-hidden="true" />
-                {project.rating.toFixed(2)}
-              </span>)}
-              <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-brand">
-                <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                {loadingUnits?t('Загружаем варианты…','Loading options…'):hasOptions?t('Наличие на даты уточняйте отдельно','Check availability for your dates'):t('Наличие по запросу','Availability on request')}
-              </span>
-              {project.managedByTeam && (
-                <span className="inline-flex items-center gap-1.5 text-confirmed">
-                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                  {t('Команда на месте поможет с вопросами о проживании и регистрации TM30', 'Local team · TM30 & care')}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <a
-              href={hasOptions?'#project-available-units':enquiry}
-              className="min-h-11 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-card inline-flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>{hasOptions?t('Сравнить варианты','Compare options'):t('Уточнить в WhatsApp','Ask on WhatsApp')}</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      <nav
-        className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
-        aria-label={t('Разделы комплекса','Residence sections')}
-      >
-        <div className="flex items-center gap-1 shrink-0">
-          {[
-            ['residence-info', t('О комплексе', 'Overview'), true],
-            ['project-available-units', t('Варианты', 'Units'), true],
-            ['residence-location', t('Локация и рядом', 'Location'), hasLocationSection || surroundingsSummary.totalCount > 0],
-            ['residence-rules', t('Правила', 'Rules'), true],
-          ]
-            .filter((item): item is [string, string, boolean] => Boolean(item[2]))
-            .map(([id, label]) => (
-              <button
-                type="button"
-                key={id}
-                onClick={() => jumpToSection(id)}
-                className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
-                  activeAnchor === id
-                    ? 'border-ocean text-ocean font-semibold'
-                    : 'border-transparent text-muted hover:text-ink font-medium'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-        </div>
-
-        {unitModes.length > 0 && (
-          <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-line">
-            {unitModes.map(({ mode, label, count }) => (
-              <button
-                key={mode}
-                type="button"
-                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer font-mono tabular-nums ${
-                  unitTermView === mode
-                    ? 'bg-ocean-50 text-ocean-ink font-semibold'
-                    : 'text-muted hover:text-ink hover:bg-mist'
-                }`}
-                onClick={() => {
-                  setUnitTermView(mode);
-                  resetOptions();
-                  jumpToSection('project-available-units');
-                }}
-              >
-                {label} · {count}
-              </button>
-            ))}
-          </div>
-        )}
-      </nav>
-      {resales.length>0&&(purchaseContext||effectiveBookingMode==='buy')&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
-        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
-      </section>}
-      {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
-      {(gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
-            <button
-              type="button"
-              onClick={() => setMediaTab('photos')}
-              className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                mediaTab === 'photos'
-                  ? 'bg-brand text-white'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              <Camera className="w-3.5 h-3.5" />
-              <span>
-                {t(`Фотогалерея (${gallery.length})`, `Photo Gallery (${gallery.length})`)}
-              </span>
-            </button>
-            {videos.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setMediaTab('videos')}
-                className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  mediaTab === 'videos'
-                    ? 'bg-brand text-white'
-                    : 'text-muted hover:text-ink'
-                }`}
-              >
-                <Video className="w-3.5 h-3.5" />
-                <span>
-                  {t(`Видеообзоры (${videos.length})`, `Video Walkthroughs (${videos.length})`)}
-                </span>
-              </button>
-            )}
-          </div>
-
-          {mediaTab === 'photos' && gallery.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(0)}
-              className="text-xs text-muted hover:text-brand inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <Maximize2 className="w-3.5 h-3.5" />
-              <span>{t('Смотреть все фото', 'View full gallery')}</span>
-            </button>
-          )}
-        </div>
-
-        {(mediaTab === 'photos' || !videos.length) && gallery.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-card overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setLightboxIdx(0)}
-              className="md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[420px] bg-mist relative overflow-hidden group cursor-pointer"
-            >
-              <PropertyMedia
-                id={project.id}
-                imageSrc={gallery[0]}
-                title={project.title}
-                area={areaLabel(project.area,t)}
-                destinationId={project.destinationId}
-                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
-              />
-              <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-black/70 text-white text-xs font-medium">
-                {mediaScopeLabel('complex', lang)}
-              </span>
-            </button>
-            {gallery.slice(1, 5).map((imgSrc, idx) => (
-              <button
-                key={`${imgSrc}_${idx}`}
-                type="button"
-                onClick={() => setLightboxIdx(idx + 1)}
-                className="hidden md:block h-[205px] bg-mist relative overflow-hidden group cursor-pointer"
-              >
-                <PropertyMedia
-                  id={project.id}
-                  imageSrc={imgSrc}
-                  title={`${project.title} ${idx + 2}`}
-                  area={areaLabel(project.area,t)}
-                  destinationId={project.destinationId}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </button>
-            ))}
-          </div>
-        ) : (
-          /* Video Walkthrough Stage + Playlist */
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white border border-ink/[0.1] rounded-card p-4">
-            <div className="lg:col-span-8 space-y-2.5">
-              <div className="aspect-video w-full rounded-card overflow-hidden bg-mist border border-line">
-                {activeVideoEmbed?.kind === 'iframe' ? (
-                  <iframe
-                    src={activeVideoEmbed.src}
-                    title={activeVideo?.title || project.title}
-                    className="w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : activeVideoEmbed ? (
-                  <video src={activeVideoEmbed.src} controls preload="none" className="w-full h-full object-cover" />
-                ) : null}
-              </div>
-              {activeVideo && (
-                <div className="flex items-center justify-between gap-2 text-xs px-1">
-                  <span className="font-semibold text-ink">{activeVideo.title}</span>
-                  <span className="font-mono text-muted">{activeVideo.duration}</span>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-4 space-y-2.5">
-              <h3 className="text-eyebrow text-muted">
-                {t('Видео о комплексе', 'Project Video Chapters')}
-              </h3>
-              <div className="space-y-2">
-                {videos.map((v, idx) => {
-                  const isCurrent = idx === activeVideoIdx;
-                  const thumb = v.thumbnail
-                    ? resolveListingImage(v.thumbnail, project.area, project.destinationId)
-                    : gallery[idx % gallery.length];
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      onClick={() => setActiveVideoIdx(idx)}
-                      className={`w-full p-2.5 rounded-ctl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
-                        isCurrent
-                          ? 'border-brand bg-brand/10'
-                          : 'border-line bg-mist hover:border-ink/25'
-                      }`}
-                    >
-                      <div className="w-20 h-14 rounded-ctl overflow-hidden bg-white relative shrink-0">
-                        <img {...responsive(thumb, '80px')} loading="lazy" alt={v.title} className="w-full h-full object-cover" />
-                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                          <Play className="w-4 h-4 text-brand fill-gold" />
-                        </div>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-mono uppercase tracking-wider text-brand">
-                          {v.type === 'drone'
-                            ? t('Аэросъёмка', 'Drone View')
-                            : v.type === 'neighborhood'
-                              ? t('Обзор района', 'Neighborhood')
-                              : t('Прогулка по комплексу', 'Walkthrough')}{' '}
-                          · {v.duration}
-                        </div>
-                        <div className="text-xs font-medium text-ink line-clamp-2 mt-0.5">
-                          {v.title}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </section>}
-
-      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
-
-      {/* TOP-OF-PAGE LOCATION & RULES QUICK-PEEK (surfaces key context before long scroll) */}
-      {(surroundingsSummary.featured.length > 0 || coreRulesSummary.length > 0) && (
-        <section
-          aria-label={t('Быстрый обзор локации и правил', 'Quick location and rules summary')}
-          className="bg-mist border border-line rounded-card p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5"
-        >
-          {surroundingsSummary.featured.length > 0 && (
-            <div className="space-y-3 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
-                  <PlatformIcon iconKey="location" category="surrounding" size="xs" />
-                  <span>{t('Район и ключевые расстояния', 'Area & Key Surroundings')}</span>
-                </h2>
-                {hasLocationSection && (
-                  <button
-                    type="button"
-                    onClick={() => jumpToSection('residence-location')}
-                    className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
-                  >
-                    {t(`Карта и все места (${surroundingsSummary.totalCount}) →`, `Map & all (${surroundingsSummary.totalCount}) →`)}
-                  </button>
-                )}
-              </div>
-              <ul className="space-y-2 text-xs text-ink">
-                {surroundingsSummary.featured.map((dist) => (
-                  <li key={dist.label} className="flex items-center justify-between gap-3">
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                      <PlatformIcon iconKey={dist.category} category="surrounding" size="sm" useTone />
-                      <span className="truncate font-medium">{dist.label}</span>
-                    </span>
-                    <span className="font-mono text-muted tabular-nums shrink-0">
-                      {landmarkDetails(dist, lang === 'ru')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {coreRulesSummary.length > 0 && (
-            <div className="space-y-3 min-w-0">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
-                  <PlatformIcon iconKey="rule_default" category="rule" size="xs" />
-                  <span>{t('Основные правила проживания', 'Key House & Stay Rules')}</span>
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => jumpToSection('residence-rules')}
-                  className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
-                >
-                  {t('Все правила →', 'All rules →')}
-                </button>
-              </div>
-              <ul className="space-y-2 text-xs text-ink">
-                {coreRulesSummary.map((rule) => (
-                  <li key={rule.text} className="flex items-start gap-2">
-                    <PlatformIcon iconKey={rule.iconKey} category="rule" size="sm" useTone className="mt-0.5" />
-                    <span className="leading-snug">{rule.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* SECTION 2: PROJECT SPECIFICATIONS & EDITORIAL OVERVIEW */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className={facts.length ? "lg:col-span-7 space-y-5" : "lg:col-span-12 space-y-5"}>
-          <div>
-            <h2 className="text-panel text-ink">
-              <span id="residence-info" className="scroll-mt-32"/>{t('О комплексе и проживании', 'About This Project & Living Standards')}
-            </h2>
-            <p className="text-sm text-body leading-relaxed mt-2">
-              {project.description}<LocalTranslation text={project.description}/>
-            </p>
-          </div>
-
-          {reference&&<ManagedHomes project={reference.id}/>}
-          {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
-          <section id="residence-rules" className="scroll-mt-32 rounded-card border border-line p-4 space-y-2.5">
-            <h3 className="text-lg font-semibold inline-flex items-center gap-2">
-              <PlatformIcon iconKey="rule_default" category="rule" size="md" useTone />
-              <span>{t('Общие правила проживания','Property rules')}</span>
-            </h3>
-            {project.houseRules?.length ? (
-              <ul className="space-y-2 text-sm text-ink">
-                {project.houseRules.map((r, i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <PlatformIcon iconKey={inferRuleIconKey(r)} category="rule" size="sm" useTone className="mt-0.5" />
-                    <span>{r}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>
-            )}
-            <p className="text-sm text-muted">{t('Выберите жильё и дату заезда, чтобы проверить условия аренды.','Choose a unit and arrival date for rental terms.')}</p>
-          </section>
-          {project.highlights && project.highlights.length > 0 && (
-            <div className="bg-white border border-line rounded-card p-5 space-y-2.5">
-              <h3 className="text-eyebrow text-brand">
-                {t('Преимущества', 'Project Highlights')}
-              </h3>
-              <ul className="space-y-2 text-xs text-ink">
-                {project.highlights.map((h) => (
-                  <li key={h} className="flex items-start gap-2">
-                    <Sparkles className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
-                    <span>{t(translateAmenity(h, 'ru'), h)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        {/* Architectural Specs Grid */}
-        {facts.length > 0 && (
-          <div className="lg:col-span-5 bg-white border border-line rounded-card p-5 space-y-4">
-            <h3 className="text-card text-ink">{t('Характеристики комплекса', 'Project specifications')}</h3>
-            <dl className="grid grid-cols-2 gap-3 text-xs">
-              {facts.map(([label,value]) => (
-                <div key={label} className="bg-mist border border-ink/[0.06] rounded-card p-3">
-                  <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="font-medium mt-1 text-ink">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-      </section>
-
-      {/* SECTION 3: INTERACTIVE LOCATION MAP & DISTANCE MATRIX CARDS */}
-      {validPoint(project.coordinates) && <section className="space-y-4 pt-6 border-t border-line">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <h2 className="text-panel text-ink">
-              {t('Что рядом', 'Location & Nearby Distances')}
-            </h2>
-            <span id="residence-location" className="scroll-mt-32"/>
-            {!!project.distances?.length && <p className="text-xs text-muted mt-1">
-              {t(
-                'Нажмите на место с координатами, чтобы увидеть его на карте.',
-                'Select a place with coordinates to locate it on the map.'
-              )}
-            </p>}
-          </div>
-          {activeLandmarkLabel && (
-            <button
-              type="button"
-              onClick={() => setActiveLandmarkLabel(null)}
-              className="text-xs text-brand hover:underline inline-flex items-center gap-1 cursor-pointer"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>{t('Вернуться к комплексу', 'Recenter on project')}</span>
-            </button>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className={project.distances?.length ? "lg:col-span-7" : "lg:col-span-12"}>
-            <ProjectInteractiveMap
-              mode="single"
-              destinationId={project.destinationId}
-              project={project}
-              activeLandmarkLabel={activeLandmarkLabel}
-              onSelectLandmark={setActiveLandmarkLabel}
-              heightClassName="h-[440px]"
-            />
-          </div>
-
-          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
-            {(project.distances || []).map((dist) => {
-              const meta = getCategoryMeta(dist.category, lang);
-              const isSelected = activeLandmarkLabel === dist.label;
-              return (
-                <button
-                  key={dist.label}
-                  disabled={!validPoint(dist)}
-                  type="button"
-                  onClick={() =>
-                    setActiveLandmarkLabel(isSelected ? null : dist.label)
-                  }
-                  className={`w-full p-3.5 rounded-ctl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
-                    isSelected
-                      ? 'border-brand bg-brand/10'
-                      : 'border-line bg-white hover:border-ink/25'
-                  }`}
-                >
-                  <div className="flex items-start gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-ctl bg-mist border border-line flex items-center justify-center shrink-0">
-                      <PlatformIcon iconKey={meta.iconKey} category="surrounding" size="sm" className={meta.color} />
-                    </div>
-                    <div className="min-w-0">
-                      <span className="text-xs font-mono uppercase tracking-wider text-muted block">
-                        {meta.label}
-                      </span>
-                      <span className="text-xs font-semibold text-ink block truncate">
-                        {dist.label}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <span className="font-mono font-bold text-xs text-ink tabular-nums block">
-                      {landmarkDetails(dist,lang==='ru')}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </section>}
-
-      {/* SECTION 4: PROJECT-LEVEL ACCESS, GUEST VS VISITOR AMENITIES & FACILITIES */}
-      {(project.projectDetails || (project.facilityGroups && project.facilityGroups.length > 0)) && (
-        <section className="space-y-4 pt-6 border-t border-line">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-panel text-ink">
-              {t('Инфраструктура, охрана и доступ для гостей', 'Project-Level Facilities, Security & Visitor Access')}
-            </h2>
-            {mapRoute(project) && (
-              <a
-                href={mapRoute(project)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1.5 rounded-ctl bg-white border border-line hover:border-brand text-xs text-brand inline-flex items-center gap-1.5"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>{t('Открыть в Google Картах', 'Open on Google Maps')}</span>
-              </a>
-            )}
-          </div>
-
-          {project.projectDetails && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-              <div className="bg-white border border-line rounded-card p-5 space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-brand block">
-                  {t('Территория и режим доступа', 'Gated Access & Security')}
-                </span>
-                <div className="text-ink font-semibold">
-                  {project.projectDetails.isGatedCommunity
-                    ? t('Закрытая охраняемая территория', 'Gated Community')
-                    : t('Свободный подъезд', 'Open Access')}
-                  {project.projectDetails.security247 ? t(' · охрана и камеры', ' · guards and CCTV') : ''}
-                </div>
-                {project.projectDetails.visitorAccessPolicy && (
-                  <p className="text-muted leading-relaxed">
-                    {project.projectDetails.visitorAccessPolicy}
-                  </p>
-                )}
-                <div className="text-xs text-body pt-1 font-mono">
-                  {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || t('уточните время', 'ask for times')} ·{' '}
-                  {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || t('уточните время', 'ask for times')}
-                </div>
-              </div>
-
-              <div className="bg-white border border-line rounded-card p-5 space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-confirmed block">
-                  {t('Для жильцов и гостей', 'For Guests & Residents')}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(project.projectDetails.guestAmenities || []).map((am) => (
-                    <span
-                      key={am}
-                      className="px-2 py-1 rounded-ctl bg-mist border border-line text-xs text-body"
-                    >
-                      {t(translateAmenity(am, 'ru'), am)}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              <div className="bg-white border border-line rounded-card p-5 space-y-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-info block">
-                  {t('Открыто для посетителей', 'Accessible to Day Visitors')}
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {(project.projectDetails.visitorAmenities || []).map((va) => (
-                    <span
-                      key={va}
-                      className="px-2 py-1 rounded-ctl bg-mist border border-info/20 text-xs text-info"
-                    >
-                      {t(translateAmenity(va, 'ru'), va)}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {project.facilityGroups && project.facilityGroups.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {project.facilityGroups.map((group) => (
-                <div
-                  key={group.category}
-                  className="bg-white border border-line rounded-card p-5 space-y-3"
-                >
-                  <h3 className="text-eyebrow text-brand">
-                    {enumLabel(group.category, t)}
-                  </h3>
-                  <ul className="space-y-2 text-xs text-body">
-                    {group.items.map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
-                        <span>{t(translateAmenity(item, 'ru'), item)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {!reference?.development&&<>
-        {(project.dealModes.includes('buy_new')||project.newDevelopmentSpecs)&&<BuyerService title={project.title} propertyId={project.id}/>}
-        {listingsPanel}
-      </>}
-
-      {canEdit && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => setBulkOpen(true)}
-            className="px-4 py-2 rounded-ctl text-sm border border-ink/[0.15] bg-white cursor-pointer"
-          >
-            {t('Добавить несколько квартир', 'Create units in bulk')}
-          </button>
-        </div>
-      )}
-      {bulkOpen && (
-        <BulkUnitsModal
-          project={project}
-          phases={phases}
-          buildings={buildings}
-          ownerId={profile?.userId || project.ownerId}
-          onClose={() => setBulkOpen(false)}
-        />
-      )}
-      <ProjectLegalPanel
-        project={project}
-        phases={phases}
-        buildings={buildings}
-        referencePrice={referenceUnit?.salePrice}
-        referenceSqm={referenceUnit?.areaSqm}
-      />
-
-      {/* SECTION 5: FILTERABLE AVAILABLE UNITS CATALOG + INSTANT BOOKING PANEL */}
+  // Rooms come right after the hotel's header; a residence tells about the building first.
+  const optionsSection = (
       <section
         id="project-available-units"
         className="space-y-5 pt-6 border-t border-line"
@@ -1599,10 +924,10 @@ export default function ProjectProfilePage({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
             <h2 className="text-section text-ink">
-              {t('Варианты аренды и покупки', 'Rental and purchase options')}
+              {hotel ? t('Номера', 'Rooms') : t('Варианты аренды и покупки', 'Rental and purchase options')}
             </h2>
             <p className="text-xs text-muted mt-1">
-              {t(
+              {hotel ? t('Выберите даты и категорию, чтобы увидеть цену и условия.', 'Choose dates and a category to see the price and terms.') : t(
                 'Сравните этажи, планировки и виды из окна. Выберите квартиру, чтобы узнать условия аренды или покупки.',
                 'Compare floor plans and views, then select a unit to check terms.'
               )}
@@ -2060,7 +1385,7 @@ export default function ProjectProfilePage({
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-mono uppercase tracking-wider text-brand">
                       {projectCode} ·{' '}
-                      {selectedUnit.unitCode
+                      {hotel ? t('Выбранный номер', 'Selected room') : selectedUnit.unitCode
                         ? t(`Квартира ${selectedUnit.unitCode}`, `Unit ${selectedUnit.unitCode}`)
                         : t('Выбранная квартира', 'Selected Unit')}
                     </span>
@@ -2501,6 +1826,717 @@ export default function ProjectProfilePage({
           </div>
         </div>
       </section>
+  );
+
+  return (
+    <div className="space-y-10 pb-24 md:pb-0">
+      {/* Phone: contact stays one tap away while scrolling; no sign-in needed. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-field/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-raised backdrop-blur md:hidden">
+        <ContactActions bar publicEmailOnly={effectiveBookingMode !== 'buy'} compact topic={{ projectCode, projectTitle: project.title }} />
+      </div>
+      {/* Top Navigation Breadcrumb & Project Header */}
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={()=>{if(effectiveBookingMode==='rent_short')initialStay?.update?.(checkInDate,addDaysIso(checkInDate,durationNights),guestsCount);onBack()}}
+            className="inline-flex items-center gap-2 text-xs font-medium text-muted hover:text-brand transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>
+              {t(
+                `${destinationName} · Все жилые комплексы`,
+                `All Residential Projects in ${destinationName}`
+              )}
+            </span>
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {canEdit && onEditProject && (
+              <button
+                type="button"
+                onClick={() => onEditProject(project)}
+                className="px-3 py-1.5 rounded-ctl border border-line hover:border-brand text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Edit3 className="w-3.5 h-3.5 text-brand" />
+                <span>{t('Редактировать проект', 'Edit Project')}</span>
+              </button>
+            )}
+            {onToggleSave && (
+              <button
+                type="button"
+                onClick={onToggleSave}
+                className="px-3 py-1.5 rounded-ctl border border-line hover:border-ink/30 text-xs font-medium text-ink inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Heart
+                  className={`w-3.5 h-3.5 ${
+                    isSaved ? 'fill-danger text-danger' : 'text-muted'
+                  }`}
+                />
+                <span>{isSaved ? t('В избранном', 'Saved') : t('Сохранить', 'Save')}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {hotel ? <PropertyCover
+          name={project.title}
+          place={[project.address || areaLabel(project.area,t), destinationName].join(' · ')}
+          facts={[
+            ...(roomCount ? [t('Номеров','Rooms')+': '+roomCount] : []),
+            ...(project.rating > 0 ? [t('Оценка','Rating')+': '+project.rating.toFixed(1)] : []),
+            ...surroundingsSummary.featured.slice(0,1).map(d => d.label+': '+landmarkDetails(d,lang==='ru')),
+          ]}
+          text=""
+          media={{poster: gallery[0] ? {src: gallery[0]} : undefined, film: videos.length===1&&activeVideoEmbed&&activeVideoEmbed.kind!=='iframe' ? activeVideoEmbed.src : undefined}}
+          images={gallery}
+          onOpenImage={setLightboxIdx}
+        /> : <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 pb-3 border-b border-line">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+              <span className="text-brand font-semibold">
+                {project.developerOrBrand || t('Жилой комплекс', 'Verified Project')}
+              </span>
+              <span className="font-mono">ID: {projectCode}</span>
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
+                <span>{project.address || `${areaLabel(project.area,t)}, ${destinationName}`}</span>
+              </span>
+              {displayMode === 'marketplace' && <span className="inline-flex items-center gap-1 font-medium text-confirmed">
+                <PlatformIcon
+                  iconKey="instant_book"
+                  category="mode"
+                  size="xs"
+                />
+                <span>
+                  {t('Доступно бронирование онлайн', 'Online booking available')}
+                </span>
+              </span>}
+            </div>
+
+            <h1 className="text-page text-ink">
+              {project.title}
+            </h1>
+
+            <ResidenceCounts id={project.id}/>
+            {resales.map(u=><a key={u.id} href="#managed-sale" onClick={e=>{
+              if(effectiveBookingMode==='buy')return;
+              e.preventDefault();
+              setUnitTermView('buy');
+              requestAnimationFrame(()=>document.getElementById('managed-sale')?.scrollIntoView({behavior:'smooth',block:'start'}));
+            }} className={effectiveBookingMode==='buy'
+              ? 'inline-flex min-h-11 items-center text-xs sm:text-sm text-brand font-semibold underline'
+              : 'inline-flex flex-wrap min-h-11 items-center gap-1.5 rounded-ctl border border-brand/25 bg-brand-50 px-3 py-1.5 text-xs sm:text-sm text-brand font-semibold hover:border-brand transition-colors'}>
+              {t('Купить','Buy')} {u.label || t('квартиру','apartment')} · Leasehold · {thb(u.salePriceTHB)} →
+            </a>)}
+            {effectiveBookingMode !== 'buy' && project.dealModes?.includes(effectiveBookingMode) && <StayHost compact/>}
+            <div className="flex flex-wrap items-center gap-4 text-xs text-body">
+              {project.rating > 0 && (<span className="inline-flex items-center gap-1 font-semibold tabular-nums">
+                <Star className="w-4 h-4 fill-gold text-brand" aria-hidden="true" />
+                {project.rating.toFixed(2)}
+              </span>)}
+              <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-brand">
+                <Layers className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                {loadingUnits?t('Загружаем варианты…','Loading options…'):hasOptions?t('Наличие на даты уточняйте отдельно','Check availability for your dates'):t('Наличие по запросу','Availability on request')}
+              </span>
+              {project.managedByTeam && (
+                <span className="inline-flex items-center gap-1.5 text-confirmed">
+                  <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  {t('Команда на месте поможет с вопросами о проживании и регистрации TM30', 'Local team · TM30 & care')}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <a
+              href={hasOptions?'#project-available-units':enquiry}
+              className="min-h-11 px-5 py-2.5 bg-brand hover:bg-brand-hover text-white font-semibold text-xs rounded-card inline-flex items-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <KeyRound className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{hasOptions?t('Сравнить варианты','Compare options'):t('Уточнить в WhatsApp','Ask on WhatsApp')}</span>
+            </a>
+          </div>
+        </div>}
+      </div>
+
+      {hotel ? <>
+        <HotelMenu items={([
+          ['project-available-units', t('Номера','Rooms'), true],
+          ['hotel-places', t('Отель','Hotel'), hotelCard.places.some(p=>p.kind!=='hall')],
+          ['hotel-events', t('Мероприятия','Events'), hasHalls(hotelCard)],
+          ['residence-location', t('Где это','Location'), hasLocationSection],
+          ['residence-rules', t('Условия','Terms'), true],
+        ] as [string,string,boolean][]).filter(i=>i[2]).map(([id,label])=>[id,label] as [string,string])}/>
+        <HotelStrengths card={hotelCard} facts={propertyFacts(project.id, project.amenities)}/>
+        {optionsSection}
+        <HotelPlaces card={hotelCard} hotel={project.title}/>
+      </> : <nav
+        className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
+        aria-label={t('Разделы комплекса','Residence sections')}
+      >
+        <div className="flex items-center gap-1 shrink-0">
+          {[
+            ['residence-info', t('О комплексе', 'Overview'), true],
+            ['project-available-units', t('Варианты', 'Units'), true],
+            ['residence-location', t('Локация и рядом', 'Location'), hasLocationSection || surroundingsSummary.totalCount > 0],
+            ['residence-rules', t('Правила', 'Rules'), true],
+          ]
+            .filter((item): item is [string, string, boolean] => Boolean(item[2]))
+            .map(([id, label]) => (
+              <button
+                type="button"
+                key={id}
+                onClick={() => jumpToSection(id)}
+                className={`min-h-11 px-3 text-xs sm:text-sm whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+                  activeAnchor === id
+                    ? 'border-ocean text-ocean font-semibold'
+                    : 'border-transparent text-muted hover:text-ink font-medium'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+        </div>
+
+        {unitModes.length > 0 && (
+          <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-line">
+            {unitModes.map(({ mode, label, count }) => (
+              <button
+                key={mode}
+                type="button"
+                className={`min-h-11 px-2.5 rounded-ctl text-xs whitespace-nowrap shrink-0 transition-colors cursor-pointer font-mono tabular-nums ${
+                  unitTermView === mode
+                    ? 'bg-ocean-50 text-ocean-ink font-semibold'
+                    : 'text-muted hover:text-ink hover:bg-mist'
+                }`}
+                onClick={() => {
+                  setUnitTermView(mode);
+                  resetOptions();
+                  jumpToSection('project-available-units');
+                }}
+              >
+                {label} · {count}
+              </button>
+            ))}
+          </div>
+        )}
+      </nav>}
+      {resales.length>0&&(purchaseContext||effectiveBookingMode==='buy')&&<section id="managed-sale" className="space-y-4 scroll-mt-36">
+        {resales.map(u=><ManagedResaleDetails key={u.id} unit={u}/>)}
+      </section>}
+      {/* SECTION 1: HERO MEDIA HUB (Photos + Video Walkthroughs) */}
+      {(hotel ? hotelVideos : gallery.length > 0 || videos.length > 0) && <section className="space-y-3" aria-label={t('Фото и видео проекта', 'Project Media Hub')}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="inline-flex bg-white border border-ink/[0.1] p-1 rounded-card">
+            {!hotel && <button
+              type="button"
+              onClick={() => setMediaTab('photos')}
+              className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                mediaTab === 'photos'
+                  ? 'bg-brand text-white'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>
+                {t(`Фотогалерея (${gallery.length})`, `Photo Gallery (${gallery.length})`)}
+              </span>
+            </button>}
+            {videos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMediaTab('videos')}
+                className={`px-3.5 py-1.5 rounded-ctl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  mediaTab === 'videos'
+                    ? 'bg-brand text-white'
+                    : 'text-muted hover:text-ink'
+                }`}
+              >
+                <Video className="w-3.5 h-3.5" />
+                <span>
+                  {t(`Видеообзоры (${videos.length})`, `Video Walkthroughs (${videos.length})`)}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {!hotel && mediaTab === 'photos' && gallery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(0)}
+              className="text-xs text-muted hover:text-brand inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Maximize2 className="w-3.5 h-3.5" />
+              <span>{t('Смотреть все фото', 'View full gallery')}</span>
+            </button>
+          )}
+        </div>
+
+        {!hotel && (mediaTab === 'photos' || !videos.length) && gallery.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-2.5 rounded-card overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setLightboxIdx(0)}
+              className="md:col-span-2 md:row-span-2 aspect-[4/3] md:aspect-auto md:h-[420px] bg-mist relative overflow-hidden group cursor-pointer"
+            >
+              <PropertyMedia
+                id={project.id}
+                imageSrc={gallery[0]}
+                title={project.title}
+                area={areaLabel(project.area,t)}
+                destinationId={project.destinationId}
+                className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+              />
+              <span className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-black/70 text-white text-xs font-medium">
+                {mediaScopeLabel('complex', lang)}
+              </span>
+            </button>
+            {gallery.slice(1, 5).map((imgSrc, idx) => (
+              <button
+                key={`${imgSrc}_${idx}`}
+                type="button"
+                onClick={() => setLightboxIdx(idx + 1)}
+                className="hidden md:block h-[205px] bg-mist relative overflow-hidden group cursor-pointer"
+              >
+                <PropertyMedia
+                  id={project.id}
+                  imageSrc={imgSrc}
+                  title={`${project.title} ${idx + 2}`}
+                  area={areaLabel(project.area,t)}
+                  destinationId={project.destinationId}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </button>
+            ))}
+          </div>
+        ) : (
+          /* Video Walkthrough Stage + Playlist */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-white border border-ink/[0.1] rounded-card p-4">
+            <div className="lg:col-span-8 space-y-2.5">
+              <div className="aspect-video w-full rounded-card overflow-hidden bg-mist border border-line">
+                {activeVideoEmbed?.kind === 'iframe' ? (
+                  <iframe
+                    src={activeVideoEmbed.src}
+                    title={activeVideo?.title || project.title}
+                    className="w-full h-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : activeVideoEmbed ? (
+                  <video src={activeVideoEmbed.src} controls preload="none" className="w-full h-full object-cover" />
+                ) : null}
+              </div>
+              {activeVideo && (
+                <div className="flex items-center justify-between gap-2 text-xs px-1">
+                  <span className="font-semibold text-ink">{activeVideo.title}</span>
+                  <span className="font-mono text-muted">{activeVideo.duration}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-4 space-y-2.5">
+              <h3 className="text-eyebrow text-muted">
+                {t('Видео о комплексе', 'Project Video Chapters')}
+              </h3>
+              <div className="space-y-2">
+                {videos.map((v, idx) => {
+                  const isCurrent = idx === activeVideoIdx;
+                  const thumb = v.thumbnail
+                    ? resolveListingImage(v.thumbnail, project.area, project.destinationId)
+                    : gallery[idx % gallery.length];
+                  return (
+                    <button
+                      key={v.id}
+                      type="button"
+                      onClick={() => setActiveVideoIdx(idx)}
+                      className={`w-full p-2.5 rounded-ctl border text-left flex items-center gap-3 transition-colors cursor-pointer ${
+                        isCurrent
+                          ? 'border-brand bg-brand/10'
+                          : 'border-line bg-mist hover:border-ink/25'
+                      }`}
+                    >
+                      <div className="w-20 h-14 rounded-ctl overflow-hidden bg-white relative shrink-0">
+                        <img {...responsive(thumb, '80px')} loading="lazy" alt={v.title} className="w-full h-full object-cover" />
+                        <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                          <Play className="w-4 h-4 text-brand fill-gold" />
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-mono uppercase tracking-wider text-brand">
+                          {v.type === 'drone'
+                            ? t('Аэросъёмка', 'Drone View')
+                            : v.type === 'neighborhood'
+                              ? t('Обзор района', 'Neighborhood')
+                              : t('Прогулка по комплексу', 'Walkthrough')}{' '}
+                          · {v.duration}
+                        </div>
+                        <div className="text-xs font-medium text-ink line-clamp-2 mt-0.5">
+                          {v.title}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </section>}
+
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
+
+      {/* TOP-OF-PAGE LOCATION & RULES QUICK-PEEK (surfaces key context before long scroll) */}
+      {!hotel && (surroundingsSummary.featured.length > 0 || coreRulesSummary.length > 0) && (
+        <section
+          aria-label={t('Быстрый обзор локации и правил', 'Quick location and rules summary')}
+          className="bg-mist border border-line rounded-card p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-5"
+        >
+          {surroundingsSummary.featured.length > 0 && (
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
+                  <PlatformIcon iconKey="location" category="surrounding" size="xs" />
+                  <span>{t('Район и ключевые расстояния', 'Area & Key Surroundings')}</span>
+                </h2>
+                {hasLocationSection && (
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection('residence-location')}
+                    className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
+                  >
+                    {t(`Карта и все места (${surroundingsSummary.totalCount}) →`, `Map & all (${surroundingsSummary.totalCount}) →`)}
+                  </button>
+                )}
+              </div>
+              <ul className="space-y-2 text-xs text-ink">
+                {surroundingsSummary.featured.map((dist) => (
+                  <li key={dist.label} className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <PlatformIcon iconKey={dist.category} category="surrounding" size="sm" useTone />
+                      <span className="truncate font-medium">{dist.label}</span>
+                    </span>
+                    <span className="font-mono text-muted tabular-nums shrink-0">
+                      {landmarkDetails(dist, lang === 'ru')}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {coreRulesSummary.length > 0 && (
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-eyebrow text-brand inline-flex items-center gap-1.5">
+                  <PlatformIcon iconKey="rule_default" category="rule" size="xs" />
+                  <span>{t('Основные правила проживания', 'Key House & Stay Rules')}</span>
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => jumpToSection('residence-rules')}
+                  className="text-xs font-semibold text-brand hover:underline whitespace-nowrap cursor-pointer"
+                >
+                  {t('Все правила →', 'All rules →')}
+                </button>
+              </div>
+              <ul className="space-y-2 text-xs text-ink">
+                {coreRulesSummary.map((rule) => (
+                  <li key={rule.text} className="flex items-start gap-2">
+                    <PlatformIcon iconKey={rule.iconKey} category="rule" size="sm" useTone className="mt-0.5" />
+                    <span className="leading-snug">{rule.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* SECTION 2: PROJECT SPECIFICATIONS & EDITORIAL OVERVIEW */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className={facts.length ? "lg:col-span-7 space-y-5" : "lg:col-span-12 space-y-5"}>
+          <div>
+            <h2 className="text-panel text-ink">
+              <span id="residence-info" className="scroll-mt-32"/>{hotel ? t('Об отеле', 'About the hotel') : t('О комплексе и проживании', 'About This Project & Living Standards')}
+            </h2>
+            <p className="text-sm text-body leading-relaxed mt-2">
+              {project.description}<LocalTranslation text={project.description}/>
+            </p>
+          </div>
+
+          {reference&&<ManagedHomes project={reference.id}/>}
+          {reference&&<ProfileFields item={reference} offers={listingsPanel}/>}
+          <section id="residence-rules" className="scroll-mt-32 rounded-card border border-line p-4 space-y-2.5">
+            <h3 className="text-lg font-semibold inline-flex items-center gap-2">
+              <PlatformIcon iconKey="rule_default" category="rule" size="md" useTone />
+              <span>{t('Общие правила проживания','Property rules')}</span>
+            </h3>
+            {project.houseRules?.length ? (
+              <ul className="space-y-2 text-sm text-ink">
+                {project.houseRules.map((r, i) => (
+                  <li key={i} className="flex items-start gap-2.5">
+                    <PlatformIcon iconKey={inferRuleIconKey(r)} category="rule" size="sm" useTone className="mt-0.5" />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>{t('Правила пока не опубликованы. Уточните их до бронирования.','Ask for house rules before booking.')}</p>
+            )}
+            <p className="text-sm text-muted">{t('Выберите жильё и дату заезда, чтобы проверить условия аренды.','Choose a unit and arrival date for rental terms.')}</p>
+          </section>
+          {project.highlights && project.highlights.length > 0 && (
+            <div className="bg-white border border-line rounded-card p-5 space-y-2.5">
+              <h3 className="text-eyebrow text-brand">
+                {t('Преимущества', 'Project Highlights')}
+              </h3>
+              <ul className="space-y-2 text-xs text-ink">
+                {project.highlights.map((h) => (
+                  <li key={h} className="flex items-start gap-2">
+                    <Sparkles className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
+                    <span>{t(translateAmenity(h, 'ru'), h)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        {/* Architectural Specs Grid */}
+        {facts.length > 0 && (
+          <div className="lg:col-span-5 bg-white border border-line rounded-card p-5 space-y-4">
+            <h3 className="text-card text-ink">{t('Характеристики комплекса', 'Project specifications')}</h3>
+            <dl className="grid grid-cols-2 gap-3 text-xs">
+              {facts.map(([label,value]) => (
+                <div key={label} className="bg-mist border border-ink/[0.06] rounded-card p-3">
+                  <dt className="text-xs text-muted">{label}</dt>
+                  <dd className="font-medium mt-1 text-ink">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
+      </section>
+
+      {/* SECTION 3: INTERACTIVE LOCATION MAP & DISTANCE MATRIX CARDS */}
+      {validPoint(project.coordinates) && <section className="space-y-4 pt-6 border-t border-line">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="text-panel text-ink">
+              {t('Что рядом', 'Location & Nearby Distances')}
+            </h2>
+            <span id="residence-location" className="scroll-mt-32"/>
+            {!!project.distances?.length && <p className="text-xs text-muted mt-1">
+              {t(
+                'Нажмите на место с координатами, чтобы увидеть его на карте.',
+                'Select a place with coordinates to locate it on the map.'
+              )}
+            </p>}
+          </div>
+          {activeLandmarkLabel && (
+            <button
+              type="button"
+              onClick={() => setActiveLandmarkLabel(null)}
+              className="text-xs text-brand hover:underline inline-flex items-center gap-1 cursor-pointer"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>{t('Вернуться к комплексу', 'Recenter on project')}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className={project.distances?.length ? "lg:col-span-7" : "lg:col-span-12"}>
+            <ProjectInteractiveMap
+              mode="single"
+              destinationId={project.destinationId}
+              project={project}
+              activeLandmarkLabel={activeLandmarkLabel}
+              onSelectLandmark={setActiveLandmarkLabel}
+              heightClassName="h-[440px]"
+            />
+          </div>
+
+          <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2.5">
+            {(project.distances || []).map((dist) => {
+              const meta = getCategoryMeta(dist.category, lang);
+              const isSelected = activeLandmarkLabel === dist.label;
+              return (
+                <button
+                  key={dist.label}
+                  disabled={!validPoint(dist)}
+                  type="button"
+                  onClick={() =>
+                    setActiveLandmarkLabel(isSelected ? null : dist.label)
+                  }
+                  className={`w-full p-3.5 rounded-ctl border text-left flex items-center justify-between gap-3 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-brand bg-brand/10'
+                      : 'border-line bg-white hover:border-ink/25'
+                  }`}
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-ctl bg-mist border border-line flex items-center justify-center shrink-0">
+                      <PlatformIcon iconKey={meta.iconKey} category="surrounding" size="sm" className={meta.color} />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-xs font-mono uppercase tracking-wider text-muted block">
+                        {meta.label}
+                      </span>
+                      <span className="text-xs font-semibold text-ink block truncate">
+                        {dist.label}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <span className="font-mono font-bold text-xs text-ink tabular-nums block">
+                      {landmarkDetails(dist,lang==='ru')}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>}
+
+      {/* SECTION 4: PROJECT-LEVEL ACCESS, GUEST VS VISITOR AMENITIES & FACILITIES */}
+      {(project.projectDetails || (project.facilityGroups && project.facilityGroups.length > 0)) && (
+        <section className="space-y-4 pt-6 border-t border-line">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-panel text-ink">
+              {t('Инфраструктура, охрана и доступ для гостей', 'Project-Level Facilities, Security & Visitor Access')}
+            </h2>
+            {mapRoute(project) && (
+              <a
+                href={mapRoute(project)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-ctl bg-white border border-line hover:border-brand text-xs text-brand inline-flex items-center gap-1.5"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>{t('Открыть в Google Картах', 'Open on Google Maps')}</span>
+              </a>
+            )}
+          </div>
+
+          {project.projectDetails && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-brand block">
+                  {t('Территория и режим доступа', 'Gated Access & Security')}
+                </span>
+                <div className="text-ink font-semibold">
+                  {project.projectDetails.isGatedCommunity
+                    ? t('Закрытая охраняемая территория', 'Gated Community')
+                    : t('Свободный подъезд', 'Open Access')}
+                  {project.projectDetails.security247 ? t(' · охрана и камеры', ' · guards and CCTV') : ''}
+                </div>
+                {project.projectDetails.visitorAccessPolicy && (
+                  <p className="text-muted leading-relaxed">
+                    {project.projectDetails.visitorAccessPolicy}
+                  </p>
+                )}
+                <div className="text-xs text-body pt-1 font-mono">
+                  {t('Заезд:', 'Check-in:')} {project.projectDetails.checkInWindow || t('уточните время', 'ask for times')} ·{' '}
+                  {t('Выезд:', 'Out:')} {project.projectDetails.checkOutTime || t('уточните время', 'ask for times')}
+                </div>
+              </div>
+
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-confirmed block">
+                  {t('Для жильцов и гостей', 'For Guests & Residents')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(project.projectDetails.guestAmenities || []).map((am) => (
+                    <span
+                      key={am}
+                      className="px-2 py-1 rounded-ctl bg-mist border border-line text-xs text-body"
+                    >
+                      {t(translateAmenity(am, 'ru'), am)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div className="bg-white border border-line rounded-card p-5 space-y-2">
+                <span className="text-xs font-semibold uppercase tracking-wider text-info block">
+                  {t('Открыто для посетителей', 'Accessible to Day Visitors')}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(project.projectDetails.visitorAmenities || []).map((va) => (
+                    <span
+                      key={va}
+                      className="px-2 py-1 rounded-ctl bg-mist border border-info/20 text-xs text-info"
+                    >
+                      {t(translateAmenity(va, 'ru'), va)}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {project.facilityGroups && project.facilityGroups.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {project.facilityGroups.map((group) => (
+                <div
+                  key={group.category}
+                  className="bg-white border border-line rounded-card p-5 space-y-3"
+                >
+                  <h3 className="text-eyebrow text-brand">
+                    {enumLabel(group.category, t)}
+                  </h3>
+                  <ul className="space-y-2 text-xs text-body">
+                    {group.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <CheckCircle className="w-3.5 h-3.5 text-confirmed shrink-0 mt-0.5" />
+                        <span>{t(translateAmenity(item, 'ru'), item)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {!reference?.development&&<>
+        {(project.dealModes.includes('buy_new')||project.newDevelopmentSpecs)&&<BuyerService title={project.title} propertyId={project.id}/>}
+        {listingsPanel}
+      </>}
+
+      {canEdit && (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={() => setBulkOpen(true)}
+            className="px-4 py-2 rounded-ctl text-sm border border-ink/[0.15] bg-white cursor-pointer"
+          >
+            {t('Добавить несколько квартир', 'Create units in bulk')}
+          </button>
+        </div>
+      )}
+      {bulkOpen && (
+        <BulkUnitsModal
+          project={project}
+          phases={phases}
+          buildings={buildings}
+          ownerId={profile?.userId || project.ownerId}
+          onClose={() => setBulkOpen(false)}
+        />
+      )}
+      <ProjectLegalPanel
+        project={project}
+        phases={phases}
+        buildings={buildings}
+        referencePrice={referenceUnit?.salePrice}
+        referenceSqm={referenceUnit?.areaSqm}
+      />
+
+      {!hotel && optionsSection}
 
       {/* FULL-SCREEN PHOTO LIGHTBOX */}
       <AnimatePresence>

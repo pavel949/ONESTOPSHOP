@@ -3,16 +3,13 @@ import { ArrowRight } from "lucide-react";
 import { useLanguage } from "../i18n";
 import { PropertyCover, type CoverMedia } from "./PropertyCover";
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
+import { HotelMenu, HotelStrengths, hasHalls } from "./HotelSections";
+import { propertyFacts, type HotelCard } from "../domain/hotelCard";
+import { resortId } from "../domain/resortSearch";
 import villas from "../data/layantara.json";
 
 const total = villas.reduce((n, c) => n + c.units.length, 0);
 const rooms = villas.reduce((n, c) => n + c.bedrooms * c.units.length, 0);
-
-function jump(id: string) {
-  const el = document.getElementById(id);
-  if (el instanceof HTMLDetailsElement) el.open = true;
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
 
 // Bundled with the app rather than kept in the media bucket, so a release brings its own cover.
 // Frames come unaltered from the resort film (pool.mp4): the palm drive, a garden pool, a villa terrace.
@@ -27,9 +24,11 @@ const cover = (): CoverMedia => ({
 });
 
 export function LayantaraHero({
+  card,
   images = [],
   onOpenImage,
 }: {
+  card: HotelCard;
   images?: string[];
   onOpenImage: (index: number) => void;
 }) {
@@ -37,7 +36,8 @@ export function LayantaraHero({
   const bedrooms = [...new Set(villas.map((c) => c.bedrooms))].sort().join("–");
 
   return (
-    <div className="space-y-4">
+    // No wrapper: the menu stays in view for the whole page, not just this header.
+    <>
       <PropertyCover
         name="Layantara Villa Resort"
         place={t("Теп Красаттри · Пхукет · Таиланд", "Thep Krasattri · Phuket · Thailand")}
@@ -57,30 +57,18 @@ export function LayantaraHero({
 
       <div id="resort-search" className="scroll-mt-24" />
 
-      <nav
-        aria-label={t("Разделы курорта", "Resort sections")}
-        className="flex items-center gap-1 overflow-x-auto border-b border-line [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {[
-          ["villa-types", t("Категории вилл", "Villa categories")],
-          ["layantara-calendar", t("Календарь", "Calendar")],
-          ["villa-terms", t("Условия", "Policies")],
-          ["resort-overview", t("О курорте", "Overview")],
-          ["location", t("На карте", "Location")],
-          ["mice", t("Группы и MICE", "Groups & MICE")],
-          ["consult", t("Связаться с хостом", "Contact host")],
-        ].map(([id, s]) => (
-          <button
-            type="button"
-            className="min-h-11 px-3.5 text-sm font-medium text-muted hover:text-ink border-b-2 border-transparent hover:border-brand/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            key={id}
-            onClick={() => jump(id)}
-          >
-            {s}
-          </button>
-        ))}
-      </nav>
-    </div>
+      <HotelMenu
+        items={[
+          ["villa-types", t("Виллы", "Villas")],
+          ...(card.places.some((p) => p.kind !== "hall") ? [["hotel-places", t("Отель", "Hotel")] as [string, string]] : []),
+          [hasHalls(card) ? "hotel-events" : "mice", t("Мероприятия", "Events")],
+          ["location", t("Где это", "Location")],
+          ["villa-terms", t("Условия", "Terms")],
+        ]}
+        action={["consult", t("Задать вопрос", "Ask a question")]}
+      />
+      <HotelStrengths card={card} facts={propertyFacts(resortId)} />
+    </>
   );
 }
 

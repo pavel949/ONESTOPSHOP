@@ -1,5 +1,5 @@
 import {useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react'
-import {CalendarDays, Copy, EllipsisVertical, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, X} from 'lucide-react'
+import {CalendarDays, Copy, EllipsisVertical, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, UtensilsCrossed, X} from 'lucide-react'
 import {db} from '../firebase'
 import {useCurrency} from '../currency'
 import {useLanguage} from '../i18n'
@@ -13,6 +13,9 @@ import {materializeSiteCards} from '../services/materializeSiteCards'
 import {siteCardRecord} from '../domain/siteCards'
 import {useProjects} from './ProjectDirectory'
 import SiteCardEditor from './SiteCardEditor'
+import HotelCardEditor from './HotelCardEditor'
+import {resortId} from '../domain/resortSearch'
+import {isHotel} from '../domain/hotelCard'
 import {copyListing, editFields, editListing, listingTrash, restoreListing, setListingLive, trashListing} from '../services/listingDesk'
 import {askConfirm} from './ConfirmDialog'
 
@@ -52,6 +55,8 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const [picked, pick] = useState<ListingRow>()
   const [siteRow, pickSite] = useState<SiteRow>()
   const [editing, edit] = useState<ListingRow>()
+  const [hotel, openHotel] = useState<{id: string, title: string, amenities: string[]}>()
+  const hotelEditor = useRef<HTMLDialogElement>(null)
   const menu = useRef<HTMLDialogElement>(null)
   const adder = useRef<HTMLDialogElement>(null)
   const editor = useRef<HTMLDialogElement>(null)
@@ -68,6 +73,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   }, [])
   useEffect(() => { void loadTrash(); void loadEdits() }, [loadTrash, loadEdits])
   useEffect(() => { if (card) cardEditor.current?.showModal() }, [card])
+  useEffect(() => { if (hotel) hotelEditor.current?.showModal() }, [hotel])
   useEffect(() => { if (picked || siteRow) menu.current?.showModal() }, [picked, siteRow])
   useEffect(() => { if (editing) editor.current?.showModal() }, [editing])
   useEffect(() => setLimit(page), [text, group, state])
@@ -143,9 +149,11 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const open = (row: ListingRow) => row.collection === 'properties' ? editHome(row.id) : edit(row)
   const guestPage = (row: DeskRow) => window.open(listingLink(row, location.origin), '_blank', 'noopener')
   // The site's own offers are edited where their data lives: card texts and asking prices here, dates in the calendar.
+  const placesLabel = t('Места в отеле', 'Hotel places')
   const siteActions = (row: SiteRow): [label: string, run: () => void][] => [
     ...(row.editId ? [[t('Изменить карточку', 'Edit card'), () => openCard({id: row.editId!, title: name(row)})] as [string, () => void]] : []),
     ...(row.calendar ? [[t('Цены и календарь', 'Prices and calendar'), () => calendar(row)] as [string, () => void]] : []),
+    ...(row.query.project === resortId ? [[placesLabel, () => openHotel({id: resortId, title: 'Layantara Villa Resort', amenities: []})] as [string, () => void]] : []),
     ...(row.saleId ? [[t('Цена продажи', 'Sale price'), () => openCard({id: row.saleId!, title: name(row)})] as [string, () => void]] : []),
     ...(row.directory ? [[t('Показ в справочнике', 'Directory visibility'), () => window.open('/?tab=investments&inv=directory&dest=' + destination, '_blank', 'noopener')] as [string, () => void]] : []),
   ]
@@ -245,6 +253,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
         {head(name(picked), close)}
         {picked.state === 'trash' ? <button type="button" className={action} onClick={() => { close(); void act(picked, () => restoreListing(picked), t('Объявление возвращено в «Снято».', 'The listing is back among withdrawn ones.'), true) }}><RotateCcw className="size-5 text-brand" aria-hidden/>{t('Вернуть из корзины', 'Restore from the bin')}</button> : <>
           <button type="button" className={action} onClick={() => { close(); open(picked) }}><Pencil className="size-5 text-brand" aria-hidden/>{t('Изменить', 'Edit')}</button>
+          {picked.collection === 'properties' && isHotel(picked.doc as PropertyComplex) && <button type="button" className={action} onClick={() => { const home = picked.doc as PropertyComplex; close(); openHotel({id: picked.id, title: name(picked), amenities: home.amenities ?? []}) }}><UtensilsCrossed className="size-5 text-brand" aria-hidden/>{placesLabel}</button>}
           {(picked.groups.some(g => g !== 'sale')) && <button type="button" className={action} onClick={() => { close(); calendar(picked) }}><CalendarDays className="size-5 text-brand" aria-hidden/>{t('Цены и свободные даты', 'Prices and availability')}</button>}
           <button type="button" className={action} onClick={() => { close(); void act(picked, () => copyListing(picked, crypto.randomUUID()), t('Копия создана в «Снято». Проверьте её и опубликуйте.', 'A copy is in Withdrawn. Check it, then publish.')) }}><Copy className="size-5 text-brand" aria-hidden/>{t('Сделать копию', 'Make a copy')}</button>
           {picked.state === 'live' && <button type="button" className={action} onClick={() => void share(picked)}><Link2 className="size-5 text-brand" aria-hidden/>{t('Отправить ссылку гостю', 'Send a link to a guest')}</button>}
@@ -269,6 +278,13 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
           notify(t('Правки сохранены.', 'Changes saved.'), 'success')
           await refresh().catch(() => {})
         }}/>}
+    </dialog>
+
+    <dialog ref={hotelEditor} onClose={() => openHotel(undefined)} aria-label={placesLabel} className={sheet + ' sm:max-w-2xl'}>
+      {hotel && <>
+        {head(placesLabel + ' · ' + hotel.title, () => hotelEditor.current?.close())}
+        <HotelCardEditor key={hotel.id} id={hotel.id} amenities={hotel.amenities} saved={() => { hotelEditor.current?.close(); notify(t('Карточка отеля сохранена.', 'Hotel card saved.'), 'success') }}/>
+      </>}
     </dialog>
 
     <dialog ref={cardEditor} onClose={() => openCard(undefined)} aria-label={t('Правка карточки сайта', 'Edit site card')} className={sheet + ' sm:max-w-lg'}>
