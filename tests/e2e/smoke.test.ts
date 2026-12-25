@@ -438,6 +438,23 @@ it('a table and a bouquet are requested right under the description on a phone',
  }finally{await page.close()}
 })
 
+it('upright apartment photos keep a square card and are shown whole on the apartment page',async()=>{
+ for(const viewport of [{width:390,height:844},{width:1280,height:900}]){
+  const page=await browser.newPage({viewport})
+  try{
+   await page.goto(BASE+'/phuket/real-estate/rentals?lang=ru')
+   const card=page.locator('main article').filter({hasText:'D201'}).first()
+   const frame=await card.locator('img').first().boundingBox({timeout:15000})
+   assert.ok(frame&&Math.abs(frame.width-frame.height)<3,'square card photo '+JSON.stringify(frame))
+   await page.goto(BASE+'/phuket/real-estate/rentals?lang=ru&apt=D201')
+   const photo=page.locator('main img:not([data-photo-backdrop])').first()
+   await photo.waitFor({timeout:15000})
+   assert.equal(await photo.evaluate(el=>getComputedStyle(el).objectFit),'contain')
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+  }finally{await page.close()}
+ }
+})
+
 it('keeps made-to-order bouquets when a date is chosen and applies the price limit to them',async()=>{
  const page=await browser.newPage({viewport:{width:1280,height:900}})
  try{
