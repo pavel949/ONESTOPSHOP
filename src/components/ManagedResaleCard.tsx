@@ -1,3 +1,4 @@
+import { WholePhoto } from './WholePhoto';
 import { thb } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
@@ -79,6 +80,7 @@ export function ManagedResaleCard({
 
   return (
     <UnifiedMarketCard
+      squareMedia
       onCardClick={() => open(unit.project)}
       media={
         <img
@@ -184,11 +186,9 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] items-start">
         {photos.length > 0 && (
           <div className="relative overflow-hidden bg-mist rounded-card border border-line/70 min-w-0">
-            <img
-              className={'w-full aspect-[4/3] ' + (unit.label ? 'object-contain' : 'object-cover')}
-              src={photos[image]}
-              alt={title + ' · ' + (image + 1)}
-            />
+            <div className="relative aspect-[4/3] w-full overflow-hidden">
+              <WholePhoto src={photos[image]} alt={title + ' · ' + (image + 1)}/>
+            </div>
             {!unit.label && (
               <span className="block px-3 py-1.5 bg-ink/80 text-white text-xs">
                 {t(

@@ -71,6 +71,7 @@ export function UnifiedMarketCard({
   price,
   action,
   mediaOverlays,
+  squareMedia = false,
 }: {
   key?: React.Key;
   id?: string;
@@ -93,6 +94,8 @@ export function UnifiedMarketCard({
   price?: React.ReactNode;
   action?: React.ReactNode;
   mediaOverlays?: React.ReactNode;
+  /** Homes mix upright and wide photos: a square frame suits both. */
+  squareMedia?: boolean;
 }) {
   const { t } = useLanguage();
   const hasPrice = price !== undefined && price !== null && price !== false;
@@ -111,7 +114,7 @@ export function UnifiedMarketCard({
         onCardClick ? 'cursor-pointer' : ''
       }`}
     >
-      <div className={media ? "relative aspect-[4/3] w-full overflow-hidden bg-brand-50 shrink-0" : "relative min-h-16 w-full shrink-0"}>
+      <div className={media ? `relative ${squareMedia ? 'aspect-square' : 'aspect-[4/3]'} w-full overflow-hidden bg-brand-50 shrink-0` : "relative min-h-16 w-full shrink-0"}>
         {media ?? <span className="absolute left-4 top-2.5 grid size-11 place-items-center rounded-full bg-ocean-50 text-ocean-ink">{icon}</span>}
         {badge && (
           <span className="pointer-events-none absolute top-2.5 left-2.5 max-w-[calc(100%-4.75rem)] truncate rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-ink border border-line/60">
