@@ -1,5 +1,7 @@
-import { takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
+import { instructionsInline, takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
 import { usePaymentRails } from '../services/paymentRails';
+import { paymentCode } from '../domain/bankAccount';
+import { BankLines, transferLabel } from './PaymentInstructions';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldAlert, X } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -18,6 +20,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
 
   useEffect(() => onSettlement((sessionId, result) => {
     const quote = takePendingQuote(sessionId);
+    if (result.state === 'awaiting_transfer' && instructionsInline(sessionId)) return;
     setError(null);
     setCurrent((prior) => ({ sessionId, result, quote: quote ?? (prior?.sessionId === sessionId ? prior.quote : undefined) }));
   }), []);
@@ -98,15 +101,15 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
     },
     awaiting_transfer: {
       icon: <Clock className="w-5 h-5 text-ochre" />,
-      title: t('Счёт не оплачен. Заявка ожидает подтверждения.', 'Unpaid invoice. Request pending confirmation.'),
+      title: t('Заявка принята. Даты держим для вас.', 'Request received. Your dates are held.'),
       body: rails.demo
         ? t('Тестовый режим. Не вносите деньги.', 'Test mode. Do not send money.')
         : cash
-          ? t('Согласуйте со специалистом оплату в кассе платформы в USD. Назовите код счёта и сохраните чек.',
-              'Arrange payment in USD at the platform cashier with a manager. Provide the reference and keep your receipt.')
+          ? t('Напишите нам в WhatsApp и назовите код платежа. Договоримся, как удобнее оплатить.',
+              'Message us on WhatsApp with the payment code and we will agree how you pay.')
           : wire
-            ? t('Переведите сумму на счёт платформы в USD. В назначении платежа укажите весь код счёта. Дождитесь сверки.',
-                'Transfer USD to the platform account. Include the full reference in the transfer memo. Allow time for verification.')
+            ? t('Переведите эту сумму и укажите код в назначении платежа. Реквизиты останутся в разделе «Мои бронирования».',
+                'Transfer this amount and put the code in the transfer note. The details stay under My bookings.')
             : t('Не платите до уточнения способа оплаты в кабинете.', 'Verify payment details in your account before paying.'),
       tone: 'border-ochre/25 bg-ochre-50',
     },
@@ -128,16 +131,9 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
           <p className="text-sm text-muted">{view.body}</p>
           {state === 'awaiting_transfer' && (
             <div className="break-all text-sm text-ink">
-              {quote && <strong>{quote.netAmountUsd} USD</strong>}
-              <p>{t('Код счёта', 'Reference')} <code className="select-all">{current.sessionId}</code></p>
-              {wire && bank && !rails.demo && (
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-2">
-                  <dt>{t('Получатель', 'Beneficiary')}</dt><dd>{bank.accountName}</dd>
-                  <dt>{t('Банк', 'Bank')}</dt><dd>{bank.bankName}</dd>
-                  <dt>SWIFT</dt><dd>{bank.swiftCode}</dd>
-                  <dt>{t('Счёт', 'Account')}</dt><dd className="select-all">{bank.accountNumber}</dd>
-                </dl>
-              )}
+              {quote && <strong>{transferLabel(wire && bank ? bank : null, quote.netAmountUsd, quote.thbAmount ?? null)}</strong>}
+              <p>{t('Код платежа', 'Payment code')} <code className="select-all">{paymentCode(current.sessionId)}</code></p>
+              {wire && bank && !rails.demo && <div className="mt-2"><BankLines bank={bank} /></div>}
             </div>
           )}
           {error && <p className="text-sm text-danger">{error}</p>}

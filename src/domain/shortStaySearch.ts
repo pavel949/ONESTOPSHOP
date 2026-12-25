@@ -6,11 +6,10 @@ import {
 import { minAllowedStayDays, stayRange } from './realEstate';
 import { rentalProblem } from './rentalGuard';
 import { listedUsd } from './checkoutPrice';
+import { hasAmenities, hasAmenity } from './stayAmenities';
 
 export function hasPool(values: string[]) {
-  return values.some(
-    (a) => /бассейн|\bpool\b/i.test(a) && !/без бассейна|no pool/i.test(a),
-  );
+  return hasAmenity(values, 'pool');
 }
 
 // Search uses the published inventory projection. Checkout rechecks live locks.
@@ -20,7 +19,8 @@ export function shortStayMatch(
   end: string,
   guests: number,
   beds: number,
-  pool: boolean,
+  /** Chosen amenities; `true` is the older pool-only filter. */
+  amenities: boolean | readonly string[],
   bookings: BookingRecord[],
 ) {
   if (!Number.isInteger(guests) || guests < 1 || !Number.isInteger(beds) || beds < 0 ||
@@ -33,6 +33,7 @@ export function shortStayMatch(
     stayRange(start, nights, 'days')?.end !== end
   )
     return;
+  const wanted = Array.isArray(amenities) ? amenities : amenities ? ['pool'] : [];
   let best:
     | {
         unitId?: string;
@@ -54,11 +55,7 @@ export function shortStayMatch(
       Math.max(2, (bedrooms || (u ? 1 : 2)) * 2);
     const rate = listedUsd(u ? u.pricePerNight : property.minPricePerNight);
     if (!rate || bedrooms < beds || capacity < guests) continue;
-    if (
-      pool &&
-      !hasPool(property.amenities ?? []) &&
-      !hasPool(u?.unitAmenities ?? [])
-    )
+    if (!hasAmenities([...(property.amenities ?? []), ...(property.projectDetails?.guestAmenities ?? []), ...(u?.unitAmenities ?? []), u?.viewType ?? ''], wanted))
       continue;
     if (
       rentalProblem(
@@ -67,7 +64,7 @@ export function shortStayMatch(
         'days',
         u?.unitId,
         u,
-        property.rateCard?.dateOverrides,
+        property.rateCard,
       )
     )
       continue;

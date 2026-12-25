@@ -377,6 +377,8 @@ export async function readOfflineRows(db: Firestore, tx: Transaction, metadata?:
           reviewReason: i.serviceReviewId && i.reviewRequired ? String(i.serviceReviewReason ?? '') : '',
           rail: i.paymentMethod,
           amount: cents(i.amount),
+          // Baht total quoted to the guest for the whole payment.
+          ...(session?.thbAmount > 0 ? { quotedThb: Number(session!.thbAmount) } : {}),
           fee: cents(i.platformCommission),
           net: cents(i.providerPayout),
           received: '',

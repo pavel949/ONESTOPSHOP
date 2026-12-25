@@ -168,7 +168,7 @@ export default function PortfolioRates({
                           );
                         }}
                       />
-                      {u.name} · {u.unitCode || u.unitId}
+                      {[u.name, u.unitCode].filter(Boolean).join(' · ')}
                     </label>
                   ))}
             </div>

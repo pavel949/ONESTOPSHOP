@@ -2871,7 +2871,7 @@ export async function bookPropertyUnitRental(params: {
   if(bookingNotice(complex.rateCard,checkInDate,bookedUnit?.unitId,complex.destinationId).closed)throw Error('Booking deadline passed');
   const rentalTerms=rentalSnapshot(complex,checkInDate,bookedUnit?.unitId,stayRange(checkInDate,safeCount,durationUnit)?.days);
   if(durationUnit==='days'&&safeCount<rentalTerms.minNights)throw Error('Below arrival minimum');
-  if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard?.dateOverrides))
+  if(rentalProblem(checkInDate,safeCount,durationUnit,bookedUnit?.unitId,bookedUnit,complex.rateCard))
     throw Error('Unit unavailable for this interval');
   const precision=durationUnit==='days'&&(complex.rateCard?.bahtRates?.length||complex.rateCard?.dateOverrides?.some(rule=>rule.nightlyThb!=null))?100:1;
   const baseTotal =

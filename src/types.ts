@@ -590,7 +590,13 @@ export interface PropertyUnitSummary {
 }
 
 export interface PropertyRateCard {
-  bahtRates?: Array<{unitId?:string;nightly:number;weekend?:number}>;
+  /** Tariff table in baht: property row, category rows and single units (`parentId` = category). See domain/tariffs. */
+  bahtRates?: Array<{
+    unitId?: string; parentId?: string;
+    nightly?: number; weekend?: number; low?: number; high?: number; peak?: number;
+    weeklyPct?: number; monthlyPct?: number; minNights?: number;
+    cleaning?: number; deposit?: number; includedGuests?: number; extraGuest?: number;
+  }>;
   guestMessages?: import('./domain/guestMessages').GuestMessageSettings;
   bookingPolicies?: Array<{
     unitId?: string;

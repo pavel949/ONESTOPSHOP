@@ -3,6 +3,7 @@ import {destinationDay} from '../domain/destinationClock';
 import {bookingNotice} from '../domain/residenceTerms';
 import {arrivalTerms} from '../domain/residenceTerms';
 import {stayRange} from '../domain/realEstate';
+import {nightThb,tariffFor,unitScope} from '../domain/tariffs';
 import { BookingRecord, CalendarDateOverride, PropertyRateCard } from '../types';
 
 type SeasonKey = 'peak' | 'high' | 'green' | 'shoulder';
@@ -181,29 +182,34 @@ export function clearCalendarRange(entries: CalendarDateOverride[], start:string
 export function findOverrideForDate(
   overrides: CalendarDateOverride[] | undefined,
   iso: string,
-  unitId?: string
+  scope?: string | readonly string[]
 ): CalendarDateOverride | null {
   if (!overrides || overrides.length === 0) return null;
+  // Most specific first: the unit, then the category it belongs to.
+  const scopes = !scope ? [] : typeof scope === 'string' ? [scope] : scope;
+  const unitId = scopes[0];
 
   // An imported booking continues to hold inventory when a host changes the nightly rate.
   const imported = unitId && overrides.find(ov => ov.blocked && ov.unitId === unitId &&
     ov.id?.startsWith('ical_') && ov.startDate <= iso && iso <= ov.endDate);
   if (imported) return imported;
-  const closure=overrides.find(ov=>ov.blocked&&(!ov.unitId||ov.unitId===unitId)&&ov.startDate<=iso&&iso<=ov.endDate);
+  // A category's imported reservations hold its own rooms, not a unit that is listed separately.
+  const closure=overrides.find(ov=>ov.blocked&&(!ov.unitId||ov.unitId===unitId||(scopes.includes(ov.unitId)&&!ov.id?.startsWith('ical_')))&&ov.startDate<=iso&&iso<=ov.endDate);
   if(closure)return closure;
-  let propertyWideMatch: CalendarDateOverride | null = null;
+  let inherited: CalendarDateOverride | null = null;
   for (let i = overrides.length - 1; i >= 0; i--) {
     const ov = overrides[i];
     if (!ov.startDate || !ov.endDate) continue;
     if (!applies(ov,iso)) continue;
+    if (ov.unitId !== unitId && ov.id?.startsWith('ical_')) continue;
     if (unitId && ov.unitId === unitId) {
       return ov;
     }
-    if (!ov.unitId && !propertyWideMatch) {
-      propertyWideMatch = ov;
+    if (ov.unitId ? scopes.includes(ov.unitId) && !inherited?.unitId : !inherited) {
+      inherited = ov;
     }
   }
-  return propertyWideMatch;
+  return inherited;
 }
 
 export function getCanonicalDayInfo(
@@ -275,32 +281,25 @@ export function getCanonicalDayInfo(
       rateCard.weekendNightlyRate &&
       rateCard.weekendNightlyRate > 0
     ) {
-      // Apply weekend rate (scaled if unit has custom base rate)
-      if (
-        baseNightlyRate > 0 &&
-        rateCard.highNightlyRate &&
-        rateCard.highNightlyRate > 0 &&
-        Math.abs(baseNightlyRate - rateCard.highNightlyRate) > 5
-      ) {
-        const ratio = baseNightlyRate / rateCard.highNightlyRate;
-        priceUsd = Math.max(10, Math.round(rateCard.weekendNightlyRate * ratio));
-      } else {
-        priceUsd = Math.round(rateCard.weekendNightlyRate);
-      }
+      // The weekend price is an uplift on the ordinary night. It must also hold in season,
+      // otherwise a peak Friday would cost less than a peak Tuesday.
+      const ordinary = rateCard.baseNightlyRate || rateCard.highNightlyRate || safeBase;
+      priceUsd = source === 'season'
+        ? Math.max(10, Math.round(priceUsd * rateCard.weekendNightlyRate / ordinary))
+        : Math.max(10, Math.round(rateCard.weekendNightlyRate * safeBase / ordinary));
       source = 'weekend';
     }
   }
 
-  const native=rateCard?.bahtRates?.find(r=>r.unitId===unitId)??rateCard?.bahtRates?.find(r=>!r.unitId);
+  const native=nightThb(rateCard,unitId,season==='peak'?'peak':season==='high'?'high':'low',isWeekendIso(iso));
   let priceThb:number|undefined;
-  if(native&&validThb(native.nightly)){
-    const weekend=isWeekendIso(iso)&&validThb(native.weekend);
-    priceThb=weekend?native.weekend!:native.nightly;
+  if(native){
+    priceThb=native.price;
     priceUsd=priceThb/fxRate;
-    source=weekend?'weekend':'base';
+    source=native.source;
   }
   // 3. Canonical Calendar custom date override (price or manual host block)
-  const override = findOverrideForDate(rateCard?.dateOverrides, iso, unitId);
+  const override = findOverrideForDate(rateCard?.dateOverrides, iso, unitScope(rateCard, unitId));
   let status: CanonicalDayInfo['status'] = 'available';
   let label = override?.label;
 
@@ -428,15 +427,19 @@ export function calculateAirbnbStayQuote(params: {
   // Length-of-stay discount (Airbnb rule: highest applicable tier)
   let losDiscountType: AirbnbStayQuote['losDiscountType'] = null;
   let losDiscountPct = 0;
+  // A discount named in the tariff table replaces the property-wide one, zero included.
+  const tariff = tariffFor(rateCard, unitId);
+  const weeklyPct = tariff.weeklyPct ?? rateCard?.weeklyDiscountPct ?? 0;
+  const monthlyPct = tariff.monthlyPct ?? rateCard?.monthlyDiscountPct ?? 0;
   if (safeNights >= 90 && (rateCard?.quarterlyDiscountPct ?? 0) > 0) {
     losDiscountType = 'quarterly';
     losDiscountPct = rateCard?.quarterlyDiscountPct ?? 0;
-  } else if (safeNights >= 28 && (rateCard?.monthlyDiscountPct ?? 0) > 0) {
+  } else if (safeNights >= 28 && monthlyPct > 0) {
     losDiscountType = 'monthly';
-    losDiscountPct = rateCard?.monthlyDiscountPct ?? 0;
-  } else if (safeNights >= 7 && (rateCard?.weeklyDiscountPct ?? 0) > 0) {
+    losDiscountPct = monthlyPct;
+  } else if (safeNights >= 7 && weeklyPct > 0) {
     losDiscountType = 'weekly';
-    losDiscountPct = rateCard?.weeklyDiscountPct ?? 0;
+    losDiscountPct = weeklyPct;
   }
 
   // The length of the entire stay qualifies each night. A local zero disables the tier.
@@ -448,7 +451,7 @@ export function calculateAirbnbStayQuote(params: {
   const gross=nightlyBreakdown.reduce((sum,n)=>sum+money(n),0);
   subtotalUsd=gross/scale;
   const losUnits = Math.round(nightlyBreakdown.reduce((sum,night)=>{
-    const local=tier?findOverrideForDate(rateCard?.dateOverrides,night.iso,unitId)?.[tier]:undefined;
+    const local=tier?findOverrideForDate(rateCard?.dateOverrides,night.iso,unitScope(rateCard,unitId))?.[tier]:undefined;
     const useLocal=typeof local==='number'&&local>=0&&local<=95;
     if(useLocal)customTier=true;
     return sum+money(night)*(useLocal?local:losDiscountPct);
@@ -488,13 +491,14 @@ export function calculateAirbnbStayQuote(params: {
   const promoDiscountUsd=promoUnits/scale;
 
   // Extra guest fee
-  const includedGuests = Math.max(1, rateCard?.includedGuests ?? 2);
+  const feeUsd = (thb: number | undefined, usd: number | undefined) => thb !== undefined ? thb / fxRate : Math.max(0, usd ?? 0);
+  const includedGuests = Math.max(1, tariff.includedGuests ?? rateCard?.includedGuests ?? 2);
   const extraGuestsCount = Math.max(0, Math.round(guestsCount) - includedGuests);
-  const extraGuestFeePerNight = Math.max(0, rateCard?.extraGuestFeePerNight ?? 0);
+  const extraGuestFeePerNight = feeUsd(tariff.extraGuest, rateCard?.extraGuestFeePerNight);
   const extraGuestFeeTotal = extraGuestsCount * extraGuestFeePerNight * safeNights;
 
-  const cleaningFee = Math.max(0, rateCard?.cleaningFee ?? 0);
-  const securityDeposit = Math.max(0, rateCard?.securityDeposit ?? 0);
+  const cleaningFee = feeUsd(tariff.cleaning, rateCard?.cleaningFee);
+  const securityDeposit = feeUsd(tariff.deposit, rateCard?.securityDeposit);
 
   const totalThb=thai?Math.max(1,gross-losUnits-promoUnits+Math.round((extraGuestFeeTotal+cleaningFee)*scale))/100:undefined;
   const totalUsd = totalThb!==undefined?Math.round(totalThb*100/fxRate)/100:Math.max(
