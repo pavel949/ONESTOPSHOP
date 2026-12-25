@@ -124,6 +124,7 @@ export function ResortListing({
       : undefined;
     return (
       <UnifiedMarketCard
+        squareMedia
         onCardClick={open}
         media={
           <img

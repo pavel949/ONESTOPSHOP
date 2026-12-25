@@ -962,6 +962,7 @@ export default function InvestmentRealEstate({
 
               return (
                 <UnifiedMarketCard
+                  squareMedia
                   key={p.id}
                   onCardClick={openCard}
                   media={
@@ -1043,6 +1044,7 @@ export default function InvestmentRealEstate({
               const detailLine = [r.beach, r.developer].filter(Boolean).join(' · ');
               return (
                 <UnifiedMarketCard
+                  squareMedia
                   key={r.id}
                   onCardClick={() => viewProject(r.id)}
                   media={
