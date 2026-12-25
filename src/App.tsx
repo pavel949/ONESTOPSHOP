@@ -2552,7 +2552,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="main-markets hidden lg:flex items-center gap-4 xl:gap-6 min-w-0"
+              className={`main-markets hidden ${activeTab==='consoles'?'':'lg:flex'} items-center gap-4 xl:gap-6 min-w-0`}
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -4095,7 +4095,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* Editorial footer */}
-        <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
+        {activeTab!=='consoles'&&<footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-[1360px] mx-auto px-4 sm:px-8 py-2 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:flex lg:col-span-12 items-start justify-between gap-6 border-b border-navy-panel pb-5">
@@ -4264,7 +4264,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </span>
             </div>
           </div>
-        </footer>
+        </footer>}
       </div>
     </MotionConfig>
     </CatalogState.Provider>

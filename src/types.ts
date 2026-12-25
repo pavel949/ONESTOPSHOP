@@ -1182,6 +1182,8 @@ export interface CustomerEnquiry {
   experienceParty?: { children: number; departure: string };
   experienceProposal?: import('./domain/experienceProposal').ExperienceProposal;
   buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
+  /** A table, spa time or event. Written by the server only. */
+  request?: import('./domain/placeRequest').PlaceRequest;
   id: string;
   userId: string;
   destinationId: string;

@@ -330,8 +330,7 @@ export default function CommercialCRM(props: Props) {
     leads,
   } = props;
   const rows = props.rows.filter((r) => r.destinationId === region);
-  const direct =
-    props.entry && props.entry !== 'Новые' ? props.entry : undefined;
+  const direct = props.entry;
   const [tab, select] = useState(direct ? 'Сделки' : 'Обращения'),
     [q, search] = useState(''),
     [filter, choose] = useState<string>(direct ?? 'Все');
@@ -629,7 +628,6 @@ export default function CommercialCRM(props: Props) {
     if (tab === 'Обращения')
       return (
         <CrmCases
-          initialNew={props.entry === 'Новые'}
           rows={rows}
           ready={ready}
           open={open}

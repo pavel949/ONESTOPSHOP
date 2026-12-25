@@ -81,10 +81,11 @@ const requestPrefix = 'trip:';
 export const requestCategory = (steps: readonly TripStepId[]) => requestPrefix + steps.join('+');
 export type StepLookup = (id: string) => TripStepId | undefined;
 type EnquiryLike = Pick<CustomerEnquiry, 'enquiryType' | 'subjectTitle' | 'message'> &
-  Partial<Pick<CustomerEnquiry, 'id' | 'status' | 'userId' | 'destinationId' | 'serviceId' | 'propertyId' | 'situationCategory' | 'relatedBookingId'>>;
+  Partial<Pick<CustomerEnquiry, 'id' | 'status' | 'userId' | 'destinationId' | 'serviceId' | 'propertyId' | 'situationCategory' | 'relatedBookingId' | 'request'>>;
 export function enquirySteps(row: EnquiryLike, lookup: StepLookup): TripStepId[] {
   if (row.situationCategory?.startsWith(requestPrefix))
     return [...new Set(row.situationCategory.slice(requestPrefix.length).split('+').filter(isTripStep))];
+  if (row.request) return [row.request.kind === 'table' ? 'table' : 'leisure'];
   if (row.enquiryType === 'booking_inquiry' || row.enquiryType === 'rental_booking') return ['stay'];
   const full = { id: '', userId: '', destinationId: '', status: 'new' as const, ...row };
   if (isAirportRequest(full)) return ['transfer'];

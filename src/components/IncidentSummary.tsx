@@ -14,6 +14,8 @@ export function IncidentSummary({destination,open}:{destination:string;open:()=>
    }).catch(()=>{if(active)set('error')})
    return ()=>{active=false}
  },[destination,retry])
+ // Nothing disputed is not a task: the overview shows this line only when there is something to do.
+ if(result===null||result==='0')return null
  return <section className="rounded-card border border-line p-3 flex flex-wrap gap-2 items-center justify-between">
    <button type="button" className="min-h-11 text-left text-brand font-semibold underline" onClick={open}>
      {t('Спорные бронирования','Reservation issues')} →

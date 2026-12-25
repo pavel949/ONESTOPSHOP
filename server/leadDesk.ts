@@ -27,7 +27,7 @@ export async function deskSettings(db: Firestore, fresh = false): Promise<DeskSe
 }
 
 const kinds: Record<string, Lead['kind']> = {service_enquiry: 'service', experience_enquiry: 'experience', purchase_inquiry: 'purchase', life_situation: 'help', partner_application: 'partner'}
-const kindName: Record<Lead['kind'], string> = {stay: 'Жильё', service: 'Услуга', experience: 'Впечатление', purchase: 'Покупка', help: 'Помощь', partner: 'Партнёр'}
+const kindName: Record<Lead['kind'], string> = {stay: 'Жильё', service: 'Услуга', experience: 'Впечатление', purchase: 'Покупка', help: 'Помощь', partner: 'Партнёр', table: 'Стол', time: 'Спа', event: 'Мероприятие'}
 
 /** Short name of a request inside Telegram buttons. */
 export const leadKey = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 24)
@@ -35,7 +35,7 @@ export const leadKey = (id: string) => createHash('sha256').update(id).digest('h
 /** Starts the clock inside the CRM intake transaction. No contact details are copied here. */
 export function openLead(db: Firestore, tx: Transaction, id: string, row: DocumentData, now = Date.now()) {
   const lead: Lead = {
-    id, key: leadKey(id), kind: kinds[row.enquiryType] ?? 'stay',
+    id, key: leadKey(id), kind: row.request?.kind ?? kinds[row.enquiryType] ?? 'stay',
     destinationId: String(row.destinationId ?? ''), state: 'open', createdAt: now, level: 0, nextAt: now + 60000,
   }
   tx.create(leads(db).doc(id), lead)

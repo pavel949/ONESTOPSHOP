@@ -2,7 +2,7 @@
 // Minutes outside working hours do not count, so a request at 23:00 is due the next morning.
 export type LeadState = 'open' | 'taken' | 'answered' | 'closed'
 export type Lead = {
-  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase' | 'help' | 'partner'; destinationId: string
+  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase' | 'help' | 'partner' | 'table' | 'time' | 'event'; destinationId: string
   state: LeadState; createdAt: number; level: number; nextAt?: number
   takenAt?: number; takenBy?: string; answeredAt?: number; answeredBy?: string
   /** Set for a request to buy a listed home: it lives with its deal, not in the CRM thread. */
