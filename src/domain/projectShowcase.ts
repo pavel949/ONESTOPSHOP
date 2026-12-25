@@ -4,6 +4,8 @@ import {homes} from '../data/bangGuide'
 
 export type Placement={withdrawnResales?:string[];beach?:string;operating?:boolean;offPlan?:boolean;rent?:boolean;directory?:boolean;featuredSale?:boolean;role?:'developer'|'operator'|'brand'|'manager';saleKinds?:Record<string,string>}
 export type Placements=Record<string,Placement>
+// The villa and its pool, the same picture the home page and the rental list show.
+export const covers:Record<string,string>={'layantara-villa-resort':'/bang/layantara/2gd-1.jpg'}
 export const partners=['the-title-heritage-bang-tao','the-title-legendary-bang-tao','oceanstone-laguna','layantara-villa-resort']
 type Link={propertyId:string;completed:boolean}
 // A channel flag alone is not proof that a project is still being built.
@@ -38,7 +40,7 @@ export function showcase(region:string,projects:PropertyComplex[],link:(id:strin
     visible:setting.directory!==false,offPlan,
     rent:rentEligible&&(setting.rent??partners.includes(id)),
     // A published record wins over the card that ships with the site, as it does for resale homes.
-    title:p?.title||h?.name||id,area:p?.area||h?.area||'',image:p?.galleryImages?.[0]||p?.image||h?.images[0],
+    title:p?.title||h?.name||id,area:p?.area||h?.area||'',image:p?.galleryImages?.[0]||p?.image||covers[id]||h?.images[0],
     villas:(p?.propertyClass||h?.project?.propertyClass||'condo')==='villa',
     developer:p?.developerOrBrand||h?.project?.developerOrBrand||''}
  }

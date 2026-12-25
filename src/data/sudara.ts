@@ -24,7 +24,7 @@ export const sudara: BangCard & { project: ProjectFacts } = {
   },
   name: 'Sudara Residences Phuket',
   address:
-    '20/7 Moo 5, Choeng Thale, Thalang, Phuket 83110, Thailand (site sales office)',
+    '20/7 Moo 5, Choeng Thale, Thalang, Phuket 83110',
   lat: 7.9925468,
   lng: 98.2953744,
   description:
