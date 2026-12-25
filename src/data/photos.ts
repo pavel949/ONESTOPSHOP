@@ -1,17 +1,20 @@
 export const photos: Record<string, string> = {
-  clean:'c03', deep:'c16', cleaning:'c03', 
+  clean:'c03', deep:'c16', cleaning:'c03',
+  // Scenes for offers that name a model: no other model is recognisable in them.
+  // Unsplash: Trương Tuyết Ly (p18), Sergio Aguirre (p19), Sergei Bezzubov (p20), Rhodi Lopez (p21).
+  rental:'p18', scooter:'p19', motorbike:'p20', basket:'p21',
   bouquet:'p12', nanny:'c07', ac_repair:'c05',
   ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c17', chef:'c19',
   tutor:'c21', transfer:'p02', driver:'p02', fast:'c24', border:'c02', visa:'c02', dtv:'c02',
   legal:'c04', contract:'c04', tax:'c06', accounts:'c06', company:'c06', boi:'c06',
   restaurants: 'c10',
-  cars: 'p00',
-  bikes: 'p04',
+  cars: 'p18',
+  bikes: 'p19',
   flowers: 'p12',
   bouquets: 'p14',
-  baskets: 'p15',
-  scooters: 'p07',
-  motorbikes: 'p06',
+  baskets: 'p21',
+  scooters: 'p19',
+  motorbikes: 'p20',
   travel: 'c01',
   airport: 'c01',
   visas: 'c02',
@@ -52,14 +55,12 @@ export const photos: Record<string, string> = {
 };
 export const photoCodes = ['c', 'p'].flatMap((prefix) =>
   Array.from(
-    { length: prefix === 'c' ? 25 : 18 },
+    { length: prefix === 'c' ? 25 : 22 },
     (_, i) => prefix + String(i).padStart(2, '0'),
   ),
 );
-/** Offers that name a model or an exact arrangement. A stock photo of another one would mislead, so they lead with a drawing until the supplier sends a real photo. */
-export const NAMED = new Set(['rental', 'scooter', 'motorbike', 'basket']);
 export const photoFor = (id: string, parent: string) =>
-  NAMED.has(id) || Object.hasOwn(photos, id)
+  Object.hasOwn(photos, id)
     ? id
     : Object.hasOwn(photos, parent)
       ? parent

@@ -4,6 +4,7 @@ import { siteCard, siteCardRecord } from '../domain/siteCards';
 import { cleanOfferEdit, offerEditLimits, type OfferEdit } from '../domain/offerEdits';
 import { saveOfferEdit } from '../services/firestoreService';
 import { refreshOfferEdits } from '../services/offerEditsLive';
+import PhotoUploadButton from './PhotoUploadButton';
 
 const input = 'mt-1 block w-full rounded-ctl border border-line bg-white px-3 py-2 text-base min-h-11';
 const label = 'block text-sm font-medium';
@@ -108,7 +109,13 @@ export default function SiteCardEditor({ id, currentUid, saved }: { id: string; 
               onChange={(ev) => setDraft({ ...draft, priceThb: ev.target.value })} />
           </label>
         )}
-        {c.kind !== 'sale' && field(t('Фото (ссылка https)', 'Photo (https link)'), 'image', offerEditLimits.image, 'https://')}
+        {c.kind !== 'sale' && (
+          <div className="space-y-2">
+            {field(t('Фото (ссылка https)', 'Photo (https link)'), 'image', offerEditLimits.image, 'https://')}
+            <PhotoUploadButton compact scope={'card-' + id} remaining={1} onUploaded={(image) => setDraft((d) => ({ ...d, image }))} />
+            {draft.image && <img src={draft.image} alt={t('Новое фото карточки', 'New card photo')} className="aspect-[4/3] w-full rounded-ctl bg-mist object-cover" />}
+          </div>
+        )}
       </div>
       {(c.kind === 'offer' || c.kind === 'place') && (
         <div className="flex flex-wrap gap-4 text-sm text-ink">

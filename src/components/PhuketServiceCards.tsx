@@ -88,8 +88,8 @@ export function PhuketServiceCards({
               className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="h-full w-full [&>span]:mb-0 [&>span]:h-full [&>span]:aspect-auto [&>span]:rounded-none">
-              <CategoryArt drawn id={row.path[0].id} />
+            <div className="w-full h-full">
+              <CategoryArt id={photoKey} />
             </div>
           )
         }
