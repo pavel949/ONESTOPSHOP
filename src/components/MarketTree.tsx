@@ -1,4 +1,4 @@
-import {areaKey,areaLabel} from '../domain/areaNames';
+import {areaChoices,areaKey,areaLabel} from '../domain/areaNames';
 import {MARKET_CHIP_CLASS} from './UnifiedMarketCard';
 import {BrowseContext} from './Discover'
 import {ShopRoute} from './ShopRoute'
@@ -85,7 +85,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
   useEffect(()=>{if(unit!==currency){setUnit(currency);setLimit('')}},[currency,unit])
 
 
-  const areaPicker=<Facet title={t('Район','Area')} items={areas.map(a=>[a,areaLabel(a,t)])} values={districts} change={setDistricts}/>;
+  const areaPicker=<Facet title={t('Район','Area')} items={areaChoices(areas,t)} values={districts} change={setDistricts}/>;
   function matches(row:Listing,path:Path){
     return accepts(path[0].id,path[1].id) && under(path,trail) && (!only||ids.includes(keyOf(row))) && inDistrict(row) &&
       (!limit||(publishedPrice(price(row))&&price(row)*rate<=Number(limit)+1e-8)) && (!service||!date||(locks?.date===date && !!locks.busy && !locks.busy.has(inventoryResourceId(row.id))));
@@ -112,7 +112,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
       {[
         {label:near,clear:()=>setDistricts([])},
         {label:limit&&t('До ','Up to ')+limit+' '+currency,clear:()=>setLimit('')},
-        {label:only&&t('Только избранное','Saved only'),clear:()=>filter(false)},
+        {label:only&&t('Избранное','Saved'),clear:()=>filter(false)},
         {label:date&&date.split('-').reverse().join('.'),clear:()=>setDate('')},
       ].map(({label,clear},i)=>label&&<button key={i} type="button" className="min-h-11 px-3 rounded-ctl bg-brand-50 text-brand" aria-label={t('Убрать фильтр','Remove filter')+' '+label} onClick={clear}>{label} ×</button>)}
     </div>
@@ -131,7 +131,7 @@ export function useBrowse(scope:string,rows:Listing[],date:string,setDate:(date:
       saved={{
         active: only,
         count: ids.length,
-        label: t('Только избранное', 'Saved'),
+        label: t('Избранное', 'Saved'),
         onToggle: () => filter(!only),
       }}
       askTeam={{

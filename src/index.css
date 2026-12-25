@@ -52,7 +52,9 @@
   --font-sans: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-display: "Onest", ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: "Cormorant Garamond", Georgia, serif;
-  --font-mono: "Source Code Pro", ui-monospace, SFMono-Regular, monospace;
+  /* Codes and sums stand out by even digits, not by a second typeface. */
+  --font-mono: var(--font-sans);
+  --font-mono--font-feature-settings: "tnum";
 }
 
 /* ---- Role-based type scale (Onest). ---- */
@@ -119,6 +121,7 @@
   --color-line-soft: #37352E;
   --color-field-line: #8C9195;
   --color-ochre: #FFDCC6;
+  --color-confirmed-50: #0F2F23;
   --color-ochre-50: #3A1900;
   --color-danger: #FFB4AB;
   --color-danger-50: #93000A;
@@ -414,6 +417,9 @@
   outline-offset: 2px;
   box-shadow: 0 0 0 4px white;
 }
+/* A search bar is one control: the frame goes round the whole bar, not a second box inside it. */
+.market-search:has(input[type=search]:focus-visible) {outline:2px solid var(--color-brand);outline-offset:2px}
+.market-search input[type=search]:focus-visible {outline:none;box-shadow:none}
 :where([data-desk], .listing-studio, .guide-library, .trip-drawer) {
   overflow-wrap: anywhere;
 }
@@ -501,7 +507,7 @@ main select option {font-family:var(--font-sans);color:var(--color-ink)}
 .region-picker details:not([open]) {background:var(--color-brand-50);border-color:transparent;font-size:.8rem}
 .region-picker summary {padding-inline:.5rem;gap:.3rem}
 .region-picker details:not([open]) strong:only-of-type {font-size:.72rem}
-.date-panel {margin:auto;width:min(24rem,calc(100vw - 20px));max-height:94dvh;border:1px solid var(--color-line);border-radius:24px;color:var(--color-ink);background:var(--color-field);box-shadow:0 16px 70px #10342f30;font-variant-numeric:tabular-nums}
+.date-panel {margin:auto;width:min(24rem,calc(100vw - 20px));max-height:94dvh;border:1px solid var(--color-line);border-radius:var(--radius-sheet);color:var(--color-ink);background:var(--color-field);box-shadow:0 16px 70px rgb(16 52 47 / .19);font-variant-numeric:tabular-nums}
 .date-panel::backdrop {background:#102d2a60;backdrop-filter:blur(3px)}
 .date-panel button {display:grid;place-items:center;cursor:pointer;min-height:42px;min-width:0;border-radius:12px}
 .date-panel button:has(svg) {width:42px}

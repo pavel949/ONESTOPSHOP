@@ -13,7 +13,7 @@ export const MARKET_CARD_CLASS =
   'group relative flex flex-col h-full min-w-0 rounded-card bg-field border border-line overflow-hidden shadow-card hover:shadow-raised hover:border-ocean/50 transition-all duration-200';
 
 export const MARKET_CHIP_CLASS =
-  'shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-field border-line text-ink hover:border-ocean aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold';
+  'shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-field border-line text-ink hover:border-ocean aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white';
 
 export const MARKET_FILTER_BTN_CLASS =
   'shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap';

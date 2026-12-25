@@ -1851,7 +1851,7 @@ export default function RealEstateHub({
                 onClick={() => setSavedOnly(false)}
                 className="min-h-9 inline-flex items-center gap-1.5 px-3 rounded-full bg-brand-50 border border-brand/30 text-xs font-medium text-brand hover:bg-brand-50/70 cursor-pointer"
               >
-                <span>{t('Только избранное', 'Saved')}</span>
+                <span>{t('Избранное', 'Saved')}</span>
                 <X className="w-3 h-3" aria-hidden="true" />
               </button>
             )}
@@ -2077,7 +2077,6 @@ export default function RealEstateHub({
               selectedProjectId={pin} onSelectProject={setPin}
               heightClassName="h-[min(440px,60vh)] lg:h-[min(720px,72vh)]"
               onOpenProject={id=>{const project=mappedComplexes.find(p=>p.id===id);if(project)void openComplexPdp(project);else openProjectProfile(id)}}/>
-            <p className="font-mono text-xs text-muted tabular-nums py-2">{t('С координатами','With coordinates')} · {mapped.length} / {filteredItems.length+new Set(requestHomes.map(u=>u.project)).size}</p>
           </aside>}
           <div className={'grid items-stretch grid-cols-1 sm:grid-cols-2 gap-4 min-w-0 '+(split?'lg:col-start-1 lg:row-start-1':'lg:grid-cols-3')}>
           {resortCard}
@@ -2203,7 +2202,7 @@ export default function RealEstateHub({
                             e.stopPropagation();
                             onToggleSave(item.id);
                           }}
-                          className="w-8 h-8 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
+                          className="size-11 rounded-full bg-white/90 hover:bg-white flex items-center justify-center transition-transform active:scale-95 cursor-pointer shadow-xs"
                         >
                           <Heart
                             className={`w-4 h-4 ${

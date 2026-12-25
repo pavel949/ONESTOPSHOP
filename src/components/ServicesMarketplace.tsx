@@ -1256,7 +1256,7 @@ export default function ServicesMarketplace({
             </label>
             <details className="col-span-2" open={timed||undefined}>
               <summary className="cursor-pointer min-h-11 py-3 font-medium text-brand">
-                {t('Время получения и возврата','Pickup and return times')} · {destinationZone(destinationId)}
+                {t('Время получения и возврата','Pickup and return times')}
               </summary>
               <div className="grid grid-cols-2 gap-2">
                 <label className="min-w-0">{t('Получение','Pickup')}
@@ -1342,13 +1342,6 @@ export default function ServicesMarketplace({
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-
-              <select aria-label={t('Сортировка','Sort by')} value={sortBy}
-                onChange={e=>setSortBy(e.target.value as ServiceSort)} className="min-w-0 rounded-ctl border px-3 py-2 bg-mist">
-                <option value="featured">{t('По умолчанию','Recommended')}</option>
-                <option value="price_asc">{t('Сначала дешевле','Lower prices first')}</option>
-                <option value="price_desc">{t('Сначала дороже','Higher prices first')}</option>
-              </select>
               <select
                 aria-label={t('Исполнитель', 'Execution team')}
                 value={teamFilter}
@@ -1377,7 +1370,7 @@ export default function ServicesMarketplace({
                 {effectiveAreaFilter !== 'All' && nicheProviders.some(p => !p.area?.trim()) && (
                   <span>{t('Услуги без указанного района скрыты.', 'Services without a district are hidden.')}</span>
                 )}
-                {showCarsSection && (!browse.trail.length||['cars','bikes'].includes(browse.trail[0])) && (<>
+                {showCarsSection && (browse.trail.length ? ['cars','bikes'].includes(browse.trail[0]) : selectedCategory !== 'All') && (<>
                   <select className="min-h-11 rounded-ctl bg-mist border border-line px-2" aria-label={t('Коробка передач','Transmission')} value={gear} onChange={e=>setGear(e.target.value)}>
                   <option value="all">{t('Любая коробка','Any transmission')}</option><option value="auto">{t('Автомат','Automatic')}</option><option value="manual">{t('Механика','Manual')}</option></select>
                   <select
@@ -1705,7 +1698,7 @@ export default function ServicesMarketplace({
                 onChange={(e) => setSortBy(e.target.value as ServiceSort)}
                 className="min-h-10 rounded-full border border-line bg-white px-3.5 text-xs font-medium text-ink cursor-pointer"
               >
-                <option value="featured">{t('Рекомендуемые', 'Recommended')}</option>
+                <option value="featured">{t('Рекомендуем', 'Recommended')}</option>
                 <option value="price_asc">{t('Сначала дешевле', 'Price: low to high')}</option>
                 <option value="price_desc">{t('Сначала дороже', 'Price: high to low')}</option>
               </select>

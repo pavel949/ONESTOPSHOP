@@ -48,7 +48,7 @@ export function MobileFilters({ activeCount, resultCount, onClear, quick, invent
         <span role="status" className="tabular-nums">
           {!ready && resultCount === 0
             ? t('Наличие уточняется', 'Availability pending')
-            : <>{inventoryLabel ? t('В каталоге', 'Catalogue') : t('Найдено', 'Results')}: {resultCount}</>}
+            : <>{inventoryLabel ? t('В каталоге', 'Catalogue') : t('Найдено', 'Results')} · {resultCount}</>}
         </span>
         {activeCount > 0 && (
           <button type="button" className="min-h-9 text-brand font-semibold hover:underline cursor-pointer" onClick={() => {

@@ -28,7 +28,7 @@ export function useProjects(region:string,projects:PropertyComplex[]){
  const edits=useOfferEdits()
  return useMemo(()=>showcase(region,projects,id=>contact?.linkedProject?.(id),items),[region,projects,contact,items,edits])
 }
-const btn="min-h-11 px-3 py-2 rounded-ctl border border-line text-sm font-semibold hover:bg-mist"
+const btn="min-h-11 px-3 py-2 rounded-ctl border border-line bg-white text-sm font-semibold hover:bg-mist"
 function Editor({row}:{key?:string;row:ProjectRow}){
  const {region,loaded}=useContext(Publications)
  const [value,set]=useState<Placement>(row.setting)
@@ -176,7 +176,7 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    </button>)}
  </div>}
  {filterable&&<div className={builds?'grid grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto] [&>select]:min-w-0 [&>select]:max-w-full':'grid grid-cols-2 gap-2 sm:flex sm:flex-wrap [&>select]:min-w-0'}>
- <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-ctl border bg-mist min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
+ <input type="search"  value={query} onChange={e=>search(e.target.value)} className="col-span-2 sm:col-span-1 min-w-0 grow rounded-ctl border border-line bg-white min-h-12 px-3" aria-label={t('Поиск','Search')} placeholder={grid?t('Название застройщика','Developer name'):t('Комплекс, район или застройщик','Project, area or developer')}/>
  {!grid&&<select className={btn} aria-label={t('Район','Area')} value={area} onChange={e=>choose(e.target.value)}><option value="">{t('Все районы','All areas')}</option>{areaChoices(list.map(r=>r.area),t).map(([a,name])=><option key={a} value={a}>{name}</option>)}</select>}
  {!grid&&<>
  <select className={btn} aria-label={t('Тип жилья','Home type')} value={kind} onChange={e=>setKind(e.target.value)}><option value="">{t('Все типы','All types')}</option><option value="villa">{t('Виллы','Villas')}</option><option value="condo">{t('Кондо','Condos')}</option></select>

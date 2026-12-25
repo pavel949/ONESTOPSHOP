@@ -69,11 +69,14 @@ export function CrmOverview({
       filter, labels[filter], items.filter(d => inFollowUp(d, filter, today)).length,
     ]),
   ];
+  // A zero asks for nothing, and neither does a total. Every filter stays in the section itself.
+  const shown = cards.filter(([entry, , count]) => count > 0 && entry !== 'Все' && entry !== 'Без менеджера');
+  if (!shown.length && items.length === deals.items.length) return null;
   return (
     <section aria-label={t('Сводка CRM','CRM overview')}>
       <h3 className="font-semibold mb-2">{t('Сделки CRM','CRM deals')}</h3>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {cards.map(([filter, title, count]) => (
+        {shown.map(([filter, title, count]) => (
           <button type="button"
             key={filter}
             onClick={() => open(filter)}
@@ -86,7 +89,7 @@ export function CrmOverview({
       </div>
       {items.length !== deals.items.length && (
         <p role="alert">
-          Есть сделки без доступного обращения. Они исключены из сводки.
+          {t('Есть сделки без доступного обращения. Они исключены из сводки.','Some deals have no accessible enquiry and are left out.')}
         </p>
       )}
     </section>
