@@ -10,6 +10,7 @@ import {lazy,Suspense} from 'react';
 import {lifestylePage} from './domain/lifestyle';
 const LifestyleEditorialDesk=lazy(()=>import('./components/LifestyleEditorialDesk'));
 const Lifestyle=lazy(()=>import('./components/Lifestyle'));
+const PlaceRequestPage=lazy(()=>import('./components/PlaceRequestPage'));
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CurrencyProvider } from './currency.tsx';
@@ -28,7 +29,7 @@ const mount = () => createRoot(root).render(
     <ErrorBoundary>
       <LanguageProvider>
         <TranslationProvider><CurrencyProvider>
-          {location.pathname==='/lifestyle/editorial' ? <Suspense fallback={null}><LifestyleEditorialDesk/></Suspense> : landingLifestyle ? <Suspense fallback={null}><Lifestyle page={landingLifestyle}/></Suspense> : <App />}
+          {location.pathname.startsWith('/r/') ? <Suspense fallback={null}><PlaceRequestPage/></Suspense> : location.pathname==='/lifestyle/editorial' ? <Suspense fallback={null}><LifestyleEditorialDesk/></Suspense> : landingLifestyle ? <Suspense fallback={null}><Lifestyle page={landingLifestyle}/></Suspense> : <App />}
         </CurrencyProvider></TranslationProvider>
       </LanguageProvider>
     </ErrorBoundary>

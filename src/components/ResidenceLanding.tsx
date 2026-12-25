@@ -225,7 +225,7 @@ export default function ResidenceLanding({
           onEnquiry={setResortEnquiry}
           overview={
             <div className="space-y-8">
-              <HotelPlaces card={hotel} hotel={item.name}/>
+              <HotelPlaces card={hotel} hotel={item.name} id={item.id}/>
               <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] items-start">
                 <section id="resort-overview" className="scroll-mt-24 space-y-6 min-w-0">
                   <div className="space-y-3">

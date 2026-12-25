@@ -10,7 +10,6 @@ import {SupplyAudit} from './SupplyAudit'
 import {NightlyPerformance} from './NightlyPerformance'
 import {consoleSection,consoleUrl,type CaseTarget,type ConsoleSection} from '../domain/consoleRoute';
 import {IncidentSummary} from './IncidentSummary';
-import {LeadDesk} from './LeadDesk';
 import { askConfirm } from './ConfirmDialog';
 import {LocalTranslation} from './LocalTranslation';
 import {openCenter} from '../domain/resolution';
@@ -140,6 +139,7 @@ import {
 } from '../types';
 import { enumLabel, humanDate } from '../utils/enumLabels';
 
+const AnswerDesk=React.lazy(()=>import('./AnswerDesk'))
 const BusinessTasks=React.lazy(()=>import('./BusinessTasks'))
 const OfferInbox=React.lazy(()=>import('./OfferInbox'))
 const BusinessContracts=React.lazy(()=>import('./BusinessContracts'))
@@ -363,6 +363,7 @@ export default function Consoles({
   const { formatPrice, currency } = useCurrency();
   const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
+  const [requestFocus, focusRequest] = useState('');
   // A record to show: named by an alert, or picked in one section and kept in another.
   const [picked, pickRecord] = useState<CaseTarget|null>(null);
   const target = picked ?? asked;
@@ -971,25 +972,9 @@ Internal statement only. Not a tax receipt or proof of transfer.
           )}
           {/* Console Active View Header */}
           <div className="border-b border-line pb-5 space-y-1.5">
-            <h2 className="text-section text-ink">
-              {['offers','tasks','contracts','costs','results','signals'].includes(consoleView)&&allSidebarItems.find(item=>item.id===consoleView)?.label}
-              {consoleView==='overview'&&t('Обзор бизнеса','Business overview')}
-              {consoleView==='listings'&&t('Объявления','Listings')}
-              {consoleView==='customers'&&t('Клиенты и заказы','Customers and orders')}
-          {consoleView==='portfolio'&&t('Объекты в управлении','Managed properties')}
-              {consoleView==='access'&&t('Сотрудники и доступ','Staff access')}
-              {consoleView==='content'&&t('Контент','Content')}
-              {consoleView === 'owner' && t('Кабинет владельца', 'Owner portal')}
-              {consoleView === 'provider' && t('Кабинет поставщика услуг', 'Service provider workspace')}
-              {consoleView === 'dispatch' && (isAdmin ? t('Экстренные обращения и дежурная команда', 'Emergency response team') : t('Мои обращения SOS', 'My SOS requests'))}
-              {consoleView === 'verticals' && t('Разделы каталога', 'Catalogue sections')}
-              {consoleView === 'partners' && t('Партнёры и условия комиссии', 'Partners and commission terms')}
-              {consoleView === 'promos' && t('Акции, скидки и спецпредложения', 'Offers, discounts and featured listings')}
-              {consoleView === 'commissions' && t('Комиссии и сроки подтверждения брони', 'Commissions and booking confirmation times')}
-              {consoleView === 'developers' && t('Застройщики, сделки и ход строительства', 'Developers, deals and construction progress')}
-              {consoleView === 'admin' && t('Проверка объявлений, документов и заявок', 'Listing, document and request review')}
-              {consoleView === 'crm' && (isAdmin ? t('Обращения и клиенты', 'Enquiries and customers') : t('Мои сделки', 'My deals'))}
-              {consoleView === 'finance' && t('Финансы и выплаты', 'Finance and payouts')}
+            {/* Phones already show the section name in the switcher above. */}
+            <h2 className="text-section text-ink max-lg:sr-only">
+              {allSidebarItems.find(item=>item.id===consoleView)?.label}
             </h2>
             <p className="text-sm text-muted">
               {consoleView === 'owner' &&
@@ -1046,9 +1031,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
-          {consoleView==='overview'&&<LeadDesk open={lead=>lead.source?openDeal(lead.id):setConsoleView('crm')}/>}
+          {consoleView==='overview'&&<AnswerDesk focus={requestFocus} shown={()=>focusRequest('')} openLead={lead=>{if(lead.source)openDeal(lead.id);else{focusCase(lead.id);setConsoleView('crm')}}}/>}
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
-          {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}
             reply={onReplyEnquiry ? ({enquiryId, reviewed, text, nextStatus}) =>
               onReplyEnquiry({enquiryId, reviewed, adminReply:text, status:nextStatus}) : onAppendEnquiryMessage}
@@ -1066,6 +1050,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           {consoleView==='contracts'&&<BusinessContracts destination={activeDestinationId}/>}
           {consoleView==='costs'&&<BusinessCosts destination={activeDestinationId} onChange={()=>{}}/>}
           {consoleView==='results'&&platformOwner&&<BusinessResults destination={activeDestinationId} go={setConsoleView}/>}
+          {platformOwner&&consoleView==='results'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='signals'&&platformOwner&&<MarketSignals destination={activeDestinationId}/>}
           {consoleView==='access'&&platformOwner&&<OperatorAccess destination={activeDestinationId}/>}
           {consoleView==='portfolio'&&<Portfolio key={activeDestinationId} destination={activeDestinationId} uid={currentUid} {...{propertyComplexes,stays,charters,properties}}/>}
@@ -1769,7 +1754,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             ))}
                           </div>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
-                          {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
+                          {!enq.request && enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex flex-wrap gap-2 pt-1">
                               <input
                                 type="text"
@@ -1995,7 +1980,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           </div>
                           <ExperienceTerms row={enq} role="supplier"/>
                           <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
-                          {enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
+                          {!enq.request && enq.status !== 'closed' && (onAppendEnquiryMessage || onReplyEnquiry) && (
                             <div className="flex flex-wrap gap-2 pt-1">
                               <input
                                 type="text"
@@ -2231,7 +2216,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               onClick={() => void reviewListing('stays', s, 'rejected')}
                               className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
-                              Reject
+                              {t('Отклонить', 'Reject')}
                             </button>
                           </div>
                         </div>
@@ -2265,7 +2250,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               onClick={() => void reviewListing('investmentProperties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
-                              Reject
+                              {t('Отклонить', 'Reject')}
                             </button>
                           </div>
                         </div>
@@ -2297,7 +2282,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               onClick={() => void reviewListing('charters', ch, 'rejected')}
                               className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
-                              Reject
+                              {t('Отклонить', 'Reject')}
                             </button>
                           </div>
                         </div>
@@ -2328,7 +2313,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               onClick={() => void reviewListing('properties', prop, 'approved')}
                               className="px-3 py-1.5 bg-brand hover:bg-brand-hover text-white font-semibold rounded-ctl text-xs cursor-pointer"
                             >
-                              Approve &amp; Publish
+                              {t('Одобрить и опубликовать', 'Approve and publish')}
                             </button>
                             <button
                               type="button"
@@ -2336,7 +2321,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               onClick={() => void reviewListing('properties', prop, 'rejected')}
                               className="px-3 py-1.5 border border-danger/40 text-danger hover:bg-danger/10 rounded-ctl text-xs cursor-pointer"
                             >
-                              Reject
+                              {t('Отклонить', 'Reject')}
                             </button>
                           </div>
                         </div>
@@ -2726,8 +2711,8 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             )}
                             {resortThread(enq) && <p>{t('Для изменения брони откройте управление заявкой в CRM.', 'Use Booking request in CRM to manage this reservation.')}</p>}
                             <ExperienceTerms row={enq} role="admin"/>
-                            <TableDecision item={enq} reply={onAppendEnquiryMessage}/>
-                            {(onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
+                            <TableDecision item={enq} reply={onAppendEnquiryMessage} open={()=>{focusRequest(enq.id);setConsoleView('overview')}}/>
+                            {!enq.request && (onAppendEnquiryMessage || onReplyEnquiry) && enq.status !== 'closed' && (
                               <div className="space-y-2 pt-2 border-t border-ink/[0.06]">
                                 <input
                                   type="text"
@@ -2854,14 +2839,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         >
                           <div className="min-w-0">
                             <span className="font-mono text-xs text-brand block">
-                              ID: {getPropertyDisplayCode(prop)} · {prop.approvalStatus}
+                              {getPropertyDisplayCode(prop)} · {statusNames[prop.approvalStatus]??prop.approvalStatus}
                             </span>
                             <span className="font-semibold text-sm text-ink block truncate">
                               {prop.title}
                             </span>
                             <span className="text-muted font-mono tabular-nums block">
-                              {prop.area}
-                              {prop.minPricePerNight > 0 ? ` · $${prop.minPricePerNight}/nt` : ''}
+                              {areaLabel(prop.area, t)}
+                              {prop.minPricePerNight > 0 ? ` · $${prop.minPricePerNight}${t('/ночь', '/night')}` : ''}
                               {prop.minSalePrice > 0 ? ` · $${prop.minSalePrice.toLocaleString()}` : ''}
                             </span>
                           </div>
@@ -3532,7 +3517,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {v.title}
                           </span>
                           <span className="text-muted inline-block first-letter:uppercase">
-                            Group: {v.group} · {!v.isActive&&v.commissionRate===0?t('Условия требуют проверки','Commercial terms to review'):`Commission: ${Math.round(v.commissionRate * 100)}% · SLA: ${v.slaMinutes}m`} · {count} listings
+                            {v.group==='services'?t('Услуги','Services'):t('Впечатления','Experiences')} · {!v.isActive&&v.commissionRate===0?t('Условия требуют проверки','Commercial terms to review'):t('Комиссия','Commission')+' '+Math.round(v.commissionRate*100)+'% · '+t('Ответ до','Reply within')+' '+v.slaMinutes+' '+t('мин','min')} · {t('Предложений','Offers')}: {count}
                           </span>
                         </div>
                         {isAdmin && onUpsertVertical && (
@@ -3687,7 +3672,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                   </div>
                   <div>
                     <label className="text-muted block mb-1">
-                      Subcategories (comma-separated)
+                      {t('Подкатегории через запятую', 'Subcategories, comma-separated')}
                     </label>
                     <input
                       type="text"

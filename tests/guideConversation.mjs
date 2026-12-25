@@ -1,5 +1,6 @@
 // Dedicated demo-onestop emulator. No browser access to external hosts.
 import { mobileRun } from './mobileHarness.mjs';
+import { placesApi } from './placesApi.mjs';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -16,6 +17,7 @@ try {
     password,
     emailVerified: true,
   });
+  const api = await placesApi({ db, auth: getAuth(app) });
   await mobileRun(async (p, base) => {
     p.setDefaultTimeout(18000);
     p.on('pageerror', (e) => {
@@ -53,6 +55,26 @@ try {
       await p.goto(base + '/phuket/' + path + '?lang=ru', {
         waitUntil: 'domcontentloaded',
       });
+      if(section==='dining'){
+        // A table opens the one request form and ends on the guest's own request page.
+        await p.locator('main article').filter({hasText:'Catch Beach Club'}).getByRole('button',{name:'Запросить стол'}).first().tap()
+        const form=p.locator('[data-place-request=table]')
+        await form.getByRole('radio').nth(1).check()
+        await form.locator('input[type=time]').fill('18:00')
+        await form.locator('textarea').fill('Synthetic check 76')
+        await form.getByRole('button',{name:'Запросить стол'}).tap()
+        await p.waitForURL(/\/r\/[\w-]{32}/)
+        const saved=await db.collection('enquiries').where(field,'==',key).get()
+        assert.equal(saved.size,1)
+        const row=saved.docs[0].data()
+        assert.equal(row.userId,uid)
+        assert.equal(row.status,'new')
+        assert.match(row.message,/Synthetic check 76/)
+        assert.equal(row.targetOwnerId,undefined)
+        assert.doesNotMatch(row.message,/https?:|tel:|\+66/i)
+        console.log('PASS enquiry',section)
+        continue
+      }
       await p
         .locator('[data-guide=' + section + '] button[data-offer-card]')
         .first()
@@ -60,11 +82,10 @@ try {
       const panel=p.locator('dialog[open]').last()
       await panel.locator('input[type=date]').first().fill('2032-04-02')
       if(section==='flowers')await panel.locator('fieldset input[maxlength]').first().fill('Kamala')
-      else await panel.locator('input[type=time]').fill('18:00')
       assert.equal(await panel.locator('a[href^="tel:"]').count(),0)
       await p.locator('dialog textarea').last().fill('Synthetic check 76');
       await p
-        .getByRole('button', { name: section==='flowers'?'Запросить цену с доставкой':'Запросить столик', exact: true })
+        .getByRole('button', { name: 'Запросить цену с доставкой', exact: true })
         .tap();
       await p.getByText(/Запрос отправлен команде/).waitFor();
       const records = await db
@@ -81,11 +102,10 @@ try {
       assert.equal(row.status, 'new');
       assert.match(row.message, /Synthetic check 76/);
       assert.equal(row.targetOwnerId, undefined);
-      if (section === 'dining')
-        assert.doesNotMatch(row.message, /https?:|tel:|\+66/i);
       console.log('PASS enquiry', section);
     }
-  });
+  }, undefined, { placesPort: api.port });
+  await api.close();
 } finally {
   await deleteApp(app);
 }
