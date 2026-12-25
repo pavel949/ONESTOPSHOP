@@ -56,6 +56,7 @@ export function signals(rows: Signal[], destination: string) {
           'mobility',
           'become-partner',
           'relocation',
+          'trip',
         ].includes(String(p.tab))
       )
         continue;

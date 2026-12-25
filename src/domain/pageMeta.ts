@@ -3,7 +3,7 @@ import {marketNames, salesName} from './marketCopy';
 import type { AppLang } from '../i18n';
 
 export type MetaTab =
-  | 'about' | 'home' | 'stays' | 'experiences' | 'services' | 'situations' | 'sos' | 'relocation'
+  | 'about' | 'home' | 'stays' | 'experiences' | 'services' | 'situations' | 'sos' | 'relocation' | 'trip'
   | 'investments' | 'become-partner' | 'consoles' | 'crm-profile' | 'destination-config' | 'drive';
 
 const SITE = 'myUNO';
@@ -84,6 +84,7 @@ export function pageMeta(
     situations: [[marketNames.situations.ru, marketNames.situations.en]],
     sos: [['Экстренная помощь', 'Emergency help']],
     relocation: [['Мой план', 'My plan'], ''],
+    trip: [['План поездки', 'Trip plan'], ''],
     investments: [[salesName.ru, salesName.en]],
     'become-partner': [['Стать партнёром', 'Become a partner'], ''],
     consoles: [['Кабинет партнёра', 'Partner console']],

@@ -2,7 +2,7 @@
 const sections: [string, RegExp][] = [
   ['Админка и CRM', /Admin|ContentDesk|Console|Crm|CRM|Desk\.|Editor|Staff|Business[A-Z]|Operator|KycReview|Stripe|BankRecon|SettlementBanner|SupplyAudit|MarketSignals|NightlyPerformance|InviteLinks|PartnerLanes|Showcase|Shelf\.|LocalMarkets|CategorySales|OnboardingSignals|PublisherDraft|LaunchStatus|CashCheck|RateLibrary|Canonical|GoogleDrive|DestinationConfig|ReferenceImport|enumLabels|SaleFinance|SaleCancellation|Bulk|StockTools|TourPrograms|YachtTerms|VehicleTerms|DeveloperInventory|DeveloperSources|DailyInbox|IncidentSummary|HostBoard|UnitBoard|UnitEconomics|SharedCalendar|LifestyleIssue|LifestyleMedia/],
   ['Жизнь на острове и SOS', /Situation|situation|Island|Life(Request|Plan|Advisor)|domain\/life|Relocation|relocation|Sos|sosTopics|Safety|PhuketHelp|GeoKnowledge|FieldGuide|domain\/guides/],
-  ['Главная и меню', /^App|\/Home|FirstScreen|Search(Categories|Assistance)|DestinationDiscovery|heroDestinations|HeaderP|HeaderC|Brand|Discover\.|MyPhuketTrip|StorageNotice|marketCopy|MarketplaceTrust|CurrencyConverter/],
+  ['Главная и меню', /^App|\/Home|FirstScreen|Search(Categories|Assistance)|DestinationDiscovery|heroDestinations|HeaderP|HeaderC|Brand|Discover\.|TripPlan|StorageNotice|marketCopy|MarketplaceTrust|CurrencyConverter/],
   ['Журнал', /Lifestyle|lifestyle|Edition|edition|editorial/],
   ['Покупка жилья', /RealEstate|Investment|Purchase|Buyer|Developer|Development|Resale|project|Project|Residence|dealRoom|deals|sudara|OwnHere|Broker/],
   ['Аренда жилья', /Stay|Rental|Bang|bang|Layantara|Resort|resort|ManagedHomes|phuketHomes|Housing|Period|Property|DatePicker/],

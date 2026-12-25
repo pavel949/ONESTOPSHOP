@@ -99,9 +99,9 @@ describe('public pages', () => {
 
   it('keeps Phuket booking and trip links available in each tested locale', async () => {
     for (const [lang, booked, myTrip] of [
-      ['en', 'Book a transfer', 'My trip'],
-      ['fr', 'Réserver un transfert', 'Mon voyage'],
-      ['ru', 'Заказать трансфер', 'Моя поездка'],
+      ['en', 'Book a transfer', 'Trip plan'],
+      ['fr', 'Réserver un transfert', 'Plan de voyage'],
+      ['ru', 'Заказать трансфер', 'План поездки'],
     ]) {
       const page = await browser.newPage(MOBILE);
       try {
@@ -110,11 +110,10 @@ describe('public pages', () => {
           return route.continue();
         });
         await openPublic(page, 'home', lang);
-        const trip = page.getByRole('link', { name: myTrip, exact: true });
+        const trip = page.locator('[data-open-my-trip]').filter({ hasText: myTrip });
         await trip.waitFor();
         const href = new URL((await trip.getAttribute('href'))!, BASE);
-        assert.equal(href.searchParams.get('tab'), 'crm-profile');
-        assert.equal(href.searchParams.get('section'), 'trips');
+        assert.equal(href.searchParams.get('tab'), 'trip');
         assert.equal(href.searchParams.get('lang'), lang);
         const bookedLink = page.getByRole('link', { name: booked, exact: true });
         await bookedLink.waitFor();

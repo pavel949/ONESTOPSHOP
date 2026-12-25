@@ -15,6 +15,7 @@ type Request = {
   enquiryType: EnquiryType;
   subjectTitle: string;
   message: string;
+  situationCategory?: string;
 };
 // Search supplies a total only. An explicit breakdown replaces it without assuming ages.
 export function requestedParty(initial:number|undefined,answers:Answers){

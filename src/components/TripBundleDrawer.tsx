@@ -37,7 +37,7 @@ import { useCurrency } from '../currency';
 
 interface TripBundleDrawerProps {
   destinationId: string;
-  request: React.ReactNode;
+  onOpenTrip: () => void;
   onCommitted: () => void;
   verticals: CatalogVertical[];
   isAuthenticated: boolean;
@@ -49,7 +49,7 @@ interface TripBundleDrawerProps {
 }
 
 export default function TripBundleDrawer({
-  destinationId, verticals, onCommitted, request,
+  destinationId, verticals, onCommitted, onOpenTrip,
   isAuthenticated,
   customerEmail,
   promotions,
@@ -66,7 +66,6 @@ export default function TripBundleDrawer({
     removeItem,
     clearBundle,
     grossTotalUsd,
-    distinctPillarsCount,
     bundleDiscountPct,
   } = useTripBundle();
 
@@ -359,7 +358,7 @@ export default function TripBundleDrawer({
             exit={{ x: '100%' }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            aria-label={t('Ваш маршрут', 'Concierge Trip Bundle')}
+            aria-label={t('Корзина', 'Basket')}
             className="trip-drawer w-full max-w-xl bg-mist text-ink h-full shadow-xl border-l border-ink/[0.1] flex flex-col"
           >
             {/* Header */}
@@ -370,10 +369,10 @@ export default function TripBundleDrawer({
                 </div>
                 <div>
                   <h2 className="text-panel text-ink">
-                    {items.length ? t('Корзина', 'Basket') : t('Маршрут поездки', 'One-Stop Trip Bundle')}
+                    {t('Корзина', 'Basket')}
                   </h2>
                   <p className="text-xs text-muted">
-                    {!items.length ? t('Подбор услуг и впечатлений','Services and experiences') : t(
+                    {!items.length ? t('Пока пусто','Nothing here yet') : t(
                       'Проверьте даты, состав заказа и способ расчёта',
                       'Review dates, items and payment method'
                     )}
@@ -383,7 +382,7 @@ export default function TripBundleDrawer({
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                aria-label={t('Закрыть корзину', 'Close Trip Bundle')}
+                aria-label={t('Закрыть корзину', 'Close basket')}
                 className="p-1.5 rounded-ctl text-muted hover:text-ink hover:bg-mist cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -448,7 +447,10 @@ export default function TripBundleDrawer({
                   </div>
                 </div>
               ) : items.length === 0 ? (
-                request
+                <div className="space-y-3 rounded-card border border-line bg-white p-5">
+                  <p>{t('Сюда попадают предложения, которые можно забронировать сразу. Остальное поручите консьержу в плане поездки.', 'Offers you can book right away appear here. Ask the concierge for the rest in your trip plan.')}</p>
+                  <button type="button" className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white hover:bg-brand-hover" onClick={onOpenTrip}>{t('Открыть план поездки', 'Open the trip plan')}</button>
+                </div>
               ) : (
                 <>
                   {/* Multi-Vertical Privilege Banner */}
@@ -469,11 +471,11 @@ export default function TripBundleDrawer({
                         {bundleDiscountPct > 0
                           ? t(
                               `Вы выбрали услуги из нескольких разделов. Скидка 5% на весь заказ уже учтена.`,
-                              `Multi-Vertical Bundle (${distinctPillarsCount} pillars): Automatic 5% Privilege unlocked!`
+                              `You chose offers from several sections. A 5% discount on the whole order is included.`
                             )
                           : t(
                               'Чтобы получить скидку 5% на весь маршрут, добавьте услугу из другого раздела. Например, аренду автомобиля или яхты.',
-                              'Add 1 item from another category (e.g. Stay + Transfer or Yacht) to unlock 5% off everything.'
+                              'Add an offer from another section, such as a car or a yacht, to get 5% off the whole order.'
                             )}
                       </span>
                     </div>
