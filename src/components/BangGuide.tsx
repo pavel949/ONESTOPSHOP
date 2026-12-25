@@ -99,6 +99,8 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
   const [manual, setManual] = useState(false);
   const contact = React.useContext(GuideContact);
   const linked = item.project && contact?.linkedProject?.(item.id);
+  // A table or a bouquet is chosen on the card, so its request comes before the reference details.
+  const orderFirst = !item.project && !!(item.cuisine || item.productType);
   const count = item.images.length;
   function move(delta: number) {
     setIndex((i) => (i + delta + count) % count);
@@ -134,7 +136,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <img
             src={item.images[index]}
             alt={item.name + ' · ' + (index + 1)}
-            className="w-full h-[min(43dvh,410px)] object-contain"
+            className={'w-full object-contain ' + (orderFirst ? 'h-[min(28dvh,300px)]' : 'h-[min(43dvh,410px)]')}
           />
           <button
             type="button"
@@ -221,6 +223,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <p className="text-sm leading-relaxed">
             {t(item.description, item.en)}
           </p>
+          {orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
           <ul className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
@@ -286,7 +289,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
           )}
-          <GuideRequest item={item} diningPrefs={diningPrefs}/>
+          {!orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
           {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-ctl bg-brand text-white font-semibold"

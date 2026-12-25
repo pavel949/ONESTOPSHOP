@@ -419,6 +419,25 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  }finally{await page.close()}
 })
 
+it('a table and a bouquet are requested right under the description on a phone',async()=>{
+ const page=await browser.newPage({viewport:{width:390,height:844}})
+ try{
+  for(const [path,open,field] of [
+   ['/phuket/experiences/restaurants','main article button:has-text("Запросить столик")','Дата визита'],
+   ['/phuket/services/flowers','[data-guide=flowers] button[data-offer-card]','Дата доставки на Пхукете'],
+  ]){
+   await page.goto(BASE+path+'?lang=ru')
+   await page.locator(open).first().click({timeout:15000})
+   const dialog=page.locator('dialog[open]')
+   const label=dialog.getByText(field).first()
+   await label.waitFor()
+   const box=await label.boundingBox()
+   assert.ok(box&&box.y+box.height<844,path+' request visible without scrolling')
+   assert.equal(await dialog.locator('textarea').count(),1,path+' has one request form')
+  }
+ }finally{await page.close()}
+})
+
 it('keeps made-to-order bouquets when a date is chosen and applies the price limit to them',async()=>{
  const page=await browser.newPage({viewport:{width:1280,height:900}})
  try{
