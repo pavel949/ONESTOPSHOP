@@ -1,3 +1,6 @@
+import PaymentInstructions from './PaymentInstructions';
+import {usePaymentRails} from '../services/paymentRails';
+import {showInstructionsInline} from '../domain/pendingQuotes';
 import {GuestRequests, guestCancelled} from './GuestRequest';
 import { marketLabel } from '../domain/marketCopy';
 import type { BookingCheckoutReceipt } from '../types';
@@ -464,6 +467,7 @@ export default function RealEstateHub({
 
   const monthCheckOut = useMemo(() => addDaysIso(defaultCheckIn, 30), [defaultCheckIn]);
 
+  const rails = usePaymentRails();
   // Airbnb top search & filters
   const [marketMode, setMarketMode] = useState<'all' | 'rent_short' | 'rent_long' | 'buy'>('all');
   const [verifiedResort,setVerifiedResort]=useState('');
@@ -539,7 +543,7 @@ export default function RealEstateHub({
   const [sortBy, setSortBy] = useState<SortOption>('recommended');
   useUrlFilters(
     {
-      arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
+      term:marketMode==='rent_short'?'nights':marketMode==='rent_long'?'months':'',arrival:checkInDate,departure:checkOutDate,stayGuests:apt?String(guestsCount):'',q: searchArea.trim(), type: categoryTab, beds: String(minBedrooms), own: ownershipFilter,
       stayAreas:areas.length?JSON.stringify(areas):'',stayTypes:classes.join(','),stayAmenities:wanted.join(','),priceFrom:minBudgetInput,priceTo:budgetInput, instant: instantBookOnly ? '1' : '', sort: sortBy, guests: String(guestsCount),
     },
     { q: '', type: 'all', beds: '0', own: 'all', instant: '', sort: 'recommended', guests: '2' },
@@ -548,6 +552,9 @@ export default function RealEstateHub({
       if(start&&end&&/^\d{4}-\d{2}-\d{2}$/.test(start)&&/^\d{4}-\d{2}-\d{2}$/.test(end)&&start>=destinationDay(destinationId)&&diffDays(start,end)>0&&diffDays(start,end)<=180){
         setCheckInDate(start);setCheckOutDate(end);setDurationCount(diffDays(start,end))
       }
+      // A shared link keeps the term, so its dates still price every card.
+      const term=({nights:'rent_short',months:'rent_long'} as const)[get('term')||''];
+      if(term)setMarketMode(term);
       if (get('q') !== null || !initial) setSearchArea((get('q') || '').slice(0, 80));
       setCategoryTab(oneOf(get('type'), CATEGORY_TABS, 'all'));
       setMinBedrooms(intIn(get('beds'), 0, 10, 0));
@@ -587,6 +594,7 @@ export default function RealEstateHub({
   const [actionLoading, setActionLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [receiptId,setReceiptId]=useState('')
+  const [paySession,setPaySession]=useState('')
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
   const [widgetIntent, setWidgetIntent] = useState<'book' | 'question'>('book');
   const [questionName, setQuestionName] = useState('');
@@ -1159,6 +1167,8 @@ export default function RealEstateHub({
           commissionsRegistry?.defaultPartnerSlaHours ??
           4;
 
+        const unpaid = payment.invoiceStatus === 'unpaid';
+        if (unpaid) showInstructionsInline(payment.paymentReference);
         await onBookComplexUnit({
           guestsCount,
           complex: activeComplex,
@@ -1178,11 +1188,12 @@ export default function RealEstateHub({
           paymentReference: payment.paymentReference,
           receiptNumber: payment.receiptNumber,
         });
+        setPaySession(unpaid ? payment.paymentReference : '');
         setActionSuccess(
-          payment.invoiceStatus === 'unpaid'
+          unpaid
             ? t(
-                `Счёт № ${payment.receiptNumber} на $${netTotal} доступен в личном кабинете. Он ещё не оплачен.`,
-                `Invoice ${payment.receiptNumber} ($${netTotal}) is in your account. Payment is still pending.`
+                'Даты держим для вас. Подтвердим бронь, когда получим оплату. Счёт останется в разделе «Мои бронирования».',
+                'Your dates are held. We confirm the booking once the payment arrives. The invoice stays under My bookings.'
               )
             : calOwnership === 'platform_owned'
               ? t(
@@ -1355,7 +1366,7 @@ export default function RealEstateHub({
     ownershipFilter !== 'all' ||
     instantBookOnly;
 
-  const activeFiltersCount = Number(areas.length>0)+Number(classes.length>0)+Number(categoryTab!=='all') + Number(wanted.length>0) + Number(minBudget>0) +
+  const activeFiltersCount = areas.length+classes.length+wanted.length+Number(categoryTab!=='all') + Number(minBudget>0) +
     Number(marketMode !== 'all') +
     (minBedrooms > 0 ? 1 : 0) +
     (maxMonthlyBudget > 0 ? 1 : 0) +
@@ -1387,10 +1398,11 @@ export default function RealEstateHub({
           </button>
         })}
       </div>)
-  const hasInstantBookListings=useMemo(()=>unifiedItems.some(item=>item.instantBook),[unifiedItems]);
-  const showResort=destinationId==='phuket'&&(!savedOnly||savedIds.includes(resortId))&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&minBedrooms<=3&&homeInDistricts(resortHome,areas)&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
+  // A manual transfer is confirmed by a person, so nothing is instant until cards are connected.
+  const hasInstantBookListings=useMemo(()=>rails.card&&unifiedItems.some(item=>item.instantBook),[rails.card,unifiedItems]);
+  const showResort=destinationId==='phuket'&&(!savedOnly||savedIds.includes(resortId))&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&!minBudget&&hasAmenities([...(resortHome.project?.amenities||[]),...(resortHome.project?.amenitiesEn||[])],wanted)&&ownershipFilter==='all'&&minBedrooms<=3&&homeInDistricts(resortHome,areas)&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
-  const requestHomes=(destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
+  const requestHomes=(destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&!minBudget&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
     ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
         hasAmenities([...(item.project.amenities||[]),...(item.project.amenitiesEn||[])],wanted)) : [])
     .filter(u=>!savedOnly || savedIds.includes(u.project) || savedIds.includes(u.id))
@@ -1820,8 +1832,9 @@ export default function RealEstateHub({
           <RentalFilters areas={rentalDistricts(destinationId,neighborhoodSuggestions)}
             extra={unifiedItems.map(({propertyClass:c})=>[c,t(getClassLabel(c,'ru',taxonomies),getClassLabel(c,'en',taxonomies))])}
             value={{areas,classes,bedrooms:minBedrooms}}
-            change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}/>
-          {marketMode!=='buy'&&<div className="rental-options flex flex-wrap items-start gap-2 text-sm"><Facet title={t('Удобства','Amenities')} items={amenityChoices} values={wanted} change={setWanted}/></div>}
+            change={v=>{setAreas(v.areas);setCategoryTab('all');setClasses(v.classes);setMinBedrooms(v.bedrooms)}}>
+            {marketMode!=='buy'&&<Facet title={t('Удобства','Amenities')} items={amenityChoices} values={wanted} change={setWanted}/>}
+          </RentalFilters>
 
           <div className="pt-2 border-t border-line grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
             {marketMode!=='buy' && <label className="block text-muted font-medium">
@@ -2228,6 +2241,7 @@ export default function RealEstateHub({
                       ) : marketMode !== 'rent_long' && cardSeasonalNightly > 0 ? (
                         <InstantPriceConverter
                           usdAmount={cardSeasonalNightly}
+                          prefix={t('от ','from ')}
                           suffix={t('/ ночь', '/ night')}
                           secondaryUsdAmount={item.minPricePerMonth > 0 ? item.minPricePerMonth : undefined}
                           secondarySuffix={t(' / мес', ' / mo')}
@@ -2421,6 +2435,7 @@ export default function RealEstateHub({
                     {actionSuccess}
                   </p>
                 <RequestReceipt id={receiptId}/>
+                  {paySession&&widgetIntent==='book'&&modalActionMode!=='buy'&&<div className="mx-auto max-w-md text-left"><PaymentInstructions sessionId={paySession} title={pdpTitle}/></div>}
                   <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                     {onGoToMyHub && (
                       <button
@@ -2826,10 +2841,18 @@ export default function RealEstateHub({
                           </div>
                         );
                       })()}
+                      {/* Phones: the price stays in view until the booking form itself is reached. */}
+                      {modalActionMode!=='buy'&&<div className="lg:hidden sticky bottom-0 z-10 -mx-5 px-5 py-3 bg-white border-t border-line flex items-center justify-between gap-3">
+                        <span className="min-w-0 text-sm">
+                          {(issue&&issue!=='loading')||hasUnavailableDates?t('На эти даты занято','Not available for these dates'):hasQuote&&modalActionMode==='rent_short'?<><strong className="text-base">{currency==='THB'&&canonicalQuote.totalThb!=null?formatThb(canonicalQuote.totalThb):formatPrice(nightlyFinalTotal,undefined,{exact:true})}</strong><span className="block text-xs text-muted">{t('Ночей','Nights')} · {durationCount}</span></>
+                            :hasQuote?<strong className="text-base">{formatPrice(monthlyUsd)}{t(' / мес',' / mo')}</strong>:t('Выберите даты','Choose dates')}
+                        </span>
+                        <button type="button" className="min-h-12 px-5 rounded-ctl bg-brand text-white font-semibold cursor-pointer" onClick={()=>document.getElementById('stay-booking')?.scrollIntoView({behavior:'smooth',block:'start'})}>{t('К бронированию','Book')}</button>
+                      </div>}
                     </div>
 
                     {/* RIGHT COLUMN: STICKY BOOKING / ASK A QUESTION CARD */}
-                    <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 bg-white border border-ink/[0.1] rounded-card p-5 space-y-5 text-xs shadow-[0_8px_28px_rgba(20,23,26,0.06)]">
+                    <div id="stay-booking" className="scroll-mt-4 lg:col-span-5 xl:col-span-4 lg:sticky lg:top-6 bg-white border border-ink/[0.1] rounded-card p-5 space-y-5 text-xs shadow-[0_8px_28px_rgba(20,23,26,0.06)]">
                       {/* Primary Intent Switch: Request Booking vs Ask a Question */}
                       {activeComplex && onCreateEnquiry && (
                         <div className="grid grid-cols-2 gap-1.5 p-1 bg-wash border border-line rounded-card">
@@ -3118,7 +3141,7 @@ export default function RealEstateHub({
                             </div>
                           )}
 
-                          {activeComplex?.rateCard?.instantBook && modalActionMode !== 'buy' && (
+                          {activeComplex?.rateCard?.instantBook && rails.card && modalActionMode !== 'buy' && (
                             <span className="inline-flex items-center gap-1 text-xs font-semibold text-brand shrink-0">
                               <Zap className="w-3.5 h-3.5 text-ochre" />
                               {t('Мгновенное бронирование', 'Instant Book')}
@@ -3431,7 +3454,7 @@ export default function RealEstateHub({
                           )}
                           {canonicalQuote.securityDeposit > 0 && (
                             <div className="flex justify-between text-xs text-muted">
-                              <span>{t('Возвратный залог при заезде', 'Refundable deposit (at check-in)')}</span>
+                              <span>{t('Возвратный залог при заезде, не входит в итог', 'Refundable deposit at check-in, not in the total')}</span>
                               <span className="font-mono tabular-nums">
                                 {formatPrice(canonicalQuote.securityDeposit)}
                               </span>

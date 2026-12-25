@@ -108,14 +108,14 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
     </div>
   </>;
   return <>
-    <div className="flex flex-wrap gap-1 rounded-card bg-mist p-1 text-sm font-medium">
-      {platform && <button type="button" aria-pressed={!direct} disabled={busy || !supplier}
+    {supplier && <div className="flex flex-wrap gap-1 rounded-card bg-mist p-1 text-sm font-medium">
+      {platform && <button type="button" aria-pressed={!direct} disabled={busy}
         className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
         onClick={() => setChooseSupplier(false)}>{t('Оплата платформе', 'Pay the platform')}</button>}
-      {supplier && <button type="button" aria-pressed={direct} disabled={busy || !platform}
+      <button type="button" aria-pressed={direct} disabled={busy || !platform}
         className="flex-1 rounded-ctl border border-transparent p-3 text-muted aria-pressed:border-line aria-pressed:bg-white aria-pressed:text-brand aria-pressed:font-bold"
-        onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>}
-    </div>
+        onClick={() => setChooseSupplier(true)}>{t('Оплата поставщику', 'Pay the supplier')}</button>
+    </div>}
     {draft}
     {direct ? <div className="space-y-3 rounded-card bg-brand-50 p-4 text-sm text-ink">
       <strong>{t('К оплате поставщику без промокода', 'Supplier total without a promo code')} · {invalid ? '—' : amountUsd} USD</strong>

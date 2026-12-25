@@ -5,7 +5,7 @@ import { authHeaders } from '../services/ledgerClient';
 import { usePaymentRails } from '../services/paymentRails';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { formatThb } from '../domain/seasonRules';
-import { transferAmount, type BankAccount } from '../domain/bankAccount';
+import { paymentCode, transferAmount, type BankAccount } from '../domain/bankAccount';
 
 type Instructions = { reference: string; amountUsd: number; amountThb: number | null; bank: BankAccount | null };
 
@@ -48,8 +48,8 @@ export default function PaymentInstructions({ sessionId, title }: { sessionId: s
     return () => abort.abort();
   }, [sessionId, attempt]);
 
-  const message = t(`Здравствуйте. Оплачиваю бронь «${title}». Код платежа ${sessionId}. Чек приложу следующим сообщением.`,
-    `Hello. I am paying for “${title}”. Payment code ${sessionId}. The receipt follows.`);
+  const message = t(`Здравствуйте. Оплачиваю бронь «${title}». Код платежа ${paymentCode(sessionId)}. Чек приложу следующим сообщением.`,
+    `Hello. I am paying for “${title}”. Payment code ${paymentCode(sessionId)}. The receipt follows.`);
   return <section aria-label={t('Как оплатить', 'How to pay')} className="space-y-3 rounded-card border border-line bg-white p-4 text-sm text-ink">
     <h4 className="font-semibold">{t('Как оплатить', 'How to pay')}</h4>
     {data === undefined && <p role="status" className="text-muted">{t('Загружаем счёт…', 'Loading invoice…')}</p>}
@@ -60,7 +60,7 @@ export default function PaymentInstructions({ sessionId, title }: { sessionId: s
       <p className="text-subhead font-semibold tabular-nums">{transferLabel(data.bank, data.amountUsd, data.amountThb)}</p>
       {data.bank ? <BankLines bank={data.bank} />
         : <p>{t('Напишите нам, и мы пришлём реквизиты или договоримся об оплате в кассе.', 'Message us for bank details or to pay at our desk.')}</p>}
-      <p>{t('В назначении платежа укажите код', 'Put this code in the transfer note')} <code className="select-all [overflow-wrap:anywhere]">{data.reference}</code></p>
+      <p>{t('В назначении платежа укажите код', 'Put this code in the transfer note')} <code className="select-all [overflow-wrap:anywhere]">{paymentCode(data.reference)}</code></p>
       <p className="text-muted">{t('После перевода пришлите чек в WhatsApp. Мы сверим поступление и подтвердим бронь.', 'Send the receipt on WhatsApp. We check the transfer and confirm the booking.')}</p>
     </>}
     <a className="inline-flex min-h-11 items-center gap-2 rounded-ctl bg-brand px-4 font-semibold text-white" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(message)}>

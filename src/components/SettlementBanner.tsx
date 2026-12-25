@@ -1,5 +1,6 @@
-import { takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
+import { instructionsInline, takePendingQuote, type VerifiedCheckoutResult } from '../domain/pendingQuotes';
 import { usePaymentRails } from '../services/paymentRails';
+import { paymentCode } from '../domain/bankAccount';
 import { BankLines, transferLabel } from './PaymentInstructions';
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, CreditCard, ShieldAlert, X } from 'lucide-react';
@@ -19,6 +20,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
 
   useEffect(() => onSettlement((sessionId, result) => {
     const quote = takePendingQuote(sessionId);
+    if (result.state === 'awaiting_transfer' && instructionsInline(sessionId)) return;
     setError(null);
     setCurrent((prior) => ({ sessionId, result, quote: quote ?? (prior?.sessionId === sessionId ? prior.quote : undefined) }));
   }), []);
@@ -130,7 +132,7 @@ export default function SettlementBanner({ onOpenHub }: { onOpenHub: () => void 
           {state === 'awaiting_transfer' && (
             <div className="break-all text-sm text-ink">
               {quote && <strong>{transferLabel(wire && bank ? bank : null, quote.netAmountUsd, quote.thbAmount ?? null)}</strong>}
-              <p>{t('Код платежа', 'Payment code')} <code className="select-all">{current.sessionId}</code></p>
+              <p>{t('Код платежа', 'Payment code')} <code className="select-all">{paymentCode(current.sessionId)}</code></p>
               {wire && bank && !rails.demo && <div className="mt-2"><BankLines bank={bank} /></div>}
             </div>
           )}

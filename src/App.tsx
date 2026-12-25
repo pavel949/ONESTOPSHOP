@@ -2111,7 +2111,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       pendingAptRef.current = null;
     }
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
-    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas')}
+    if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas');params.delete('stayAmenities');params.delete('priceFrom');params.delete('priceTo');params.delete('term')}
     if(activeTab!=='become-partner'){params.delete('track');params.delete('supply')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}

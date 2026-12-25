@@ -46,7 +46,7 @@ function humanizeFirestoreError(error: unknown, operationType?: OperationType): 
       ? 'Эти даты уже заняты. Выберите другие дни или другой вариант.'
       : 'These dates are no longer available. Please choose other dates or another unit.';
   }
-  if (/permission|PERMISSION_DENIED/i.test(raw)) {
+  if ((error as { code?: unknown })?.code === 'permission-denied' || /permission|PERMISSION_DENIED/i.test(raw)) {
     return operationType === OperationType.CREATE || operationType === OperationType.WRITE
       ? ru
         ? 'Не удалось сохранить: даты могли быть только что заняты или у вас нет доступа. Обновите страницу и попробуйте снова.'

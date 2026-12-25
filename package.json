@@ -53,6 +53,7 @@
     "test:slots:mobile": "SLOT_ACCEPTANCE=1 MOBILE_ACCEPTANCE=1 PUBLISH_ACCEPTANCE=1 npm run test:direct:browser",
     "test:content:browser": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"node tests/contentDesk.mjs\"",
     "test:listings:browser": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"tsx tests/listingDesk.browser.mts && tsx tests/supplierOffers.browser.mts\"",
+    "test:stays:browser": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"tsx tests/shortStayJourney.browser.mts\"",
     "test:direct:browser": "npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"tsx tests/directBrowser.mts\"",
     "test:lifestyle:browser": "node tests/lifestyle.browser.cjs",
     "test:lifestyle": "node --import tsx --test tests/edition.test.ts tests/editionSearchResults.test.ts tests/editorialWorkflow.test.ts tests/lifestyleGuides.test.ts && npx -y firebase-tools@14 emulators:exec --config firebase.direct-test.json --only firestore,auth --project demo-onestop \"node --import tsx --test tests/lifestyleCms.test.ts tests/lifestyleSeo.test.ts tests/lifestyleMedia.test.ts tests/lifestylePrivacy.test.ts tests/lifestyleIssues.test.ts && node --import tsx tests/e2e/lifestyle-cms.mts && node --import tsx tests/e2e/lifestyle-publishing.mts\"",

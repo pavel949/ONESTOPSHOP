@@ -10,7 +10,7 @@ import HostRatePreview from './HostRatePreview';
 import IcalImport from './IcalImport';
 import {RentalIntake} from './RentalIntake';
 import { auth } from '../firebase';
-import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, invalidStudioUnit, isListingPhoto, propertyDistrictChoices, propertyDistrict, displayPropertyDistrict, eligiblePropertyParent, duplicatePropertyIdentity, propertyAmenityChoices, propertyClassChoices } from '../domain/propertyStudio';
+import { studioLocation, removeCalendarUnit, propertyDraftKey, nextStudioCode, studioUnitProblem, isListingPhoto, propertyDistrictChoices, propertyDistrict, displayPropertyDistrict, eligiblePropertyParent, duplicatePropertyIdentity, propertyAmenityChoices, propertyClassChoices } from '../domain/propertyStudio';
 import { isForSale } from '../domain/buySearch';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
@@ -296,7 +296,7 @@ export default function AdminPropertyStudioModal({
   const [totalUnitsSpec, setTotalUnitsSpec] = useState<number>(60);
   const [floorsSpec, setFloorsSpec] = useState<number>(5);
   const [buildingsSpec, setBuildingsSpec] = useState<number>(2);
-  const [petPolicySpec, setPetPolicySpec] = useState('On request');
+  const [petPolicySpec, setPetPolicySpec] = useState('');
   const [shuttleSpec, setShuttleSpec] = useState('Complimentary beach & mall shuttle');
   const [guestAmenities, setGuestAmenities] = useState<string[]>([
     'Lagoon Swimming Pool',
@@ -496,7 +496,7 @@ export default function AdminPropertyStudioModal({
       setTotalUnitsSpec(initialComplex.projectSpecs?.totalUnits ?? 1);
       setFloorsSpec(initialComplex.projectSpecs?.floors ?? 1);
       setBuildingsSpec(initialComplex.projectSpecs?.buildings ?? 1);
-      setPetPolicySpec(initialComplex.projectSpecs?.petPolicy || 'On request');
+      setPetPolicySpec(initialComplex.projectSpecs?.petPolicy || '');
       setShuttleSpec(initialComplex.projectSpecs?.shuttleService || '');
       setGuestAmenities(
         pd?.guestAmenities?.length
@@ -685,7 +685,7 @@ export default function AdminPropertyStudioModal({
       setTotalUnitsSpec(1);
       setFloorsSpec(1);
       setBuildingsSpec(1);
-      setPetPolicySpec('On request');
+      setPetPolicySpec('');
       setHouseRulesText('');
       setDistances([]);
       setUnits([createDefaultUnit(0)]);
@@ -971,7 +971,8 @@ export default function AdminPropertyStudioModal({
     } else if (nextScope === 'hotel') {
       setPropertyClass('hotel');
       setOwnershipType('hotel_managed');
-      setDealModes(prev=>prev.length?prev:['rent_long']);
+      // A new hotel sells nights; prices open once step 3 confirms the licence.
+      setDealModes(prev=>!initialComplex&&prev.join()==='rent_long'?['rent_short']:prev.length?prev:['rent_long']);
       // A hotel listing is not proof of a verified licence.
     } else if (nextScope === 'full_resort') {
       if (propertyClass !== 'resort') {
@@ -1183,7 +1184,7 @@ export default function AdminPropertyStudioModal({
     }
     setFormError(null);
     if (appendMode && initialComplex && onUpdateComplex) {
-      if (units.length!==1 || units[0].availableCount>1 || !units[0].unitCode?.trim() || invalidStudioUnit(units,supportsNightly,supportsMonthly,supportsSale,supportsNightly||supportsMonthly)!==-1) {
+      if (units.length!==1 || units[0].availableCount>1 || !units[0].unitCode?.trim() || studioUnitProblem(units,supportsNightly,supportsMonthly,supportsSale,supportsNightly||supportsMonthly)) {
         setFormError(t('Заполните номер, название, площадь и цены одного юнита. Количество — 0 или 1.','Fill the code, title, area and prices of one unit. Quantity must be 0 or 1.')); return;
       }
       submitLock.current=true;setSaving(true);
@@ -1291,16 +1292,29 @@ export default function AdminPropertyStudioModal({
     if(units.some(u=>(u.unitHouseRules?.length??0)>12||u.unitHouseRules?.some(r=>r.length>120))){
       setStep('units');setFormError(t('До 12 правил на вариант, до 120 знаков в каждом.','Use up to 12 rules of 120 characters each.'));return;
     }
-    const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale, supportsNightly||supportsMonthly);
+    const badUnit = studioUnitProblem(pricedUnits, supportsNightly, supportsMonthly, supportsSale, supportsNightly||supportsMonthly);
     if(supportsSale && !pricedUnits.some(u=>u.salePrice>0)){
       setStep('units');
       setFormError(t('Укажите цену продажи хотя бы одного варианта или уберите продажу из типов сделок.','Enter at least one sale price or remove the sale option.'));
       return;
     }
-    if (badUnit !== -1) {
-      setExpandedUnitIdx(badUnit);
-      setStep("units");
-      setFormError(t(`Вариант № ${badUnit + 1}. Проверьте название, площадь и номер. Номер не должен повторяться в одном корпусе. Количество должно быть целым, от нуля. Проверьте вместимость, число спален и ванных, цены аренды и продажи.`, `Unit ${badUnit + 1}. Check the name, area, unique code within the building, non-negative integer inventory and check guests, bedrooms, bathrooms and prices.`));
+    if (badUnit) {
+      const problem = {
+        code: t('Сократите номер до 32 знаков, корпус — до 64.', 'Shorten the code to 32 characters and the building to 64.'),
+        duplicate: t('Такой номер в этом корпусе уже есть.', 'This code is already used in the building.'),
+        name: t('Укажите название от 2 до 120 знаков.', 'Enter a name of 2–120 characters.'),
+        area: t('Укажите общую площадь.', 'Enter the total area.'),
+        count: t('Укажите количество целым числом, от нуля.', 'Enter a whole number of units, zero or more.'),
+        bedrooms: t('Укажите число спален целым числом. Для студии — ноль.', 'Enter whole bedrooms. Use zero for a studio.'),
+        bathrooms: t('Укажите хотя бы одну ванную комнату.', 'Enter at least one bathroom.'),
+        guests: t('Укажите, сколько гостей помещается, от 1 до 100.', 'Enter how many guests fit, 1–100.'),
+        nightly: t('Укажите цену за обычную ночь.', 'Enter the ordinary night price.'),
+        monthly: t('Укажите аренду в месяц или снимите выбор долгосрочной аренды на шаге 1.', 'Enter the monthly rent or deselect monthly rentals in step 1.'),
+        sale: t('Проверьте цену продажи.', 'Check the sale price.'),
+      }[badUnit.field];
+      setExpandedUnitIdx(badUnit.index);
+      setStep(badUnit.field === 'nightly' ? 'rates_calendar' : 'units');
+      setFormError(`${units[badUnit.index].name.trim() || t('Вариант №', 'Unit') + ' ' + (badUnit.index + 1)}. ${problem}`);
       return;
     }
     const normalizedUnits: StudioUnitDraft[] = pricedUnits.map((u) => ({
@@ -1477,7 +1491,7 @@ export default function AdminPropertyStudioModal({
         floors: Math.max(1, Number(floorsSpec) || 1),
         buildings: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
         yearBuilt: completionQuarter.trim(),
-        petPolicy: petPolicySpec.trim() || 'On request',
+        petPolicy: petPolicySpec.trim(),
         parkingRatio: parkingType.trim(),
         shuttleService: shuttleToggle ? shuttleSpec.trim() : '',
         securityLevel: security247 ? '24/7' : '',
@@ -2686,7 +2700,7 @@ export default function AdminPropertyStudioModal({
                             </span>
                             <span className="font-semibold text-ink truncate">{unit.name}</span>
                             <span className="text-xs text-muted hidden sm:inline">
-                              · {unit.bedrooms}BR / {unit.bathrooms}BA · {unit.maxGuests || 2} {t('гост.', 'guests')} ·{' '}
+                              · {t("Спален", "Bedrooms")} {unit.bedrooms} · {t("Ванных", "Bathrooms")} {unit.bathrooms} · {t("Гостей", "Guests")} {unit.maxGuests || 2} ·{' '}
                               {unit.areaSqm} {t('м²', 'm²')}{nightlyLabel(unit, idx)}
                             </span>
                           </button>
@@ -3164,6 +3178,16 @@ export default function AdminPropertyStudioModal({
               <div className="space-y-5">
                 {(supportsNightly || supportsMonthly) && <TariffTable nightly={supportsNightly} levels={isSingleUnitScope ? tariffLevels.slice(0, 1) : tariffLevels} rows={bahtRates} change={setBahtRates}
                   addUnit={isSingleUnitScope || units.length >= 20 ? undefined : addRoomToCategory} legacy={legacyUsd} convertLegacy={convertLegacy} />}
+                {!dealModes.includes('rent_short') && <div className="rounded-card border border-line bg-white p-4 space-y-2 text-sm text-ink">
+                  <p>{nightlyAllowed
+                    ? t('Посуточная аренда выключена, поэтому цен за ночь в таблице нет.', 'Nightly rent is off, so the table has no nightly prices.')
+                    : t('Для цен за ночь подтвердите лицензию отеля на шаге 3.', 'To set nightly prices, confirm the hotel licence in step 3.')}</p>
+                  <button type="button" className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white cursor-pointer" onClick={()=>{
+                    if(!nightlyAllowed)return setStep('rules')
+                    // Monthly rent without a single monthly price was only the default of an empty form.
+                    setDealModes(prev=>[...prev.filter(m=>m!=='rent_long'||units.some(u=>u.pricePerMonth>0)),'rent_short'])
+                  }}>{nightlyAllowed?t('Включить посуточную аренду','Turn on nightly rent'):t('Перейти к лицензии','Go to the licence')}</button>
+                </div>}
                 {!nightlyAllowed && dealModes.includes('rent_short') && <p role="alert" className="rounded-card bg-danger-50 p-3 text-sm text-ink">{t('Посуточные тарифы закрыты: на шаге 3 не подтверждена лицензия отеля. Без неё закон разрешает аренду от 30 дней.', 'Nightly tariffs are closed: no confirmed hotel licence in step 3. Without it the law allows stays from 30 days.')}</p>}
                 {(supportsNightly||supportsMonthly)&&<>
                   <StayPolicyEditor units={units} rows={bookingPolicies} change={setBookingPolicies}/>
@@ -3430,7 +3454,7 @@ export default function AdminPropertyStudioModal({
                             min={0}
                             max={50}
                             step="0.5"
-                            placeholder="e.g. 12"
+                            placeholder="12"
                             value={commissionOverridePct}
                             onChange={(e) => setCommissionOverridePct(e.target.value)}
                             className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-brand"

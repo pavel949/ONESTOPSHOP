@@ -31,8 +31,12 @@ export function readBankAccount(raw: unknown): BankAccount | null {
   return account;
 }
 
-/** What to transfer, in the currency of the account. */
+/** The short code a guest can retype into a bank app. Staff find the invoice by the same characters. */
+export const paymentCode = (reference: string) =>
+  /_([0-9a-f]{8})$/.exec(reference)?.[1].toUpperCase() ?? reference;
+
+/** What to transfer, in the currency of the account. Baht go in whole, as the price was quoted. */
 export const transferAmount = (account: Pick<BankAccount, 'currency'> | null | undefined, usd: number, thb: number) =>
   account?.currency === 'THB' && thb > 0
-    ? { value: thb, currency: 'THB' as const }
+    ? { value: Math.max(1, Math.round(thb)), currency: 'THB' as const }
     : { value: usd, currency: 'USD' as const };

@@ -1,3 +1,4 @@
+import { paymentCode } from '../domain/bankAccount';
 import { workQueue, matchesEntry } from '../domain/manualDesk';
 import React, { useEffect, useState } from 'react';
 import type { OfflineRow } from '../../server/offline';
@@ -324,8 +325,8 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
               <p>
                 {active.state === 'queued'
                   ? t('Выплата поставщику', 'Supplier disbursement') + ' ' + active.payee
-                  : rail(active) + ' ' + active.session}{' '}
-                · {usd(expected(active))}{active.state === 'waiting' && active.quotedThb ? ' = ' + formatThb(active.quotedThb) : ''} · {active.id}
+                  : rail(active) + ' · ' + t('Код платежа', 'Payment code') + ' ' + paymentCode(active.session)}{' '}
+                · {usd(expected(active))}{active.state === 'waiting' && active.quotedThb ? ' = ' + formatThb(Math.round(active.quotedThb)) : ''} · {active.id}
               </p>
               {active.state === 'waiting' && active.quotedThb && <p>{t(
                 'Гость платит в батах по курсу счёта. Сверьте поступление с суммой в батах. В поле ниже укажите сумму счёта в долларах.',
@@ -372,10 +373,10 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                 <div key={r.id} className="flex flex-wrap items-center gap-2 py-3 break-all">
                   <div className="mr-auto">
                     <strong>
-                      {states[r.state]} · {rail(r)} · {usd(r.amount)}{r.state === 'waiting' && r.quotedThb ? ' · ' + t('ждём', 'expected') + ' ' + formatThb(r.quotedThb) : ''}
+                      {states[r.state]} · {rail(r)} · {usd(r.amount)}{r.state === 'waiting' && r.quotedThb ? ' · ' + t('ждём', 'expected') + ' ' + formatThb(Math.round(r.quotedThb)) : ''}
                     </strong>
                     <p>
-                      {r.id} · {r.order} · {r.session}
+                      {r.state === 'waiting' && <strong>{t('Код платежа', 'Payment code')} {paymentCode(r.session)} · </strong>}{r.id} · {r.order} · {r.session}
                     </p>
                     <small>
                       {t('Поставщик', 'Supplier')} {r.payee} · {usd(r.net)}

@@ -1,3 +1,4 @@
+import { areaLabel } from '../domain/areaNames';
 import {serviceCategoryOptions,canCreateServiceCategory} from '../domain/serviceCategoryRegistry';
 import {subcategoryLabel} from '../domain/catalogTaxonomy';
 import type { ModerationCollection, ModerationSnapshot } from '../services/firestoreService';
@@ -1281,7 +1282,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                     >
                       <div>
                         <span className="font-medium text-sm text-ink block">{wo.task}</span>
-                        <span className="text-xs text-muted capitalize">
+                        <span className="text-xs text-muted inline-block first-letter:uppercase">
                           {wo.propertyTitle} · {t('Приоритет','Priority')}: {wo.priority==='low'?t('Низкий','Low'):wo.priority==='medium'?t('Средний','Medium'):t('Высокий','High')}
                         </span>
                       </div>
@@ -1427,7 +1428,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {getPropertyDisplayCode(prop)}
                             </span>
                             <span
-                              className={`text-xs font-medium capitalize px-2 py-0.5 rounded ${
+                              className={`text-xs font-medium inline-block first-letter:uppercase px-2 py-0.5 rounded ${
                                 prop.approvalStatus === 'approved'
                                   ? 'bg-confirmed/15 text-confirmed'
                                   : prop.approvalStatus === 'pending'
@@ -1442,7 +1443,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {prop.title}
                           </span>
                           <span className="text-muted block mt-1">
-                            {prop.area} · {t('Планировок','Plans')} {prop.unitSummaries.length}
+                            {areaLabel(prop.area, t)} · {t('Планировок','Plans')} {prop.unitSummaries.length}
                           </span>
                           <span className="text-muted font-mono tabular-nums block mt-1">
                             {prop.minPricePerNight > 0 && `${formatPrice(prop.minPricePerNight)}/${t('ночь', 'nt')} `}
@@ -1550,7 +1551,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               {bk.stayTitle}
                             </span>
                             <span
-                              className={`capitalize font-medium px-2 py-0.5 rounded text-xs ${
+                              className={`inline-block first-letter:uppercase font-medium px-2 py-0.5 rounded text-xs ${
                                 bk.status === 'active' || bk.status === 'completed'
                                   ? 'bg-confirmed/15 text-confirmed'
                                   : bk.status === 'cancelled'
@@ -1740,7 +1741,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
+                            <span className="inline-block first-letter:uppercase px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -1861,7 +1862,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <div className="flex items-center gap-2 text-xs">
                           <span className="font-semibold text-ink text-sm">{ticket.providerName}</span>
                           <span className="text-muted">·</span>
-                          <span className="capitalize text-brand">{enumLabel(ticket.category, t)}</span>
+                          <span className="inline-block first-letter:uppercase text-brand">{enumLabel(ticket.category, t)}</span>
                         </div>
                         <p className="text-xs text-muted font-mono tabular-nums">
                           {t('Клиент', 'Client')}: {ticket.clientName} · {t('Дата', 'Scheduled')} {ticket.dateScheduled} ·{' '}
@@ -1965,7 +1966,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {enq.clientName} · {enq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize text-brand font-medium">
+                            <span className="inline-block first-letter:uppercase text-brand font-medium">
                               {enumLabel(enq.status, t)}
                             </span>
                           </div>
@@ -2271,7 +2272,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         >
                           <div>
                             <span className="font-medium text-sm text-ink block">{ch.title}</span>
-                            <span className="text-xs text-muted capitalize">
+                            <span className="text-xs text-muted inline-block first-letter:uppercase">
                               {ch.category === 'yacht' ? 'Private Yacht' : 'Luxury Vehicle'} · {ch.area} · ${ch.pricePerDay.toLocaleString()}/day
                             </span>
                           </div>
@@ -2310,7 +2311,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {prop.title}
                               </span>
                             </div>
-                            <span className="text-xs text-muted capitalize block mt-1">
+                            <span className="text-xs text-muted inline-block first-letter:uppercase block mt-1">
                               {t('Заявка партнёра', 'Partner application')} ({enumLabel(prop.propertyClass, t)}) · {prop.area} · {prop.dealModes.map(m => enumLabel(m, t)).join(', ')}
                             </span>
                           </div>
@@ -2416,7 +2417,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 {inq.clientName} · {inq.clientEmail}
                               </span>
                             </div>
-                            <span className="capitalize px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
+                            <span className="inline-block first-letter:uppercase px-2 py-0.5 rounded bg-brand/15 text-brand font-medium">
                               {enumLabel(inq.status, t)}
                             </span>
                           </div>
@@ -2503,7 +2504,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                               </span>
                             </div>
                             <span
-                              className={`capitalize px-2 py-0.5 rounded font-semibold shrink-0 ${
+                              className={`inline-block first-letter:uppercase px-2 py-0.5 rounded font-semibold shrink-0 ${
                                 item.kycStatus === 'verified'
                                   ? 'bg-confirmed/15 text-confirmed'
                                   : item.kycStatus === 'pending'
@@ -2549,7 +2550,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                         )}
                                       </div>
                                       <span
-                                        className={`capitalize font-semibold shrink-0 ${
+                                        className={`inline-block first-letter:uppercase font-semibold shrink-0 ${
                                           docItem.status === 'verified'
                                             ? 'text-confirmed'
                                             : 'text-brand'
@@ -2639,11 +2640,11 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             <div className="flex flex-wrap items-start justify-between gap-2">
                               <div className="space-y-0.5 min-w-0">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-xs px-1.5 py-0.5 rounded bg-brand/15 text-brand capitalize font-medium">
+                                  <span className="text-xs px-1.5 py-0.5 rounded bg-brand/15 text-brand inline-block first-letter:uppercase font-medium">
                                     {enumLabel(enq.enquiryType, t)}
                                   </span>
                                   {enq.situationCategory && (
-                                    <span className="text-xs px-1.5 py-0.5 rounded bg-info/15 text-info capitalize">
+                                    <span className="text-xs px-1.5 py-0.5 rounded bg-info/15 text-info inline-block first-letter:uppercase">
                                       {enumLabel(enq.situationCategory, t)}
                                       {enq.urgency ? ` · ${enumLabel(enq.urgency, t)}` : ''}
                                     </span>
@@ -2663,7 +2664,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 </span>
                               </div>
                               <span
-                                className={`capitalize px-2 py-0.5 rounded font-medium shrink-0 ${
+                                className={`inline-block first-letter:uppercase px-2 py-0.5 rounded font-medium shrink-0 ${
                                   enq.status === 'replied'
                                     ? 'bg-confirmed/15 text-confirmed'
                                     : enq.status === 'closed'
@@ -3292,7 +3293,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             </span>
                           </div>
                           <span
-                            className={`px-2 py-0.5 rounded font-medium capitalize ${
+                            className={`px-2 py-0.5 rounded font-medium inline-block first-letter:uppercase ${
                               sos.status === 'resolved'
                                 ? 'bg-confirmed/15 text-confirmed'
                                 : sos.status === 'new'
@@ -3439,7 +3440,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                         <span className="text-muted block">{st.roleTitle}</span>
                       </div>
                       <span
-                        className={`px-2 py-0.5 rounded font-medium capitalize shrink-0 ${
+                        className={`px-2 py-0.5 rounded font-medium inline-block first-letter:uppercase shrink-0 ${
                           st.shiftStatus === 'on_duty'
                             ? 'bg-confirmed/15 text-confirmed'
                             : st.shiftStatus === 'busy'
@@ -3461,7 +3462,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             key={status}
                             type="button"
                             onClick={() => void onUpdateStaffShift(st.id, status)}
-                            className={`px-2 py-1 rounded text-xs capitalize cursor-pointer ${
+                            className={`px-2 py-1 rounded text-xs inline-block first-letter:uppercase cursor-pointer ${
                               st.shiftStatus === status
                                 ? 'bg-brand text-white font-semibold'
                                 : 'bg-white text-muted hover:text-ink'
@@ -3519,7 +3520,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
                           <span className="font-semibold text-sm text-ink block">
                             {v.title}
                           </span>
-                          <span className="text-muted capitalize">
+                          <span className="text-muted inline-block first-letter:uppercase">
                             Group: {v.group} · {!v.isActive&&v.commissionRate===0?t('Условия требуют проверки','Commercial terms to review'):`Commission: ${Math.round(v.commissionRate * 100)}% · SLA: ${v.slaMinutes}m`} · {count} listings
                           </span>
                         </div>

@@ -53,7 +53,7 @@ export default function TariffTable({ levels, rows, change, nightly = true, addU
   const [tab, setTab] = useState<'prices' | 'terms'>('prices');
   const card = { bahtRates: rows };
   const names: Record<TariffKey, [string, string]> = {
-    nightly: [t('Обычная ночь', 'Ordinary night'), t('будни, без сезона', 'weekdays, no season')],
+    nightly: [t('Обычная ночь', 'Ordinary night'), t('если сезон не заполнен', 'when no season price is set')],
     weekend: [t('Выходные', 'Weekend'), t('пятница и суббота', 'Friday and Saturday')],
     low: [t('Низкий сезон', 'Low season'), t('май – октябрь', 'May – October')],
     high: [t('Высокий сезон', 'High season'), t('март, апрель, ноябрь', 'March, April, November')],
@@ -85,25 +85,27 @@ export default function TariffTable({ levels, rows, change, nightly = true, addU
       <button type="button" onClick={convertLegacy} className="min-h-11 rounded-ctl bg-brand px-4 font-semibold text-white">{t('Перевести в баты', 'Convert to baht')}</button>
     </div>}
     <div className="-mx-4 overflow-x-auto px-4" tabIndex={0} role="region" aria-label={t('Цены по уровням', 'Prices by level')}>
-      <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1">
-        <thead><tr>
-          <th scope="col" className="sticky left-0 z-10 min-w-32 bg-white pr-2 text-left font-semibold text-ink sm:min-w-52">{t('Уровень', 'Level')}</th>
-          {keys.map((k) => <th key={k} scope="col" className="min-w-28 align-bottom text-right font-semibold text-ink">{names[k][0]}
+      {/* On a phone every level becomes a card with named fields. */}
+      <table className="w-full border-separate border-spacing-x-1 border-spacing-y-1 max-sm:block">
+        <thead className="max-sm:hidden"><tr>
+          <th scope="col" className="sticky left-0 z-10 min-w-32 bg-white pr-2 text-left font-semibold text-ink sm:min-w-40">{t('Уровень', 'Level')}</th>
+          {keys.map((k) => <th key={k} scope="col" className="min-w-24 align-bottom text-right font-semibold text-ink">{names[k][0]}
             <span className="block text-xs font-normal text-muted">{names[k][1]}</span></th>)}
         </tr></thead>
-        <tbody>{levels.map((level) => {
+        <tbody className="max-sm:block max-sm:space-y-3">{levels.map((level) => {
           const row = rows.find((r) => (r.unitId || undefined) === level.id);
           // What the cell would hold if it were empty: that is what the grey number promises.
           const without = (key: TariffKey) => tariffFor({ bahtRates: setTariffCell(rows, level.id, key, undefined) }, level.id)[key];
-          return <tr key={level.id ?? 'all'}>
-            <th scope="row" className="sticky left-0 z-10 max-w-40 bg-white pr-2 text-left align-middle font-medium text-ink sm:max-w-64">
+          return <tr key={level.id ?? 'all'} className="max-sm:grid max-sm:grid-cols-2 max-sm:items-end max-sm:gap-2 max-sm:rounded-card max-sm:border max-sm:border-line max-sm:p-3">
+            <th scope="row" className="bg-white pr-2 text-left align-middle font-medium text-ink max-sm:col-span-2 sm:sticky sm:left-0 sm:z-10 sm:max-w-64">
               <span className={`block [overflow-wrap:anywhere] ${level.parentId ? 'border-l-2 border-line pl-3' : level.id ? '' : 'font-semibold'}`}>{level.label}
                 {level.count !== undefined && <span className="block text-xs font-normal text-muted">{t('Мест в продаже', 'Units on sale')} · {level.count}</span>}
               </span>
               {level.id && !level.parentId && addUnit && <button type="button" onClick={() => addUnit(level.id!)}
                 className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-brand"><Plus className="size-4" />{t('Номер со своей ценой', 'Room with its own price')}</button>}
             </th>
-            {keys.map((k) => <td key={k} className="align-middle">
+            {keys.map((k) => <td key={k} className="align-middle max-sm:block">
+              <span aria-hidden="true" className="mb-1 block text-xs text-muted sm:hidden">{names[k][0]}, {names[k][1]}</span>
               <TariffCell tariffKey={k} label={`${names[k][0]} · ${level.label}`} value={row?.[k]} inherited={without(k)}
                 change={(value) => change(setTariffCell(rows, level.id, k, value))} />
             </td>)}

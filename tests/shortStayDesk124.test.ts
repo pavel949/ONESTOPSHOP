@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { occupancyReport, occupancyTotal } from '../src/domain/occupancy';
-import { readBankAccount, transferAmount } from '../src/domain/bankAccount';
+import { cancellationText } from '../src/domain/cancellationTerms';
+import { paymentCode, readBankAccount, transferAmount } from '../src/domain/bankAccount';
 import { hasAmenities, readAmenities } from '../src/domain/stayAmenities';
 import type { BookingRecord, PropertyComplex } from '../src/types';
 
@@ -60,4 +61,18 @@ test('amenities are recognised in studio tags and unknown link values are droppe
   assert.ok(hasAmenities(['Lagoon Swimming Pool', 'Fitness Center & Gym', 'Washer / Dryer'], ['pool', 'gym', 'washer']));
   assert.ok(!hasAmenities(['Child Pool Fence'], ['pool']));
   assert.deepEqual(readAmenities('pool,gym,evil,pool'), ['pool', 'gym']);
+});
+
+test('the guest reads a cancellation date, not the name of a policy', () => {
+  const en = (_ru: string, text: string) => text, day = (iso: string) => iso;
+  assert.equal(cancellationText('moderate', '2030-05-10', '2030-01-01', en, day), 'Free until 2030-05-05');
+  assert.equal(cancellationText('flexible', '2030-05-10', '2030-05-09', en, day), 'Free until 2030-05-09');
+  assert.match(cancellationText('strict', '2030-05-10', '2030-05-01', en, day), /has passed/);
+  assert.match(cancellationText('unspecified', '2030-05-10', '2030-05-01', en, day), /Confirm/);
+});
+
+test('a transfer asks for whole baht and a code that fits a bank note', () => {
+  assert.equal(transferAmount({ currency: 'THB' }, 393.63, 12596.16).value, 12596);
+  assert.equal(paymentCode('chk_1798164844192_77ee503e'), '77EE503E');
+  assert.equal(paymentCode('chk_legacy'), 'chk_legacy');
 });

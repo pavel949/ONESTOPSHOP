@@ -179,7 +179,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   const liveThbRate = isValidThbPerUsd(paymentRails.thbPerUsd) ? paymentRails.thbPerUsd : getThbPerUsd();
   const knownThbRate = isValidThbPerUsd(liveThbRate);
   const estimate = (usd: number) => currency === 'THB'
-    ? formatThb(checkoutBaht(usd, liveThbRate))
+    ? formatThb(Math.round(checkoutBaht(usd, liveThbRate)))
     : formatPrice(usd, undefined, { exact: true });
   const allRails: Array<{
     id: PaymentMethodId;
@@ -265,7 +265,7 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       </div>
 
       {/* Payment Rail Selector */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-1.5">
         {rails.map((rail) => {
           const Icon = rail.icon;
           const active = paymentMethod === rail.id;

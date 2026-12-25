@@ -22,6 +22,11 @@ export function storePendingQuote(quote: VerifiedCheckoutResult) {
   pendingQuotes.set(quote.paymentReference, quote);
 }
 
+// Bookings whose page shows the transfer details itself, so the floating notice must not cover them.
+const shownInline = new Set<string>();
+export const showInstructionsInline = (sessionId: string) => { shownInline.add(sessionId); };
+export const instructionsInline = (sessionId: string) => shownInline.has(sessionId);
+
 export function takePendingQuote(sessionId: string) {
   const quote = pendingQuotes.get(sessionId);
   pendingQuotes.delete(sessionId);

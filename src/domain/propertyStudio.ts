@@ -39,27 +39,37 @@ export function nextStudioCode(units: Pick<StudioUnitDraft,'unitCode'>[], source
   }
 }
 
-export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, monthly: boolean, sale: boolean, allowRentalOnly = false) {
+export type StudioUnitProblem = 'code' | 'duplicate' | 'name' | 'area' | 'count' | 'nightly' | 'monthly' | 'bedrooms' | 'bathrooms' | 'guests' | 'sale';
+
+/** The first unit that cannot be saved and the exact field to fix. */
+export function studioUnitProblem(units: StudioUnitDraft[], nightly: boolean, monthly: boolean, sale: boolean, allowRentalOnly = false): {index: number; field: StudioUnitProblem} | null {
   const seen = new Set<string>();
-  const validPrice = (n: number) => Number.isFinite(n) && n > 0;
-  return units.findIndex(u => {
-    if ((u.unitCode?.length ?? 0)>32 || (u.building?.length ?? 0)>64) return true;
+  const validPrice = (n: number, max: number) => Number.isFinite(n) && n > 0 && n <= max;
+  const whole = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+  for (const [index, u] of units.entries()) {
+    const bad = (field: StudioUnitProblem) => ({index, field});
+    if ((u.unitCode?.length ?? 0)>32 || (u.building?.length ?? 0)>64) return bad('code');
     const code = u.unitCode?.trim().toLowerCase();
     if (code) {
       const key = JSON.stringify([u.building?.trim().toLowerCase() || '', code]);
-      if (seen.has(key)) return true;
+      if (seen.has(key)) return bad('duplicate');
       seen.add(key);
     }
-    return u.name.trim().length < 2 || u.name.trim().length > 120 ||
-      !Number.isFinite(u.areaSqm) || u.areaSqm < 1 || u.areaSqm > 100000 ||
-      !Number.isSafeInteger(u.availableCount ?? 1) || u.availableCount < 0 || u.availableCount > 5000 ||
-      (nightly && (!validPrice(u.pricePerNight) || u.pricePerNight > 250000)) ||
-      (monthly && (!validPrice(u.pricePerMonth) || u.pricePerMonth > 2000000)) ||
-      !Number.isInteger(u.bedrooms) || u.bedrooms<0 || u.bedrooms>50 ||
-      !Number.isInteger(u.bathrooms) || u.bathrooms<1 || u.bathrooms>50 ||
-      (u.maxGuests!==undefined && (!Number.isInteger(u.maxGuests)||u.maxGuests<1||u.maxGuests>100)) ||
-      (sale && !(allowRentalOnly && (nightly || monthly) && u.salePrice===0) && (!validPrice(u.salePrice) || u.salePrice > 500000000));
-  });
+    if (u.name.trim().length < 2 || u.name.trim().length > 120) return bad('name');
+    if (!Number.isFinite(u.areaSqm) || u.areaSqm < 1 || u.areaSqm > 100000) return bad('area');
+    if (!whole(u.availableCount ?? 1, 0, 5000)) return bad('count');
+    if (!whole(u.bedrooms, 0, 50)) return bad('bedrooms');
+    if (!whole(u.bathrooms, 1, 50)) return bad('bathrooms');
+    if (u.maxGuests !== undefined && !whole(u.maxGuests, 1, 100)) return bad('guests');
+    if (nightly && !validPrice(u.pricePerNight, 250000)) return bad('nightly');
+    if (monthly && !validPrice(u.pricePerMonth, 2000000)) return bad('monthly');
+    if (sale && !(allowRentalOnly && (nightly || monthly) && u.salePrice === 0) && !validPrice(u.salePrice, 500000000)) return bad('sale');
+  }
+  return null;
+}
+
+export function invalidStudioUnit(...args: Parameters<typeof studioUnitProblem>) {
+  return studioUnitProblem(...args)?.index ?? -1;
 }
 
 /** New units use positional identifiers until Firestore assigns permanent ones. */

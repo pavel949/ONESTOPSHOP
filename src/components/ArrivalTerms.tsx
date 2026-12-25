@@ -1,3 +1,5 @@
+import { cancellationText } from '../domain/cancellationTerms';
+import { destinationDay } from '../domain/destinationClock';
 import { useState } from 'react';
 import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
@@ -21,7 +23,7 @@ export function ArrivalTerms({
   nightly: boolean;
   nights: number;
 }) {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const { formatPrice } = useCurrency();
   const terms = rentalSnapshot(property, date, unitId, nights);
   const notice = bookingNotice(
@@ -30,13 +32,7 @@ export function ArrivalTerms({
     unitId,
     property.destinationId,
   );
-  const cancellation = {
-    flexible: t('Гибкая', 'Flexible'),
-    moderate: t('Умеренная', 'Moderate'),
-    strict: t('Строгая', 'Strict'),
-    non_refundable: t('Без возврата', 'Non-refundable'),
-    unspecified: t('Уточните до оплаты', 'Confirm before paying'),
-  };
+  const day = (iso: string) => new Date(iso + 'T12:00:00Z').toLocaleDateString(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' });
   const services = {
     included: t('Включены', 'Included'),
     metered_electricity: t('Электричество по счётчику', 'Metered electricity'),
@@ -46,7 +42,7 @@ export function ArrivalTerms({
   return (
     <section className="rounded-card bg-mist p-4 text-sm space-y-2 break-words">
       <h3 className="font-semibold">
-        {t('Условия аренды', 'Rental conditions')} · {date}
+        {t('Условия аренды', 'Rental conditions')}{date && ' · ' + day(date)}
       </h3>
       {nightly && (
         <p>
@@ -54,7 +50,7 @@ export function ArrivalTerms({
         </p>
       )}
       <p>
-        {t('Отмена', 'Cancellation')} · {cancellation[terms.cancellation]}
+        {t('Отмена', 'Cancellation')} · {cancellationText(terms.cancellation, date, destinationDay(property.destinationId), t, day)}
       </p>
       {terms.cancellationDetails && <p>{terms.cancellationDetails}</p>}
       {notice.days > 0 ? (

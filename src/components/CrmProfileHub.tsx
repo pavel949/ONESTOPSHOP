@@ -1,3 +1,4 @@
+import { formatThb } from "../domain/seasonRules";
 import PaymentInstructions from './PaymentInstructions';
 import {areaLabel} from '../domain/areaNames';
 import {MyPhuketTrip} from './MyPhuketTrip';
@@ -239,8 +240,9 @@ export default function CrmProfileHub({
   onSettleInvoice,
   onCancelBooking,
 }: CrmProfileHubProps) {
-  const { currency, formatPrice, setCurrency } = useCurrency();
-  const { t, lang } = useLanguage();
+  const { currency, formatPrice, convertFromUsd, setCurrency } = useCurrency();
+  const { t, lang, locale } = useLanguage();
+  const stayDay = (iso?: string) => iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
   const availableRails = usePaymentRails();
   type Section='trips'|'enquiries'|'saved'|'documents'|'purchase';
   const [tripNavOpen,setTripNavOpen] = useState(false);
@@ -797,14 +799,14 @@ export default function CrmProfileHub({
                             <span className="text-muted font-mono tabular-nums mt-0.5 block">
                               {!isPropertyStay ? <>{t('Дата начала','Start date')} {bk.checkInDate}
                               {bk.durationUnit==='days'&&bk.durationMonths>1?' · '+t('Дней','Days')+' '+bk.durationMonths:''}
-                              {bk.guestsCount?' · '+t('Гостей','Guests')+' '+bk.guestsCount:''}</> : <>{t('Заезд', 'Check-in')} {bk.checkInDate} → {stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end||'—'} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
+                              {bk.guestsCount?' · '+t('Гостей','Guests')+' '+bk.guestsCount:''}</> : <>{stayDay(bk.checkInDate)} – {stayDay(stayRange(bk.checkInDate,bk.durationMonths,bk.durationUnit??'months')?.end)} {bk.departedAt?t('Выезд отмечен','Checked out'):bk.arrivedAt?t('Гость заехал','Checked in'):''} · {bk.durationMonths}{' '}
                               {bk.durationUnit === 'days'
-                                ? t('ноч./дн.', 'nights/days')
+                                ? t('ноч.', 'nights')
                                 : t('мес.', 'months')}</>}
                             </span>
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
                               <span className="text-xs text-muted font-mono mt-0.5 block">
-                                {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
+                                {linkedInv?.status === 'unpaid' ? '' : (bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id) + ' · '}
                                 {enumLabel(bk.paymentMethod || linkedInv?.paymentMethod || '—', t)}
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
                               </span>
@@ -819,7 +821,7 @@ export default function CrmProfileHub({
                           </div>
                           <div className="text-left sm:text-right">
                             <span className="font-mono font-bold text-sm text-ink tabular-nums block">
-                              {formatPrice(bk.totalAmount)} {currency}
+                              {currency === "THB" ? formatThb(Math.round(convertFromUsd(bk.totalAmount, "THB"))) : formatPrice(bk.totalAmount) + " " + currency}
                             </span>
                             <span
                               className={`text-xs font-semibold block ${
@@ -1133,11 +1135,6 @@ export default function CrmProfileHub({
                         )}
 
                         <div className="pt-2.5 border-t border-ink/[0.06] flex flex-wrap gap-2">
-                          {offlineOrder && linkedInv && !linkedInv.cancelledAt && linkedInv.status === 'unpaid' && (
-                            <span className="break-all">
-                              {t('Ждём подтверждения оплаты. Если обратитесь в поддержку, сообщите номер платежа', 'Awaiting payment confirmation. Payment reference for support')} · {linkedInv.paymentReference}
-                            </span>
-                          )}
                           {offlineOrder && linkedInv?.status === 'escrow' && !isAdmin && (
                             <span>{t('Для отмены оплаченной брони обратитесь в поддержку.', 'Contact support to cancel a paid booking.')}</span>
                           )}
