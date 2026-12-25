@@ -22,7 +22,7 @@ try{
  const route=['yachts','tours','restaurants'][i]
  await p.waitForURL(url=>url.pathname.endsWith('/experiences/'+route))
  }
- const trigger=service?'Проверить даты':['Проверить яхту на мои даты','Уточнить даты и цену','Catch Beach Club'][i]
+ const trigger=service?'Проверить даты':['Проверить даты','Проверить даты','Catch Beach Club'][i]
  if(service&&i===0){
  let fare=980
  if(width===320)await p.route('**/api/transfers/estimate',r=>r.fulfill({json:{night:false,price:{base:fare,min:fare,max:fare}}}))

@@ -70,12 +70,6 @@ export const guides: Record<keyof typeof marketNames, Guide> = {
 };
 import { marketFooter } from './marketCopy';
 export type Market = keyof typeof guides;
-export const filters = {
-  stays: { pool: 'Бассейн', bedrooms: '2+ спальни' },
-  experiences: { today: 'Сегодня', near: 'Район', price: 'Цена до' },
-  services: { today: 'Сегодня', near: 'Район', price: 'Цена до' },
-  situations: {},
-};
 export const blocks = {
   tips: 'Советы',
   catalog: 'Каталог',
@@ -98,7 +92,6 @@ export function defaults(m: Market) {
     footer: pair(marketFooter(m)),
     heading: pair(['Может пригодиться', 'You may also need']),
     order: ['catalog', 'tips', 'extras'],
-    enabled: Object.keys(filters[m]),
     targets: [...g.extras] as string[],
     source: '',
     limit: 3,
@@ -124,8 +117,6 @@ export function normalize(
     Object.keys(blocks).every((k) => input.order?.includes(k))
   )
     d.order = input.order;
-  if (Array.isArray(input.enabled))
-    d.enabled = d.enabled.filter((k) => input.enabled?.includes(k));
   if (Array.isArray(input.targets))
     d.targets = [
       ...new Set(input.targets.filter((k) => niches.some((n) => n[1] === k))),

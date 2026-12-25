@@ -100,13 +100,8 @@ function TeamContactDialog({
   );
 }
 
-/**
- * Shared header anatomy across all 5 marketplaces:
- * Title (H1) + informational location pin on the left,
- * compact Saved + Ask our Phuket team actions on the right.
- */
+/** The first line of every section: the way back, the name, what is saved and a question to the team. */
 export default function MarketplacePageHeader({
-  eyebrow,
   destinationLabel,
   title,
   description,
@@ -115,11 +110,10 @@ export default function MarketplacePageHeader({
   askTeam = true,
   actions,
 }: {
-  eyebrow?: React.ReactNode;
   destinationLabel?: React.ReactNode;
   title: React.ReactNode;
   description?: React.ReactNode;
-  backAction?: { label: React.ReactNode; onClick: () => void };
+  backAction?: { label: string; onClick: () => void };
   saved?: { active: boolean; count?: number; label?: string; onToggle: () => void };
   askTeam?: boolean | { message?: string; label?: string };
   actions?: React.ReactNode;
@@ -128,7 +122,6 @@ export default function MarketplacePageHeader({
   const [teamOpen, setTeamOpen] = useState(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const locationNode = destinationLabel ?? eyebrow;
   const teamMessage =
     typeof askTeam === 'object' && askTeam.message
       ? askTeam.message
@@ -139,28 +132,25 @@ export default function MarketplacePageHeader({
       : t('Команда на Пхукете', 'Ask our Phuket team');
 
   return (
-    <header data-page-band="" className="space-y-2 bg-field py-4 sm:py-6">
-      {backAction && (
-        <div>
-          <button
-            type="button"
-            onClick={backAction.onClick}
-            className="min-h-11 inline-flex items-center gap-1.5 text-sm font-semibold text-brand hover:underline cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{backAction.label}</span>
-          </button>
-        </div>
-      )}
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-          <h1 className="text-section text-ink">
-            {title}
-          </h1>
-          {locationNode && (
-            <span className="inline-flex items-center gap-1 text-sm font-medium text-brand/80 whitespace-nowrap">
-              <MapPin className="w-3.5 h-3.5 text-brand shrink-0" aria-hidden="true" />
-              <span>{locationNode}</span>
+    <header data-page-band="" className="-mt-2 mb-2 space-y-2 bg-field pb-2 sm:mt-0 sm:mb-4 sm:py-5">
+      <div className="flex items-center justify-between gap-2 sm:gap-3">
+        <div className="min-w-0 flex items-center gap-1">
+          {backAction && (
+            <button
+              type="button"
+              onClick={backAction.onClick}
+              aria-label={backAction.label}
+              title={backAction.label}
+              className="-ml-2.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink hover:bg-mist"
+            >
+              <ArrowLeft className="size-5" aria-hidden="true" />
+            </button>
+          )}
+          <h1 className="text-shop min-w-0 text-ink text-balance">{title}</h1>
+          {destinationLabel && (
+            <span className="ml-2 inline-flex shrink-0 items-center gap-1 text-sm font-medium text-muted whitespace-nowrap max-sm:sr-only">
+              <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              <span>{destinationLabel}</span>
             </span>
           )}
         </div>

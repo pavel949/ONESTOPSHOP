@@ -189,7 +189,7 @@ try {
       await card.waitFor()
       await card.tap()
       const detail=p.locator('[data-managed-viewing="'+code+'"]')
-      await detail.getByRole('button',{name:'Запросить просмотр'}).tap()
+      await detail.getByRole('button',{name:'Записаться на показ'}).tap()
       await detail.getByText('Запрос на просмотр отправлен',{exact:true}).waitFor()
       const cases=(await db.collection('enquiries').where('propertyCode','==',code).get()).docs
       assert.equal(cases.length,1)

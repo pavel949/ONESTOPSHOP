@@ -1,4 +1,8 @@
+import {useRef,useState,type KeyboardEvent,type MouseEvent} from 'react'
+import {flushSync} from 'react-dom'
 import {useLanguage} from '../i18n'
+import {opensPicker} from '../domain/dateRange'
+import {RangeDialog} from './DateRange'
 type Props = {
   t: (ru: string, en: string) => string;
   from: string;
@@ -12,6 +16,8 @@ type Props = {
   onChildren?: (value: string) => void;
   maxGuests?: number;
   maxNights?: number;
+  /** A night that is already booked: the calendar strikes it out. */
+  taken?: (night: string) => boolean;
   form?: string;
   busy?: boolean;
   wide?: boolean;
@@ -31,12 +37,24 @@ export function StayFields({
   onChildren,
   maxGuests = 16,
   maxNights,
+  taken,
   form,
   busy,
   wide,
   hero,
 }: Props) {
   const {locale}=useLanguage()
+  const [choosing,choose]=useState(false)
+  // The new arrival can move the departure in the parent, so the departure is set on its fresh callback.
+  const depart=useRef(onDeparture)
+  depart.current=onDeparture
+  function openCalendar(e:MouseEvent|KeyboardEvent){
+    const field=e.target
+    if(busy||!(field instanceof HTMLInputElement)||field.type!=='date'||!opensPicker(e.nativeEvent))return
+    e.preventDefault()
+    e.stopPropagation()
+    choose(true)
+  }
   function display(value:string){
     const date=new Date(value+'T12:00:00')
     return isNaN(+date)?t('Выбрать','Select'):date.toLocaleDateString(locale,{day:'2-digit',month:'short',year:'numeric',calendar:'gregory'})
@@ -106,6 +124,9 @@ export function StayFields({
   }
   return (
     <div
+      data-stay-dates=""
+      onClickCapture={openCalendar}
+      onKeyDownCapture={openCalendar}
       className={
         "grid gap-3 min-w-0 " +
         (hero
@@ -115,6 +136,8 @@ export function StayFields({
             : "grid-cols-2")
       }
     >
+      {choosing&&<RangeDialog from={from} until={until} min={min} max={maxNights} taken={taken} close={()=>choose(false)}
+        apply={(start,end)=>{flushSync(()=>onArrival(start));depart.current(end)}}/>}
       <label className={label}>
         {t("Заезд", "Check-in")}
         <span className={input+" relative flex items-center focus-within:ring-2 focus-within:ring-ocean"}>
