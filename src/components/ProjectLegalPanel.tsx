@@ -1,6 +1,7 @@
 import {verifiedReview} from '../domain/realEstate';
 import React, { useMemo, useState } from 'react';
 import { Scale, ShieldCheck, ShieldAlert, Building2 } from 'lucide-react';
+import { isHotel } from '../domain/hotelCard';
 import type { PropertyComplex, ProjectBuilding, ProjectPhase, Tenure } from '../types';
 import {
   THAI_RULES,
@@ -33,6 +34,8 @@ export default function ProjectLegalPanel({
 }) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
+  // A hotel that only rents rooms has nothing to say about buying.
+  const rentsOnly = isHotel(project) && !project.dealModes?.some((m) => m.startsWith('buy_'));
   const [tenure, setTenure] = useState<Tenure | null>(null);
 
   const legal = project.legal;
@@ -97,7 +100,7 @@ export default function ProjectLegalPanel({
           </p>
         </div>
 
-        <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
+        {!rentsOnly && <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold text-ink">
             {t('Какая форма владения доступна', 'Ownership open to you')}
           </div>
@@ -130,10 +133,10 @@ export default function ProjectLegalPanel({
                   )}
             </p>
           )}
-        </div>
+        </div>}
       </div>
 
-      {costs && (
+      {costs && !rentsOnly && (
         <div className="rounded-card border border-ink/[0.1] bg-white p-4 space-y-2">
           <div className="text-sm font-semibold text-ink">
             {t('Расходы при покупке', 'Costs on top of the price')} · {formatPrice(price)}
