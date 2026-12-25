@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Headphones, Heart, MapPin, MessageCircle, Phone, Send, X } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import {
@@ -9,24 +9,26 @@ import {
 } from '../utils/contactRouting';
 
 function TeamContactDialog({
-  dialogRef,
-  open,
   onClose,
   message,
 }: {
-  dialogRef: React.RefObject<HTMLDialogElement | null>;
-  open: boolean;
   onClose: () => void;
   message: string;
 }) {
   const { t } = useLanguage();
-  if (!open) return null;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  // Layout effect: closing must happen before React removes the element, or focus is lost.
+  // showModal, not the open attribute: it moves focus in, closes on Escape and returns focus to the button.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog?.open) dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
   const btn =
     'min-h-11 w-full px-4 py-2.5 rounded-card text-sm font-semibold inline-flex items-center justify-between gap-3 transition-colors';
   return (
     <dialog
       ref={dialogRef}
-      open
       aria-label={t('Команда на Пхукете', 'Our Phuket team')}
       onCancel={(e) => {
         e.preventDefault();
@@ -126,7 +128,6 @@ export default function MarketplacePageHeader({
 }) {
   const { t } = useLanguage();
   const [teamOpen, setTeamOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
 
   const locationNode = destinationLabel ?? eyebrow;
   const teamMessage =
@@ -211,10 +212,8 @@ export default function MarketplacePageHeader({
         <p className="text-sm text-muted leading-relaxed max-w-2xl">{description}</p>
       )}
 
-      {askTeam && (
+      {askTeam && teamOpen && (
         <TeamContactDialog
-          dialogRef={dialogRef}
-          open={teamOpen}
           onClose={() => setTeamOpen(false)}
           message={teamMessage}
         />
@@ -240,7 +239,6 @@ export function TeamHelperStrip({
 }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const ctaText = buttonLabel || t('Спросить команду на Пхукете', 'Ask our Phuket team');
 
   return (
@@ -260,10 +258,8 @@ export function TeamHelperStrip({
           <span>{ctaText}</span>
         </button>
       </div>
-      {!onAction && (
+      {!onAction && open && (
         <TeamContactDialog
-          dialogRef={dialogRef}
-          open={open}
           onClose={() => setOpen(false)}
           message={message}
         />

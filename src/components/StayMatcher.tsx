@@ -6,6 +6,8 @@ import { buildAdminTelegramUrl, buildAdminWhatsAppUrl } from '../utils/contactRo
 import { describeBrief, handoffMessage, localBrief, normalizeBrief, rankStays, type StayBrief, type StayPick } from '../domain/stayMatch';
 import { stayCandidates } from '../domain/stayCandidates';
 import { StayDates } from './ResortListing';
+import { focusVilla } from '../domain/villaFocus';
+import { areaLabel } from '../domain/areaNames';
 import { apartmentUrl } from './ManagedHomes';
 
 const examples = [
@@ -125,6 +127,14 @@ export function StayMatcher({ openResort }: { openResort: () => void }) {
               {describeBrief(result.brief, lang).join(' · ')}
             </p>
           )}
+          {result.brief.otherArea && result.picks.length > 0 && (
+            <p data-stay-other-area className="text-sm text-ink">
+              {t(
+                `${areaLabel(result.brief.otherArea, t)}: своего жилья здесь у нас пока нет. Специалист подберёт варианты в этом районе, а ниже — наши объекты в других районах.`,
+                `${areaLabel(result.brief.otherArea, t)}: we do not manage homes there yet. A manager can look for options in that area; below are our own homes in other areas.`,
+              )}
+            </p>
+          )}
           {result.picks.length > 0 ? (
             <ol data-stay-picks className="space-y-2">
               {result.picks.map(({ candidate: c, reasons }) => {
@@ -150,7 +160,7 @@ export function StayMatcher({ openResort }: { openResort: () => void }) {
                 return (
                   <li key={c.id}>
                     {c.kind === 'villa' ? (
-                      <button type="button" className={cls + ' cursor-pointer'} onClick={openResort}>
+                      <button type="button" className={cls + ' cursor-pointer'} onClick={() => { focusVilla(c.id); openResort(); }}>
                         {body}
                       </button>
                     ) : (

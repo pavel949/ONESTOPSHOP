@@ -151,7 +151,8 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   ]
   async function publish(row: ListingRow, live: boolean) {
     close()
-    if (!await askConfirm((live ? t('Показать объявление гостям?', 'Show this listing to guests?') : t('Снять объявление с витрины? Заказы и переписка сохранятся.', 'Withdraw this listing? Orders and messages stay.')) + '\n' + name(row))) return
+    if (!await askConfirm((live ? t('Показать объявление гостям?', 'Show this listing to guests?') : t('Снять объявление с витрины? Заказы и переписка сохранятся.', 'Withdraw this listing? Orders and messages stay.')) + '\n' + name(row) +
+      (live && row.gaps.length ? '\n' + t('Гость увидит карточку с пробелами: ', 'Guests will see an incomplete card: ') + row.gaps.map(gap => gapName[gap].toLowerCase()).join(', ') + '.' : ''))) return
     await act(row, () => setListingLive(db, row, live), live ? t('Объявление на витрине.', 'The listing is on sale.') : t('Объявление снято.', 'The listing is withdrawn.'))
   }
   async function remove(row: ListingRow) {

@@ -5,7 +5,7 @@ import type {AddressInfo} from 'node:net'
 import express from 'express'
 import {initializeApp, deleteApp} from 'firebase-admin/app'
 import {FieldValue, getFirestore} from 'firebase-admin/firestore'
-import {acceptAlert, morningReview, queueAlert, registerOwnerAlerts, sosNext, startOwnerAlerts, tickAlerts} from '../server/ownerAlerts'
+import {acceptAlert, morningReview, queueAlert, registerOwnerAlerts, sosNext, sources, startOwnerAlerts, tickAlerts} from '../server/ownerAlerts'
 import {registerLeadDesk, webhookSecret} from '../server/leadDesk'
 
 const projectId = 'demo-owner-alerts'
@@ -111,6 +111,36 @@ test('a failed channel is retried without repeating the one that worked', async 
   await tickAlerts(db, owner, now + 3 * MIN)
   assert.equal(messages().length, 2)
   assert.equal(sent.filter(s => s.channel === 'email' && /оплата/.test(s.body.subject)).length, 1)
+})
+
+test('a supplier who misses the promised reply is reported once, in opening hours, and only while the guest waits', async () => {
+  const created = Date.parse('2031-02-03T12:00:00+07:00'), due = created + 4 * 60 * MIN
+  const late = async (path: string, id: string, row: object) => {
+    await db.doc(`${path}/${id}`).set(row)
+    const made = await sources(db)[path === 'bookings' ? 'booking' : 'direct'].alert(id, (await db.doc(`${path}/${id}`).get()).data()!, OWNER, db)
+    for (const a of [made ?? []].flat().filter(a => a.kind === 'late')) await queueAlert(db, owner, a, created)
+    return [made ?? []].flat().map(a => a.kind)
+  }
+  const partner = {userId: 'g', stayOwnerId: 'sup', stayTitle: 'Villa', status: 'pending', calendarOwnership: 'partner_external', partnerConfirmationSlaHours: 4, createdAt: new Date(created)}
+  assert.deepEqual(await late('bookings', 'late-wait', partner), ['booking', 'late'])
+  assert.deepEqual(await late('bookings', 'late-done', partner), ['booking', 'late'])
+  assert.deepEqual(await late('bookings', 'late-night', {...partner, createdAt: new Date('2031-02-03T20:00:00+07:00')}), ['booking', 'late'])
+  assert.deepEqual(await late('bookings', 'late-own', {...partner, calendarOwnership: 'platform'}), ['booking'], 'our own calendar needs no supplier')
+  assert.deepEqual(await late('directOrders', 'late-direct', {buyerId: 'g', title: 'Boat', amountUsd: 7, status: 'requested', createdAt: new Date(created).toISOString()}), ['direct', 'late'])
+  await db.doc('bookings/late-done').update({calendarDecision: 'available'})
+  const refs = () => messages().map(m => String(m.body.text).split(' · ').at(-1)).sort()
+  await tickAlerts(db, owner, due - MIN)
+  assert.deepEqual(refs().filter(r => r.startsWith('late-')), [], 'nothing before the deadline')
+  await tickAlerts(db, owner, due)
+  await tickAlerts(db, owner, due + 5 * MIN)
+  assert.deepEqual(refs().filter(r => r.startsWith('late-')), ['late-direct', 'late-wait'])
+  await tickAlerts(db, owner, Date.parse('2031-02-04T03:00:00+07:00'))
+  assert.equal(refs().includes('late-night'), false, 'no message at night')
+  await tickAlerts(db, owner, Date.parse('2031-02-04T09:00:00+07:00'))
+  assert.equal(refs().filter(r => r === 'late-night').length, 1)
+  assert.equal((await db.collection('ownerAlerts').where('ref', '==', 'late-done').get()).docs[0].get('state'), 'closed')
+  // The listener test below reads every recent row.
+  await Promise.all(['late-wait', 'late-done', 'late-night', 'late-own'].map(id => db.doc('bookings/' + id).delete()).concat(db.doc('directOrders/late-direct').delete()))
 })
 
 test('the morning summary waits for opening time and comes once a day', async () => {
