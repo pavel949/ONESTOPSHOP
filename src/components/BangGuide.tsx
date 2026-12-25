@@ -1,3 +1,4 @@
+import { WholePhoto } from './WholePhoto';
 import { thb } from '../domain/thb';
 import { responsive } from '../utils/responsiveImage';
 import type {ResortEnquiry} from '../domain/resortLookup'
@@ -132,12 +133,8 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
       }}
     >
       <div>
-        <div className="relative bg-wash">
-          <img
-            src={item.images[index]}
-            alt={item.name + ' · ' + (index + 1)}
-            className={'w-full object-contain ' + (orderFirst ? 'h-[min(28dvh,300px)]' : 'h-[min(43dvh,410px)]')}
-          />
+        <div className={'relative overflow-hidden bg-wash ' + (orderFirst ? 'h-[min(28dvh,300px)]' : 'h-[min(43dvh,410px)]')}>
+          <WholePhoto src={item.images[index]} alt={item.name + ' · ' + (index + 1)}/>
           <button
             type="button"
             aria-label={t('Закрыть', 'Close')}

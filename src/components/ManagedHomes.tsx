@@ -1,4 +1,5 @@
 import { responsive } from '../utils/responsiveImage';
+import { WholePhoto } from './WholePhoto';
 import {Heart} from 'lucide-react'
 import {MARKET_CTA_CLASS} from './UnifiedMarketCard'
 import { StayHost } from './StayHost'
@@ -51,6 +52,8 @@ function navigate(e:React.MouseEvent<HTMLAnchorElement>){
  window.dispatchEvent(new Event('apartmentchange'))
  window.scrollTo(0,0)
 }
+// Most apartment photos are taken upright. A square card keeps three quarters of such a photo and
+// still suits a wide one; the apartment page shows every photo whole.
 function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  const {t}=useLanguage()
  const [index,set]=useState(0)
@@ -60,11 +63,18 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  const move=(delta:number)=>set(i=>(i+delta+total)%total)
  const label=unit.item.name+' '+(unit.label||'90 m²')
  function view(expanded:boolean){
-  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-card aspect-[4/3] w-full '+(large?'max-h-[70dvh]':''))}
+  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-card w-full '+(large?'aspect-[4/5] sm:aspect-[2/1]':'aspect-square'))}
    onTouchStart={e=>start.current=e.touches[0].clientX}
    onTouchEnd={e=>{if(!large&&e.currentTarget.closest('[data-residence-rail]'))return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
    onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}}>
-    <img className={'h-full w-full '+(expanded?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>
+    {large&&!expanded
+     ?<>
+      <div className="h-full w-full sm:hidden"><WholePhoto src={src(unit.images[index])} alt={label+' · '+(index+1)}/></div>
+      <div data-photo-strip="" className="hidden h-full grid-cols-3 gap-2 sm:grid">
+       {[0,1,2].slice(0,total).map(n=>{const i=(index+n)%total;return <img key={n} className="h-full w-full min-h-0 object-cover" src={src(unit.images[i])} alt={label+' · '+(i+1)}/>})}
+      </div>
+     </>
+     :<img className={'h-full w-full '+(expanded?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>}
     {!expanded&&(large?<button type="button" aria-label={t('Развернуть фото','Expand photo')} className="absolute inset-0" onClick={()=>full.current?.showModal()}/>:<a className="absolute inset-0" href={typeof location==="undefined"?"?tab=stays&apt="+unit.id:apartmentUrl(unit.id)} onClick={navigate} aria-label={label}/>)}
     {[-1,1].map(n=><button key={n} type="button" className={'absolute top-1/2 -translate-y-1/2 bg-white/95 text-ink shadow rounded-full h-11 w-11 text-xl '+(n<0?'left-2':'right-2')} aria-label={n<0?t('Предыдущее фото','Previous photo'):t('Следующее фото','Next photo')} onClick={()=>move(n)}>{n<0?'‹':'›'}</button>)}
     <span aria-live="polite" className="absolute bottom-3 right-3 pointer-events-none bg-black/65 rounded-full px-3 py-1 text-white text-xs">{index+1} / {total}</span>
