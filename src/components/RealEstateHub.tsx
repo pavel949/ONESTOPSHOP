@@ -45,6 +45,7 @@ import RentalCheckout from './RentalCheckout';
 import { listedUsd } from '../domain/checkoutPrice';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
+import {bookingActionCopy, bookingModeCopy, bookingModeFor, inventoryCopy, propertyClassCopy, staySearchParams} from '../domain/stayPresentation';
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 
 import { motion, AnimatePresence } from 'motion/react';
@@ -714,7 +715,10 @@ export default function RealEstateHub({
 
       if (marketMode === 'all' && !item.dealModes.some(m=>m==='rent_short'||m==='rent_long')) return false;
       if (marketMode === 'rent_short') {
-        if (!stayMatches.has(item.id)) return false;
+        const requestOnlyFallback = item.kind === 'complex' && !item.instantBook &&
+          item.dealModes.includes('rent_short') &&
+          (item.complex.unitSummaries?.some(u => u.availableCount > 0) ?? true);
+        if (!stayMatches.has(item.id) && !requestOnlyFallback) return false;
       } else if (marketMode === 'rent_long') {
         if (!item.dealModes.includes('rent_long') || item.minPricePerMonth <= 0) return false;
       } else if (marketMode === 'buy') {
@@ -845,6 +849,8 @@ export default function RealEstateHub({
   const listingLink=React.useRef(new URLSearchParams(location.search).get('stayId'));
   const [shareFallback,setShareFallback]=useState('');
   const openComplexPdp = async (complex: PropertyComplex) => {
+    const nextSearch = staySearchParams(location.search, checkInDate, checkOutDate, guestsCount);
+    history.replaceState(history.state, '', `${location.pathname}?${nextSearch}`);
     setShareFallback('');
     setActiveStay(null);
     const request=++unitRequest.current;
@@ -927,6 +933,8 @@ export default function RealEstateHub({
   }
   function supports(u:Rates,mode:typeof modalActionMode){return unitPrice(u,mode)>0}
   const openStayPdp = (stay: StayListing) => {
+    const nextSearch = staySearchParams(location.search, checkInDate, checkOutDate, guestsCount);
+    history.replaceState(history.state, '', `${location.pathname}?${nextSearch}`);
     setActiveComplex(null);
     setActiveStay(stay);
     setActiveHeroIdx(0);
@@ -1062,7 +1070,8 @@ export default function RealEstateHub({
     if(exceedsGuests){setActionError(t('Максимальное число гостей','Maximum guests')+' · '+maxAllowedGuests);return}
     setActionError(null);
     if (!hasQuote) {
-      setActionError(missingQuote);
+      if (onCreateEnquiry) await handleSubmitAvailabilityRequest();
+      else setActionError(missingQuote);
       return;
     }
     if (!isAuthenticated) {
@@ -1218,6 +1227,45 @@ export default function RealEstateHub({
   };
 
   const canAsk = React.useContext(GuestRequests) || isAuthenticated;
+  const handleSubmitAvailabilityRequest = async () => {
+    if (!activeComplex || !onCreateEnquiry) return;
+    setActionError(null);
+    if (!canAsk) {
+      onRequireAuth();
+      return;
+    }
+    setActionLoading(true);
+    try {
+      const code = getPropertyDisplayCode(activeComplex);
+      await onCreateEnquiry({
+        onCreated: setReceiptId,
+        enquiryType: 'booking_inquiry',
+        subjectTitle: `[${code}] ${activeComplex.title}`,
+        propertyId: activeComplex.id,
+        propertyCode: code,
+        unitName: selectedUnit.name,
+        partnerId: activeComplex.partnerId,
+        clientName: profile?.name || 'Guest',
+        clientEmail: profile?.email || '',
+        clientPhone: profile?.phone || '',
+        checkInDate,
+        checkOutDate,
+        guests: guestsCount,
+        message: t(
+          'Пожалуйста, подтвердите доступность и условия выбранного варианта проживания.',
+          'Please confirm availability and terms for this accommodation option.'
+        ) + (actionNotes.trim() ? ` ${actionNotes.trim()}` : ''),
+      });
+      setActionSuccess(t(
+        'Запрос отправлен. Команда myUNO проверит даты и условия и свяжется с вами.',
+        'Request sent. The myUNO team will verify dates and terms and get back to you.'
+      ));
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : t('Не удалось отправить запрос. Попробуйте снова.', 'Could not send the request. Please try again.'));
+    } finally {
+      setActionLoading(false);
+    }
+  };
   const handleSubmitPropertyQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeComplex) return;
@@ -1389,7 +1437,7 @@ export default function RealEstateHub({
   }}
   const featuredRentals=directory.filter(c=>c.visible&&c.rent&&matchesStayType(classes,c.p?.propertyClass??c.h?.project?.propertyClass??'condo',c.h?.id??c.id))
   const propertyTypeChoices=(<div role="group" aria-label={t('Тип жилья','Property type')} className="flex items-center gap-2 max-sm:[&>button]:shrink-0">
-        {([['all',t('Все типы','All types')],['condo',t('Кондо','Condos')],['villa',t('Виллы','Villas')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
+        {([['all',t('Все типы','All types')],['condo',t('Кондо','Condos')],['villa',t('Виллы','Villas')],['resort',t('Резорты','Resorts')],['hotel',t('Отели','Hotels')]] as const).map(([id,label])=>{
           const active=id==='all'?!classes.length:id==='condo'?classes.some(c=>c==='condo'||c==='serviced_apartment'):classes.includes(id)
           return <button key={id} type="button" aria-pressed={active}
             className={`min-h-11 px-3.5 text-xs sm:text-sm rounded-full font-medium border border-line bg-white text-ink hover:border-brand/50 hover:bg-brand-50/50 transition-colors cursor-pointer whitespace-nowrap aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white aria-pressed:font-semibold aria-pressed:shadow-xs ${id==='all'?'sm:order-first':''}`}
@@ -2060,6 +2108,11 @@ export default function RealEstateHub({
                 : 4;
 
             const selling = marketMode==='buy' || categoryTab==='buy_new' || categoryTab==='buy_resale';
+            const bookingMode = bookingModeFor(item.instantBook, Boolean(match));
+            const bookingModeLabel = bookingModeCopy(bookingMode);
+            const bookingActionLabel = bookingActionCopy(bookingMode);
+            const classLabel = propertyClassCopy(item.propertyClass);
+            const inventoryLabel = inventoryCopy(item.propertyClass, Boolean(preview?.kind === 'room_category'));
             const offerLabel = showSalePrice ? t('Продажа','Sale')
               : selling ? t('Цена по запросу','Price on request')
               : marketMode!=='rent_long' && (match || item.minPricePerNight>0) ? t('Посуточно','Nightly')
@@ -2209,7 +2262,7 @@ export default function RealEstateHub({
                   <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="text-muted font-medium truncate">
-                        {areaLabel(item.area,t)} · {t(getClassLabel(item.propertyClass,'ru',taxonomies),getClassLabel(item.propertyClass,'en',taxonomies))}
+                        {areaLabel(item.area,t)} · {t(classLabel.ru,classLabel.en)}
                       </span>
                       {item.rating > 0 && (<span className="inline-flex items-center gap-1 text-ink font-semibold tabular-nums shrink-0">
                         <Star className="w-3.5 h-3.5 fill-gold text-gold" />
@@ -2222,6 +2275,16 @@ export default function RealEstateHub({
                         <button type="button" className="text-left line-clamp-2 break-words">{item.title}</button>
                       </h3>
                     </div>
+
+                    {!selling && <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-mist border border-line px-2 py-1 text-xs font-semibold text-ink">
+                        {bookingMode === 'instant' && <Zap className="w-3 h-3 text-ochre" />}
+                        {t(bookingModeLabel.ru,bookingModeLabel.en)}
+                      </span>
+                      <span className="inline-flex items-center rounded-full bg-mist border border-line px-2 py-1 text-xs text-muted">
+                        {t(inventoryLabel.ru,inventoryLabel.en)}
+                      </span>
+                    </div>}
 
                     <div>
                       {item.kind==='complex'&&<ResidenceCounts id={item.id}/>}
@@ -2298,7 +2361,7 @@ export default function RealEstateHub({
                       </button>
                     )}
                     <button type="button" className="min-h-11 px-2 text-xs font-semibold text-brand group-hover:underline">
-                      {item.kind==='complex'?t('Варианты жилья','View homes'):t('Смотреть →','Explore →')}
+                      {!selling ? t(bookingActionLabel.ru,bookingActionLabel.en) : item.kind==='complex'?t('Варианты жилья','View homes'):t('Смотреть →','Explore →')}
                     </button>
                   </div>
                 </div>
@@ -2374,6 +2437,11 @@ export default function RealEstateHub({
                           ID: {getPropertyDisplayCode(activeComplex)}
                         </span>
                         {modalActionMode==='buy'&&<span>{getOwnershipLabel(activeComplex.ownershipType, t)}</span>}
+                        {modalActionMode!=='buy' && (() => {
+                          const mode = bookingModeFor(activeComplex.rateCard?.instantBook === true, Boolean(stayMatches.get(activeComplex.id)));
+                          const label = bookingModeCopy(mode);
+                          return <span className="inline-flex items-center gap-1 rounded-full bg-mist border border-line px-2 py-0.5 font-sans text-xs text-ink">{mode==='instant'&&<Zap className="w-3 h-3 text-ochre" />}{t(label.ru,label.en)}</span>;
+                        })()}
                       </>
                     )}
                   </p>
@@ -3550,8 +3618,8 @@ export default function RealEstateHub({
 
                       {/* Primary Reserve CTA */}
                       <BookingAction t={t} signedIn={isAuthenticated} busy={actionLoading||Boolean(activeStay&&bookingLoading===activeStay.id)}
-                          disabled={!!issue||!hasQuote||exceedsGuests||belowMinNights||aboveMaxNights||violatesAdvanceNotice||hasUnavailableDates}
-                          mode={modalActionMode==='buy'?'viewing':checkoutPaymentMethod!=='card'?'invoice':activeComplex&&getEffectiveCalendarOwnership(activeComplex)==='partner_external'?'partner':'pay'}
+                          disabled={!!issue||(!hasQuote && !(activeComplex && modalActionMode!=='buy' && onCreateEnquiry))||exceedsGuests||belowMinNights||aboveMaxNights||violatesAdvanceNotice||hasUnavailableDates}
+                          mode={modalActionMode==='buy'?'viewing':activeComplex&&!hasQuote?'request':checkoutPaymentMethod!=='card'?'invoice':activeComplex&&getEffectiveCalendarOwnership(activeComplex)==='partner_external'?'partner':'pay'}
                           hours={activeComplex?.partnerConfirmationSlaHours??commissionsRegistry?.defaultPartnerSlaHours}
                           onClick={()=>activeComplex?void handleConfirmComplexBooking():void handleConfirmSingleStayBooking()}/>
 
