@@ -16,14 +16,15 @@ function jump(id: string) {
 
 // Bundled with the app rather than kept in the media bucket, so a release brings its own cover.
 // Frames come unaltered from the resort film (pool.mp4): the palm drive, a garden pool, a villa terrace.
-const cover: CoverMedia = {
+// A function, so the addresses are resolved when the header renders, not when a page that can show it loads.
+const cover = (): CoverMedia => ({
   poster: {
     src: new URL("../assets/images/layantara_cover_1272.webp", import.meta.url).href,
     small: new URL("../assets/images/layantara_cover_800.webp", import.meta.url).href,
   },
   loop: new URL("../assets/images/layantara_cover.mp4", import.meta.url).href,
   film: "/bang/layantara/pool.mp4",
-};
+});
 
 export function LayantaraHero({
   images = [],
@@ -49,7 +50,7 @@ export function LayantaraHero({
           "Одноэтажные виллы с собственной кухней и закрытым садом. На территории ресторан, завтрак и уборка включены при проживании до 29 ночей.",
           "Single-storey villas with a full kitchen and an enclosed garden. There is a restaurant on site; breakfast and housekeeping are included for stays of up to 29 nights.",
         )}
-        media={cover}
+        media={cover()}
         images={images}
         onOpenImage={onOpenImage}
       />
