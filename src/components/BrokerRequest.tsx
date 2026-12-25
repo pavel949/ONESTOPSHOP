@@ -13,7 +13,7 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
   const lock=useRef(false)
   const [threadId,thread]=useState('')
   const [goal,choose]=useState('')
-  const subjectTitle=title+' · '+selection
+  const subjectTitle=[title,selection].filter(Boolean).join(' · ')
   const message=t('Прошу проверить цену, наличие и условия сделки.','Please check the price, availability and transaction terms.')+' '+subjectTitle+' '+goal
   async function request(){
     if(!contact||lock.current)return
@@ -21,7 +21,7 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
     set('busy')
     try{
       if(!ready){await contact.signIn();set('ready');return}
-      await contact.send({onCreated:thread,subjectTitle,propertyId,message,...(unitName?{unitName}:{}),enquiryType:assignment===undefined?'property_question':'purchase_inquiry'})
+      await contact.send({onCreated:thread,subjectTitle,propertyId,message,...(unitName?{unitName}:{}),enquiryType:'purchase_inquiry'})
       set('sent')
     }catch(error){set(guestCancelled(error)?'ready':'error')}finally{lock.current=false}
   }
@@ -43,13 +43,12 @@ export function BrokerRequest({title,propertyId,selection,unitName,assignment}:{
 
 export function BuyerService({title,propertyId,selection,website,salesKit}:{title:string;propertyId:string;selection?:string;website?:string;salesKit?:string}){
   const {t}=useLanguage()
-  const comparison=t('Сравнить с предложениями собственников','Compare with owner offers')
   return <section className="rounded-card border border-line p-4 md:p-6 space-y-3 text-sm leading-relaxed">
     <h3 className="font-semibold text-lg">{t('Как мы помогаем покупателю','How we help buyers')}</h3>
     <p>{t('Сравним прайс застройщика с перепродажами и переуступками. Проверим, что входит в цену, сколько осталось заплатить и кто оплачивает переуступку. Запросим специальные условия и проверим эксклюзивные варианты.','We compare developer prices with resales and assignments, check inclusions, outstanding payments and assignment fees, and ask about special terms and exclusive listings.')}</p>
     <p>{t('До подписания обсудим риски и предложим уточнения к договору. После сделки отслеживаем ход строительства до передачи ключей.','Before signing, we discuss risks and suggest contract changes. After purchase, we track construction through handover.')}</p>
     <p>{t('У застройщика комиссия брокера обычно уже включена в цену. До резерва письменно уточним комиссию и все дополнительные расходы по выбранной квартире.','The developer usually includes brokerage in the price. Before reservation, we confirm the commission and extra costs for your unit in writing.')}</p>
-    <div key={propertyId+selection}><BrokerRequest title={title} propertyId={propertyId} selection={[comparison,selection].filter(Boolean).join(' · ')}/></div>
+    <div key={propertyId+selection}><BrokerRequest title={title} propertyId={propertyId} selection={selection??''}/></div>
     <div className="flex flex-wrap gap-4 text-brand underline">
       {website&&<a href={website} target="_blank" rel="noreferrer">{t('Сайт застройщика','Developer website')} ↗</a>}
       {salesKit&&<a href={salesKit} target="_blank" rel="noreferrer">Sales Kit ↗</a>}

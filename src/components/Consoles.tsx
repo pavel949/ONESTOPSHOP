@@ -299,8 +299,8 @@ function eligibleForPaymentPolicy(row: {
 }
 
 export default function Consoles({
-  target = null,
-  onTargetShown,
+  target: asked = null,
+  onTargetShown: askedShown,
   stays,
   providers,
   properties,
@@ -363,6 +363,11 @@ export default function Consoles({
   const { formatPrice, currency } = useCurrency();
   const [clientFocus, focusClient] = useState('');
   const [caseFocus, focusCase] = useState('');
+  // A record to show: named by an alert, or picked in one section and kept in another.
+  const [picked, pickRecord] = useState<CaseTarget|null>(null);
+  const target = picked ?? asked;
+  const onTargetShown = () => picked ? pickRecord(null) : askedShown?.();
+  const openDeal = (inquiry:string) => pickRecord({desk:'developers',id:inquiry,dest:''});
   const [focusedOrder, focusOrder] = useState('');
   const [sectionQuery, setSectionQuery] = useState('');
   const [propertyBusy, setPropertyBusy] = useState(false);
@@ -1041,7 +1046,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           </div>
 
         {isAdmin&&currentUid&&<React.Suspense fallback={<p>Загрузка…</p>}>
-          {consoleView==='overview'&&<LeadDesk open={()=>setConsoleView('crm')}/>}
+          {consoleView==='overview'&&<LeadDesk open={lead=>lead.source?openDeal(lead.id):setConsoleView('crm')}/>}
           {consoleView==='overview'&&<IncidentSummary destination={activeDestinationId} open={()=>setConsoleView('tasks')}/>}
           {platformOwner&&consoleView==='overview'&&<NightlyPerformance key={activeDestinationId} region={activeDestinationId} ready={synced} bookings={bookings} invoices={invoices}/>}
           {consoleView==='overview'&&<Operations enterCrm={entry=>{enterCrm(entry);setConsoleView('crm')}} uid={currentUid}
@@ -2061,6 +2066,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
             propertyComplexes={propertyComplexes}
             activeDestinationId={activeDestinationId}
             currentUid={currentUid}
+            focusInquiry={target?.desk==='developers'?target.id:undefined}
           />
         )}
 
@@ -2425,7 +2431,12 @@ Internal statement only. Not a tax receipt or proof of transfer.
                             {t('Бюджет', 'Budget')} {formatPrice(inq.customBudget)}
                           </div>
                           {purchaseNotes(inq.notes) && <p className="text-muted italic">{purchaseNotes(inq.notes)}</p>}
-                          <div className="flex flex-wrap gap-2 pt-1">
+                          {/* A request with a deal is worked in one place: the deal. Its status follows. */}
+                          {inq.id.startsWith('pinq_') ? (
+                            <button type="button" onClick={() => openDeal(inq.id)} className="min-h-11 text-left font-semibold text-brand underline cursor-pointer">
+                              {t('Открыть сделку', 'Open the deal')}
+                            </button>
+                          ) : <div className="flex flex-wrap gap-2 pt-1">
                             {inq.status === 'new' && (
                               <button
                                 type="button"
@@ -2450,10 +2461,10 @@ Internal statement only. Not a tax receipt or proof of transfer.
                                 onClick={() => onUpdateInquiryStatus(inq.id, 'closed')}
                                 className="px-3 py-1 border border-line text-muted hover:text-ink rounded text-xs cursor-pointer"
                               >
-                                Close
+                                {t('Закрыть','Close')}
                               </button>
                             )}
-                          </div>
+                          </div>}
                         </div>
                       ))}
                     </div>

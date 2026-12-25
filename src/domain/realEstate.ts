@@ -9,6 +9,7 @@ import type {
   DealMode,
   ForeignQuota,
   LegalProfile,
+  OwnershipType,
   PropertyClass,
   RentOffer,
   Tenure,
@@ -145,8 +146,29 @@ export function foreignTenureOptions(
   if (CONDO_LIKE.includes(propertyClass)) {
     return canBuyCondoFreehold(quota, unitSqm) ? ['freehold', 'leasehold_30'] : ['leasehold_30'];
   }
-  // Villas, townhouses and land: foreigners cannot hold the land itself.
-  return ['leasehold_30', 'thai_company'];
+  // Villas, townhouses and land: foreigners cannot hold the land itself, and a nominee company is not a way around it.
+  return ['leasehold_30'];
+}
+
+export type TenureBasis = 'land' | 'quota_open' | 'quota_full' | 'quota_unknown' | 'stated_leasehold';
+
+/**
+ * What a public page may say about buying. An unknown quota is reported as unknown, never as sold out,
+ * and the form stated for the project itself is not contradicted.
+ */
+export function publicTenure(p: {
+  propertyClass: PropertyClass;
+  ownershipType?: OwnershipType;
+  quota?: ForeignQuota;
+  unitSqm: number;
+}): { options: Tenure[]; basis: TenureBasis } {
+  if (!CONDO_LIKE.includes(p.propertyClass)) return { options: ['leasehold_30'], basis: 'land' };
+  if (p.quota) {
+    const options = foreignTenureOptions(p.propertyClass, p.quota, p.unitSqm);
+    return { options, basis: options.includes('freehold') ? 'quota_open' : 'quota_full' };
+  }
+  if (p.ownershipType === 'leasehold') return { options: ['leasehold_30'], basis: 'stated_leasehold' };
+  return { options: ['freehold', 'leasehold_30'], basis: 'quota_unknown' };
 }
 
 interface CostLine {

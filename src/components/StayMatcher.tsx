@@ -7,6 +7,9 @@ import { describeBrief, handoffMessage, localBrief, normalizeBrief, rankStays, t
 import { stayCandidates } from '../domain/stayCandidates';
 import { StayDates } from './ResortListing';
 import { apartmentUrl } from './ManagedHomes';
+import { useStock } from './StockStore';
+import { configuredHomes } from '../domain/configuredHomes';
+import { destinationDay } from '../domain/destinationClock';
 
 const examples = [
   ['Нас двое, хотим у пляжа в Бангтао, нужно рабочее место', 'Two of us, near the beach in Bang Tao, need a workspace'],
@@ -22,7 +25,8 @@ const examples = [
 export function StayMatcher({ openResort }: { openResort: () => void }) {
   const { lang, t } = useLanguage();
   const dates = useContext(StayDates);
-  const candidates = useMemo(() => stayCandidates(), []);
+  const stock = useStock();
+  const candidates = useMemo(() => stayCandidates(configuredHomes(stock), stock, destinationDay('phuket')), [stock]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ brief: StayBrief; picks: StayPick[]; asked: string } | null>(null);

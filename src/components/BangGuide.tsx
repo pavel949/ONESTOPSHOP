@@ -1,12 +1,12 @@
 import { WholePhoto } from './WholePhoto';
-import { thb } from '../domain/thb';
+import { baht, thb } from '../domain/thb';
 import { responsive } from '../utils/responsiveImage';
 import type {ResortEnquiry} from '../domain/resortLookup'
 import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
 import {useStock,refreshStock} from './StockStore'
-import {stayTotal} from '../domain/managedStock'
+import {stayPrice} from '../domain/managedStock'
 import {ResidenceCounts} from './ResidenceCounts'
 import {defaultFlowers,FlowerSelection} from './FlowerSelection'
 import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
@@ -642,9 +642,10 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
   const stock=useStock()
-  const quote=stockId?stayTotal(stock,stockId,arrival,departure):null
+  const quote=stockId?stayPrice(stock,stockId,today,{from:arrival,until:departure}):undefined
+  const quoted=quote&&'satang' in quote?(quote.kind==='night'?t('от ','From '):'')+baht(quote.satang)+' · '+(quote.kind==='total'?t('за весь срок','per stay'):quote.kind==='month'?t('за месяц','per month'):t('за ночь','per night')):''
   const dining=!!item.cuisine&&!flower&&!rent
-  const invalid=(dining&&(day<today||!timeWindow||Date.parse(day+'T'+timeWindow+':00+07:00')<=Date.now()||!Number.isInteger(party)||party<1))||quote===-1|| (flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000))))
+  const invalid=(dining&&(day<today||!timeWindow||Date.parse(day+'T'+timeWindow+':00+07:00')<=Date.now()||!Number.isInteger(party)||party<1))||quote?.kind==='closed'|| (flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000))))
   React.useEffect(()=>{
     if(rent&&unitName&&arrival&&departure>arrival)stay?.update?.(arrival,departure,party)
   },[arrival,departure,party,unitName,rent])
@@ -656,7 +657,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
   const summary=resort ? resort.detail : dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
     photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
     approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
-    item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quote&&quote>0?' · '+(quote/100)+' THB':''):''
+    item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quoted?' · '+quoted:''):''
   const reviewSummary=rent?rentBase:summary
   const [stockWarning,setStockWarning]=useState('')
   React.useEffect(()=>{setStockWarning('')},[stockId,party,arrival,departure])
@@ -699,7 +700,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {stockWarning&&<p className="text-sm font-medium text-ochre" role="alert">{stockWarning}</p>}
-      {stockId&&<p aria-live="polite" className="font-semibold">{quote===-1?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quote?(quote/100)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</p>}
+      {stockId&&<p aria-live="polite" className="font-semibold">{quote?.kind==='closed'?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quoted||t('Цена по запросу','Price on request')}</p>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
       {dining&&<fieldset className="grid gap-3" disabled={status==='busy'}>
        <legend className="font-semibold">{t('Запросить столик','Request a table')}</legend>
@@ -758,9 +759,9 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
             }
             if(stockId){
               const fresh=await refreshStock()
-              const total=stayTotal(fresh,stockId,arrival,departure)
-              if(total===-1||total!==quote||party>(fresh[stockId]?.profile?.capacity??capacity??39)){
-                setStockWarning(total===-1?t('Даты больше недоступны. Выберите другой период.','Dates are no longer available. Choose another stay.')
+              const now=stayPrice(fresh,stockId,today,{from:arrival,until:departure})
+              if(now.kind==='closed'||JSON.stringify(now)!==JSON.stringify(quote)||party>(fresh[stockId]?.profile?.capacity??capacity??39)){
+                setStockWarning(now.kind==='closed'?t('Даты больше недоступны. Выберите другой период.','Dates are no longer available. Choose another stay.')
                   :party>(fresh[stockId]?.profile?.capacity??capacity??39)
                   ?t('Вместимость изменилась. Проверьте число гостей.','Capacity changed. Check the number of guests.')
                   :t('Цена изменилась. Проверьте новый расчёт и отправьте запрос повторно.','Price changed. Review the new estimate before submitting again.'))

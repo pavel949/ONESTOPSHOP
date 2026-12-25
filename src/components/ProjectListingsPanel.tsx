@@ -135,7 +135,7 @@ export default function ProjectListingsPanel({
     setF({
       unitCode: row.unitCode, buildingId: row.buildingId ?? '', floor: String(row.floor ?? ''),
       bedrooms: String(row.bedrooms ?? ''), bathrooms: String(row.bathrooms ?? ''), areaSqm: String(row.areaSqm ?? ''),
-      viewType: row.viewType ?? '', saleKind:sale?.kind==='assignment'?'assignment':'resale', salePrice: String(sale?.price ?? ''), tenure: sale?.tenures[0] ?? 'leasehold_30',
+      viewType: row.viewType ?? '', saleKind:sale?.kind==='assignment'?'assignment':'resale', salePrice: String(sale?.price ?? ''), tenure: sale?.tenures.find((x) => x === 'freehold') ?? 'leasehold_30',
       pricePerMonth: String(monthly?.pricePerMonth ?? ''), pricePerNight: String(nightly?.pricePerNight ?? ''),
       minStayDays: String(nightly?.minStayDays ?? monthly?.minStayDays ?? 30),
     });

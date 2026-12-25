@@ -2,7 +2,7 @@ import {DeveloperMaterials} from './DeveloperSources'
 import {verifiedReview} from '../domain/realEstate';
 import { useMemo, useState } from 'react';
 import { Building2, CalendarClock, HardHat, ShieldCheck } from 'lucide-react';
-import { deriveProjectStatus, unitsLeft } from '../domain/deals';
+import { deriveProjectStatus } from '../domain/deals';
 import { dataAsOf, daysSince } from '../domain/unitImport';
 import { DOC_TYPE_LABEL, POST_KIND_LABEL, activeOffers, feedWithoutOffers, localizedPost } from '../domain/projectContent';
 import { useLanguage } from '../i18n';
@@ -41,6 +41,7 @@ export default function ProjectStatusPanel({
   phases,
   units,
   ownerSaleIds = [],
+  saleCount,
   updates,
   documents = [],
   seesOwnersContent = false,
@@ -54,6 +55,8 @@ export default function ProjectStatusPanel({
   phases: ProjectPhase[];
   units: PhysicalUnit[];
   ownerSaleIds?: string[];
+  /** Homes that can be bought now: the same number as in the header and the purchase tab. */
+  saleCount: number;
   updates: ProjectUpdate[];
   developer: DeveloperProfile | null;
 }) {
@@ -71,9 +74,7 @@ export default function ProjectStatusPanel({
   const pct = project.handoverConfirmed ? 100 : status.progressPct;
 
   const forSale = project.dealModes.some((m) => m.startsWith('buy'));
-  const listed = new Set(ownerSaleIds);
-  const extraSales = units.filter(u => listed.has(u.id) && u.status === 'available' && !u.offers.some(o=>o.mode==='sale')).length;
-  const left = units.length ? unitsLeft(units) + extraSales : specs?.offPlanUnitsLeft;
+  const left = saleCount || (units.length ? 0 : specs?.offPlanUnitsLeft);
   const asOf = dataAsOf(units);
   const asOfDays = daysSince(asOf);
   const steps = specs?.paymentPlanSteps ?? [];
@@ -128,7 +129,7 @@ export default function ProjectStatusPanel({
         {typeof left === 'number' && forSale && (
           <Fact label={t('В продаже', 'Listed for sale')} value={String(left)} />
         )}
-        {specs && <Fact label={t('Первый взнос', 'Down payment')} value={`${specs.downPaymentPct}%`} />}
+        {!!specs?.downPaymentPct && <Fact label={t('Первый взнос', 'Down payment')} value={`${specs.downPaymentPct}%`} />}
         {specs?.eiaStatus && <Fact label="EIA" value={EIA[specs.eiaStatus]?.[L] ?? specs.eiaStatus} />}
         {specs && specs.foreignFreeholdQuotaPct > 0 && (
           <Fact label={t('Квота иностранцев', 'Foreign quota')} value={`${specs.foreignFreeholdQuotaPct}%`} />

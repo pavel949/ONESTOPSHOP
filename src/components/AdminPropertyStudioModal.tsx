@@ -267,17 +267,12 @@ export default function AdminPropertyStudioModal({
   const [constructionStage, setConstructionStage] = useState<ConstructionStage>('structure');
   const [eiaStatus, setEiaStatus] = useState<EiaApprovalStatus>('pending');
   const [foreignFreeholdQuotaPct, setForeignFreeholdQuotaPct] = useState<number>(0);
-  const [downPaymentPct, setDownPaymentPct] = useState<number>(30);
-  const [sinkingFundThbPerSqm, setSinkingFundThbPerSqm] = useState<number>(600);
-  const [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth] = useState<number>(2.1);
+  const [downPaymentPct, setDownPaymentPct] = useState<number>(0);
+  const [sinkingFundThbPerSqm, setSinkingFundThbPerSqm] = useState<number>(0);
+  const [camFeeUsdPerSqmMonth, setCamFeeUsdPerSqmMonth] = useState<number>(0);
   const [offPlanUnitsLeft, setOffPlanUnitsLeft] = useState<number | ''>('');
   const [showUnitReady, setShowUnitReady] = useState<boolean>(false);
-  const [paymentPlanSteps, setPaymentPlanSteps] = useState<PaymentMilestoneStep[]>([
-    { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
-    { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
-    { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
-    { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
-  ]);
+  const [paymentPlanSteps, setPaymentPlanSteps] = useState<PaymentMilestoneStep[]>([]);
   const [description, setDescription] = useState('');
   const [highlightsInput, setHighlightsInput] = useState(
     '5 min to Beach · Managed by our local team'
@@ -367,7 +362,7 @@ export default function AdminPropertyStudioModal({
   const [bookingWindows,setWindows]=useState<CalendarDateOverride[]>([]);
   const [dateOverrides, setDateOverrides] = useState<CalendarDateOverride[]>([]);
   const [calendarScopeUnitId, setCalendarScopeUnitId] = useState<string>('all');
-  const [occupancyRate, setOccupancyRate] = useState(82);
+  const [occupancyRate, setOccupancyRate] = useState(0);
 
   // TAB 5: Media Manager
   const [galleryImages, setGalleryImages] = useState<string[]>([]);
@@ -463,20 +458,15 @@ export default function AdminPropertyStudioModal({
       setConstructionStage(nd?.constructionStage || 'structure');
       setEiaStatus(nd?.eiaStatus || 'pending');
       setForeignFreeholdQuotaPct(nd?.foreignFreeholdQuotaPct ?? 0);
-      setDownPaymentPct(nd?.downPaymentPct ?? 30);
-      setSinkingFundThbPerSqm(nd?.sinkingFundThbPerSqm ?? 600);
-      setCamFeeUsdPerSqmMonth(nd?.camFeeUsdPerSqmMonth ?? 2.1);
+      setDownPaymentPct(nd?.downPaymentPct ?? 0);
+      setSinkingFundThbPerSqm(nd?.sinkingFundThbPerSqm ?? 0);
+      setCamFeeUsdPerSqmMonth(nd?.camFeeUsdPerSqmMonth ?? 0);
       setOffPlanUnitsLeft(nd?.offPlanUnitsLeft ?? '');
       setShowUnitReady(nd?.showUnitReady ?? false);
       setPaymentPlanSteps(
         nd?.paymentPlanSteps?.length
           ? nd.paymentPlanSteps
-          : [
-              { stage: 'Reservation Deposit', pct: 5, dueTiming: 'On booking' },
-              { stage: 'SPA Signing', pct: 25, dueTiming: 'Within 30 days' },
-              { stage: 'Construction Milestone', pct: 30, dueTiming: 'During build' },
-              { stage: 'Handover & Title Transfer', pct: 40, dueTiming: 'At completion' },
-            ]
+          : []
       );
       setDescription(initialComplex.description);
       setHighlightsInput(
@@ -1400,7 +1390,7 @@ export default function AdminPropertyStudioModal({
             ? { rentalGuaranteeText: initialComplex.newDevelopmentSpecs.rentalGuaranteeText } : {}),
           sinkingFundThbPerSqm: Math.max(0, Number(sinkingFundThbPerSqm) || 0),
           camFeeUsdPerSqmMonth: Math.max(0, Number(camFeeUsdPerSqmMonth) || 0),
-          downPaymentPct: Math.min(100, Math.max(5, Number(downPaymentPct) || 30)),
+          downPaymentPct: Math.min(100, Math.max(5, Number(downPaymentPct))),
           totalTowersOrPhases: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
           ...(offPlanUnitsLeft!=='' ? {offPlanUnitsLeft: Math.max(0,Number(offPlanUnitsLeft))} : {}),
           showUnitReady,

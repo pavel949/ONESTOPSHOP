@@ -2,7 +2,7 @@ import React from 'react'
 import {Publications} from './ProjectPublications'
 import {GuideContact} from './GuideContact'
 import {CatalogState} from '../domain/catalogState'
-import {managedSalesFor,residenceOffers,resortKey} from '../domain/residenceOffers'
+import {managedSalesFor,residenceOffers,resortKey,saleCountExact} from '../domain/residenceOffers'
 import {useLanguage} from '../i18n'
 
 export function useResidenceInventory(id:string){
@@ -19,14 +19,17 @@ export function useResidenceInventory(id:string){
   return {canonical,ready,live,withdrawn,sales:managedSalesFor(canonical,live,withdrawn)}
 }
 
-export function ResidenceCounts({id,empty=null}:{id:string;empty?:React.ReactNode}){
+/** `homes` is the exact number a project page knows from the register of homes. */
+export function ResidenceCounts({id,empty=null,homes}:{id:string;empty?:React.ReactNode;homes?:number}){
   const {t}=useLanguage()
-  const {canonical,ready,live,withdrawn}=useResidenceInventory(id)
-  const {rent,sale}=residenceOffers(canonical,live,withdrawn)
+  const {canonical,ready,live,withdrawn,sales}=useResidenceInventory(id)
+  const offers=residenceOffers(canonical,live,withdrawn)
+  const rent=offers.rent,sale=homes===undefined?offers.sale:homes+sales.length
+  const counted=homes!==undefined||saleCountExact(live)
   const isResortSize=canonical===resortKey&&sale===0
   if(!rent&&!sale)return <>{empty}</>
   return <span className="flex flex-wrap gap-x-3 gap-y-1 text-sm font-medium tabular-nums text-brand" data-inventory={canonical}>
     {!isResortSize&&(ready||sale>0) ? <>{rent>0&&<span>{t('В аренду','For rent')} · {rent}</span>}
-    {sale>0&&<span>{t('На продажу','For sale')} · {sale}</span>}</> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}
+    {sale>0&&<span>{t('На продажу','For sale')}{counted&&' · '+sale}</span>}</> : rent>0 ? <span>{t('Объектов в комплексе','Units in the complex')} · {rent}</span> : null}
   </span>
 }

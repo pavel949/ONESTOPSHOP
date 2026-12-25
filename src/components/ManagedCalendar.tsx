@@ -1,4 +1,4 @@
-import { thb } from '../domain/thb';
+import { baht, thb } from '../domain/thb';
 import {StockTools} from './StockTools'
 import {useWeek,StayInfo,WeekSummary} from './StockWeek'
 import type {BookingRecord} from '../types'
@@ -149,7 +149,7 @@ export function ManagedCalendar({days,properties,search,orders,openBooking}:{ord
       {days.map(d=><td key={d}><button type="button" className="w-full min-h-11 hover:bg-brand-50" disabled={d<today} aria-label={title+' · '+members.length+' · '+d} onClick={()=>open(members,d)}>{d.slice(8)}.{d.slice(5,7)}</button></td>)}
      </tr>}
      <tr data-unit={row.id}>
-      <th className="sticky left-0 bg-white text-left" scope="row"><div className="w-32"><label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={selected.includes(row.id)} onChange={e=>pick(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{row.code}</label><span className="block text-muted font-normal">{names.get(row.project)} {row.category}</span></div></th>
+      <th className="sticky left-0 bg-white text-left" scope="row"><div className="w-32"><label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={selected.includes(row.id)} onChange={e=>pick(e.target.checked?[...selected,row.id]:selected.filter(id=>id!==row.id))}/>{row.code}</label><span className="block text-muted font-normal">{names.get(row.project)} {row.category}</span>{!!data?.stock[row.id]?.monthly&&<span className="block font-normal text-brand">{baht(data.stock[row.id].monthly!)}{t(' / мес',' / mo')}</span>}</div></th>
       {indexes.map((idx,i)=>{
         const booking=row.project===resortKey?week?.stays.find(s=>s.units.includes(row.id)&&s.arrival<=days[i]&&days[i]<s.departure):undefined
         if(booking)return <td key={days[i]} className={booking.status==='Pending'?'bg-ochre-50':'bg-brand-hover text-white'}>
