@@ -7,7 +7,6 @@ import { needsAnswer } from '../domain/dailyInbox';
 import type { Opportunity } from '../domain/crm';
 
 export default function CrmCases({
-  initialNew = false,
   rows,
   open,
   ready,
@@ -17,7 +16,6 @@ export default function CrmCases({
   team,
   showBooking,
 }: {
-  initialNew?: boolean;
   rows: CustomerEnquiry[];
   open: (id: string) => void;
   ready: boolean;
@@ -31,7 +29,7 @@ export default function CrmCases({
   const [text, search] = useState('');
   const [kind,setKind]=useState('');
   const [list, view] = useState(false);
-  const [onlyNew, newOnly] = useState(initialNew);
+  const [onlyNew, newOnly] = useState(false);
   const [urgent, filter] = useState(false);
   const [answer, waiting] = useState(false);
   const stages = {

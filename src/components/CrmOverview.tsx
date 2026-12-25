@@ -5,7 +5,7 @@ import { db } from '../firebase';
 import { followUpFilters, inFollowUp, type FollowUp } from '../domain/crmQueue';
 import { type Opportunity } from '../domain/crm';
 import type { CustomerEnquiry } from '../types';
-export type CrmEntry = 'Новые' | 'Все' | FollowUp;
+export type CrmEntry = 'Все' | FollowUp;
 export function CrmOverview({
   destination,
   rows,
