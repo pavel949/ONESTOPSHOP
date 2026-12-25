@@ -10,7 +10,7 @@ import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
 import {registerOwnerAlerts} from './server/ownerAlerts'
 import {registerListingTrash} from './server/listingTrash'
 import {registerHotelCard} from './server/hotelCard'
-import {registerPlaceRequests} from './server/placeRequests'
+import {registerPlaceRequests,registerRequestPage} from './server/placeRequests'
 import {registerInquiryReferenceImport} from './server/inquiryReferenceImport'
 import {registerSupplierOffers} from './server/supplierOffers'
 import {supplierBucket} from './server/supplierFiles'
@@ -877,6 +877,7 @@ async function startServer() {
     const distPath = path.resolve(process.cwd(), 'dist');
     let template: string | undefined;
     registerLifestylePages(app,async()=>(template??=await readFile(path.join(distPath,'index.html'),'utf8')),ledgerDb(),process.env.APP_URL);
+    registerRequestPage(app,async()=>(template??=await readFile(path.join(distPath,'index.html'),'utf8')));
     app.get('/lifestyle/editorial',async(_req,res)=>res.set('X-Robots-Tag','noindex,nofollow').set('Cache-Control','no-store').type('html').send(await readFile(path.join(distPath,'index.html'),'utf8')));
     registerPrerender(
       app,

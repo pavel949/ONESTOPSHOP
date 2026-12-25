@@ -183,6 +183,10 @@ function readAction(body: any, r: PlaceRequest): RequestAction {
   if (type === 'offer') try { return {type, offer: readOffer(body.offer, r.destinationId)} } catch (error) { return refuse(400, (error as Error).message) }
   return ['confirm', 'full', 'paid', 'accept', 'agree', 'cancel', 'told', 'place-asked', 'place-told'].includes(type) ? {type} : refuse(400, 'action')
 }
+/** The private page of one request in the built site: its address is known to the guest or the hotel only. */
+export function registerRequestPage(app: Express, template: () => Promise<string>) {
+  app.get(/^\/r\/[\w-]{32}$/, async (_req, res) => { res.type('html').send(await template()) })
+}
 export function registerPlaceRequests(app: Express, deps: {
   db: () => Firestore | null
   user: (req: Request) => Promise<User | null>
