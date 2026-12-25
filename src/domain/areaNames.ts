@@ -93,6 +93,10 @@ export const phuketDistricts=['Bangtao','Cherngtalay','Kamala','Rawai','Kata','K
 export function rentalDistricts(dest:string,values:string[]){
  return areaChoices(dest==='phuket'?[...values,...phuketDistricts]:values).map(([id])=>id)
 }
+/** Where a partner works: the whole island first, then every district guests can search by. */
+export function partnerDistricts(dest:string,values:string[]){
+ return dest==='phuket'?['Island-wide',...rentalDistricts(dest,values)]:rentalDistricts(dest,values)
+}
 export function decodeDistricts(value:string|null){
  if(!value||value.length>4096)return []
  try{

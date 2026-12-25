@@ -32,6 +32,7 @@ import { enumLabel } from '../utils/enumLabels';
 
 import { track } from '../utils/analytics';
 import { partnerLanes } from './PartnerLanes';
+import { areaLabel, partnerDistricts } from '../domain/areaNames';
 import { manualConfirmation, revisionLane, supplyIntent, supplyPrefix, supplyTrack,
   type ApplicationPath, type SupplyLane } from '../domain/supplyIntent';
 import { discardPartnerDraft, readPartnerDraft, savePartnerDraft, type PartnerDraft } from '../domain/partnerDraft';
@@ -211,7 +212,7 @@ function PartnerForm({
     setPhone(fields.phone);
     setDestinationId(fields.destinationId);
     setCalendarPreference(fields.calendarPreference);
-    setSelectedDistricts(fields.districts.filter(d => area.neighborhoods.some(n => n.name === d)));
+    setSelectedDistricts(fields.districts.filter(d => partnerDistricts(area.id, area.neighborhoods.map(n => n.name)).includes(d)));
     setUnitOrServiceCount(fields.count);
     setPortfolioSummary(fields.summary);
     signal('resume', supplyTrack[fields.lane], fields.destinationId, fields.lane);
@@ -369,7 +370,7 @@ function PartnerForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {myPartnerAccounts.map((acc) => {
               const destination=destinations.find(d=>d.id===acc.destinationId)
-              const fields=destination&&revisionFields(acc,myPartnerAccounts,destination.neighborhoods.map(n=>n.name))
+              const fields=destination&&revisionFields(acc,myPartnerAccounts,partnerDistricts(destination.id,destination.neighborhoods.map(n=>n.name)))
               return (
               <div
                 key={acc.id}
@@ -678,22 +679,22 @@ function PartnerForm({
                 {t('Районы работы (необязательно)', 'Districts served (optional)')} · {selectedDistricts.length}/15
               </summary>
               <div className="flex flex-wrap gap-2">
-                {selectedDest.neighborhoods.map((n) => {
-                  const active = selectedDistricts.includes(n.name);
+                {partnerDistricts(selectedDest.id, selectedDest.neighborhoods.map(n => n.name)).map((name) => {
+                  const active = selectedDistricts.includes(name);
                   return (
                     <button
-                      key={n.name}
+                      key={name}
                       type="button"
                       disabled={!active && selectedDistricts.length >= 15}
                       aria-pressed={active}
-                      onClick={() => toggleDistrict(n.name)}
+                      onClick={() => toggleDistrict(name)}
                       className={`min-h-11 px-3 py-1.5 rounded-ctl border text-sm transition-colors cursor-pointer ${
                         active
                           ? 'bg-brand/10 border-brand text-brand font-semibold'
                           : 'bg-mist border-ink/[0.1] text-muted hover:text-ink hover:border-brand/40'
                       }`}
                     >
-                      {n.name}
+                      {areaLabel(name, t)}
                     </button>
                   );
                 })}
