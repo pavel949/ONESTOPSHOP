@@ -60,6 +60,10 @@ async function open(role: string, width: number): Promise<Page> {
 const fits = async (page: Page, where: string) =>
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'overflow ' + where)
 
+const snap = async (page: Page, name: string) => {
+  if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({path: `${process.env.SHOTS}/stay-${name}.png`}) }
+}
+
 try {
   for (let i = 0; i < 60; i++) {
     if (await fetch(`http://127.0.0.1:${API}/api/payments/rails`).then(() => true, () => false)) break
@@ -104,6 +108,12 @@ try {
   await cell('Выходные · Весь отель').fill('3000')
   // An empty category cell promises the hotel price.
   assert.equal(await cell('Обычная ночь · Стандарт').getAttribute('placeholder').then(v => v?.replace(/\D/g, '')), '2500')
+  await cell('Обычная ночь · Весь отель').scrollIntoViewIfNeeded()
+  await snap(desk, '1-tariffs-phone')
+  await desk.setViewportSize({width: 1280, height: 900})
+  await cell('Обычная ночь · Весь отель').scrollIntoViewIfNeeded()
+  await snap(desk, '1-tariffs-desktop')
+  await desk.setViewportSize({width: 390, height: 900})
   await studio.getByRole('button', {name: 'Условия и сборы'}).click()
   await cell('Уборка, ฿ · Весь отель').fill('500')
   await step(6)
@@ -153,6 +163,7 @@ try {
   await card('Отель Проверка').getByText('9,000 ฿').waitFor()
   assert.equal(await card('Кондо Раваи').count(), 0)
   await fits(guest, 'results')
+  await snap(guest, '2-results')
 
   // 4. The guest books and gets the account, the sum and a short code.
   await card('Отель Проверка').getByRole('button', {name: 'Отель Проверка', exact: true}).click()
@@ -161,17 +172,21 @@ try {
   assert.equal(await page.getByText('Картой онлайн').count(), 0, 'no card until Stripe is connected')
   assert.equal(await page.getByText('Мгновенное бронирование').count(), 0)
   await page.getByText('Отмена · Бесплатно до 2 мая').waitFor()
+  await snap(guest, '3-listing')
   await page.getByRole('button', {name: 'Забронировать и получить счёт'}).click()
   const pay = page.getByRole('region', {name: 'Как оплатить'})
   await pay.getByText('9,000 ฿').waitFor()
   await pay.getByText('Synthetic Company').waitFor()
   const code = (await pay.locator('code').innerText()).trim()
   assert.match(code, /^[0-9A-F]{8}$/)
+  await pay.scrollIntoViewIfNeeded()
+  await snap(guest, '4-payment')
 
   // 5. The only room is held at once: another guest cannot take the same nights.
   const second = await open('second', 390)
   await second.goto(base + `tab=stays&dest=phuket&term=nights&stayId=${hotel.id}&arrival=2027-05-07&departure=2027-05-10`, {waitUntil: 'domcontentloaded'})
   await second.getByRole('dialog', {name: 'Отель Проверка'}).getByText('На эти даты занято').waitFor()
+  await snap(second, '5-taken')
 
   // 6. The operator matches the transfer by the code; the guest sees a paid booking.
   await desk.reload({waitUntil: 'domcontentloaded'})
@@ -189,6 +204,7 @@ try {
   await booking.getByText('Счёт: Оплачено').waitFor()
   assert.equal(await booking.getByRole('region', {name: 'Как оплатить'}).count(), 0)
   await fits(guest, 'cabinet')
+  await snap(guest, '6-cabinet')
 
   // 7. The nights reach the occupancy report at hotel and category level.
   await desk.goto(base + 'tab=consoles&role=admin&desk=owner', {waitUntil: 'domcontentloaded'})
@@ -196,9 +212,16 @@ try {
   await report.locator('input[type=month]').fill('2027-05')
   for (const name of ['Отель Проверка', 'Стандарт'])
     assert.match(await report.locator('tr').filter({hasText: name}).first().innerText(), /3 \/ 31/)
+  await report.scrollIntoViewIfNeeded()
+  await snap(desk, '7-report')
 
   assert.deepEqual(errors, [])
   console.log('short stay journey: ok')
+} catch (error) {
+  // What each person saw when it stopped.
+  if (process.env.SHOTS) for (const [i, context] of browser.contexts().entries())
+    await context.pages()[0]?.screenshot({path: `${process.env.SHOTS}/stay-fail-${i}.png`}).catch(() => {})
+  throw error
 } finally {
   await browser.close()
   await vite.close()

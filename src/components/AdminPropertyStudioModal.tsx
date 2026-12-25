@@ -222,13 +222,19 @@ export default function AdminPropertyStudioModal({
   existingProjects = [],
   onChooseExisting,
   isAdmin,
-  initialComplex,
+  initialComplex: liveComplex,
   bookings = [],
   taxonomies,
   onCreateComplex,
   onUpdateComplex,
 }: AdminPropertyStudioModalProps) {
   const { lang, t } = useLanguage();
+  // The form keeps the version it was opened with. A live update must not wipe what the person typed;
+  // saving over someone else's newer version is refused by its revision.
+  const openKey = isOpen ? liveComplex?.id ?? 'new' : '';
+  const [opened, setOpened] = useState({ key: openKey, complex: liveComplex });
+  if (opened.key !== openKey) setOpened({ key: openKey, complex: liveComplex });
+  const initialComplex = opened.key === openKey ? opened.complex : liveComplex;
   const isEditMode = Boolean(initialComplex);
   const [parentChoice, setParentChoice] = useState('');
   const [appendParentId, setAppendParentId] = useState('');
@@ -739,7 +745,9 @@ export default function AdminPropertyStudioModal({
       setVideoTours([]);
     }
     return () => { cancelled = true; };
-  }, [isOpen, initialComplex, destinationId, isAdmin, appendMode]);
+  }, [isOpen, initialComplex, destinationId, appendMode]);
+  // Admin rights can be confirmed after the form opens. They change one default, not the typed data.
+  useEffect(() => setManagedByTeam(initialComplex?.managedByTeam ?? isAdmin), [initialComplex, isAdmin]);
 
   const liveRateCardDraft = useMemo<PropertyRateCard>(
     () => ({
