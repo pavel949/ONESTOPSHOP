@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix } from 'node:path';
 import test from 'node:test';
+import ts from 'typescript';
 import { mediaOrigin, parseMediaOrigin, rewriteMedia } from '../scripts/mediaOrigin.ts';
 import { LIMITS, selectRuntime, studioEdits } from '../scripts/aistudio-export.mjs';
 
@@ -42,6 +43,21 @@ test('AI Studio snapshot holds runtime only and stays inside import limits', () 
   for (const f of ['server.ts', 'package.json', 'package-lock.json', 'scripts/build.mjs', 'scripts/release.mjs', 'src/main.tsx'])
     assert.ok(runtime.includes(f), f);
   assert.ok(!runtime.some(f => /^(docs|tests|public\/bang)\/|^\.github\/|^\.env$/.test(f)));
+});
+
+test('AI Studio snapshot carries every local file its code imports', () => {
+  const runtime = new Set<string>(selectRuntime(execFileSync('git', ['ls-files'], { encoding: 'utf8' }).trim().split('\n')));
+  const missing: string[] = [];
+  for (const file of runtime) {
+    if (!/\.(tsx?|mjs)$/.test(file)) continue;
+    for (const { fileName } of ts.preProcessFile(readFileSync(file, 'utf8'), true, true).importedFiles) {
+      if (!fileName.startsWith('.')) continue;
+      const base = posix.join(posix.dirname(file), fileName.split('?')[0]);
+      if (!['', '.ts', '.tsx', '.mjs', '.json', '/index.ts', '/index.tsx'].some(end => runtime.has(base + end)))
+        missing.push(`${file} -> ${fileName}`);
+    }
+  }
+  assert.deepEqual(missing, []);
 });
 
 test('srcset: guide copies always, catalogue copies only with media variants', async () => {
