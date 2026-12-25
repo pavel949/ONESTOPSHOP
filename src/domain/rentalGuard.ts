@@ -1,10 +1,14 @@
 import {stayRange} from './realEstate';
 import {addDaysToIso,findOverrideForDate} from '../utils/pricingCalendar';
-import type {CalendarDateOverride} from '../types';
+import {unitScope} from './tariffs';
+import type {CalendarDateOverride,PropertyRateCard} from '../types';
 
 export function rentalProblem(start:string,count:number,mode:'days'|'months',unitId:string|undefined,
   unit:{availableCount?:number;availabilityStatus?:string;availableFrom?:string;minLeaseMonths?:number;minRentStayDays?:number}|undefined,
-  overrides?:CalendarDateOverride[],locked?:Set<string>) {
+  calendar?:PropertyRateCard|CalendarDateOverride[],locked?:Set<string>) {
+  // A rate card also tells which category the unit belongs to, so closing the category closes the unit.
+  const overrides=Array.isArray(calendar)?calendar:calendar?.dateOverrides;
+  const scope=Array.isArray(calendar)?unitId:unitScope(calendar,unitId);
   const range=stayRange(start,count,mode);
   if(!range||range.days>480||(mode==='days'&&count>180))return 'interval';
   if(unit && ((unit.availabilityStatus&&unit.availabilityStatus!=='available')||!Number.isSafeInteger(unit.availableCount)||Number(unit.availableCount)<1))return 'sold';
@@ -13,7 +17,7 @@ export function rentalProblem(start:string,count:number,mode:'days'|'months',uni
   if(locked?.size||overrides?.length){
     for(let n=0;n<range.days;n++){
       const day=addDaysToIso(start,n);
-      if(locked?.has(day)||findOverrideForDate(overrides,day,unitId)?.blocked)return 'closed';
+      if(locked?.has(day)||findOverrideForDate(overrides,day,scope)?.blocked)return 'closed';
     }
   }
   return null;

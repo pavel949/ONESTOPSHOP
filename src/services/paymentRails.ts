@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { BankAccount } from '../domain/bankAccount';
 import {
   getThbPerUsd,
   isValidThbPerUsd,
@@ -6,12 +7,7 @@ import {
   subscribeThbPerUsd,
 } from '../domain/seasonRules';
 
-export interface BankWireDetails {
-  bankName: string;
-  swiftCode: string;
-  accountName: string;
-  accountNumber: string;
-}
+export type BankWireDetails = BankAccount;
 
 export interface PaymentRails {
   thbPerUsd: number;

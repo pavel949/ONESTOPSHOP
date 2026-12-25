@@ -165,8 +165,8 @@ export const HybridCalendarTrustBadge: React.FC<HybridCalendarTrustBadgeProps> =
                     'We check availability before booking'
                   )
                 : t(
-                    `Владелец проверит даты. На ответ отведено до ${slaHours} ч`,
-                    `Verified Request · Partner Confirmation within ${slaHours}h`
+                    `Проверим даты у владельца. На ответ отведено до ${slaHours} ч`,
+                    `myUNO confirms the dates with the owner within ${slaHours}h`
                   )}
             </span>
           </div>

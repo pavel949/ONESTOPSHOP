@@ -93,7 +93,8 @@ export async function copyListing(db: Firestore, uid: string, col: ListingCollec
       // Seasonal prices and policies carry over; dates closed for the original home do not.
       if (row.rateCard) extra.rateCard = {...omit(row.rateCard, ['dateOverrides', 'bookingWindows']),
         ...Object.fromEntries(['bahtRates', 'bookingPolicies'].filter(k => Array.isArray(row.rateCard[k])).map(k => [k, row.rateCard[k]
-          .filter((r: DocumentData) => !r.unitId || ids.has(r.unitId)).map((r: DocumentData) => r.unitId ? {...r, unitId: ids.get(r.unitId)} : r)]))}
+          .filter((r: DocumentData) => !r.unitId || ids.has(r.unitId)).map((r: DocumentData) => r.unitId ? {...omit(r, ['parentId']), unitId: ids.get(r.unitId),
+            ...(ids.has(r.parentId) ? {parentId: ids.get(r.parentId)} : {})} : r)]))}
     }
     const title = col === 'serviceProviders' ? 'name' : 'title'
     if ('rating' in row) extra.rating = 0

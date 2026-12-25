@@ -76,7 +76,7 @@ function CommissionBank({ order }: { order: DirectOrder }) {
       </summary>
       <div className="space-y-1 pb-3">
         {demo && <strong>{t('Тестовый режим. Не переводите деньги.', 'Demo mode. Do not send money.')}</strong>}
-        {bank?.bankName && bank.accountName && bank.accountNumber && bank.swiftCode ? (
+        {bank?.bankName && bank.accountName && bank.accountNumber ? (
           <>
             <p>
               {t('Получатель', 'Beneficiary')} · {bank.accountName}
@@ -84,7 +84,7 @@ function CommissionBank({ order }: { order: DirectOrder }) {
             <p>
               {t('Банк', 'Bank')} · {bank.bankName}
             </p>
-            <p>SWIFT · {bank.swiftCode}</p>
+            {bank.swiftCode && <p>SWIFT · {bank.swiftCode}</p>}
             <p>
               {t('Счёт', 'Account')} · {bank.accountNumber}
             </p>

@@ -83,7 +83,7 @@ export const CurrencyConverterWidget: React.FC<CurrencyConverterWidgetProps> = (
 
       {typeof usdReferenceAmount === 'number' && usdReferenceAmount > 0 && (
         <div
-          className={`grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-ctl p-2 border ${
+          className={`grid grid-cols-[repeat(auto-fit,minmax(6.5rem,1fr))] gap-1.5 rounded-ctl p-2 border ${
             isDark
               ? 'bg-mist/80 border-ink/[0.06]'
               : 'bg-mist border-line'

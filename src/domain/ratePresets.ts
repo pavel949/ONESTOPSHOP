@@ -1,5 +1,6 @@
 import type { CalendarDateOverride, PropertyRateCard } from '../types';
-import { copyRates, validThb } from './seasonRules';
+import { copyRates } from './seasonRules';
+import { TARIFF_KEYS, validTariffCell, type TariffRow } from './tariffs';
 import type { StayPolicy } from './residenceTerms';
 
 export type RateRows = {
@@ -10,7 +11,7 @@ export type RateRows = {
 
 export type RatePreset = {
   rules: CalendarDateOverride[];
-  bahtRate?: Omit<RateRows['bahtRates'][number], 'unitId'>;
+  bahtRate?: Omit<RateRows['bahtRates'][number], 'unitId' | 'parentId'>;
   bookingPolicy?: Omit<StayPolicy, 'unitId'>;
 };
 export type Extras = { base: boolean; policy: boolean };
@@ -18,16 +19,14 @@ export type Extras = { base: boolean; policy: boolean };
 const policies = ['flexible', 'moderate', 'strict', 'non_refundable'];
 
 function cleanRate(rate: RatePreset['bahtRate']) {
-  if (
-    !rate ||
-    !validThb(rate.nightly) ||
-    (rate.weekend !== undefined && !validThb(rate.weekend))
-  )
-    return;
-  return {
-    nightly: rate.nightly,
-    ...(rate.weekend !== undefined ? { weekend: rate.weekend } : {}),
-  };
+  if (!rate) return;
+  const clean: Omit<TariffRow, 'unitId' | 'parentId'> = {};
+  for (const key of TARIFF_KEYS) {
+    if (rate[key] === undefined) continue;
+    if (!validTariffCell(key, rate[key])) return;
+    clean[key] = rate[key];
+  }
+  return Object.keys(clean).length ? clean : undefined;
 }
 
 function cleanPolicy(row: StayPolicy | undefined) {
@@ -117,12 +116,14 @@ export function applyRatePreset(
   if (!added.length && !bahtRate && !bookingPolicy) return 'invalid';
   if (rows.rules.length + added.length > 365) return 'limit';
   const target = unitId ? { unitId } : {};
+  // A copied tariff never moves the unit to another category.
+  const parentId = unitId && rows.bahtRates.find((r) => r.unitId === unitId)?.parentId;
   return {
     rules: [...rows.rules, ...added],
     bahtRates: bahtRate
       ? [
           ...rows.bahtRates.filter((r) => r.unitId !== unitId),
-          { ...bahtRate, ...target },
+          { ...bahtRate, ...target, ...(parentId ? { parentId } : {}) },
         ]
       : rows.bahtRates,
     bookingPolicies: bookingPolicy

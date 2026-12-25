@@ -1,3 +1,4 @@
+import {depositUsd} from '../domain/residenceTerms';
 import React,{useState} from 'react';
 import {useCurrency} from '../currency';
 import {useLanguage} from '../i18n';
@@ -81,7 +82,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
       <p role="status">{notice}</p>
       {valid&&selected.map(({unit,id,label})=>{
         const rate=perMonth?unit.pricePerMonth:unit.pricePerNight;
-        const issue=rentalProblem(start,count,mode,id,unit,card.dateOverrides);
+        const issue=rentalProblem(start,count,mode,id,unit,card);
         const quote=perMonth||!(rate>0)?null:calculateAirbnbStayQuote({checkInDate:start,nights:count,guestsCount:guests,
           baseNightlyRate:rate,rateCard:card,unitId:id,unitName:unit.name,unitInventoryCount:unit.availableCount,propertyId,bookings});
         const unavailable=issue||!(rate>0)||range.days<minimum||guests>(unit.maxGuests??Infinity)||quote?.belowMinNights||quote?.aboveMaxNights||quote?.violatesAdvanceNotice||quote?.unavailableDates.length;
@@ -96,7 +97,7 @@ export default function HostRatePreview({units,propertyId,bookings,card,nightly,
           </>}
         </section>;
       })}
-      <p>{t('Залог по карточке','Listed deposit')} {formatPrice(card.securityDeposit??0)} · {t('Отмена','Cancellation')} · {policies[card.cancellationPolicy??'moderate']}</p>
+      <p>{t('Залог','Deposit')} {[...new Set(selected.map(o=>formatPrice(depositUsd(card,o.id))))].join(' / ')} · {t('Отмена','Cancellation')} · {policies[card.cancellationPolicy??'moderate']}</p>
       <p className="text-xs text-muted">{t('Предварительный расчёт до промокода. Наличие проверяется при заказе. При прямой оплате залог согласуют отдельно. Сумму возврата сверяйте с условиями заказа и полученными платежами.','Estimate before coupon. Availability is checked at booking. Direct deposits are agreed separately. Verify refunds against order terms and payments received.')}</p>
     </div>
   </details>;

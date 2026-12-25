@@ -267,6 +267,10 @@ jobs:
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
           npm run test:direct:browser
+      - name: Short stay from a new hotel to a paid booking in Chromium (emulators)
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"
+          npm run test:stays:browser
       - name: Supplier email draft to public listing in Chromium (emulators)
         run: |
           export CHROMIUM_PATH="$(node -p "require('playwright').chromium.executablePath()")"

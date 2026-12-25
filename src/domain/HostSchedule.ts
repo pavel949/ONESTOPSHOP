@@ -1,5 +1,6 @@
 import type {BookingRecord, PropertyComplex, StayListing} from '../types';
 import {stayRange} from './realEstate';
+import {unitScope} from './tariffs';
 import {addDaysToIso, findOverrideForDate, getCanonicalDayInfo} from '../utils/pricingCalendar';
 
 export type HostProperty = PropertyComplex | StayListing;
@@ -71,7 +72,7 @@ export function hostWeek(properties:HostProperty[],bookings:BookingRecord[],star
           const r=stayRange(b.checkInDate,b.durationMonths,b.durationUnit??'months');
           return r&&addDaysToIso(r.start,-buffer)<=day&&day<addDaysToIso(r.end,buffer);
         }).length:0;
-        const closed=capacity===0 || (capacity!==null&&!occupied.length&&prep>=capacity) || !!findOverrideForDate(overrides,day,id||undefined)?.blocked ||
+        const closed=capacity===0 || (capacity!==null&&!occupied.length&&prep>=capacity) || !!findOverrideForDate(overrides,day,unitScope('rateCard' in p?p.rateCard:undefined,id||undefined))?.blocked ||
           (!!unit?.availableFrom && /^\d{4}-\d{2}-\d{2}$/.test(unit.availableFrom) && day<unit.availableFrom);
         const conflict=occupied.length>0&&(closed||capacity===null||occupied.length>capacity);
         // Never use the calculator's sample fallback for an unpriced listing.

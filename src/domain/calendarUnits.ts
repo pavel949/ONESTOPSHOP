@@ -5,12 +5,19 @@ export function resolveCalendarUnits(
   units: { unitId: string }[],
 ): PropertyRateCard {
   const ids = new Set(units.map((u) => u.unitId));
-  function resolve<T extends { unitId?: string }>(entry: T): T {
-    if (!entry.unitId || ids.has(entry.unitId)) return entry;
-    const index = /^unit_(\d+)$/.exec(entry.unitId);
+  function saved(id: string): string {
+    if (ids.has(id)) return id;
+    const index = /^unit_(\d+)$/.exec(id);
     const unit = index && units[Number(index[1])];
     if (!unit) throw Error('Unknown calendar unit');
-    return { ...entry, unitId: unit.unitId };
+    return unit.unitId;
+  }
+  function resolve<T extends { unitId?: string; parentId?: string }>(entry: T): T {
+    return {
+      ...entry,
+      ...(entry.unitId ? { unitId: saved(entry.unitId) } : {}),
+      ...(entry.parentId ? { parentId: saved(entry.parentId) } : {}),
+    };
   }
   return {
     ...card,

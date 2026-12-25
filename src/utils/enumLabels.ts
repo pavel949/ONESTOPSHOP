@@ -43,6 +43,11 @@ const LABELS: Record<string, [ru: string, en: string]> = {
   on_duty: ['На дежурстве', 'On duty'],
   busy: ['Занят', 'Busy'],
   off_duty: ['Не на смене', 'Off duty'],
+  // Check-in methods
+  smart_lock: ['Электронный замок', 'Smart lock'],
+  host_greet: ['Встретим на месте', 'We meet you'],
+  reception: ['Стойка регистрации', 'Reception'],
+  keybox: ['Сейф с ключом', 'Key safe'],
   // Deal modes
   rent_short: ['Посуточно', 'Nightly'],
   rent_long: ['Помесячно', 'Monthly'],

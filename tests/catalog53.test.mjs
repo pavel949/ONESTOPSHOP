@@ -1,7 +1,8 @@
 import {matchesStayType} from '../src/domain/residenceOffers';
 import { EMPTY_BUY_CRITERIA, isForSale, isBuyCriteriaEmpty } from '../src/domain/buySearch';
 import {areaKey,homeInDistricts,inDistricts} from '../src/domain/areaNames';
-import {shortStayMatch,hasPool} from '../src/domain/shortStaySearch';
+import {shortStayMatch} from '../src/domain/shortStaySearch';
+import {hasAmenities} from '../src/domain/stayAmenities';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
 import ts from 'typescript';
@@ -179,7 +180,7 @@ test('production guest search drops showcase entries but preserves the original 
   assert.ok(result.searchSources.offerings.some(row => row.id === original.id));
   assert.ok(!result.searchSources.offerings.some(row => row.id === sample.id));
 });
-const rentals = extract('RealEstateHub', ['listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
+const rentals = extract('RealEstateHub', ['amenityTags', 'listingPhotos', 'unifiedItems', 'stayMatches', 'filteredItems']);
 const buy = extract('InvestmentRealEstate', ['saleComplexes','settings','eligibleProjects','saleRows','filteredProperties']);
 const trips = extract('ExperiencesAndCatalog', [
   'parseDurationHours',
@@ -234,7 +235,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     t: (ru, en) => (lang === 'ru' ? ru : en),
   };
   const homes = rentals({
-    shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+    shortStayMatch,hasAmenities,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
     ...base,
     resolvePropertyGallery: guest.resolvePropertyGallery,
     marketMode: 'all',
@@ -245,7 +246,8 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     maxMonthlyBudget: 0,
     ownershipFilter: 'all',
     instantBookOnly: false,
-    poolOnly: false,
+    wanted: [],
+    minBudget: 0,
   });
   const sales = buy({
     ...base,

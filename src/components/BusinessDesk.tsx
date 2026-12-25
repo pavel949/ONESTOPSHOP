@@ -340,6 +340,12 @@ export function Operations({
       'partners',
     ],
     [
+      t('Сверить оплату переводом','Check incoming transfers'),
+      bills.filter((i) => i.status === 'unpaid' && !i.cancelledAt &&
+        ['bank_wire', 'manager_invoice'].includes(i.paymentMethod ?? '')).length,
+      'finance',
+    ],
+    [
       t('Счета на проверке','Invoices for review'),
       bills.filter((i) => i.reviewRequired && !i.serviceReviewResolvedAt)
         .length,
