@@ -1,7 +1,7 @@
 import {createHash, createHmac, timingSafeEqual} from 'node:crypto'
 import type {Express, Request} from 'express'
 import {FieldValue, type DocumentData, type Firestore, type Transaction} from 'firebase-admin/firestore'
-import {defaultDesk, deskStats, nextReminder, readDesk, type DeskSettings, type Lead} from '../src/domain/leadDesk'
+import {defaultDesk, deskStats, nextReminder, purchaseState, readDesk, type DeskSettings, type Lead} from '../src/domain/leadDesk'
 import {ADMIN_CONTACT_EMAIL} from '../src/utils/contactRouting'
 
 // Server-only collections: `leadDesk` (one clock per request) and `opsSettings`. Firestore rules
@@ -29,19 +29,69 @@ export async function deskSettings(db: Firestore, fresh = false): Promise<DeskSe
 const kinds: Record<string, Lead['kind']> = {service_enquiry: 'service', experience_enquiry: 'experience', purchase_inquiry: 'purchase', life_situation: 'help', partner_application: 'partner'}
 const kindName: Record<Lead['kind'], string> = {stay: 'Жильё', service: 'Услуга', experience: 'Впечатление', purchase: 'Покупка', help: 'Помощь', partner: 'Партнёр'}
 
+/** Short name of a request inside Telegram buttons. */
+export const leadKey = (id: string) => createHash('sha256').update(id).digest('hex').slice(0, 24)
+
 /** Starts the clock inside the CRM intake transaction. No contact details are copied here. */
 export function openLead(db: Firestore, tx: Transaction, id: string, row: DocumentData, now = Date.now()) {
   const lead: Lead = {
-    id, key: createHash('sha256').update(id).digest('hex').slice(0, 24), kind: kinds[row.enquiryType] ?? 'stay',
+    id, key: leadKey(id), kind: kinds[row.enquiryType] ?? 'stay',
     destinationId: String(row.destinationId ?? ''), state: 'open', createdAt: now, level: 0, nextAt: now + 60000,
   }
   tx.create(leads(db).doc(id), lead)
 }
 
+const inquiryOf = (db: Firestore, id: string) => db.doc('investmentInquiries/' + id)
+// The buyer's browser writes both records at once, see src/domain/purchaseIntent.ts.
+const dealOf = (db: Firestore, id: string) => db.doc('deals/deal_' + id)
+const purchasePatch = (lead: Lead, inquiry: DocumentData | undefined, deal: DocumentData | undefined, now: number) => {
+  if (lead.state === 'answered' || lead.state === 'closed') return
+  const state = purchaseState(inquiry, deal)
+  if (state === 'open' || state === lead.state) return
+  return state === 'taken' ? {state, takenAt: now, takenBy: 'CRM', level: 0, nextAt: now + 60000}
+    : {state, nextAt: FieldValue.delete(), ...(state === 'answered' ? {answeredAt: Math.max(now, lead.createdAt), answeredBy: 'CRM'} : {})}
+}
+
+/** One clock per request to buy a listed home, whoever sent it. Safe to call any number of times. */
+export async function syncPurchase(db: Firestore, id: string, now = Date.now()) {
+  if (!/^[\w-]{1,128}$/.test(id)) return
+  await db.runTransaction(async tx => {
+    const ref = leads(db).doc(id)
+    const [snap, inquiry, deal] = await tx.getAll(ref, inquiryOf(db, id), dealOf(db, id))
+    const row = inquiry.data(), lead = snap.data() as Lead | undefined
+    if (lead) {
+      const patch = purchasePatch(lead, row, deal.data(), now)
+      if (patch) tx.update(ref, patch)
+      return
+    }
+    if (!row || purchaseState(row, deal.data()) !== 'open') return
+    const createdAt = row.createdAt?.toMillis?.() ?? now
+    tx.create(ref, {
+      id, key: leadKey(id), kind: 'purchase', source: 'investmentInquiries', destinationId: String(row.destinationId ?? ''),
+      state: 'open', createdAt, level: 0, title: String(row.propertyTitle ?? '').slice(0, 160),
+      ...(Number.isFinite(row.customBudget) && row.customBudget > 0 ? {amountUsd: row.customBudget} : {}),
+      // An old request joins the queue quietly: its reminders are long overdue.
+      ...(now - createdAt < 86400000 ? {nextAt: now + 60000} : {}),
+    } satisfies Lead)
+  })
+}
+
+/** Catches requests and status changes made while no server was listening. */
+export async function reconcilePurchases(db: Firestore, now = Date.now()) {
+  const [fresh, waiting] = await Promise.all([
+    db.collection('investmentInquiries').where('status', '==', 'new').limit(500).get(),
+    leads(db).where('source', '==', 'investmentInquiries').where('state', 'in', ['open', 'taken']).limit(500).get(),
+  ])
+  const known = new Set(waiting.docs.map(d => d.id))
+  const month = now - 30 * 86400000
+  const missing = fresh.docs.filter(d => !known.has(d.id) && (d.get('createdAt')?.toMillis?.() ?? 0) >= month).map(d => d.id)
+  for (const id of [...known, ...missing]) await syncPurchase(db, id, now)
+}
+
 export async function takeLead(db: Firestore, id: string, by: {name: string; uid?: string}, now = Date.now()) {
   return db.runTransaction(async tx => {
     const ref = leads(db).doc(id), deal = db.doc('crmOpportunities/' + id)
-    const [snap, card, staff] = await tx.getAll(ref, deal, db.doc('admins/' + (by.uid || '-')))
+    const [snap, card, staff, inquiry] = await tx.getAll(ref, deal, db.doc('admins/' + (by.uid || '-')), inquiryOf(db, id))
     const lead = snap.data() as Lead | undefined
     if (!lead) return {ok: false as const}
     if (lead.state !== 'open') return {ok: false as const, lead}
@@ -53,6 +103,8 @@ export async function takeLead(db: Firestore, id: string, by: {name: string; uid
       tx.set(deal, value)
       tx.create(deal.collection('history').doc('lead_taken'), value)
     }
+    // The buyer sees in the account that the request is being worked on.
+    if (lead.source && inquiry.get('status') === 'new') tx.update(inquiry.ref, {status: 'in_review', updatedAt: FieldValue.serverTimestamp()})
     tx.update(ref, next)
     return {ok: true as const, lead: {...lead, ...next}}
   })
@@ -77,7 +129,7 @@ export const consoleLink = (desk: string, id = '', destinationId = '') => {
   } catch { return '' }
 }
 const link = (lead: Lead) => lead.kind === 'partner' ? consoleLink('partners', lead.id.replace(/^enq_/, ''), lead.destinationId)
-  : consoleLink('admin', lead.id, lead.destinationId)
+  : consoleLink(lead.source ? 'developers' : 'admin', lead.id, lead.destinationId)
 const button = (label: string, action: 'take' | 'done', key: string) => ({text: label, callback_data: action + ':' + key})
 // A button does nothing until the webhook is connected, so it is not shown before that.
 export const buttonsReady = async (db: Firestore) => (await db.doc('opsSettings/telegram').get()).get('chat') === process.env.RESORT_TELEGRAM_CHAT
@@ -112,7 +164,8 @@ async function remind(db: Firestore, lead: Lead, s: DeskSettings, owner: string)
     telegramReady() ? bot('sendMessage', {chat_id: process.env.RESORT_TELEGRAM_CHAT, text: `${text} · ${kindName[lead.kind]}\nmyUNO · CRM ${lead.id}`, reply_markup: markup(lead, buttons)}) : false,
     emailReady() ? sendDeskEmail(s.emails, 'myUNO · ' + text, link(lead) || 'CRM ' + lead.id) : false,
     owner ? db.doc(`users/${owner}/notifications/late_${lead.key}_${lead.state}_${lead.level}`).set({
-      id: `late_${lead.key}_${lead.state}_${lead.level}`, read: false, createdAt: FieldValue.serverTimestamp(), kind: 'enquiry_new', referenceId: lead.id,
+      id: `late_${lead.key}_${lead.state}_${lead.level}`, read: false, createdAt: FieldValue.serverTimestamp(), referenceId: lead.id,
+      ...(lead.source ? {kind: 'owner_alert', desk: 'developers', destinationId: lead.destinationId} : {kind: 'enquiry_new'}),
       titleRu: 'Заявка ждёт ответа', titleEn: 'Request is waiting', bodyRu: text, bodyEn: 'Open CRM',
     }).then(() => true).catch(() => false) : false,
   ])
@@ -127,12 +180,16 @@ export async function tickLeads(db: Firestore, owner: () => Promise<string>, now
   let sent = 0
   for (const doc of due.docs) {
     const claimed = await db.runTransaction(async tx => {
-      const [snap, source] = await tx.getAll(doc.ref, db.doc('enquiries/' + doc.id))
+      const purchase = doc.get('source') === 'investmentInquiries'
+      const [snap, source, deal] = await tx.getAll(doc.ref, purchase ? inquiryOf(db, doc.id) : db.doc('enquiries/' + doc.id), dealOf(db, doc.id))
       const lead = snap.data() as Lead | undefined
       if (!lead?.nextAt || lead.nextAt > now) return
-      if (!source.exists || source.get('status') === 'closed') { tx.update(doc.ref, {state: 'closed', nextAt: FieldValue.delete()}); return }
+      if (purchase) {
+        const patch = purchasePatch(lead, source.data(), deal.data(), now)
+        if (patch) { tx.update(doc.ref, patch); return }
+      } else if (!source.exists || source.get('status') === 'closed') { tx.update(doc.ref, {state: 'closed', nextAt: FieldValue.delete()}); return }
       // A reply saved while no instance was running.
-      if (source.get('adminReply') || (source.get('messages') ?? []).some((m: DocumentData) => m?.senderRole && m.senderRole !== 'client')) {
+      if (!purchase && (source.get('adminReply') || (source.get('messages') ?? []).some((m: DocumentData) => m?.senderRole && m.senderRole !== 'client'))) {
         tx.update(doc.ref, {state: 'answered', answeredBy: 'crm', answeredAt: source.get('updatedAt')?.toMillis?.() ?? now, nextAt: FieldValue.delete()})
         return
       }
@@ -207,6 +264,7 @@ export function registerLeadDesk(app: Express, deps: {
     const db = deps.db()
     if (!db) return res.sendStatus(503)
     if (!await staff(req)) return res.sendStatus(403)
+    await reconcilePurchases(db).catch(() => console.warn('[lead desk] purchase requests need review'))
     const [saved, value, recent] = await Promise.all([settingsRef(db).get(), deskSettings(db, true),
       leads(db).where('createdAt', '>=', Date.now() - 30 * 86400000).orderBy('createdAt', 'desc').limit(2000).get()])
     const rows = recent.docs.map(d => d.data() as Lead)

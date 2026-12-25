@@ -475,8 +475,8 @@ export default function InvestmentRealEstate({
       const code = getPropertyDisplayCode(selectedComplex);
       await onCreateEnquiry({
         onCreated:setReceiptId,
-        enquiryType: 'property_question',
-        subjectTitle: `Property Question: ${selectedComplex.title}`,
+        enquiryType: 'purchase_inquiry',
+        subjectTitle: `[${code}] ${selectedComplex.title}`,
         propertyId: selectedComplex.id,
         propertyCode: code,
         unitName: activeUnitName,
@@ -1266,15 +1266,15 @@ export default function InvestmentRealEstate({
                         </div>
                       ))}
                     </div>
-                    {(selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm ||
+                    {!!(selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm ||
                       selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth) && (
                       <div className="pt-1.5 border-t border-gold/25 flex flex-wrap gap-3 text-xs text-muted">
-                        {selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm && (
+                        {!!selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm && (
                           <span>
                             Sinking Fund: ฿{selectedComplex.newDevelopmentSpecs.sinkingFundThbPerSqm}/m²
                           </span>
                         )}
-                        {selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth && (
+                        {!!selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth && (
                           <span>
                             CAM: ${selectedComplex.newDevelopmentSpecs.camFeeUsdPerSqmMonth}/m²/mo
                           </span>

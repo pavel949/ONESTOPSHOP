@@ -60,7 +60,7 @@ export function pageMeta(
     return { title, description };
   }
   const ru = lang === 'ru';
-  if (projectTitle && tab === 'stays') {
+  if (projectTitle && (tab === 'stays' || tab === 'investments')) {
     return {
       title: `${projectTitle} · ${ru ? 'жилой комплекс' : 'residential project'} · ${place} | ${SITE}`,
       description: ru

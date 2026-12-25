@@ -298,6 +298,7 @@ import express from 'express';
 import { once } from 'node:events';
 import { notFound, registerPrerender } from '../server/prerender';
 import { registerSeoRoutes } from '../server/seo';
+import { homes as builtInHomes } from '../src/data/bangGuide';
 
 test('HTTP routes distinguish missing, private and temporarily unavailable pages', async (t) => {
   const app = express();
@@ -323,6 +324,15 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   for (const path of ['/', '/?tab=services', '/?tab=stays&project=approved', '/index.html']) {
     assert.equal((await get(path)).status, 200);
   }
+  // Residences that ship with the site are not in the database, yet their links are shared and reloaded.
+  for (const { id, name } of builtInHomes)
+    for (const query of ['?tab=stays&project=' + id, '?tab=investments&inv=directory&project=' + id]) {
+      const page = await get('/' + query);
+      assert.equal(page.status, 200, query);
+      assert.match(await page.text(), new RegExp('<title>[^<]*' + name.split(' ')[0]), query);
+    }
+  const lost = await (await get('/?tab=investments&project=removed')).text();
+  for (const section of ['tab=stays', 'tab=investments', 'tab=services']) assert.match(lost, new RegExp('href="[^"]*' + section));
   const buyerLink = await get('/?tab=investments&project=approved&lang=en');
   assert.equal(buyerLink.status, 200);
   assert.match(await buyerLink.text(), /<h1>Listed<\/h1>/);

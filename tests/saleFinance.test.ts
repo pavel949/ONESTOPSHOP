@@ -132,9 +132,11 @@ it('emulated sale receipt, replay, conflicts, reversal and evidence review', asy
     offers: [{ mode: 'sale' }],
   });
   const ids = ['buyer84a', 'buyer84b'];
-  for (const id of ids)
+  for (const id of ids) {
+    await db.doc('investmentInquiries/pinq_' + id).set({ userId: id, status: 'new' });
     await db.doc('deals/' + id).set({
       id,
+      inquiryId: 'pinq_' + id,
       projectId: 't84',
       ownerId: 'seller',
       userId: id,
@@ -144,6 +146,9 @@ it('emulated sale receipt, replay, conflicts, reversal and evidence review', asy
       stage: 'inquiry',
       stageHistory: [{ stage: 'inquiry' }],
     });
+  }
+  const seenByBuyer = async (id: string) =>
+    (await db.doc('investmentInquiries/pinq_' + id).get()).get('status');
   const reserve = (dealId: string) =>
     call({
       action: 'transition',
@@ -168,7 +173,9 @@ it('emulated sale receipt, replay, conflicts, reversal and evidence review', asy
       previousPrice: 500,
       reason: 'cancelled',
     });
+  assert.deepEqual([await seenByBuyer(winner), await seenByBuyer(loser)], ['reserved', 'new']);
   assert.equal((await move(winner, 2, 'reserved', 'lost')).status, 200);
+  assert.equal(await seenByBuyer(winner), 'closed');
   assert.equal((await unit.get()).data()?.status, 'available');
   assert.equal((await reserve(loser)).status, 200);
   const entries = db.collection('deals/' + loser + '/entries');

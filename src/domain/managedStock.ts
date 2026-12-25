@@ -4,8 +4,8 @@ export const villaIds=new Set(villas.flatMap(v=>v.units))
 const keys=new Set([...apartments.map(u=>u.id),...villaIds])
 type Period={from:string;until:string;value:number}
 export type Profile={sqm?:number;floor?:number;bedrooms?:number;bathrooms?:number;capacity?:number;cover?:number;ru?:string;en?:string}
-export type Stock=Record<string,{profile?:Profile;rates?:Period[];longRates?:Period[];blocks?:Period[];external?:Period[];minimums?:Period[]}>
-export type Change={ids:string[];longStay?:boolean;calendar?:string;minimum?:number;action:'import'|'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
+export type Stock=Record<string,{profile?:Profile;rates?:Period[];monthly?:number;longRates?:Period[];blocks?:Period[];external?:Period[];minimums?:Period[]}>
+export type Change={ids:string[];longStay?:boolean;calendar?:string;minimum?:number;action:'monthly'|'import'|'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
 export const validDay=(s:string)=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 export const onDay=(ranges:Period[]=[],day:string)=>ranges.find(r=>r.from<=day&&day<r.until)?.value
 export function stayTotal(stock:Stock,id:string,from:string,until:string){
@@ -19,6 +19,31 @@ export function stayTotal(stock:Stock,id:string,from:string,until:string){
    else complete=false
  }
  return complete?total:null
+}
+const nightsOf=(from:string,until:string)=>Math.round((Date.parse(until)-Date.parse(from))/86400000)
+/** From this length a stay is let by the month, not by the night. */
+export const MONTH_NIGHTS=28
+export type StayPrice={kind:'closed'}|{kind:'total'|'month'|'night';satang:number}|{kind:'ask'}
+/**
+ * What a guest is told about the price of an apartment: the sum for the chosen dates, the monthly
+ * price for a long stay, otherwise the lowest nightly price still ahead. Only figures the owner typed.
+ */
+export function stayPrice(stock:Stock,id:string,today:string,dates?:{from:string;until:string}|null):StayPrice{
+ const unit=stock[id]
+ const total=dates?stayTotal(stock,id,dates.from,dates.until):null
+ if(total===-1)return {kind:'closed'}
+ const month=unit?.monthly&&unit.monthly>0?unit.monthly:undefined
+ if(dates&&month&&nightsOf(dates.from,dates.until)>=MONTH_NIGHTS)return {kind:'month',satang:month}
+ if(total)return {kind:'total',satang:total}
+ const nightly=(unit?.rates||[]).filter(r=>r.until>today&&r.value>0).map(r=>r.value)
+ if(nightly.length)return {kind:'night',satang:Math.min(...nightly)}
+ return month?{kind:'month',satang:month}:{kind:'ask'}
+}
+export const isPriced=(p:StayPrice)=>p.kind!=='ask'&&p.kind!=='closed'
+/** Homes with a price come first; the order inside each half stays as it was. */
+export function pricedFirst<T extends {id:string}>(rows:T[],stock:Stock,today:string,dates?:{from:string;until:string}|null):T[]{
+ const priced=new Map(rows.map(r=>[r.id,isPriced(stayPrice(stock,r.id,today,dates))]))
+ return [...rows].sort((a,b)=>Number(priced.get(b.id))-Number(priced.get(a.id)))
 }
 export function changeStock(stock:Stock,c:Change,today:string):Stock{
  if(!c||!Array.isArray(c.ids)||!c.ids.length||c.ids.length>keys.size||new Set(c.ids).size!==c.ids.length||c.ids.some(id=>!keys.has(id)))throw Error('units')
@@ -45,6 +70,16 @@ export function changeStock(stock:Stock,c:Change,today:string):Stock{
      else if(!Object.hasOwn(limits,k)||typeof v!=='number'||!Number.isInteger(v)||v<limits[k][0]||v>limits[k][1])throw Error('field')
    }
    next[id]={...stock[id],profile:c.profile}
+   return next
+ }
+ if(c.action==='monthly'){
+   const price=typeof c.price==='string'?c.price.trim():'x'
+   if(c.ids.some(id=>villaIds.has(id))||price!==''&&(!/^\d{1,8}([.,]\d{1,2})?$/.test(price)||Number(price.replace(',','.'))<=0))throw Error('price')
+   for(const id of c.ids){
+     const {monthly:_,...rest}=stock[id]??{}
+     next[id]=price===''?rest:{...rest,monthly:Math.round(Number(price.replace(',','.'))*100)}
+   }
+   if(JSON.stringify(next).length>320000)throw Error('size')
    return next
  }
  const {from,until,action}=c

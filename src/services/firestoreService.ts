@@ -1536,8 +1536,8 @@ export async function createStayListing(
       rating: 0,
       image: `local://${stayId}`,
       amenities: (input.amenities || []).slice(0, 20).map((a) => clampStr(a, 60)),
-      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 75))),
-      adr: Math.max(0, Number(input.adr ?? 120)),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 0))),
+      adr: Math.max(0, Number(input.adr ?? 0)),
       description: clampStr(input.description, 2000),
       ownerId: uid,
       approvalStatus: isAdmin ? 'approved' : 'pending',
@@ -1632,8 +1632,8 @@ export async function createInvestmentPropertyListing(
       area: clampStr(input.area, 80),
       purchasePrice,
       ...(input.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(input.projectedYield)))} : {}),
-      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 80))),
-      adr: Math.max(0, Number(input.adr ?? 150)),
+      occupancyRate: Math.min(100, Math.max(0, Number(input.occupancyRate ?? 0))),
+      adr: Math.max(0, Number(input.adr ?? 0)),
       annualRevenue: Math.max(0, Number(input.annualRevenue ?? 20000)),
       maintenanceCost: Math.max(0, Number(input.maintenanceCost ?? 2500)),
       image: `local://${propertyId}`,
@@ -2362,8 +2362,8 @@ export async function createPropertyComplex(params: {
       minPricePerMonth: Math.max(0, Number(minMonthly) || 0),
       minSalePrice: Math.max(0, Number(minSale) || 0),
       ...(complex.projectedYield != null ? {projectedYield:Math.min(100, Math.max(0,Number(complex.projectedYield)))} : {}),
-      occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate ?? 78))),
-      adr: Math.max(0, Number(complex.adr ?? (minNightly || 160))),
+      occupancyRate: Math.min(100, Math.max(0, Number(complex.occupancyRate ?? 0))),
+      adr: Math.max(0, Number(complex.adr ?? (minNightly || 0))),
       rating: 0,
       bedrooms: Math.max(0, Number(complex.bedrooms ?? createdUnits[0]?.data.bedrooms ?? 1)),
       bathrooms: Math.max(0, Number(complex.bathrooms ?? createdUnits[0]?.data.bathrooms ?? 1)),
@@ -2590,7 +2590,7 @@ export async function updatePropertyComplex(params: {
       updateBody.projectedYield = Math.min(100, Math.max(0, Number(patch.projectedYield)));
     }
     if (patch.occupancyRate !== undefined) {
-      updateBody.occupancyRate = Math.min(100, Math.max(0, Number(patch.occupancyRate ?? 78)));
+      updateBody.occupancyRate = Math.min(100, Math.max(0, Number(patch.occupancyRate ?? 0)));
     }
     if (patch.adr !== undefined) updateBody.adr = Math.max(0, Number(patch.adr) || 0);
     if (patch.bedrooms !== undefined) updateBody.bedrooms = Math.max(0, Number(patch.bedrooms) || 0);
@@ -3105,8 +3105,9 @@ export async function createPropertyPurchaseInquiry(params: {
         clientName: clampStr(profile.name, 120, 'Buyer'),
         clientEmail: clampStr(profile.email, 160, 'buyer@example.com'),
         customBudget: safeBudget,
-        occupancyProjection: complex.occupancyRate || 80,
-        adrProjection: complex.adr || 180,
+        // Required by the rules. Zero means the owner gave no figure; never invent one.
+        occupancyProjection: complex.occupancyRate || 0,
+        adrProjection: complex.adr || 0,
         status: 'new',
         notes: clampStr(
           `[${dealMode === 'buy_new' ? 'Primary / Off-Plan' : dealMode === 'buy_assignment' ? 'Assignment' : 'Secondary / Resale'}] ${notes || ''}`,

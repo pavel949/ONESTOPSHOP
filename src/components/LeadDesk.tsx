@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useState} from 'react'
 import {useLanguage} from '../i18n'
+import {useCurrency} from '../currency'
 import type {DeskSettings, Lead, Operator} from '../domain/leadDesk'
 
 type Desk = {
@@ -19,8 +20,9 @@ const field = 'mt-1 block w-full min-w-0 min-h-11 rounded-ctl border bg-white px
 const small = 'min-h-11 rounded-ctl border border-line px-3 text-sm font-semibold text-brand disabled:opacity-50'
 
 /** Who is waiting for a first answer, how fast the team answers, and the rules of that clock. */
-export function LeadDesk({open}: {open: () => void}) {
+export function LeadDesk({open}: {open: (lead: Lead) => void}) {
   const {t, locale} = useLanguage()
+  const {formatPrice} = useCurrency()
   const [desk, set] = useState<Desk>()
   const [failed, fail] = useState(false)
   const [busy, lock] = useState(false)
@@ -68,8 +70,9 @@ export function LeadDesk({open}: {open: () => void}) {
     {!channels.email && <p role="status">{t('Почта не подключена.', 'Email is not connected.')}</p>}
     {desk.waiting.length > 0 && <ul className="divide-y divide-line">
       {desk.waiting.map(lead => <li key={lead.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-        <button type="button" className="min-h-11 text-left font-semibold text-brand underline" onClick={open}>
+        <button type="button" data-lead={lead.id} className="min-h-11 min-w-0 text-left font-semibold text-brand underline" onClick={() => open(lead)}>
           {kinds[lead.kind]} · {when(lead.createdAt)}
+          {lead.title && <span className="block font-normal text-body no-underline">{lead.title}{lead.amountUsd ? ' · ' + formatPrice(lead.amountUsd) : ''}</span>}
         </button>
         <span>{lead.state === 'taken' ? t('Взял(а) ', 'Taken by ') + lead.takenBy : t('Никто не взял', 'Nobody has taken it')}</span>
         {lead.state === 'open'

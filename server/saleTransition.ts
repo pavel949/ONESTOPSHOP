@@ -72,6 +72,9 @@ export async function checkSaleEntries(
   if (price && scheduled > cents(price)) throw new SaleConflict('balance');
   return { paid, scheduled, settled };
 }
+/** The buyer's account shows the request, so its status follows the deal. */
+export const inquiryStatus = (stage: string) =>
+  stage === 'viewing' ? 'in_review' : ['closed', 'lost'].includes(stage) ? 'closed' : 'reserved';
 export async function transitionSale(
   db: Firestore,
   tx: Transaction,
@@ -123,6 +126,7 @@ export async function transitionSale(
     throw new SaleConflict('commission');
   if (to === 'lost' && owner?.dealId === dealId)
     throw new SaleConflict('ownership');
+  const inquiry = validId(d.inquiryId) ? await tx.get(db.doc('investmentInquiries/' + d.inquiryId)) : undefined;
   const stamp = FieldValue.serverTimestamp();
   if (unitId) {
     if (!validId(unitId) || (!binding && !d.saleUnitId))
@@ -166,6 +170,8 @@ export async function transitionSale(
     ...(price ? { agreedPriceUsd: price } : {}),
     updatedAt: stamp,
   });
+  if (inquiry?.exists && inquiry.get('userId') === d.userId)
+    tx.update(inquiry.ref, { status: inquiryStatus(to), updatedAt: stamp });
   tx.create(ref.collection('saleTransitions').doc(String(version)), {
     from,
     to,

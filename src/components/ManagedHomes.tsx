@@ -4,7 +4,8 @@ import {Heart} from 'lucide-react'
 import {MARKET_CTA_CLASS} from './UnifiedMarketCard'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
-import {stayTotal} from '../domain/managedStock'
+import {stayTotal,stayPrice,isPriced,pricedFirst} from '../domain/managedStock'
+import {destinationDay} from '../domain/destinationClock'
 import {StayDates} from './ResortListing'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
@@ -168,7 +169,9 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const {t}=useLanguage()
  const stock=useStock()
  const dates=React.useContext(StayDates)
- const rows=(units===managed?configuredHomes(stock):units).filter(u=>(!project||u.project===project)&&(!dates||stayTotal(stock,u.id,dates.from,dates.until)!==-1))
+ const today=destinationDay('phuket')
+ const rows=pricedFirst((units===managed?configuredHomes(stock):units).filter(u=>(!project||u.project===project)&&(!dates||stayTotal(stock,u.id,dates.from,dates.until)!==-1)),stock,today,dates)
+ const priced=rows.filter(u=>isPriced(stayPrice(stock,u.id,today,dates))).length
  const title=(u:typeof managed[number])=>[u.item.name,u.label].filter(Boolean).join(' · ')
  const details=(u:Unit)=>[
   u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
@@ -191,8 +194,8 @@ export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],
  const groups=groupHomes(rows)
  const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
  return <section className="my-6 space-y-4 min-w-0">
-  <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
-  <p className="text-sm">{dates&&rows.some(u=>(stayTotal(stock,u.id,dates.from,dates.until)??0)>0)?t('Цены указаны за весь срок. Команда на Пхукете подтвердит доступность.','Prices cover the entire stay. Our Phuket team will confirm availability.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
+  <h2 className="font-semibold text-xl">{t('Апартаменты под нашим управлением','Apartments we manage')} · {rows.length}</h2>
+  <p className="text-sm">{priced?t('Команда на Пхукете подтвердит даты и итоговую сумму.','Our Phuket team confirms the dates and the final amount.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
   {open&&!flat?groups.map(items=>{
     const {item,project:id}=items[0]
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
