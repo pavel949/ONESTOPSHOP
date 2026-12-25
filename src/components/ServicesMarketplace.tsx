@@ -1,3 +1,4 @@
+import {track} from '../utils/analytics';
 import {serviceCategoryOptions,canCreateServiceCategory,type ServiceCategorySource} from '../domain/serviceCategoryRegistry';
 import {areaLabel,canonicalArea} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
@@ -1032,6 +1033,7 @@ export default function ServicesMarketplace({
         if (!response.ok) throw Error(String(response.status));
         const {reference}=await response.json() as {reference:string};
         forgetSchedule('airport-hkt');
+        track('enquiry_submit',{kind:'airport_transfer',destination:destinationId});
         setGuestReply(replyText(guestForm.value,t)+' · '+t('Заявка','Request')+' '+reference);
         setEnquirySent(true);
       } catch {

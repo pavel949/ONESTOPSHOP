@@ -58,7 +58,7 @@ export function OwnHere({project,name,unitName,villas=false}:{project:string;nam
       {t('Купить в ','Own a home at ')}{name}
     </h2>
     {count>0?<>
-      <p>{t('Многие покупают там, где уже пожили. Пока вы здесь, посмотрите '+homes+' на продажу в этом же комплексе.','Many buyers choose a place they have already stayed in. While you are here, see the '+homes+' for sale in this residence.')}</p>
+      <p>{t('Понравилось место? Посмотрите '+homes+' на продажу в этом же комплексе.','Like it here? See the '+homes+' for sale in this residence.')}</p>
       <p className="font-semibold text-brand tabular-nums" data-own-here-count={count}>
         {t('В продаже','For sale')} · {count}{fromUsd!=null&&<> · {count>1&&t('от ','from ')}{formatPrice(fromUsd)}</>}
       </p>

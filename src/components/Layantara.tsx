@@ -1,5 +1,6 @@
 import { StayHost } from "./StayHost";
 import { OwnHere } from "./OwnHere";
+import { track } from "../utils/analytics";
 import { resortKey } from "../domain/residenceOffers";
 import LayantaraTermsEditor from "./LayantaraTermsEditor";
 import {
@@ -626,6 +627,7 @@ export function Layantara({
         return;
       }
       if (!receipt?.id) throw Error("missing confirmation");
+      if (!receipt.existing) track("enquiry_submit", { kind: "booking_inquiry", destination: "phuket" });
       clearDraft();
       setResume(null);
       done({
