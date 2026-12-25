@@ -7,7 +7,7 @@ export function StartVisit({resume, open}: {resume:boolean, open:()=>void}) {
   const {t}=useLanguage();
   return <div className="flex justify-center mt-2">
     <button type="button" data-plan aria-haspopup="dialog" onClick={open} className="text-brand font-semibold text-sm inline-flex gap-2 items-center rounded-full py-2 px-3 min-h-11 hover:bg-mist">
-      <Compass size={17}/>{resume ? t('Мой план','My plan') : t('Подобрать район','Pick an area')}<ChevronRight size={16}/>
+      <Compass size={17}/>{resume ? t('С чего начать','Your next steps') : t('Что вы планируете?','What brings you here?')}<ChevronRight size={16}/>
     </button>
   </div>;
 }
@@ -50,7 +50,7 @@ export function VisitPlanner({destination,visit,setVisit,close,pick,quiz,help}:{
       {visit ? t('С чего начать','Your next steps') : t('Что вы планируете?','What brings you here?')}
     </h2>
     <p className="my-3 text-sm text-muted">{visit
-      ? t('Откройте любой раздел. Вернуться к плану можно с главной страницы.','Open any section. Return to your plan from the home page.')
+      ? t('Откройте любой раздел. Вернуться к списку можно с главной страницы.','Open any section. Return to this list from the home page.')
       : t('Выберите цель и сразу посмотрите варианты. Вход не нужен.','Choose a goal to start exploring. No sign-in needed.')}</p>
     <div className="space-y-2">
       {visit ? visit.tasks.map(task=>
@@ -68,7 +68,7 @@ export function VisitPlanner({destination,visit,setVisit,close,pick,quiz,help}:{
     </div>
     <div className="flex justify-between flex-wrap gap-x-4 text-sm text-brand font-semibold mt-3">
       <button type="button" className="min-h-11 hover:underline text-left" onClick={()=>visit?setVisit(null):quiz()}>
-        {visit?t('Выбрать другую цель','Change goal'):t('Составить подробный план','Customize my plan')}
+        {visit?t('Выбрать другую цель','Change goal'):t('Ответить на несколько вопросов','Answer a few questions')}
       </button>
       <button type="button" className="min-h-11 hover:underline" onClick={help}>{t('Помощь и безопасность','Help and safety')} →</button>
     </div>

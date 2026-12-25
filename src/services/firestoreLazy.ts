@@ -54,6 +54,7 @@ export const reviewKycUpload = lazy('reviewKycUpload');
 export const fetchPendingKycUsers = lazy('fetchPendingKycUsers');
 export const toggleUserRelocationTask = lazy('toggleUserRelocationTask');
 export const addUserRelocationTasks = lazy('addUserRelocationTasks');
+export const saveUserTrip = lazy('saveUserTrip');
 export const removeUserRelocationTasks = lazy('removeUserRelocationTasks');
 export const updateCrmLeadPipelineStage = lazy('updateCrmLeadPipelineStage');
 export const saveDestinationPreset = lazy('saveDestinationPreset');

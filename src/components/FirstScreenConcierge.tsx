@@ -84,7 +84,7 @@ import {
 const GooglePlacesSearchInput = lazy(() => import('./GooglePlacesSearchInput'));
 
 export type QuickActionTarget = {
-  tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
+  tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'trip' | 'investments' | 'consoles';
   serviceCategory?: string;
   relatedBookingId?: string;
   /** Open the services/experiences catalog pre-filtered to this saved offer title. */
@@ -119,8 +119,7 @@ interface FirstScreenConciergeProps {
   onSelectRole: (role: PlatformRole) => void;
   retry?: () => void;
   onNavigateAction: (target: QuickActionTarget) => void;
-  planReady?: boolean;
-  onOpenQuiz: () => void;
+  onOpenTrip: () => void;
   /** Open the trip workflow; the link falls back to the public transfers page. */
   onOpenBookedStay?: () => void;
   onOpenSosRoute: (topic?: SosTopicId) => void;
@@ -172,8 +171,7 @@ export default function FirstScreenConcierge({
   activeRole,
   activeDestination,
   retry,
-  planReady,
-  onOpenQuiz,
+  onOpenTrip,
   onOpenBookedStay,
   onOpenSosRoute,
   onOpenMarketHub,
@@ -737,7 +735,7 @@ export default function FirstScreenConcierge({
   const bookedStayParams = new URLSearchParams({ dest: destId, tab: 'services', svc: 'transfer' });
   const bookedStayUrl = marketPath(bookedStayParams) + '?' + new URLSearchParams({ lang: locale });
   const myTripUrl = '/?' + new URLSearchParams({
-    tab: 'crm-profile', section: 'trips', dest: destId, lang: locale,
+    tab: 'trip', dest: destId, lang: locale,
   });
   const customerView = activeRole === 'tourist' || activeRole === 'expat';
   const activeModeLabel =
@@ -809,13 +807,11 @@ export default function FirstScreenConcierge({
           ) : (
             <button
               type="button"
-              onClick={onOpenQuiz}
+              onClick={onOpenTrip}
               className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               <span>
-                {planReady
-                  ? t('Мой план поездки', 'My trip plan')
-                  : t('Подобрать под мои даты', 'Plan my trip')}
+                {t('План поездки', 'Trip plan')}
               </span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
@@ -884,9 +880,14 @@ export default function FirstScreenConcierge({
                 <a
                   data-open-my-trip
                   href={myTripUrl}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                    e.preventDefault();
+                    onOpenTrip();
+                  }}
                   className="inline-flex min-h-11 items-center text-xs font-semibold text-muted hover:text-ocean hover:underline"
                 >
-                  {t('Моя поездка', 'My trip')}
+                  {t('План поездки', 'Trip plan')}
                 </a>
               )}
               <a
