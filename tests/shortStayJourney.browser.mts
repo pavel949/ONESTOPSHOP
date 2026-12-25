@@ -146,15 +146,13 @@ try {
   const card = (name: string) => guest.locator('article[data-offer-card]').filter({hasText: name})
   await card('Кондо Раваи').waitFor()
   await guest.getByRole('button', {name: /^Фильтры/}).click()
+  const filters = guest.locator('dialog.filter-sheet[open]')
   const pick = async (title: string, values: string[]) => {
-    const facet = guest.locator('details').filter({has: guest.locator('summary', {hasText: title})}).first()
-    await facet.locator('summary').click()
-    for (const value of values) await facet.getByRole('checkbox', {name: value, exact: true}).check()
-    await facet.getByRole('button', {name: 'Готово'}).click()
+    for (const value of values) await filters.getByRole('group', {name: title, exact: true}).getByRole('checkbox', {name: value, exact: true}).check()
   }
   await pick('Район', ['Камала', 'Сурин'])
-  await pick('Тип жилья', ['Виллы', 'Отели'])
-  await guest.getByRole('button', {name: /К результатам/}).click()
+  await pick('Тип', ['Виллы', 'Отели'])
+  await filters.getByRole('button', {name: /^Показать \d/}).click()
   await card('Кондо Раваи').waitFor({state: 'detached'})
   await card('Вилла Сурин').waitFor()
   // Friday and Saturday 3000, Sunday 2500, cleaning 500.

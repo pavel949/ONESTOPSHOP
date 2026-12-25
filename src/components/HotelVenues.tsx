@@ -26,12 +26,13 @@ export function useHotelVenues(destinationId: string, action: 'table' | 'time' |
   return loaded.rows.filter(x => x.place.action === action && (!words || [x.hotel, x.area, x.place.name, x.place.nameEn, x.place.about, x.place.aboutEn].join(' ').toLowerCase().includes(words)))
 }
 
-export function HotelVenueCards({rows, destinationId, start}: {rows: HotelVenue[]; destinationId: string; start?: Partial<When>}) {
+/** `inGrid`: the cards join the grid they stand in instead of opening their own. */
+export function HotelVenueCards({rows, destinationId, start, inGrid}: {rows: HotelVenue[]; destinationId: string; start?: Partial<When>; inGrid?: boolean}) {
   const {t, lang} = useLanguage()
   const [open, setOpen] = useState<HotelVenue>()
   if (!rows.length) return null
   return <>
-    <div className={MARKET_GRID_CLASS}>{rows.map(row => {
+    <div className={inGrid ? 'contents' : MARKET_GRID_CLASS}>{rows.map(row => {
       const {place} = row, table = place.action === 'table', name = wording(place.name, place.nameEn, lang)
       const prices = (place.treatments ?? []).flatMap(x => x.thb ?? [])
       return <UnifiedMarketCard key={row.venue} onCardClick={() => setOpen(row)} title={name}

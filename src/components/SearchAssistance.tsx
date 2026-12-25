@@ -102,10 +102,10 @@ function AssistanceForm({
   return (
     <details
       open={expanded} onToggle={e=>expand(e.currentTarget.open)} data-assistance
-      className={specific?'w-full space-y-2 text-sm text-left text-ink':'rounded-card border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
+      className={specific?(plan?'w-full ':'')+'space-y-2 text-sm text-left text-ink':'rounded-card border bg-brand-50 p-3 mx-auto max-w-lg text-sm text-left text-ink'}
     >
       <summary className={specific?'min-h-11 px-4 py-3 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-sm font-semibold bg-brand hover:bg-brand-hover text-white rounded-full text-center':'cursor-pointer font-semibold py-3'}>
-        {plan?t('Отправить всё одной заявкой','Send as one request'):kind==='yacht'?t('Проверить яхту на мои даты','Check yacht availability'):kind==='dining'?t('Запросить столик','Request a table'):kind==='tour'?t('Уточнить даты и цену','Check dates and price'):specific?t('Уточнить условия','Check terms'):t('Помогите мне с подбором', 'Help me find a match')}
+        {plan?t('Отправить всё одной заявкой','Send as one request'):!specific?t('Помогите мне с подбором', 'Help me find a match'):kind==='dining'?t('Запросить стол','Request a table'):kind==='flowers'?t('Уточнить доставку','Check delivery'):kind?t('Проверить даты','Check dates'):t('Уточнить условия','Check terms')}
       </summary>
       {!specific && <p>{topic}</p>}
       {plan&&expanded&&<div className="grid grid-cols-2 gap-2">

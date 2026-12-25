@@ -8,12 +8,14 @@ export type Stock=Record<string,{profile?:Profile;rates?:Period[];monthly?:numbe
 export type Change={ids:string[];longStay?:boolean;calendar?:string;minimum?:number;action:'monthly'|'import'|'minimum'|'clearMinimum'|'rate'|'reset'|'block'|'release'|'profile';from:string;until:string;price:string;profile?:Profile}
 export const validDay=(s:string)=>typeof s==='string'&&/^20\d\d-\d\d-\d\d$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s
 export const onDay=(ranges:Period[]=[],day:string)=>ranges.find(r=>r.from<=day&&day<r.until)?.value
+/** The owner closed the night, or the calendar of another booking site did. */
+export const nightTaken=(stock:Stock,id:string,day:string)=>!!(onDay(stock[id]?.blocks,day)||onDay(stock[id]?.external,day))
 export function stayTotal(stock:Stock,id:string,from:string,until:string){
  if(!validDay(from)||!validDay(until)||until<=from||Date.parse(until)-Date.parse(from)>180*86400000)return null
  let total=0,complete=true
  for(let ms=Date.parse(from);ms<Date.parse(until);ms+=86400000){
    const day=new Date(ms).toISOString().slice(0,10)
-   if(onDay(stock[id]?.blocks,day)||onDay(stock[id]?.external,day))return -1
+   if(nightTaken(stock,id,day))return -1
    const price=onDay(stock[id]?.rates,day)
    if(price)total+=price
    else complete=false

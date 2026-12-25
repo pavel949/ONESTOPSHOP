@@ -6,9 +6,9 @@ import {RequestReview,ScheduleDraft} from './RequestReview'
 import {forgetSchedule} from '../domain/requestDraft'
 import {BookingDate,RequestReceipt} from './RequestFields'
 import {useStock,refreshStock} from './StockStore'
-import {stayPrice} from '../domain/managedStock'
+import {nightTaken,stayPrice} from '../domain/managedStock'
 import {ResidenceCounts} from './ResidenceCounts'
-import {defaultFlowers,FlowerSelection} from './FlowerSelection'
+import {defaultFlowers} from './FlowerSelection'
 import {selectFlowers,validFlowerRequest} from '../domain/flowerSelection'
 import {StayFields} from './StayFields'
 import {StayDates} from './ResortListing'
@@ -316,6 +316,7 @@ function Details({ item, close, askTable }: { item: BangCard; close: () => void;
 
 export function BangGuide({
   diningPrefs,
+  flowers=defaultFlowers,
   pager,
   compact=false,
   embedded=false,
@@ -328,6 +329,7 @@ export function BangGuide({
   kind = 'all',
 }: {
   diningPrefs?:DiningPrefs;
+  flowers?:typeof defaultFlowers;
   section: Section;
   destinationId: string;
   query?: string;
@@ -344,7 +346,6 @@ export function BangGuide({
   const offerPrice = (baht: number) => ratesPerUsd.THB > 0 ? formatPrice(baht / ratesPerUsd.THB) : price(baht);
   const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
-  const [flowers,filterFlowers]=useState(defaultFlowers)
   const [table,askTable]=useState<BangCard>()
   const dialogs=<>
     {item&&<Details item={item} askTable={askTable} close={()=>select(undefined)}/>}
@@ -386,163 +387,52 @@ export function BangGuide({
       : section === 'flowers'
         ? t('Букеты и композиции под заказ', 'Bouquets and arrangements to order')
         : t('Рестораны', 'Restaurants');
-  const hideHeader = embedded && section === 'dining';
+  // Restaurants stand in the one grid of the page; its other cards come from the catalogue and the hotels.
+  const inGrid = embedded && section === 'dining';
+  const hideHeader = section === 'flowers' || inGrid;
+  const cards = (pager?.visible('guide',rows)??rows).map((row) => {
+    const tags = (lang === 'ru' ? row.tags : row.tagsEn.map(x => t(x, x))).slice(0, 2).join(' · ');
+    const open = () => row.project && contact?.openProject ? contact.openProject(row.id) : select(row);
+    const act = (e:React.MouseEvent) => { e.stopPropagation(); if (section === 'dining') askTable(row); else open(); };
+    return <UnifiedMarketCard key={row.id} squareMedia={section === 'flowers'} onCardClick={open}
+      media={<img {...responsive(row.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} loading="lazy" decoding="async" alt={row.name}
+        className="size-full object-cover motion-safe:transition-transform group-hover:scale-[1.03]"/>}
+      mediaOverlays={row.images.length > 1 && <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full bg-ink/75 px-2 py-1 text-xs font-semibold text-white tabular-nums">
+        <Images size={13} aria-hidden="true"/>{row.images.length}</span>}
+      eyebrow={section === 'flowers' ? row.supplier || t('Пхукет', 'Phuket') : [row.area || t('Пхукет', 'Phuket'), tags].filter(Boolean).join(' · ')}
+      title={row.name} onTitleClick={(e) => { e.stopPropagation(); open(); }}
+      facts={section === 'flowers' ? tags : section === 'homes' ? t(row.description, row.en) : row.address}
+      price={row.priceTHB != null ? '≈ ' + offerPrice(row.priceTHB)
+        : section === 'dining' ? <span className="text-sm font-medium text-muted">{t('Столик через нас', 'Booked through us')}</span>
+        : section === 'homes' ? <ResidenceCounts id={row.id}/> : undefined}
+      action={<button type="button" data-offer-action="" onClick={act} className={MARKET_CTA_CLASS}>
+        {section === 'dining' ? t('Запросить стол', 'Request a table') : section === 'flowers' ? t('Уточнить доставку', 'Check delivery') : t('О проекте', 'Explore project')}</button>}/>;
+  });
   return (
     <section
       data-guide={section}
       aria-label={title}
-      className={hideHeader ? 'min-w-0 text-ink' : 'min-w-0 text-ink my-5'}
+      className={inGrid ? 'contents' : hideHeader ? 'min-w-0 text-ink' : 'min-w-0 text-ink my-5'}
     >
       {!hideHeader && (
         <>
-          <p className={section==='flowers'?'hidden':'text-xs font-semibold tracking-widest uppercase text-brand'}>
-            {section === 'homes'||section==='flowers'
-              ? t('Пхукет', 'Phuket')
-              : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
+          <p className="text-xs font-semibold tracking-widest uppercase text-brand">
+            {section === 'homes' ? t('Пхукет', 'Phuket') : t('Пхукет   /   Бангтао', 'Phuket   /   Bang Tao')}
           </p>
-          <h2 className={section==='flowers'?'font-semibold text-base mb-1':'font-semibold text-2xl sm:text-3xl tracking-tight my-2'}>
+          <h2 className="font-semibold text-2xl sm:text-3xl tracking-tight my-2">
             {title}{' '}
-            <span className="text-base font-normal text-muted">
-              {rows.length}
-            </span>
+            <span className="text-base font-normal text-muted">{rows.length}</span>
           </h2>
           <p className="mb-4 text-sm text-muted">
-            {section==='flowers'?t('Цены ориентировочные, без доставки. Флорист подтвердит состав, стоимость и время. Заявка не резервирует цветы.','Estimates, delivery excluded. The florist will confirm the arrangement, price and time. An enquiry does not reserve flowers.'):t(
-              section === 'homes'
-                ? 'Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.'
-                : 'Перед заказом мы уточним цену и наличие.',
-              section === 'homes'
-                ? 'Residence directory · check individual apartment and villa listings for availability'
-                : 'Local guide · confirm availability and prices',
-            )}
+            {section === 'homes'
+              ? t('Выберите комплекс, чтобы посмотреть фотографии и узнать, что есть на территории. Цены указаны в предложениях квартир и вилл.', 'Residence directory · check individual apartment and villa listings for availability')
+              : t('Перед заказом мы уточним цену и наличие.', 'Local guide · confirm availability and prices')}
           </p>
         </>
       )}
-      {section==='flowers'&&<FlowerSelection capped={!!maxTHB} candidates={candidates} value={flowers} change={filterFlowers} count={rows.length}/>}
-      {section==='dining' ? (
-        <div className={MARKET_GRID_CLASS}>
-          {(pager?.visible('guide',rows)??rows).map((row) => {
-            const tags = (lang === 'ru' ? row.tags : row.tagsEn.map(x => t(x, x))).slice(0, 2).join(' · ');
-            const eyebrow = [row.area || t('Пхукет', 'Phuket'), tags].filter(Boolean).join(' · ');
-            const openRow = () => select(row);
-            return (
-              <UnifiedMarketCard
-                key={row.id}
-                onCardClick={openRow}
-                media={
-                  <img
-                    {...responsive(row.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
-                    className="w-full h-full object-cover motion-safe:transition-transform group-hover:scale-[1.03]"
-                    loading="lazy"
-                    decoding="async"
-                    alt={row.name}
-                  />
-                }
-                mediaOverlays={
-                  row.images.length > 1 ? (
-                    <span className="pointer-events-none absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 bg-ink/75 text-xs font-semibold text-white px-2 py-1 rounded-full tabular-nums">
-                      <Images size={13} aria-hidden="true" />
-                      {row.images.length}
-                    </span>
-                  ) : undefined
-                }
-                eyebrow={eyebrow}
-                title={row.name}
-                onTitleClick={(e) => {
-                  e.stopPropagation();
-                  openRow();
-                }}
-                facts={row.address}
-                price={row.priceTHB != null ? <span className="tabular-nums">≈ {offerPrice(row.priceTHB)}</span> : (
-                  <span className="font-sans text-xs font-medium text-muted">{t('Столик через нас', 'Booked through us')}</span>
-                )}
-                action={
-                  <button
-                    type="button"
-                    data-offer-action=""
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      askTable(row);
-                    }}
-                    className={MARKET_CTA_CLASS}
-                  >
-                    {t('Запросить стол', 'Request a table')}
-                  </button>
-                }
-              />
-            );
-          })}
-        </div>
-      ) : (
-      <div
-        className={
-          section === 'flowers' ? 'grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4' : 'grid gap-4 sm:grid-cols-2'
-        }
-      >
-        {(pager?.visible('guide',rows)??rows).map((row) => (
-          <button
-            key={row.id}
-            type="button"
-            data-offer-card="" className="group text-left flex flex-col min-w-0 rounded-sheet bg-white overflow-hidden border border-line hover:shadow-md focus-visible:outline-brand"
-            onClick={() => row.project && contact?.openProject?contact.openProject(row.id):select(row)}
-          >
-            <div
-              className={
-                'relative w-full overflow-hidden bg-wash ' +
-                (section === 'flowers' ? 'aspect-square' : 'aspect-[16/10]')
-              }
-            >
-              <img
-                {...responsive(row.images[0], '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')}
-                className="absolute inset-0 w-full h-full object-cover motion-safe:transition-transform group-hover:scale-105"
-                loading="lazy"
-                decoding="async"
-                alt={row.name}
-              />
-              {row.images.length > 1 && (
-                <span className="absolute flex items-center gap-1 right-3 bottom-3 bg-black/65 text-xs font-semibold text-white px-2.5 py-1.5 rounded-full">
-                  <Images size={14} />
-                  {row.images.length}
-                </span>
-              )}
-            </div>
-            {section==='flowers'?<div className="flex flex-col flex-1 gap-1 w-full p-3 break-words">
-              <h3 className="text-sm font-semibold">{row.name}</h3>
-              <span className="text-xs text-muted">{(lang==='ru'?row.tags:row.tagsEn).slice(0,2).join(' · ')}</span>
-              {row.supplier&&<span className="text-xs text-muted">{row.supplier}</span>}
-              <strong className="mt-auto">{row.priceTHB==null?t('По запросу','On request'):'≈ '+offerPrice(row.priceTHB)}</strong>
-              <span className="text-brand text-sm font-medium">{t('Уточнить доставку','Check delivery')} ›</span>
-            </div>:<><div className="p-4 space-y-2 w-full">
-              <p className="text-xs font-medium text-brand">
-                {row.supplier ||
-                  (lang === 'ru' ? row.tags : row.tagsEn.map(x=>t(x,x)))
-                    .slice(0, 2)
-                    .join(' · ')}
-              </p>
-              <div className="flex justify-between gap-2">
-                <h3 className="font-semibold text-lg leading-tight break-words">
-                  {row.name}
-                </h3>
-                {row.priceTHB != null && (
-                  <strong className="whitespace-nowrap">
-                    {price(row.priceTHB)}
-                  </strong>
-                )}
-              </div>
-              {section==='homes'&&<ResidenceCounts id={row.id}/>}
-              <p className="text-sm leading-relaxed text-muted line-clamp-2">
-                {t(row.description, row.en)}
-              </p>
-            </div>
-            <div className="mt-auto flex gap-1.5 w-full items-center text-xs text-muted px-4 pb-4">
-              <MapPin className="shrink-0" size={15} />
-              <span className="truncate">{row.address}</span>
-            </div></>}
-          </button>
-        ))}
-      </div>
-      )}
-      {pager?.more('guide',rows.length)}
+      <div className={inGrid ? 'contents' : MARKET_GRID_CLASS}>{cards}</div>
+      <div className="col-span-full empty:hidden">{pager?.more('guide',rows.length)}</div>
+      {section==='flowers'&&<p className="mt-3 text-sm text-muted">{t('Цены ориентировочные, без доставки. Флорист подтвердит состав, стоимость и время. Заявка не резервирует цветы.','Estimates, delivery excluded. The florist will confirm the arrangement, price and time. An enquiry does not reserve flowers.')}</p>}
       {dialogs}
     </section>
   );
@@ -705,7 +595,7 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
         data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day}}
         apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'')}
         if(d.adults)count(Number(d.adults))}}/>}
-      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
+      {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined} taken={stockId?night=>nightTaken(stock,stockId,night):undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {stockWarning&&<p className="text-sm font-medium text-ochre" role="alert">{stockWarning}</p>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote?.kind==='closed'?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quoted||t('Цена по запросу','Price on request')}</p>}

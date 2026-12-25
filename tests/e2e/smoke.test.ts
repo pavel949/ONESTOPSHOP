@@ -321,12 +321,11 @@ describe('search history and constraints', () => {
       await form.locator('button[type=submit]').click();
       await page.waitForURL(/tab=experiences/, {timeout:10000});
       await page.reload();
-      await page.getByRole("button",{name:/^Фильтры/}).click();
-      await page.locator('input[type=date]:visible').first().waitFor({timeout:12000});
+      await page.locator('main input[type=date]:visible').first().waitFor({timeout:12000});
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Catamaran'));
-      assert.equal(await page.locator('input[type=date]:visible').first().inputValue(), date);
+      assert.equal(await page.locator('main input[type=date]:visible').first().inputValue(), date);
       assert.equal(new URL(page.url()).pathname,'/phuket/experiences/yachts');
-      assert.equal(await page.getByRole('spinbutton',{name:'Количество гостей'}).inputValue(), '4');
+      assert.equal(await page.getByLabel('Размер группы').inputValue(), '4');
       await page.goBack();
       await page.locator('#hero-search-query').waitFor();
       assert.equal(await page.locator('#hero-search-query').inputValue(), 'Catamaran');
@@ -340,13 +339,18 @@ it('preserves checkout dates and five guests from stay results to the resort', a
   const page = await browser.newPage(MOBILE);
   try {
     await open(page, 'tab=stays&lang=ru');
-    const fields = page.locator('#stay-criteria');
-    if (!await fields.isVisible()) await page.locator('[aria-controls=stay-criteria]').first().click();
-    await fields.locator('select').selectOption('5');
-    const dates = fields.locator('input[type=date]');
-    const arrival = await dates.first().inputValue();
-    const departure = await dates.last().inputValue();
-    assert.ok(arrival && departure > arrival);
+    await page.getByLabel('Гости',{exact:true}).selectOption('5');
+    // Both days are chosen in one calendar: the first tap is the arrival, the second the departure.
+    await page.locator('[data-search-dates]').click();
+    const calendar = page.locator('dialog.range-panel[open]');
+    const free = calendar.locator('button[data-day]:enabled');
+    const arrival = await free.nth(12).getAttribute('data-day');
+    const departure = await free.nth(18).getAttribute('data-day');
+    await free.nth(12).click();
+    await free.nth(18).click();
+    await calendar.getByRole('button',{name:'Выбрать 6 ночей',exact:true}).click();
+    await calendar.waitFor({state:'detached'});
+    await page.waitForURL(url => url.searchParams.get('arrival')===arrival && url.searchParams.get('departure')===departure);
     await page.getByRole('button', {name:/Layantara Villa Resort/i}).first().click();
     const resort = page.locator('#villa-dates');
     assert.equal(await resort.getByLabel('Взрослые').inputValue(), '5');
@@ -423,7 +427,7 @@ it('a table is asked for in one step and a bouquet right under its description o
  try{
   for(const [path,open,field] of [
    ['/phuket/experiences/restaurants','main article button:has-text("Запросить стол")','Сегодня'],
-   ['/phuket/services/flowers','[data-guide=flowers] button[data-offer-card]','Дата доставки на Пхукете'],
+   ['/phuket/services/flowers','[data-guide=flowers] [data-offer-card] [data-offer-action]','Дата доставки на Пхукете'],
   ]){
    await page.goto(BASE+path+'?lang=ru')
    await page.locator(open).first().click({timeout:15000})
@@ -467,19 +471,23 @@ it('keeps made-to-order bouquets when a date is chosen and applies the price lim
  const page=await browser.newPage({viewport:{width:1280,height:900}})
  try{
   await page.goto(BASE+'/phuket/services/flowers?lang=ru')
-  const total=async()=>Number((await page.locator('main').getByText(/В каталоге ·\s*\d+/).first().innerText()).match(/\d+/)![0])
-  const cards=page.locator('[data-guide=flowers] button[data-offer-card]')
+  const total=async()=>Number((await page.locator('[data-market-results]').innerText()).match(/Найдено ·\s*(\d+)/)![1])
+  const cards=page.locator('[data-guide=flowers] [data-offer-card]')
   await cards.first().waitFor({timeout:12000})
   const all=await total()
-  await page.getByRole('button',{name:'Сегодня',exact:true}).first().click()
+  await page.getByLabel('Дата услуги').fill(new Date(Date.now()+3*86400000).toISOString().slice(0,10))
   await page.waitForURL(url=>url.searchParams.has('serviceDay'))
   assert.ok(await cards.count()>0,'a date must not hide bouquets')
-  await page.getByRole('button',{name:'Цена до',exact:true}).first().click()
-  await page.getByLabel(/Максимальная цена за единицу/).fill('2500')
+  await page.getByRole('button',{name:/^Фильтры/}).click()
+  const filters=page.locator('dialog.filter-sheet[open]')
+  await filters.getByRole('spinbutton',{name:/до$/}).fill('2500')
   await page.waitForURL(url=>url.searchParams.has('budget'))
+  const left=await total()
+  assert.ok(left>0&&left<all,'dearer bouquets leave the count')
+  await filters.getByRole('button',{name:'Показать '+left,exact:true}).click()
+  await filters.waitFor({state:'detached'})
   assert.ok(await cards.count()>0,'bouquets under the limit stay')
-  assert.ok(await total()<all,'dearer bouquets leave the count')
-  assert.equal(await page.getByRole('navigation',{name:'Разделы услуг'}).getByRole('button',{pressed:true}).innerText(),'Цветы')
+  await page.locator('main h1').filter({hasText:'Цветы'}).waitFor()
  }finally{await page.close()}
 })
 
@@ -574,7 +582,7 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         ['experiences','Яхты и катамараны','experiences/yachts'],
         ['services','Авто и байки','services/car-rental'],
         ['investments','Новостройки','real-estate/new-developments'],
-        ['investments','Вторичное жильё','real-estate/resale'],
+        ['investments','Вторичное','real-estate/resale'],
         ['investments','Комплексы','real-estate/projects'],
       ]){
         await open(page,'lang=ru&tab='+(tab==='services'?'home':tab));
@@ -587,14 +595,19 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
           await nav.locator('[aria-pressed=true]').filter({hasText:label}).waitFor()
           assert.equal(await nav.getByRole('button',{name:/Переуступки/}).count(),0)
           if(path.endsWith('new-developments')){
-            const assignments=page.getByRole('group',{name:'Тип продажи'}).getByRole('button',{name:'Переуступки'})
+            const window=page.locator('dialog.filter-sheet[open]')
+            const sale=window.getByRole('group',{name:'Тип продажи'})
+            const assignments=sale.getByRole('radio',{name:'Переуступки'})
+            await page.getByRole('button',{name:/^Фильтры/}).click()
             await assignments.click()
             await page.waitForURL(url=>url.pathname==='/phuket/'+path&&url.searchParams.get('inv')==='assignments')
             await page.reload()
+            await page.getByRole('button',{name:/^Фильтры/}).click()
             await assignments.waitFor()
-            assert.equal(await assignments.getAttribute('aria-pressed'),'true')
-            await page.getByRole('button',{name:'Все новостройки',exact:true}).click()
+            assert.ok(await assignments.isChecked())
+            await sale.getByRole('radio',{name:'Все новостройки'}).click()
             await page.waitForURL(url=>url.searchParams.get('inv')==='new_builds')
+            await window.getByRole('button',{name:'Закрыть',exact:true}).click()
           }
         }
         else {

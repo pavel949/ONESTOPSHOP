@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalize, recommendations } from '../src/domain/storefront';
-test('editor settings preserve bilingual fallback, valid filters and block order', () => {
+test('editor settings preserve bilingual fallback and block order', () => {
   const s = normalize('stays', {
     title: { ru: ' Тест ', en: '' },
-    enabled: ['pool', 'price'],
     order: ['tips', 'catalog', 'extras'],
   });
   assert.equal(s.title.ru, 'Тест');
   assert.equal(s.title.en, 'Before booking a stay');
-  assert.deepEqual(s.enabled, ['pool']);
   assert.equal(s.order[0], 'tips');
   assert.equal(
     normalize('stays', { order: ['tips', 'tips', 'extras'] }).order[0],

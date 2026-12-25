@@ -51,7 +51,7 @@ function catalog(component: string, names: string[], defaults: Inputs, extra = '
     const result = runInNewContext(code + '\n' + target, {
       activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath,verticalById:new Map(),shelf:{text:()=>""},fleetPath:yachtPath,sortBy:"featured",
       SERVICE_GROUPS_META,inDistricts,homeInDistricts,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText,
-      topics:[],areas:[],classes:[],browse:{matches:districts.matches,count:Number(input.browseCount??0)},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
+      topics:[],areas:[],classes:[],browse:{matches:districts.matches,touched:!!input.browseTouched},tourPath:(o:any)=>[ {ru:o.subcategory,en:o.subcategory} ], promotions: [], destinationId:'phuket', useMemo: (compute: () => unknown) => compute(), matchesBilingualQuery,
       isForSale, matchesSaleSearch, getPropertyDisplayCode, adviseRank, getEffectiveSalePrice: publishedSalePrice, getBestPromoForTarget, ...defaults, ...criteria,
     }, { timeout: 1000, contextCodeGeneration: {strings:false, wasm:false} });
     if (typeof result === 'boolean' || typeof result === 'number') return [String(result)];
@@ -116,7 +116,7 @@ cases('rentals', rentals, [
 const base = {approvalStatus:'approved',title:'Beach trip',destinationId:'phuket',area:'Kata',description:'',verticalId:'sea',subcategory:'boat',pricingUnit:'per_person'};
 const inventory = declarations('services/inventory.ts', ['safeKey','inventoryResourceId']);
 const tours = catalog('ExperiencesAndCatalog',
-  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','showChartersSection','activeCriteria','filteredOfferings'], {
+  ['parseDurationHours','hasIncludedTransfer','guests','nicheOfferings','fleetNiche','localYachts','boatOnly','toursOnly','scopedCharters','activeCriteria','filteredOfferings'], {
   withKids:false,restaurantNiche:false,diningFilters:{},diningCount:0,ratesPerUsd:{THB:35},
     boatFilter:anyBoat,boatTerms:{},yachtMatches,programs:{},guideLang:'',freeCancel:false,departureTimes,
     scopedOfferings:[
@@ -125,7 +125,7 @@ const tours = catalog('ExperiencesAndCatalog',
       {...base,id:'z',capacity:12,durationLabel:'6 h',priceAmount:250,pricingUnit:'per_trip',titleRu:'Круиз'},
     ],
     charters:[{...base,id:'boat',category:'yacht',capacity:7},{...base,id:'car',category:'car',capacity:8}],
-    destinationId:'phuket',includeFleet:true,selectedVerticalId:'all',selectedSubcategory:'All',inHouseOnly:false,transferOnly:false,
+    destinationId:'phuket',selectedVerticalId:'all',selectedSubcategory:'All',inHouseOnly:false,transferOnly:false,
     pricingScopeFilter:'all',dateFilter:'',busyOnDate:null,minGuests:0,capacityFilter:'all',
     durationFilter:'all',searchQuery:'',sortBy:'featured',
   },inventory);
@@ -173,7 +173,7 @@ const serviceInventorySetup=[
   inventoryBinding,
 ].join('\n');
 const services = catalog('ServicesMarketplace',
-  ['matchesOfferingFilter','matchesProviderFilter','q','localCars','nicheProviders','nicheOffers','nicheCars','effectiveAreaFilter','areaMatchesText','scopedCars','filteredProviders','filteredOfferings'], {
+  ['matchesOfferingFilter','matchesProviderFilter','q','localCars','nicheProviders','nicheOffers','nicheCars','areaMatchesText','inServiceArea','scopedCars','filteredProviders','filteredOfferings'], {
     vehicleInventory,vehicleKey,vehicleMatches,termRegistry:{},gear:'all',
     scopedOfferings:[{...base,id:'care',subcategory:'Cleaning',verticalId:'property_care',pricingUnit:'monthly',titleRu:'Уборка'},
       {...base,id:'visa',area:'Rawai',subcategory:'Visa',managedByInHouseTeam:true,pricingUnit:'per_visit'}],
@@ -208,15 +208,15 @@ const sales = catalog('InvestmentRealEstate',['eligibleProjects','saleRows','fil
     newDevelopmentSpecs:{downPaymentPct:i===1 ? 10 : 100},
   })),
   criteriaActive:true,criteria:EMPTY_BUY_CRITERIA,activeSection:'all',searchIdOrTitle:'',
-  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',savedOnly:false,savedHomeIds:[],minBedCount:0,
+  savedOnly:false,savedHomeIds:[],minBedCount:0,
 });
 for (const [id, expected] of Object.entries({b1:['p0'],b2:['p1','p2'],b3:['p3','p4'],b4:['p5','p6'],b5:['p7']})) {
   test('buy / '+id+' price bounds',()=>assert.deepEqual(sales({criteria:{...EMPTY_BUY_CRITERIA,priceBands:[id]}}),expected));
 }
 cases('buy',sales,[
-  ['resale + area + developer + installment',{activeSection:'resale',selectedDeveloperFilter:'ACME',effectiveSelectedArea:'Kata',criteria:{...EMPTY_BUY_CRITERIA,installment:true}},['p1']],
+  ['resale + area + developer + installment',{activeSection:'resale',criteria:{...EMPTY_BUY_CRITERIA,developers:['Acme'],areas:['Kata'],installment:true}},['p1']],
   ['new builds + multiple price bands',{activeSection:'new_builds',criteria:{...EMPTY_BUY_CRITERIA,priceBands:['b2','b4']}},['p2','p6']],
-  ['area mismatch',{effectiveSelectedArea:'Rawai'},[]],
+  ['area mismatch',{criteria:{...EMPTY_BUY_CRITERIA,areas:['Rawai']}},[]],
   ['assignment price band ignores cheaper developer inventory',{activeSection:'assignments',saleComplexes:[{
     ...home,id:'mixed',dealModes:['buy_new','buy_assignment'],unitSummaries:[
       {unitId:'A',salePrice:100000,availableCount:1},{unitId:'B',salePrice:190000,availableCount:1}]}],
@@ -304,11 +304,11 @@ const recommendations = catalog('InvestmentRealEstate',['eligibleProjects','sale
     {...classes[4],id:'no-price',minSalePrice:0,projectedYield:15},
   ],
   criteriaActive:true,criteria:{...EMPTY_BUY_CRITERIA,advise:true},activeSection:'all',searchIdOrTitle:'',
-  effectiveSelectedArea:'All',selectedDeveloperFilter:'All',savedOnly:false,savedHomeIds:[],minBedCount:0,
+  savedOnly:false,savedHomeIds:[],minBedCount:0,
 });
 cases('201 recommendations',recommendations,[
   ['published prices and weighted rank',{},['plan','ready','yield','other']],
-  ['area applied before ranking',{effectiveSelectedArea:'Kata'},['plan','ready','yield']],
+  ['a chosen area ends the recommendations',{criteria:{...EMPTY_BUY_CRITERIA,areas:['Kata']}},[]],
   ['no recommendations outside requested section',{activeSection:'new_builds'},[]],
   ['off by default',{criteria:EMPTY_BUY_CRITERIA,criteriaActive:false},[]],
   ['unmatched query',{searchIdOrTitle:'not-a-property'},[]],
@@ -336,17 +336,15 @@ cases('202-211 tracks',tours,[
   ['202 unknown vertical',{scopedOfferings:tracks,selectedVerticalId:'unknown'},[]],
   ['203 same subcategory in two tracks',{scopedOfferings:tracks,selectedVerticalId:'sports',selectedSubcategory:'Sail'},['sail']],
   ['203 incompatible subcategory',{scopedOfferings:tracks,selectedVerticalId:'sea_programs',selectedSubcategory:'Dive'},[]],
-  ['204 default visible',{},['true'],'showChartersSection'],
-  ['204 fleet off',{includeFleet:false},['false'],'showChartersSection'],
-  ['204 fleet in marine track',{selectedVerticalId:'sea_programs'},['true'],'showChartersSection'],
-  ['204 fleet not in unrelated category',{selectedVerticalId:'sports'},['false'],'showChartersSection'],
+  ['204 default visible',{},['true'],'fleetNiche'],
+  ['204 fleet in marine track',{selectedVerticalId:'sea_programs'},['true'],'fleetNiche'],
+  ['204 fleet not in unrelated category',{selectedVerticalId:'sports'},['false'],'fleetNiche'],
   ['209 compound hours plus minutes',{scopedOfferings:tracks,durationFilter:'half_day'},['sail']],
   ['209 fractional hour beyond short duration',{scopedOfferings:tracks,durationFilter:'short'},['sea']],
   ['210 transfer with subcategory',{scopedOfferings:tracks,selectedSubcategory:'Sail',transferOnly:true},['sea']],
   ['211 in-house only',{scopedOfferings:tracks,inHouseOnly:true},['sea','dive']],
   ['211 in-house plus category plus duration',{scopedOfferings:tracks,selectedVerticalId:'sports',inHouseOnly:true,durationFilter:'full_day'},['dive']],
-  ['204 fleet only exposes reset',{includeFleet:false},['1'],'activeCriteria'],
-  ['202 category step only exposes reset',{selectedVerticalId:'sports',browseCount:1},['1'],'activeCriteria'],
+  ['202 category step only exposes reset',{selectedVerticalId:'sports',browseTouched:true},['1'],'activeCriteria'],
   ['206 day only exposes reset',{dateFilter},['1'],'activeCriteria'],
   ['no filters hides reset',{},['0'],'activeCriteria'],
 ]);
@@ -362,7 +360,7 @@ cases('212 yacht sorting',tours,[
 test('202/204/206 reset restores the default track, fleet, day and all secondary filters', () => {
   const expected: Inputs = {
     GuideLang:'', FreeCancel:false, Boat:anyBoat,
-    SelectedVerticalId:'all', IncludeFleet:true, SelectedSubcategory:'All', SearchQuery:'',
+    SelectedVerticalId:'all', SelectedSubcategory:'All', SearchQuery:'',
     WithKids:false,DiningFilters:{},
     MinGuests:0, CapacityFilter:'all', DateFilter:'', PricingScopeFilter:'all',
     DurationFilter:'all', TransferOnly:false, InHouseOnly:false, SortBy:'featured',

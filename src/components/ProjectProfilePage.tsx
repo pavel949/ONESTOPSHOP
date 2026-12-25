@@ -1572,7 +1572,7 @@ export default function ProjectProfilePage({
 
                 {/* Booking Parameters */}
                 {effectiveBookingMode==='rent_short'?(
-                  <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180}
+                  <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180} taken={inventory?.locked&&(night=>inventory.locked!.has(night))}
                    onArrival={v=>{const n=diffDaysIso(v,addDaysIso(checkInDate,durationNights));setCheckInDate(v);if(n>0&&n<=180)setDurationNights(n)}} onDeparture={v=>setDurationNights(diffDaysIso(checkInDate,v))} onGuests={v=>setGuestsCount(Number(v))}/>
                 ):effectiveBookingMode !== 'buy' && (
                   <div className="border border-ink/[0.1] rounded-card divide-y divide-ink/[0.08] bg-mist">
