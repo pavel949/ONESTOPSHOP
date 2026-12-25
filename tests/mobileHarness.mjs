@@ -2,9 +2,9 @@ import {createServer} from 'vite';
 import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 const base='http://127.0.0.1:5385';
-export async function mobileRun(check, localPort, {desktop=false, inventoryPort, listingPort, offersPort}={}){
+export async function mobileRun(check, localPort, {desktop=false, inventoryPort, listingPort, offersPort, hotelPort}={}){
 const proxy={};
-for(const [path,port] of [['/api/admin/sale-finance',localPort],['/api/inventory/availability',inventoryPort],['/api/admin/listings',listingPort],['/api/admin/offers',offersPort]]){
+for(const [path,port] of [['/api/admin/sale-finance',localPort],['/api/inventory/availability',inventoryPort],['/api/admin/listings',listingPort],['/api/admin/offers',offersPort],['/api/admin/hotels',hotelPort],['/api/hotels',hotelPort]]){
   if(port===undefined)continue;
   assert.ok(Number.isInteger(port)&&port>0&&port<65536);
   proxy[path]='http://127.0.0.1:'+port;
@@ -43,7 +43,7 @@ const vite=await createServer({
 await vite.listen();
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1']});
 try {
-const ctx=await browser.newContext({isMobile:!desktop,hasTouch:!desktop,viewport:desktop?{width:1440,height:950}:{width:360,height:740},locale:'ru-RU',serviceWorkers:'block'});
+const ctx=await browser.newContext({isMobile:!desktop,hasTouch:!desktop,viewport:desktop?{width:1440,height:950}:{width:360,height:740},locale:'ru-RU',serviceWorkers:'block',deviceScaleFactor:+(process.env.DSF||1)});
 await ctx.route('**/*',r=>[base,'http://127.0.0.1:8585','http://127.0.0.1:9595'].includes(new URL(r.request().url()).origin)?r.continue():r.abort());
 const p=await ctx.newPage();
 await check(p,base);
