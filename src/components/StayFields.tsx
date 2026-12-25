@@ -111,7 +111,7 @@ export function StayFields({
         (hero
           ? "intro-extra grid-cols-1 sm:grid-cols-2 md:col-span-2 xl:col-span-5 xl:grid-cols-[1fr_1fr_5rem]"
           : wide
-            ? "grid-cols-1 sm:grid-cols-2 col-span-full md:grid-cols-4"
+            ? "grid-cols-2 md:grid-cols-4"
             : "grid-cols-2")
       }
     >

@@ -692,7 +692,7 @@ export function Layantara({
   const picker = (
     <div
       id="villa-dates"
-      className="scroll-mt-24 grid grid-cols-2 md:grid-cols-[1fr_1fr_.65fr_.65fr_auto] gap-3 p-4 border border-line rounded-card bg-white shadow-sm items-end text-sm font-medium"
+      className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-3 p-4 border border-line rounded-card bg-white shadow-sm items-start text-sm font-medium"
     >
       <div className="col-span-full flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-line/70">
         <div
@@ -842,7 +842,7 @@ export function Layantara({
       <button
         type="button"
         disabled={busy}
-        className={button + " col-span-2 md:col-span-1 whitespace-nowrap"}
+        className={button + " lg:mt-[1.375rem] whitespace-nowrap"}
         onClick={() => {
           const inputs = Array.from(
             document.querySelectorAll<HTMLInputElement>("#villa-dates input"),

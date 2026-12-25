@@ -89,10 +89,6 @@ export default function ResidenceLanding({
             show(idx);
             expand(true);
           }}
-          gallery={() => {
-            show(0);
-            expand(true);
-          }}
         />
       ) : (
         <>

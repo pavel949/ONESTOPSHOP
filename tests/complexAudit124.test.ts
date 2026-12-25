@@ -157,8 +157,9 @@ for (const [name, total, n, prefix, amenities, nearby, distances] of checks) {
           card.address,
           directions(card),
           p.developerWebsite,
-          ...card.images.slice(0, 5),
-          ...(prefix==='layantara'?['/bang/layantara/pool.mp4','/bang/layantara/hero.jpg','id="villa-terms"','id="mice"','id="villa-types"',ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с хостом':'Contact your host']:[
+          // The resort header shows two photos beside its film; the rest open from "All photos · 8".
+          ...card.images.slice(0, prefix==='layantara' ? 2 : 5),
+          ...(prefix==='layantara'?['/bang/layantara/pool.mp4','layantara_cover_1272.webp','id="villa-terms"','id="mice"','id="villa-types"',ru?'Календарь вилл':'Villa calendar', '3BR Grand Deluxe G8','2BR Superior',ru?'Связаться с хостом':'Contact your host']:[
           ru ? 'Правила проживания' : 'House rules',
           prefix==='capri' ? (ru?'Пока нет опубликованных вариантов аренды':'No rentals listed yet') :
             (ru?'Цена по запросу':'Price on request'),
