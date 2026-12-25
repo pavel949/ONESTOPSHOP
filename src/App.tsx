@@ -1,4 +1,4 @@
-import { latestConfirmedTransferStay } from './domain/arrivalTransfer';
+import { latestConfirmedTransferStay, prepareArrival } from './domain/arrivalTransfer';
 import { isBootstrappedAdmin } from './firebaseErrors';
 import { isPublicDestination } from './domain/markets';
 import { registerDestinationZones } from './domain/destinationClock';
@@ -56,7 +56,7 @@ import type { BuyCriteria } from './domain/buySearch';
 import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, MotionConfig } from 'motion/react';
 import {
-  House, Sailboat, Search, UserRound,
+  House, ListChecks, Sailboat, Search,
   RotateCw,
   MapPin,
   UserCheck,
@@ -118,6 +118,7 @@ import {
 
   toggleUserRelocationTask,
   addUserRelocationTasks,
+  saveUserTrip,
   removeUserRelocationTasks,
   updateCrmLeadPipelineStage,
   saveDestinationPreset,
@@ -201,7 +202,11 @@ import {
 
 // Below the fold on home, or only inside drawers that are lazy themselves.
 const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
-const TripRequest = lazy(() => import('./components/TripRequest').then(m => ({ default: m.TripRequest })));
+const TripPlan = lazy(() => import('./components/TripPlan'));
+import type { TripChoice } from './components/TripPlan';
+import { enquirySteps, isTripTask, noteAsked, ownTask, stepOfCategory, tripDetails, tripTaskId, type StepLookup, type Trip } from './domain/tripPlan';
+import { serviceNode } from './domain/marketTree';
+import { destinationDay } from './domain/destinationClock';
 const StaffCalendar = lazy(() => import('./components/StaffCalendar').then(m => ({ default: m.StaffCalendar })));
 const AboutContent = lazy(() => import('./components/AboutContent').then(m => ({ default: m.AboutContent })));
 const Resolution = lazy(() => import('./components/Resolution'));
@@ -273,6 +278,7 @@ type AppTab =
   | 'stays'
   | 'experiences'
   | 'relocation'
+  | 'trip'
   | 'services'
   | 'situations'
   | 'sos'
@@ -288,6 +294,7 @@ const VALID_TABS: AppTab[] = [
   'stays',
   'experiences',
   'relocation',
+  'trip',
   'services',
   'situations',
   'sos',
@@ -1593,6 +1600,25 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     await loadWorkspaceData(firebaseUser, activeDestinationId);
   };
 
+  // Trip plan ticks must feel instant: keep the changed rows here instead of reloading the whole workspace.
+  const saveTrip = async (trip: Trip) => {
+    if (!liveUid) return;
+    const destinationId = activeDestinationId, id = tripTaskId(destinationId), details = tripDetails(trip);
+    await saveUserTrip(liveUid, destinationId, id, details);
+    setRelocationChecklist(rows => rows.some(x => x.id === id) ? rows.map(x => x.id === id ? { ...x, details } : x)
+      : [...rows, { id, userId: liveUid, destinationId, title: 'Trip plan', category: 'arrival', status: 'pending', dueDate: '', details }]);
+  };
+  /** Which step of the trip plan a catalogue record belongs to. */
+  const tripStep: StepLookup = id => {
+    const reference = shownServices().find(x => x.id === id);
+    if (reference) return stepOfCategory(reference.category);
+    const fleet = charters.find(x => x.id === id);
+    if (fleet) return stepOfCategory(fleet.category);
+    const offer = catalogOfferings.find(x => x.id === id);
+    if (offer) return stepOfCategory(serviceNode(offer)?.category) ?? stepOfCategory(offer.verticalId) ?? stepOfCategory(offer.subcategory);
+    return stepOfCategory(serviceProviders.find(x => x.id === id)?.category);
+  };
+
   const handleRemoveTasks = async (ids: string[]) => {
     if (!firebaseUser) return;
     await removeUserRelocationTasks(firebaseUser.uid, ids);
@@ -1699,7 +1725,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     if (!firebaseUser) {
       const {onCreated:_thread,guestChannel,clientName,clientPhone,clientEmail,relatedBookingId:_stay,targetOwnerId:_owner,partnerId:_partner,...enquiry}=params;
       // The server takes the supplier from the listing itself; a visitor cannot choose who receives the request.
-      return sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail,channel:guestChannel});
+      await sendAsGuest({...enquiry,destinationId:activeDestinationId},{name:clientName==='Guest'?'':clientName,phone:clientPhone,email:clientEmail,channel:guestChannel});
+      // The reply goes to a phone, so the trip plan on this device remembers that the step was requested.
+      noteAsked(activeDestinationId,enquirySteps(enquiry,tripStep),destinationDay(activeDestinationId));
+      return;
     }
     if (!firebaseUser.emailVerified) {
       await handleSignIn();
@@ -2044,7 +2073,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   useEffect(()=>{setVisit(null);setPlannerOpen(false)},[activeDestinationId,liveUid]);
   const handleQuizComplete = (results: Preferences) => {
     setShowQuiz(false);
-    setVisit(fromQuiz(results));
+    const next = fromQuiz(results);
+    // A holiday has its own plan with dates, requests and replies.
+    if (next.goal === 'arrival') return openTrip();
+    setVisit(next);
     setPlannerOpen(true);
   };
 
@@ -2356,7 +2388,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     </div>
   }
 
-  const browseNav = ['home','stays','experiences','services','situations','investments'].includes(activeTab)
+  const browseNav = ['home','stays','experiences','services','situations','investments','trip'].includes(activeTab)
     && !reading && !bundleDrawerOpen && !activeProjectId && !new URLSearchParams(location.search).has('apt');
   const buyingProject=activeTab==='investments' && !!activeProjectId;
   const viewingDevelopment=activeTab==='stays' && !!activeProjectId && (!!editorialDevelopment(activeProjectId)||window.history.state?.fromSales);
@@ -2377,6 +2409,25 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setOpenNavMenu(null);
     setActiveTab('relocation');
     window.scrollTo(0, 0);
+  }
+  function openTrip() {
+    setAccountMenuOpen(false);
+    setOpenNavMenu(null);
+    setBundleDrawerOpen(false);
+    setActiveTab('trip');
+    window.scrollTo(0, 0);
+  }
+  function chooseForTrip({ step, from, to, guests, stay }: TripChoice) {
+    const entry = (slug: string) => niches.find(n => n[1] === slug)!;
+    if (step === 'stay') return routeHeroSearch({ marketMode: 'rent', rentalMode: 'rent_short', query: '', checkInDate: from, checkOutDate: to, guests, timestamp: Date.now() });
+    if (step === 'docs') return openSituation({ id: 'entry' });
+    if (step === 'transfer') {
+      if (from) prepareArrival(from, guests, bookings.some(b => b.id === stay && b.status === 'active') ? stay : undefined);
+      openMarket(entry('transfers'));
+      return setLinkedBookingIdForOrder(stay || null);
+    }
+    if (step === 'leisure') return openMarket('experiences');
+    openMarket(entry(step === 'fast' ? 'fast-track' : step === 'car' ? 'car-rental' : 'restaurants'));
   }
   function openHomes(kind: HomesLink) {
     if (kind === 'buy') openMarket('investments');
@@ -2450,7 +2501,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     </div>
   ) : null;
 
-  const savedTripOffers = (bundleDrawerOpen || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
+  const savedTripOffers = (activeTab === "trip" || activeTab === "crm-profile") ? (['services','experiences'] as const).flatMap(kind=>shelf.items[kind].map(id=>{
                         const service=kind==='services';
                         const ref=service && activeDestinationId==='phuket'?shownServices().find(r=>r.id===id):undefined;
                         const title=ref?t(ref.ru,ref.en):
@@ -2596,9 +2647,19 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <div className="phone-actions flex items-center gap-1 shrink-0">
               <button
                 type="button"
+                data-open-trip=""
+                onClick={openTrip}
+                aria-current={activeTab === 'trip' ? 'page' : undefined}
+                aria-label={t('План поездки', 'Trip plan')} title={t('План поездки', 'Trip plan')}
+                className="phone-bag phone-empty inline-flex items-center justify-center min-h-11 min-w-11 rounded-full border border-line bg-field text-ink hover:border-brand/40 aria-[current=page]:border-brand aria-[current=page]:text-brand cursor-pointer"
+              >
+                <ListChecks className="size-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              {bundleItems.length > 0 && <button
+                type="button"
                 onClick={() => setBundleDrawerOpen(true)}
-                aria-label={bundleItems.length ? t('Корзина, позиций — ', 'Basket items — ') + bundleItems.length : t('Открыть план поездки', 'Open Trip Bundle Bag')}
-                className={`phone-bag ${bundleItems.length?"":"phone-empty"} relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                aria-label={t('Корзина, позиций — ', 'Basket items — ') + bundleItems.length}
+                className={`phone-bag relative inline-flex items-center justify-center min-h-11 min-w-11 gap-2 px-3 py-2 rounded-full border text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
                   bundleItems.length > 0
                     ? 'bg-brand text-white border-brand shadow-xs hover:bg-brand-hover'
                     : 'bg-field text-ink border-line hover:border-brand/40'
@@ -2615,7 +2676,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     −{bundleDiscountPct}%
                   </span>
                 )}
-              </button>
+              </button>}
 
               <div className="wide-prefs hidden sm:flex items-center gap-1">
                 <HeaderPreferences destination={activeDestination} dark={dark} onToggleTheme={toggleDark} />
@@ -2750,9 +2811,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <a className="inline-flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand hover:underline" href={helpHref} target="_blank" rel="noopener noreferrer">
                         <MessageCircle size={17}/>{t('Помощь в WhatsApp','Help via WhatsApp')}
                       </a>
-                      <button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
-                        <ShoppingBag size={17}/>{t('План поездки','Trip itinerary')} {bundleItems.length>0&&'· '+bundleItems.length}
+                      <button type="button" className="flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={openTrip}>
+                        <ListChecks size={17}/>{t('План поездки','Trip plan')}
                       </button>
+                      {bundleItems.length>0&&<button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
+                        <ShoppingBag size={17}/>{t('Корзина','Basket')} · {bundleItems.length}
+                      </button>}
                       <button type="button" aria-haspopup="dialog" className="menu-prefs sm:hidden flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand"
                         onClick={()=>{setAccountMenuOpen(false);mobilePreferences.current?.showModal()}}>
                         <Globe size={17}/>{t('Язык и валюта','Language and currency')} · {locale.toUpperCase()} · {currency}
@@ -3158,7 +3222,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             {!situationId && activeTab !== 'relocation' && <MarketAdvice before current={currentNiche?.[1]} tab={viewingDevelopment?'investments':activeTab} open={openMarket} urgent={activeTab==='sos'}/>}
           {/* Onboarding Wizard Modal */}
           <AnimatePresence>
-            {plannerOpen && <VisitPlanner destination={activeDestinationName} visit={visit} setVisit={setVisit}
+            {plannerOpen && <VisitPlanner destination={activeDestinationName} visit={visit} setVisit={next=>{if(next?.goal==='arrival'){setPlannerOpen(false);openTrip()}else setVisit(next)}}
               close={()=>setPlannerOpen(false)} pick={pickVisit} quiz={()=>{setPlannerOpen(false);setShowQuiz(true)}}
               help={()=>{setPlannerOpen(false);openSituation()}}/>}
             {showQuiz && (
@@ -3269,7 +3333,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onDestinationSelect={handleDestinationSwitch}
                         onSelectRole={(role) => handleRoleSwitch(role, true)}
                         onNavigateAction={handleNavigateQuickAction}
-                        planReady={!!visit} onOpenQuiz={() => setPlannerOpen(true)}
+                        onOpenTrip={openTrip}
                         onOpenSosRoute={(topic) => openSosRoute(topic)}
                         onOpenMarketHub={(hub) => (hub === 'situations' ? openSituation() : openMarket(hub))}
                         topics={chapters}
@@ -3527,7 +3591,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 >
                   <Suspense fallback={<div role="status" className="bg-white rounded-card p-4">{t('Загрузка…', 'Loading…')}</div>}>
                   <LifePlan
-                    tasks={relocationChecklist.filter((x) => x.destinationId === activeDestinationId)}
+                    tasks={relocationChecklist.filter((x) => x.destinationId === activeDestinationId && !isTripTask(x))}
                     destinationId={activeDestinationId}
                     destinationName={activeDestinationName}
                     isAuthenticated={isAuthenticated}
@@ -3542,6 +3606,23 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   />
                   </Suspense>
                 </motion.div>
+              )}
+
+              {activeTab === 'trip' && (
+                <Suspense fallback={<div role="status" className="bg-white rounded-card p-4">{t('Загрузка…', 'Loading…')}</div>}>
+                  {liveUid && profile?.userId !== liveUid ? <p role="status" className="py-24 text-center text-muted">{t('Загружаем план…', 'Loading your plan…')}</p>
+                  : <TripPlan key={(liveUid ?? 'guest') + activeDestinationId} uid={liveUid} destinationId={activeDestinationId} destination={activeDestinationName}
+                    lookup={tripStep} bookings={bookings} tickets={serviceTickets} enquiries={enquiries} invoices={invoices} tasks={relocationChecklist}
+                    offers={savedTripOffers} login={handleSignIn} choose={chooseForTrip} send={handleCreateEnquiry} saveTrip={saveTrip}
+                    addOwn={async titles => { await addUserRelocationTasks(liveUid!, titles.map(title => ownTask(activeDestinationId, title))); await loadWorkspaceData(firebaseUser, activeDestinationId); }}
+                    toggleOwn={async id => {
+                      const task = relocationChecklist.find(x => x.id === id);
+                      if (!task) return;
+                      await toggleUserRelocationTask(liveUid!, task);
+                      setRelocationChecklist(rows => rows.map(x => x.id === id ? { ...x, status: task.status === 'completed' ? 'pending' : 'completed' } : x));
+                    }}
+                    removeOwn={async id => { await removeUserRelocationTasks(liveUid!, [id]); setRelocationChecklist(rows => rows.filter(x => x.id !== id)); }}/>}
+                </Suspense>
               )}
 
               {activeTab === 'services' && (
@@ -3605,7 +3686,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                     onOpenHomes={openHomes}
                     onOpenSos={openSosRoute}
                     onOpenPlan={openPlan}
-                    tasks={relocationChecklist}
+                    tasks={relocationChecklist.filter((x) => !isTripTask(x))}
                     onAddSteps={handleAddSteps}
                     isAuthenticated={isAuthenticated}
                     profile={profile}
@@ -3682,7 +3763,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       inquiries={investmentInquiries}
                       enquiries={enquiries}
                       reviews={reviews}
-                      relocationTasks={relocationChecklist}
+                      relocationTasks={relocationChecklist.filter((x) => !isTripTask(x))}
                       emergencyRequests={emergencyRequests}
                       partnerAccounts={partnerAccounts.filter(
                         (p) => p.userId === profile.userId
@@ -3932,7 +4013,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           <div className="sm:hidden">
             <nav data-mobile-browse="" aria-label={t('Быстрая навигация','Quick navigation')}
               className="fixed inset-x-0 bottom-0 z-30 flex justify-around bg-field border-t border-line pb-[env(safe-area-inset-bottom)] text-muted">
-              {/* Signing in stays in the top bar; the fifth place goes to a section visitors look for. */}
+              {/* The account stays in the top bar for everyone; the last place goes to the trip plan. */}
               {([
 
                 [Compass,t('Обзор','Explore'),'home'],
@@ -3940,9 +4021,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                 [Sailboat,t('Досуг','Leisure'),'experiences'],
                 [Briefcase,t('Услуги','Services'),'services'],
                 [Building2,t('Покупка','Buy'),'investments'],
-                ...(isAuthenticated?[[UserRound,t('Профиль','Profile'),'auth'] as const]:[]),
+                [ListChecks,t('Поездка','Trip'),'trip'],
               ] as const).map(([Icon,label,target])=>{
-                const isCurrent = target !== 'auth' && activeTab === target;
+                const isCurrent = activeTab === target;
                 return (
                   <button key={target} type="button" aria-current={isCurrent?'page':undefined}
                     className="min-h-[60px] min-w-0 flex-1 flex flex-col items-center justify-center gap-1 px-1 text-xs font-semibold cursor-pointer aria-[current=page]:text-ocean"
@@ -3951,8 +4032,8 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         setActiveTab('home');
                         setHomeMode('all');
                         setActiveProjectId(null);
-                      }else if(target==='auth'){
-                        setActiveTab('crm-profile');
+                      }else if(target==='trip'){
+                        openTrip();
                       }else{
                         openMarket(target);
                       }
@@ -3975,9 +4056,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <TripBundleDrawer
               key={liveUid}
               destinationId={activeDestinationId}
-              request={<TripRequest key={JSON.stringify([liveUid,activeDestinationId])} offers={savedTripOffers}
-                destination={activeDestinationName} destinationId={activeDestinationId}
-                authenticated={isAuthenticated} login={handleSignIn} send={handleCreateEnquiry} />}
+              onOpenTrip={openTrip}
               onCommitted={() => {
                 track('order_submit',{kind:'bundle',destination:activeDestinationId});
                 void loadWorkspaceData(firebaseUser, activeDestinationId).catch(()=>undefined);
@@ -4081,7 +4160,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                   {name:t('Каталог проектов и экскурсия по объекту','Project directory & property viewing'),go:()=>{openMarket('investments');setInvestmentSection('directory');setTimeout(()=>document.getElementById('project-tour')?.scrollIntoView({block:'center'}),450)}}]:[])]},
               {title:t('Путешествие и переезд','Explore'),links:[
                 ...(activeDestinationId==='phuket'?[{name:t('Журнал о Пхукете','Phuket journal'),href:magazineHref}]:[]),
-                {name:t('План поездки','Trip itinerary'),go:()=>setBundleDrawerOpen(true)},
+                {name:t('План поездки','Trip plan'),go:openTrip},
                 {name:t('Переезд','Moving here'),go:()=>openSituation({chapter:'move'})},
                 {name:t('Найти школу ребёнку','Find a school'),go:()=>openSituation({id:'school'})},
                 {name:t('Открыть компанию','Set up a company'),go:()=>openSituation({id:'company'})}]},

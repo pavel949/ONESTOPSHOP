@@ -138,6 +138,8 @@ const LABELS: Record<string, [ru: string, en: string]> = {
 
 export function enumLabel(value: string | null | undefined, t: Translate): string {
   if (!value) return '—';
+  // A request from the trip plan lists its steps after the colon; staff read their names in the subject.
+  if (value.startsWith('trip:')) return t('План поездки', 'Trip plan');
   const hit = LABELS[value];
   if (hit) return t(hit[0], hit[1]);
   // Unknown values (custom verticals etc.): humanize instead of leaking snake_case.

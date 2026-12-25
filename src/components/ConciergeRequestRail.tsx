@@ -4,6 +4,8 @@ import { useLanguage } from '../i18n';
 import { useCurrency } from '../currency';
 import { useTripBundle } from '../tripBundle';
 import { clearConciergeItems, toggleConciergeItem, useConciergeItems } from '../conciergeList';
+import { shownServices } from '../data/phuketServices';
+import { requestCategory, stepOfCategory, type TripStepId } from '../domain/tripPlan';
 import { SearchAssistance } from './SearchAssistance';
 
 type Assistance = React.ComponentProps<typeof SearchAssistance>;
@@ -83,7 +85,8 @@ export function ConciergeRequestRail({ send, login, authenticated, destinationId
           authenticated={authenticated}
           login={login}
           send={send && (async (body) => {
-            await send(body);
+            const steps = [...new Set<TripStepId>(rows.flatMap((row) => stepOfCategory(shownServices().find((x) => x.id === row.id)?.category) ?? []))];
+            await send({ ...body, ...(steps.length ? { situationCategory: requestCategory(steps) } : {}) });
             setSent(true);
             clearConciergeItems();
           })}

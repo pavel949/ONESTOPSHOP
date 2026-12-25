@@ -1,8 +1,6 @@
 import { formatThb } from "../domain/seasonRules";
 import PaymentInstructions from './PaymentInstructions';
 import {areaLabel} from '../domain/areaNames';
-import {MyPhuketTrip} from './MyPhuketTrip';
-import {prepareArrival} from '../domain/arrivalTransfer';
 import {isAirportRequest} from '../domain/tripContinuity';
 import {ExperienceTerms} from './ExperienceTerms'
 import {guestSubject,guestTableText,protectedThread,threadState} from '../domain/guestThread'
@@ -31,8 +29,6 @@ import {
   CheckCircle,
   UploadCloud,
   Calendar,
-  PlaneLanding,
-  Sparkles,
   AlertTriangle,
   Heart,
   Building2,
@@ -55,6 +51,7 @@ import {
   CreditCard,
   Download,
   XCircle,
+  ChevronRight,
 } from 'lucide-react';
 import {
   UnifiedUserProfile,
@@ -90,7 +87,7 @@ import {
 import { enumLabel } from '../utils/enumLabels';
 
 interface QuickNavTarget {
-  tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'investments' | 'consoles';
+  tab: 'stays' | 'experiences' | 'services' | 'relocation' | 'trip' | 'investments' | 'consoles';
   serviceCategory?: string;
   relatedBookingId?: string;
   /** Open the services/experiences catalog pre-filtered to this saved offer title. */
@@ -245,7 +242,6 @@ export default function CrmProfileHub({
   const stayDay = (iso?: string) => iso ? new Date(iso + "T12:00:00Z").toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—";
   const availableRails = usePaymentRails();
   type Section='trips'|'enquiries'|'saved'|'documents'|'purchase';
-  const [tripNavOpen,setTripNavOpen] = useState(false);
   const [selection,select] = useState<Section>(()=>{
     const section=new URLSearchParams(window.location.search).get('section');
     return section==='enquiries'||section==='documents'||section==='saved'||section==='purchase'?section:'trips';
@@ -283,6 +279,19 @@ export default function CrmProfileHub({
       node?.scrollIntoView({block:'center'});
     });
   }
+
+  // The trip plan links to one order; the list below may still be loading when the page opens.
+  const [wantedOrder] = useState(()=>new URLSearchParams(window.location.search).get('order'));
+  React.useEffect(()=>{
+    if(!wantedOrder)return;
+    let tries=0;
+    const timer=window.setInterval(()=>{
+      const found=document.getElementById(wantedOrder);
+      if(found||++tries>30)window.clearInterval(timer);
+      if(found)showOrder(wantedOrder);
+    },300);
+    return ()=>window.clearInterval(timer);
+  },[wantedOrder]);
 
   const [isEditing, setIsEditing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -575,11 +584,11 @@ export default function CrmProfileHub({
     .forEach((r) => myReviewByRef.set(r.referenceType+':'+r.referenceId, r));
 
   return (
-    <div id="my-abroad-hub" className={hubTab==='trips'?'space-y-4 text-ink sm:space-y-6':'space-y-6 text-ink'}>
+    <div id="my-abroad-hub" className={'space-y-6 text-ink'}>
       <header className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-ocean">{destinationName}</p>
-          <h1 className="text-page text-ink">{hubTab==='trips'?t('Моя поездка','My trip'):t('Личный кабинет','My account')}</h1>
+          <h1 className="text-page text-ink">{t('Личный кабинет','My account')}</h1>
         </div>
       </header>
 
@@ -617,15 +626,11 @@ export default function CrmProfileHub({
         </button>
       </div>
 
-      {hubTab==='trips'&&<button type="button" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ocean sm:hidden cursor-pointer"
-        aria-expanded={tripNavOpen} aria-controls="crm-account-sections" onClick={()=>setTripNavOpen(open=>!open)}>
-        {t('Разделы кабинета','Account sections')} <span aria-hidden className={tripNavOpen?'rotate-180':''}>⌄</span>
-      </button>}
       <nav id="crm-account-sections" aria-label={t('Разделы кабинета','Account sections')}
-        className={(hubTab==='trips'&&!tripNavOpen?'hidden ':'grid ')+'grid-cols-2 gap-1.5 rounded-card border border-line-soft bg-mist p-1.5 sm:flex sm:flex-wrap'}>
+        className={'grid grid-cols-2 gap-1.5 rounded-card border border-line-soft bg-mist p-1.5 sm:flex sm:flex-wrap'}>
         {[
           {
-            id:'trips' as const,label:t('Моя поездка','My trip'),
+            id:'trips' as const,label:t('Заказы','Bookings'),
           },
           {
             id:'enquiries' as const,label:t('Сообщения','Messages')+' ('+myEnquiries.length+')',
@@ -647,42 +652,12 @@ export default function CrmProfileHub({
       </nav>
 
       {hubTab==='trips' && <>
-        <MyPhuketTrip uid={profile.userId} destinationId={destinationId} bookings={myBookings}
-          enquiries={myEnquiries} tickets={myTickets} bookingStatus={humanizeStatus}
-          openBooking={id=>showOrder('booking-'+id)} openTicket={id=>showOrder('ticket-'+id)}
-          openThread={id=>setHubTab('enquiries',id)}
-          addTransfer={id=>{
-            const stay=id?myBookings.find(b=>b.id===id):undefined;
-            if(stay&&stay.checkInDate&&stay.guestsCount)prepareArrival(stay.checkInDate,stay.guestsCount,stay.id);
-            onNavigateAction?.({tab:'services',serviceCategory:'transfer',relatedBookingId:id});
-          }}/>
-        {/* One-Stop Quick Shortcuts */}
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'transfer' })}
-            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
-          >
-            <PlaneLanding className="w-3.5 h-3.5 text-ocean" />
-            <span>{t('Трансфер', 'Airport Transfer')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateAction?.({ tab: 'services', serviceCategory: 'cleaning' })}
-            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
-          >
-            <Wrench className="w-3.5 h-3.5 text-ocean" />
-            <span>{t('Уборка и уход за домом', 'Cleaning & home care')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onNavigateAction?.({ tab: 'experiences' })}
-            className="min-h-11 px-4 bg-field hover:border-ocean border border-line rounded-full text-xs font-semibold text-ink inline-flex items-center gap-1.5 cursor-pointer shadow-card transition-colors whitespace-nowrap"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-ochre" />
-            <span>{t('Яхты и туры', 'Book Yacht / Tour')}</span>
-          </button>
-        </div>
+        <a data-open-plan href={'/?'+new URLSearchParams({tab:'trip',dest:destinationId,lang:locale})} onClick={e=>{if(e.button||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();onNavigateAction?.({tab:'trip'})}}
+          className="flex min-h-14 items-center justify-between gap-3 rounded-card border border-line bg-white px-4 py-3 text-ink hover:border-ocean">
+          <span className="min-w-0"><span className="block font-semibold">{t('План поездки','Trip plan')}</span>
+            <span className="block text-sm text-muted">{t('Что готово, что осталось и кого попросить.','What is ready, what is left and who can help.')}</span></span>
+          <ChevronRight size={18} className="shrink-0 text-ocean" aria-hidden/>
+        </a>
         {myEnquiries.some(e=>e.status==='replied') && <button type="button" className="min-h-11 text-ocean font-semibold underline cursor-pointer" onClick={()=>setHubTab('enquiries')}>{t('Посмотреть ответы команды','View team replies')}</button>}
         {unpaidInvoicesCount>0 && <p className="font-mono text-sm tabular-nums">{t('Счета к оплате','Unpaid invoices')} · {unpaidInvoicesCount}</p>}
         <DirectDesk role="buyer" account={profile.userId} historyView={(direct,reset)=><OrderIndex rows={[

@@ -2083,6 +2083,22 @@ export async function addUserRelocationTasks(
   }
 }
 
+/** The trip plan is one record of the private checklist. Its id is fixed, so two devices edit the same plan. */
+export async function saveUserTrip(uid: string, destinationId: string, taskId: string, details: string): Promise<void> {
+  await sdk();
+  const cleanUid = sanitizeId(uid), id = sanitizeId(taskId);
+  const ref = doc(db, 'users', cleanUid, 'relocationTasks', id);
+  try {
+    if ((await getDoc(ref)).exists()) await updateDoc(ref, { details: clampStr(details, 1000), updatedAt: serverTimestamp() });
+    else await setDoc(ref, {
+      id, userId: cleanUid, destinationId: sanitizeId(destinationId), title: 'Trip plan', category: 'arrival',
+      status: 'pending', dueDate: '', details: clampStr(details, 1000), createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `users/${cleanUid}/relocationTasks/${id}`);
+  }
+}
+
 export async function removeUserRelocationTasks(uid: string, ids: string[]): Promise<void> {
   await sdk();
   const cleanUid = sanitizeId(uid);
