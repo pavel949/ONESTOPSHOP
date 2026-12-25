@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {trips,findTrips} from '../src/data/phuketTrips';
-import {photos} from '../src/data/photos';
+import {NAMED,photoFor,photos} from '../src/data/photos';
 import {phuketServices} from '../src/data/phuketServices';
 import {flowers} from '../src/data/bangFlowers';
 import {dining} from '../src/data/bangDining';
@@ -12,6 +12,11 @@ test('every public Phuket enquiry has its own ID and local image, no direct book
  assert.equal(new Set(rows.map(r=>r.id)).size,64);
  for(const row of rows){
    assert.doesNotMatch(JSON.stringify(row),/https?:|wa\.me|@|\+66\d|businessPhone|menuUrl/i);
+   // A named model never borrows a stock photo of another one: the card shows a drawing instead.
+   if('leaf' in row&&NAMED.has(row.leaf)){
+     assert.equal(photos[photoFor(row.leaf,row.path[1].id)],undefined,row.id);
+     continue;
+   }
    for(const img of 'images' in row?row.images:['/demo/'+('photo' in row?row.photo:photos[row.leaf])+'.webp'])
      assert.ok(existsSync('public'+img),row.id);
  }

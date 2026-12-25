@@ -23,7 +23,7 @@ import {latestProgram,TourProgramEditor,useTourPrograms} from './TourPrograms'
 import {diningCounts} from '../domain/diningSearch';
 import {LocalTranslation} from './LocalTranslation';
 import {publishedPrice} from '../domain/catalogPresentation';
-import {useMarketResults} from './MarketResults';
+import {FIRST_PAGE,useMarketResults} from './MarketResults';
 import {BrowseContext, Discover} from './Discover';
 import {SectionChips} from './SectionChips';
 import {TeamHelperStrip} from './MarketplacePageHeader';
@@ -1718,7 +1718,7 @@ export default function ExperiencesAndCatalog({
           </div>
         </div>
         <div className={MARKET_GRID_CLASS}>
-          {results.visible('trips',tripCards).slice(0,4).map(r=>{
+          {results.visible('trips',tripCards).slice(0,FIRST_PAGE).map(r=>{
             const tripSaved = browse.ids.includes('trip-'+r.id);
             const unitSuffix = r.sub==='Sailing Catamarans'
               ? t('за чартер','per charter')
@@ -1784,8 +1784,8 @@ export default function ExperiencesAndCatalog({
           )}
         />
 
-        {results.visible('trips',tripCards).length > 4 && (
-          <LocalCollections rows={results.visible('trips',tripCards).slice(4)} group={selectedVerticalId==='all'&&!activeCriteria&&!browse.trail.length?r=>{
+        {results.visible('trips',tripCards).length > FIRST_PAGE && (
+          <LocalCollections rows={results.visible('trips',tripCards).slice(FIRST_PAGE)} group={selectedVerticalId==='all'&&!activeCriteria&&!browse.trail.length?r=>{
             if(tripFamily(r.id))return t('Вместе с детьми','With children')
             if(r.root==='shows_events'||r.id==='hkt_trip_sunset')return t('Планы на вечер','Evening plans')
             if(r.vertical==='sea_programs')return t('Море и острова','Sea and islands')

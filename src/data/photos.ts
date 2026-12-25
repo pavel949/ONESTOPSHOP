@@ -1,8 +1,8 @@
 export const photos: Record<string, string> = {
-  clean:'c03', deep:'c16', cleaning:'c03', scooter:'p05', motorbike:'p06',
-  bouquet:'p12', basket:'p12', nanny:'c07', rental:'p00', ac_repair:'c05',
+  clean:'c03', deep:'c16', cleaning:'c03', 
+  bouquet:'p12', nanny:'c07', ac_repair:'c05',
   ac_clean:'c05', ac_install:'c05', pest:'c15', care:'c17', chef:'c19',
-  tutor:'c21', transfer:'c01', driver:'p02', fast:'c24', border:'c02', visa:'c02', dtv:'c02',
+  tutor:'c21', transfer:'p02', driver:'p02', fast:'c24', border:'c02', visa:'c02', dtv:'c02',
   legal:'c04', contract:'c04', tax:'c06', accounts:'c06', company:'c06', boi:'c06',
   restaurants: 'c10',
   cars: 'p00',
@@ -56,8 +56,10 @@ export const photoCodes = ['c', 'p'].flatMap((prefix) =>
     (_, i) => prefix + String(i).padStart(2, '0'),
   ),
 );
+/** Offers that name a model or an exact arrangement. A stock photo of another one would mislead, so they lead with a drawing until the supplier sends a real photo. */
+export const NAMED = new Set(['rental', 'scooter', 'motorbike', 'basket']);
 export const photoFor = (id: string, parent: string) =>
-  Object.hasOwn(photos, id)
+  NAMED.has(id) || Object.hasOwn(photos, id)
     ? id
     : Object.hasOwn(photos, parent)
       ? parent

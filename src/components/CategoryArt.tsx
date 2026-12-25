@@ -40,12 +40,12 @@ function Illustration({id,accent,shade}:{id:string;accent:string;shade:string}){
     }
   }
 }
-export function CategoryArt({id,small=false}:{id:string;small?:boolean}){
-  const photo=photoCodes.includes(id)?id:Object.hasOwn(photos,id)?photos[id]:null;
+export function CategoryArt({id,small=false,drawn=false}:{id:string;small?:boolean;drawn?:boolean}){
+  const photo=drawn?null:photoCodes.includes(id)?id:Object.hasOwn(photos,id)?photos[id]:null;
   if(photo)return <span aria-hidden className={small?'inline-block shrink-0 w-10 h-9 rounded-ctl overflow-hidden align-middle mr-1':'block w-full mb-1.5 aspect-[3/2] rounded-card overflow-hidden'}><img src={'/demo/'+photo+'.webp'} loading="lazy" alt="" className="w-full h-full object-cover"/></span>;
   const [sky,ink,shade,accent]=tones[Object.hasOwn(colors,id)?colors[id]:Array.from(id).reduce((n,ch)=>n+ch.charCodeAt(0),0)%4];
   return <span aria-hidden className={small?'inline-block shrink-0 w-10 h-9 rounded-ctl overflow-hidden':'block w-full mb-1.5 aspect-[3/2] rounded-card overflow-hidden'} style={{backgroundColor:sky,color:ink}}>
-    <svg viewBox="0 0 100 60" className="h-full w-full" fill="none">
+    <svg viewBox="0 0 100 60" preserveAspectRatio={drawn?'xMidYMid slice':undefined} className="block h-full w-full" fill="none">
       <circle cx="73" cy="17" r="10" fill="#fff" opacity=".82"/>
       <path d="M-80 46Q0 22 45 45T180 21V64H-80Z" fill={shade} opacity=".55"/>
       <path d="M-80 60Q25 69 69 48T180 52V65H-80Z" fill={shade}/>
