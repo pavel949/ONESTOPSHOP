@@ -1,4 +1,5 @@
 import type { Firestore } from 'firebase-admin/firestore';
+import type { BankAccount } from '../src/domain/bankAccount';
 import {
   DEFAULT_THB_PER_USD,
   isValidThbPerUsd,
@@ -9,12 +10,7 @@ import {
  * from the environment, and a rail without complete settings is switched off instead of
  * showing made-up bank details to a customer.
  */
-export interface BankWireDetails {
-  bankName: string;
-  swiftCode: string;
-  accountName: string;
-  accountNumber: string;
-}
+export type BankWireDetails = BankAccount;
 
 const isProduction = () => process.env.NODE_ENV === 'production';
 

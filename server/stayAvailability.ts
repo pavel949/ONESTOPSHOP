@@ -15,7 +15,7 @@ export async function stayAvailability(db:Firestore,snap:FirebaseFirestore.Docum
   if(b.status==='pending' && !await canCommitPartner(db,propertySnap.data()!,tx,'pending','property_owner'))return 'Partner unavailable'
   const range = stayRange(b.checkInDate || '', Number(b.durationMonths) || 0, b.durationUnit === 'days' ? 'days' : 'months');
   if (!range) return 'Invalid booking interval';
-  if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')?.dateOverrides))
+  if(rentalProblem(range.start,Number(b.durationMonths),b.durationUnit??'months',b.unitId,undefined,propertySnap.get('rateCard')))
     return 'Calendar closed or invalid interval';
   // Evaluate notice when the request was made, even if money arrives later.
   const requestedAt=snap.get('createdAt')?.toDate?.();

@@ -1,6 +1,8 @@
 import type { PropertyRateCard, PropertyComplex } from '../types';
 
 import { destinationDay, destinationZone } from './destinationClock';
+import { tariffFor, unitScope } from './tariffs';
+import { getThbPerUsd } from './seasonRules';
 
 export type StayPolicy = NonNullable<
   PropertyRateCard['bookingPolicies']
@@ -12,11 +14,16 @@ function stayPolicy(
 ): StayPolicy {
   const rows = Array.isArray(card?.bookingPolicies) ? card.bookingPolicies : [];
   const general = rows.find((r) => r && !r.unitId);
-  const local = unitId ? rows.find((r) => r && r.unitId === unitId) : undefined;
-  const result = { ...general, ...local };
-  if (local?.shortCancellation) result.shortTerms = local.shortTerms;
-  if (local?.longCancellation) result.longTerms = local.longTerms;
-  if (local?.noticeDays !== undefined) result.cutoff = local.cutoff;
+  let result: StayPolicy = { ...general };
+  // Category first, then the unit itself: the closest level wins field by field.
+  for (const id of unitScope(card, unitId).reverse()) {
+    const local = rows.find((r) => r && r.unitId === id);
+    if (!local) continue;
+    result = { ...result, ...local };
+    if (local.shortCancellation) result.shortTerms = local.shortTerms;
+    if (local.longCancellation) result.longTerms = local.longTerms;
+    if (local.noticeDays !== undefined) result.cutoff = local.cutoff;
+  }
   return result;
 }
 
@@ -59,19 +66,22 @@ export function arrivalTerms(
   const windows = Array.isArray(card?.bookingWindows)
     ? card.bookingWindows
     : [];
+  const scopes = unitScope(card, unitId);
   const matching = windows.filter(
     (w) =>
       w &&
       w.startDate <= date &&
       date <= w.endDate &&
-      (!w.unitId || w.unitId === unitId),
+      (!w.unitId || scopes.includes(w.unitId)),
   );
   const general = matching.filter((w) => !w.unitId).at(-1);
-  const specific = matching.filter((w) => w.unitId).at(-1);
+  const specific =
+    matching.filter((w) => w.unitId === unitId && w.unitId).at(-1) ??
+    matching.filter((w) => w.unitId).at(-1);
   return {
     minNights: Math.max(
       1,
-      card?.minNights ?? 1,
+      tariffFor(card, unitId).minNights ?? card?.minNights ?? 1,
       general?.minNights ?? 1,
       specific?.minNights ?? 1,
     ),
@@ -79,6 +89,12 @@ export function arrivalTerms(
       (s): s is string => typeof s === 'string' && !!s.trim(),
     ),
   };
+}
+
+/** Refundable deposit of the closest tariff level, in dollars like the rest of the booking record. */
+export function depositUsd(card: PropertyRateCard | undefined, unitId?: string) {
+  const thb = tariffFor(card, unitId).deposit;
+  return thb !== undefined ? Math.round((thb / getThbPerUsd()) * 100) / 100 : (card?.securityDeposit ?? 0);
 }
 
 export function rentalSnapshot(
@@ -104,7 +120,7 @@ export function rentalSnapshot(
       days: policy.noticeDays ?? card?.advanceNoticeDays ?? 0,
       cutoff: policy.cutoff ?? '',
     },
-    depositUsd: card?.securityDeposit ?? 0,
+    depositUsd: depositUsd(card, unitId),
     utilities: card?.utilityBillingMode ?? 'unspecified',
   };
 }

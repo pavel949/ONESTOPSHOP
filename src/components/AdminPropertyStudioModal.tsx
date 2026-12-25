@@ -2,7 +2,7 @@ import { buildWhatsAppUrl } from '../utils/contactRouting';
 import {DeveloperInventoryReview} from './DeveloperInventoryReview'
 import {SourceEditor} from './DeveloperSources'
 import {fields as sourceFields,publicLink,type DeveloperSources} from '../domain/developerSources'
-import {getThbPerUsd,validThb} from '../domain/seasonRules';
+import {getThbPerUsd,formatThb} from '../domain/seasonRules';
 import RateLibrary from './RateLibrary';
 import GuestMessageSettingsEditor from './GuestMessageSettingsEditor';
 import {ArrivalEditor,StayPolicyEditor} from './ArrivalTerms';
@@ -74,10 +74,13 @@ import {
   generateUniquePropertyCode,
   getPropertyDisplayCode,
 } from '../utils/contactRouting';
-import { useLanguage } from '../i18n';
+import { translateAmenity, useLanguage } from '../i18n';
 import PhotoUploadButton from './PhotoUploadButton';
 import GoogleMapsLocationPicker, { ImportedGooglePlaceDetails } from './GoogleMapsLocationPicker';
 import CanonicalCalendar from './CanonicalCalendar';
+import TariffTable, { TariffCell, type TariffLevel } from './studio/TariffTable';
+import { setTariffCell, setTariffParent, tariffFor } from '../domain/tariffs';
+import { usdCardToBaht } from '../domain/tariffConversion';
 
 export interface StudioUnitDraft {
   id?: string;
@@ -350,6 +353,7 @@ export default function AdminPropertyStudioModal({
   const [calendarOwnership, setCalendarOwnership] = useState<CalendarOwnership>('platform_owned');
   const [partnerConfirmationSlaHours, setPartnerConfirmationSlaHours] = useState<number>(4);
   const [commissionOverridePct, setCommissionOverridePct] = useState<string>('');
+  const [managedByTeam, setManagedByTeam] = useState(isAdmin);
   const [featuredPriority, setFeaturedPriority] = useState<number>(0);
   const [guestMessages,setGuestMessages]=useState<PropertyRateCard['guestMessages']>();
   const [bahtRates,setBahtRates]=useState<NonNullable<PropertyRateCard['bahtRates']>>([]);
@@ -470,8 +474,7 @@ export default function AdminPropertyStudioModal({
       );
       setDescription(initialComplex.description);
       setHighlightsInput(
-        (initialComplex.highlights || []).join(' · ') ||
-          'Vetted Residence · Managed by our island team'
+        (initialComplex.highlights || []).join(' · ')
       );
       setAddress(initialComplex.address || '');
       setCoordLat(initialComplex.coordinates?.lat ?? NaN);
@@ -480,32 +483,32 @@ export default function AdminPropertyStudioModal({
       setGoogleMapsUri(initialComplex.googleMapsUri);
 
       const pd = initialComplex.projectDetails;
-      setIsGatedCommunity(pd?.isGatedCommunity ?? true);
-      setSecurity247(pd?.security247 ?? true);
-      setConciergeDesk(pd?.conciergeDesk ?? true);
+      setIsGatedCommunity(pd?.isGatedCommunity ?? false);
+      setSecurity247(pd?.security247 ?? false);
+      setConciergeDesk(pd?.conciergeDesk ?? false);
       setShuttleToggle(pd?.shuttleService ?? Boolean(initialComplex.projectSpecs?.shuttleService));
       setVisitorAccessPolicy(
-        pd?.visitorAccessPolicy || 'ID registration at security gate · Day visitors welcome 08:00–22:00'
+        pd?.visitorAccessPolicy || ''
       );
-      setParkingType(pd?.parkingType || initialComplex.projectSpecs?.parkingRatio || 'Covered private & visitor parking');
-      setCheckInWindow(pd?.checkInWindow || '15:00 – 22:00');
-      setCheckOutTime(pd?.checkOutTime || '11:00');
-      setTotalUnitsSpec(initialComplex.projectSpecs?.totalUnits ?? 60);
-      setFloorsSpec(initialComplex.projectSpecs?.floors ?? 5);
-      setBuildingsSpec(initialComplex.projectSpecs?.buildings ?? 2);
+      setParkingType(pd?.parkingType || initialComplex.projectSpecs?.parkingRatio || '');
+      setCheckInWindow(pd?.checkInWindow || '');
+      setCheckOutTime(pd?.checkOutTime || '');
+      setTotalUnitsSpec(initialComplex.projectSpecs?.totalUnits ?? 1);
+      setFloorsSpec(initialComplex.projectSpecs?.floors ?? 1);
+      setBuildingsSpec(initialComplex.projectSpecs?.buildings ?? 1);
       setPetPolicySpec(initialComplex.projectSpecs?.petPolicy || 'On request');
-      setShuttleSpec(initialComplex.projectSpecs?.shuttleService || 'Complimentary beach & mall shuttle');
+      setShuttleSpec(initialComplex.projectSpecs?.shuttleService || '');
       setGuestAmenities(
         pd?.guestAmenities?.length
           ? pd.guestAmenities
           : initialComplex.amenities?.length
             ? initialComplex.amenities
-            : ['Lagoon Swimming Pool', '24/7 Reception & Concierge']
+            : []
       );
       setVisitorAmenities(
         pd?.visitorAmenities?.length
           ? pd.visitorAmenities
-          : ['Lobby Lounge & Reception', 'Visitor Parking Area']
+          : []
       );
       setHouseRulesText(
         initialComplex.houseRules?.length
@@ -515,27 +518,27 @@ export default function AdminPropertyStudioModal({
       setDistances(initialComplex.distances ?? []);
 
       const rc = initialComplex.rateCard;
-      const baseRef = rc?.baseNightlyRate ?? rc?.highNightlyRate ?? (initialComplex.minPricePerNight || 180);
+      const baseRef = rc?.baseNightlyRate ?? rc?.highNightlyRate ?? initialComplex.minPricePerNight ?? 0;
       setBaseNightlyRate(baseRef);
-      setWeekendNightlyRate(rc?.weekendNightlyRate ?? Math.round(baseRef * 1.15));
-      setPeakNightlyRate(rc?.peakNightlyRate ?? Math.round(baseRef * 1.35));
-      setHighNightlyRate(rc?.highNightlyRate ?? baseRef);
-      setGreenNightlyRate(rc?.greenNightlyRate ?? Math.round(baseRef * 0.78));
-      setWeeklyDiscountPct(rc?.weeklyDiscountPct ?? 10);
-      setMonthlyDiscountPct(rc?.monthlyDiscountPct ?? 20);
-      setQuarterlyDiscountPct(rc?.quarterlyDiscountPct ?? 28);
+      setWeekendNightlyRate(rc?.weekendNightlyRate ?? 0);
+      setPeakNightlyRate(rc?.peakNightlyRate ?? 0);
+      setHighNightlyRate(rc?.highNightlyRate ?? 0);
+      setGreenNightlyRate(rc?.greenNightlyRate ?? 0);
+      setWeeklyDiscountPct(rc?.weeklyDiscountPct ?? 0);
+      setMonthlyDiscountPct(rc?.monthlyDiscountPct ?? 0);
+      setQuarterlyDiscountPct(rc?.quarterlyDiscountPct ?? 0);
       setEarlyBirdDiscountPct(rc?.earlyBirdDiscountPct ?? 0);
       setEarlyBirdDaysAhead(rc?.earlyBirdDaysAhead ?? 30);
       setLastMinuteDiscountPct(rc?.lastMinuteDiscountPct ?? 0);
       setLastMinuteWithinDays(rc?.lastMinuteWithinDays ?? 7);
-      setCleaningFee(rc?.cleaningFee ?? 50);
-      setSecurityDeposit(rc?.securityDeposit ?? 400);
+      setCleaningFee(rc?.cleaningFee ?? 0);
+      setSecurityDeposit(rc?.securityDeposit ?? 0);
       setIncludedGuests(rc?.includedGuests ?? 2);
       setExtraGuestFeePerNight(rc?.extraGuestFeePerNight ?? 0);
       setUtilityBillingMode(rc?.utilityBillingMode ?? 'included');
-      setMinNights(rc?.minNights ?? 2);
+      setMinNights(rc?.minNights ?? 1);
       setMaxNights(rc?.maxNights ?? 180);
-      setAdvanceNoticeDays(rc?.advanceNoticeDays ?? 1);
+      setAdvanceNoticeDays(rc?.advanceNoticeDays ?? 0);
       setPrepBufferDays(rc?.prepBufferDays ?? 0);
       setCancellationPolicy(rc?.cancellationPolicy ?? 'moderate');
       setInstantBook(rc?.instantBook ?? true);
@@ -550,6 +553,7 @@ export default function AdminPropertyStudioModal({
           : ''
       );
       setFeaturedPriority(initialComplex.featuredPriority ?? 0);
+      setManagedByTeam(initialComplex.managedByTeam ?? isAdmin);
       setGuestMessages(rc?.guestMessages);
       setBahtRates(rc?.bahtRates??[]);
       setBookingPolicies(rc?.bookingPolicies??[]);
@@ -569,8 +573,8 @@ export default function AdminPropertyStudioModal({
         unitCode: u.unitCode,
         building: u.building,
         floor: u.floor,
-        availableFrom: u.availableFrom || 'Available Now',
-        furnishing: u.furnishing || 'fully_furnished',
+        availableFrom: u.availableFrom,
+        furnishing: u.furnishing,
         minLeaseMonths: u.minLeaseMonths ?? 1,
         floorplanImage: u.floorplanImage,
         photos: u.photos || [],
@@ -579,16 +583,16 @@ export default function AdminPropertyStudioModal({
         bedrooms: u.bedrooms,
         bathrooms: u.bathrooms ?? Math.max(1, u.bedrooms),
         maxGuests: u.maxGuests ?? Math.max(2, u.bedrooms * 2),
-        bedConfiguration: u.bedConfiguration || `${Math.max(1, u.bedrooms)} King`,
+        bedConfiguration: u.bedConfiguration || '',
         areaSqm: u.areaSqm,
-        indoorSqm: u.indoorSqm ?? Math.round(u.areaSqm * 0.8),
-        outdoorSqm: u.outdoorSqm ?? Math.round(u.areaSqm * 0.2),
-        viewType: u.viewType || 'Resort View',
-        checkInMethod: u.checkInMethod || 'smart_lock',
-        wifiMbps: u.wifiMbps ?? 500,
-        kitchenType: u.kitchenType || 'full_kitchen',
-        unitAmenities: u.unitAmenities || ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer'],
-        safetyFeatures: u.safetyFeatures || ['Smoke Alarm', 'Digital In-Room Safe'],
+        indoorSqm: u.indoorSqm,
+        outdoorSqm: u.outdoorSqm,
+        viewType: u.viewType || '',
+        checkInMethod: u.checkInMethod,
+        wifiMbps: u.wifiMbps,
+        kitchenType: u.kitchenType,
+        unitAmenities: u.unitAmenities || [],
+        safetyFeatures: u.safetyFeatures || [],
         unitHouseRules: u.unitHouseRules || [],
         pricePerNight: u.pricePerNight,
         pricePerMonth: u.pricePerMonth,
@@ -612,8 +616,8 @@ export default function AdminPropertyStudioModal({
                 unitCode: u.unitCode,
                 building: u.building,
                 floor: u.floor,
-                availableFrom: u.availableFrom || 'Available Now',
-                furnishing: u.furnishing || 'fully_furnished',
+                availableFrom: u.availableFrom,
+                furnishing: u.furnishing,
                 minLeaseMonths: u.minLeaseMonths ?? 1,
                 floorplanImage: u.floorplanImage,
                 photos: u.photos || [],
@@ -622,16 +626,16 @@ export default function AdminPropertyStudioModal({
                 bedrooms: u.bedrooms,
                 bathrooms: u.bathrooms,
                 maxGuests: u.maxGuests ?? Math.max(2, u.bedrooms * 2),
-                bedConfiguration: u.bedConfiguration || `${Math.max(1, u.bedrooms)} King`,
+                bedConfiguration: u.bedConfiguration || '',
                 areaSqm: u.areaSqm,
-                indoorSqm: u.indoorSqm ?? Math.round(u.areaSqm * 0.8),
-                outdoorSqm: u.outdoorSqm ?? Math.round(u.areaSqm * 0.2),
+                indoorSqm: u.indoorSqm,
+                outdoorSqm: u.outdoorSqm,
                 viewType: u.viewType,
-                checkInMethod: u.checkInMethod || 'smart_lock',
-                wifiMbps: u.wifiMbps ?? 500,
-                kitchenType: u.kitchenType || 'full_kitchen',
-                unitAmenities: u.unitAmenities || ['Fiber 500+ Mbps Wi-Fi', 'Washer / Dryer'],
-                safetyFeatures: u.safetyFeatures || ['Smoke Alarm', 'Digital In-Room Safe'],
+                checkInMethod: u.checkInMethod,
+                wifiMbps: u.wifiMbps,
+                kitchenType: u.kitchenType,
+                unitAmenities: u.unitAmenities || [],
+                safetyFeatures: u.safetyFeatures || [],
                 unitHouseRules: u.unitHouseRules || [],
                 pricePerNight: u.pricePerNight,
                 pricePerMonth: u.pricePerMonth,
@@ -714,6 +718,7 @@ export default function AdminPropertyStudioModal({
       setCalendarOwnership('platform_owned');
       setPartnerConfirmationSlaHours(4);
       setCommissionOverridePct('');
+      setManagedByTeam(isAdmin);
       setFeaturedPriority(0);
       setGuestMessages(undefined);
       setBahtRates([]);
@@ -1049,7 +1054,7 @@ export default function AdminPropertyStudioModal({
         ...src,
         id: undefined,
         unitCode: nextStudioCode(prev, src.unitCode),
-        name: `${src.name} (Copy)`,
+        name: src.name + t(' (копия)', ' (copy)'),
       },
     ]);
     setExpandedUnitIdx(nextIdx);
@@ -1120,6 +1125,53 @@ export default function AdminPropertyStudioModal({
       const [item] = next.splice(idx, 1);
       return [item, ...next];
     });
+  };
+
+  const unitKey = (unit: Pick<StudioUnitDraft, 'id'>, index: number) => unit.id || `unit_${index}`;
+  const parentOf = (id: string) => bahtRates.find((r) => r.unitId === id)?.parentId;
+  /** Only two levels under the property: a category cannot sit inside another category. */
+  const parentChoices = (index: number) => {
+    const own = unitKey(units[index], index);
+    if (bahtRates.some((r) => r.parentId === own)) return [];
+    return units.map((u, i) => ({ id: unitKey(u, i), label: u.name || u.unitCode || `${i + 1}` }))
+      .filter((c) => c.id !== own && !parentOf(c.id));
+  };
+  // Search and the list of homes still sort by a dollar figure, so keep it derived from the baht tariff.
+  const pricedUnits = units.map((u, i) => {
+    const nightly = tariffFor({ bahtRates }, unitKey(u, i)).nightly;
+    return supportsNightly && nightly ? { ...u, pricePerNight: nightly / getThbPerUsd() } : u;
+  });
+  const nightlyLabel = (unit: StudioUnitDraft, index: number) => {
+    const nightly = tariffFor({ bahtRates }, unitKey(unit, index)).nightly;
+    return supportsNightly && nightly ? ` · ${formatThb(nightly)}` : '';
+  };
+  const legacyUsd = !!initialComplex && (
+    (baseNightlyRate > 0 && !bahtRates.some((r) => r.nightly)) ||
+    [weekendNightlyRate, peakNightlyRate, highNightlyRate, greenNightlyRate, cleaningFee, securityDeposit, extraGuestFeePerNight].some((n) => n > 0));
+  const convertLegacy = () => {
+    setBahtRates((rows) => usdCardToBaht(rows, liveRateCardDraft, units.map((u, i) => ({ id: unitKey(u, i), usd: u.pricePerNight })), getThbPerUsd()));
+    for (const clear of [setWeekendNightlyRate, setPeakNightlyRate, setHighNightlyRate, setGreenNightlyRate, setCleaningFee, setSecurityDeposit, setExtraGuestFeePerNight]) clear(0);
+  };
+  const tariffLevels = ((): TariffLevel[] => {
+    const level = (u: StudioUnitDraft, i: number): TariffLevel => {
+      const id = unitKey(u, i);
+      return { id, parentId: parentOf(id), label: u.name || u.unitCode || `${i + 1}`, count: u.availableCount };
+    };
+    const all = units.map(level);
+    const known = new Set(all.map((l) => l.id));
+    return [
+      { label: isHotelScope ? t('Весь отель', 'Whole hotel') : t('Весь объект', 'Whole property') },
+      ...all.filter((l) => !l.parentId || !known.has(l.parentId)).flatMap((l) => [l, ...all.filter((c) => c.parentId === l.id)]),
+    ];
+  })();
+  const addRoomToCategory = (categoryId: string) => {
+    const from = units.findIndex((u, i) => unitKey(u, i) === categoryId);
+    if (from < 0 || units.length >= 20) return;
+    const next = units.length;
+    setUnits((prev) => [...prev, { ...prev[from], id: undefined, availableCount: 1, unitCode: nextStudioCode(prev),
+      name: `${prev[from].name} · ${t('номер', 'room')} ${units.filter((u, i) => parentOf(unitKey(u, i)) === categoryId).length + 1}` }]);
+    setBahtRates((rows) => setTariffParent(rows, `unit_${next}`, categoryId));
+    setExpandedUnitIdx(next);
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -1239,12 +1291,6 @@ export default function AdminPropertyStudioModal({
     if(units.some(u=>(u.unitHouseRules?.length??0)>12||u.unitHouseRules?.some(r=>r.length>120))){
       setStep('units');setFormError(t('До 12 правил на вариант, до 120 знаков в каждом.','Use up to 12 rules of 120 characters each.'));return;
     }
-    // The listing index still expects USD. Keep the exact THB source on the card.
-    const pricedUnits=units.map((u,index)=>{
-      const id=u.id||'unit_'+index;
-      const native=bahtRates.find(r=>r.unitId===id)??bahtRates.find(r=>!r.unitId);
-      return supportsNightly&&validThb(native?.nightly)?{...u,pricePerNight:native.nightly/getThbPerUsd()}:u;
-    });
     const badUnit = invalidStudioUnit(pricedUnits, supportsNightly, supportsMonthly, supportsSale, supportsNightly||supportsMonthly);
     if(supportsSale && !pricedUnits.some(u=>u.salePrice>0)){
       setStep('units');
@@ -1263,7 +1309,7 @@ export default function AdminPropertyStudioModal({
       bathrooms: Math.max(1, Number(u.bathrooms) || 1),
       maxGuests: Math.max(1, Number(u.maxGuests) || Math.max(2, (Number(u.bedrooms) || 1) * 2)),
       areaSqm: Number(u.areaSqm),
-      pricePerNight: supportsNightly ? Math.max(0, Number(u.pricePerNight) || baseNightlyRate) : 0,
+      pricePerNight: supportsNightly ? Math.max(0, Number(u.pricePerNight) || 0) : 0,
       pricePerMonth: supportsMonthly ? Math.max(0, Number(u.pricePerMonth) || 0) : 0,
       salePrice: supportsSale ? Math.max(0, Number(u.salePrice) || 0) : 0,
       availableCount: Math.max(0, Number(u.availableCount ?? 1)),
@@ -1427,8 +1473,8 @@ export default function AdminPropertyStudioModal({
         })),
       videoTours: videoTours.filter((v) => v.url.trim()).slice(0, 8),
       projectSpecs: {
-        totalUnits: isStandalone ? 1 : Math.max(1, Number(totalUnitsSpec) || 20),
-        floors: Math.max(1, Number(floorsSpec) || 2),
+        totalUnits: isStandalone ? 1 : Math.max(1, Number(totalUnitsSpec) || 1),
+        floors: Math.max(1, Number(floorsSpec) || 1),
         buildings: isStandalone ? 1 : Math.max(1, Number(buildingsSpec) || 1),
         yearBuilt: completionQuarter.trim(),
         petPolicy: petPolicySpec.trim() || 'On request',
@@ -1437,7 +1483,7 @@ export default function AdminPropertyStudioModal({
         securityLevel: security247 ? '24/7' : '',
       },
       projectDetails,
-      managedByTeam: initialComplex?.managedByTeam ?? isAdmin,
+      managedByTeam: isAdmin ? managedByTeam : initialComplex?.managedByTeam ?? false,
       calendarOwnership,
       ...(calendarOwnership === 'partner_external'
         ? { partnerConfirmationSlaHours: Math.max(1, Math.min(72, Number(partnerConfirmationSlaHours) || 4)) }
@@ -2346,7 +2392,7 @@ export default function AdminPropertyStudioModal({
                               : 'border-line bg-white text-muted hover:border-ink/25'
                           }`}
                         >
-                          {item}
+                          {t(translateAmenity(item, 'ru'), item)}
                         </button>
                       );
                     })}
@@ -2405,7 +2451,7 @@ export default function AdminPropertyStudioModal({
                               : 'border-line bg-white text-muted hover:border-ink/25'
                           }`}
                         >
-                          {item}
+                          {t(translateAmenity(item, 'ru'), item)}
                         </button>
                       );
                     })}
@@ -2641,7 +2687,7 @@ export default function AdminPropertyStudioModal({
                             <span className="font-semibold text-ink truncate">{unit.name}</span>
                             <span className="text-xs text-muted hidden sm:inline">
                               · {unit.bedrooms}BR / {unit.bathrooms}BA · {unit.maxGuests || 2} {t('гост.', 'guests')} ·{' '}
-                              {unit.areaSqm} m² · ${unit.pricePerNight}/nt
+                              {unit.areaSqm} {t('м²', 'm²')}{nightlyLabel(unit, idx)}
                             </span>
                           </button>
 
@@ -2726,8 +2772,8 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  value={unit.floor ?? 1}
-                                  onChange={(e) => updateUnitRow(idx, { floor: Number(e.target.value) })}
+                                  value={unit.floor ?? ''}
+                                  onChange={(e) => updateUnitRow(idx, { floor: e.target.value ? Number(e.target.value) : undefined })}
                                   className="w-full px-2 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
                                 />
                               </div>
@@ -2753,6 +2799,17 @@ export default function AdminPropertyStudioModal({
                                 />
                               </div>
                             </div>
+
+                            {!isSingleUnitScope && !appendMode && parentChoices(idx).length > 0 && <label className="block text-sm">
+                              {t('Входит в категорию', 'Belongs to category')}
+                              <select className="mt-1 w-full min-h-11 rounded-ctl border border-line bg-white px-2.5"
+                                value={bahtRates.find((r) => r.unitId === unitKey(unit, idx))?.parentId ?? ''}
+                                onChange={(e) => setBahtRates((rows) => setTariffParent(rows, unitKey(unit, idx), e.target.value || undefined))}>
+                                <option value="">{t('Самостоятельный вариант', 'On its own')}</option>
+                                {parentChoices(idx).map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                              </select>
+                              <span className="mt-1 block text-xs text-muted">{t('Номер внутри категории продаётся отдельно и берёт её цены и условия, пока вы не зададите свои. Не считайте его в количестве категории.', 'A room inside a category sells separately and follows its prices and terms until you set its own. Do not count it in the category quantity.')}</span>
+                            </label>}
 
                             {/* Row 2: Airbnb Space, Sleeping & Area */}
                             <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5">
@@ -2814,8 +2871,8 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  value={unit.indoorSqm ?? Math.round(unit.areaSqm * 0.8)}
-                                  onChange={(e) => updateUnitRow(idx, { indoorSqm: Number(e.target.value) })}
+                                  value={unit.indoorSqm ?? ''}
+                                  onChange={(e) => updateUnitRow(idx, { indoorSqm: e.target.value ? Number(e.target.value) : undefined })}
                                   className="w-full px-1.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
                                 />
                               </div>
@@ -2824,8 +2881,8 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={0}
-                                  value={unit.outdoorSqm ?? Math.round(unit.areaSqm * 0.2)}
-                                  onChange={(e) => updateUnitRow(idx, { outdoorSqm: Number(e.target.value) })}
+                                  value={unit.outdoorSqm ?? ''}
+                                  onChange={(e) => updateUnitRow(idx, { outdoorSqm: e.target.value ? Number(e.target.value) : undefined })}
                                   className="w-full px-1.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
                                 />
                               </div>
@@ -2836,15 +2893,16 @@ export default function AdminPropertyStudioModal({
                               <div>
                                 <label className="text-muted block mb-1">{t('Способ заселения', 'Check-in Method')}</label>
                                 <select
-                                  value={unit.checkInMethod || 'smart_lock'}
+                                  value={unit.checkInMethod || ''}
                                   onChange={(e) =>
-                                    updateUnitRow(idx, { checkInMethod: e.target.value as UnitCheckInMethod })
+                                    updateUnitRow(idx, { checkInMethod: (e.target.value || undefined) as UnitCheckInMethod | undefined })
                                   }
                                   className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl text-ink"
                                 >
+                                  <option value="">{t('Не указано', 'Not set')}</option>
                                   <option value="smart_lock">{t('Электронный замок', 'Smart Lock (Self Check-in)')}</option>
                                   <option value="keybox">{t('Сейф для ключей', 'Keybox / Lockbox')}</option>
-                                  <option value="reception">{t('Круглосуточная стойка регистрации', '24/7 Reception Desk')}</option>
+                                  <option value="reception">{t('Стойка регистрации', 'Reception desk')}</option>
                                   <option value="host_greet">{t('Встреча с представителем', 'Personal Host Greeting')}</option>
                                 </select>
                               </div>
@@ -2853,20 +2911,21 @@ export default function AdminPropertyStudioModal({
                                 <input
                                   type="number"
                                   min={10}
-                                  value={unit.wifiMbps ?? 500}
-                                  onChange={(e) => updateUnitRow(idx, { wifiMbps: Number(e.target.value) })}
+                                  value={unit.wifiMbps ?? ''}
+                                  onChange={(e) => updateUnitRow(idx, { wifiMbps: e.target.value ? Number(e.target.value) : undefined })}
                                   className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
                                 />
                               </div>
                               <div>
                                 <label className="text-muted block mb-1">{t('Кухня', 'Kitchen Type')}</label>
                                 <select
-                                  value={unit.kitchenType || 'full_kitchen'}
+                                  value={unit.kitchenType || ''}
                                   onChange={(e) =>
-                                    updateUnitRow(idx, { kitchenType: e.target.value as UnitKitchenType })
+                                    updateUnitRow(idx, { kitchenType: (e.target.value || undefined) as UnitKitchenType | undefined })
                                   }
                                   className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl text-ink"
                                 >
+                                  <option value="">{t('Не указано', 'Not set')}</option>
                                   <option value="full_kitchen">{t('Полноценная кухня', 'Full Kitchen')}</option>
                                   <option value="chef_kitchen">{t('Просторная кухня с островом', 'Chef Kitchen')}</option>
                                   <option value="kitchenette">{t('Мини-кухня', 'Kitchenette')}</option>
@@ -2876,14 +2935,15 @@ export default function AdminPropertyStudioModal({
                               <div>
                                 <label className="text-muted block mb-1">{t('Меблировка', 'Furnishing')}</label>
                                 <select
-                                  value={unit.furnishing || 'fully_furnished'}
+                                  value={unit.furnishing || ''}
                                   onChange={(e) =>
                                     updateUnitRow(idx, {
-                                      furnishing: e.target.value as StudioUnitDraft['furnishing'],
+                                      furnishing: (e.target.value || undefined) as StudioUnitDraft['furnishing'],
                                     })
                                   }
                                   className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl text-ink"
                                 >
+                                  <option value="">{t('Не указано', 'Not set')}</option>
                                   <option value="fully_furnished">{t('С мебелью', 'Fully Furnished')}</option>
                                   <option value="designer_package">{t('Дизайнерская мебель', 'Designer Package')}</option>
                                   <option value="unfurnished">{t('Без мебели', 'Unfurnished')}</option>
@@ -2894,18 +2954,16 @@ export default function AdminPropertyStudioModal({
                             {/* Row 4: Per-Unit Pricing */}
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-ctl bg-white border border-ink/[0.06]">
                               <div>
-                                <label className="text-muted block mb-1">
-                                  {t('Базовая цена за ночь, USD', 'Base Nightly (USD)')}
+                                <label className="block mb-1">
+                                  {t('Обычная ночь, ฿', 'Ordinary night, ฿')}
                                 </label>
-                                <input
-                                  type="number"
-                                  min={0}
-                                  disabled={!dealModes.includes('rent_short') || !nightlyAllowed}
-                                  title={nightlyAllowed ? undefined : t('Нужна подтверждённая лицензия отеля', 'Needs a verified hotel licence')}
-                                  value={unit.pricePerNight}
-                                  onChange={(e) => updateUnitRow(idx, { pricePerNight: Number(e.target.value) })}
-                                  className="w-full px-2.5 py-1.5 bg-mist border border-ink/[0.1] rounded font-mono text-brand disabled:opacity-40"
-                                />
+                                {supportsNightly ? <TariffCell tariffKey="nightly" label={t('Обычная ночь, ฿', 'Ordinary night, ฿')}
+                                  value={bahtRates.find((r) => r.unitId === unitKey(unit, idx))?.nightly}
+                                  inherited={tariffFor({ bahtRates: setTariffCell(bahtRates, unitKey(unit, idx), 'nightly', undefined) }, unitKey(unit, idx)).nightly}
+                                  change={(value) => setBahtRates((rows) => setTariffCell(rows, unitKey(unit, idx), 'nightly', value))} />
+                                  : <p className="text-xs text-muted">{nightlyAllowed
+                                    ? t('Посуточная аренда не выбрана на шаге 1.', 'Nightly rent is not selected in step 1.')
+                                    : t('Посуточная аренда откроется после подтверждения лицензии отеля на шаге 3.', 'Nightly rent opens once the hotel licence is confirmed in step 3.')}</p>}
                               </div>
                               <div>
                                 <label className="text-muted block mb-1">
@@ -2958,7 +3016,7 @@ export default function AdminPropertyStudioModal({
                                           : 'border-line bg-white text-muted'
                                       }`}
                                     >
-                                      {am}
+                                      {t(translateAmenity(am, 'ru'), am)}
                                     </button>
                                   );
                                 })}
@@ -2983,7 +3041,7 @@ export default function AdminPropertyStudioModal({
                                           : 'border-line bg-white text-muted'
                                       }`}
                                     >
-                                      {sf}
+                                      {t(translateAmenity(sf, 'ru'), sf)}
                                     </button>
                                   );
                                 })}
@@ -3104,106 +3162,28 @@ export default function AdminPropertyStudioModal({
             {/* ================================================================= */}
             {step === 'rates_calendar' && (
               <div className="space-y-5">
+                {(supportsNightly || supportsMonthly) && <TariffTable nightly={supportsNightly} levels={isSingleUnitScope ? tariffLevels.slice(0, 1) : tariffLevels} rows={bahtRates} change={setBahtRates}
+                  addUnit={isSingleUnitScope || units.length >= 20 ? undefined : addRoomToCategory} legacy={legacyUsd} convertLegacy={convertLegacy} />}
+                {!nightlyAllowed && dealModes.includes('rent_short') && <p role="alert" className="rounded-card bg-danger-50 p-3 text-sm text-ink">{t('Посуточные тарифы закрыты: на шаге 3 не подтверждена лицензия отеля. Без неё закон разрешает аренду от 30 дней.', 'Nightly tariffs are closed: no confirmed hotel licence in step 3. Without it the law allows stays from 30 days.')}</p>}
                 {(supportsNightly||supportsMonthly)&&<>
                   <StayPolicyEditor units={units} rows={bookingPolicies} change={setBookingPolicies}/>
                   <GuestMessageSettingsEditor value={guestMessages} onChange={setGuestMessages}/>
                 </>}
                 {(supportsNightly||supportsMonthly)&&<ArrivalEditor units={units} rows={bookingWindows} change={setWindows}/>}
                 {(supportsNightly || supportsMonthly) && <HostRatePreview
-                  units={units} bookings={bookings} propertyId={initialComplex?.id}
+                  units={pricedUnits} bookings={bookings} propertyId={initialComplex?.id}
                   card={liveRateCardDraft} nightly={supportsNightly} monthly={supportsMonthly}
                   minimum={nightlyAllowed?1:minAllowedStayDays(legal)} onChange={setDateOverrides}
                 />}
                 {supportsMonthly && !supportsNightly && <p className="text-xs text-muted">
                   {t('Для помесячной аренды укажите цену на шаге 4. Сезонные цены за ночь и скидки на них не применяются.', 'Set monthly rent under Units. Nightly seasonal rates and discounts do not apply to monthly leases.')}
                 </p>}
-                {/* Base, Weekend & Seasonal Rates */}
-                <div className="bg-mist border border-ink/[0.1] p-4 rounded-card space-y-3">
-                  <span className="text-ink font-semibold block">
-                    {t('Цена за ночь в будни, выходные и по сезонам, USD', 'Base, Weekend & Seasonal Nightly Rates (USD)')}
-                  </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                    <div>
-                      <label className="text-muted block mb-1">{t('Базовая цена за ночь', 'Base Nightly')}</label>
-                      <input
-                        type="number"
-                        min={10}
-                        value={baseNightlyRate}
-                        onChange={(e) => setBaseNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-brand/40 rounded-ctl font-mono text-brand"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-muted block mb-1">{t('Выходные (пятница и суббота)', 'Weekend (Fri–Sat)')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={weekendNightlyRate}
-                        onChange={(e) => setWeekendNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-muted block mb-1">{t('Пиковый сезон (декабрь–февраль)', 'Peak (Dec–Feb)')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={peakNightlyRate}
-                        onChange={(e) => setPeakNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-muted block mb-1">{t('Высокий сезон (март, апрель и ноябрь)', 'High (Mar–Apr, Nov)')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={highNightlyRate}
-                        onChange={(e) => setHighNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-muted block mb-1">{t('Низкий сезон (май–октябрь)', 'Green (May–Oct)')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        value={greenNightlyRate}
-                        onChange={(e) => setGreenNightlyRate(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
-                  </div>
-                </div>
-
                 {/* Airbnb Length-of-Stay & Promotional Discounts */}
                 <div className="bg-mist border border-ink/[0.1] p-4 rounded-card space-y-3">
                   <span className="text-ink font-semibold block">
-                    {t('Скидки за длительность проживания и срок бронирования', 'Discounts by stay length and booking date')}
+                    {t('Ранние и последние брони, скидка от 90 ночей', 'Early and last-minute bookings, 90+ nights')}
                   </span>
-                  <div className="grid grid-cols-2 sm:grid-cols-7 gap-2.5">
-                    <div>
-                      <label className="text-muted block mb-1">{t('От 7 ночей, %', 'Weekly 7+n %')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={60}
-                        value={weeklyDiscountPct}
-                        onChange={(e) => setWeeklyDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-muted block mb-1">{t('От 28 ночей, %', 'Monthly 28+n %')}</label>
-                      <input
-                        type="number"
-                        min={0}
-                        max={70}
-                        value={monthlyDiscountPct}
-                        onChange={(e) => setMonthlyDiscountPct(Number(e.target.value))}
-                        className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                      />
-                    </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                     <div>
                       <label className="text-muted block mb-1">{t('От 90 ночей, %', 'Quarterly 90+n %')}</label>
                       <input
@@ -3264,52 +3244,10 @@ export default function AdminPropertyStudioModal({
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div className="bg-mist border border-ink/[0.1] p-4 rounded-card space-y-3">
                     <span className="text-ink font-semibold block">
-                      {t('Доплаты, сборы и коммунальные услуги', 'Fees, Extra Guests & Utilities')}
+                      {t('Коммунальные услуги', 'Utilities')}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-muted block mb-1">{t('Уборка, USD', 'Cleaning Fee (USD)')}</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={cleaningFee}
-                          onChange={(e) => setCleaningFee(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-muted block mb-1">{t('Страховой депозит, USD', 'Security Deposit (USD)')}</label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={securityDeposit}
-                          onChange={(e) => setSecurityDeposit(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-muted block mb-1">{t('Сколько гостей включено в цену', 'Included Guests')}</label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={includedGuests}
-                          onChange={(e) => setIncludedGuests(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-muted block mb-1">
-                          {t('За дополнительного гостя в сутки, USD', 'Extra Guest / nt (USD)')}
-                        </label>
-                        <input
-                          type="number"
-                          min={0}
-                          value={extraGuestFeePerNight}
-                          onChange={(e) => setExtraGuestFeePerNight(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                        />
-                      </div>
-                      <div className="col-span-2">
+                              <div className="col-span-2">
                         <label className="text-muted block mb-1">{t('Коммунальные услуги', 'Utility Billing Mode')}</label>
                         <select
                           value={utilityBillingMode}
@@ -3337,17 +3275,7 @@ export default function AdminPropertyStudioModal({
                       {t('Правила бронирования и отмены', 'Booking Rules & Cancellation')}
                     </span>
                     <div className="grid grid-cols-2 gap-2.5">
-                      <div>
-                        <label className="text-muted block mb-1">{t('Минимум ночей', 'Min Nights')}</label>
-                        <input
-                          type="number"
-                          min={1}
-                          value={minNights}
-                          onChange={(e) => setMinNights(Number(e.target.value))}
-                          className="w-full px-2.5 py-2 bg-white border border-ink/[0.1] rounded-ctl font-mono text-ink"
-                        />
-                      </div>
-                      <div>
+                        <div>
                         <label className="text-muted block mb-1">{t('Максимум ночей', 'Max Nights')}</label>
                         <input
                           type="number"
@@ -3485,6 +3413,11 @@ export default function AdminPropertyStudioModal({
 
                     {isAdmin && (
                       <>
+                        <label className="flex min-h-11 items-start gap-2 text-ink">
+                          <input type="checkbox" className="mt-1 size-5 shrink-0" checked={managedByTeam} onChange={(e) => setManagedByTeam(e.target.checked)} />
+                          <span>{t('Объектом управляет myUNO', 'myUNO manages this property')}
+                            <span className="block text-xs text-muted">{t('Хозяин для гостя в любом случае myUNO. Отметьте, если уборка, заезд и обслуживание тоже на нас.', 'For the guest the host is always myUNO. Tick this when cleaning, check-in and upkeep are ours too.')}</span></span>
+                        </label>
                         <div>
                           <label className="text-muted block mb-1">
                             {t(
@@ -3581,13 +3514,12 @@ export default function AdminPropertyStudioModal({
                 <CanonicalCalendar
                   mode="host"
                   propertyId={initialComplex?.id}
-                  baseNightlyRate={activeCalendarUnit?.pricePerNight || baseNightlyRate}
+                  baseNightlyRate={(activeCalendarUnit && pricedUnits[units.indexOf(activeCalendarUnit)]?.pricePerNight) || baseNightlyRate}
                   rateCard={liveRateCardDraft}
                   bookings={bookings}
                   unitName={activeCalendarUnit?.name}
                   unitInventoryCount={activeCalendarUnit?.availableCount ?? 1}
                   unitOptions={calendarUnitOptions}
-                  onBahtRates={supportsNightly?setBahtRates:undefined}
                   activeScopeUnitId={calendarScopeUnitId}
                   onChangeScopeUnitId={setCalendarScopeUnitId}
                   onChangeOverrides={next => {

@@ -2,7 +2,8 @@ import {matchesStayType} from '../src/domain/residenceOffers';
 import {areaKey,homeInDistricts,inDistricts} from '../src/domain/areaNames';
 import { anyBoat, yachtMatches } from '../src/domain/yachtOptions';
 import { departureTimes } from '../src/domain/tourPrograms';
-import {hasPool,shortStayMatch} from '../src/domain/shortStaySearch';
+import {shortStayMatch} from '../src/domain/shortStaySearch';
+import {hasAmenities} from '../src/domain/stayAmenities';
 import { chapterOf, defaultSituations, matchesWords, situationText } from '../src/domain/situations';
 import {activeFleet,groupMinimum,matchesVesselType,matchesStorefront,sortPrices,catalogServicePath} from '../src/domain/storefrontSearch';
 import {districtFilter,serviceNode,servicePath,carPath,privateYacht,yachtPath,pathText} from '../src/domain/marketTree';
@@ -72,8 +73,8 @@ const home = {
   maxGuests:4, bedrooms:2, ownershipType:'mixed_quota', instantBook:true, amenities:['pool'],
   minPricePerMonth:1500, minPricePerNight:140, projectedYield:6,
 };
-const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
-  shortStayMatch,hasPool,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
+const rentals = catalog('RealEstateHub', ['amenityTags','stayMatches','filteredItems'], {
+  shortStayMatch,hasAmenities,matchesStayType,checkInDate:'2030-03-01',checkOutDate:'2030-03-31',bookings:[],
   unifiedItems:[
     {...home,id:'a'},
     {...home,id:'b',maxGuests:3,bedrooms:1,propertyClass:'condo',ownershipType:'leasehold',
@@ -83,14 +84,16 @@ const rentals = catalog('RealEstateHub', ['stayMatches','filteredItems'], {
     {...home,id:'e',dealModes:['buy_assignment'],minSalePrice:180000},
   ].map(item=>({...item,kind:'complex',complex:{...item,destinationId:'phuket'}})),
   marketMode:'rent_long', searchArea:'', categoryTab:'all', guestsCount:1, minBedrooms:0,
-  maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, poolOnly:false, sortBy:'featured',
+  maxMonthlyBudget:0, ownershipFilter:'all', instantBookOnly:false, wanted:[], minBudget:0, sortBy:'featured',
 });
 const lodgings = ['hotel','resort','villa'].map(propertyClass=>({...home,id:propertyClass,propertyClass}));
 cases('rentals', rentals, [
   ['rental overview excludes sale-only properties',{marketMode:'all'},['a','b','c']],
   ['hotels exclude resorts',{unifiedItems:lodgings,categoryTab:'hotel'},['hotel']],
   ['resorts exclude hotels',{unifiedItems:lodgings,categoryTab:'resort'},['resort']],
-  ['pool and two bedrooms',{poolOnly:true,minBedrooms:2},['a']],
+  ['pool and two bedrooms',{wanted:['pool'],minBedrooms:2},['a']],
+  ['every chosen amenity is required',{wanted:['pool','gym']},[]],
+  ['price range has a lower bound',{minBudget:1600},['b']],
   ['monthly ascending uses monthly price',{sortBy:'price_asc'},['a','b']],
   ['monthly descending uses monthly price',{sortBy:'price_desc'},['b','a']],
   ['nightly ascending',{marketMode:'rent_short',sortBy:'price_asc'},['c','b','a']],

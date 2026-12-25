@@ -6,6 +6,7 @@ export interface VerifiedCheckoutResult {
   paymentReference: string;
   receiptNumber: string;
   netAmountUsd: number;
+  thbAmount?: number;
   discountUsd: number;
   promoCode?: string;
   invoiceStatus: 'unpaid' | 'escrow';

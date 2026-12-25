@@ -1,3 +1,4 @@
+import PaymentInstructions from './PaymentInstructions';
 import {areaLabel} from '../domain/areaNames';
 import {MyPhuketTrip} from './MyPhuketTrip';
 import {prepareArrival} from '../domain/arrivalTransfer';
@@ -804,7 +805,7 @@ export default function CrmProfileHub({
                             {(bk.receiptNumber || linkedInv?.receiptNumber || bk.paymentMethod || linkedInv?.paymentMethod) && (
                               <span className="text-xs text-muted font-mono mt-0.5 block">
                                 {bk.receiptNumber || linkedInv?.receiptNumber || linkedInv?.id} ·{' '}
-                                {(bk.paymentMethod || linkedInv?.paymentMethod || '—').replace('_', ' ')}
+                                {enumLabel(bk.paymentMethod || linkedInv?.paymentMethod || '—', t)}
                                 {bk.promoCode ? ` · ${bk.promoCode}` : ''}
                               </span>
                             )}
@@ -895,6 +896,9 @@ export default function CrmProfileHub({
                             </div>
                           </div>
                         )}
+
+                        {offlineOrder && linkedInv?.status === 'unpaid' && !linkedInv.cancelledAt && linkedInv.paymentReference && bk.status !== 'cancelled' &&
+                          <PaymentInstructions sessionId={linkedInv.paymentReference} title={bk.stayTitle} />}
 
                         {isPayingHere && linkedInv && onSettleInvoice && (
                           <div className="p-3.5 bg-white border border-brand/30 rounded-card space-y-3">

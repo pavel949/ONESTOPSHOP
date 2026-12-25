@@ -31,6 +31,7 @@ import {ShowcaseEditor} from './Showcase';
 import {CategorySales} from './CategorySales';
 import {ShelfEditor,VerticalEditor,CatalogTaxonomyInitializer,useShelf} from './Shelf';
 import HostBoard from './HostBoard';
+import { OccupancyReport } from './OccupancyReport';
 import {formatThb} from '../domain/seasonRules';
 import {confirmedStay,unitKey,visitActions,hostBookings,hostEvent,type HostEvent,type HostProperty} from '../domain/HostSchedule';
 import {stayRange} from '../domain/realEstate';
@@ -52,6 +53,7 @@ import {listingRows,type ListingRow} from '../domain/listingDesk';
 import { availableExperiences, buildExperience, emptyExperience, experienceCategories } from '../domain/supplierExperience';
 import StripeReviews from './StripeReviews';
 import PaymentPolicySettings from './PaymentPolicySettings';
+import BankAccountForm from './BankAccountForm';
 import DirectDesk from './DirectDesk';
 import ServiceFulfillment from './ServiceFulfillment';
 import { authHeaders as offlineHeaders, settleOwnListing } from '../services/ledgerClient';
@@ -1209,6 +1211,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               </div>
             </div>
             <div id="host-week" className="lg:col-span-3 min-w-0" key={activeDestinationId}><HostBoard openBooking={id=>{showBookings('','arrival');setBookingFilter(id)}} admin={isAdmin} properties={hostProperties} orders={journal} destination={activeDestinationId} show={showBookings} refresh={onRefresh}/></div>
+            <div className="lg:col-span-3 min-w-0"><OccupancyReport key={activeDestinationId} properties={hostProperties.filter((p): p is PropertyComplex => 'dealModes' in p)} bookings={journal} destination={activeDestinationId} ready={synced}/></div>
 
             {/* Maintenance Work Orders */}
             <div className="bg-white border border-line p-6 rounded-card space-y-4 lg:col-span-2">
@@ -2914,6 +2917,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
           >
             {isAdmin && <StripeReviews />}
             {isAdmin && currentUid && <div key={currentUid}><SaleFinance /></div>}
+            {isAdmin && currentUid && <BankAccountForm />}
             {isAdmin && currentUid && <PaymentPolicySettings listings={[
               ...providers.filter(eligibleForPaymentPolicy).map(p => ({
                 source: 'serviceProviders' as const, id: p.id, ownerId: p.ownerId,

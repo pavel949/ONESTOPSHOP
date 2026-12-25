@@ -2,6 +2,7 @@ import { workQueue, matchesEntry } from '../domain/manualDesk';
 import React, { useEffect, useState } from 'react';
 import type { OfflineRow } from '../../server/offline';
 import { offlineSummary, offlineCsv } from '../domain/offlineReport';
+import { formatThb } from '../domain/seasonRules';
 import { authHeaders } from '../services/ledgerClient';
 
 const usd = (v: number) => (v < 0 ? '—' : (v / 100).toFixed(2) + ' USD');
@@ -324,8 +325,11 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                 {active.state === 'queued'
                   ? t('Выплата поставщику', 'Supplier disbursement') + ' ' + active.payee
                   : rail(active) + ' ' + active.session}{' '}
-                · {usd(expected(active))} · {active.id}
+                · {usd(expected(active))}{active.state === 'waiting' && active.quotedThb ? ' = ' + formatThb(active.quotedThb) : ''} · {active.id}
               </p>
+              {active.state === 'waiting' && active.quotedThb && <p>{t(
+                'Гость платит в батах по курсу счёта. Сверьте поступление с суммой в батах. В поле ниже укажите сумму счёта в долларах.',
+                'The guest pays in baht at the invoice rate. Check the baht amount, then enter the invoice total in dollars below.')}</p>}
               <div className="flex flex-wrap gap-3">
                 <label>
                   {t('Сумма по документу, USD', 'Document amount, USD')}{' '}
@@ -368,7 +372,7 @@ export default function OfflineDesk({ t, onRefresh, account }: Props) {
                 <div key={r.id} className="flex flex-wrap items-center gap-2 py-3 break-all">
                   <div className="mr-auto">
                     <strong>
-                      {states[r.state]} · {rail(r)} · {usd(r.amount)}
+                      {states[r.state]} · {rail(r)} · {usd(r.amount)}{r.state === 'waiting' && r.quotedThb ? ' · ' + t('ждём', 'expected') + ' ' + formatThb(r.quotedThb) : ''}
                     </strong>
                     <p>
                       {r.id} · {r.order} · {r.session}

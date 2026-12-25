@@ -65,15 +65,19 @@ export function invalidStudioUnit(units: StudioUnitDraft[], nightly: boolean, mo
 /** New units use positional identifiers until Firestore assigns permanent ones. */
 export function removeCalendarUnit<T extends object>(
   units: Pick<StudioUnitDraft, 'id'>[], index: number,
-  overrides: (T & {unitId?:string})[],
+  overrides: (T & {unitId?:string;parentId?:string})[],
 ) {
   const removed = units[index].id || `unit_${index}`;
   const shifted = new Map<string,string>();
   units.forEach((u, i) => {
     if (i > index && !u.id) shifted.set(`unit_${i}`, `unit_${i - 1}`);
   });
-  return overrides.filter(o => o.unitId !== removed).map(o =>
-    o.unitId && shifted.has(o.unitId) ? {...o, unitId: shifted.get(o.unitId)} : o);
+  return overrides.filter(o => o.unitId !== removed).map(o => {
+    const row = {...o, ...(o.unitId && shifted.has(o.unitId) ? {unitId: shifted.get(o.unitId)} : {})};
+    if (row.parentId === removed) delete row.parentId;
+    else if (row.parentId && shifted.has(row.parentId)) row.parentId = shifted.get(row.parentId);
+    return row;
+  });
 }
 
 import { areaKey, areaLabel, districts } from './areaNames';

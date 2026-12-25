@@ -76,7 +76,8 @@ import { registerReviewWorkflow } from './server/reviewWorkflow';
 import { createLedgerProbe } from './server/ledgerHealth';
 import { initLedger, ledgerDb, settlementReady, ledgerActive, getApprovedProjectSummary, listApprovedProjectIds, recordAnalyticsEvent, recordPaymentSession, registerLedgerRoutes, registerStripeWebhook, startLedger } from './server/ledger';
 import { stripeConfig } from './server/cardConfig';
-import { bankWireDetails, promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
+import { loadBankWire, registerManualPayment } from './server/manualPayment';
+import { promptPayId, publicPaymentRails, checkoutFx, resolveServerThbPerUsd, invalidateServerFxCache } from './server/paymentConfig';
 import { apiBackstopLimiter, clientIp, createRateLimiter, securityHeaders } from './server/security';
 import { readStayBrief, validStayRequest } from './server/stayBrief';
 import { compressText } from './server/compress';
@@ -152,7 +153,7 @@ app.get('/api/admin/readiness',async(req,res)=>{
     'Уведомления на почту':emailReady(),
     'Аккаунт владельца платформы':Boolean(await ownerUid()),
     'Адрес сайта для ссылок':/^https:\/\//.test(process.env.APP_URL||''),
-    'Банковские реквизиты':Boolean(bankWireDetails()),
+    'Банковские реквизиты':Boolean(await loadBankWire(ledgerDb())),
     'Gemini':Boolean(process.env.GEMINI_API_KEY?.trim()),
     'Журнал':process.env.LIFESTYLE_CMS_ENABLED==='true',
     'Рассылка гидов':process.env.GUIDE_DELIVERY_ENABLED==='true',
@@ -394,16 +395,17 @@ function getGeminiClient(): GoogleGenAI | null {
 // browser key restricted by HTTP referrer in Google Cloud Console.
 app.get('/api/public-config', async (req, res) => {
   if (req.query.refresh === '1') invalidateServerFxCache();
-  const [ready, liveRate] = await Promise.all([
+  const [ready, liveRate, bankWire] = await Promise.all([
     paymentBackendReady(),
     resolveServerThbPerUsd(ledgerDb()),
+    loadBankWire(ledgerDb()),
   ]);
   res.set('Cache-Control', 'no-store');
   res.json({ mapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '', paymentRails: {
     ...publicPaymentRails(liveRate),
     managerInvoice: ready,
     directSupplier: ready && Boolean(commissionDays()),
-    bankWire: ready ? bankWireDetails() : null,
+    bankWire: ready ? bankWire : null,
     card: ready && Boolean(stripeConfig()),
   } });
 });
@@ -428,6 +430,8 @@ const paymentLimiter = createRateLimiter({
   message: 'Too many payment requests. Please wait a minute.',
 });
 app.use('/api/payments', paymentLimiter);
+
+registerManualPayment(app, { db: ledgerDb, user: requireUser });
 
 app.post('/api/payments/session', async (req, res) => {
   const {
@@ -458,7 +462,7 @@ app.post('/api/payments/session', async (req, res) => {
       !process.env.FIRESTORE_EMULATOR_HOST && !stripeConfig()) {
     return res.status(503).json({ error: 'Online payments are not configured' });
   }
-  const bankDetails = bankWireDetails();
+  const bankDetails = method === 'bank_wire' ? await loadBankWire(ledgerDb()) : null;
   if (method === 'bank_wire' && !bankDetails) {
     return res.status(400).json({ error: 'Bank transfer is not available yet' });
   }

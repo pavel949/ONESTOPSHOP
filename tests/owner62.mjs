@@ -120,7 +120,7 @@ try {
     await studio.getByRole('button',{name:/5. Тарифы/}).tap();
     await studio.getByLabel('Область календаря').selectOption('unit_1');
     await btn('Следующий месяц').tap();
-    await studio.locator('button[title*="/ night"]').first().tap();
+    await studio.locator('button[data-night]:not([data-night=booked],[data-night=blocked])').first().tap();
     await studio.getByRole('button',{name:'Закрыть',exact:true}).tap();
     await btn('Отправить на проверку').tap();
     const message=studio.getByText('Объект сохранён').or(studio.getByRole('alert'));

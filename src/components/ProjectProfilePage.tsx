@@ -1,3 +1,4 @@
+import GuestParty,{emptyParty,partyNote} from './GuestParty';
 import { thb } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import {GuestRequests, guestCancelled} from './GuestRequest';
@@ -21,7 +22,7 @@ import {destinationDay} from '../domain/destinationClock';
 import {formatThb} from '../domain/seasonRules';
 import {useResidence} from './ResidenceLanding';
 import {ProfileFields} from './BangGuide';
-import {bookingNotice} from '../domain/residenceTerms';
+import { depositUsd, bookingNotice} from '../domain/residenceTerms';
 import {ArrivalTerms} from './ArrivalTerms';
 import {UnitBoard} from './UnitBoard';
 import {rentalProblem} from '../domain/rentalGuard';
@@ -364,6 +365,7 @@ export default function ProjectProfilePage({
   const [durationMonths, setDurationMonths] = useState(3);
   const [durationNights, setDurationNights] = useState(initialStay?Math.max(1,diffDaysIso(initialStay.from,initialStay.until)):7);
   const [guestsCount, setGuestsCount] = useState(initialStay?.guests||2);
+  const [party, setParty] = useState(emptyParty);
   const [includeTransfer, setIncludeTransfer] = useState(false);
   const [bookingNotes, setBookingNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodId>('card');
@@ -575,7 +577,7 @@ export default function ProjectProfilePage({
         promoDiscountUsd: 0,
         extraGuestFeeTotal: 0,
         cleaningFee: 0,
-        securityDeposit: project.rateCard?.securityDeposit ?? 0,
+        securityDeposit: depositUsd(project.rateCard, selectedUnit.id),
         unavailableDates: [] as string[],
         belowMinNights: !rentalRange || rentalRange.days < legalMinimum,
         minNightsRequired: legalMinimum,
@@ -618,7 +620,7 @@ export default function ProjectProfilePage({
   const inventory=useRentalInventory(selectedUnit&&effectiveBookingMode!=='buy'?project.id:undefined,selectedUnit?.id,selectedUnit?.availableCount);
   const blockedRental=effectiveBookingMode!=='buy'&&selectedUnit&&(!inventory?.locked||rentalProblem(checkInDate,
     effectiveBookingMode==='rent_long'?durationMonths:durationNights,effectiveBookingMode==='rent_long'?'months':'days',
-    selectedUnit.id,selectedUnit,project.rateCard?.dateOverrides,inventory.locked));
+    selectedUnit.id,selectedUnit,project.rateCard,inventory.locked));
   const guestLimit = selectedUnit?.maxGuests ?? project.maxGuests;
   const transferNote = includeTransfer ? t('Нужна помощь с трансфером и регистрацией TM30','Airport pickup and TM30 assistance requested') : '';
   const rentalWarning = effectiveBookingMode==='buy' ? '' :
@@ -678,6 +680,7 @@ export default function ProjectProfilePage({
       const extraNotes = [
         bookingNotes.trim(),
         `${guestsCount} ${lang === 'ru' ? 'гост.' : 'guests'}`,
+        partyNote(party, guestsCount, t),
         transferNote,
       ]
         .filter(Boolean)
@@ -739,11 +742,11 @@ export default function ProjectProfilePage({
         setSubmitSuccess(
           payment.invoiceStatus === 'unpaid'
             ? t(
-                `Квартира ${unitLabel}. Срок аренды — ${durationNights} ноч., заезд — ${checkInDate}. Счёт № ${payment.receiptNumber} в личном кабинете ещё не оплачен.`,
+                `${unitLabel}, ${durationNights} ноч., заезд ${checkInDate}. Счёт и реквизиты ждут вас в кабинете, в разделе «Мои бронирования».`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (check-in ${checkInDate}). Invoice ${payment.receiptNumber} ready to pay in My Hub.`
               )
             : t(
-                `Бронирование квартиры ${unitLabel} на ${durationNights} ноч. оформлено. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
+                `Бронь оформлена: ${unitLabel}, ${durationNights} ноч. Номер квитанции — ${payment.receiptNumber}. Подробности смотрите в личном кабинете.`,
                 `Unit ${unitLabel} reserved for ${durationNights} nights (Receipt ${payment.receiptNumber}). Manage check-in in My Hub.`
               )
         );
@@ -1483,7 +1486,7 @@ export default function ProjectProfilePage({
                   {project.projectDetails.isGatedCommunity
                     ? t('Закрытая охраняемая территория', 'Gated Community')
                     : t('Свободный подъезд', 'Open Access')}
-                  {project.projectDetails.security247 ? ' · 24/7 CCTV' : ''}
+                  {project.projectDetails.security247 ? t(' · охрана и камеры', ' · guards and CCTV') : ''}
                 </div>
                 {project.projectDetails.visitorAccessPolicy && (
                   <p className="text-muted leading-relaxed">
@@ -1877,12 +1880,12 @@ export default function ProjectProfilePage({
                             )}
                             {unit.wifiMbps && (
                               <span className="px-2 py-0.5 rounded bg-mist border border-line font-mono text-confirmed">
-                                Wi-Fi {unit.wifiMbps} Mbps
+                                Wi-Fi {unit.wifiMbps} {t('Мбит/с', 'Mbps')}
                               </span>
                             )}
                             {unit.checkInMethod && (
-                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-muted capitalize">
-                                {unit.checkInMethod.replace('_', ' ')}
+                              <span className="px-2 py-0.5 rounded bg-mist border border-line text-muted">
+                                {enumLabel(unit.checkInMethod, t)}
                               </span>
                             )}
                             {(unit.unitAmenities || []).slice(0, 3).map((ua) => (
@@ -2312,6 +2315,8 @@ export default function ProjectProfilePage({
                   </div>
                 )}
 
+                {effectiveBookingMode !== 'buy' && <GuestParty value={party} guests={guestsCount} change={setParty}/>}
+
                 {/* Canonical Platform Availability Calendar for Selected Unit */}
                 {effectiveBookingMode === 'rent_short' && (
                   <CanonicalCalendar
@@ -2455,7 +2460,7 @@ export default function ProjectProfilePage({
                 <RentalCheckout source={effectiveBookingMode==='buy'?undefined:'properties'} item={project}
                   buyerId={profile?.userId} signedIn={isAuthenticated} onSignIn={onRequireAuth}
                   busy={submitting} unitId={selectedUnit.id} guestsCount={guestsCount}
-                  date={checkInDate} notes={[bookingNotes.trim(),transferNote].filter(Boolean).join(' · ')}
+                  date={checkInDate} notes={[bookingNotes.trim(),partyNote(party, guestsCount, t),transferNote].filter(Boolean).join(' · ')}
                   durationUnit={effectiveBookingMode==='rent_short'?'days':'months'}
                   quantity={effectiveBookingMode==='rent_short'?durationNights:durationMonths}
                   amountUsd={bookingCalculation.totalUsd} invalid={invalidRental}>
@@ -2479,7 +2484,7 @@ export default function ProjectProfilePage({
                 )}
 
                 <BookingAction t={t} signedIn={isAuthenticated} busy={submitting} disabled={invalidRental}
-                  mode={effectiveBookingMode==='buy'?'viewing':paymentMethod==='manager_invoice'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
+                  mode={effectiveBookingMode==='buy'?'viewing':paymentMethod!=='card'?'invoice':getEffectiveCalendarOwnership(project)==='partner_external'?'partner':'pay'} hours={project.partnerConfirmationSlaHours}
                   onClick={handleSubmitUnitBooking}/>
 
                 <p className="text-xs text-muted text-center">

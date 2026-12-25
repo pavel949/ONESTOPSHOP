@@ -9,6 +9,7 @@ import { isDemoDocument } from '../src/data/seedPaths';
 import { FieldPath, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import type { DirectInput } from '../src/domain/direct';
 import { charterGrossUsd } from '../src/domain/checkoutPrice';
+import { unitScope } from '../src/domain/tariffs';
 import { minAllowedStayDays, stayRange } from '../src/domain/realEstate';
 import { rentalVertical } from '../src/domain/pricing';
 import { DEFAULT_COMMISSIONS_REGISTRY, resolveCommission } from '../src/utils/platformRegistries';
@@ -259,7 +260,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
       'Stay too short',
     );
     check(
-      !dates.some((day) => findOverrideForDate(listing.rateCard?.dateOverrides, day, unitId)?.blocked),
+      !dates.some((day) => findOverrideForDate(listing.rateCard?.dateOverrides, day, unitScope(listing.rateCard, unitId))?.blocked),
       'Blocked calendar dates',
     );
   }
@@ -304,7 +305,7 @@ export async function rentalQuote(db: Firestore, tx: Transaction, body: DirectIn
       check(data && data.destinationId===listing.destinationId && data.ownerId===peer.ownerId,'Calendar member changed');
       if(peer.unitId) check((await tx.get(ref.collection('unitTypes').doc(peer.unitId))).get('availableCount')===1,'Shared capacity changed');
       sharedBuffer=Math.max(sharedBuffer,Math.min(3,Math.floor(data.rateCard?.prepBufferDays??0)));
-      check(Number.isFinite(sharedBuffer) && !dates.some(day=>findOverrideForDate(data.rateCard?.dateOverrides,day,peer.unitId)?.blocked),'Shared calendar closed');
+      check(Number.isFinite(sharedBuffer) && !dates.some(day=>findOverrideForDate(data.rateCard?.dateOverrides,day,unitScope(data.rateCard,peer.unitId))?.blocked),'Shared calendar closed');
     }
     for(const peer of group.members) {
       if(peer.listingId===listingId && peer.unitId===unitId) continue;
