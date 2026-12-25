@@ -205,8 +205,8 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
  {results.map(r=><article data-offer-card="" key={r.id} className="overflow-hidden flex flex-col">
  <button type="button" className="text-left" onClick={()=>view(r.id)}>
  {r.image&&<img className={'object-cover w-full '+(results.length===1?'h-64 md:h-96':'aspect-[16/10]')} {...responsive(r.image, results.length===1?'100vw':'(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw')} loading="lazy" alt=""/>}
- <span className="block p-4 space-y-2"><span className="text-brand text-sm">{[areaLabel(r.area,t),r.beach].filter(Boolean).join(' · ')}{r.operating?' · '+t('Действует','Operating'):r.eligible?' · '+t('Строится','Off-plan'):r.completed?' · '+t('Сдан','Completed'):''}</span>
- <strong className="block text-xl">{r.title}</strong><span className="block">{r.developer}</span>
+ <span className="block p-4 space-y-2"><span className="block text-xs font-medium text-muted">{[areaLabel(r.area,t),r.beach].filter(Boolean).join(' · ')}{r.operating?' · '+t('Действует','Operating'):r.eligible?' · '+t('Строится','Off-plan'):r.completed?' · '+t('Сдан','Completed'):''}</span>
+ <strong className="block text-card text-ink">{r.title}</strong><span className="block text-sm text-muted">{r.developer}</span>
  {builds?<span className="block space-y-1 text-sm">
    {(['developer','assignment'] as const).map(key=>{
      const offer=r.offers[key]
@@ -218,16 +218,16 @@ export function ProjectDirectory({rows,mode,open,admin=false,developers=[],assig
    })}
    {!r.salePrice&&<span className="block">{!r.verified?t('Полный список не подтверждён. Уточните наличие у брокера.','We could not verify the full list. Ask our team to check availability.'):t('Наличие и цены по запросу','Ask for availability and pricing')}</span>}
  </span>:<>
- <ResidenceCounts id={r.id}/>
- <span className="block text-sm">{[r.rental&&t('Аренда','Rent'),r.sale&&t('Продажа','Sale'),r.assignment&&t('Переуступка','Assignment')].filter(Boolean).join(' · ')||t('Наличие по запросу','Check availability')}</span>
+ <ResidenceCounts id={r.id} empty={!r.rental&&!r.sale&&!r.assignment&&<span className="block text-sm text-muted">{t('Наличие по запросу','Check availability')}</span>}/>
+ {r.assignment&&<span className="block text-sm">{t('Есть переуступка','Assignment available')}</span>}
  </>}
  {r.p?.completionQuarter&&<span className="block">{r.p.completionQuarter}</span>}
- {!builds&&!!r.salePrice&&<span className="block">{t('Покупка от ','Sale from ')}{formatPrice(r.salePrice)}</span>}
- {!builds&&!!r.nightPrice&&<span className="block">{t('За ночь от ','Nightly from ')}{formatPrice(r.nightPrice)}</span>}</span></button>
+ {!builds&&!!r.salePrice&&<span className="block text-sm">{t('Покупка от ','Sale from ')}<b className="tabular-nums">{formatPrice(r.salePrice)}</b></span>}
+ {!builds&&!!r.nightPrice&&<span className="block text-sm">{t('За ночь от ','Nightly from ')}<b className="tabular-nums">{formatPrice(r.nightPrice)}</b></span>}</span></button>
  <div className="p-4 pt-0 mt-auto flex flex-wrap items-center gap-2">
  {r.offPlan&&<a className="inline-flex min-h-12 w-full items-center justify-center rounded-ctl bg-brand px-4 text-center font-semibold text-white hover:bg-brand-hover" target="_blank" rel="noopener noreferrer" href={buildAdminWhatsAppUrl(t('Пришлите актуальный прайс и доступные квартиры в ','Please send current prices and availability for ')+r.title)}>{t('Запросить прайс','Request price list')} · WhatsApp</a>}
  <button type="button" className={btn+' text-brand'} onClick={()=>view(r.id)}>{t('О проекте','Explore project')} →</button>
- <label><input type="checkbox" checked={compare.includes(r.id)} disabled={compare.length>=3&&!compare.includes(r.id)} onChange={()=>mark(compare.includes(r.id)?compare.filter(k=>k!==r.id):[...compare,r.id])}/> {t('Сравнить','Compare')}</label>
+ <label className="ml-auto inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted"><input type="checkbox" className="size-5 accent-brand" checked={compare.includes(r.id)} disabled={compare.length>=3&&!compare.includes(r.id)} onChange={()=>mark(compare.includes(r.id)?compare.filter(k=>k!==r.id):[...compare,r.id])}/> {t('Сравнить','Compare')}</label>
  </div>
  {admin&&edit&&<Editor key={JSON.stringify(r.setting)} row={r}/>}
  </article>)}</div></>}

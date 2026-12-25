@@ -9,6 +9,7 @@ import { PlatformIcon } from './PlatformIcon';
 import { CategoryArt } from './CategoryArt';
 import { photoFor, photos } from '../data/photos';
 import { useShelf } from './Shelf';
+import { FIRST_PAGE } from './MarketResults';
 import { AddToRequest } from '../conciergeList';
 
 /** Services sold as a case, not as a day in a calendar. */
@@ -39,8 +40,8 @@ export function PhuketServiceCards({
 
   if (!rows.length) return null;
 
-  const showcaseRows = discovery ? rows.slice(0, 4) : rows;
-  const remainingRows = discovery ? rows.slice(4) : [];
+  const showcaseRows = discovery ? rows.slice(0, FIRST_PAGE) : rows;
+  const remainingRows = discovery ? rows.slice(FIRST_PAGE) : [];
 
   const renderCard = (row: LocalService) => {
     const title = t(row.ru, row.en);
@@ -112,13 +113,12 @@ export function PhuketServiceCards({
         facts={t(row.detailRu, row.detailEn)}
         price={
           priceDisplay ? (
-            <span>
-              {t('от ', 'from ')}
-              {priceDisplay}
+            <>
+              <span className="whitespace-nowrap">{t('от ', 'from ')}{priceDisplay}</span>
               {unitSuffix && (
-                <span className="font-sans text-xs font-normal text-muted">{unitSuffix}</span>
+                <>{' '}<span className="inline-block font-sans text-xs font-normal text-muted">{unitSuffix.trim()}</span></>
               )}
-            </span>
+            </>
           ) : undefined
         }
         action={
