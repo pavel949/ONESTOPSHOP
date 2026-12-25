@@ -1,8 +1,7 @@
 import { aboutCopy, aboutHref, aboutLanguage, aboutPaths, aboutRoute, teamAnchor, type AboutId, type AboutLang } from '../src/domain/about';
 import { aboutSchema } from '../src/domain/aboutSchema';
 import { AboutContent } from '../src/components/AboutContent';
-import { phuketHomes } from '../src/data/phuketHomes';
-import { editorialDevelopment } from '../src/data/developments';
+import { homes } from '../src/data/bangGuide';
 import { language, languages, localText, type Locale } from '../src/locales';
 import de from '../src/locales/de.json';
 import fr from '../src/locales/fr.json';
@@ -51,10 +50,24 @@ export function notFound(req: Request, res: Response): void {
     res.json({ error: 'Not found' });
     return;
   }
-  const en = req.query.lang === 'en';
-  res.type('html').send(`<!doctype html><html lang="${en ? 'en' : 'ru'}"><meta charset="utf-8">
-    <title>404 · myUNO</title><h1>${en ? 'Page not found' : 'Страница не найдена'}</h1>
-    <a href="/?lang=${en ? 'en' : 'ru'}">${en ? 'Home' : 'На главную'}</a></html>`);
+  const lang = req.query.lang === 'en' || req.query.lang === 'ru' ? req.query.lang
+    : /^ru(?:-|$)/i.test(req.get('accept-language')?.trim() ?? '') ? 'ru' : 'en';
+  const ru = lang === 'ru';
+  const link = (href: string, text: string) => `<a href="${href}${href.includes('?') ? '&amp;' : '?'}lang=${lang}">${escapeHtml(text)}</a>`;
+  // Not the application shell: an unknown address must stay a real 404, but people still need a way on.
+  res.type('html').send(`<!doctype html><html lang="${lang}"><head><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1"><title>404 · myUNO</title><style>
+      body{margin:0;background:#FFF9EF;color:#1D1B16;font:16px/1.5 system-ui,sans-serif}
+      header{padding:16px 24px;border-bottom:1px solid #E8E2D8;font-weight:700;font-size:20px}
+      main{max-width:640px;margin:0 auto;padding:48px 24px}h1{font-size:28px;line-height:1.2;margin:0 0 12px}
+      a{color:#0D2530}header a{color:inherit;text-decoration:none}nav{display:grid;gap:8px;margin-top:24px}
+      nav a{display:flex;align-items:center;min-height:48px;padding:0 16px;border:1px solid #E8E2D8;border-radius:8px;background:#fff;font-weight:600;text-decoration:none}
+    </style></head><body><header>${link('/', 'myUNO')}</header><main>
+    <h1>${ru ? 'Страница не найдена' : 'Page not found'}</h1>
+    <p>${ru ? 'Возможно, объект снят с публикации или в ссылке ошибка. Выберите раздел, чтобы продолжить.'
+      : 'The listing may have been withdrawn, or the link has a mistake. Pick a section to continue.'}</p>
+    <nav>${(['stays', 'investments', 'experiences', 'services'] as const).map((tab) => link('/?tab=' + tab, h1For(tab, lang))).join('')}</nav>
+    </main></body></html>`);
 }
 
 export function escapeHtml(value: string): string {
@@ -346,7 +359,8 @@ export function registerPrerender(
         return notFound(req, res);
       }
       let project: ProjectSummary | null = null;
-      const entry = editorialDevelopment(projectId) ?? (projectId==='layantara-villa-resort'?phuketHomes.find(h=>h.id===projectId):undefined);
+      // Complexes that ship with the site open from a shared or reloaded link just as they do from the catalogue.
+      const entry = projectId ? homes.find(h => h.id === projectId) : undefined;
       if (entry) {
         const locale = language(String(req.query.lang ?? firstLanguage ?? '')) ?? preferred;
         q.lang = locale === 'ru' ? 'ru' : 'en';

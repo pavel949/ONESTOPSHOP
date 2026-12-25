@@ -24,6 +24,8 @@ interface Props {
   propertyComplexes: PropertyComplex[];
   activeDestinationId: string;
   currentUid: string;
+  /** The purchase request whose deal must be shown first. */
+  focusInquiry?: string;
 }
 
 type Tab = 'developers' | 'deals' | 'feed' | 'units' | 'texts';
@@ -40,10 +42,17 @@ const field = 'min-h-11 w-full rounded-ctl border border-line bg-white px-3 py-2
 const btn = 'min-h-11 rounded-ctl px-3 py-2 text-sm font-semibold';
 
 /** Admin workspace for the chain developer → project → deal: developers, the deal pipeline, project progress feed. */
-export default function AdminDevelopersDeals({ propertyComplexes, activeDestinationId, currentUid }: Props) {
+export default function AdminDevelopersDeals({ propertyComplexes, activeDestinationId, currentUid, focusInquiry }: Props) {
   const { t, lang } = useLanguage();
   const { formatPrice } = useCurrency();
   const [tab, setTab] = useState<Tab>('developers');
+  const [focused, setFocused] = useState('');
+  useEffect(() => {
+    if (!focusInquiry) return;
+    setFocused(focusInquiry);
+    setTab('deals');
+    setDealFilter('all');
+  }, [focusInquiry]);
   const [error, setError] = useState('');
 
   const [developers, setDevelopers] = useState<DeveloperProfile[]>([]);
@@ -84,7 +93,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
 
   const devName = (id?: string) => developers.find((d) => d.id === id)?.name || id || '—';
   const shownDeals = deals
-    .filter(d => d.destinationId === activeDestinationId)
+    .filter(d => d.destinationId === activeDestinationId || (!!focused && d.inquiryId === focused))
     .filter((d) => (dealFilter === 'open' ? d.stage !== 'closed' && d.stage !== 'lost' : dealFilter === 'closed' ? d.stage === 'closed' : true))
     .sort((a, b) => (b.stageHistory?.at(-1)?.at ?? '').localeCompare(a.stageHistory?.at(-1)?.at ?? ''));
 
@@ -256,7 +265,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           </div>
           {shownDeals.length === 0 && <p className="text-sm text-muted">{t('Сделок пока нет.', 'No deals yet.')}</p>}
           {shownDeals.map((d) => (
-            <div key={d.id} className="space-y-2 rounded-card border border-line bg-white p-4">
+            <div key={d.id} data-record={d.inquiryId || d.id} className="space-y-2 rounded-card border border-line bg-white p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                   <p className="font-semibold">

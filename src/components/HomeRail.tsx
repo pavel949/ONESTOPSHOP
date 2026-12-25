@@ -1,4 +1,4 @@
-import { thb } from '../domain/thb';
+import { baht } from '../domain/thb';
 import {areaLabel} from '../domain/areaNames';
 import { responsive } from '../utils/responsiveImage';
 import { Children, useRef, type ReactNode } from 'react';
@@ -8,6 +8,7 @@ import { useCurrency } from '../currency';
 import { useProjects } from './ProjectDirectory';
 import { configuredHomes } from '../domain/configuredHomes';
 import { useStock } from './StockStore';
+import { destinationDay } from '../domain/destinationClock';
 import { commonAreas } from '../data/commonAreas';
 import { publishedPrice } from '../domain/catalogPresentation';
 import { CardImage } from './CardImage';
@@ -114,7 +115,8 @@ export function HomeRentals({
   const groups = rows.map((r) => units.filter((u) => u.project === r.id));
 
   const unitMinNightlyThb = (unitId: string): number | null => {
-    const rates = stock[unitId]?.rates;
+    const today = destinationDay('phuket');
+    const rates = stock[unitId]?.rates?.filter((r) => r.until > today);
     if (!rates || !rates.length) return null;
     const minVal = Math.min(...rates.map((r) => r.value).filter((v) => v > 0));
     return Number.isFinite(minVal) ? Math.round(minVal / 100) : null;
@@ -142,14 +144,27 @@ export function HomeRentals({
           const minGroupThb = groupRates.length
             ? Math.min(...groupRates)
             : null;
+          const groupMonths = groups[i]
+            .map((u) => stock[u.id]?.monthly ?? 0)
+            .filter((v) => v > 0);
+          const minMonthThb = groupMonths.length ? Math.min(...groupMonths) / 100 : null;
 
           const priceNode = minGroupThb ? (
             <>
               <span className="font-bold text-brand tabular-nums">
-                {t('от ', 'From ')}{thb(minGroupThb)}
+                {t('от ', 'From ')}{baht(minGroupThb*100)}
               </span>
               <span className="font-normal text-muted text-xs">
                 {t(' / ночь', ' / night')}
+              </span>
+            </>
+          ) : minMonthThb ? (
+            <>
+              <span className="font-bold text-brand tabular-nums">
+                {t('от ', 'From ')}{baht(minMonthThb*100)}
+              </span>
+              <span className="font-normal text-muted text-xs">
+                {t(' / мес', ' / mo')}
               </span>
             </>
           ) : publishedPrice(r.p?.minPricePerNight) ? (

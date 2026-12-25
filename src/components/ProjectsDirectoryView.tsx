@@ -1,6 +1,5 @@
 import {areaChoices,areaLabel,inDistricts} from '../domain/areaNames';
-import {CatalogState} from '../domain/catalogState'
-import {matchesStayType,residenceOffers} from '../domain/residenceOffers'
+import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {Discover} from './Discover';
 import {findCards, homes, includesDistrict, districtKeywords} from '../data/bangGuide';
@@ -28,7 +27,7 @@ import {
   PropertyComplex,
   UnifiedUserProfile,
 } from '../types';
-import { inventoryCount, matchingInventory } from '../domain/projectInventory';
+import { matchingInventory } from '../domain/projectInventory';
 import { resolvePropertyGallery } from '../assets/media';
 import PropertyMedia from './PropertyMedia';
 import ProjectInteractiveMap from './ProjectInteractiveMap';
@@ -170,11 +169,6 @@ export default function ProjectsDirectoryView({
   ]);
 
   const filteredProjects = matchingProjects.filter(p=>!linkedIds.has(p.id));
-  const ready=React.useContext(CatalogState)==='ready'
-  const totals=[
-    ...directoryRows.map(h=>residenceOffers(h.id,matchingProjects.find(p=>p.id===(contact?.linkedProject?.(h.id)?.propertyId??h.id)))),
-    ...filteredProjects.map(p=>residenceOffers(contact?.referenceId?.(p.id)??p.id,p))
-  ].reduce((sum,c)=>({rent:sum.rent+c.rent,sale:sum.sale+c.sale}),{rent:0,sale:0})
 
   const hasActiveFilters =
     Boolean(query.trim()) ||
@@ -211,7 +205,7 @@ export default function ProjectsDirectoryView({
       isAdmin || Boolean(profile?.userId && proj.ownerId === profile.userId);
     const beachDist = proj.distances?.find((d) => d.category === 'beach');
     const airportDist = proj.distances?.find((d) => d.category === 'airport');
-    const availableCount = inventoryCount(matchingInventory(proj.unitSummaries, dealFilter, minBeds, maxMonthlyUsd));
+    const plans = matchingInventory(proj.unitSummaries, dealFilter, minBeds, maxMonthlyUsd).length;
     const isHighlighted =
       proj.id === selectedMapProjectId || proj.id === hoveredProjectId;
 
@@ -298,8 +292,8 @@ export default function ProjectsDirectoryView({
                 <Layers className="w-3.5 h-3.5 text-gold" />
                 <span className="font-mono tabular-nums">
                   {t(
-                    `В подборке — ${availableCount} · Планировок — ${proj.unitSummaries.length}`,
-                    `${availableCount} matching units (${proj.unitSummaries.length} plans)`
+                    `Планировок по запросу: ${plans}`,
+                    `Matching layouts: ${plans}`
                   )}
                 </span>
               </span>
@@ -582,7 +576,6 @@ export default function ProjectsDirectoryView({
               `${filteredProjects.length+directoryRows.length} Residential Projects in ${destinationName}`
             )}
           </span>
-          {ready&&<span className="tabular-nums">{t('В аренду','For rent')} · {totals.rent} / {t('На продажу','For sale')} · {totals.sale}</span>}
         </div>
         <span className="text-xs text-muted">
           {t(

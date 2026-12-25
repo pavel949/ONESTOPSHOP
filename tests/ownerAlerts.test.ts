@@ -134,7 +134,8 @@ test('listeners cover each kind of event, skip old records and the owner\'s own 
     await db.doc('bookings/mine').set({userId: OWNER, stayOwnerId: 'sup', ...at})
     await db.doc('bookings/linked').set({userId: 'g', stayOwnerId: 'sup', directOrderId: 'd1', ...at})
     await db.doc('serviceTickets/live').set({userId: 'g', providerName: 'Taxi', price: 5, ...at})
-    await db.doc('investmentInquiries/live').set({userId: 'g', propertyTitle: 'Condo', ...at})
+    await db.doc('investmentInquiries/live').set({userId: 'g', propertyTitle: 'Condo', status: 'new', ...at})
+    await db.doc('investmentInquiries/ownbuy').set({userId: OWNER, propertyTitle: 'Own', status: 'new', ...at})
     await db.doc('directOrders/live').set({buyerId: 'g', title: 'Boat', amountUsd: 7, createdAt: new Date().toISOString()})
     await db.doc('invoices/i1').set({paymentReference: 'chk_live', destinationId: 'phuket'})
     await db.doc('paymentSessions/chk_live').set({status: 'pending', netAmountUsd: 12})
@@ -147,6 +148,8 @@ test('listeners cover each kind of event, skip old records and the owner\'s own 
     for (let i = 0; i < 40 && refs().length < expected.length; i++) await new Promise(r => setTimeout(r, 200))
     await new Promise(r => setTimeout(r, 500))
     assert.deepEqual(refs(), expected)
+    // Both wait for an answer; only the one from somebody else rings.
+    for (const id of ['live', 'ownbuy']) assert.equal((await db.doc('leadDesk/' + id).get()).get('kind'), 'purchase', id)
   } finally { stop() }
 })
 

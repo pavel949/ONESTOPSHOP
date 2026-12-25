@@ -3,7 +3,7 @@ import {KeyRound} from 'lucide-react'
 import ContactActions from './ContactActions'
 import {GuideContact} from './GuideContact'
 import {useResidenceInventory} from './ResidenceCounts'
-import {residenceSaleSummary} from '../domain/residenceOffers'
+import {residenceSaleSummary,saleCountExact} from '../domain/residenceOffers'
 import {activeOffers,localizedPost} from '../domain/projectContent'
 import {useCurrency} from '../currency'
 import {useLanguage} from '../i18n'
@@ -22,6 +22,7 @@ export function OwnHere({project,name,unitName,villas=false}:{project:string;nam
   const contact=React.useContext(GuideContact)
   const {canonical,live,withdrawn}=useResidenceInventory(project)
   const {count,fromUsd}=residenceSaleSummary(canonical,ratesPerUsd.THB,live,withdrawn)
+  const exact=saleCountExact(live)
   const [offers,setOffers]=React.useState<ProjectUpdate[]>([])
   const box=React.useRef<HTMLElement>(null)
   const liveId=live?.id
@@ -60,7 +61,7 @@ export function OwnHere({project,name,unitName,villas=false}:{project:string;nam
     {count>0?<>
       <p>{t('Многие покупают там, где уже пожили. Пока вы здесь, посмотрите '+homes+' на продажу в этом же комплексе.','Many buyers choose a place they have already stayed in. While you are here, see the '+homes+' for sale in this residence.')}</p>
       <p className="font-semibold text-brand tabular-nums" data-own-here-count={count}>
-        {t('В продаже','For sale')} · {count}{fromUsd!=null&&<> · {count>1&&t('от ','from ')}{formatPrice(fromUsd)}</>}
+        {t('В продаже','For sale')}{exact&&' · '+count}{fromUsd!=null&&<> · {(count>1||!exact)&&t('от ','from ')}{formatPrice(fromUsd)}</>}
       </p>
     </>:<p>{t((villas?'Сейчас вилл':'Сейчас квартир')+' на продажу здесь нет. Напишите нам, и мы сообщим о старте продаж, новых ценах и скидках в этом комплексе.',(villas?'No villas':'No homes')+' are for sale here right now. Message us and we will tell you about sales launches, new prices and discounts in this residence.')}</p>}
     {offers.length>0&&<ul className="space-y-2">{offers.map(o=>{

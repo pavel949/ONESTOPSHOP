@@ -1,7 +1,7 @@
 import {stockWeek} from '../server/stockWeek'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {changeStock,stayTotal,type Change} from '../src/domain/managedStock'
+import {changeStock,pricedFirst,stayPrice,stayTotal,type Change} from '../src/domain/managedStock'
 import {localRules,projectStock,saveStock} from '../server/managedStock'
 import {availability,serial,calendar,codes} from '../server/layantaraModel'
 import {initializeApp,deleteApp} from 'firebase-admin/app'
@@ -107,8 +107,8 @@ test('delegated scope, tasks, transactional revoke and revision guarded undo',as
  assert(!canEdit(s,{...rate,ids:['D201']}))
  const block:Change={...rate,ids:['D201'],action:'block'}
  assert(canEdit(s,block))
- const redacted=visibleStock(changeStock({},rate,day),s)
- assert(!redacted.H608&&!redacted.D201.rates)
+ const redacted=visibleStock(changeStock(changeStock({},rate,day),{...rate,action:'monthly',price:'45000'},day),s)
+ assert(!redacted.H608&&!redacted.D201.rates&&!redacted.D201.monthly)
  const task={op:'task',day,kind:'clean',note:'Test',unit:'D201'}
  assert(await operations(db,staff,task))
  assert.equal(await operations(db,staff,{...task,unit:'H608'}),null)
@@ -140,4 +140,26 @@ test('villa long stay overrides are explicit, scoped and reset independently',as
  assert(!visibleStock(priced,{projects:[projectOf('V1')!],rights:['block']}).V1.longRates)
  assert.throws(()=>changeStock(priced,{...long,ids:['D201']},day))
  assert.deepEqual(changeStock(priced,{...long,action:'reset'},day).V1.rates,base.V1.rates)
+})
+
+test('an apartment shows only prices the owner typed: the stay, the month or the lowest night ahead',()=>{
+ const month:Change={ids:['D201','H608'],action:'monthly',from:'',until:'',price:'45 000'}
+ assert.throws(()=>changeStock({},month,day),'a price with a space is not guessed')
+ assert.throws(()=>changeStock({},{...month,price:'45000',ids:['V1']},day),'villas have their own long-stay rates')
+ for(const price of ['0','-1','1.234'])assert.throws(()=>changeStock({},{...month,price},day))
+ const nights={from:day,until:'2032-02-04'},long={from:day,until:'2032-03-02'}
+ assert.deepEqual(stayPrice({},'D201',day,nights),{kind:'ask'})
+ const monthly=changeStock({},{...month,price:'45000'},day)
+ assert.deepEqual(stayPrice(monthly,'D201',day),{kind:'month',satang:4500000})
+ assert.deepEqual(stayPrice(monthly,'D201',day,long),{kind:'month',satang:4500000})
+ const both=changeStock(monthly,rate,day)
+ assert.deepEqual(stayPrice(both,'D201',day),{kind:'night',satang:399950})
+ assert.deepEqual(stayPrice(both,'D201',day,nights),{kind:'total',satang:1199850})
+ assert.deepEqual(stayPrice(both,'D201',day,long),{kind:'month',satang:4500000})
+ assert.deepEqual(stayPrice(both,'D201','2032-02-05'),{kind:'month',satang:4500000},'past nights are not a price')
+ const shut=changeStock(both,{...rate,ids:['D201'],action:'block'},day)
+ assert.deepEqual(stayPrice(shut,'D201',day,nights),{kind:'closed'})
+ const cleared=changeStock(both,{...month,ids:['D201'],price:''},day)
+ assert(!('monthly' in cleared.D201)&&cleared.D201.rates&&cleared.H608.monthly)
+ assert.deepEqual(pricedFirst([{id:'F705'},{id:'H608'},{id:'230'},{id:'D201'}],both,day).map(u=>u.id),['H608','D201','F705','230'])
 })

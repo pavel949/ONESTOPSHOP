@@ -1,7 +1,9 @@
 import React from 'react'
-import {type Stock,stayTotal} from '../domain/managedStock'
+import {type Stock,stayPrice} from '../domain/managedStock'
 import {StayDates} from './ResortListing'
 import {useLanguage} from '../i18n'
+import {baht} from '../domain/thb'
+import {destinationDay} from '../domain/destinationClock'
 let current:Stock={}
 let loading:Promise<void>|undefined
 const subscribers=new Set<()=>void>()
@@ -29,10 +31,18 @@ function subscribe(fn:()=>void){
 }
 const snapshot=()=>current
 export function useStock(){return React.useSyncExternalStore(subscribe,snapshot,snapshot)}
-export function StockPrice({id}:{id:string}){
- const {t,locale}=useLanguage()
- const dates=React.useContext(StayDates)
+export function useStayPrice(id?:string,dates?:{from:string;until:string}|null){
  const stock=useStock()
- const amount=dates?stayTotal(stock,id,dates.from,dates.until):null
- return <span>{amount===-1?t('Даты закрыты','Dates blocked'):amount? (amount/100).toLocaleString(locale)+' THB · '+t('за весь срок','per stay'):t('Цена по запросу','Price on request')}</span>
+ return id?stayPrice(stock,id,destinationDay('phuket'),dates):undefined
+}
+export function StockPrice({id}:{id:string}){
+ const {t}=useLanguage()
+ const price=useStayPrice(id,React.useContext(StayDates))!
+ if(price.kind==='closed')return <span>{t('Даты закрыты','Dates blocked')}</span>
+ if(price.kind==='ask')return <span>{t('Цена по запросу','Price on request')}</span>
+ const amount=baht(price.satang)
+ return <span data-stay-price={price.kind}>
+  {price.kind==='night'?t('от ','From ')+amount:amount}
+  <span className="font-normal text-muted">{price.kind==='total'?' '+t('за весь срок','per stay'):price.kind==='month'?t(' / мес',' / mo'):t(' / ночь',' / night')}</span>
+ </span>
 }

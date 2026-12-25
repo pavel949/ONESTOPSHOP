@@ -13,7 +13,7 @@ import {unitSaleMode as selectedSaleMode} from '../domain/projectShowcase';
 import {RequestReceipt} from './RequestFields'
 import {HousingFilterPanel} from './HousingFilterPanel'
 import {useStock} from './StockStore'
-import {stayTotal} from '../domain/managedStock'
+import {stayTotal,stayPrice,pricedFirst} from '../domain/managedStock'
 import {matchesStayType} from '../domain/residenceOffers'
 import {ResidenceCounts} from './ResidenceCounts'
 import {ApartmentPage,ManagedHomeCard,managedMatches} from './ManagedHomes'
@@ -1286,7 +1286,7 @@ export default function RealEstateHub({
       const code = getPropertyDisplayCode(activeComplex);
       await onCreateEnquiry({
         onCreated:setReceiptId,
-        enquiryType: 'property_question',
+        enquiryType: modalActionMode==='buy' ? 'purchase_inquiry' : 'property_question',
         subjectTitle: `[${code}] ${activeComplex.title}`,
         propertyId: activeComplex.id,
         propertyCode: code,
@@ -1450,8 +1450,18 @@ export default function RealEstateHub({
   const hasInstantBookListings=useMemo(()=>rails.card&&unifiedItems.some(item=>item.instantBook),[rails.card,unifiedItems]);
   const showResort=destinationId==='phuket'&&(!savedOnly||savedIds.includes(resortId))&&['all','rent_short'].includes(marketMode)&&['all','villa','hotel','resort'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&!minBudget&&hasAmenities([...(resortHome.project?.amenities||[]),...(resortHome.project?.amenitiesEn||[])],wanted)&&ownershipFilter==='all'&&minBedrooms<=3&&homeInDistricts(resortHome,areas)&&matchesStayType(classes,'villa',resortId)&&(!searchArea.trim()||resortMatch(canonicalArea(searchArea))>0)&&!filteredItems.some(x=>x.kind==='complex'&&(x.complex.id===resortId||x.complex.id===directory.find(c=>c.h?.id===resortId)?.p?.id))
   const resortKey=JSON.stringify([dates.from,dates.until,minBedrooms,guestsCount]);
-  const requestHomes=(destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&!maxMonthlyBudget&&!minBudget&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
-    ? managedMatches(searchArea,areas,minBedrooms,guestsCount,managed).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1).filter(({item})=>
+  const stayDay=destinationDay('phuket')
+  // The budget means a night in the short-stay section and a month elsewhere. A home without a price of that kind cannot answer it.
+  const withinBudget=(id:string)=>{
+    if(!maxMonthlyBudget&&!minBudget)return true
+    const nightly=marketMode==='rent_short'
+    const price=stayPrice(stock,id,stayDay,dates)
+    const thb=nightly?(price.kind==='total'?price.satang/100/diffDays(dates.from,dates.until):price.kind==='night'?price.satang/100:0):(stock[id]?.monthly??0)/100
+    const usd=thb/ratesPerUsd.THB
+    return usd>0&&(!minBudget||usd>=minBudget)&&(!maxMonthlyBudget||usd<=maxMonthlyBudget)
+  }
+  const requestHomes=(destinationId==='phuket'&&['all','rent_short','rent_long'].includes(marketMode)&&['all','condo','serviced_apartment'].includes(categoryTab)&&!instantBookOnly&&ownershipFilter==='all'&&matchesStayType(classes,'condo','')
+    ? pricedFirst(managedMatches(searchArea,areas,minBedrooms,guestsCount,managed),stock,stayDay,dates).filter(u=>stayTotal(stock,u.id,dates.from,dates.until)!==-1&&withinBudget(u.id)).filter(({item})=>
         hasAmenities([...(item.project.amenities||[]),...(item.project.amenitiesEn||[])],wanted)) : [])
     .filter(u=>!savedOnly || savedIds.includes(u.project) || savedIds.includes(u.id))
   const visibleItems = useMemo(

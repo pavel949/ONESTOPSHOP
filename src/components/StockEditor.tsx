@@ -39,6 +39,8 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  const villa=ids.some(id=>villaIds.has(id))
  const mixed=villa&&ids.some(id=>!villaIds.has(id))
  const isAdmin=Boolean(data?.scope?.admin)
+ const months=[...new Set(ids.map(id=>data?.stock[id]?.monthly??0))]
+ const monthly=months.length===1&&months[0]?String(months[0]/100):''
  useEffect(()=>{edit(data?.stock[ids[0]]?.profile??{});setAction(initial);report('')},[ids.join(','),data?.revision])
  useEffect(()=>{setFrom(start);setUntil(addDaysToIso(start,1))},[start])
  useEffect(()=>{
@@ -57,14 +59,14 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
  if(!ids.length)return <p className="text-sm">{t('Выберите объекты для изменения цен или блокировки дат. Для редактирования карточки выберите одну квартиру.','Select units to change rates or close dates. Select one apartment to edit its listing.')}</p>
  const villaRate=villa&&!mixed&&(action==='rate'||action==='reset')
  const longStay=villaRate&&long
- const change={longStay,calendar,minimum:Number(minimum),action,from,until,ids,price,profile}
- const options=[['rate',t('Назначить тариф','Set rate')],['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(villa&&!mixed?[['minimum',t('Минимум ночей при заезде','Minimum stay on arrival')],['clearMinimum',t('Снять свой минимум','Clear minimum override')]]:[]),...(unit?[['import',t('Заменить внешнюю занятость','Replace imported occupancy')],['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
+ const change={longStay,calendar,minimum:Number(minimum),action,from,until,ids,price:price.replace(/\s/g,''),profile}
+ const options=[['rate',t('Назначить тариф','Set rate')],...(!villa&&ids.length?[['monthly',t('Цена за месяц','Monthly price')]]:[]),['reset',t('Снять свой тариф','Clear override')],['block',t('Закрыть даты','Block dates')],['release',t('Снять свою блокировку','Remove local block')],...(villa&&!mixed?[['minimum',t('Минимум ночей при заезде','Minimum stay on arrival')],['clearMinimum',t('Снять свой минимум','Clear minimum override')]]:[]),...(unit?[['import',t('Заменить внешнюю занятость','Replace imported occupancy')],['profile',t('Редактировать квартиру','Edit apartment')]]:[])]
  const permitted=options.filter(([v])=>allowed(v))
  if(!permitted.length)return <p>{t('Нет прав для изменения выбранных объектов','No edit access for this selection')}</p>
  async function save(){
    if(!data||busy)return
    try{changeStock(data.stock,change,today)}catch{report(t('Проверьте значения, даты и тип объектов.','Check values, dates and property types.'));return}
-   const summary=options.find(o=>o[0]===action)?.[1]+' · '+ids.join(', ')+(action==='import'?' '+(calendar.trim()==='CLEAR'?t('Очистить','Clear'):calendar.trim().split('\n').length):action==='profile'?'':'\n'+from+' → '+until)+(action==='rate'?' · '+price+' THB '+(villa?'NET':''):'')
+   const summary=options.find(o=>o[0]===action)?.[1]+' · '+ids.join(', ')+(action==='monthly'?'\n'+(price.trim()?price.trim()+' ฿ '+t('за месяц','per month'):t('убрать цену за месяц','remove the monthly price')):action==='import'?' '+(calendar.trim()==='CLEAR'?t('Очистить','Clear'):calendar.trim().split('\n').length):action==='profile'?'':'\n'+from+' → '+until)+(action==='rate'?' · '+price+' THB '+(villa?'NET':t('за ночь','per night')):'')
    if(!window.confirm(summary+(villaRate?(longStay?' · 30–365':' · 1–29')+t(' ночей',' nights'):'')+(action==='minimum'?' · '+minimum+t(' ночей',' nights'):'')))return
    setBusy(true)
    try{const updated=await stockApi({revision:data.revision,change});saved(updated);void refreshStock();setPrice('')}
@@ -77,14 +79,17 @@ export function StockEditor({ids,start,data,reload,saved}:{ids:string[];start:st
   {unit?.ownershipType==='leasehold'&&<p className="text-sm">{t('Форма владения · Лизхолд','Tenure · Leasehold')}
     {sale&&<strong className="block">{t('Цена продажи','Sale price')} · {sale.salePriceTHB.toLocaleString(locale)} ฿</strong>}
   </p>}
-  <select aria-label={t('Действие','Action')} className={field} value={action} onChange={e=>{setAction(e.target.value as Change['action']);report('')}}>{permitted.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
-  {action==='import'?<label className="block">{t('Только занятые периоды. Одна строка на период, заезд,выезд в формате ГГГГ-ММ-ДД. Заменит весь предыдущий импорт этой квартиры. CLEAR очищает импорт.','One occupied period per line, YYYY-MM-DD,YYYY-MM-DD. Replaces this apartment’s previous import. CLEAR removes imported periods.')}<textarea className={field} rows={5} value={calendar} onChange={e=>setCalendar(e.target.value)}/></label>:action==='profile'&&unit?<div className="grid sm:grid-cols-2 gap-3">
+  <select aria-label={t('Действие','Action')} className={field} value={action} onChange={e=>{const next=e.target.value as Change['action'];setAction(next);setPrice(next==='monthly'?monthly:'');report('')}}>{permitted.map(([v,label])=><option key={v} value={v}>{label}</option>)}</select>
+  {action==='monthly'?<label className="block">{t('Цена гостю за месяц, ฿','Monthly guest price, ฿')}<input inputMode="decimal" className={field} value={price} onChange={e=>setPrice(e.target.value)}/>
+   <span className="block text-sm">{t('Гость увидит её на карточке и при поиске от 28 ночей. Пустое поле убирает цену.','Guests see it on the card and in searches of 28 nights or more. An empty field removes the price.')}</span>
+  </label>:action==='import'?<label className="block">{t('Только занятые периоды. Одна строка на период, заезд,выезд в формате ГГГГ-ММ-ДД. Заменит весь предыдущий импорт этой квартиры. CLEAR очищает импорт.','One occupied period per line, YYYY-MM-DD,YYYY-MM-DD. Replaces this apartment’s previous import. CLEAR removes imported periods.')}<textarea className={field} rows={5} value={calendar} onChange={e=>setCalendar(e.target.value)}/></label>:action==='profile'&&unit?<div className="grid sm:grid-cols-2 gap-3">
    {(['sqm','floor','bedrooms','bathrooms','capacity'] as const).map((key,i)=><label key={key}>{t(['Площадь, м²','Этаж','Спальни','Санузлы','Максимум гостей'][i],['Area, m²','Floor','Bedrooms','Bathrooms','Guest limit'][i])}
     <input className={field} type="number" value={profile[key]??unit[key]??''} onChange={e=>edit({...profile,[key]:e.target.value===''?undefined:Number(e.target.value)})}/></label>)}
    {(['ru','en'] as const).map(key=><label key={key}>{t('Описание','Description')} · {key.toUpperCase()}<textarea className={field} maxLength={1500} value={profile[key]??''} onChange={e=>edit({...profile,[key]:e.target.value})}/></label>)}
    <div className="col-span-full"><p>{t('Обложка','Cover photo')}</p><div className="flex gap-2 overflow-x-auto">{unit.images.map((image,i)=><button type="button" className="shrink-0 border-4 rounded-ctl aria-pressed:border-brand" key={image} aria-pressed={(profile.cover??unit.images[0])===image} onClick={()=>edit({...profile,cover:image})}><img src={'/bang/apartments/'+image+'.webp'} alt={String(i+1)} className="w-20 h-24 object-cover"/></button>)}</div></div>
   </div>:<>
    <div className="grid sm:grid-cols-2 gap-2">{[from,until].map((v,i)=><label key={i}>{i?t('Выезд · не включён','Check-out · excluded'):t('Первая ночь','First night')}<input className={field} type="date" min={i?addDaysToIso(from||today,1):today} value={v} onChange={e=>{const day=e.target.value;if(i)setUntil(day);else{setFrom(day);if(day>=until&&day)setUntil(addDaysToIso(day,1))}}}/></label>)}</div>
+   <div className="flex flex-wrap gap-2">{[[30,t('30 ночей','30 nights')],[90,t('90 ночей','90 nights')],[365,t('Год','One year')]].map(([n,label])=><button key={n} type="button" className="min-h-11 rounded-ctl border border-line bg-white px-3 text-sm aria-pressed:border-brand aria-pressed:text-brand" aria-pressed={until===addDaysToIso(from||today,Number(n))} onClick={()=>setUntil(addDaysToIso(from||today,Number(n)))}>{label}</button>)}</div>
    {villaRate&&<label className="block">{t('Срок проживания','Length of stay')}
     <select className={field} value={long?'long':'short'} onChange={e=>{setLong(e.target.value==='long');setPrice('')}}>
       <option value="short">{t('1–29 ночей','1–29 nights')}</option>
