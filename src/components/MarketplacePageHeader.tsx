@@ -171,7 +171,7 @@ export default function MarketplacePageHeader({
               <button
                 type="button"
                 aria-pressed={saved.active}
-                aria-label={saved.label || t('Только избранное', 'Saved')}
+                aria-label={saved.label || t('Избранное', 'Saved')}
                 onClick={saved.onToggle}
                 className={`min-h-11 min-w-11 inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                   saved.active

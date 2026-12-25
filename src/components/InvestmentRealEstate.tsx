@@ -22,6 +22,7 @@ import {
 } from '../domain/buySearch';
 import React, { lazy, Suspense, useState, useMemo, useEffect } from 'react';
 import MarketplacePageHeader from './MarketplacePageHeader';
+import { useChosenInView } from './SectionChips';
 import { MARKET_CHIP_CLASS, MARKET_CTA_CLASS, MARKET_FILTER_BTN_CLASS, MARKET_GRID_CLASS, MarketHeartButton, UnifiedMarketCard } from './UnifiedMarketCard';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -564,6 +565,7 @@ export default function InvestmentRealEstate({
     { id: 'developers', ru: 'Застройщики', en: 'Developers', icon: HardHat },
   ];
 
+  const sectionRow = useChosenInView(displaySection);
   const isShowcaseView = displaySection === 'all' || displaySection === 'resale';
 
   return (
@@ -582,7 +584,7 @@ export default function InvestmentRealEstate({
         saved={{
           active: savedOnly,
           count: savedHomeIds.length,
-          label: t('Только избранное', 'Saved'),
+          label: t('Избранное', 'Saved'),
           onToggle: () => {
             setSavedOnly((v) => !v);
             if (!isShowcaseView) setActiveSection('all');
@@ -663,6 +665,7 @@ export default function InvestmentRealEstate({
       <div className="sticky top-14 sm:top-16 lg:top-[68px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-cream/95 backdrop-blur-md border-b border-line-soft flex items-center justify-between gap-2">
         <nav
           aria-label={t('Категории недвижимости', 'Property categories')}
+          ref={sectionRow}
           className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] min-w-0 py-0.5"
         >
           {sectionTabs.map((tab) => {
@@ -684,7 +687,7 @@ export default function InvestmentRealEstate({
                 <Icon className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t(tab.ru, tab.en)}</span>
                 {tab.count != null && tab.count > 0 && (
-                  <span className={`font-mono text-xs tabular-nums ${active ? 'text-ocean-ink/75' : 'text-muted'}`}>
+                  <span className={`font-mono text-xs tabular-nums ${active ? 'text-white/80' : 'text-muted'}`}>
                     · {tab.count}
                   </span>
                 )}
@@ -784,7 +787,7 @@ export default function InvestmentRealEstate({
                   onClick={() => setSavedOnly(false)}
                   className="min-h-8 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-ctl bg-white border border-ink/[0.12] text-xs font-medium text-ink hover:border-brand cursor-pointer"
                 >
-                  <span>{t('Только избранное', 'Saved')}</span>
+                  <span>{t('Избранное', 'Saved')}</span>
                   <span aria-hidden="true">×</span>
                 </button>
               )}
@@ -879,7 +882,7 @@ export default function InvestmentRealEstate({
               onChange={(e) => setBuySort(e.target.value as typeof buySort)}
               className="min-h-10 rounded-full border border-line bg-white px-3.5 text-xs font-medium text-ink cursor-pointer"
             >
-              <option value="featured">{t('Рекомендуемые', 'Recommended')}</option>
+              <option value="featured">{t('Рекомендуем', 'Recommended')}</option>
               <option value="price_asc">{t('Сначала дешевле', 'Price: low to high')}</option>
               <option value="price_desc">{t('Сначала дороже', 'Price: high to low')}</option>
             </select>

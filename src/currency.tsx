@@ -116,7 +116,8 @@ function formatAmountWithMeta(
   displayLocale?:string
 ): string {
   const raw = usdAmount * meta.ratePerUsd;
-  const converted = roundConverted(raw, meta, options?.exact);
+  // Satang belong to an exact amount to pay. Everywhere else a price is in whole baht.
+  const converted = meta.code === 'THB' && !options?.exact ? Math.round(raw) : roundConverted(raw, meta, options?.exact);
 
   if(displayLocale&&/^(fr|de|zh|th)/.test(displayLocale)&&/^[A-Z]{3}$/.test(meta.code)){
     return new Intl.NumberFormat(displayLocale,{style:'currency',currency:meta.code,minimumFractionDigits:0,maximumFractionDigits:2,notation:options?.compact?'compact':'standard'}).format(converted)

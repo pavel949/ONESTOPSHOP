@@ -80,11 +80,14 @@ export function LocalMarkets({
 }
 
 import type { CustomerEnquiry } from '../types';
+import { OpenPlaceRequest } from './OpenPlaceRequest';
 export function TableDecision({
   item,
   reply,
+  open,
 }: {
   item: CustomerEnquiry;
+  open?: () => void;
   reply?: (params: {
     enquiryId: string;
     text: string;
@@ -94,6 +97,7 @@ export function TableDecision({
   const { t } = useLanguage();
   const [busy, set] = useState(false);
   const [failed, fail] = useState(false);
+  if (item.request) return <OpenPlaceRequest id={item.id} open={open}/>;
   if(item.id.startsWith('slot_') && item.status==='scheduled') return (
     <p className="text-xs text-brand">{t('Время забронировано. Для отмены откройте расписание предложения.','Time reserved. Cancel from the listing schedule.')}</p>
   );

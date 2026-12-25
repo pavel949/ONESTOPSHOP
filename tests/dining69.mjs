@@ -1,5 +1,6 @@
 // Dedicated demo-onestop emulator. No browser access to external hosts.
 import { mobileRun } from './mobileHarness.mjs';
+import { placesApi } from './placesApi.mjs';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -22,6 +23,7 @@ try {
   batch.set(db.doc('admins/' + uid), { uid });
   batch.set(db.doc('appMeta/seedState'), { seeded: true });
   await batch.commit();
+  const api = await placesApi({ db, auth: getAuth(app) });
   await mobileRun(async (p, base) => {
     p.setDefaultTimeout(18000);
     p.on('pageerror', (e) => {
@@ -104,11 +106,15 @@ try {
     console.log('PASS flowers shelf');
     await open('experiences&exp=restaurants');
     // Directory restaurants carry the same button, so choose the supplier's own card.
-    await p.locator('main article').filter({ hasText: 'Bistro' }).getByRole('button', { name: 'Запросить столик' }).first().tap();
-    await p.locator('input[type=time]').fill('19:30');
-    await p.getByLabel('Число гостей', { exact: true }).fill('4');
-    await btn('Отправить запрос столика').tap();
-    await p.getByText(/Дождитесь подтверждения ресторана/).waitFor();
+    await p.locator('main article').filter({ hasText: 'Bistro' }).getByRole('button', { name: 'Запросить стол' }).first().tap();
+    const form = p.locator('[data-place-request=table]');
+    await form.getByRole('radio').nth(1).check();
+    await form.locator('input[type=time]').fill('19:30');
+    await form.getByRole('button', { name: 'Больше' }).tap();
+    await form.getByRole('button', { name: 'Больше' }).tap();
+    await form.getByRole('button', { name: 'Запросить стол' }).tap();
+    await p.waitForURL(/\/r\/[\w-]{32}/);
+    await p.getByText('Ждём ответа ресторана').waitFor();
     const requests = await db.collection('enquiries').where('serviceId','==','Bistro').get();
     assert.equal(requests.size, 1);
     const data = requests.docs[0].data();
@@ -118,14 +124,18 @@ try {
     assert.match(data.message, /19:30/);
     assert.equal((await db.collection('invoices').get()).size, 0);
     console.log('PASS CRM table request without invoice');
+    await open('home');
     await consoleTab('admin');
     p.on('dialog', (d) => d.accept());
     p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
-    await btn('Подтвердить столик').first().tap();
-    await btn('Отменить бронь столика').first().waitFor();
+    // The thread leads to the one place where the request is answered.
+    await btn('Открыть запрос').first().tap();
+    const desk = p.locator('[data-answer-desk]');
+    await desk.getByRole('button', { name: 'Подтвердить 19:30' }).tap();
+    await desk.getByRole('button', { name: 'Отменить', exact: true }).waitFor();
     assert.equal((await requests.docs[0].ref.get()).get('status'), 'scheduled');
-    await btn('Отменить бронь столика').first().tap();
-    await btn('Отменить бронь столика').first().waitFor({ state: 'detached' });
+    await desk.getByRole('button', { name: 'Отменить', exact: true }).tap();
+    await desk.getByRole('button', { name: 'Отменить', exact: true }).waitFor({ state: 'detached' });
     assert.equal((await requests.docs[0].ref.get()).get('status'), 'closed');
     console.log('PASS confirmation and cancellation');
     for(const [verticalId,subcategory,unit] of [['restaurants','Seafood','per_person'],['flowers','Bouquet delivery','per_visit']]){
@@ -154,7 +164,8 @@ try {
       assert.equal(rows.docs[0].get('approvalStatus'),'approved');
       console.log('PASS publish',verticalId);
     }
-  });
+  }, undefined, { placesPort: api.port });
+  await api.close();
 } finally {
   await deleteApp(app);
 }

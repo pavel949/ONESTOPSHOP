@@ -40,7 +40,6 @@ import {
   ArrowUpRight,
   Building2,
   CalendarDays,
-  Inbox,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
@@ -300,9 +299,9 @@ export function Operations({
     .filter((b) => ['active', 'escrow'].includes(b.status))
     .flatMap((b) =>
       hostEvent(b, day, 'arrival') && !b.arrivedAt
-        ? [{ b, event: 'Заезд' }]
+        ? [{ b, event: t('Заезд','Arrival') }]
         : hostEvent(b, day, 'departure') && !b.departedAt
-          ? [{ b, event: 'Выезд' }]
+          ? [{ b, event: t('Выезд','Departure') }]
           : [],
     );
   const bills = invoices.filter(local);
@@ -321,11 +320,6 @@ export function Operations({
         .filter((e) => ['new', 'dispatched', 'on_site'].includes(e.status))
         .length,
       'dispatch',
-    ],
-    [
-      t('Новые обращения','New enquiries'),
-      enquiries.filter(local).filter((e) => e.status === 'new').length,
-      'crm',
     ],
     [
       t('Согласовать даты','Review booking dates'),
@@ -354,87 +348,38 @@ export function Operations({
   ];
   return (
     <section data-desk className="space-y-6 text-sm">
-      {owner && <LaunchStatus/>}
       {!ready && (
         <p role="status" className="bg-ochre-50 p-3 rounded-card">
           {t('Данные ещё не подтверждены сервером. Итоги временно скрыты.','Waiting for server confirmation. Totals are temporarily hidden.')}
         </p>
       )}
-      <div className="rounded-card bg-ink text-white p-4">
-        <h3 className="text-lg font-semibold flex gap-2 items-center">
-          <Inbox size={20} /> {t('Требуют внимания','Needs attention')}
-        </h3>
-        <div className="grid sm:grid-cols-2 gap-x-5 mt-2">
-          {jobs.map(([caption, count, target], i) => (
-            <button type="button"
-              key={caption}
-              className="border-t border-white/15 py-3 flex items-center gap-3 text-left hover:underline"
-              onClick={() => target==='crm'?enterCrm('Новые'):go(target)}
-            >
-              <span
-                className={
-                  'rounded-ctl min-w-8 p-1 text-center font-semibold ' +
-                  (ready && i === 0 && count
-                    ? 'bg-danger-50 text-danger'
-                    : 'bg-white/10')
-                }
-              >
-                {ready ? count : '—'}
-              </span>
+      {ready && <section className="rounded-card border border-line p-4">
+        <h3 className="text-card">{t('Требуют внимания','Needs attention')}</h3>
+        {jobs.some(([, count]) => count > 0) ? <ul className="mt-2 grid gap-x-5 sm:grid-cols-2">
+          {jobs.filter(([, count]) => count > 0).map(([caption, count, target]) => <li key={caption}>
+            <button type="button" className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-t border-line-soft py-2 text-left text-base hover:underline" onClick={() => go(target)}>
+              <span className={'min-w-8 rounded-ctl p-1 text-center font-semibold tabular-nums ' + (target === 'dispatch' ? 'bg-danger-50 text-danger' : 'bg-mist')}>{count}</span>
               {caption}
-              <ArrowUpRight size={16} className="ml-auto" />
-            </button>
-          ))}
-        </div>
-      </div>
+              <ArrowUpRight size={16} className="ml-auto shrink-0" aria-hidden/>
+            </button></li>)}
+        </ul> : <p className="mt-1 text-muted">{t('Проверять сейчас нечего.','Nothing to review now.')}</p>}
+      </section>}
       {ready && <CrmOverview destination={destination} today={today} rows={enquiries} open={enterCrm}/> }
       {ready && <DailyInbox key={JSON.stringify([destination, uid])} destination={destination} rows={enquiries} reply={reply} open={()=>go('admin')}/>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {(
-          [
-            ...(owner
-              ? ['customers' as const, 'results' as const, 'signals' as const]
-              : []),
-            'tasks',
-            'contracts',
-            'costs',
-            'portfolio',
-            'verticals',
-            'access',
-          ] as const
-        ).map((k) => (
-          <button type="button" key={k} className={button} onClick={() => go(k)}>
-            {
-              {
-                customers: 'Клиенты',
-                results: 'Результат',
-                signals: 'Спрос',
-                tasks: 'Задания',
-                contracts: 'Договоры',
-                costs: 'Расходы',
-                portfolio: 'Портфель',
-                verticals: 'Каталоги',
-                access: 'Сотрудники',
-              }[k]
-            }{' '}
-            <ArrowUpRight className="inline" size={15} />
-          </button>
-        ))}
-      </div>
       <div className="flex gap-3 flex-wrap items-center justify-between">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <CalendarDays size={20} />
-          Заезды и выезды
+          {t('Заезды и выезды','Arrivals and departures')}
         </h3>
         <input
           type="date"
-          aria-label="Дата заездов и выездов"
+          aria-label={t('Дата заездов и выездов','Date of arrivals and departures')}
           className={button}
           value={day}
           onChange={(e) => date(e.target.value || today)}
         />
         <div className="flex gap-2">
-          {['Сегодня', 'Завтра'].map((label, i) => (
+          {[t('Сегодня','Today'), t('Завтра','Tomorrow')].map((label, i) => (
             <button type="button" key={label} className={button + ' aria-pressed:bg-brand-50'}
               aria-pressed={day === addDaysToIso(today, i)}
               onClick={() => date(addDaysToIso(today, i))}>
@@ -445,7 +390,7 @@ export function Operations({
       </div>
       {ready &&
         (!events.length ? (
-          <p>На выбранную дату нет ожидаемых заездов и выездов.</p>
+          <p className="text-muted">{t('На эту дату никто не заезжает и не выезжает.','No arrivals or departures on this date.')}</p>
         ) : (
           events.map(({ b, event }) => (
             <button type="button"
@@ -458,32 +403,31 @@ export function Operations({
             </button>
           ))
         ))}
-      <div className="rounded-card border p-4 space-y-3">
+      {ready && (paid.length > 0 || invalid > 0) && <div className="rounded-card border p-4 space-y-3">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <Wallet size={20} />
-          Оплаченные счета
+          {t('Оплаченные счета','Paid invoices')}
         </h3>
         <div className="flex flex-wrap gap-2">
           <input
             type="month"
-            aria-label="Месяц оплаты"
+            aria-label={t('Месяц оплаты','Payment month')}
             className={button + ' max-w-full'}
             value={month}
             onChange={(e) => period(e.target.value)}
           />
           <button type="button" className="underline" onClick={() => period('')}>
-            Всё время
+            {t('Всё время','All time')}
           </button>
         </div>
-        {!ready && <p role="status">Сверяем данные. Итоги появятся после синхронизации.</p>}
-        {ready && (
+        {(
           <>
             <dl>
               {(
                 [
-                  ['Оплачено за вычетом возвратов', totals.paid],
-                  ['Комиссия платформы', totals.commission],
-                  ['Начислено партнёрам', totals.payable],
+                  [t('Оплачено за вычетом возвратов','Paid, less refunds'), totals.paid],
+                  [t('Комиссия платформы','Platform commission'), totals.commission],
+                  [t('Начислено партнёрам','Owed to partners'), totals.payable],
                 ] as const
               ).map(([name, value]) => (
                 <div
@@ -498,23 +442,21 @@ export function Operations({
               ))}
             </dl>
             <p>
-              Только счета со статусом «Оплачен». Офлайн-поступления и
-              фактические выплаты сверяйте отдельно в финансах.
+              {t('Только счета со статусом «Оплачен». Офлайн-поступления и фактические выплаты сверяйте в финансах.','Only invoices marked paid. Check offline receipts and actual payouts in finance.')}
             </p>
             {(invalid > 0 || missing > 0) && (
               <p className="bg-ochre-50 p-2">
-                Исключено некорректных счетов — {invalid}. Без даты оплаты —{' '}
-                {missing}. Они учитываются только за всё время.
+                {t('Исключено некорректных счетов','Invalid invoices left out')}: {invalid}. {t('Без даты оплаты, считаются только за всё время','No payment date, counted only for all time')}: {missing}.
               </p>
             )}
             <details>
               <summary className="cursor-pointer">
-                Счета в расчёте · {selected.length}
+                {t('Счета в расчёте','Invoices counted')} · {selected.length}
               </summary>
               <ul className="max-h-52 overflow-auto">
                 {selected.map((i) => (
                   <li className="border-b py-2 break-words" key={i.id}>
-                    {i.id} · {i.paidAtText || 'Без даты'} ·{' '}
+                    {i.id} · {i.paidAtText || t('Без даты','No date')} ·{' '}
                     {invoiceUsd(netPaidUsd(i))}
                   </li>
                 ))}
@@ -526,17 +468,18 @@ export function Operations({
           className="font-semibold text-brand underline"
           onClick={() => go('finance')}
         >
-          Открыть финансовый реестр
+          {t('Открыть финансы','Open finance')}
         </button>
-      </div>
+      </div>}
       <button type="button"
         className={button + ' flex gap-2 items-center w-full'}
         onClick={settings}
       >
         <Building2 size={18} />
-        Регион, реестры и правила комиссий{' '}
+        {t('Регион, реестры и правила комиссий','Region, registers and commission rules')}{' '}
         <ArrowUpRight className="inline" size={15} />
       </button>
+      {owner && <LaunchStatus/>}
       <Connections />
     </section>
   );

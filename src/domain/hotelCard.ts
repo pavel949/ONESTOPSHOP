@@ -18,14 +18,25 @@ export const seatings = [
   {id: 'ushape', ru: 'Буквой П', en: 'U-shape'}, {id: 'reception', ru: 'Фуршет', en: 'Reception'},
 ] as const
 export type Seating = typeof seatings[number]['id']
+/** One line of a spa price list. No price means it is agreed with the guest. */
+export type Treatment = {id: string, name: string, nameEn: string, minutes: number, thb: number | null}
+/** When and how many a place takes. No hours means the guest types the time and a person checks it. */
+export type BookingRules = {from: string, to: string, step: number, notice: number, max: number}
+/** Who answers at the place. Never leaves the server except to an administrator. */
+export type PlaceDesk = {whatsapp: string, lang: 'en' | 'th' | 'ru', answers: boolean}
 export type HotelPlace = {
   id: string, kind: PlaceKind, action: PlaceAction, name: string, nameEn: string, about: string, aboutEn: string,
   hours: string, photo: string, outsiders: boolean, areaSqm: number | null, seats: Partial<Record<Seating, number>>,
+  booking?: BookingRules, treatments?: Treatment[], desk?: PlaceDesk, /** Shown in the catalogue. Counts only when the place takes outside guests. */ listed?: boolean,
 }
 export type HotelCard = {places: HotelPlace[], strengths: string[]}
 export type Fact = {id: string, ru: string, en: string}
 
-export const limits = {places: 30, strengths: 3, name: 80, about: 400, hours: 60, photo: 1000}
+export const limits = {places: 30, strengths: 3, name: 80, about: 400, hours: 60, photo: 1000, treatments: 40}
+export const openRules: BookingRules = {from: '', to: '', step: 30, notice: 0, max: 0}
+export const newDesk: PlaceDesk = {whatsapp: '', lang: 'en', answers: true}
+/** Places a guest can send a request to. */
+export const bookable = (p: Pick<HotelPlace, 'action'>) => p.action === 'table' || p.action === 'time' || p.action === 'event'
 export const placeKind = (id: PlaceKind) => placeKinds.find(k => k.id === id)!
 export const newPlace = (id: string, kind: PlaceKind): HotelPlace => ({id, kind, action: placeKind(kind).actions[0], name: '', nameEn: '', about: '', aboutEn: '',
   hours: '', photo: '', outsiders: false, areaSqm: null, seats: {}})
@@ -33,13 +44,42 @@ export const largestSeating = (place: HotelPlace) => Math.max(0, ...Object.value
 /** Guests read the other language rather than an empty line. */
 export const wording = (ru: string, en: string, lang: string) => lang === 'ru' ? ru || en : en || ru
 
+const clock = /^([01]\d|2[0-3]):[0-5]\d$/
+function readBooking(raw: Partial<BookingRules>, bad: (field: string) => never): BookingRules {
+  const from = String(raw.from ?? ''), to = String(raw.to ?? ''), {step, notice, max} = raw as BookingRules
+  if ((from || to) && (!clock.test(from) || !clock.test(to) || from === to)) return bad('booking')
+  if (![15, 30, 60, 90, 120].includes(step)) return bad('step')
+  if (!Number.isInteger(notice) || notice < 0 || notice > 168) return bad('notice')
+  if (!Number.isInteger(max) || max < 0 || max > 100) return bad('max')
+  return {from, to, step, notice, max}
+}
+function readTreatments(raw: unknown, bad: (field: string) => never): Treatment[] {
+  if (!Array.isArray(raw) || raw.length > limits.treatments) return bad('treatments')
+  const ids = new Set<string>()
+  return raw.map((t: Partial<Treatment> | null) => {
+    const id = String(t?.id ?? ''), name = String(t?.name ?? '').trim(), nameEn = String(t?.nameEn ?? '').trim(), minutes = t?.minutes, thb = t?.thb ?? null
+    if (!/^[\w-]{1,40}$/.test(id) || ids.has(id) || (!name && !nameEn) || name.length > limits.name || nameEn.length > limits.name) return bad('treatments')
+    if (!Number.isInteger(minutes) || minutes! < 5 || minutes! > 720) return bad('minutes')
+    if (thb !== null && (!Number.isInteger(thb) || thb < 1 || thb > 1_000_000)) return bad('thb')
+    ids.add(id)
+    return {id, name, nameEn, minutes: minutes!, thb}
+  })
+}
+function readDesk(raw: Partial<PlaceDesk>, bad: (field: string) => never): PlaceDesk {
+  const whatsapp = String(raw.whatsapp ?? '').replace(/[^\d+]/g, '')
+  if (whatsapp && !/^\+?[1-9]\d{7,14}$/.test(whatsapp)) return bad('whatsapp')
+  return {whatsapp: whatsapp && '+' + whatsapp.replace('+', ''), lang: raw.lang === 'th' || raw.lang === 'ru' ? raw.lang : 'en', answers: raw.answers !== false}
+}
+/** What a guest's browser may receive: the place without its private contact. */
+export const publicPlaces = (places: readonly HotelPlace[]): HotelPlace[] => places.map(({desk: _desk, ...place}) => place)
+
 /** Same check in the editor and on the server. Throws `field:place index`, so the editor can point at the line. */
 export function parseHotelCard(raw: unknown): HotelCard {
   const input = raw as {places?: unknown, strengths?: unknown} | null
   if (!input || !Array.isArray(input.places) || input.places.length > limits.places || !Array.isArray(input.strengths)) throw Error('card')
   const ids = new Set<string>()
   const places = input.places.map((value: Partial<HotelPlace> | null, i): HotelPlace => {
-    const bad = (field: string): never => { throw Error(field + ':' + i) }
+    const bad: (field: string) => never = field => { throw Error(field + ':' + i) }
     if (!value || typeof value !== 'object') return bad('place')
     const line = (field: 'name' | 'nameEn' | 'about' | 'aboutEn' | 'hours' | 'photo', max: number) => {
       const text = value[field] ?? ''
@@ -69,8 +109,13 @@ export function parseHotelCard(raw: unknown): HotelCard {
         areaSqm = value.areaSqm
       }
     }
+    const takes = bookable({action: value.action!}), timed = takes && value.action !== 'event'
     return {id, kind: kind.id, action: value.action!, name, nameEn, about: line('about', limits.about), aboutEn: line('aboutEn', limits.about),
-      hours: line('hours', limits.hours), photo, outsiders: value.outsiders === true, areaSqm, seats}
+      hours: line('hours', limits.hours), photo, outsiders: value.outsiders === true, areaSqm, seats,
+      ...(timed && value.booking ? {booking: readBooking(value.booking, bad)} : {}),
+      ...(value.action === 'time' && value.treatments !== undefined ? {treatments: readTreatments(value.treatments, bad)} : {}),
+      ...(takes && value.desk ? {desk: readDesk(value.desk, bad)} : {}),
+      ...(takes && value.outsiders === true && value.listed === true ? {listed: true} : {})}
   })
   // A strength always points at a filled fact: removing the place removes the claim.
   const strengths = [...new Set(input.strengths)].filter((id): id is string => typeof id === 'string'

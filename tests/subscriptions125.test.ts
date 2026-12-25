@@ -166,12 +166,13 @@ test(
       await overview
         .locator('strong')
         .first()
-        .filter({ hasText: new RegExp('^' + n + '$') })
+        .filter({ hasText: new RegExp('^' + Math.ceil(n / 2) + '$') })
         .waitFor();
       assert.deepEqual(
         await overview.locator('strong').allTextContents(),
-        // All fixtures are unassigned, with dated actions and no supplier expiry.
-        [n, Math.ceil(n / 2), Math.floor(n / 2), Math.ceil(n / 2), n, 0, 0].map(String),
+        // The first two filters split every fixture between them, so their sum is n.
+        // The overview has no total, no unassigned count and no empty filters.
+        [Math.ceil(n / 2), Math.floor(n / 2), Math.ceil(n / 2)].map(String),
       );
     }
     const offline = async () => {

@@ -96,8 +96,16 @@ try {
     await p.locator('#hotel-events').waitFor()
     assert.deepEqual(await menu.getByRole('button').allInnerTexts(), ['Номера', 'Отель', 'Мероприятия', 'Условия'])
     assert.deepEqual(await p.getByRole('list', {name: 'Чем отличается'}).getByRole('listitem').allInnerTexts(), ['Большой зал, до 250 человек', 'Бассейн'])
-    const ask = await p.locator('#hotel-events').getByRole('link', {name: 'Запросить мероприятие'}).getAttribute('href')
-    assert.ok(decodeURIComponent(ask!).includes('QA Garden Hotel · Большой зал'))
+    // An event is asked for in the one request form, which names the space that holds the guests.
+    await p.locator('#hotel-events').getByRole('button', {name: 'Запросить мероприятие'}).click()
+    const ask = p.locator('[data-place-request=event]')
+    await ask.getByText('QA Garden Hotel').first().waitFor()
+    await ask.getByLabel('Участников').fill('200')
+    await ask.getByRole('status').filter({hasText: 'Большой зал, до 250 человек'}).waitFor()
+    await ask.getByLabel('Участников').fill('300')
+    await ask.getByText('Большой зал, до 250 человек').waitFor({state: 'detached'})
+    await p.keyboard.press('Escape')
+    await ask.waitFor({state: 'detached'})
     // Rooms come before the hotel's places.
     assert.ok(await p.evaluate(() => !!(document.getElementById('project-available-units')!.compareDocumentPosition(document.getElementById('hotel-places')!) & Node.DOCUMENT_POSITION_FOLLOWING)))
     await menu.getByRole('button', {name: 'Мероприятия'}).click()

@@ -18,6 +18,7 @@ import {Layantara} from './Layantara'
 import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
+import { button } from './kit';
 export { GuideContact };
 import React, { useState, useRef, useEffect } from 'react';
 import { MARKET_CTA_CLASS, MARKET_GRID_CLASS, UnifiedMarketCard } from './UnifiedMarketCard';
@@ -44,6 +45,8 @@ import {
 import type { BangCard } from '../data/bangTypes';
 import { homes } from '../data/bangGuide';
 import type { DeliveryPoint } from '../domain/deliveryPoint';
+
+const PlaceRequestForm = React.lazy(() => import('./PlaceRequestForm'));
 
 /** Property keeps baht; bouquets and menus follow the currency the guest picked, like every other card. */
 const price = thb;
@@ -92,7 +95,7 @@ export function AddressPresets({
   );
 }
 type DiningPrefs={ids:Set<string>;day:string;party:number}
-function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: BangCard; close: () => void }) {
+function Details({ item, close, askTable }: { item: BangCard; close: () => void; askTable: (item: BangCard) => void }) {
   const { t, lang } = useLanguage();
   const ref = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
@@ -220,7 +223,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
           <p className="text-sm leading-relaxed">
             {t(item.description, item.en)}
           </p>
-          {orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
+          {item.cuisine && !item.productType ? <button type="button" className={button.primary+' w-full'} onClick={()=>askTable(item)}>{t('Запросить стол', 'Request a table')}</button> : orderFirst && <GuideRequest item={item}/>}
           <ul className="flex flex-wrap gap-2">
             {(lang === 'ru' ? item.tags : item.tagsEn.map(x=>t(x,x))).map((tag) => (
               <li
@@ -286,7 +289,7 @@ function Details({ item, close,diningPrefs }: { diningPrefs?:DiningPrefs;item: B
                 : t('Квартиры и предложения', 'Units and offers')}
             </button>
           )}
-          {!orderFirst && <GuideRequest item={item} diningPrefs={diningPrefs}/>}
+          {!orderFirst && <GuideRequest item={item}/>}
           {item.project && item.source && (
             <a
               className="min-h-12 flex items-center justify-center gap-2 rounded-ctl bg-brand text-white font-semibold"
@@ -342,6 +345,12 @@ export function BangGuide({
   const contact = React.useContext(GuideContact);
   const [item, select] = useState<BangCard>();
   const [flowers,filterFlowers]=useState(defaultFlowers)
+  const [table,askTable]=useState<BangCard>()
+  const dialogs=<>
+    {item&&<Details item={item} askTable={askTable} close={()=>select(undefined)}/>}
+    {table&&<React.Suspense fallback={null}><PlaceRequestForm close={()=>askTable(undefined)} start={{date:diningPrefs?.day,guests:diningPrefs?.party||2}}
+      venue={{id:'guide:'+table.id,kind:'table',destinationId,name:table.name,photo:table.images[0],note:table.area||''}}/></React.Suspense>}
+  </>
   if (destinationId !== 'phuket') return null;
   const candidates = findCards(section, query, district, kind).filter(c=>!diningPrefs||diningPrefs.ids.has(c.id)).map((r): BangCard => {
     if (!r.project || !contact?.linkedProject?.(r.id)?.completed) return r;
@@ -369,7 +378,7 @@ export function BangGuide({
       </button>)}
     </div>
     <p className="mt-2 text-xs text-muted">{t('Справочные карточки каталога. Уточним цены и наличие по вашему запросу.','Catalog reference cards. Prices and availability are confirmed on request.')}</p>
-    {item&&<Details diningPrefs={diningPrefs} item={item} close={()=>select(undefined)}/>}
+    {dialogs}
   </>;
   const title =
     section === 'homes'
@@ -453,11 +462,11 @@ export function BangGuide({
                     data-offer-action=""
                     onClick={(e) => {
                       e.stopPropagation();
-                      openRow();
+                      askTable(row);
                     }}
                     className={MARKET_CTA_CLASS}
                   >
-                    {t('Запросить столик', 'Request table')}
+                    {t('Запросить стол', 'Request a table')}
                   </button>
                 }
               />
@@ -534,7 +543,7 @@ export function BangGuide({
       </div>
       )}
       {pager?.more('guide',rows.length)}
-      {item && <Details diningPrefs={diningPrefs} item={item} close={() => select(undefined)} />}
+      {dialogs}
     </section>
   );
 }
@@ -626,26 +635,25 @@ export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onReso
   );
 }
 
-export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { resortEnquiry?:ResortEnquiry;diningPrefs?:DiningPrefs;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
+export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { resortEnquiry?:ResortEnquiry;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
   const rent=intent==='rent' && item.id!=='layantara-villa-resort' && !!item.project
   const [arrival,arrive]=useState(stay?.from||'')
   const [departure,depart]=useState(stay?.until||'')
-  const [party,count]=useState(diningPrefs?.party||stay?.guests||2)
+  const [party,count]=useState(stay?.guests||2)
   const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10)
   const flower=!!item.productType
   const [photoApproval,askPhoto]=useState(false)
   const [approveChanges,askChanges]=useState(false)
-  const [day,setDay]=useState(diningPrefs?.day||'')
+  const [day,setDay]=useState('')
   const [area,setArea]=useState('')
   const [timeWindow,setWindow]=useState('')
   const stock=useStock()
   const quote=stockId?stayPrice(stock,stockId,today,{from:arrival,until:departure}):undefined
   const quoted=quote&&'satang' in quote?(quote.kind==='night'?t('от ','From '):'')+baht(quote.satang)+' · '+(quote.kind==='total'?t('за весь срок','per stay'):quote.kind==='month'?t('за месяц','per month'):t('за ночь','per night')):''
-  const dining=!!item.cuisine&&!flower&&!rent
-  const invalid=(dining&&(day<today||!timeWindow||Date.parse(day+'T'+timeWindow+':00+07:00')<=Date.now()||!Number.isInteger(party)||party<1))||quote?.kind==='closed'|| (flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000))))
+  const invalid=quote?.kind==='closed'|| (flower?!validFlowerRequest(day,area,today):rent && (arrival<today||departure<=arrival||!Number.isInteger(party)||party<1||party>(capacity??39)||(!!unitName&&(Date.parse(departure)-Date.parse(arrival)>180*86400000))))
   React.useEffect(()=>{
     if(rent&&unitName&&arrival&&departure>arrival)stay?.update?.(arrival,departure,party)
   },[arrival,departure,party,unitName,rent])
@@ -654,7 +662,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
   },[rent,unitName,stay?.from,stay?.until,stay?.guests])
   const rentBase=rent?arrival+' → '+departure+' · '+party+' '+t('гост.','guests'):''
   const resort = intent==='rent' && item.id==='layantara-villa-resort' ? resortEnquiry : undefined
-  const summary=resort ? resort.detail : dining?[t('Столик','Table'),day,timeWindow,t('Гостей','Guests')+' '+party].join(' · '):flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
+  const summary=resort ? resort.detail : flower?[t('Доставка','Delivery'),day,area.trim(),timeWindow.trim(),
     photoApproval?t('Прошу прислать фото перед отправкой','Please send a photo before dispatch'):'',
     approveChanges?t('Согласуйте со мной любые замены','Please confirm any substitutions with me'):'',
     item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quoted?' · '+quoted:''):''
@@ -693,24 +701,15 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
       </a>)
   return (
     <div className="space-y-3 rounded-card bg-brand-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
-      {(rent||dining||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
-        data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day,...(dining?{start:timeWindow,adults:String(party)}:{})}}
-        apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'');if(dining)setWindow(d.start||'')}
+      {(rent||flower)&&<ScheduleDraft key={draftKey} id={draftKey} today={today}
+        data={rent?{date:arrival,returnDate:departure,adults:String(party)}:{date:day}}
+        apply={d=>{if(rent){arrive(d.date||'');depart(d.returnDate||'')}else{setDay(d.date||'')}
         if(d.adults)count(Number(d.adults))}}/>}
       {rent&&<StayFields t={t} from={arrival} until={departure} min={today} guests={party} maxGuests={capacity??39} maxNights={unitName?180:undefined}
           onArrival={v=>{arrive(v);if(departure<=v)depart(v?new Date(Date.parse(v)+86400000).toISOString().slice(0,10):'')}} onDeparture={depart} onGuests={v=>count(Number(v))}/>}
       {stockWarning&&<p className="text-sm font-medium text-ochre" role="alert">{stockWarning}</p>}
       {stockId&&<p aria-live="polite" className="font-semibold">{quote?.kind==='closed'?t('Даты закрыты. Выберите другой период.','Dates blocked. Choose another period.'):quoted||t('Цена по запросу','Price on request')}</p>}
       {capacity&&party>capacity&&<p role="alert">{t("Превышена вместимость","Guest limit exceeded")} · {capacity}</p>}
-      {dining&&<fieldset className="grid gap-3" disabled={status==='busy'}>
-       <legend className="font-semibold">{t('Запросить столик','Request a table')}</legend>
-       <label>{t('Дата визита','Visit date')}<BookingDate value={day} min={today} onChange={e=>setDay(e.target.value)}/></label>
-       <div className="grid grid-cols-2 gap-3">
-        <label>{t('Время','Time')}<input type="time" className="w-full min-h-11 rounded-ctl border p-2" value={timeWindow} onChange={e=>setWindow(e.target.value)}/></label>
-        <label>{t('Гости','Guests')}<input type="number" min={1} className="w-full min-h-11 rounded-ctl border p-2" value={party||''} onChange={e=>count(Number(e.target.value))}/></label>
-       </div>
-       <p>{t('Столик закрепят после подтверждения ресторана.','Your table requires restaurant confirmation.')}</p>
-      </fieldset>}
       {flower&&<fieldset disabled={status==='busy'} className="grid gap-2">
         <legend className="font-semibold">{t('Уточнить цену с доставкой','Request a delivery quote')}</legend>
         <label>{t('Дата доставки на Пхукете','Delivery date in Phuket')}
@@ -727,8 +726,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
         <label className="min-h-11 flex items-center gap-2"><input type="checkbox" checked={approveChanges} onChange={e=>askChanges(e.target.checked)}/>{t('Согласовать со мной замену цветов','Ask me before replacing flowers')}</label>
       </fieldset>}
       <label className="block">
-        {flower?t('Пожелания и текст открытки','Preferences and card message'):item.cuisine
-          ? t('Уточните меню и наличие столиков у нашей команды', 'Ask our team about the menu and availability')
+        {flower?t('Пожелания и текст открытки','Preferences and card message')
           : t('Что вы хотели бы уточнить?', 'Ask our team about availability and terms')}
         <textarea
           className="mt-2 w-full rounded-ctl border bg-white p-3"
@@ -736,8 +734,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
           disabled={status === 'busy'}
           maxLength={1200}
           onChange={(e) => edit(e.target.value)}
-          placeholder={flower?t('Например, согласовать замену цветов','For example, ask before substituting flowers'):item.cuisine
-            ? t('Другое удобное время, пожелания к столику', 'Alternative time or seating preferences')
+          placeholder={flower?t('Например, согласовать замену цветов','For example, ask before substituting flowers')
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
@@ -771,8 +768,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
             }
             await contact.send({
               onCreated:id=>thread({id,title:subjectTitle,detail:[summary,selection].filter(Boolean).join(" · ")}),
-              ...(dining||flower?{checkInDate:day}:{}),
-              ...(dining?{guests:party}:{}),
+              ...(flower?{checkInDate:day}:{}),
               subjectTitle,
               ...(item.project
                 ? {
@@ -814,7 +810,7 @@ export function GuideRequest({ resortEnquiry,diningPrefs,stockId,item,intent,sel
         }}
       >
         {contact.authenticated
-          ? dining?t('Запросить столик','Request table'):flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
+          ? flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
           : t('Или войти и отправить заявку на сайте', 'Or sign in to send it here')}
       </button>
       {contact.authenticated&&wa}

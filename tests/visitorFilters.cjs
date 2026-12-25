@@ -16,7 +16,7 @@ const sheet=p.getByRole('dialog')
 for(const x of ['Тайская','Итальянская','Лагуна'])await (await sheet.count()?sheet:p).getByRole('button',{name:x,exact:true}).first().click()
 if(width<768)await click(/Показать|Применить|Готово/)
 await snap('dining')
-assert.match(await p.locator('main').innerText(),/Найдено:?\s*2\b/)
+assert.match(await p.locator('main').innerText(),/Найдено[:·\s]*2\b/)
 await go('tours')
 for(const x of ['Сегодня','Завтра','С детьми','От 6 ч']){
  await click(x)

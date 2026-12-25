@@ -37,7 +37,7 @@ export function StorefrontQuery({
   return (
     <div
       role="search"
-      className="market-search rounded-card border border-line bg-white shadow-[0_2px_10px_rgba(20,23,26,0.04)] focus-within:border-brand/70 transition-colors"
+      className="market-search rounded-card border border-line bg-white shadow-[0_2px_10px_rgba(20,23,26,0.04)] focus-within:border-brand transition-colors"
     >
       <div className="flex flex-col md:flex-row md:items-stretch">
         <div className="relative flex-1 min-w-0 flex items-center gap-2.5 px-3.5 py-2 min-h-12 md:min-h-[54px]">
@@ -70,7 +70,7 @@ export function StorefrontQuery({
                   submit()
                 }
               }}
-              className={`w-full min-w-0 bg-transparent text-sm sm:text-base text-ink placeholder-subtle outline-none py-1 [&::-webkit-search-cancel-button]:hidden ${inputProps?.className || ''}`}
+              className={`w-full min-w-0 bg-transparent text-sm sm:text-base text-ink placeholder-subtle outline-none py-1 [&::-webkit-search-cancel-button]:hidden [&::-webkit-calendar-picker-indicator]:hidden! ${inputProps?.className || ''}`}
             />
           </div>
           {value && (

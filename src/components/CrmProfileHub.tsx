@@ -1,3 +1,4 @@
+import {OpenPlaceRequest} from './OpenPlaceRequest';
 import { formatThb } from "../domain/seasonRules";
 import PaymentInstructions from './PaymentInstructions';
 import {areaLabel} from '../domain/areaNames';
@@ -1594,7 +1595,7 @@ export default function CrmProfileHub({
                             node?.scrollIntoView({block:'center'})
                           })
                         }}>{t('Связанная бронь','Linked booking')} · {booking.stayTitle} · {humanizeStatus(booking.status)} →</button>}
-                        {locked ? <p>{t('Чтобы изменить или отменить бронь, напишите консьержу. Сообщение само по себе не отменяет бронь.','Message the concierge to request changes or cancellation. Sending a message does not cancel your booking.')}</p>
+                        {enq.request ? <OpenPlaceRequest id={enq.id}/> : locked ? <p>{t('Чтобы изменить или отменить бронь, напишите консьержу. Сообщение само по себе не отменяет бронь.','Message the concierge to request changes or cancellation. Sending a message does not cancel your booking.')}</p>
                         : enq.status==='closed'?<p>{t('Переписка завершена. Статус брони проверяйте отдельно.','Conversation closed. Check booking status separately.')}</p>
                         : ['rental_booking','booking_inquiry','experience_enquiry','service_enquiry'].includes(enq.enquiryType)&&<p>{t('Статус обращения не подтверждает бронь. Проверьте ответ и условия заказа.','Enquiry status does not confirm a booking. Check the reply and order terms.')}</p>}
                       </div>
@@ -1644,7 +1645,7 @@ export default function CrmProfileHub({
                         ))}
                       </div>
 
-                      {onAppendEnquiryMessage && enq.status !== 'closed' && (
+                      {onAppendEnquiryMessage && !enq.request && enq.status !== 'closed' && (
                         <div className="pt-2 border-t border-line space-y-2">
                           <div className="grid grid-cols-[minmax(0,1fr)_minmax(44px,auto)_auto] items-start gap-1.5 [&>span]:max-w-20 [&>span]:break-words [&>span>button]:min-h-11 [&>span>button]:justify-center">
                             <input

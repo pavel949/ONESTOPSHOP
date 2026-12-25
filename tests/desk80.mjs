@@ -64,10 +64,9 @@ try {
       .waitFor({ state: 'attached' });
     await p.locator('[data-desk]').waitFor();
     await p.locator('[data-desk]').getByText('Требуют внимания').waitFor();
-    await p
-      .locator('[data-desk]')
-      .getByText(/Счета в расчёте/)
-      .waitFor();
+    // Nothing is paid here, so the overview shows no money block. The register is in finance.
+    await p.locator('[data-desk]').getByText('Проверять сейчас нечего.').waitFor();
+    assert.equal(await p.locator('[data-desk]').getByText(/Счета в расчёте/).count(), 0);
     assert.equal(await nav.inputValue(), 'overview');
     await p.screenshot({ path: '/tmp/after80.png' });
     await nav.selectOption('portfolio');

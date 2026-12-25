@@ -1,6 +1,6 @@
 import type {Express, Request, Response} from 'express'
 import {FieldValue, type Firestore} from 'firebase-admin/firestore'
-import {parseHotelCard} from '../src/domain/hotelCard'
+import {parseHotelCard, publicPlaces} from '../src/domain/hotelCard'
 import {resortId} from '../src/domain/resortSearch'
 import {clientIp, createRateLimiter} from './security'
 
@@ -30,7 +30,9 @@ export function registerHotelCard(app: Express, deps: {
       return res.sendStatus(503)
     }
   }
-  const publicView = (saved: FirebaseFirestore.DocumentData) => ({places: saved.places, strengths: saved.strengths})
+  const fullView = (saved: FirebaseFirestore.DocumentData) => ({places: saved.places, strengths: saved.strengths})
+  // The WhatsApp number of the place is for the team only.
+  const publicView = (saved: FirebaseFirestore.DocumentData) => ({places: publicPlaces(saved.places), strengths: saved.strengths})
 
   app.get('/api/hotels/:id/card', handle(async (db, id, _req, res) => {
     const saved = (await db.doc('hotelCards/' + id).get()).data()
@@ -42,7 +44,7 @@ export function registerHotelCard(app: Express, deps: {
 
   app.get('/api/admin/hotels/:id/card', handle(async (db, id, _req, res) => {
     const saved = (await db.doc('hotelCards/' + id).get()).data()
-    return res.json({card: saved ? publicView(saved) : null, version: saved?.version ?? 0})
+    return res.json({card: saved ? fullView(saved) : null, version: saved?.version ?? 0})
   }, true))
 
   app.put('/api/admin/hotels/:id/card', handle(async (db, id, req, res, uid) => {
@@ -58,7 +60,8 @@ export function registerHotelCard(app: Express, deps: {
       // Two open tabs must not silently erase each other's work.
       if ((saved.get('version') ?? 0) !== version) return 409
       const at = FieldValue.serverTimestamp()
-      tx.set(ref, {...card, version: version + 1, updatedAt: at, updatedBy: uid})
+      // `listed` lets the catalogue find hotels with places open to everyone.
+      tx.set(ref, {...card, listed: card.places.some(p => p.listed), version: version + 1, updatedAt: at, updatedBy: uid})
       tx.create(db.collection('auditLog').doc(), {action: 'hotel_card_saved', listingId: id, places: card.places.length, by: uid, at})
       return 200
     })

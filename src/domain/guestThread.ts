@@ -6,14 +6,14 @@ export const propertyConversation = (kind?: string) =>
 export const enquiryTarget = (kind?: string, supplier?: string) =>
   propertyConversation(kind) ? undefined : supplier
 type Translate=(ru:string,en:string)=>string
-type Row=Pick<CustomerEnquiry,'subjectTitle'|'message'|'status'|'id'> & Partial<Pick<CustomerEnquiry,'propertyId'|'enquiryType'>>
+type Row=Pick<CustomerEnquiry,'subjectTitle'|'message'|'status'|'id'> & Partial<Pick<CustomerEnquiry,'propertyId'|'enquiryType'|'request'>>
 // Only the server-issued 40-hex IDs have a quote. The manual availability
 // fallback uses a full SHA-256 ID and follows the ordinary enquiry workflow.
 export const resortThread=(r:Pick<Row,'id'|'propertyId'|'enquiryType'>)=>
   r.propertyId==='layantara-villa-resort' && r.enquiryType==='booking_inquiry' && /^enq_[a-f0-9]{40}$/.test(r.id)
 export const isTableThread=(r:Row)=>r.subjectTitle.startsWith('Table request · ')&&r.message.startsWith('Table request · ')
-export const protectedThread=(r:Row)=>(r.status!=='closed'&&resortThread(r))||(r.status==='scheduled'&&(isTableThread(r)||r.id.startsWith('slot_')))
-export const manualConversation=(r:Row)=>!resortThread(r)&&!r.id.startsWith('slot_')&&!isTableThread(r)
+export const protectedThread=(r:Row)=>!!r.request||(r.status!=='closed'&&resortThread(r))||(r.status==='scheduled'&&(isTableThread(r)||r.id.startsWith('slot_')))
+export const manualConversation=(r:Row)=>!r.request&&!resortThread(r)&&!r.id.startsWith('slot_')&&!isTableThread(r)
 export function guestSubject(value:string,t:Translate){
  return value.replace(/^Table request · /,t('Запрос столика','Table request')+' · ')
    .replace(/^Ticket request · /,t('Запрос билетов','Ticket request')+' · ')
@@ -21,6 +21,9 @@ export function guestSubject(value:string,t:Translate){
    .replace(/^Experience Question: /,t('Вопрос о впечатлении','Experience question')+' · ')
 }
 export function threadState(row:Row,t:Translate){
+ const r=row.request
+ if(r)return r.state==='confirmed'?t('Подтверждено','Confirmed'):r.state==='declined'?t('Мест нет','Fully booked'):r.state==='cancelled'?t('Отменено','Cancelled')
+   :r.state==='accepted'?t('Осталась предоплата','The prepayment is left'):r.state==='offered'?t('Есть ответ','There is an answer'):t('Запрос отправлен','Request sent')
  if(row.status==='closed')return t('Обращение закрыто','Enquiry closed')
  if(row.status==='scheduled')return isTableThread(row)?t('Столик подтверждён','Table confirmed'):t('Дата согласована','Date agreed')
  return row.status==='replied'?t('Получен ответ','Reply received'):t('Запрос отправлен','Request sent')

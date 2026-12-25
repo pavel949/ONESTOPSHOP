@@ -4,6 +4,7 @@ import {db} from '../firebase'
 import {useCurrency} from '../currency'
 import {useLanguage} from '../i18n'
 import {filterListings, listingKey, listingLink, type DeskRow, type ListingGap, type ListingGroup, type ListingRow, type ListingState} from '../domain/listingDesk'
+import {areaLabel} from '../domain/areaNames'
 import {siteListings, type SiteRow} from '../domain/siteListings'
 import {CatalogState} from '../domain/catalogState'
 import type {OfferEdit} from '../domain/offerEdits'
@@ -13,6 +14,7 @@ import {materializeSiteCards} from '../services/materializeSiteCards'
 import {siteCardRecord} from '../domain/siteCards'
 import {useProjects} from './ProjectDirectory'
 import SiteCardEditor from './SiteCardEditor'
+import {thb} from '../domain/thb'
 import HotelCardEditor from './HotelCardEditor'
 import {resortId} from '../domain/resortSearch'
 import {isHotel} from '../domain/hotelCard'
@@ -37,7 +39,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   projects: PropertyComplex[]
   uid: string
 }) {
-  const {t, lang, locale} = useLanguage()
+  const {t, lang} = useLanguage()
   const {formatPrice} = useCurrency()
   const catalog = useContext(CatalogState)
   const showcase = useProjects(destination, projects)
@@ -119,7 +121,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
   const gapName: Record<ListingGap, string> = {photo: t('Нет фото', 'No photo'), russian: t('Нет русского названия', 'No Russian title'), price: t('Нет цены', 'No price')}
   const unit = {night: '/' + t('ночь', 'night'), month: '/' + t('мес', 'mo'), day: '/' + t('день', 'day'), sale: '', service: ''}
   const price = (row: DeskRow) => row.collection === 'site'
-    ? row.priceThb === null ? row.directory ? t('Комплекс в справочнике', 'Project in the directory') : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + row.priceThb.toLocaleString(locale) + ' ฿' + (row.priceUnit ? unit[row.priceUnit] : '')
+    ? row.priceThb === null ? row.directory ? t('Комплекс в справочнике', 'Project in the directory') : t('Цена по запросу', 'Price on request') : (row.priceUnit ? t('от', 'from') + ' ' : '') + thb(row.priceThb) + (row.priceUnit ? unit[row.priceUnit] : '')
     : row.prices.slice(0, 2).map(([amount, u]) => formatPrice(amount) + unit[u]).join(' · ')
   const close = () => menu.current?.close()
 
@@ -226,7 +228,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
           <span className="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-4">
             <span className="block min-w-0">
               <span className="block break-words font-semibold text-ink">{name(row)}</span>
-              <span className="block break-words text-sm text-muted">{[row.area, source(row)].filter(Boolean).join(' · ')}</span>
+              <span className="block break-words text-sm text-muted">{[areaLabel(row.area, t), source(row)].filter(Boolean).join(' · ')}</span>
             </span>
             <span className="block break-words font-semibold tabular-nums">{price(row)}</span>
             <span className="mt-1 flex flex-wrap gap-1.5 lg:mt-0 lg:justify-end">
@@ -280,7 +282,7 @@ export default function ListingDesk({build, refresh, notify, supplier, editHome,
         }}/>}
     </dialog>
 
-    <dialog ref={hotelEditor} onClose={() => openHotel(undefined)} aria-label={placesLabel} className={sheet + ' sm:max-w-2xl'}>
+    <dialog ref={hotelEditor} onClose={() => openHotel(undefined)} aria-label={placesLabel} className={sheet + ' sm:!max-w-2xl'}>
       {hotel && <>
         {head(placesLabel + ' · ' + hotel.title, () => hotelEditor.current?.close())}
         <HotelCardEditor key={hotel.id} id={hotel.id} amenities={hotel.amenities} saved={() => { hotelEditor.current?.close(); notify(t('Карточка отеля сохранена.', 'Hotel card saved.'), 'success') }}/>

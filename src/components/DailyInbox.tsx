@@ -32,6 +32,7 @@ export default function DailyInbox({
   const [notice, say] = useState('');
   const [drafts, edit] = useState<Record<string, string>>({});
   const items = dailyInbox(rows, destination, text, urgent);
+  if (!items.length && !text && !urgent && !notice) return null;
   return (
     <section
       className="rounded-card border border-line bg-white p-4 space-y-3"

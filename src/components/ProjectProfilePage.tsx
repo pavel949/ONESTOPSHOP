@@ -1977,7 +1977,7 @@ export default function ProjectProfilePage({
         ] as [string,string,boolean][]).filter(i=>i[2]).map(([id,label])=>[id,label] as [string,string])}/>
         <HotelStrengths card={hotelCard} facts={propertyFacts(project.id, project.amenities)}/>
         {optionsSection}
-        <HotelPlaces card={hotelCard} hotel={project.title}/>
+        <HotelPlaces card={hotelCard} hotel={project.title} id={project.id} destinationId={project.destinationId}/>
       </> : <nav
         className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
         aria-label={t('Разделы комплекса','Residence sections')}

@@ -418,17 +418,17 @@ it('quotes airport transfers from the home shortcut and prepares a service enqui
  }finally{await page.close()}
 })
 
-it('a table and a bouquet are requested right under the description on a phone',async()=>{
+it('a table is asked for in one step and a bouquet right under its description on a phone',async()=>{
  const page=await browser.newPage({viewport:{width:390,height:844}})
  try{
   for(const [path,open,field] of [
-   ['/phuket/experiences/restaurants','main article button:has-text("Запросить столик")','Дата визита'],
+   ['/phuket/experiences/restaurants','main article button:has-text("Запросить стол")','Сегодня'],
    ['/phuket/services/flowers','[data-guide=flowers] button[data-offer-card]','Дата доставки на Пхукете'],
   ]){
    await page.goto(BASE+path+'?lang=ru')
    await page.locator(open).first().click({timeout:15000})
    const dialog=page.locator('dialog[open]')
-   const label=dialog.getByText(field).first()
+   const label=dialog.getByText(field,{exact:field==='Сегодня'}).first()
    await label.waitFor()
    const box=await label.boundingBox()
    assert.ok(box&&box.y+box.height<844,path+' request visible without scrolling')
@@ -467,7 +467,7 @@ it('keeps made-to-order bouquets when a date is chosen and applies the price lim
  const page=await browser.newPage({viewport:{width:1280,height:900}})
  try{
   await page.goto(BASE+'/phuket/services/flowers?lang=ru')
-  const total=async()=>Number((await page.locator('main').getByText(/В каталоге:\s*\d+/).first().innerText()).match(/\d+/)![0])
+  const total=async()=>Number((await page.locator('main').getByText(/В каталоге ·\s*\d+/).first().innerText()).match(/\d+/)![0])
   const cards=page.locator('[data-guide=flowers] button[data-offer-card]')
   await cards.first().waitFor({timeout:12000})
   const all=await total()
@@ -494,17 +494,17 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
-    const visibleResults=slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/
+    const visibleResults=slug==='restaurants'?/Найдено ·\s*5/:/Найдено ·\s*[1-9]/
     await main.getByText(visibleResults).first().waitFor()
     const before=await main.innerText()
-    if(slug==='restaurants')assert.match(before,/Найдено:\s*5/)
-    else assert.match(before,/Найдено:\s*[1-9]/)
+    if(slug==='restaurants')assert.match(before,/Найдено ·\s*5/)
+    else assert.match(before,/Найдено ·\s*[1-9]/)
     await search.fill('zzqnoresult998')
-    await main.getByText(/Найдено:\s*0/).first().waitFor()
-    assert.match(await main.innerText(),/Найдено:\s*0/)
+    await main.getByText(/Найдено ·\s*0/).first().waitFor()
+    assert.match(await main.innerText(),/Найдено ·\s*0/)
     await search.fill('')
     await main.getByText(visibleResults).first().waitFor()
-    assert.match(await main.innerText(),slug==='restaurants'?/Найдено:\s*5/:/Найдено:\s*[1-9]/)
+    assert.match(await main.innerText(),slug==='restaurants'?/Найдено ·\s*5/:/Найдено ·\s*[1-9]/)
     if(width===1440){
      for(const w of [360,390,430,768,1024,1280,1440,1920]){
       await page.setViewportSize({width:w,height:900})
