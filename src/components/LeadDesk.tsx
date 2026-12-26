@@ -9,6 +9,40 @@ export type Desk = {
 const field = 'mt-1 block w-full min-w-0 min-h-11 rounded-ctl border border-line bg-white px-3 text-base'
 const small = 'min-h-11 rounded-ctl border border-line px-3 text-sm font-semibold text-brand disabled:opacity-50'
 
+async function post(action: string, body: unknown) {
+  const {authHeaders} = await import('../services/ledgerClient')
+  const response = await fetch('/api/admin/lead-desk' + action, {method: 'POST', cache: 'no-store', headers: {...await authHeaders(), 'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+  if (!response.ok) throw Error(String(response.status))
+  return response.json()
+}
+
+function FindGroup() {
+  const {t} = useLanguage()
+  const [groups, set] = useState<{id: string; title: string}[]>()
+  const [note, say] = useState('')
+  const [busy, lock] = useState(false)
+  async function find() {
+    lock(true); say(''); set(undefined)
+    try {
+      const found = (await post('/telegram-groups', {})).groups
+      set(found)
+      if (!found.length) say(t('Бот пока не видит групп. Удалите его из группы, добавьте снова и повторите поиск.', 'The bot sees no groups yet. Remove it from the group, add it again and repeat the search.'))
+    } catch (error) {
+      say((error as Error).message === '422'
+        ? t('Сначала добавьте на сервер ключ бота RESORT_TELEGRAM_TOKEN.', 'First add the bot token RESORT_TELEGRAM_TOKEN on the server.')
+        : t('Telegram не ответил. Проверьте ключ бота. Бот также не должен работать в другом приложении.', 'Telegram did not answer. Check the bot token. The bot must not be used by another app.'))
+    } finally { lock(false) }
+  }
+  return <div data-find-group="" className="space-y-2">
+    <button type="button" disabled={busy} className={small} onClick={() => void find()}>{t('Найти группу', 'Find the group')}</button>
+    {!!groups?.length && <>
+      <p>{t('Скопируйте номер вместе с минусом в RESORT_TELEGRAM_CHAT на сервере.', 'Copy the number with the minus into RESORT_TELEGRAM_CHAT on the server.')}</p>
+      <ul>{groups.map(g => <li key={g.id} className="break-words">{g.title}: <code className="select-all font-semibold">{g.id}</code></li>)}</ul>
+    </>}
+    {note && <p role="status">{note}</p>}
+  </div>
+}
+
 /** How fast the team answers, and the rules of that clock. The requests themselves are in the answer desk. */
 export function LeadClock({desk, reload}: {desk: Desk; reload: () => Promise<void>}) {
   const {t} = useLanguage()
@@ -35,6 +69,7 @@ export function LeadClock({desk, reload}: {desk: Desk; reload: () => Promise<voi
   return <div data-lead-desk="" className="space-y-2 text-sm">
     {pace && <p className="text-muted">{pace}. {t('Считаются рабочие минуты по Пхукету.', 'Working minutes, Phuket time.')}</p>}
     {!channels.telegram && <p>{t('Telegram не подключён: новые заявки приходят только сюда и на почту.', 'Telegram is not connected: new requests arrive only here and by email.')}</p>}
+    {!channels.telegram && <FindGroup/>}
     {!channels.email && <p>{t('Почта не подключена.', 'Email is not connected.')}</p>}
     {note && <p role="status">{note}</p>}
     <div key={desk.revision}><Settings desk={desk} busy={busy} run={run}/></div>

@@ -5,6 +5,27 @@
 **Assessment basis:** six specialist repository reviews supplied for this audit.  
 **Decision:** The platform is a substantial, locally testable Phuket marketplace foundation. It should not be treated as commercially go-ready until external payment acceptance, supplier delivery and acknowledgement, request expiry, bounded operational queues, and production-readiness controls are closed.
 
+## Verification against the code (25 December 2026)
+
+Each claim below was checked in the source. Where it differs from the text further down, this section is right.
+
+| Claim | Verdict | What the code does |
+|---|---|---|
+| Notifications always return as unread | Wrong | `read: false` is only a default; the stored value overrides it. The real gap was an outage emptying the list, now fixed. |
+| Alerts with the bell disabled never complete | Wrong | `bell: false` starts the alert with the bell already marked done. |
+| Guests must sign in to send a request | Mostly wrong | Requests go through `GuestRequest` with a name and phone. Only orders need an account, and sign-in is a popup that keeps the form. |
+| Double click opens duplicate Stripe checkouts | Wrong | Stripe calls carry `checkout_<session>` as the idempotency key. A repeated quote session has no invoice and takes no money. |
+| Direct supplier requests cannot expire | Wrong | `expireDirectRequests` runs every minute when `DIRECT_REQUEST_HOLD_MINUTES` is set. |
+| Production does not fail closed | Wrong | Payment and ledger writes return 503 until the ledger, its flag and the signing secret are ready. |
+| Hold cursor is lost on restart | Harmless | The sweep starts again from the oldest hold. |
+| Analytics hides filters and storage errors | By design | Search text is left out for privacy. |
+| Overdue external calendars are invisible | Partly | The queue marked them; nobody was told. The operator now gets one reminder. |
+| Stay matcher ignores Patong, Kata, Rawai | Confirmed, fixed | The district is named and passed to the manager. |
+| A suggested villa opens the resort, not the villa | Confirmed, fixed | The chosen villa type opens. |
+| Contact dialog has no focus management | Confirmed, fixed | It is a real modal dialog now. |
+| Listings can go live without a photo or price | Confirmed, reduced | Publishing now names what is missing before the operator confirms. |
+| Admin listeners read whole collections; `App.tsx` is too large | Confirmed, later | Page the queues before they reach about 1,000 records. Split `App.tsx` as routes are touched, not as a project. |
+
 ## Executive summary
 
 myUNO already implements a broad Phuket marketplace for accommodation, services, tours and experiences, mobility, yachts, flowers, dining, transfers, partner supply, CRM, fulfilment, safety, and operations. The strongest evidence is in deterministic search and pricing rules, destination-scoped discovery, URL and history preservation, transaction-protected inventory locks, server-side payment/order binding, publication moderation, physical-unit identity, refund controls, and broad emulator/browser coverage.

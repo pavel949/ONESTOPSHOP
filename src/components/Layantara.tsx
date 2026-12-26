@@ -1,5 +1,6 @@
 import { StayHost } from "./StayHost";
 import { OwnHere } from "./OwnHere";
+import { track } from "../utils/analytics";
 import { resortKey } from "../domain/residenceOffers";
 import LayantaraTermsEditor from "./LayantaraTermsEditor";
 import {
@@ -25,6 +26,7 @@ import { StayDates } from "./ResortListing";
 import { buildAdminWhatsAppUrl } from "../utils/contactRouting";
 import { createPortal } from "react-dom";
 import { ResortGroups } from "./LayantaraHero";
+import { focusVilla, focusedVilla } from "../domain/villaFocus";
 import React, { useContext, useEffect, useRef, useState } from "react";
 import { GuideContact } from "./GuideContact";
 import {
@@ -184,7 +186,11 @@ export function Layantara({
   const [policyTab, setPolicyTab] = useState<"short" | "monthly" | "long">(
     "short",
   );
-  const [modalCategoryIdx, setModalCategoryIdx] = useState<number | null>(null);
+  const [modalCategoryIdx, setModalCategoryIdx] = useState<number | null>(() => {
+    const index = villas.findIndex((v) => v.id === focusedVilla());
+    return index < 0 ? null : index;
+  });
+  useEffect(() => focusVilla(""), []);
 
   const initial = (k: string) => {
     if (typeof window === "undefined") return "";
@@ -621,6 +627,7 @@ export function Layantara({
         return;
       }
       if (!receipt?.id) throw Error("missing confirmation");
+      if (!receipt.existing) track("enquiry_submit", { kind: "booking_inquiry", destination: "phuket" });
       clearDraft();
       setResume(null);
       done({

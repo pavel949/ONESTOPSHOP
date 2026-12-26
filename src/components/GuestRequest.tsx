@@ -1,6 +1,7 @@
 import {createContext, useEffect, useRef, useState} from 'react'
 import {useLanguage} from '../i18n'
 import {attribution} from '../domain/attribution'
+import {track} from '../utils/analytics'
 import type {CustomerEnquiry} from '../types'
 import {guestContact, type GuestChannel} from '../domain/guestRequest'
 import {GuestContactFields, replyText, useGuestContact} from './GuestContact'
@@ -66,7 +67,10 @@ export function GuestRequestHost({signIn}: {signIn: () => void}) {
       if (attempt.current.body !== body) attempt.current = {body, id: crypto.randomUUID()}
       const response = await fetch('/api/guest/enquiry', {method: 'POST', headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({...JSON.parse(body), requestId: attempt.current.id}), signal: AbortSignal.timeout(20000)})
-      if (response.ok) confirm(String((await response.json()).reference))
+      if (response.ok) {
+        track('enquiry_submit', {kind: current.enquiry.enquiryType, destination: current.enquiry.destinationId})
+        confirm(String((await response.json()).reference))
+      }
       else warn(response.status === 429 ? t('Слишком много заявок подряд. Напишите нам в WhatsApp.', 'Too many requests in a row. Please message us on WhatsApp.')
         : response.status === 409 ? t('Предложение изменилось или снято. Обновите страницу.', 'This offer has changed or is no longer available. Refresh the page.')
         : t('Не удалось сохранить запрос. Повторите попытку.', 'Could not save the request. Please try again.'))

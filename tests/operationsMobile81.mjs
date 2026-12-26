@@ -174,6 +174,7 @@ try {
   }
   const owner = await page(email, true);
   await owner.getByText('Что делают посетители').waitFor();
+  await owner.locator('[data-rent-to-buy]').getByText('Из них сначала было жильё').waitFor();
   await owner.getByText('Начисления и расходы').waitFor();
   const record = owner.getByLabel('Выберите запись');
   await record.selectOption('bookings_' + order);

@@ -21,6 +21,40 @@ const rate = (n: number, d: number) =>
     ? ((100 * n) / d).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) +
       ' %'
     : '—';
+/** The number the business lives on: do people who stay with us come back to buy. */
+function RentToBuy({ data }: { data: Snapshot['rentToBuy'] }) {
+  return (
+    <section data-rent-to-buy="" className="space-y-3">
+      <h3 className="font-semibold text-lg">От аренды к покупке</h3>
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {(
+          [
+            ['Бронировали или спрашивали жильё', data.guests],
+            ['Интересовались покупкой', data.buyers],
+            ['Из них сначала было жильё', data.fromStay],
+            ['Из них уже купили', data.closedFromStay],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} className="rounded-card p-3 border">
+            <strong className="block text-xl">{v}</strong>
+            {k}
+          </div>
+        ))}
+      </div>
+      <p>
+        {data.buyers
+          ? <>Доля покупателей, пришедших через жильё, — {rate(data.fromStay, data.buyers)}. Всего закрытых покупок у этих покупателей — {data.closed}.</>
+          : 'За период никто не оставил запрос на покупку.'}{' '}
+        Блок о покупке на странице жилья увидели в {data.seen} сеансах, откликнулись в {data.opened} ({rate(data.opened, data.seen)}).
+      </p>
+      <p className="text-muted">
+        Считаем людей по сохранённым заявкам, бронированиям и сделкам. Жильё могло быть и раньше выбранного периода.
+        Аккаунт и заявка без аккаунта считаются одним человеком, если совпал телефон. Переписка только в мессенджере
+        и сделки, заведённые в CRM вручную, сюда не входят.
+      </p>
+    </section>
+  );
+}
 export default function MarketSignals({
   destination,
 }: {
@@ -91,6 +125,7 @@ export default function MarketSignals({
             })}{' '}
             · время Пхукета
           </p>
+          {snapshot.rentToBuy && <RentToBuy data={snapshot.rentToBuy} />}
           <h3 className="font-semibold text-lg">Что делают посетители</h3>
           {!a.visits ? (
             <p>

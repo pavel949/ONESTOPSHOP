@@ -250,3 +250,26 @@ test('malformed visitor requests are refused before anything is read', async () 
     assert.equal((await ask(bad, {requestId: 'f'.repeat(20)})).status, 400, JSON.stringify(bad))
   assert.equal((await saved()).length, count)
 })
+
+test('group search returns only groups, follows a supergroup move and stays closed to outsiders', async () => {
+  const path = '/api/admin/lead-desk/telegram-groups', staff = {'x-user': 'staff'}
+  assert.equal((await post(path, {}, {'x-user': 'someone'})).status, 403)
+  const relay = globalThis.fetch
+  let answer: unknown = {ok: true, result: [
+    {message: {chat: {id: 5, type: 'private', first_name: 'Private Person'}, text: 'secret'}},
+    {my_chat_member: {chat: {id: -7, type: 'group', title: 'Desk'}}},
+    {message: {chat: {id: -7, type: 'group', title: 'Desk'}, migrate_to_chat_id: -1007}},
+  ]}
+  globalThis.fetch = (async (url: any, init: any) => String(url).endsWith('/getUpdates') ? new Response(JSON.stringify(answer)) : relay(url, init)) as typeof fetch
+  try {
+    const response = await post(path, {}, staff)
+    assert.deepEqual(await response.json(), {groups: [{id: '-1007', title: 'Desk'}]})
+    answer = {ok: false}
+    assert.equal((await post(path, {}, staff)).status, 502)
+    delete process.env.RESORT_TELEGRAM_TOKEN
+    assert.equal((await post(path, {}, staff)).status, 422)
+  } finally {
+    process.env.RESORT_TELEGRAM_TOKEN = 'fixture'
+    globalThis.fetch = relay
+  }
+})

@@ -73,3 +73,24 @@ test('server reads with the model, falls back locally and rejects bad input', as
   const failing = await readStayBrief('Нас двое', async () => { throw new Error('quota'); });
   assert.equal(failing.source, 'local');
 });
+
+test('a district without our homes is named, never silently replaced', () => {
+  for (const [text, id] of [['Вилла в Патонге на двоих', 'Patong'], ['квартира в Камале', 'Kamala'], ['у моря в Кате', 'Kata'], ['жильё в Раваи', 'Rawai'],
+    ['в Старом городе', 'Phuket Town'], ['apartment in Kathu', 'Kathu'], ['Nai Harn, two people', 'Nai Harn']]) {
+    assert.equal(localBrief(text).otherArea, id, text);
+    assert.equal(localBrief(text).area, undefined, text);
+  }
+  assert.equal(localBrief('Раваи или Бангтао').otherArea, undefined, 'a district with our homes wins');
+  assert.equal(localBrief('удобная квартира на месяц').otherArea, undefined);
+  assert.deepEqual(normalizeBrief({ otherArea: 'Moon' }), { needs: [] });
+  assert.deepEqual(normalizeBrief({ otherArea: 'Laguna' }), { needs: [] });
+  const brief = localBrief('Вилла в Патонге на двоих');
+  assert.ok(describeBrief(brief, 'ru').includes('Район: Патонг'));
+  assert.match(handoffMessage('x', brief, rankStays(brief, all), 'en'), /Area: Patong/);
+});
+
+test('the model\'s district replaces the local reading instead of joining it', async () => {
+  const { brief } = await readStayBrief('жильё у Бангтао, но лучше Патонг', async () => ({ text: '{"otherArea":"Patong"}' }));
+  assert.equal(brief.area, undefined);
+  assert.equal(brief.otherArea, 'Patong');
+});
