@@ -93,6 +93,19 @@ try {
   assert.equal(publication.status,200,await publication.text());
   const upcoming=await request('/api/lifestyle/phuket/articles?lang=en&section=events&eventDate=2099-12-26&family=1&free=1&eventCategory=event%3Aworkshop');
   assert.equal(upcoming.status,200);assert.ok((await upcoming.json()).articles.some((a:any)=>a.id===imported.id));
+  const watched={...fixtureEvent,externalId:'acceptance-'+stamp};
+  const snapshot={sourceId:stamp,events:[watched]};
+  assert.equal((await eventRequest(intakeBase+'/snapshot','outsider','POST',snapshot)).status,403);
+  assert.equal((await eventRequest(intakeBase+'/watch','author','GET')).status,403);
+  const observed=await eventRequest(intakeBase+'/snapshot','boss','POST',snapshot);
+  assert.equal(observed.status,200);assert.equal((await observed.json()).existing,1);
+  const revised=await eventRequest(intakeBase+'/snapshots','boss','POST',[{sourceId:stamp,events:[{...watched,cost:'500 THB'}]}]);
+  assert.equal(revised.status,200);assert.equal((await revised.json()).results[0].changed,1);
+  const watch=await eventRequest(intakeBase+'/watch','boss','GET');
+  const alert=(await watch.json()).alerts.find((a:any)=>a.articleId===imported.id);
+  assert.ok(alert);assert.equal(alert.reason,'changed');
+  assert.equal((await db.doc('lifestyleBooks/phuket/published/'+imported.id).get()).get('content.cost'),undefined);
+  console.log('PASS approved source snapshot, private change alert and unchanged published article');
   const seed = spawn(process.execPath, ['--import', 'tsx', 'scripts/seedLifestyleIssue.ts'], { stdio: 'inherit', env: { ...process.env, GCLOUD_PROJECT: projectId } });
   assert.equal(await new Promise(resolve => seed.on('exit', resolve)), 0);
   for (const destination of ['phuket','bali']) {
@@ -128,6 +141,17 @@ try {
   }] });
   await vite.listen();
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const eventAdmin=await login('boss',390);
+  await eventAdmin.getByRole('button',{name:'Афиша',exact:true}).click();
+  await eventAdmin.getByRole('heading',{name:'Актуальность событий',exact:true}).waitFor();
+  const alertCard=eventAdmin.locator('article').filter({hasText:fixtureEvent.title}).filter({hasText:'500 THB'});
+  await alertCard.getByRole('button',{name:'Зафиксировать редакционное решение',exact:true}).waitFor();
+  assert.ok(await eventAdmin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Events desk must fit mobile');
+  eventAdmin.once('dialog',d=>void d.accept('Checked synthetic source; test only'));
+  await Promise.all([eventAdmin.waitForResponse(r=>r.url().includes('/watch/'+alert.id+'/review')&&r.status()===200),alertCard.getByRole('button',{name:'Зафиксировать редакционное решение',exact:true}).click()]);
+  await alertCard.waitFor({state:'detached'});
+  await eventAdmin.close();
+  console.log('PASS mobile event monitoring desk and editorial decision');
   for (const width of [360, 390, 1440]) {
     const id = 'acceptance-' + stamp + '-' + width, title = 'Synthetic editorial ' + width;
     const path = '/api/editorial/lifestyle/phuket/articles/' + id;

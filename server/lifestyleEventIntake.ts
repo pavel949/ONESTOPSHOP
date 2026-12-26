@@ -22,11 +22,11 @@ function https(v:unknown){
 const normal=(value:string)=>value.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const flags=new Set(['family','free','indoor','accessible','reservation',...Object.keys(eventCategories)]);
 export type EventIntake={locale:'ru'|'en';title:string;summary:string;venue:string;area:string;startsAt:string;endsAt:string;url:string;cost?:string;mapUrl?:string;tags?:string[];externalId?:string;coordinates?:{lat:number;lng:number}};
-export type EventSource={name:string;url:string;permission:string;enabled:boolean;feedUrl?:string};
+export type EventSource={name:string;url:string;permission:string;enabled:boolean;feedUrl?:string;schedule?:'daily'};
 export function validEventSource(value:unknown):value is EventSource{
   if(!value||typeof value!=='object'||Array.isArray(value))return false;
   const v=value as EventSource;
-  return only(v,['name','url','permission','enabled','feedUrl'])&&plain(v.name,150)&&!!https(v.url)&&plain(v.permission,500)&&typeof v.enabled==='boolean'&&(v.feedUrl===undefined||(typeof v.feedUrl==='string'&&resolveImportUrl(v.feedUrl)?.kind==='drive'));
+  return only(v,['name','url','permission','enabled','feedUrl','schedule'])&&plain(v.name,150)&&!!https(v.url)&&plain(v.permission,500)&&typeof v.enabled==='boolean'&&(v.feedUrl===undefined||(typeof v.feedUrl==='string'&&resolveImportUrl(v.feedUrl)?.kind==='drive'))&&(v.schedule===undefined||(v.schedule==='daily'&&!!v.feedUrl&&v.enabled));
 }
 export function eventCandidate(dest:Island,value:unknown,source?:{id:string;data:EventSource},now=Date.now()){
   if(!value||typeof value!=='object'||Array.isArray(value))return fail(400,'Invalid event');
@@ -89,6 +89,48 @@ export function registerLifestyleEventIntake(app:Express){
     await db.doc(root(dest)+'/eventSources/'+id).set(req.body);
     return {id};
   }));
+  app.post(base+'/sources/import',wrap(true,true,async(req,db,actor,dest)=>{
+    const {registerEventSources}=await import('./lifestyleEventWatch');
+    return registerEventSources(db,actor,dest,req.body);
+  }));
+  app.post(base+'/snapshot',wrap(true,true,async(req,db,actor,dest)=>{
+    const id=req.body?.sourceId;
+    if(typeof id!=='string'||!idPattern.test(id))return fail(400,'Invalid source ID');
+    const source=(await db.doc(root(dest)+'/eventSources/'+id).get()).data();
+    if(!validEventSource(source)||!source.enabled)return fail(400,'Enabled source required');
+    const {observeEventSnapshot}=await import('./lifestyleEventWatch');
+    return observeEventSnapshot(db,actor,dest,{id,data:source},req.body.events);
+  }));
+  app.post(base+'/snapshots',wrap(true,true,async(req,db,actor,dest)=>{
+    const {observeEventSnapshot,parseEventSnapshot}=await import('./lifestyleEventWatch');
+    if(!Array.isArray(req.body)||!req.body.length||req.body.length>20)return fail(400,'Provide 1–20 source batches');
+    const ids=new Set<string>();
+    const batches=[];
+    for(const batch of req.body){
+      const id=batch?.sourceId;
+      if(typeof id!=='string'||!idPattern.test(id)||ids.has(id))return fail(400,'Invalid or duplicate source ID');
+      ids.add(id);
+      const source=(await db.doc(root(dest)+'/eventSources/'+id).get()).data();
+      if(!validEventSource(source)||!source.enabled)return fail(400,'Enabled source required: '+id);
+      parseEventSnapshot(dest,{id,data:source},batch.events);
+      batches.push({id,source,events:batch.events});
+    }
+    const results=[];
+    for(const batch of batches)results.push({sourceId:batch.id,...await observeEventSnapshot(db,actor,dest,{id:batch.id,data:batch.source},batch.events)});
+    return {results};
+  }));
+  app.get(base+'/watch',wrap(true,false,async(req,db,actor,dest)=>{
+    const {listEventWatch}=await import('./lifestyleEventWatch');
+    return listEventWatch(db,dest);
+  }));
+  app.post(base+'/watch/:id/review',wrap(true,true,async(req,db,actor,dest)=>{
+    const {reviewEventObservation}=await import('./lifestyleEventWatch');
+    return reviewEventObservation(db,actor,dest,String(req.params.id),req.body);
+  }));
+  app.post(base+'/watch/run',wrap(true,true,async(req,db,actor,dest)=>{
+    const {syncDailyEventSources}=await import('./lifestyleEventWatch');
+    return syncDailyEventSources(db,actor,dest);
+  }));
   app.post(base+'/import',wrap(true,true,async(req,db,actor,dest)=>{
     const body=req.body;
     if(!body||typeof body.sourceId!=='string'||!idPattern.test(body.sourceId)||!Array.isArray(body.events)||!body.events.length||body.events.length>50)return fail(400,'Supply one to 50 events and an approved source');
@@ -108,11 +150,8 @@ export function registerLifestyleEventIntake(app:Express){
     const imported=await fetchImportSource(source.feedUrl);
     let rows:unknown;
     try{rows=JSON.parse(imported.body.toString('utf8'))}catch{return fail(422,'Feed must be a JSON array')}
-    if(!Array.isArray(rows)||!rows.length||rows.length>50)return fail(422,'Feed must contain 1–50 events');
-    const candidates=rows.map(v=>eventCandidate(dest,v,{id,data:source}));
-    const results=[];
-    for(const candidate of candidates)results.push(await importEventDraft(db,actor,dest,candidate));
-    return {results};
+    const {observeEventSnapshot}=await import('./lifestyleEventWatch');
+    return observeEventSnapshot(db,actor,dest,{id,data:source},rows);
   }));
   app.post('/api/lifestyle/:destination/event-submissions',wrap(false,true,async(req,db,actor,dest)=>{
     const candidate=eventCandidate(dest,req.body);
