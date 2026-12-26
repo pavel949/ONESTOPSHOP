@@ -157,6 +157,8 @@ function extract(file, names) {
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{find:()=>undefined,text:()=>''},
       useMemo: (fn) => fn(),
       guestCatalogOfferings,
+      // App's search also reads published events and island guides; this fixture has none.
+      destinationEvents: [], destinationPlaces: [],
       preview: false,
       getPropertyDisplayCode,
       subcategoryLabel,

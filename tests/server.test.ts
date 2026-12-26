@@ -392,7 +392,7 @@ test('SEO links retain language and destination and exclude booking parameters',
   assert.match(eventsHtml, /<h1>Афиша событий<\/h1>/);
   assert.match(eventsHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/events\?lang=ru"/);
   const wellnessHtml = renderPage(TEMPLATE, 'https://example.test', { tab: 'experiences', dest: 'phuket', lang: 'en', market: '/phuket/experiences/wellness' });
-  assert.match(wellnessHtml, /<h1>Spa, wellness &amp; leisure<\/h1>/);
+  assert.match(wellnessHtml, /<h1>Spa &amp; wellness<\/h1>/);
   assert.match(wellnessHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/wellness\?lang=en"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
