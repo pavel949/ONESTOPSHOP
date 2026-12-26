@@ -182,7 +182,7 @@ const PHUKET_NICHE_SHOWCASE: Record<string, { image?: string; kickerRu: string; 
   tours: { image: '/demo/c08.webp', kickerRu: 'Острова и природа', kickerEn: 'Islands & nature', pillRu: 'Экскурсия', pillEn: 'Tour', titleRu: 'Экскурсии', titleEn: 'Tours' },
   restaurants: { image: '/bang/dining/catch-beach-club.webp', kickerRu: 'Бангтао и Раваи', kickerEn: 'Bang Tao & Rawai', pillRu: 'Гастрономия', pillEn: 'Dining', titleRu: 'Рестораны и гастрономия', titleEn: 'Restaurants & dining' },
   shows: { image: '/demo/c09.webp', kickerRu: 'Вечером', kickerEn: 'Evenings', pillRu: 'Билеты', pillEn: 'Tickets', titleRu: 'Шоу и билеты', titleEn: 'Shows & tickets' },
-  wellness: { image: '/demo/c08.webp', kickerRu: 'Спа, гольф и отдых', kickerEn: 'Spa, golf & leisure', pillRu: 'Велнес', pillEn: 'Wellness', titleRu: 'Спа, велнес и отдых', titleEn: 'Spa, wellness & leisure' },
+  wellness: { image: '/demo/c08.webp', kickerRu: 'Спа и отдых', kickerEn: 'Spa & relaxation', pillRu: 'Велнес', pillEn: 'Wellness', titleRu: 'Спа и велнес', titleEn: 'Spa & wellness' },
   transfers: { image: '/demo/c01.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Трансфер', pillEn: 'Transfer', titleRu: 'Трансферы', titleEn: 'Transfers' },
   'car-rental': { image: '/demo/p04.webp', kickerRu: 'Подача к отелю', kickerEn: 'Hotel delivery', pillRu: 'Аренда', pillEn: 'Rental', titleRu: 'Авто и байки', titleEn: 'Cars & bikes' },
   'fast-track': { image: '/demo/c24.webp', kickerRu: 'Аэропорт HKT', kickerEn: 'HKT airport', pillRu: 'Аэропорт', pillEn: 'Airport', titleRu: 'Fast Track', titleEn: 'Fast Track' },
