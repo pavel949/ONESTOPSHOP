@@ -171,7 +171,7 @@ try {
     await Promise.all([publisher.waitForResponse(r=>r.url().endsWith('/articles/'+initial.id)&&r.request().method()==='PUT'&&r.status()===200),publisher.getByRole('button',{name:'Опубликовать',exact:true}).click()]);
     assert.equal((await request('/api/lifestyle/phuket/articles/'+initial.id)).status,200);
     console.log('PASS blank UI create/reload, binary upload/rights/private preview, truthful publication block and text-only two-person publish at '+width);
-    await author.getByRole('button',{name:'Выпуски',exact:true}).first().click();
+    await author.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();
     const issueDesk=author.getByRole('region',{name:'Выпуски и реклама',exact:true});
     await issueDesk.getByRole('button',{name:'Новый выпуск',exact:true}).click();
     const issueTitle='Synthetic issue '+stamp+' '+width;
@@ -184,19 +184,19 @@ try {
     const issueSaved=author.waitForResponse(r=>r.url().includes('/issues/')&&r.request().method()==='PUT');
     await issueDesk.getByRole('button',{name:'Сохранить черновик выпуска',exact:true}).click();
     const issueResponse=await issueSaved;assert.equal(issueResponse.status(),200,await issueResponse.text());const issue=(await issueResponse.json()).issue;
-    await author.reload();await author.getByRole('button',{name:'Выпуски',exact:true}).first().click();
+    await author.reload();await author.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();
     await issueDesk.getByRole('button',{name:new RegExp('^'+issueTitle+' · ')}).click();
     assert.equal(await issueDesk.getByLabel('Закрепить '+title,{exact:true}).isChecked(),true,'Pinned order persisted');
     assert.equal((await request('/api/editorial/lifestyle/phuket/issues/'+issue.id,'outsider')).status,403);
     assert.equal((await request('/api/editorial/lifestyle/phuket/issues/'+issue.id,'author',{expectedRevision:issue.revision,action:'publish',content:issue.content})).status,403);
     await Promise.all([author.waitForResponse(r=>r.url().endsWith('/issues/'+issue.id)&&r.request().method()==='PUT'&&r.status()===200),issueDesk.getByRole('button',{name:'Выпуск на проверку',exact:true}).click()]);
-    await publisher.getByRole('button',{name:'Выпуски',exact:true}).first().click();
+    await publisher.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();
     const publishingIssue=publisher.getByRole('region',{name:'Выпуски и реклама',exact:true});
     await publishingIssue.getByRole('button',{name:new RegExp('^'+issueTitle+' · ')}).click();
     await Promise.all([publisher.waitForResponse(r=>r.url().endsWith('/issues/'+issue.id)&&r.request().method()==='PUT'&&r.status()===200),publishingIssue.getByRole('button',{name:'Опубликовать выпуск',exact:true}).click()]);
     const publicIssues=await request('/api/lifestyle/phuket/issues');assert.equal(publicIssues.status,200);
     const projection=(await publicIssues.json()).issues.find((i:any)=>i.id===issue.id);assert.ok(projection);assert.deepEqual(projection.content.pinnedIds,[initial.id]);assert.equal('notificationMode'in projection.content,false);
-    await publisher.reload();await publisher.getByRole('button',{name:'Выпуски',exact:true}).first().click();await publishingIssue.getByRole('button',{name:new RegExp('^'+issueTitle+' · ')}).click();
+    await publisher.reload();await publisher.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();await publishingIssue.getByRole('button',{name:new RegExp('^'+issueTitle+' · ')}).click();
     assert.equal(await publishingIssue.getByLabel('Закрепить '+title,{exact:true}).isChecked(),true);
     await publisher.screenshot({path:tmpdir()+'/lifestyle-issue-pinned-'+width+'.png',fullPage:true});
     const deliveryBefore=await deliverySnapshot();
@@ -210,7 +210,7 @@ try {
     assert.ok(await publisher.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Issue desk horizontal overflow');
     console.log('PASS issue create/reload, pin, two-person publish, archive and unauthorized access at '+width);
 
-    await author.getByRole('button',{name:'Выпуски',exact:true}).first().click();
+    await author.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();
     await issueDesk.getByRole('button',{name:'Новый выпуск',exact:true}).click();
     const choiceTitleA='Choice A synthetic issue '+stamp+' '+width,choiceTitleB='Choice B synthetic issue '+stamp+' '+width;
     const fillChoice=async(which:'a'|'b',choiceTitle:string)=>{
@@ -251,7 +251,7 @@ try {
     assert.equal((await issueDesk.textContent())?.includes(actors.author),false,'Late B history must not populate a new record');
     console.log('PASS delayed A save preserves new B id/content and late history is discarded after choose at '+width);
 
-    await author.getByRole('button',{name:'Выпуски',exact:true}).first().click();
+    await author.getByRole('button',{name:'Выпуски и подборки',exact:true}).first().click();
     await issueDesk.getByRole('button',{name:'Новый выпуск',exact:true}).click();
     const delayedTitle='Delayed synthetic issue '+stamp+' '+width;
     await issueDesk.getByLabel('Название выпуска',{exact:true}).fill(delayedTitle);
