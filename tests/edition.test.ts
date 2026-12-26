@@ -45,6 +45,8 @@ test('Phuket weekend includes overlapping events, advances on Monday and spans N
   const expired=storyItem({...story,kind:'event',event:{startsAt:'2026-12-19',endsAt:'2026-12-19'},eventPast:true})
   assert.equal(withinPeriod(expired,'weekend','2026-12-19','phuket'),false)
   assert.equal(withinPeriod(storyItem(story),'today','2026-12-19','phuket'),false)
+  assert.equal(withinPeriod(event('2026-12-22','2026-12-24'),'2026-12-23','2026-12-18','phuket'),true)
+  assert.equal(withinPeriod(event('2026-12-22','2026-12-24'),'2026-12-25','2026-12-18','phuket'),false)
 })
 
 test('edition routes keep only public filters and distinguish guide bookmarks, articles, categories and archive',()=>{
@@ -113,7 +115,7 @@ test('editorial actions land on canonical customer and supplier surfaces without
   for(const [key,tab,niche,value] of [
     ['stays','stays','area','Bangtao'],['property','investments'],['experiences','experiences'],['services','services'],
     ['yachts','experiences','exp','hub:yachts'],['restaurants','experiences','exp','restaurants'],
-    ['events','experiences','exp','shows_events'],['cars','services','svc','auto_rental'],
+    ['events','experiences','exp','events'],['cars','services','svc','auto_rental'],
     ['flowers','services','svc','flowers'],['transfers','services','svc','transfer'],
     ['owners','become-partner','supply','stays'],['managed','become-partner','supply','managed'],['sales','become-partner','supply','sales']
   ]){

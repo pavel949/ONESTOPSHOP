@@ -1,6 +1,7 @@
 import {editionTrip, withEditionTrip} from './editionTrip';
 import { canonicalArea, areaKey } from './areaNames';
 import { customerHref, supplierHref } from './invite';
+import { marketNames, salesName } from './marketCopy';
 import { niches, type Hub } from './marketHubs';
 import { lifestyleArticleUrl, lifestyleRank, safeLifestyleUrl, type LifestyleArticle } from './lifestyle';
 import type { lifestyleGuides } from './lifestyleGuides';
@@ -78,11 +79,12 @@ export function withinPeriod(item:Item, when:string, day:string, destination:Des
   const tags=a?.tags?.map(t=>t.toLowerCase())||[];
   if (when==='family')return tags.includes('family') || !!a?.audience.some(v=>/^famil(y|ies)$/i.test(v)) || a?.topic==='family' || ['phuket-school-shortlist','phuket-kata-morning'].includes(item.guideId||'');
   if (['free','indoor','accessible','reservation'].includes(when))return tags.includes(when);
-  if (!a?.event || a.eventPast || !['weekend','today','tomorrow'].includes(when)) return false;
+  const exactDate = /^\d{4}-\d{2}-\d{2}$/.test(when);
+  if (!a?.event || a.eventPast || (!exactDate && !['weekend','today','tomorrow'].includes(when))) return false;
   const offset=(6-new Date(day+'T12:00:00Z').getUTCDay()+7)%7;
   const plus=(n:number)=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
-  const start=when==='weekend'?plus(offset===6?0:offset):when==='tomorrow'?plus(1):day;
-  const end=when==='weekend'?plus(offset===6?0:offset+1):start;
+  const start=exactDate?when:when==='weekend'?plus(offset===6?0:offset):when==='tomorrow'?plus(1):day;
+  const end=exactDate?when:when==='weekend'?plus(offset===6?0:offset+1):start;
   const local=(date:string)=>date.length===10?date:editionDay(destination,new Date(date));
   return local(a.event.startsAt)<=end && local(a.event.endsAt)>=start;
 }
@@ -100,7 +102,7 @@ export function matchItem(item:Item, topic:string, params:URLSearchParams, day:s
 // Supplier URLs are chosen by the application. Editorial text can never supply a contact or a checkout URL.
 export function editionLink(key:string,destination:Destination,lang:Language,area='',context?:URLSearchParams) {
   const hubNames:Partial<Record<string,Hub>>={stays:'stays',services:'services',experiences:'experiences',property:'investments',investments:'investments'};
-  const niche=niches.find(n=>n[1]===(key==='cars'?'car-rental':key==='events'?'shows':key));
+  const niche=niches.find(n=>n[1]===(key==='cars'?'car-rental':key));
   const market=niche || (Object.hasOwn(hubNames,key)?hubNames[key]:undefined);
   const ru=lang==='ru';
   if (key==='owners'||key==='managed'||key==='sales') {
@@ -118,7 +120,7 @@ export function editionLink(key:string,destination:Destination,lang:Language,are
   if(context&&(tab==='stays'||tab==='experiences')){
     editionTrip(context,destination,tab).forEach((v,k)=>url.searchParams.set(k,v));
   }
-  const label=niche?niche[ru?2:3]:key==='stays'?(ru?'Посмотреть жильё':'Find stays'):key==='services'?(ru?'Услуги на месте':'Local services'):key==='experiences'?(ru?'Досуг и экскурсии':'Tours and activities'):(ru?'Купить недвижимость':'Homes for sale');
+  const label=niche?niche[ru?2:3]:key==='stays'?marketNames.stays[ru?'ru':'en']:key==='services'?marketNames.services[ru?'ru':'en']:key==='experiences'?marketNames.experiences[ru?'ru':'en']:salesName[ru?'ru':'en'];
   return {href:url.pathname+url.search,label};
 }
 

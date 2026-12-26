@@ -270,9 +270,9 @@ const TEMPLATE = `<!doctype html><html lang="en"><head><title>Old</title>
 test('prerender: public tab gets its own title, canonical, language and H1', () => {
   const html = renderPage(TEMPLATE, 'https://x.test', { tab: 'investments', lang: 'ru' });
   assert.match(html, /<html lang="ru"/);
-  assert.match(html, /<title>Покупка недвижимости · Phuket \| myUNO<\/title>/);
+  assert.match(html, /<title>Покупка · Phuket \| myUNO<\/title>/);
   assert.match(html, /href="https:\/\/x\.test\/phuket\/real-estate\/sale\?lang=ru"/);
-  assert.match(html, /<h1>Покупка недвижимости<\/h1>/);
+  assert.match(html, /<h1>Покупка<\/h1>/);
   assert.doesNotMatch(html, /content="old"/);
 });
 
@@ -385,9 +385,15 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
 
 test('SEO links retain language and destination and exclude booking parameters', () => {
   const html = renderPage(TEMPLATE, 'https://example.test', { tab: 'services', dest: 'bali', lang: 'en' });
-  assert.match(html, /Local services · Bali \| myUNO/);
+  assert.match(html, /Services · Bali \| myUNO/);
   assert.match(html, /hreflang="en" href="https:\/\/example.test\/bali\/services\?lang=en"/);
   assert.match(html, /hreflang="ru"/);
+  const eventsHtml = renderPage(TEMPLATE, 'https://example.test', { tab: 'experiences', dest: 'phuket', lang: 'ru', market: '/phuket/experiences/events' });
+  assert.match(eventsHtml, /<h1>Афиша событий<\/h1>/);
+  assert.match(eventsHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/events\?lang=ru"/);
+  const wellnessHtml = renderPage(TEMPLATE, 'https://example.test', { tab: 'experiences', dest: 'phuket', lang: 'en', market: '/phuket/experiences/wellness' });
+  assert.match(wellnessHtml, /<h1>Spa, wellness &amp; leisure<\/h1>/);
+  assert.match(wellnessHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/wellness\?lang=en"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
 

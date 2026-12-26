@@ -22,6 +22,6 @@ export function resolveShop(tab:string,id:string|undefined,verticals:CatalogVert
 export function nicheFor(tab:string,id:string){
  const slug:Record<string,string>=tab==='services'
    ?{cars:'car-rental',bikes:'car-rental',flowers:'flowers',travel:'transfers',visas:'visas',law:'legal'}
-   :{sea_programs:'yachts',restaurants:'restaurants',tours_excursions:'tours',shows_events:'shows'}
+   :{events:'events',sea_programs:'yachts',restaurants:'restaurants',food_culture:'restaurants',tours_excursions:'tours',shows_events:'shows',wellness_nature:'wellness',golf:'wellness',diving:'wellness',nature:'wellness'}
  return niches.find(n=>n[0]===tab&&n[1]===slug[id])
 }

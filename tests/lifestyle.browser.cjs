@@ -177,7 +177,7 @@ async function run() {
     console.log('PASS search, browser Back, reload and different translation slugs');
 
     for (const [selector,heading] of [
-      ['a[href*="tab=investments"]',/Homes for sale/i],
+      ['a[href*="tab=investments"]',/^Buy$/i],
       ['a[href^="/phuket/experiences/yachts"]',/Yachts|Catamarans/i],
     ]) {
       await open(root+'/articles/'+family.slug+'?lang=en');

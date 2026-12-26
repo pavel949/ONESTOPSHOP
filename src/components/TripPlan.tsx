@@ -127,7 +127,7 @@ export default function TripPlan({ uid, destinationId, destination, lookup, book
   const names: Record<TripStepId, string> = {
     stay: t('Жильё', 'Place to stay'), flight: t('Билеты на самолёт', 'Flight tickets'), docs: t('Виза и документы для въезда', 'Visa and entry documents'),
     insurance: t('Страховка', 'Travel insurance'), fast: 'Fast Track', transfer: t('Трансфер из аэропорта', 'Airport transfer'),
-    car: t('Автомобиль или байк', 'Car or motorbike'), leisure: t('Экскурсии и яхты', 'Tours and yachts'), table: t('Рестораны', 'Restaurants'),
+    car: t('Автомобиль или байк', 'Car or motorbike'), leisure: t('Впечатления', 'Experiences'), table: t('Рестораны и гастрономия', 'Restaurants & dining'),
   };
   const hints: Record<TripStepId, string> = {
     stay: t('Вилла, апартаменты или отель на Ваши даты.', 'A villa, an apartment or a hotel for your dates.'),

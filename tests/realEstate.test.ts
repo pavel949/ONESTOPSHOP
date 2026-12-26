@@ -824,9 +824,9 @@ test('every demo provider, charter and offering has Russian text', () => {
 test('page titles follow the interface language and carry one name per page', () => {
   const ru = pageMeta('stays', 'ru', 'Пхукет', 'Таиланд');
   const en = pageMeta('stays', 'en', 'Phuket', 'Thailand');
-  assert.equal(ru.title, 'Аренда жилья · Пхукет | myUNO');
-  assert.doesNotMatch(ru.title, /Stays|Places to stay|Tours and activities/);
-  assert.equal(en.title, 'Places to stay · Phuket | myUNO');
+  assert.equal(ru.title, 'Аренда · Пхукет | myUNO');
+  assert.doesNotMatch(ru.title, /Stays|Places to stay|Tours and activities|Rent/);
+  assert.equal(en.title, 'Rent · Phuket | myUNO');
   assert.doesNotMatch(en.description, /[А-Яа-я]/);
   assert.match(pageMeta('stays', 'ru', 'Пхукет', 'Таиланд', 'Aria Residences').title, /^Aria Residences/);
 });

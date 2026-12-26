@@ -136,12 +136,12 @@ describe('public pages', () => {
     const ctx = await browser.newContext();
     const page = await ctx.newPage();
     await openPublic(page,'stays');
-    assert.equal(await page.locator('main h1').innerText(),'Аренда жилья');
-    assert.match(await page.title(), /Аренда жилья/);
-    assert.doesNotMatch(await page.title(), /Stays|Experiences/);
+    assert.equal(await page.locator('main h1').innerText(),'Аренда');
+    assert.match(await page.title(), /Аренда/);
+    assert.doesNotMatch(await page.title(), /Stays|Experiences|Rent/);
     await openPublic(page,'stays','en');
-    assert.equal(await page.locator('main h1').innerText(),'Places to stay');
-    assert.match(await page.title(), /^Places to stay · Phuket \| myUNO$/);
+    assert.equal(await page.locator('main h1').innerText(),'Rent');
+    assert.match(await page.title(), /^Rent · Phuket \| myUNO$/);
     await ctx.close();
   });
 
@@ -150,7 +150,7 @@ describe('public pages', () => {
     const page = await ctx.newPage();
     for (const width of [360,390]) {
       await page.setViewportSize({width,height:844});
-      for (const [name,tab] of [['Аренда жилья','stays'],['Досуг и экскурсии','experiences'],['Услуги на месте','services'],['Покупка недвижимости','investments'],['Жизнь на острове','situations']]) {
+      for (const [name,tab] of [['Аренда','stays'],['Впечатления','experiences'],['Услуги','services'],['Покупка','investments'],['Жизнь на острове','situations']]) {
         await openPublic(page,'home');
         const menu=page.locator('nav[aria-label] button:visible');
         assert.ok(await menu.count()>=5);

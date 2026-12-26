@@ -254,16 +254,45 @@
   }
 }
 
-/* Initial HTML before React mounts the interactive home search. */
-.launch-header { max-width: 78rem; margin: auto; padding: 1.5rem 1rem; font-weight: 800; font-size: 1.125rem; }
-.launch-home { position: relative; margin: 2rem auto; width: min(76rem, 100% - 2rem); min-height: 490px; border-radius: 1.5rem; overflow: hidden; color: white; background: #14171a; }
-.launch-home img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.57); }
-.launch-home div { position: relative; padding: clamp(1.5rem, 4vw, 3rem); max-width: 48rem; }
-.launch-home h1 { font: 800 clamp(30px,4vw,48px)/1.1 var(--font-display); margin-bottom: 1rem; }
-@media (max-width: 639px) { .launch-home { min-height: 41rem; margin-top: 4.4rem; } }
-
-.launch-home nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; }
-.launch-home a { padding: .75rem 1rem; border-radius: .75rem; background: #fff; color: #0f4c4c; font-weight: 600; }
+/* Initial HTML before React mounts: mirrors .site-header and FirstScreenConcierge geometry to avoid header swap. */
+.launch-header { position: sticky; top: 0; z-index: 40; background: var(--color-field); border-bottom: 1px solid var(--color-line); }
+.launch-masthead { max-width: 1360px; margin: 0 auto; padding: 0 12px; height: 55px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.launch-brand { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; font-family: var(--font-display); font-weight: 800; font-size: 16px; letter-spacing: -0.025em; color: var(--color-brand); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
+.launch-brand svg { width: 1.25em; height: 1.25em; }
+.launch-nav { display: none; align-items: center; gap: 16px; min-width: 0; }
+.launch-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--color-muted); text-decoration: none; white-space: nowrap; }
+.launch-nav a:hover { color: var(--color-ink); }
+.launch-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.launch-sos { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-ctl); font-size: 14px; font-weight: 700; color: var(--color-danger); text-decoration: none; }
+.launch-home, .launch-page { max-width: 1360px; margin: 0 auto; padding: 12px 16px 48px; }
+.launch-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 220px; overflow: hidden; border-radius: var(--radius-sheet); background: var(--color-navy-surface); padding: 24px 20px; color: #fff; }
+.launch-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
+.launch-hero-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(13 37 48 / 95%), rgb(13 37 48 / 75%) 55%, rgb(13 37 48 / 35%)); }
+.launch-hero-copy { max-width: 36rem; }
+.launch-hero h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 10px; text-wrap: balance; }
+.launch-hero p { font-size: 14px; line-height: 1.625; color: var(--color-navy-muted); margin: 0; text-wrap: pretty; }
+.launch-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; font-size: 13px; color: var(--color-muted); }
+.launch-links a { color: inherit; text-decoration: none; padding: 6px 0; }
+.launch-links a:hover { color: var(--color-brand); text-decoration: underline; }
+.launch-page { padding-top: 24px; }
+.launch-page h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.2; font-weight: 700; color: var(--color-ink); margin: 0 0 10px; }
+.launch-page p { font-size: 15px; line-height: 1.6; color: var(--color-muted); max-width: 44rem; }
+@media (min-width: 640px) {
+  .launch-masthead { padding: 0 24px; height: 63px; gap: 12px; }
+  .launch-brand { font-size: 20px; gap: 6px; }
+  .launch-home, .launch-page { padding: 20px 32px 48px; }
+  .launch-hero { min-height: 340px; justify-content: center; padding: 40px; }
+  .launch-hero-scrim { background: linear-gradient(to right, rgb(13 37 48 / 95%), rgb(13 37 48 / 75%) 55%, rgb(13 37 48 / 30%)); }
+  .launch-hero h1 { font-size: 48px; line-height: 1.12; letter-spacing: -0.02em; }
+  .launch-hero p { font-size: 16px; }
+}
+@media (min-width: 1024px) {
+  .launch-masthead { height: 67px; }
+  .launch-nav { display: flex; flex: 1; justify-content: center; }
+}
+@media (min-width: 1280px) {
+  .launch-nav { gap: 24px; }
+}
 
 /* Accessible copy on the light surfaces used by catalogue cards and the footer.
    Preserve decorative borders, icons and badges in the original palette. */

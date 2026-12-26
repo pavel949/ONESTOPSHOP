@@ -16,6 +16,15 @@ import { LanguageProvider } from './i18n.tsx';
 import { CurrencyProvider } from './currency.tsx';
 import './index.css';
 
+// Apply saved dark theme before React paints so the header never flashes light-to-dark.
+try {
+  if (window.localStorage.getItem('myuno_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+} catch {
+  /* storage unavailable */
+}
+
 // Fonts are optional. An unavailable font service must not block the first paint.
 const fonts = document.createElement('link');
 fonts.rel = 'stylesheet';
@@ -36,13 +45,7 @@ const mount = () => createRoot(root).render(
   </StrictMode>
 );
 
-// Keep server-rendered navigation usable while the browser paints the initial
-// document. No delay for client-only routes, development or background tabs.
-if (root.querySelector('.launch-home') && !document.hidden) {
-  requestAnimationFrame(() => requestAnimationFrame(mount));
-} else {
-  mount();
-}
+mount();
 
 // Off by default. Send a numeric sample only, never DOM nodes, page URLs or user identifiers.
 if (import.meta.env.PROD && import.meta.env.VITE_WEB_VITALS === 'true') {

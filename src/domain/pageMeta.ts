@@ -20,11 +20,13 @@ const sections: Record<string, [string, string]> = {
   stays: ['Виллы и апартаменты на несколько дней или месяцев. Фото, районы и запрос дат без регистрации.', 'Villas and apartments for days or months. Photos, districts and date requests with no sign-up.'],
   rentals: ['Аренда вилл и апартаментов посуточно. Выберите район и даты, команда подтвердит цену и наличие.', 'Villas and apartments by the night. Pick a district and dates; our team confirms price and availability.'],
   monthly: ['Аренда жилья на месяц и дольше: квартиры и виллы, условия, депозит и заселение.', 'Homes to rent by the month: apartments and villas, terms, deposits and move-in.'],
-  experiences: ['Яхты, экскурсии, рестораны, шоу и отдых с детьми. Запросите дату и условия у команды на месте.', 'Yachts, tours, restaurants, shows and family days out. Ask our local team for dates and terms.'],
+  experiences: ['Афиша событий, экскурсии, яхты, рестораны, шоу и спа. Запросите дату и условия у команды на месте.', 'Events, tours, yachts, restaurants, shows and spa. Ask our local team for dates and terms.'],
+  events: ['Афиша событий: концерты, маркеты, вечеринки и встречи сегодня, завтра и в выходные. Подберите дату и район.', 'Island events calendar: concerts, markets, parties and gatherings today, tomorrow and this weekend by date.'],
   yachts: ['Аренда яхт, катамаранов и катеров с капитаном. Маршруты, вместимость и запрос даты.', 'Yachts, catamarans and speedboats with a captain. Routes, capacity and date requests.'],
   tours: ['Экскурсии на острова и по природе: программы, что взять с собой и запрос даты.', 'Island and nature tours: programmes, what to bring and date requests.'],
-  restaurants: ['Рестораны и пляжные клубы: кухня, районы, фото и запрос столика.', 'Restaurants and beach clubs: cuisine, districts, photos and table requests.'],
+  restaurants: ['Рестораны, гастрономия и пляжные клубы: кухня, районы, фото и запрос столика.', 'Restaurants, dining and beach clubs: cuisine, districts, photos and table requests.'],
   shows: ['Шоу, билеты и вечерние программы. Уточните дату и места до поездки.', 'Shows, tickets and evening programmes. Check the date and seats before you go.'],
+  wellness: ['Спа на вилле и в салонах, оздоровление, гольф, дайвинг и спокойный отдых. Запрос времени у команды на месте.', 'In-villa and studio spa, wellness sessions, golf, diving and relaxed leisure. Request your time with our local team.'],
   services: ['Трансферы, аренда авто, визы, уборка, юристы и цветы. Одна заявка, ответ в WhatsApp.', 'Transfers, car hire, visas, cleaning, legal help and flowers. One request, a reply on WhatsApp.'],
   'car-rental': ['Аренда авто и байков: классы машин, документы, депозит и подача к отелю.', 'Car and bike hire: vehicle classes, documents, deposits and hotel delivery.'],
   'fast-track': ['Сопровождение в аэропорту и быстрый проход: что входит и как заказать к рейсу.', 'Airport assistance and fast track: what is included and how to book for your flight.'],
@@ -77,7 +79,7 @@ export function pageMeta(
     };
   // [page title, place prefix in English]; the place name is appended after "·".
   const titles: Record<Exclude<MetaTab, 'about'>, [TitleEntry, string?]> = {
-    home: [['Жильё, досуг и услуги', 'Stays, activities and services']],
+    home: [['Аренда, впечатления и услуги', 'Rent, experiences and services']],
     stays: [[marketNames.stays.ru, marketNames.stays.en]],
     experiences: [[marketNames.experiences.ru, marketNames.experiences.en]],
     services: [[marketNames.services.ru, marketNames.services.en]],

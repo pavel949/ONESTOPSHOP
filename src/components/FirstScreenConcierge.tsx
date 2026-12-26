@@ -614,10 +614,10 @@ export default function FirstScreenConcierge({
       cta: t('Найти объекты', 'Find properties'),
     },
     experiences: {
-      label: t('Экскурсия, остров или яхта', 'Yacht, island or programme'),
+      label: t('Афиша, экскурсия, яхта или ресторан', 'Event, tour, yacht or restaurant'),
       placeholder: t(
-        'Прогулка на яхте, Пхи-Пхи, ресторан…',
-        'Sunset yacht, Phi Phi, restaurant…'
+        'Афиша, прогулка на яхте, Пхи-Пхи, ресторан, спа…',
+        'Events, sunset yacht, Phi Phi, restaurant, spa…'
       ),
       cta: t('Найти впечатления', 'Find experiences'),
     },
@@ -682,14 +682,11 @@ export default function FirstScreenConcierge({
 
   const searchModes = [
     { id: 'all' as const, label: t('Все разделы', 'All categories') },
-    { id: 'rent' as const, label: marketLabel(t,'stays') },
-    { id: 'experiences' as const, label: marketLabel(t,'experiences') },
-    { id: 'services' as const, label: marketLabel(t,'services') },
-    { id: 'buy' as const, label: t('Покупка недвижимости', 'Homes for sale') },
-    {
-      id: 'situations' as const,
-      label: t(marketNames.situations.ru, marketNames.situations.en),
-    },
+    { id: 'rent' as const, label: marketLabel(t, 'stays') },
+    { id: 'buy' as const, label: marketLabel(t, 'investments') },
+    { id: 'experiences' as const, label: marketLabel(t, 'experiences') },
+    { id: 'services' as const, label: marketLabel(t, 'services') },
+    { id: 'situations' as const, label: marketLabel(t, 'situations') },
   ];
 
   const deckTabs: Array<{
@@ -704,22 +701,22 @@ export default function FirstScreenConcierge({
     },
     {
       id: 'rent',
-      title: t('Аренда', 'Rent'),
+      title: marketLabel(t, 'stays'),
       Icon: House,
     },
     {
       id: 'buy',
-      title: t('Покупка', 'Buy'),
+      title: marketLabel(t, 'investments'),
       Icon: Building2,
     },
     {
       id: 'experiences',
-      title: marketLabel(t,'experiences'),
+      title: marketLabel(t, 'experiences'),
       Icon: Ship,
     },
     {
       id: 'services',
-      title: marketLabel(t,'services'),
+      title: marketLabel(t, 'services'),
       Icon: Car,
     },
     {
