@@ -171,7 +171,8 @@ try {
     await run('promos',async()=>{
       await consoleTab('promos');
       await p.getByText('promo583',{exact:true}).waitFor();
-      assert.match(await menu.option('promos').innerText(),/1$/);
+      // A menu number means work is waiting, so a running promotion adds none.
+      assert.doesNotMatch(await menu.option('promos').innerText(),/\d/);
       for(const title of ['Активна','Пауза','Завершена','Запланирована'])assert.equal(await btn(title).count(),1,title);
     });
     await run('campaign',async()=>{
