@@ -1,5 +1,5 @@
 import { sensitiveArticle } from '../domain/editionActions';
-import { sections, sectionFor, editionLink } from '../domain/edition';
+import { sections, sectionFor, editionLink, eventCategories as eventCategoryTags } from '../domain/edition';
 import { useState, type ReactNode } from 'react';
 import { EditorialMediaPreview } from './LifestyleMediaDesk';
 import {
@@ -171,7 +171,7 @@ function EventFields({
             const enabled = e.target.checked;
             setTimed(enabled);
             const convert = (value: string) => (enabled ? '' : asDay(value));
-            patch({ event: { startsAt: convert(event.startsAt), endsAt: convert(event.endsAt) } });
+            patch({ event: { ...event, startsAt: convert(event.startsAt), endsAt: convert(event.endsAt) } });
           }}
         />
         {t('Указать точное время по месту события', 'Use exact local times')}
@@ -426,8 +426,9 @@ const prompts: Record<string, [string, string]> = {
 type EditorProps = { article: Story; patch: (p: Partial<Story>) => void; t: Writer; library: () => void };
 export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
   const visibleSection = sections[sectionFor(s.topic, s.kind)];
-  const tags = (s.tags || []).filter((key) => Object.hasOwn(flags, key));
-  const extra = (s.tags || []).filter((key) => !Object.hasOwn(flags, key));
+  const choices = s.kind==='event'?{...flags,...eventCategoryTags}:flags;
+  const tags = (s.tags || []).filter((key) => Object.hasOwn(choices, key));
+  const extra = (s.tags || []).filter((key) => !Object.hasOwn(choices, key));
   const source = (index: number, part: Partial<Story['sources'][number]>) =>
     patch({ sources: s.sources.map((v, i) => (index === i ? { ...v, ...part } : v)) });
   return (
@@ -548,7 +549,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
         </div>
         <Multi
           title={t('Метки для поиска и проверки фактов', 'Search and verification tags')}
-          choices={flags}
+          choices={choices}
           values={tags}
           set={(next) => patch({ tags: [...next, ...extra] })}
           t={t}

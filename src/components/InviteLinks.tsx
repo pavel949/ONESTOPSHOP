@@ -1,3 +1,4 @@
+import PartnerInvitations from './PartnerInvitations';
 import { useState } from 'react';
 import { Copy, ExternalLink, Link2 } from 'lucide-react';
 import { useLanguage } from '../i18n';
@@ -7,7 +8,7 @@ import { isSupplyLane, type SupplyLane } from '../domain/supplyIntent';
 import { customerHref, supplierHref } from '../domain/invite';
 import { partnerLanes } from './PartnerLanes';
 
-export default function InviteLinks({ destination }: { destination: string }) {
+export default function InviteLinks({ destination, progress }: { destination: string; progress?:(id:string)=>string }) {
   const { t, locale } = useLanguage();
   const [lang, change] = useState<Locale>(locale);
   const [supply, setSupply] = useState<SupplyLane>('stays');
@@ -56,5 +57,6 @@ export default function InviteLinks({ destination }: { destination: string }) {
       </a>
     </div>
     <div role="status">{feedback?.url === url && (feedback.copied ? t('Ссылка скопирована','Link copied') : t('Выделите и скопируйте ссылку вручную.','Select and copy the link manually.'))}</div>
+    {partner&&<PartnerInvitations key={destination} dest={destination} lang={lang} lane={supply} progress={progress}/>}
   </details>;
 }

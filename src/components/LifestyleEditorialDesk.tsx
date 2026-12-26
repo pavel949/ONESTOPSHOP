@@ -22,6 +22,7 @@ import {
 } from '../domain/editorialWorkflow';
 import { deskButton, deskField, primaryButton, StoryEditor, StoryPreview } from './LifestyleStoryEditor';
 import LifestyleMediaDesk from './LifestyleMediaDesk';
+import {EventIntakeDesk} from './LifestyleEventIntake';
 import LifestyleIssueDesk from './LifestyleIssueDesk';
 import LifestyleDailyOps from './LifestyleDailyOps';
 
@@ -114,7 +115,7 @@ export default function LifestyleEditorialDesk() {
 function Session({ uid, destination }: { uid: string; destination: Island; key?: string }) {
   const { t, lang } = useLanguage();
   const [role, setRole] = useState<Role | null>(null),
-    [tab, setTab] = useState<Tab>('articles');
+    [tab, setTab] = useState<Tab>(()=>new URLSearchParams(location.search).get('desk')==='events'?'events':'articles');
   const [message, say] = useState(''),
     [items, setItems] = useState<Story[]>([]);
   const [article, select] = useState<Story | null>(null),
@@ -157,6 +158,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
     sending.current = false;
     say(denied);
   }
+  const requestedEvent=useRef(new URLSearchParams(location.search).get('eventId'));
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const version = epoch.current;
     const token = await auth.currentUser?.getIdToken();
@@ -223,6 +225,12 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
         setItems(all);
         setRole(access.role);
         say('');
+        if(requestedEvent.current){
+          const item=all.find(row=>row.id===requestedEvent.current&&row.kind==='event');
+          requestedEvent.current=null;
+          if(item)activate(item);
+          else say(t('Событие не найдено в этой редакции.','Event not found in this edition.'));
+        }
       }
     } catch (error) {
       if (current(version)) say((error as Error).message);
@@ -830,6 +838,8 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
           }
         />
       ) : tab === 'events' || tab === 'sources' || tab === 'submissions' || tab === 'quality' ? (
+        <section className="space-y-4">
+          {tab==='events'&&role==='admin'&&<EventIntakeDesk destination={destination} locale={lang} onDrafts={()=>void load()}/>}
         <LifestyleDailyOps
           view={tab}
           destination={destination}
@@ -841,6 +851,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
           onOpenStory={open}
           onRefreshStories={load}
         />
+        </section>
       ) : (
         <LifestyleIssueDesk
           destination={destination}
