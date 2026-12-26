@@ -345,7 +345,7 @@ try {
   await form.locator('button[type=submit]').click();
   assert.equal((await submission).status(),200);
   const tracked=await ref.get(),partnerId=tracked.get('partnerId');
-  assert.ok(tracked.get('opened')&&tracked.get('started')&&tracked.get('submitted')&&partnerId);
+  for(const stage of ['opened','started','submitted','partnerId'])assert.ok(tracked.get(stage),'Missing invitation stage '+stage);
   const account=db.doc('partnerAccounts/'+partnerId);
   assert.equal((await account.get()).get('status'),'pending');
   assert.equal((await account.get()).get('userId'),owner);

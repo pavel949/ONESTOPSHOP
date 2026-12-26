@@ -73,7 +73,7 @@ try {
   async function eventRequest(path:string,actor:keyof typeof actors|undefined,method:string,body?:unknown){
     return fetch(api+path,{method,headers:{...(actor?{Authorization:'Bearer '+credentials.get(actor)!.token}:{}),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});
   }
-  const invite=(role:keyof typeof actors|undefined,action:string,id='')=>eventRequest('/api/partner-invites',role,'POST',{action,id,dest:'phuket',lane:'tours',lang:'ru',email:credentials.get('outsider')!.email,company:'Test Tours'});
+  const invite=(role:keyof typeof actors|undefined,action:string,id='')=>eventRequest('/api/partner-invites',role,'POST',{action,id,dest:'phuket',lane:'tours',lang:'ru',email:credentials.get('outsider')!.email,partnerId:'prt_'+'a'.repeat(64)});
   assert.equal((await invite('outsider','create')).status,403);
   const invitationId=(await (await invite('boss','create')).json()).id;
   assert.ok(invitationId);
@@ -89,7 +89,7 @@ try {
   assert.ok((await invitationRef.get()).get('started'));
   await invite('outsider','submitted',invitationId);
   assert.equal((await invitationRef.get()).get('submitted'),undefined);
-  const fixturePartner=db.doc('partnerAccounts/invite-'+stamp);
+  const fixturePartner=db.doc('partnerAccounts/prt_'+'a'.repeat(64));
   await fixturePartner.set({userId:actors.outsider,companyName:'Test Tours',track:'experience_operator',portfolioSummary:'[Tours] Test',destinationId:'phuket',status:'pending'});
   await invite('outsider','submitted',invitationId);
   assert.equal((await invitationRef.get()).get('partnerId'),fixturePartner.id);

@@ -1979,12 +1979,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       await handleSignIn();
       throw new Error(t("Войдите и повторите отправку.", "Sign in and submit again."));
     }
-    await submitPartnerApplication({
+    const partnerId = await submitPartnerApplication({
       ...input,
       userId: firebaseUser.uid,
     });
     track('partner_submit',{kind:input.track,destination:input.destinationId});
-      await loadWorkspaceData(firebaseUser, activeDestinationId);
+    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    return partnerId;
   };
 
   const publications=usePublications(activeDestinationId);

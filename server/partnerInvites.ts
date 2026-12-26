@@ -54,11 +54,16 @@ export function registerPartnerInvites(app:Express){
           if(data.dest!==dest||data.lane!==req.body.lane)return null;
           if(action!=='opened'&&user?.email?.toLowerCase()!==data.email)return null;
           if(action==='submitted'){
-            const accounts=await tx.get(db.collection('partnerAccounts').where('userId','==',user!.uid));
-            const account=accounts.docs.find(d=>d.get('destinationId')===dest&&d.get('track')===(data.lane==='managed'?'property_owner':supplyTrack[data.lane as keyof typeof supplyTrack])&&d.get('companyName')===req.body.company&&String(d.get('portfolioSummary')||'').startsWith(data.lane==='managed'?'[management_company]':supplyPrefix(data.lane)));
-            if(!account)return null;
-            tx.update(ref,{submitted:now,partnerId:account.id});
-          }else if(!data[action])tx.update(ref,{[action]:now});
+            const partnerId=req.body.partnerId;
+            if(typeof partnerId!=='string'||!/^prt_[a-f0-9]{64}$/.test(partnerId))return null;
+            const account=await tx.get(db.collection('partnerAccounts').doc(partnerId));
+            const lane=data.lane as keyof typeof supplyTrack;
+            if(!account.exists||account.get('userId')!==user!.uid||account.get('destinationId')!==dest||
+              account.get('track')!==(lane==='managed'?'property_owner':supplyTrack[lane])||
+              !String(account.get('portfolioSummary')||'').startsWith(lane==='managed'?'[management_company]':supplyPrefix(lane)))return null;
+            // A completed authenticated submission can arrive before the earlier telemetry requests.
+            tx.update(ref,{opened:data.opened||data.started||now,started:data.started||now,submitted:now,partnerId});
+          }else if(!data[action])tx.update(ref,action==='started'?{opened:data.opened||now,started:now}:{opened:now});
         }else tx.update(ref,{sending:now});
         return data;
       });
