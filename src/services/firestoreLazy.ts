@@ -31,6 +31,7 @@ export const fetchServiceProviders = lazy('fetchServiceProviders');
 export const fetchInvestmentProperties = lazy('fetchInvestmentProperties');
 export const fetchCharters = lazy('fetchCharters');
 export const fetchOperationalRecords = lazy('fetchOperationalRecords');
+export const fetchDeskRecords = lazy('fetchDeskRecords');
 export const createStayBooking = lazy('createStayBooking');
 export const createCharterBooking = lazy('createCharterBooking');
 export const createServiceOrder = lazy('createServiceOrder');

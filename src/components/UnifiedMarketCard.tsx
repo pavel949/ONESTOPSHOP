@@ -13,13 +13,10 @@ export const MARKET_CARD_CLASS =
   'group relative flex flex-col h-full min-w-0 rounded-card bg-field border border-line overflow-hidden shadow-card hover:shadow-raised hover:border-ocean/50 transition-all duration-200';
 
 export const MARKET_CHIP_CLASS =
-  'shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-field border-line text-ink hover:border-ocean aria-pressed:bg-ocean-50 aria-pressed:border-ocean aria-pressed:text-ocean-ink aria-pressed:font-semibold';
-
-export const MARKET_FILTER_BTN_CLASS =
-  'shrink-0 min-h-11 px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap';
+  'shrink-0 inline-flex items-center justify-center gap-1.5 min-h-11 px-3.5 rounded-full border text-sm font-medium transition-colors cursor-pointer whitespace-nowrap bg-field border-line text-ink hover:border-ocean aria-pressed:bg-brand aria-pressed:border-brand aria-pressed:text-white';
 
 export const MARKET_CTA_CLASS =
-  'min-h-11 px-4 rounded-full bg-navy-surface hover:bg-brand-hover text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+  'min-h-11 px-4 rounded-full bg-navy-surface hover:bg-brand-hover text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
 
 export const MARKET_HEART_CLASS =
   'grid min-h-11 min-w-11 place-items-center rounded-full bg-field/95 hover:bg-field border border-line/60 text-brand shadow-xs transition-transform active:scale-95 cursor-pointer shrink-0';
@@ -51,6 +48,15 @@ export function MarketHeartButton({
   );
 }
 
+/** Everything a guest may want to read before asking, folded so that the cards stay equal. */
+export function CardDetails({children}: {children: React.ReactNode}) {
+  const {t} = useLanguage();
+  return <details className="text-sm text-body">
+    <summary className="min-h-11 cursor-pointer py-3 font-semibold text-brand">{t('Описание и условия', 'Details and terms')}</summary>
+    <div className="space-y-2 break-words pb-2">{children}</div>
+  </details>;
+}
+
 export function UnifiedMarketCard({
   id,
   tabIndex,
@@ -72,6 +78,7 @@ export function UnifiedMarketCard({
   action,
   mediaOverlays,
   squareMedia = false,
+  children,
 }: {
   key?: React.Key;
   id?: string;
@@ -96,6 +103,8 @@ export function UnifiedMarketCard({
   mediaOverlays?: React.ReactNode;
   /** Homes mix upright and wide photos: a square frame suits both. */
   squareMedia?: boolean;
+  /** Only what a guest needs before choosing: free times, a price for the chosen dates. */
+  children?: React.ReactNode;
 }) {
   const { t } = useLanguage();
   const hasPrice = price !== undefined && price !== null && price !== false;
@@ -131,7 +140,7 @@ export function UnifiedMarketCard({
 
       <div className="flex flex-col flex-1 gap-1.5 p-4 min-w-0">
         {(eyebrow || (rating !== null && rating !== undefined && Number(rating) > 0)) && (
-          <div className="flex items-center justify-between gap-2 text-xs text-muted min-w-0">
+          <div className="flex items-center justify-between gap-2 text-sm text-muted min-w-0">
             <span className="truncate font-medium">{eyebrow}</span>
             {rating !== null && rating !== undefined && Number(rating) > 0 && (
               <span className="inline-flex items-center gap-1 font-semibold text-ink tabular-nums shrink-0">
@@ -157,20 +166,22 @@ export function UnifiedMarketCard({
         </h3>
 
         {facts && (
-          <p className="text-xs text-muted line-clamp-2 break-words min-w-0">{facts}</p>
+          <p className="text-sm text-muted line-clamp-2 break-words min-w-0">{facts}</p>
         )}
+        {children && <div className="min-w-0 space-y-2 text-sm">{children}</div>}
 
-        <div className="mt-auto pt-3 border-t border-line-soft flex items-center justify-between gap-2 min-w-0">
-          <div className="min-w-0 flex-1 text-sm leading-snug font-bold text-ink font-mono tabular-nums break-words">
+        <div className="mt-auto pt-3 border-t border-line-soft flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="min-w-[7rem] flex-1 text-base leading-snug font-bold text-ink tabular-nums break-words">
             {hasPrice ? (
               price
             ) : (
-              <span className="font-sans text-xs font-medium text-muted">
+              <span className="text-sm font-medium text-muted">
                 {t('Цена по запросу', 'Price on request')}
               </span>
             )}
           </div>
-          {action && <div className="shrink-0">{action}</div>}
+          {/* A request form opens under the price and takes the whole width. */}
+          {action && <div className="shrink-0 has-[details[open]]:w-full">{action}</div>}
         </div>
       </div>
     </article>

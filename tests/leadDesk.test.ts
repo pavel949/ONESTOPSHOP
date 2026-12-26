@@ -6,7 +6,7 @@ import express from 'express'
 import {initializeApp, deleteApp} from 'firebase-admin/app'
 import {getFirestore} from 'firebase-admin/firestore'
 import {createGuestLimiter, guestIdentity, registerGuestRequests} from '../server/guestRequest'
-import {markAnswered, registerLeadDesk, takeLead, telegramNotice, tickLeads, webhookSecret} from '../server/leadDesk'
+import {markAnswered, reconcilePurchases, registerLeadDesk, syncPurchase, takeLead, telegramNotice, tickLeads, webhookSecret} from '../server/leadDesk'
 import {initLedger} from '../server/ledger'
 import {intake, registerIncoming} from '../server/resortInbox'
 import {resortStep} from '../server/resortFlow'
@@ -118,6 +118,41 @@ test('Telegram buttons work only from the operators group with the secret, and m
   const desk = await (await fetch(origin + '/api/admin/lead-desk', {headers: {'x-user': 'staff'}})).json()
   assert.equal(desk.settings.operators[0].uid, 'helper')
   assert(desk.waiting.some((l: any) => l.id === 'tap'))
+})
+
+test('a request to buy waits in the same queue, follows its deal and never carries contact details', async () => {
+  const at = Date.now()
+  const buy = async (id: string, createdAt = at, stage = 'inquiry') => {
+    const person = {userId: 'buyer', clientName: 'Private Person', clientPhone: '+66812345678', notes: 'secret text'}
+    await db.doc('investmentInquiries/' + id).set({id, ...person, destinationId: 'phuket', propertyTitle: 'Villa Rawai', customBudget: 890000, status: 'new', createdAt: new Date(createdAt)})
+    await db.doc('deals/deal_' + id).set({id: 'deal_' + id, inquiryId: id, stage, ...person})
+  }
+  await buy('pinq_a')
+  await Promise.all([1, 2, 3].map(() => syncPurchase(db, 'pinq_a', at)))
+  const open = await lead('pinq_a')
+  assert.deepEqual([open.kind, open.state, open.title, open.amountUsd, open.source], ['purchase', 'open', 'Villa Rawai', 890000, 'investmentInquiries'])
+  assert.doesNotMatch(JSON.stringify(open), /Private Person|812345678|secret/)
+  const desk = async () => (await fetch(origin + '/api/admin/lead-desk', {headers: {'x-user': 'staff'}})).json() as Promise<any>
+  assert((await desk()).waiting.some((l: any) => l.id === 'pinq_a'))
+
+  assert.equal((await takeLead(db, 'pinq_a', {name: 'Desk'}, at + MIN)).ok, true)
+  assert.equal((await db.doc('investmentInquiries/pinq_a').get()).get('status'), 'in_review', 'the buyer sees that the request is being handled')
+  assert.equal((await lead('pinq_a')).state, 'taken')
+  await tickLeads(db, async () => 'staff', at + 2 * MIN)
+  assert.equal((await lead('pinq_a')).state, 'taken', 'a purchase has no CRM thread and is not closed for that')
+  await db.doc('deals/deal_pinq_a').update({stage: 'viewing'})
+  await reconcilePurchases(db, at + 3 * MIN)
+  assert.equal((await lead('pinq_a')).state, 'answered')
+
+  await buy('pinq_old', at - 3 * 86400000)
+  await buy('pinq_done', at, 'reserved')
+  await buy('pinq_ancient', at - 60 * 86400000)
+  await reconcilePurchases(db, at)
+  assert.equal((await lead('pinq_old')).state, 'open')
+  assert.equal((await lead('pinq_old')).nextAt, undefined, 'an old request joins without overdue reminders')
+  for (const id of ['pinq_done', 'pinq_ancient']) assert.equal((await db.doc('leadDesk/' + id).get()).exists, false, id)
+  await db.doc('deals/deal_pinq_old').update({stage: 'lost'})
+  assert(!(await desk()).waiting.some((l: any) => l.id === 'pinq_old'))
 })
 
 const guest = {name: 'Анна', phone: '+7 916 123-45-67', channel: 'telegram', website: ''}

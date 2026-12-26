@@ -4,7 +4,7 @@ import {FieldValue, Timestamp, type DocumentData, type Firestore, type Query} fr
 import {calendarResponse} from '../src/domain/commissionLedger'
 import {needsCalendarReview} from '../src/domain/financialSummary'
 import {workingDue} from '../src/domain/leadDesk'
-import {bot, consoleLink, deskSettings, emailReady, sendDeskEmail, telegramReady, buttonsReady} from './leadDesk'
+import {bot, consoleLink, deskSettings, emailReady, leadKey, reconcilePurchases, sendDeskEmail, syncPurchase, telegramReady, buttonsReady} from './leadDesk'
 
 /**
  * Tells the operator about everything that needs them, not only new enquiries.
@@ -89,8 +89,9 @@ async function deliver(db: Firestore, key: string, owner: () => Promise<string>,
   const text = [a.level ? `${ru} · напоминание ${a.level}` : ru, a.detail].filter(Boolean).join('\n')
   const link = consoleLink(a.desk, a.focus, a.destinationId)
   const uid = a.bell ? '' : await owner()
+  const button = a.kind === 'sos' ? {text: 'Принял', callback_data: 'ack:' + key} : a.kind === 'purchase' ? {text: 'Беру', callback_data: 'take:' + leadKey(a.ref)} : null
   const keyboard = [[
-    ...(a.kind === 'sos' && telegramReady() && await buttonsReady(db) ? [{text: 'Принял', callback_data: 'ack:' + key}] : []),
+    ...(button && telegramReady() && await buttonsReady(db) ? [button] : []),
     ...(link ? [{text: 'Открыть', url: link}] : []),
   ]]
   const wantEmail = !a.email && emailReady(), wantTelegram = !a.telegram && telegramReady()
@@ -174,8 +175,12 @@ export const sources = (db: Firestore): Record<string, Source> => {
     }},
     service: {query: recent('serviceTickets'), alert: (id, r, uid) => r.userId === uid || r.status === 'cancelled' ? undefined
       : {kind: 'service', ref: id, desk: 'provider', destinationId: r.destinationId, detail: lines(r.providerName, r.dateScheduled, usd(r.price))}},
-    purchase: {query: recent('investmentInquiries'), alert: (id, r, uid) => r.userId === uid ? undefined
-      : {kind: 'purchase', ref: id, desk: 'admin', destinationId: r.destinationId, detail: lines(r.propertyTitle)}},
+    // A request to buy also waits in the same queue as every other request, with the same clock.
+    purchase: {query: recent('investmentInquiries'), alert: async (id, r, uid, store) => {
+      await syncPurchase(store, id)
+      return r.userId === uid ? undefined
+        : {kind: 'purchase', ref: id, desk: 'developers', destinationId: r.destinationId, detail: lines(r.propertyTitle, usd(r.customBudget))}
+    }},
     // directOrders keep createdAt as an ISO string.
     direct: {query: since => db.collection('directOrders').where('createdAt', '>=', since.toISOString()), alert: async (id, r, uid, store) => {
       if (r.buyerId === uid) return
@@ -220,6 +225,7 @@ export async function startOwnerAlerts(db: Firestore, owner: () => Promise<strin
     }))
   }
   for (const [name, source] of Object.entries(sources(db))) listen(name, source)
+  void reconcilePurchases(db).catch(() => console.warn('[owner alerts] purchase requests need review'))
   let running = false
   const timer = setInterval(() => {
     if (running) return

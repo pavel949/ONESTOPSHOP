@@ -1,6 +1,8 @@
 import type { CustomerEnquiry } from '../types';
 
 export function needsAnswer(row: CustomerEnquiry) {
+  // Tables, spa times and events have their own answer card.
+  if (row.request) return false;
   return (
     row.status === 'new' ||
     (row.status === 'scheduled' &&

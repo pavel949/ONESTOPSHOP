@@ -191,7 +191,6 @@ const trips = extract('ExperiencesAndCatalog', [
   'fleetNiche','localYachts','toursOnly','boatOnly','restaurantNiche',
   'filteredOfferings',
   'scopedCharters',
-  'showChartersSection',
 ]);
 // The extracted UI callback has the same Shelf contract as the application, even
 // when there is no persisted override. A custom caption changes presentation, not its ID.
@@ -214,8 +213,8 @@ const service = extract('ServicesMarketplace', [
   'scopedOfferings','scopedProviders',
   'matchesOfferingFilter','matchesProviderFilter','nicheProviders','nicheOffers','nicheCars',
   'q',
-  'effectiveAreaFilter',
   'areaMatchesText',
+  'inServiceArea',
   'filteredOfferings',
   'filteredProviders',
   'scopedCars',
@@ -256,8 +255,6 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     searchIdOrTitle: '',
     criteriaActive: false,
     activeSection: 'all',
-    selectedDeveloperFilter: 'All',
-    effectiveSelectedArea: 'All',
     savedOnly: false, savedHomeIds: [], minBedCount: 0,
   });
   const marine = trips({
@@ -277,7 +274,6 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     minGuests: 0,
     capacityFilter: 'all',
     durationFilter: 'all',
-    includeFleet: true,
     inventoryResourceId: guest.inventoryResourceId,
     ...extra,
   });
@@ -298,7 +294,7 @@ function view(destinationId, searchQuery = '', lang = 'ru', extra = {}) {
     searchSources,
     stays: homes.filteredItems,
     investments: sales.filteredProperties,
-    experiences: [...marine.filteredOfferings, ...(marine.showChartersSection ? marine.scopedCharters : [])],
+    experiences: [...marine.filteredOfferings, ...(marine.fleetNiche ? marine.scopedCharters : [])],
     services: [
       ...work.filteredOfferings,
       ...work.filteredProviders,

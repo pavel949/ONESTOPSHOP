@@ -1,6 +1,7 @@
 import type {PhysicalUnit,ProjectBuilding,PropertyComplex} from '../types'
 import type {UnitListing} from '../services/unitListings'
 import {canonicalUnitCode,sameUnit} from './unitRegistry'
+import {layoutOf,mirrorsLayout,registeredCount} from './saleStock'
 import {saleSlice,unitSaleMode,type Placement} from './projectShowcase'
 import {getThbPerUsd} from './seasonRules'
 
@@ -22,6 +23,12 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
  const summaries=project.unitSummaries||[]
  const mixed=project.dealModes.filter(m=>m.startsWith('buy_')).length>1
  const summaryIds=new Set(summaries.map(u=>u.unitId))
+ // Layouts whose homes are listed one by one in the register: their typed number is not added on top.
+ const registered=new Set<string>()
+ for(const u of stock.units){
+   const layout=u.propertyId===project.id?layoutOf(u,summaries):undefined
+   if(layout)registered.add(layout.unitId)
+ }
  for(const u of stock.units){
    if(u.propertyId!==project.id||u.status==='available')continue
    seen.add(u.id)
@@ -36,15 +43,17 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
    const sale=u.offers?.find(o=>o.mode==='sale'&&Number.isFinite(o.price)&&o.price>0)
    if(sale?.mode!=='sale')return
    let kind=sale.kind
-   if(!listing&&mixed&&summaryIds.has(id)){
-     const mode=unitSaleMode(project,id,setting)
+   const layoutId=mirrorsLayout(u)?u.typeId!:id
+   if(!listing&&mixed&&summaryIds.has(layoutId)){
+     const mode=unitSaleMode(project,layoutId,setting)
      if(!mode)return
      kind=mode==='buy_new'?'new':mode==='buy_assignment'?'assignment':'resale'
    }
    seen.add(id)
    if(key)seen.add(key)
    if(kind!=='new'&&kind!=='assignment')return
-   result.push({id:u.id,kind,unit:[block,u.unitCode||u.name].filter(Boolean).join(' · '),count:1,
+   const layout=!listing&&mirrorsLayout(u)?summaries.find(l=>l.unitId===u.typeId):undefined
+   result.push({id:u.id,kind,unit:[block,u.unitCode||u.name].filter(Boolean).join(' · '),count:layout?registeredCount(layout,[u])!:1,
      priceUsd:listing?sale.price/thbPerUsd:sale.price,...(listing?{priceTHB:sale.price}:{})})
  }
  for(const ad of stock.listings){
@@ -57,7 +66,7 @@ export function developmentUnits(project:PropertyComplex,setting:Placement,stock
  if(phase==='all'&&building==='all'){
    for(const mode of ['buy_new','buy_assignment'] as const){
      for(const u of saleSlice(project,mode,setting)?.unitSummaries||[]){
-       if(!u.unitId||!Number.isSafeInteger(u.availableCount)||seen.has(u.unitId)||u.unitCode&&seen.has(address(u.unitCode,u.building)))continue
+       if(!u.unitId||registered.has(u.unitId)||!Number.isSafeInteger(u.availableCount)||seen.has(u.unitId)||u.unitCode&&seen.has(address(u.unitCode,u.building)))continue
        seen.add(u.unitId)
        if(u.unitCode)seen.add(address(u.unitCode,u.building))
        result.push({id:u.unitId,kind:mode==='buy_new'?'new':'assignment',unit:[u.building,u.unitCode||u.name].filter(Boolean).join(' · '),priceUsd:u.salePrice,count:u.availableCount})

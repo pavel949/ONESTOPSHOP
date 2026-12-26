@@ -22,7 +22,7 @@ try{
  const route=['yachts','tours','restaurants'][i]
  await p.waitForURL(url=>url.pathname.endsWith('/experiences/'+route))
  }
- const trigger=service?'Проверить даты':['Проверить яхту на мои даты','Уточнить даты и цену','Catch Beach Club'][i]
+ const trigger=service?'Проверить даты':['Проверить даты','Проверить даты','Catch Beach Club'][i]
  if(service&&i===0){
  let fare=980
  if(width===320)await p.route('**/api/transfers/estimate',r=>r.fulfill({json:{night:false,price:{base:fare,min:fare,max:fare}}}))
@@ -67,9 +67,12 @@ try{
  assert((await p.locator('#service-enquiry-Message').inputValue()).includes('Test hotel'))
  }else{
  await p.getByText(trigger,{exact:true}).first().tap()
- const field=service?(i===1?'Место получения':'Номер рейса'):['Маршрут','Программа или категория билета','Дата визита'][i]
- const input=p.locator('label').filter({hasText:field}).locator('input').last()
- await input.waitFor()
+ const field=service?(i===1?'Место получения':'Номер рейса'):['Маршрут','Программа или категория билета'][i]
+// A table opens the one request form, which asks for a time instead of free text.
+const table=!service&&i===2
+if(table)await p.locator('dialog[open]').last().getByRole('button',{name:'Запросить стол'}).tap()
+const input=table?p.locator('[data-place-request=table] input[type=time]'):p.locator('label').filter({hasText:field}).locator('input').last()
+await input.waitFor()
  if(i!==2||service){
  await input.fill('TEST77')
  const draft=p.locator(service?'[role=dialog]':'details[data-assistance][open]').locator('a[href*="wa.me"]').first()

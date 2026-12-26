@@ -112,7 +112,7 @@ export function ManagedResaleCard({
       price={
         <span className="tabular-nums">
           {thbText}
-          {convertedHint && <span className="block text-xs font-normal text-muted">{convertedHint}</span>}
+          {convertedHint && <span className="block text-sm font-normal text-muted">{convertedHint}</span>}
         </span>
       }
       action={
@@ -126,7 +126,7 @@ export function ManagedResaleCard({
           }}
           className={MARKET_CTA_CLASS}
         >
-          {t('Посмотреть', 'View')}
+          {t('Записаться на показ', 'Book a viewing')}
         </button>
       }
     />
@@ -143,7 +143,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
   const [failed, error] = useState(false);
   const pending = useRef(false);
   const title = saleTitle(unit);
-  const action = t('Запросить просмотр', 'Request a viewing');
+  const action = t('Записаться на показ', 'Book a viewing');
   const [image, select] = useState(0);
   const photos = unit.images.length ? unit.images : unit.home.images;
   async function request() {
@@ -270,7 +270,7 @@ export function ManagedResaleDetails({ unit }: { unit: ManagedResale; key?: stri
                     ? t('Отправляем…', 'Sending…')
                     : ready
                       ? action
-                      : t('Войти и запросить просмотр', 'Sign in to request a viewing')}
+                      : t('Войти и записаться на показ', 'Sign in to book a viewing')}
                 </button>
                 {failed && (
                   <p role="alert" className="text-sm text-danger">

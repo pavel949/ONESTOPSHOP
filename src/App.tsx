@@ -148,7 +148,9 @@ import {
   confirmPartnerCalendarBooking,
   fetchReviews,
   createVerifiedReview,
+  fetchDeskRecords,
 } from './services/firestoreLazy';
+import type {DeskRecords} from './services/firestoreService';
 // Deal-room and project-update code stays out of the entry chunk; developers load after first paint.
 const fetchDevelopers = (...args: Parameters<typeof import('./services/projectChain').fetchDevelopers>) =>
   import('./services/projectChain').then(m => m.fetchDevelopers(...args));
@@ -712,6 +714,22 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
   const loadGeneration = useRef(0);
   const lastBootScopeRef = useRef<string | null>(null);
+  // Lists the operator opened in this visit; a refresh reads those again and no others.
+  const openedRecords = useRef(new Set<DeskRecords>());
+  const loadDeskRecords = useCallback(async (kind: DeskRecords) => {
+    const generation = loadGeneration.current;
+    const rows = await fetchDeskRecords(kind);
+    if (generation !== loadGeneration.current || !openedRecords.current.has(kind)) return;
+    if (kind === 'investmentInquiries') setInvestmentInquiries(rows as InvestmentInquiry[]);
+    else if (kind === 'workOrders') setWorkOrders(rows as WorkOrder[]);
+    else setCrmLeads(rows as CrmLead[]);
+  }, []);
+  const needRecords = useCallback((kind: DeskRecords) => {
+    if (openedRecords.current.has(kind)) return;
+    openedRecords.current.add(kind);
+    // A failed read must not look like an empty list. The retry in the notice reads it again.
+    loadDeskRecords(kind).catch(() => setCatalogError(true));
+  }, [loadDeskRecords]);
   const loadWorkspaceData = useCallback(
     async (user: User | null, destId: string, retry = false) => {
       // Late refreshes from an old booking form cannot replace another region.
@@ -802,10 +820,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
           applyCatalog(fsStays, fsProviders, fsInvestments, fsCharters, fsComplexes, fsVerticals, fsOfferings, fsStaff, fsPromos);
           setReviews(fsReviews);
           setPendingKycUsers(fsPendingKyc);
-          setInvestmentInquiries(ops.investmentInquiries);
-          setWorkOrders(ops.workOrders);
-          setCrmLeads(ops.crmLeads);
+          const opened = verifiedAdmin ? openedRecords.current : new Set<DeskRecords>();
+          if (!opened.has('investmentInquiries')) setInvestmentInquiries(ops.investmentInquiries);
+          if (!opened.has('workOrders')) setWorkOrders(ops.workOrders);
+          if (!opened.has('crmLeads')) setCrmLeads(ops.crmLeads);
+          await Promise.all([...opened].map(loadDeskRecords));
         } else {
+          openedRecords.current.clear();
           setIsAdmin(false);
           setProfile(null);
 
@@ -2552,7 +2573,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
             <nav
               ref={navMenuRef}
               onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpenNavMenu(null)}}
-              className="main-markets hidden lg:flex items-center gap-4 xl:gap-6 min-w-0"
+              className={`main-markets hidden ${activeTab==='consoles'?'':'lg:flex'} items-center gap-4 xl:gap-6 min-w-0`}
               aria-label={t('Основная навигация', 'Primary navigation')}
             >
               {primaryNavItems.map((item) => {
@@ -3914,6 +3935,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       site:()=>{setActiveTab('home');window.scrollTo(0,0)},
                       signOut:()=>void handleSignOut()}:undefined}
                     key={JSON.stringify([firebaseUser?.uid, activeDestinationId])}
+                    onNeedRecords={needRecords}
                     onRefresh={() => loadWorkspaceData(firebaseUser, activeDestinationId)}
                     stays={stays}
                     providers={serviceProviders}
@@ -4095,7 +4117,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
         )}
 
         {/* Editorial footer */}
-        <footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
+        {activeTab!=='consoles'&&<footer className={`site-footer border-t border-navy-panel bg-navy-surface text-navy-ink shrink-0 ${browseNav && storageNoticeVisible ? "pb-[calc(124px+env(safe-area-inset-bottom))] sm:pb-0" : browseNav ? "pb-[calc(72px+env(safe-area-inset-bottom))] sm:pb-0" : storageNoticeVisible ? "pb-[calc(60px+env(safe-area-inset-bottom))] sm:pb-0" : ""} ${activeTab==="home"?"":"mt-8"}`}>
           <div className="footer-groups max-w-[1360px] mx-auto px-4 sm:px-8 py-2 md:py-8 grid grid-cols-2 gap-x-4 lg:grid-cols-12 lg:gap-5 text-xs text-navy-muted">
             {/* Col 1: Brand & Destination Proof */}
             <div className="hidden lg:flex lg:col-span-12 items-start justify-between gap-6 border-b border-navy-panel pb-5">
@@ -4264,7 +4286,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               </span>
             </div>
           </div>
-        </footer>
+        </footer>}
       </div>
     </MotionConfig>
     </CatalogState.Provider>

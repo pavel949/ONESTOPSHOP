@@ -64,20 +64,20 @@ try {
       .waitFor({ state: 'attached' });
     await p.locator('[data-desk]').waitFor();
     await p.locator('[data-desk]').getByText('Требуют внимания').waitFor();
-    await p
-      .locator('[data-desk]')
-      .getByText(/Счета в расчёте/)
-      .waitFor();
+    // Nothing is paid here, so the overview shows no money block. The register is in finance.
+    await p.locator('[data-desk]').getByText('Проверять сейчас нечего.').waitFor();
+    assert.equal(await p.locator('[data-desk]').getByText(/Счета в расчёте/).count(), 0);
     assert.equal(await nav.inputValue(), 'overview');
     await p.screenshot({ path: '/tmp/after80.png' });
-    await nav.selectOption('portfolio');
-    await p.getByLabel('Найти объект').waitFor();
+    await nav.selectOption('listings');
+    await p.locator('[data-record="asset80"] button').click();
     await p.getByLabel('Тип работы · Вилла у моря').selectOption('managed');
     await p.getByText('Изменения сохранены.').waitFor();
     assert.equal(
       (await db.doc('portfolioAssignments/stays_asset80').get()).data().mode,
       'managed',
     );
+    await p.keyboard.press('Escape');
     await nav.selectOption('access');
     await p.getByText('Сотрудники и доступ', { exact: true }).last().waitFor();
     await nav.selectOption('overview');

@@ -1,10 +1,10 @@
 import { responsive } from '../utils/responsiveImage';
 import { WholePhoto } from './WholePhoto';
-import {Heart} from 'lucide-react'
-import {MARKET_CTA_CLASS} from './UnifiedMarketCard'
+import {MARKET_CTA_CLASS,MARKET_GRID_CLASS,MarketHeartButton,UnifiedMarketCard} from './UnifiedMarketCard'
 import { StayHost } from './StayHost'
 import {useStock,StockPrice} from './StockStore'
-import {stayTotal} from '../domain/managedStock'
+import {stayTotal,stayPrice,isPriced,pricedFirst} from '../domain/managedStock'
+import {destinationDay} from '../domain/destinationClock'
 import {StayDates} from './ResortListing'
 import {ResidenceCounts,useResidenceInventory} from './ResidenceCounts'
 import React,{useRef,useState} from 'react'
@@ -52,9 +52,8 @@ function navigate(e:React.MouseEvent<HTMLAnchorElement>){
  window.dispatchEvent(new Event('apartmentchange'))
  window.scrollTo(0,0)
 }
-// Most apartment photos are taken upright. A square card keeps three quarters of such a photo and
-// still suits a wide one; the apartment page shows every photo whole.
-function Photos({unit,large=false}:{unit:Home;large?:boolean}){
+// Most apartment photos are taken upright: the page shows every one whole, the card crops it to a square.
+function Photos({unit}:{unit:Home}){
  const {t}=useLanguage()
  const [index,set]=useState(0)
  const full=useRef<HTMLDialogElement>(null)
@@ -63,25 +62,25 @@ function Photos({unit,large=false}:{unit:Home;large?:boolean}){
  const move=(delta:number)=>set(i=>(i+delta+total)%total)
  const label=unit.item.name+' '+(unit.label||'90 m²')
  function view(expanded:boolean){
-  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-card w-full '+(large?'aspect-[4/5] sm:aspect-[2/1]':'aspect-square'))}
+  return <div className={'relative overflow-hidden '+(expanded?'h-full bg-black':'bg-mist rounded-card w-full aspect-[4/5] sm:aspect-[2/1]')}
    onTouchStart={e=>start.current=e.touches[0].clientX}
-   onTouchEnd={e=>{if(!large&&e.currentTarget.closest('[data-residence-rail]'))return;const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
+   onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-start.current;if(Math.abs(dx)>42)move(dx>0?-1:1)}}
    onKeyDown={e=>{if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)}}>
-    {large&&!expanded
+    {!expanded
      ?<>
       <div className="h-full w-full sm:hidden"><WholePhoto src={src(unit.images[index])} alt={label+' · '+(index+1)}/></div>
       <div data-photo-strip="" className="hidden h-full grid-cols-3 gap-2 sm:grid">
        {[0,1,2].slice(0,total).map(n=>{const i=(index+n)%total;return <img key={n} className="h-full w-full min-h-0 object-cover" src={src(unit.images[i])} alt={label+' · '+(i+1)}/>})}
       </div>
      </>
-     :<img className={'h-full w-full '+(expanded?'object-contain':'object-cover')} loading={large?'eager':'lazy'} src={src(unit.images[index])} alt={label+' · '+(index+1)}/>}
-    {!expanded&&(large?<button type="button" aria-label={t('Развернуть фото','Expand photo')} className="absolute inset-0" onClick={()=>full.current?.showModal()}/>:<a className="absolute inset-0" href={typeof location==="undefined"?"?tab=stays&apt="+unit.id:apartmentUrl(unit.id)} onClick={navigate} aria-label={label}/>)}
+     :<img className="h-full w-full object-contain" src={src(unit.images[index])} alt={label+' · '+(index+1)}/>}
+    {!expanded&&<button type="button" aria-label={t('Развернуть фото','Expand photo')} className="absolute inset-0" onClick={()=>full.current?.showModal()}/>}
     {[-1,1].map(n=><button key={n} type="button" className={'absolute top-1/2 -translate-y-1/2 bg-white/95 text-ink shadow rounded-full h-11 w-11 text-xl '+(n<0?'left-2':'right-2')} aria-label={n<0?t('Предыдущее фото','Previous photo'):t('Следующее фото','Next photo')} onClick={()=>move(n)}>{n<0?'‹':'›'}</button>)}
     <span aria-live="polite" className="absolute bottom-3 right-3 pointer-events-none bg-black/65 rounded-full px-3 py-1 text-white text-xs">{index+1} / {total}</span>
     {expanded&&<button type="button" className="absolute top-3 right-3 bg-white rounded-full px-4 min-h-11" onClick={()=>full.current?.close()}>{t('Закрыть','Close')} ×</button>}
   </div>
  }
- return <>{view(false)}{large&&<dialog className="m-auto w-[96vw] h-[94dvh] max-w-none max-h-none backdrop:bg-black/90" aria-label={label} ref={full}>{view(true)}</dialog>}</>
+ return <>{view(false)}<dialog className="m-auto w-[96vw] h-[94dvh] max-w-none max-h-none backdrop:bg-black/90" aria-label={label} ref={full}>{view(true)}</dialog></>
 }
 export function groupHomes(rows:Home[]){
  const groups=new Map<string,Home[]>()
@@ -107,7 +106,7 @@ function Rail({children,label,compact=false}:{children:React.ReactNode;label:str
  },[children])
  return <div className="relative min-w-0">
   <div data-residence-rail="" ref={track} aria-label={label} role="region" tabIndex={0}
-   className={'grid grid-flow-col gap-4 overflow-x-auto snap-x snap-mandatory pb-3 overscroll-x-contain '+(compact?'auto-cols-[46%] sm:auto-cols-[30%] lg:auto-cols-[21%]':'auto-cols-[86%] sm:auto-cols-[46%] lg:auto-cols-[31%] xl:auto-cols-[24%]')}>
+   className={'grid grid-flow-col gap-4 overflow-x-auto snap-x snap-mandatory pb-3 overscroll-x-contain [&>*]:snap-start '+(compact?'auto-cols-[46%] sm:auto-cols-[30%] lg:auto-cols-[21%]':'auto-cols-[86%] sm:auto-cols-[46%] lg:auto-cols-[31%] xl:auto-cols-[24%]')}>
    {children}
   </div>
   {edges.map((visible,i)=>visible&&<button key={i} type="button" aria-label={label+' · '+(i?t('Дальше','Next'):t('Назад','Previous'))}
@@ -133,66 +132,29 @@ export function ManagedHomeCard({unit:u,saved=false,onToggleSave}:{unit:Home;key
   u.capacity?t('До ','Up to ')+u.capacity+t(' гост.',' guests'):undefined,
   u.sqm&&u.sqm+t(' м²',' m²'),
  ].filter(Boolean).join(' · ')
- return <article data-offer-card="" className="group relative flex flex-col rounded-card bg-white border border-line shadow-[0_2px_12px_rgba(20,23,26,0.04)] hover:shadow-[0_12px_28px_rgba(20,23,26,0.09)] hover:border-brand/40 overflow-hidden transition-all min-w-0 snap-start">
-   {onToggleSave && (
-     <button
-       type="button"
-       aria-pressed={saved}
-       aria-label={saved ? t('Убрать из избранного', 'Remove from saved homes') : t('Добавить в избранное', 'Save home')}
-       onClick={(e) => {
-         e.stopPropagation();
-         onToggleSave(u.project);
-       }}
-       className="absolute top-3 right-3 z-10 min-w-11 min-h-11 rounded-full bg-white/92 hover:bg-white grid place-items-center shadow-xs cursor-pointer transition-transform active:scale-95"
-     >
-       <Heart className={`w-4 h-4 ${saved ? 'fill-danger text-danger' : 'text-ink hover:text-danger'}`} strokeWidth={1.75} />
-     </button>
-   )}
-   <Photos unit={u}/>
-   <a className="flex-1 flex flex-col justify-between gap-2 p-4" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
-    <span className="space-y-1">
-      <span className="block text-xs font-medium text-muted">{areaLabel(u.item.area,t)} · {t('Кондо','Condo')}</span>
-      <strong className="block text-base sm:text-lg font-semibold text-ink group-hover:text-brand transition-colors">{title}</strong>
-      {details && <span className="block text-xs sm:text-sm text-muted tabular-nums">{details}</span>}
-    </span>
-    <span className="pt-3 border-t border-line-soft flex items-center justify-between gap-2 text-sm font-semibold text-ink">
-      <StockPrice id={u.id}/>
-      <span className={MARKET_CTA_CLASS}>{t('Проверить даты', 'Check dates')}</span>
-    </span>
-   </a>
-   <div className="px-4 pb-2 empty:hidden"><PurchaseLink unit={u}/></div>
-  </article>
+ const link={href:typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id),onClick:(e:React.MouseEvent<HTMLAnchorElement>)=>{e.stopPropagation();navigate(e)}}
+ return <UnifiedMarketCard squareMedia
+  media={<a {...link} tabIndex={-1} aria-hidden="true" className="block size-full"><img className="size-full object-cover" loading="lazy" alt="" src={src(u.images[0])}/></a>}
+  heart={onToggleSave&&<MarketHeartButton saved={saved} label={(saved?t('Убрать из избранного','Remove from saved'):t('В избранное','Save'))+' · '+title} onClick={e=>{e.stopPropagation();onToggleSave(u.project)}}/>}
+  eyebrow={areaLabel(u.item.area,t)+' · '+t('Кондо','Condo')} title={<a {...link}>{title}</a>}
+  facts={details} price={<StockPrice id={u.id}/>}
+  action={<a {...link} className={MARKET_CTA_CLASS}>{t('Проверить даты','Check dates')}</a>}/>
 }
 
 export function ManagedHomes({project,units=managed,open,flat=false,savedIds=[],onToggleSave,skipSectionHeader=false}:{project?:string;units?:Home[];open?:(id:string)=>void;flat?:boolean;savedIds?:string[];onToggleSave?:(id:string)=>void;skipSectionHeader?:boolean}){
  const {t}=useLanguage()
  const stock=useStock()
  const dates=React.useContext(StayDates)
- const rows=(units===managed?configuredHomes(stock):units).filter(u=>(!project||u.project===project)&&(!dates||stayTotal(stock,u.id,dates.from,dates.until)!==-1))
- const title=(u:typeof managed[number])=>[u.item.name,u.label].filter(Boolean).join(' · ')
- const details=(u:Unit)=>[
-  u.sqm&&u.sqm+t(' м²',' m²'),u.bedrooms&&t('Спальни: ','Bedrooms: ')+u.bedrooms,
-  u.bathrooms&&t('Санузлы: ','Bathrooms: ')+u.bathrooms,u.floor&&t('Этаж ','Floor ')+u.floor,
-  u.capacity?t('Гостей: до','Sleeps up to')+' '+u.capacity:t('Вместимость уточним','Capacity on request')
- ].filter(Boolean).join(' · ')
-
+ const today=destinationDay('phuket')
+ const rows=pricedFirst((units===managed?configuredHomes(stock):units).filter(u=>(!project||u.project===project)&&(!dates||stayTotal(stock,u.id,dates.from,dates.until)!==-1)),stock,today,dates)
+ const priced=rows.filter(u=>isPriced(stayPrice(stock,u.id,today,dates))).length
  if(!rows.length)return null
- const cards=(items:Home[])=>items.map(u=><article key={u.id} className="min-w-0 snap-start">
-    <Photos unit={u}/>
-    <a className="block pt-3 space-y-1" href={typeof location==="undefined"?"?tab=stays&apt="+u.id:apartmentUrl(u.id)} onClick={navigate}>
-     <strong>{title(u)}</strong>
-     <p className="text-sm text-muted">{areaLabel(u.item.area,t)} · {details(u)}</p>
-     <StayHost compact/>
-     <StockPrice id={u.id}/>
-     <p className="font-semibold text-brand py-2">{t('Посмотреть квартиру','View apartment')} →</p>
-    </a>
-    <PurchaseLink unit={u}/>
-   </article>)
+ const cards=(items:Home[])=>items.map(u=><ManagedHomeCard key={u.id} unit={u}/>)
  const groups=groupHomes(rows)
- const grid=(items:Home[])=><div className="grid gap-x-4 gap-y-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">{cards(items)}</div>
+ const grid=(items:Home[])=><div className={MARKET_GRID_CLASS}>{cards(items)}</div>
  return <section className="my-6 space-y-4 min-w-0">
-  <h2 className="font-semibold text-xl">{t('Апартаменты по запросу','Apartments on request')} · {rows.length}</h2>
-  <p className="text-sm">{dates&&rows.some(u=>(stayTotal(stock,u.id,dates.from,dates.until)??0)>0)?t('Цены указаны за весь срок. Команда на Пхукете подтвердит доступность.','Prices cover the entire stay. Our Phuket team will confirm availability.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
+  <h2 className="font-semibold text-xl">{t('Апартаменты под нашим управлением','Apartments we manage')} · {rows.length}</h2>
+  <p className="text-sm">{priced?t('Команда на Пхукете подтвердит даты и итоговую сумму.','Our Phuket team confirms the dates and the final amount.'):t('Цена по запросу. Наша команда на Пхукете проверит даты и условия проживания.','Price on request. Our Phuket team will check dates and stay terms.')}</p>
   {open&&!flat?groups.map(items=>{
     const {item,project:id}=items[0]
     return <section key={id} className="space-y-3 pt-4 border-t border-line">
@@ -231,7 +193,7 @@ export function ApartmentPage({chosen,back,openProject}:{chosen:Home;back:()=>vo
   <PurchaseLink unit={chosen}/>
   <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_370px] gap-6 items-start">
    <div className="space-y-4 min-w-0">
-    <Photos unit={chosen} large/>
+    <Photos unit={chosen}/>
     {copy&&<p className="whitespace-pre-line break-words">{t(copy.ru||copy.en||"",copy.en||copy.ru||"")}</p>}
     <p className="font-semibold">{details(chosen)}</p>
     {chosen.bedding?<p>{t('Кровать','Bed')} {chosen.bedding[0]}{typeof chosen.bedding[0]==='number'&&t(' см',' cm')}{chosen.id==='oceanstone'&&t(', две кровати по 120 см',', two 120 cm beds')} · {t('Диван','Sofa')}{chosen.bedding[1]?' '+chosen.bedding[1]+t(' см',' cm'):t(' раскладной',' bed')}</p>:<p>{t('Гостиная с кухней и обеденной зоной, спальная зона и ванная комната. Площадь и спальные места уточним.','Living area with kitchen and dining space, sleeping area and bathroom. Contact us for size and sleeping arrangements.')}</p>}

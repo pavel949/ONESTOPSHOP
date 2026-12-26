@@ -17,6 +17,7 @@ import {
   dealModesFromOffers,
   estimatePurchaseCosts,
   foreignTenureOptions,
+  publicTenure,
   leaseNeedsRegistration,
   minAllowedStayDays,
   minRentStayDays,
@@ -65,7 +66,17 @@ test('quota is by floor area and unknown quota counts as closed', () => {
 test('tenure options differ for condos and villas', () => {
   assert.deepEqual(foreignTenureOptions('condo', { totalSqm: 10000, foreignSqm: 1000 }, 50), ['freehold', 'leasehold_30']);
   assert.deepEqual(foreignTenureOptions('condo', { totalSqm: 10000, foreignSqm: 4890 }, 50), ['leasehold_30']);
-  assert.deepEqual(foreignTenureOptions('villa', undefined, 300), ['leasehold_30', 'thai_company']);
+  assert.deepEqual(foreignTenureOptions('villa', undefined, 300), ['leasehold_30']);
+});
+
+test('a public page reports an unknown quota as unknown and never contradicts the stated tenure', () => {
+  const condo = { propertyClass: 'condo' as const, unitSqm: 50 };
+  assert.deepEqual(publicTenure({ ...condo, ownershipType: 'freehold' }), { options: ['freehold', 'leasehold_30'], basis: 'quota_unknown' });
+  assert.deepEqual(publicTenure({ ...condo, ownershipType: 'mixed_quota' }).basis, 'quota_unknown');
+  assert.deepEqual(publicTenure({ ...condo, ownershipType: 'leasehold' }), { options: ['leasehold_30'], basis: 'stated_leasehold' });
+  assert.equal(publicTenure({ ...condo, quota: { totalSqm: 10000, foreignSqm: 1000 } }).basis, 'quota_open');
+  assert.deepEqual(publicTenure({ ...condo, quota: { totalSqm: 10000, foreignSqm: 4890 } }), { options: ['leasehold_30'], basis: 'quota_full' });
+  assert.deepEqual(publicTenure({ propertyClass: 'villa', unitSqm: 300, ownershipType: 'freehold' }), { options: ['leasehold_30'], basis: 'land' });
 });
 
 test('lease registration is needed only above 3 years', () => {
@@ -157,7 +168,7 @@ test('offersFromPrices adds a sale offer with legal tenures', () => {
   const o = offersFromPrices({
     pricePerNight: 0, pricePerMonth: 0, salePrice: 5_000_000, dealModes: ['buy_resale'], propertyClass: 'villa',
   });
-  assert.deepEqual(o, [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30', 'thai_company'] }]);
+  assert.deepEqual(o, [{ mode: 'sale', kind: 'resale', price: 5_000_000, tenures: ['leasehold_30'] }]);
   assert.equal(unitKindFor('hotel'), 'room_category');
   assert.equal(unitKindFor('condo'), 'layout');
 });

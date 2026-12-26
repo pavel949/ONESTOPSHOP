@@ -68,7 +68,7 @@ try {
     await p.getByText('Сделки · '+sales.size,{exact:true}).waitFor();
     await choose.selectOption('overview');
     const overview=p.getByRole('region',{name:'Сводка CRM'});
-    await overview.getByRole('button',{name:/Все сделки.*5/}).waitFor();
+    // The total is checked in the section above; the overview lists only what needs a step.
     await overview.getByRole('button',{name:/Без следующего шага.*4/}).waitFor();
     console.log('PASS CRM',sales.size);
     await choose.selectOption('dispatch');

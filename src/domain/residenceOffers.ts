@@ -20,6 +20,10 @@ export function unitMatches(unit:{unitId:string;unitCode?:string;name:string},co
 export function managedSalesFor(id:string,p?:Pick<PropertyComplex,'unitSummaries'>,withdrawn:string[]=[]){
   return portfolioSales.filter(s=>s.project===id&&!withdrawn.includes(s.id)&&!p?.unitSummaries?.some(u=>u.salePrice>0&&unitMatches(u,s.id)))
 }
+const typedSales=(p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>)=>p?.dealModes.some(m=>m.startsWith('buy_'))?
+  matchingInventory(p.unitSummaries||[],'buy_resale').reduce((sum,u)=>sum+u.availableCount,0):0
+/** A number typed for a layout is not a list of homes. Only the project page, which reads the register, prints how many are left. */
+export const saleCountExact=(p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>)=>typedSales(p)<=1
 export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'unitSummaries'>,withdrawn:string[]=[]){
   const codes=new Set((id===resortKey?villas.flatMap(v=>v.units):
     apartments.filter(a=>a.project===id).map(a=>a.id)).map(normalize))
@@ -33,8 +37,7 @@ export function residenceOffers(id:string,p?:Pick<PropertyComplex,'dealModes'|'u
       rentals.set(unit.unitId,unit.availableCount)
     }
   }
-  const sale=p?.dealModes.some(m=>m.startsWith('buy_'))?
-    matchingInventory(units,'buy_resale').reduce((sum,u)=>sum+u.availableCount,0):0
+  const sale=typedSales(p)
   return {rent:codes.size+[...rentals.values()].reduce((sum,n)=>sum+n,0),sale:sale+managedSalesFor(id,p,withdrawn).length}
 }
 

@@ -1,6 +1,7 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react'
 import {ChevronLeft,ChevronRight,X} from 'lucide-react'
 import {useLanguage} from '../i18n'
+import {opensPicker} from '../domain/dateRange'
 
 const iso=(date:Date)=>[String(date.getFullYear()).padStart(4,'0'),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-')
 const parse=(value:string)=>new Date(value+'T12:00:00')
@@ -11,8 +12,9 @@ export function DatePicker(){
   useEffect(()=>{
     function activate(e:MouseEvent|KeyboardEvent){
       const target=e.target
-      if(!(target instanceof HTMLInputElement)||(target.type!=='date'&&target.type!=='time')||target.disabled||target.readOnly)return
-      if(e instanceof KeyboardEvent&&!['Enter',' ','F4'].includes(e.key)&&!(e.altKey&&e.key==='ArrowDown'))return
+      if(!(target instanceof HTMLInputElement)||(target.type!=='date'&&target.type!=='time')||target.disabled||target.readOnly||!opensPicker(e))return
+      // Check-in and check-out are chosen together: StayFields opens its own calendar.
+      if(target.type==='date'&&target.closest('[data-stay-dates]'))return
       e.preventDefault()
       e.stopPropagation()
       setField(target)
@@ -120,8 +122,8 @@ function TimeDialog({field,dismiss}:{field:HTMLInputElement;dismiss:()=>void}){
    dismiss()
  }
  const options=(n:number)=>Array.from({length:n},(_,i)=><option key={i}>{String(i).padStart(2,'0')}</option>)
- const cls="rounded-card border border-line bg-mist px-4 py-3 text-xl font-semibold tabular-nums"
- return <dialog ref={dialog} className="date-panel" aria-label={label} onCancel={dismiss}>
+ const cls="rounded-ctl border border-line bg-field px-4 min-h-12 text-xl font-semibold tabular-nums"
+ return <dialog ref={dialog} className="date-panel p-4" aria-label={label} onCancel={dismiss} onClick={e=>{if(e.target===dialog.current)dismiss()}}>
    <div className="flex justify-between items-center"><strong>{label}</strong><button type="button" aria-label={t('Закрыть','Close')} onClick={dismiss}><X/></button></div>
    <div className="flex gap-3 justify-center items-center py-5">
     <select className={cls} aria-label={t('Часы','Hours')} value={value.slice(0,2)} onChange={e=>set(e.target.value+value.slice(2))}>{options(24)}</select>

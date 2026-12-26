@@ -1,13 +1,12 @@
 import {verifiedReview} from '../domain/realEstate';
 import React, { useMemo, useState } from 'react';
 import { Scale, ShieldCheck, ShieldAlert, Building2 } from 'lucide-react';
-import { isHotel } from '../domain/hotelCard';
 import type { PropertyComplex, ProjectBuilding, ProjectPhase, Tenure } from '../types';
 import {
   THAI_RULES,
   estimatePurchaseCosts,
-  foreignTenureOptions,
   minAllowedStayDays,
+  publicTenure,
   quotaRemainingSqm,
   quotaUsedPct,
 } from '../domain/realEstate';
@@ -34,8 +33,8 @@ export default function ProjectLegalPanel({
 }) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
-  // A hotel that only rents rooms has nothing to say about buying.
-  const rentsOnly = isHotel(project) && !project.dealModes?.some((m) => m.startsWith('buy_'));
+  // A home that is only rented has nothing to say about buying.
+  const rentsOnly = !project.dealModes?.some((m) => m.startsWith('buy_')) && !(referencePrice && referencePrice > 0);
   const [tenure, setTenure] = useState<Tenure | null>(null);
 
   const legal = project.legal;
@@ -43,9 +42,9 @@ export default function ProjectLegalPanel({
   const minDays = minAllowedStayDays(legal);
   const quota = buildings.find((b) => b.foreignQuota)?.foreignQuota;
   const sqm = referenceSqm && referenceSqm > 0 ? referenceSqm : 60;
-  const options = useMemo(
-    () => foreignTenureOptions(project.propertyClass, quota, sqm),
-    [project.propertyClass, quota, sqm]
+  const { options, basis } = useMemo(
+    () => publicTenure({ propertyClass: project.propertyClass, ownershipType: project.ownershipType, quota, unitSqm: sqm }),
+    [project.propertyClass, project.ownershipType, quota, sqm]
   );
   const activeTenure = tenure && options.includes(tenure) ? tenure : options[0];
   const price = referencePrice && referencePrice > 0 ? referencePrice : 0;
@@ -54,8 +53,23 @@ export default function ProjectLegalPanel({
   const tenureLabel: Record<Tenure, string> = {
     freehold: t('Полная собственность (фрихолд)', 'Freehold'),
     leasehold_30: t('Аренда 30 лет (leasehold)', '30-year leasehold'),
-    thai_company: t('Через тайскую компанию', 'Thai company'),
   };
+  const basisNote = {
+    land: t(
+      'Иностранец не может владеть землёй в Таиланде. Виллу обычно оформляют в аренду на 30 лет с регистрацией договора. Форму сделки должен проверить юрист.',
+      'Foreigners cannot own land in Thailand. A villa is usually held on a registered 30-year lease. Have a lawyer check the form of the deal.'
+    ),
+    quota_open: '',
+    quota_full: t(
+      'Квота иностранцев (49% площади) в этом здании выбрана. Остаётся аренда на 30 лет.',
+      'The foreign quota (49% of the floor area) in this building is taken up. A 30-year lease remains.'
+    ),
+    quota_unknown: t(
+      'Иностранцам может принадлежать до 49% площади дома. Остаток квоты для этого дома мы ещё не подтвердили, уточните его до резерва.',
+      'Foreigners may own up to 49% of the building. We have not confirmed what is left of the quota here, so ask before you reserve.'
+    ),
+    stated_leasehold: t('Этот объект продаётся на условиях аренды на 30 лет.', 'This property is sold on a 30-year lease.'),
+  }[basis];
   const lineLabel = {
     transfer_fee: t('Сбор за переоформление 2%', 'Transfer fee 2%'),
     seller_tax: t('Налог продавца (платит продавец)', 'Seller tax (paid by seller)'),
@@ -120,19 +134,7 @@ export default function ProjectLegalPanel({
               </button>
             ))}
           </div>
-          {!options.includes('freehold') && (
-            <p className="text-xs text-muted">
-              {project.propertyClass === 'villa' || project.propertyClass === 'townhouse' || project.propertyClass === 'land'
-                ? t(
-                    'Иностранец не может владеть землёй, поэтому вилла оформляется на 30 лет или через компанию.',
-                    'Foreigners cannot own land, so a villa is held on a 30-year lease or through a Thai company.'
-                  )
-                : t(
-                    'Квота иностранцев (49%) исчерпана или не подтверждена застройщиком — остаётся аренда на 30 лет.',
-                    'The 49% foreign quota is full or unconfirmed by the developer, so a 30-year lease remains.'
-                  )}
-            </p>
-          )}
+          {basisNote && <p className="text-xs text-muted">{basisNote}</p>}
         </div>}
       </div>
 

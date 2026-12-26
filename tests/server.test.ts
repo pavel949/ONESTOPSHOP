@@ -298,6 +298,24 @@ import express from 'express';
 import { once } from 'node:events';
 import { notFound, registerPrerender } from '../server/prerender';
 import { registerSeoRoutes } from '../server/seo';
+import { registerRequestPage } from '../server/placeRequests';
+import { homes as builtInHomes } from '../src/data/bangGuide';
+
+test('the private page of a request opens in the built site and other addresses under it do not', async (t) => {
+  const app = express();
+  registerRequestPage(app, async () => TEMPLATE);
+  app.use(notFound);
+  const server = app.listen(0, '127.0.0.1');
+  t.after(() => { server.close(); });
+  await once(server, 'listening');
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  const get = (path: string) => fetch('http://127.0.0.1:' + address.port + path);
+  const page = await get('/r/' + 'a-B_'.repeat(8) + '?lang=ru');
+  assert.equal(page.status, 200);
+  assert.match(await page.text(), /id="root"/);
+  for (const path of ['/r', '/r/', '/r/short', '/r/' + 'a'.repeat(33)]) assert.equal((await get(path)).status, 404, path);
+});
 
 test('HTTP routes distinguish missing, private and temporarily unavailable pages', async (t) => {
   const app = express();
@@ -323,6 +341,15 @@ test('HTTP routes distinguish missing, private and temporarily unavailable pages
   for (const path of ['/', '/?tab=services', '/?tab=stays&project=approved', '/index.html']) {
     assert.equal((await get(path)).status, 200);
   }
+  // Residences that ship with the site are not in the database, yet their links are shared and reloaded.
+  for (const { id, name } of builtInHomes)
+    for (const query of ['?tab=stays&project=' + id, '?tab=investments&inv=directory&project=' + id]) {
+      const page = await get('/' + query);
+      assert.equal(page.status, 200, query);
+      assert.match(await page.text(), new RegExp('<title>[^<]*' + name.split(' ')[0]), query);
+    }
+  const lost = await (await get('/?tab=investments&project=removed')).text();
+  for (const section of ['tab=stays', 'tab=investments', 'tab=services']) assert.match(lost, new RegExp('href="[^"]*' + section));
   const buyerLink = await get('/?tab=investments&project=approved&lang=en');
   assert.equal(buyerLink.status, 200);
   assert.match(await buyerLink.text(), /<h1>Listed<\/h1>/);

@@ -25,6 +25,7 @@ import {PropertyCover} from './PropertyCover';
 import {HotelMenu,HotelPlaces,HotelStrengths,hasHalls} from './HotelSections';
 import {useHotelCard} from '../services/hotelCard';
 import {isHotel,propertyFacts} from '../domain/hotelCard';
+import {homesForSale} from '../domain/saleStock';
 import {ProfileFields} from './BangGuide';
 import { depositUsd, bookingNotice} from '../domain/residenceTerms';
 import {ArrivalTerms} from './ArrivalTerms';
@@ -33,7 +34,7 @@ import {rentalProblem} from '../domain/rentalGuard';
 import {useRentalInventory} from './useRentalInventory';
 import { minAllowedStayDays, stayRange } from '../domain/realEstate';
 import { isForSale } from '../domain/buySearch';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft,
@@ -198,6 +199,7 @@ function getCategoryMeta(cat: DistanceCategory, lang: AppLang) {
   return inferSurroundingMeta(cat, lang);
 }
 
+/** Nothing is shown until the owner has said how the home is furnished. */
 function getFurnishingLabel(
   furnishing: PropertyUnit['furnishing'] | undefined,
   lang: AppLang
@@ -208,7 +210,8 @@ function getFurnishingLabel(
   if (furnishing === 'unfurnished') {
     return lang === 'ru' ? 'Без мебели' : 'Unfurnished';
   }
-  return lang === 'ru' ? 'С мебелью' : 'Fully Furnished';
+  if (furnishing === 'fully_furnished') return lang === 'ru' ? 'С мебелью' : 'Fully Furnished';
+  return '';
 }
 
 function addDaysIso(dateStr: string, days: number): string {
@@ -548,7 +551,11 @@ export default function ProjectProfilePage({
     });
   }, [units, project, placement, phaseFilter, buildingFilter, unitBedFilter, unitFloorTier, unitSort, unitTermView]);
 
-  const filteredUnits = useMemo(()=>matchingUnits.filter(u=>u.availabilityStatus==='available' && u.availableCount>0),[matchingUnits]);
+  // One number of homes for sale for the header, the status panel, the tab and each layout.
+  const forSale = useMemo(()=>homesForSale(project,physicalUnits,ownerSaleIds),[project,physicalUnits,ownerSaleIds]);
+  const homesLeft = useCallback((u: PropertyUnit, mode: string)=>u.availabilityStatus!=='available' ? 0
+    : mode==='buy' ? forSale.byLayout.get(u.id) ?? u.availableCount : u.availableCount,[forSale]);
+  const filteredUnits = useMemo(()=>matchingUnits.filter(u=>homesLeft(u,unitTermView)>0),[matchingUnits,homesLeft,unitTermView]);
 
   const selectedUnit = useMemo(() => {
     if (selectedUnitId) {
@@ -827,7 +834,7 @@ export default function ProjectProfilePage({
         : undefined;
       await onCreateEnquiry({
         onCreated:setReceiptId,
-        enquiryType: 'property_question',
+        enquiryType: effectiveBookingMode==='buy' ? 'purchase_inquiry' : 'property_question',
         subjectTitle: `[${projectCode}] ${project.title}`,
         propertyId: project.id,
         propertyCode: projectCode,
@@ -876,8 +883,8 @@ export default function ProjectProfilePage({
   const unitModes = (['rent_short','rent_long','buy'] as const).map(mode=>({
     mode,
     label:mode==='buy'?t('Купить','Buy'):mode==='rent_short'?t('Посуточно','Nightly'):t('Помесячно','Monthly'),
-    count:units.filter(u=>u.availabilityStatus==='available'&&u.availableCount>0&&supportsProjectIntent(project,u,mode,placement)).length
-  })).filter(item=>item.count>0);
+    count:units.filter(u=>supportsProjectIntent(project,u,mode,placement)).reduce((sum,u)=>sum+homesLeft(u,mode),0)
+  })).filter(item=>item.count>0).map(item=>item.mode==='buy'?{...item,count:forSale.total}:item);
   const surroundingsSummary = useMemo(
     () => summarizeComplexSurroundings(project.distances, 3),
     [project.distances]
@@ -1169,7 +1176,7 @@ export default function ProjectProfilePage({
                           </span>
                           <span className="text-confirmed font-medium">
                             {unit.availableFrom || t('Дату уточните у специалиста', 'Date on request')} (
-                            {unit.availableCount} {t('шт.', 'avail.')})
+                            {homesLeft(unit, unitTermView)} {t('шт.', 'avail.')})
                           </span>
                         </div>
 
@@ -1192,9 +1199,9 @@ export default function ProjectProfilePage({
                             <Maximize2 className="w-3.5 h-3.5 text-brand" />
                             {unit.areaSqm} {t('м²', 'm²')}
                           </span>
-                          <span className="text-muted">
+                          {unit.furnishing && <span className="text-muted">
                             · {getFurnishingLabel(unit.furnishing, lang)}
-                          </span>
+                          </span>}
                         </div>
                         {(unit.bedConfiguration || unit.wifiMbps || unit.checkInMethod || (unit.unitAmenities && unit.unitAmenities.length > 0)) && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs">
@@ -1565,7 +1572,7 @@ export default function ProjectProfilePage({
 
                 {/* Booking Parameters */}
                 {effectiveBookingMode==='rent_short'?(
-                  <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180}
+                  <StayFields t={t} min={destinationDay(project.destinationId)} from={checkInDate} until={addDaysIso(checkInDate,durationNights)} guests={guestsCount} maxNights={180} taken={inventory?.locked&&(night=>inventory.locked!.has(night))}
                    onArrival={v=>{const n=diffDaysIso(v,addDaysIso(checkInDate,durationNights));setCheckInDate(v);if(n>0&&n<=180)setDurationNights(n)}} onDeparture={v=>setDurationNights(diffDaysIso(checkInDate,v))} onGuests={v=>setGuestsCount(Number(v))}/>
                 ):effectiveBookingMode !== 'buy' && (
                   <div className="border border-ink/[0.1] rounded-card divide-y divide-ink/[0.08] bg-mist">
@@ -1918,7 +1925,7 @@ export default function ProjectProfilePage({
               {project.title}
             </h1>
 
-            <ResidenceCounts id={project.id}/>
+            <ResidenceCounts id={project.id} homes={structureId===project.id?forSale.total:undefined}/>
             {resales.map(u=><a key={u.id} href="#managed-sale" onClick={e=>{
               if(effectiveBookingMode==='buy')return;
               e.preventDefault();
@@ -1970,7 +1977,7 @@ export default function ProjectProfilePage({
         ] as [string,string,boolean][]).filter(i=>i[2]).map(([id,label])=>[id,label] as [string,string])}/>
         <HotelStrengths card={hotelCard} facts={propertyFacts(project.id, project.amenities)}/>
         {optionsSection}
-        <HotelPlaces card={hotelCard} hotel={project.title}/>
+        <HotelPlaces card={hotelCard} hotel={project.title} id={project.id} destinationId={project.destinationId}/>
       </> : <nav
         className="sticky top-[60px] sm:top-16 lg:top-[68px] z-20 -mx-1 px-2 bg-cream/95 backdrop-blur-sm border-b border-line-soft flex items-center justify-between gap-2 overflow-x-auto [scrollbar-width:none]"
         aria-label={t('Разделы комплекса','Residence sections')}
@@ -2184,7 +2191,7 @@ export default function ProjectProfilePage({
         )}
       </section>}
 
-      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
+      <ProjectStatusPanel projectCode={projectCode} project={project} phases={phases} units={physicalUnits} ownerSaleIds={ownerSaleIds} saleCount={forSale.total} updates={updates} documents={documents} seesOwnersContent={seesOwnersContent} developer={developer} />
 
       {/* TOP-OF-PAGE LOCATION & RULES QUICK-PEEK (surfaces key context before long scroll) */}
       {!hotel && (surroundingsSummary.featured.length > 0 || coreRulesSummary.length > 0) && (
@@ -2725,12 +2732,14 @@ export default function ProjectProfilePage({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-3 border-t border-line">
                   <div className="space-y-1">
                     <div className="text-xs text-muted">
-                      {getFurnishingLabel(inspectingUnit.furnishing, lang)} ·{' '}
-                      {inspectingUnit.viewType} ·{' '}
-                      {t(
-                        `Мин. аренда от ${inspectingUnit.minLeaseMonths ?? 1} мес.`,
-                        `Min lease ${inspectingUnit.minLeaseMonths ?? 1} mo`
-                      )}
+                      {[
+                        getFurnishingLabel(inspectingUnit.furnishing, lang),
+                        inspectingUnit.viewType,
+                        inspectingUnit.pricePerMonth > 0 && t(
+                          `Мин. аренда от ${inspectingUnit.minLeaseMonths ?? 1} мес.`,
+                          `Min lease ${inspectingUnit.minLeaseMonths ?? 1} mo`
+                        ),
+                      ].filter(Boolean).join(' · ')}
                     </div>
                     <InstantPriceConverter
                       usdAmount={

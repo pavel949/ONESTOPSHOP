@@ -1,5 +1,6 @@
 // Dedicated demo-onestop emulator. No browser access to external hosts.
 import { mobileRun } from './mobileHarness.mjs';
+import { placesApi } from './placesApi.mjs';
 import { initializeApp, deleteApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
@@ -26,6 +27,7 @@ try {
   batch.set(db.doc('admins/' + uid), { uid });
   batch.set(db.doc('appMeta/seedState'), { seeded: true });
   await batch.commit();
+  const api = await placesApi({ db, auth: getAuth(app) });
   await mobileRun(async (p, base) => {
     p.setDefaultTimeout(18000);
     p.on('pageerror', (e) => {
@@ -111,18 +113,16 @@ try {
     console.log('PASS flowers shelf');
     await open('experiences&exp=restaurants');
     // Directory restaurants carry the same button, so choose the supplier's own card.
-    await p.locator('main article').filter({ hasText: 'Bistro' }).getByRole('button', { name: 'Запросить столик' }).first().tap();
-    await p.locator('input[type=time]').fill('19:30');
-    await p.getByLabel('Число гостей', { exact: true }).fill('4');
-    const checkedAvailability = p.waitForResponse(response => {
-      const request = response.request();
-      if (new URL(response.url()).pathname !== '/api/inventory/availability' || request.method() !== 'POST') return false;
-      const body = request.postDataJSON();
-      return body?.kind === 'range' && body.resource === 'Bistro';
-    });
-    await btn('Отправить запрос столика').tap();
-    assert.equal((await checkedAvailability).status(), 200);
-    await p.getByText(/Дождитесь подтверждения ресторана/).waitFor();
+    await p.locator('main article').filter({ hasText: 'Bistro' }).getByRole('button', { name: 'Запросить стол' }).first().tap();
+    const form = p.locator('[data-place-request=table]');
+    await form.getByRole('radio').nth(1).check();
+    await form.locator('input[type=time]').fill('19:30');
+    await form.getByRole('button', { name: 'Больше' }).tap();
+    await form.getByRole('button', { name: 'Больше' }).tap();
+    await form.getByRole('button', { name: 'Запросить стол' }).tap();
+    await p.waitForURL(/\/r\/[\w-]{32}/);
+    await p.getByText('Ждём ответа ресторана').waitFor();
+    const page = p.url();
     const requests = await db.collection('enquiries').where('serviceId','==','Bistro').get();
     assert.equal(requests.size, 1);
     const data = requests.docs[0].data();
@@ -133,33 +133,31 @@ try {
     assert.equal((await db.collection('invoices').get()).size, 0);
     console.log('PASS CRM table request without invoice');
     assert.equal(data.userId,g.uid)
-    const link=p.getByRole('link',{name:/Открыть переписку/}).first()
-    await link.waitFor()
-    const url=new URL(await link.getAttribute('href'),base)
-    assert.equal(url.searchParams.get('thread'),requests.docs[0].id)
-    await link.tap()
-    await p.getByLabel('Ваш ответ').first().waitFor()
-    assert.equal(new URL(p.url()).searchParams.get('thread'),requests.docs[0].id)
-    console.log('PASS exact request thread from success')
+    // The account lists the request and leads back to its page.
+    const url=new URL('/?lang=ru&tab=crm-profile&section=enquiries&thread='+requests.docs[0].id,base)
+    await p.goto(url.href)
+    await btn('Открыть запрос').first().tap()
+    await p.waitForURL(new URL(page).origin+new URL(page).pathname+'?lang=ru')
+    console.log('PASS account thread opens the exact request page')
     await login(email)
     await consoleTab('admin');
     p.on('dialog', (d) => d.accept());
     p.addLocatorHandler(p.getByRole('alertdialog'), () => p.getByRole('alertdialog').getByRole('button', { name: /^(Подтвердить|Confirm)$/ }).click());
-    await btn('Подтвердить столик').first().tap();
-    await btn('Отменить бронь столика').first().waitFor();
+    await btn('Открыть запрос').first().tap();
+    const desk = p.locator('[data-answer-desk]');
+    await desk.getByRole('button', { name: 'Подтвердить 19:30' }).tap();
+    await desk.getByRole('button', { name: 'Отменить', exact: true }).waitFor();
     assert.equal((await requests.docs[0].ref.get()).get('status'), 'scheduled');
 
     await login(guest)
-    await p.goto(url.href)
-    await p.getByText('Столик подтверждён',{exact:true}).first().waitFor()
-    const input=p.getByLabel('Ваш ответ').first()
-    await input.waitFor()
-    await input.scrollIntoViewIfNeeded()
+    await p.goto(page)
+    await p.getByText('Стол подтверждён',{exact:true}).waitFor()
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     assert.doesNotMatch(await p.locator('main').innerText(),/Table request/)
-    await input.fill('Можно столик у окна?')
-    await btn('Отправить').first().tap()
-    await p.waitForFunction(()=>[...document.querySelectorAll('input')].some(e=>e.getAttribute('aria-label')==='Ваш ответ'&&!e.value))
+    await btn('Задать вопрос').tap()
+    await p.getByRole('textbox').fill('Можно столик у окна?')
+    await btn('Отправить вопрос').tap()
+    await p.getByText(/Ваш вопрос отправлен/).waitFor()
     const messages=(await requests.docs[0].ref.get()).get('messages')
     assert.equal(messages.at(-1).text,'Можно столик у окна?')
     await p.reload()
@@ -191,7 +189,7 @@ try {
       await card.waitFor()
       await card.tap()
       const detail=p.locator('[data-managed-viewing="'+code+'"]')
-      await detail.getByRole('button',{name:'Запросить просмотр'}).tap()
+      await detail.getByRole('button',{name:'Записаться на показ'}).tap()
       await detail.getByText('Запрос на просмотр отправлен',{exact:true}).waitFor()
       const cases=(await db.collection('enquiries').where('propertyCode','==',code).get()).docs
       assert.equal(cases.length,1)
@@ -199,7 +197,7 @@ try {
       assert.equal(row.propertyId,propertyId)
       assert.equal(row.enquiryType,'purchase_inquiry')
       assert.equal(row.userId,g.uid)
-      assert(row.message.includes('THB '+amount)&&row.message.includes('Leasehold'))
+      assert(row.message.includes('฿'+amount)&&row.message.includes('Leasehold'))
       assert(!row.checkInDate&&!row.checkOutDate)
       await detail.getByRole('link',{name:/Открыть переписку/}).tap()
       await p.getByLabel('Ваш ответ').first().waitFor()
@@ -227,7 +225,8 @@ try {
     await publish([],'visible')
     console.log('PASS withdraw and restore one resale without losing its enquiry')
     assert.equal((await db.collection('invoices').get()).size,0)
-  }, undefined, {inventoryPort: Number(new URL(inventory.origin).port)});
+  }, undefined, {inventoryPort: Number(new URL(inventory.origin).port), placesPort: api.port});
+  await api.close();
 } finally {
   try { await inventory?.close(); } finally { await deleteApp(app); }
 }

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { lazy, Suspense, useState } from 'react';
 import { useLanguage } from '../i18n';
 import { largestSeating, placeKind, seatings, strengthsOf, wording, type Fact, type HotelCard, type HotelPlace } from '../domain/hotelCard';
 import { responsive } from '../utils/responsiveImage';
-import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
+
+const PlaceRequestForm = lazy(() => import('./PlaceRequestForm'));
 
 /** One menu for every hotel and resort page. Sections without content are left out by the page. */
 export function HotelMenu({ items, action }: { items: [id: string, label: string][]; action?: [id: string, label: string] }) {
@@ -58,8 +59,9 @@ export function HotelStrengths({ card, facts }: { card: HotelCard; facts: Fact[]
 
 export const hasHalls = (card: HotelCard) => card.places.some((p) => p.kind === 'hall');
 
-export function HotelPlaces({ card, hotel }: { card: HotelCard; hotel: string }) {
+export function HotelPlaces({ card, hotel, id, destinationId = 'phuket' }: { card: HotelCard; hotel: string; id: string; destinationId?: string }) {
   const { t, lang } = useLanguage();
+  const [asked, setAsked] = useState<HotelPlace>();
   const halls = card.places.filter((p) => p.kind === 'hall');
   const places = card.places.filter((p) => p.kind !== 'hall');
   // A photo or something to ask for deserves a card; the rest is a short list.
@@ -69,12 +71,10 @@ export function HotelPlaces({ card, hotel }: { card: HotelCard; hotel: string })
   const ask = (p: HotelPlace) => {
     const label = p.action === 'table' ? t('Запросить стол', 'Request a table') : p.action === 'time' ? t('Запросить время', 'Request a time') : p.action === 'event' ? t('Запросить мероприятие', 'Request an event') : '';
     if (!label) return null;
-    const details = p.action === 'event' ? t('Дата, число участников, рассадка:', 'Date, number of people, seating:') : t('Дата, время, число гостей:', 'Date, time, number of guests:');
     return (
-      <a href={buildAdminWhatsAppUrl([hotel + ' · ' + wording(p.name, p.nameEn, lang), label, details].join('\n'))} target="_blank" rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center justify-center rounded-ctl border border-line bg-white px-4 text-sm font-semibold text-brand hover:border-brand">
+      <button type="button" onClick={() => setAsked(p)} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-ctl border border-line bg-white px-4 text-sm font-semibold text-brand hover:border-brand">
         {label}
-      </a>
+      </button>
     );
   };
   const tile = (p: HotelPlace) => {
@@ -130,6 +130,15 @@ export function HotelPlaces({ card, hotel }: { card: HotelCard; hotel: string })
           <h2 className="text-2xl font-semibold tracking-tight text-ink">{t('Залы и площадки', 'Event spaces')}</h2>
           <ul className={grid}>{halls.map(tile)}</ul>
         </section>
+      )}
+      {asked && (
+        <Suspense fallback={null}>
+          <PlaceRequestForm close={() => setAsked(undefined)} venue={{
+            id: `hotel:${id}:${asked.id}`, kind: asked.action === 'table' ? 'table' : asked.action === 'event' ? 'event' : 'time', destinationId, hotel,
+            name: wording(asked.name, asked.nameEn, lang), photo: asked.photo, note: [asked.hours, asked.outsiders && t('Открыто для всех', 'Open to everyone')].filter(Boolean).join(' · '),
+            rules: asked.booking, treatments: asked.treatments, halls,
+          }} />
+        </Suspense>
       )}
     </>
   );

@@ -32,13 +32,14 @@ export default function DailyInbox({
   const [notice, say] = useState('');
   const [drafts, edit] = useState<Record<string, string>>({});
   const items = dailyInbox(rows, destination, text, urgent);
+  if (!items.length && !text && !urgent && !notice) return null;
   return (
     <section
       className="rounded-card border border-line bg-white p-4 space-y-3"
       aria-label={t('Очередь ответов','Reply queue')}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-lg">{t('Ждут ответа','Awaiting reply')} · {items.length}</h3>
+        <h3 className="font-semibold text-lg">{t('Вопросы клиентов','Client questions')} · {items.length}</h3>
         <button
           type="button"
           className="min-h-11 underline text-brand"

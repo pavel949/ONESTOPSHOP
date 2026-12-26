@@ -2,9 +2,11 @@
 // Minutes outside working hours do not count, so a request at 23:00 is due the next morning.
 export type LeadState = 'open' | 'taken' | 'answered' | 'closed'
 export type Lead = {
-  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase' | 'help' | 'partner'; destinationId: string
+  id: string; key: string; kind: 'stay' | 'service' | 'experience' | 'purchase' | 'help' | 'partner' | 'table' | 'time' | 'event'; destinationId: string
   state: LeadState; createdAt: number; level: number; nextAt?: number
   takenAt?: number; takenBy?: string; answeredAt?: number; answeredBy?: string
+  /** Set for a request to buy a listed home: it lives with its deal, not in the CRM thread. */
+  source?: 'investmentInquiries'; title?: string; amountUsd?: number
 }
 export type Operator = {telegramId: string; name: string; uid: string}
 export type DeskSettings = {
@@ -14,6 +16,14 @@ export type DeskSettings = {
 export const defaultDesk = (email: string): DeskSettings => ({
   takeMinutes: 15, replyMinutes: 30, open: '09:00', close: '21:00', emails: [email], operators: [],
 })
+
+/** Where a purchase request stands. The deal decides; the status of the request only matters until the deal moves. */
+export function purchaseState(inquiry?: {status?: unknown}, deal?: {stage?: unknown}): LeadState {
+  if (deal?.stage === 'lost') return 'closed'
+  if (deal && deal.stage !== 'inquiry') return 'answered'
+  if (!inquiry || inquiry.status === 'closed') return 'closed'
+  return inquiry.status === 'reserved' ? 'answered' : inquiry.status === 'in_review' ? 'taken' : 'open'
+}
 
 const MIN = 60000, DAY = 86400000, ZONE = 7 * 3600000
 const clock = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3))

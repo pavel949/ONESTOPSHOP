@@ -1,5 +1,6 @@
 import {
   SaleConflict,
+  inquiryStatus,
   transitionSale,
   checkSaleEntries,
 } from './saleTransition';
@@ -514,7 +515,10 @@ async function cancelSale(
     throw new SaleConflict('stale');
   const proof = await tx.get(db.doc(proofPath(reference)));
   if (proof.exists) throw new SaleConflict('duplicate');
+  const inquiry = validId(d.inquiryId) ? await tx.get(db.doc('investmentInquiries/' + d.inquiryId)) : undefined;
   const at = FieldValue.serverTimestamp();
+  if (inquiry?.exists && inquiry.get('userId') === d.userId)
+    tx.update(inquiry.ref, { status: inquiryStatus('lost'), updatedAt: at });
   tx.create(proof.ref, {
     action: 'sale_external_cancellation',
     dealId,

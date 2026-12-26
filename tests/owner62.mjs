@@ -153,7 +153,7 @@ try {
     for(let i=0;i<50 && !(await property.ref.get()).get('partnerId');i++)await p.waitForTimeout(200);
     assert.equal((await property.ref.get()).get('partnerId'),rows.docs[0].id);
     await consoleTab('admin');
-    await btn('Approve & Publish').tap();
+    await btn('Одобрить и опубликовать').tap();
     for(let i=0;i<50 && (await property.ref.get()).get('approvalStatus')!=='approved';i++)await p.waitForTimeout(200);
     assert.equal((await property.ref.get()).get('approvalStatus'),'approved');
     console.log('PASS partner contract and publication');

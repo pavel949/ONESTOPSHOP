@@ -68,7 +68,7 @@ const base='http://127.0.0.1:'+port
     assert.equal(await sale.count(),1)
     assert.equal(await sale.first().getAttribute('data-managed-resale'),id)
     const text=await p.locator('[data-offer-card]').filter({has:sale}).first().innerText()
-    assert(text.includes('THB '+price)&&text.includes('Leasehold'))
+    assert(text.includes('฿'+price)&&text.includes('Leasehold'))
     assert(!text.includes('capri-managed'))
     await sale.first().click()
     const detail=p.locator('[data-managed-viewing="'+id+'"]')

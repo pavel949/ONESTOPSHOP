@@ -124,13 +124,17 @@ try {
     await click('Сохранить');
     await p.getByText('Сделки · 2', { exact: true }).waitFor();
     await p.screenshot({ path: '/tmp/deals108.png' });
-    await click('Обзор');
+    await consoleMenu(p).selectOption('overview');
     const summary = p.getByRole('region', { name: 'Сводка CRM' });
-    await summary.getByRole('button', { name: /Все сделки.*2/ }).waitFor();
+    await summary.getByRole('button', { name: /Без следующего шага.*1/ }).waitFor();
+    // The overview lists work to do: no total and no empty filters. The total is checked in the section above.
+    assert.equal(await summary.getByRole('button', { name: /Все сделки/ }).count(), 0);
+    assert.ok((await summary.getByRole('button').locator('strong').allInnerTexts()).every((n) => Number(n) > 0));
+    // New enquiries are listed once, in the reply queue, and follow the server.
+    const queue = p.getByRole('region', { name: 'Очередь ответов' });
+    await queue.getByRole('heading', { name: 'Вопросы клиентов · 2' }).waitFor();
     await db.doc('enquiries/OSS-C-1041').update({ status: 'closed' });
-    await p.getByRole('button', { name: /1.*Новые обращения/ }).click();
-    await p.getByText('Найдено · 1', { exact: true }).waitFor();
-    await click('Обзор');
+    await queue.getByRole('heading', { name: 'Вопросы клиентов · 1' }).waitFor();
     await summary
       .getByRole('button', { name: /Без следующего шага.*1/ })
       .click();

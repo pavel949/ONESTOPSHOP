@@ -70,7 +70,9 @@ export function areaChoices(values:readonly string[],t?:(ru:string,en:string)=>s
    const key=areaKey(id)
    if(key&&!choices.has(key))choices.set(key,[id,t?areaLabel(id,t):canonicalArea(id)])
  }
- return [...choices.values()]
+ const list=[...choices.values()]
+ // Named for a person to read, so in alphabetical order. Ids alone keep the order they came in.
+ return t?list.sort((a,b)=>a[1].localeCompare(b[1],t('ru','en'))):list
 }
 // A supplier who covers the whole island must stay visible in every district.
 const wholeIsland=/^(?:(?:весь[\s_-]*)?(?:пхукет|остров)|(?:all[\s_-]*)?phuket|phuket[\s_-]*island|island[\s_-]*wide|ภูเก็ต)$/iu

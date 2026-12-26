@@ -85,7 +85,7 @@ async function show(actor: Actor) {
   );
   if (actor === 'supplier') await consoleMenu(p).selectOption('provider');
   if (actor === 'admin' && phone) await consoleMenu(p).selectOption('finance');
-  if (actor === 'admin' && !phone) await p.locator('aside').getByRole('button', { name: 'Финансы и выплаты' }).click();
+  if (actor === 'admin' && !phone) await p.locator('aside').getByRole('button', { name: 'Деньги' }).click();
   const card = p
     .getByTestId('direct-' + actor)
     .locator('article')

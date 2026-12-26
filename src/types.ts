@@ -989,7 +989,7 @@ export interface ImportJournalEntry {
 // --- Legal profile, tenure and offers (Thai market rules) ---
 export type RentalLicense = 'hotel_licensed' | 'residential_only' | 'unknown';
 export type LandTitle = 'chanote' | 'nor_sor_3_gor' | 'nor_sor_3' | 'other' | 'unknown';
-export type Tenure = 'freehold' | 'leasehold_30' | 'thai_company';
+export type Tenure = 'freehold' | 'leasehold_30';
 
 export interface LegalProfile {
   rentalLicense: RentalLicense;
@@ -1182,6 +1182,8 @@ export interface CustomerEnquiry {
   experienceParty?: { children: number; departure: string };
   experienceProposal?: import('./domain/experienceProposal').ExperienceProposal;
   buyerBrief?: import('./domain/buyerBrief').PurchaseBrief;
+  /** A table, spa time or event. Written by the server only. */
+  request?: import('./domain/placeRequest').PlaceRequest;
   id: string;
   userId: string;
   destinationId: string;

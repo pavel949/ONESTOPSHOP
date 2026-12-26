@@ -1,16 +1,12 @@
 import { useLanguage } from '../i18n';
-import { askConfirm } from './ConfirmDialog';
 import {CrmOverview,type CrmEntry} from './CrmOverview';
 import LaunchStatus from './LaunchStatus';
 import {addDaysToIso} from '../utils/pricingCalendar';
 import DailyInbox, { type QuickReply } from './DailyInbox';
 import React, { useState, useEffect } from 'react';
 import {
-  collection,
   doc,
   onSnapshot,
-  query,
-  where,
   runTransaction,
   serverTimestamp,
 } from 'firebase/firestore';
@@ -29,10 +25,6 @@ import type {
   Invoice,
   CustomerEnquiry,
   EmergencyRequest,
-  PropertyComplex,
-  StayListing,
-  CharterListing,
-  InvestmentProperty,
   PartnerAccount,
 } from '../types';
 import { authHeaders } from '../services/ledgerClient';
@@ -40,7 +32,6 @@ import {
   ArrowUpRight,
   Building2,
   CalendarDays,
-  Inbox,
   ShieldCheck,
   Wallet,
 } from 'lucide-react';
@@ -62,197 +53,48 @@ type Target =
   | 'verticals'
   | 'finance'
   | 'crm'
-  | 'portfolio'
   | 'access'
   | 'customers'
   | 'developers';
-type Assets = {
-  destination: string;
-  propertyComplexes: PropertyComplex[];
-  stays: StayListing[];
-  charters: CharterListing[];
-  properties: InvestmentProperty[];
-};
-const modes = {
-  unknown: 'Не указан',
-  owned: 'Собственный объект',
-  managed: 'В управлении',
-  partner: 'Предложение партнёра',
-};
-type Mode = keyof typeof modes;
+type Mode = 'unknown' | 'owned' | 'managed' | 'partner';
 type Mark = { mode: Mode; updatedAt: { toMillis(): number } };
-export function Portfolio({
-  destination,
-  propertyComplexes,
-  stays,
-  charters,
-  properties,
-  uid,
-}: Assets & { uid: string; key?: string }) {
-  const [marks, set] = useState<Record<string, Mark>>({});
-  const [ready, mark] = useState(false),
-    [error, note] = useState(''),
-    [busy, lock] = useState(false);
-  const [term, search] = useState(''),
-    [filter, choose] = useState(''),
-    [size, limit] = useState(25);
-  useEffect(
-    () =>
-      onSnapshot(
-        query(
-          collection(db, 'portfolioAssignments'),
-          where('destinationId', '==', destination),
-        ),
-        { includeMetadataChanges: true },
-        (s) => {
-          const ok = !s.metadata.fromCache && !s.metadata.hasPendingWrites;
-          mark(ok);
-          if (ok)
-            set(
-              Object.fromEntries(s.docs.map((d) => [d.id, d.data() as Mark])),
-            );
-        },
-        () => {
-          mark(false);
-          note('Не удалось загрузить данные. Проверьте права доступа.');
-        },
-      ),
-    [destination],
-  );
-  const assets = Object.entries({
-    properties: propertyComplexes,
-    stays,
-    charters,
-    investmentProperties: properties,
-  }).flatMap(([source, list]) =>
-    list
-      .filter((a) => a.destinationId === destination)
-      .map((a) => {
-        const id = source + '_' + a.id;
-        const title = a.title;
-        return {
-          id,
-          source,
-          assetId: a.id,
-          title,
-          mode: marks[id]?.mode ?? 'unknown',
-          team: 'managedByTeam' in a && a.managedByTeam,
-        };
-      }),
-  );
-  const shown = assets.filter(
-    (a) =>
-      (!filter || filter === a.mode) &&
-      [a.title, a.id]
-        .join(' ')
-        .toLowerCase()
-        .includes(term.trim().toLowerCase()),
-  );
-  async function change(a: (typeof assets)[number], mode: Mode) {
-    if (
-      !ready ||
-      busy ||
-      !(await askConfirm(
-        'Изменить тип работы с объектом «' +
-          a.title +
-          '» на «' +
-          modes[mode] +
-          '»?',
-      ))
-    )
-      return;
-    lock(true);
-    note('');
+/** Who runs the listing. Internal bookkeeping only: rights, commissions and payouts do not depend on it. */
+export function WorkMode({source, id: assetId, title, destination, uid}: {source: string; id: string; title: string; destination: string; uid: string; key?: string}) {
+  const {t} = useLanguage();
+  const id = source + '_' + assetId;
+  const [mark, set] = useState<Mark>();
+  const [ready, load] = useState(false), [note, tell] = useState(''), [busy, lock] = useState(false);
+  useEffect(() => onSnapshot(doc(db, 'portfolioAssignments', id), {includeMetadataChanges: true}, s => {
+    const ok = !s.metadata.fromCache && !s.metadata.hasPendingWrites;
+    load(ok);
+    if (ok) set(s.data() as Mark | undefined);
+  }, () => { load(false); tell(t('Не удалось загрузить. Проверьте права доступа.', 'Could not load. Check your access.')); }), [id]);
+  const modes: Record<Mode, string> = {
+    unknown: t('Не указан', 'Not set'), owned: t('Собственный объект', 'Own property'),
+    managed: t('В управлении', 'Managed by us'), partner: t('Предложение партнёра', 'Partner offer'),
+  };
+  async function change(mode: Mode) {
+    if (!ready || busy) return;
+    lock(true); tell('');
     try {
-      const ref = doc(db, 'portfolioAssignments', a.id);
-      await runTransaction(db, async (tx) => {
+      const ref = doc(db, 'portfolioAssignments', id);
+      await runTransaction(db, async tx => {
         const row = await tx.get(ref);
-        if (
-          row.data()?.updatedAt.toMillis() !== marks[a.id]?.updatedAt.toMillis()
-        )
-          throw Error('stale');
-        tx.set(ref, {
-          mode,
-          source: a.source,
-          assetId: a.assetId,
-          destinationId: destination,
-          updatedBy: uid,
-          updatedAt: serverTimestamp(),
-        });
+        if (row.data()?.updatedAt.toMillis() !== mark?.updatedAt.toMillis()) throw Error('stale');
+        tx.set(ref, {mode, source, assetId, destinationId: destination, updatedBy: uid, updatedAt: serverTimestamp()});
       });
-      note('Изменения сохранены.');
+      tell(t('Изменения сохранены.', 'Changes saved.'));
     } catch {
-      note(
-        'Не удалось сохранить. Проверьте последнюю версию и повторите попытку.',
-      );
-    } finally {
-      lock(false);
-    }
+      tell(t('Не удалось сохранить. Проверьте последнюю версию и повторите попытку.', 'Not saved. Check the latest version and try again.'));
+    } finally { lock(false); }
   }
-  return (
-    <section className="space-y-4 text-sm">
-      <p>
-        Записи каталога могут относиться к одному физическому объекту. Тип
-        работы используется для внутреннего учёта. Права, комиссии и получатель
-        оплаты остаются прежними.
-      </p>
-      <input
-        type="search"
-        aria-label="Найти объект"
-        placeholder="Название или ID"
-        className="w-full p-3 border rounded-ctl"
-        value={term}
-        onChange={(e) => search(e.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {['', ...Object.keys(modes)].map((k) => (
-          <button type="button"
-            key={k}
-            aria-pressed={filter === k}
-            className={button + ' aria-pressed:bg-brand-50'}
-            onClick={() => choose(k)}
-          >
-            {modes[k as Mode] ?? 'Все записи'} ·{' '}
-            {ready ? assets.filter((a) => !k || a.mode === k).length : '…'}
-          </button>
-        ))}
-      </div>
-      <p role="status">
-        {error ||
-          (!ready ? 'Обновляем данные…' : 'Найдено записей — ' + shown.length)}
-      </p>
-      {shown.slice(0, size).map((a) => (
-        <div
-          key={a.id}
-          className="flex flex-wrap justify-between gap-3 border-b pb-3"
-        >
-          <div className="min-w-0 break-all">
-            <b>{a.title}</b>
-            <div>{a.id}</div>
-            {a.team && <small>В карточке указано управление командой</small>}
-          </div>
-          <select
-            disabled={!ready || busy}
-            aria-label={'Тип работы · ' + a.title}
-            value={a.mode}
-            className={button + ' max-w-full'}
-            onChange={(e) => change(a, e.target.value as Mode)}
-          >
-            {Object.entries(modes).map(([k, v]) => (
-              <option value={k} key={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </div>
-      ))}
-      {size < shown.length && (
-        <button type="button" className={button} onClick={() => limit(size + 25)}>
-          Показать ещё
-        </button>
-      )}
-    </section>
-  );
+  return <label className="block text-sm"><span className="font-semibold">{t('Кто ведёт объект', 'Who runs it')}</span>
+    <select disabled={!ready || busy} aria-label={t('Тип работы', 'Working mode') + ' · ' + title} value={mark?.mode ?? 'unknown'} onChange={e => void change(e.target.value as Mode)}
+      className="mt-1 min-h-11 w-full rounded-ctl border border-line bg-white px-3 text-base disabled:opacity-60">
+      {(Object.keys(modes) as Mode[]).map(k => <option key={k} value={k}>{modes[k]}</option>)}
+    </select>
+    {note && <span role="status" className="mt-1 block text-muted">{note}</span>}
+  </label>;
 }
 export function Operations({
   enterCrm,
@@ -300,9 +142,9 @@ export function Operations({
     .filter((b) => ['active', 'escrow'].includes(b.status))
     .flatMap((b) =>
       hostEvent(b, day, 'arrival') && !b.arrivedAt
-        ? [{ b, event: 'Заезд' }]
+        ? [{ b, event: t('Заезд','Arrival') }]
         : hostEvent(b, day, 'departure') && !b.departedAt
-          ? [{ b, event: 'Выезд' }]
+          ? [{ b, event: t('Выезд','Departure') }]
           : [],
     );
   const bills = invoices.filter(local);
@@ -321,11 +163,6 @@ export function Operations({
         .filter((e) => ['new', 'dispatched', 'on_site'].includes(e.status))
         .length,
       'dispatch',
-    ],
-    [
-      t('Новые обращения','New enquiries'),
-      enquiries.filter(local).filter((e) => e.status === 'new').length,
-      'crm',
     ],
     [
       t('Согласовать даты','Review booking dates'),
@@ -354,87 +191,38 @@ export function Operations({
   ];
   return (
     <section data-desk className="space-y-6 text-sm">
-      {owner && <LaunchStatus/>}
       {!ready && (
         <p role="status" className="bg-ochre-50 p-3 rounded-card">
           {t('Данные ещё не подтверждены сервером. Итоги временно скрыты.','Waiting for server confirmation. Totals are temporarily hidden.')}
         </p>
       )}
-      <div className="rounded-card bg-ink text-white p-4">
-        <h3 className="text-lg font-semibold flex gap-2 items-center">
-          <Inbox size={20} /> {t('Требуют внимания','Needs attention')}
-        </h3>
-        <div className="grid sm:grid-cols-2 gap-x-5 mt-2">
-          {jobs.map(([caption, count, target], i) => (
-            <button type="button"
-              key={caption}
-              className="border-t border-white/15 py-3 flex items-center gap-3 text-left hover:underline"
-              onClick={() => target==='crm'?enterCrm('Новые'):go(target)}
-            >
-              <span
-                className={
-                  'rounded-ctl min-w-8 p-1 text-center font-semibold ' +
-                  (ready && i === 0 && count
-                    ? 'bg-danger-50 text-danger'
-                    : 'bg-white/10')
-                }
-              >
-                {ready ? count : '—'}
-              </span>
+      {ready && <section className="rounded-card border border-line p-4">
+        <h3 className="text-card">{t('Требуют внимания','Needs attention')}</h3>
+        {jobs.some(([, count]) => count > 0) ? <ul className="mt-2 grid gap-x-5 sm:grid-cols-2">
+          {jobs.filter(([, count]) => count > 0).map(([caption, count, target]) => <li key={caption}>
+            <button type="button" className="flex min-h-11 w-full cursor-pointer items-center gap-3 border-t border-line-soft py-2 text-left text-base hover:underline" onClick={() => go(target)}>
+              <span className={'min-w-8 rounded-ctl p-1 text-center font-semibold tabular-nums ' + (target === 'dispatch' ? 'bg-danger-50 text-danger' : 'bg-mist')}>{count}</span>
               {caption}
-              <ArrowUpRight size={16} className="ml-auto" />
-            </button>
-          ))}
-        </div>
-      </div>
+              <ArrowUpRight size={16} className="ml-auto shrink-0" aria-hidden/>
+            </button></li>)}
+        </ul> : <p className="mt-1 text-muted">{t('Проверять сейчас нечего.','Nothing to review now.')}</p>}
+      </section>}
       {ready && <CrmOverview destination={destination} today={today} rows={enquiries} open={enterCrm}/> }
       {ready && <DailyInbox key={JSON.stringify([destination, uid])} destination={destination} rows={enquiries} reply={reply} open={()=>go('admin')}/>}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {(
-          [
-            ...(owner
-              ? ['customers' as const, 'results' as const, 'signals' as const]
-              : []),
-            'tasks',
-            'contracts',
-            'costs',
-            'portfolio',
-            'verticals',
-            'access',
-          ] as const
-        ).map((k) => (
-          <button type="button" key={k} className={button} onClick={() => go(k)}>
-            {
-              {
-                customers: 'Клиенты',
-                results: 'Результат',
-                signals: 'Спрос',
-                tasks: 'Задания',
-                contracts: 'Договоры',
-                costs: 'Расходы',
-                portfolio: 'Портфель',
-                verticals: 'Каталоги',
-                access: 'Сотрудники',
-              }[k]
-            }{' '}
-            <ArrowUpRight className="inline" size={15} />
-          </button>
-        ))}
-      </div>
       <div className="flex gap-3 flex-wrap items-center justify-between">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <CalendarDays size={20} />
-          Заезды и выезды
+          {t('Заезды и выезды','Arrivals and departures')}
         </h3>
         <input
           type="date"
-          aria-label="Дата заездов и выездов"
+          aria-label={t('Дата заездов и выездов','Date of arrivals and departures')}
           className={button}
           value={day}
           onChange={(e) => date(e.target.value || today)}
         />
         <div className="flex gap-2">
-          {['Сегодня', 'Завтра'].map((label, i) => (
+          {[t('Сегодня','Today'), t('Завтра','Tomorrow')].map((label, i) => (
             <button type="button" key={label} className={button + ' aria-pressed:bg-brand-50'}
               aria-pressed={day === addDaysToIso(today, i)}
               onClick={() => date(addDaysToIso(today, i))}>
@@ -445,7 +233,7 @@ export function Operations({
       </div>
       {ready &&
         (!events.length ? (
-          <p>На выбранную дату нет ожидаемых заездов и выездов.</p>
+          <p className="text-muted">{t('На эту дату никто не заезжает и не выезжает.','No arrivals or departures on this date.')}</p>
         ) : (
           events.map(({ b, event }) => (
             <button type="button"
@@ -458,32 +246,31 @@ export function Operations({
             </button>
           ))
         ))}
-      <div className="rounded-card border p-4 space-y-3">
+      {ready && (paid.length > 0 || invalid > 0) && <div className="rounded-card border p-4 space-y-3">
         <h3 className="font-semibold text-lg flex items-center gap-2">
           <Wallet size={20} />
-          Оплаченные счета
+          {t('Оплаченные счета','Paid invoices')}
         </h3>
         <div className="flex flex-wrap gap-2">
           <input
             type="month"
-            aria-label="Месяц оплаты"
+            aria-label={t('Месяц оплаты','Payment month')}
             className={button + ' max-w-full'}
             value={month}
             onChange={(e) => period(e.target.value)}
           />
           <button type="button" className="underline" onClick={() => period('')}>
-            Всё время
+            {t('Всё время','All time')}
           </button>
         </div>
-        {!ready && <p role="status">Сверяем данные. Итоги появятся после синхронизации.</p>}
-        {ready && (
+        {(
           <>
             <dl>
               {(
                 [
-                  ['Оплачено за вычетом возвратов', totals.paid],
-                  ['Комиссия платформы', totals.commission],
-                  ['Начислено партнёрам', totals.payable],
+                  [t('Оплачено за вычетом возвратов','Paid, less refunds'), totals.paid],
+                  [t('Комиссия платформы','Platform commission'), totals.commission],
+                  [t('Начислено партнёрам','Owed to partners'), totals.payable],
                 ] as const
               ).map(([name, value]) => (
                 <div
@@ -498,23 +285,21 @@ export function Operations({
               ))}
             </dl>
             <p>
-              Только счета со статусом «Оплачен». Офлайн-поступления и
-              фактические выплаты сверяйте отдельно в финансах.
+              {t('Только счета со статусом «Оплачен». Офлайн-поступления и фактические выплаты сверяйте в финансах.','Only invoices marked paid. Check offline receipts and actual payouts in finance.')}
             </p>
             {(invalid > 0 || missing > 0) && (
               <p className="bg-ochre-50 p-2">
-                Исключено некорректных счетов — {invalid}. Без даты оплаты —{' '}
-                {missing}. Они учитываются только за всё время.
+                {t('Исключено некорректных счетов','Invalid invoices left out')}: {invalid}. {t('Без даты оплаты, считаются только за всё время','No payment date, counted only for all time')}: {missing}.
               </p>
             )}
             <details>
               <summary className="cursor-pointer">
-                Счета в расчёте · {selected.length}
+                {t('Счета в расчёте','Invoices counted')} · {selected.length}
               </summary>
               <ul className="max-h-52 overflow-auto">
                 {selected.map((i) => (
                   <li className="border-b py-2 break-words" key={i.id}>
-                    {i.id} · {i.paidAtText || 'Без даты'} ·{' '}
+                    {i.id} · {i.paidAtText || t('Без даты','No date')} ·{' '}
                     {invoiceUsd(netPaidUsd(i))}
                   </li>
                 ))}
@@ -526,17 +311,18 @@ export function Operations({
           className="font-semibold text-brand underline"
           onClick={() => go('finance')}
         >
-          Открыть финансовый реестр
+          {t('Открыть финансы','Open finance')}
         </button>
-      </div>
+      </div>}
       <button type="button"
         className={button + ' flex gap-2 items-center w-full'}
         onClick={settings}
       >
         <Building2 size={18} />
-        Регион, реестры и правила комиссий{' '}
+        {t('Регион, реестры и правила комиссий','Region, registers and commission rules')}{' '}
         <ArrowUpRight className="inline" size={15} />
       </button>
+      {owner && <LaunchStatus/>}
       <Connections />
     </section>
   );

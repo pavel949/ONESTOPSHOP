@@ -2,6 +2,8 @@ import {useState,useEffect} from 'react'
 import {doc,onSnapshot,runTransaction,serverTimestamp} from 'firebase/firestore'
 import {db} from '../firebase'
 import {useLanguage} from '../i18n'
+import {areaLabel} from '../domain/areaNames'
+import {FilterChecks,FilterOptions} from './FilterOptions'
 import {parseTerms,type YachtTerms,type YachtFilters} from '../domain/yachtOptions'
 import type {CharterListing} from '../types'
 
@@ -21,16 +23,17 @@ export function useBoatTerms(region:string){
 const field="rounded-ctl border p-2 min-h-11 min-w-0 w-full bg-white"
 export function BoatFilters({boats,items,f,change}:{boats:CharterListing[],items:Record<string,YachtTerms>,f:YachtFilters,change:(v:YachtFilters)=>void}){
  const {t}=useLanguage()
- return <div className="grid gap-2 sm:grid-cols-2">
- {(['marina','route'] as const).map(k=>{
-  const label=k==='marina'?t('Все марины','All marinas'):t('Все маршруты','All routes')
-  return <select key={k} className={field} aria-label={label} value={f[k]} onChange={e=>change({...f,[k]:e.target.value})}>
-   <option value="">{label}</option>{[...new Set(boats.flatMap(b=>k==='marina'?[b.area]:items[b.id]?.routes||[]).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}
-  </select>
- })}
- <label><input type="checkbox" checked={f.crew} onChange={e=>change({...f,crew:e.target.checked})}/> {t('Экипаж включён','Crew included')}</label>
- <label><input type="checkbox" checked={f.fuel} onChange={e=>change({...f,fuel:e.target.checked})}/> {t('Топливо включено','Fuel included')}</label>
- </div>
+ return <>
+  {(['marina','route'] as const).map(k=>{
+   const values=[...new Set(boats.flatMap(b=>k==='marina'?[b.area]:items[b.id]?.routes||[]).filter(Boolean))].sort()
+   return <FilterOptions key={k} title={k==='marina'?t('Марина','Marina'):t('Маршрут','Route')} single any={t('Любой','Any')} items={values.map(v=>[v,k==='marina'?areaLabel(v,t):v] as const)}
+     values={f[k]?[f[k]]:[]} change={([v])=>change({...f,[k]:v??''})}/>
+  })}
+  <FilterChecks title={t('Включено в цену','Included')} items={[
+   [t('С экипажем','With crew'),f.crew,crew=>change({...f,crew})],
+   [t('Топливо включено','Fuel included'),f.fuel,fuel=>change({...f,fuel})],
+  ]}/>
+ </>
 }
 export function BoatDetail({boat,terms,admin}:{boat:CharterListing;terms?:YachtTerms;admin:boolean}){
  const {t}=useLanguage()
