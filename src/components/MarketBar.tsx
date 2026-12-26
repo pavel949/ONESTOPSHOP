@@ -59,7 +59,7 @@ export function MarketBar({label, chips, children, count = 0, total, status, res
         {rows.map((chip) => <button key={chip.id} type="button" aria-pressed={chip.active} onClick={chip.open} className={MARKET_CHIP_CLASS}>{chip.title}</button>)}
       </nav>}
     </div>
-    <div id={resultsId} data-market-results="" className="-mt-1 mb-0 flex min-h-11 scroll-mt-32 flex-wrap items-center gap-x-4 sm:mt-0 sm:mb-2 text-sm text-ink">
+    <div id={resultsId} data-market-results="" aria-busy={!ready} className="-mt-1 mb-0 flex min-h-11 scroll-mt-32 flex-wrap items-center gap-x-4 sm:mt-0 sm:mb-2 text-sm text-ink">
       <span role="status" className="font-semibold tabular-nums">
         {status ?? (!ready && !total ? t('Наличие уточняется', 'Availability pending') : t('Найдено', 'Results') + ' · ' + total)}
       </span>

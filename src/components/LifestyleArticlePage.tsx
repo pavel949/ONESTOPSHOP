@@ -1,3 +1,4 @@
+import {appendEventToTrip,emptyTrip,readLocalTrip,writeLocalTrip} from '../domain/tripPlan';
 import {areaLabel} from '../domain/areaNames';
 import {editionTrip} from '../domain/editionTrip';
 import React, {useEffect, useState} from 'react';
@@ -17,6 +18,25 @@ export function SaveStory({saved,toggle,lang,compact=false}:{saved:boolean;toggl
   </button>
 }
 
+function EventTripButton({article:a,locale}:{article:LifestyleArticle;locale:Language}){
+  const t=(ru:string,en:string)=>locale==='ru'?ru:en;
+  const [status,setStatus]=useState<'idle'|'saved'|'failed'>('idle');
+  const destination=a.destination,day=editionDay(destination);
+  const title=[a.title,readableDate(a.event!.startsAt,locale,destination),a.venue].filter(Boolean).join(' · ');
+  const id='lifestyle-'+a.id;
+  function add(){
+    const current=readLocalTrip(destination,day)||{...emptyTrip(),own:[]};
+    const next=appendEventToTrip(current,id,title);
+    if(!next){setStatus('failed');return;}
+    writeLocalTrip(destination,next);
+    setStatus(readLocalTrip(destination,day)?.own.some(x=>x.id===id||x.title===title.slice(0,200))?'saved':'failed');
+  }
+  return <div className="flex flex-wrap gap-3 items-center">
+    <button className="ed-link min-h-11" onClick={add} disabled={status==='saved'}>{status==='saved'?t('Добавлено в план','Added to plan'):t('Добавить в план поездки','Add to trip plan')}</button>
+    {status==='saved'&&<a className="ed-link" href={'/?'+new URLSearchParams({tab:'trip',dest:destination,lang:locale})}>{t('Открыть мой план','Open my plan')}</a>}
+    {status==='failed'&&<span role="status" className="text-sm text-ochre">{t('Не удалось сохранить план на этом устройстве.','Could not save the plan on this device.')}</span>}
+  </div>;
+}
 type Media = LifestyleArticle['media'][number];
 function player(url:string) {
   try {
@@ -162,6 +182,7 @@ export default function LifestyleArticlePage({destination,locale,slug,back,setAl
         {(a.ageRange||needsReg)&&<p className="text-sm text-muted">
           {[a.ageRange?`${t('Возраст','Age')}: ${a.ageRange}`:'',needsReg?t('Требуется предварительная регистрация','Advance registration required'):''].filter(Boolean).join(' · ')}
         </p>}
+        {a.kind==='event'&&a.event&&!a.eventPast&&!overdue&&!sensitive&&<EventTripButton article={a} locale={locale}/>}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           {mapHref&&<a className="ed-link" href={mapHref} target="_blank" rel="noopener noreferrer" onClick={()=>editionAction(destination,'map',a)}><MapPin size={17}/>{t('Открыть на карте','Open on map')}</a>}
           {a.event?.startsAt&&!a.eventPast&&<button type="button" className="ed-link" aria-pressed={inCalendar} onClick={()=>toggleReminder({itemKey:key,title:a.title,date:a.event!.startsAt.slice(0,10),href:lifestyleArticleUrl(a),kind:'event'})}>

@@ -1,7 +1,9 @@
+import {registerPartnerInvites} from './server/partnerInvites';
 import {registerLifestyleMedia} from './server/lifestyleMedia';
 import {registerLifestyleIssues} from './server/lifestyleIssues';
 import {registerLifestylePages,listPublishedLifestyle,lifestyleSitemapEntries} from './server/lifestyleSeo';
 import {registerLifestyleCms} from './server/lifestyleCms';
+import {registerLifestyleEventIntake} from './server/lifestyleEventIntake';
 import {registerLifestyleEditorialOps} from './server/lifestyleEditorialOps';
 import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
@@ -128,6 +130,8 @@ app.use(['/api/payments', '/api/ledger'], async (req, res, next) => {
 });
 registerLedgerRoutes(app);
 registerLifestyleCms(app);
+registerLifestyleEventIntake(app);
+registerPartnerInvites(app);
 registerLifestyleIssues(app);
 registerLifestyleEditorialOps(app);
 registerKyc(app);

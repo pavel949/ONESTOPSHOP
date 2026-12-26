@@ -112,6 +112,7 @@ export default function AdminDevelopersDeals({ propertyComplexes, activeDestinat
           <button
             key={id}
             type="button"
+            data-developer-tab={id}
             onClick={() => setTab(id)}
             className={`${btn} ${tab === id ? 'bg-ink text-white' : 'bg-wash text-body'}`}
           >

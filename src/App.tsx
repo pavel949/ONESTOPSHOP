@@ -1984,12 +1984,13 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
       await handleSignIn();
       throw new Error(t("Войдите и повторите отправку.", "Sign in and submit again."));
     }
-    await submitPartnerApplication({
+    const partnerId = await submitPartnerApplication({
       ...input,
       userId: firebaseUser.uid,
     });
     track('partner_submit',{kind:input.track,destination:input.destinationId});
-      await loadWorkspaceData(firebaseUser, activeDestinationId);
+    await loadWorkspaceData(firebaseUser, activeDestinationId);
+    return partnerId;
   };
 
   const publications=usePublications(activeDestinationId);
@@ -2329,7 +2330,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     }
     if(activeTab!=='stays'||activeDestinationId!=='phuket'){params.delete('apt');params.delete('stayGuests')}
     if(activeTab!=='stays'){params.delete('arrival');params.delete('departure');params.delete('stayTypes');params.delete('stayAreas');params.delete('stayAmenities');params.delete('priceFrom');params.delete('priceTo');params.delete('term')}
-    if(activeTab!=='become-partner'){params.delete('track');params.delete('supply')}
+    if(activeTab!=='become-partner'){params.delete('track');params.delete('supply');params.delete('invitation')}
     if(activeTab!=='consoles')params.delete('desk');
     if(activeTab!=='crm-profile'){params.delete('section');params.delete('thread')}
     if (activeTab === 'services' && serviceCategoryFilter !== 'All') {

@@ -90,7 +90,7 @@ try{
     const selects=links.locator('select')
     await selects.nth(1).selectOption('flowers')
     await selects.nth(2).selectOption('th')
-    const input=links.locator('input')
+    const input=links.locator('input[readonly]')
     assert.equal(await input.inputValue(),base+'/?tab=become-partner&lang=th&dest=phuket&track=service_provider&supply=flowers')
     await links.evaluate(el=>el.scrollIntoView({block:'center'}))
     await shot('after-invite')

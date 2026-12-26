@@ -1,3 +1,5 @@
+import ListingPriceBatch from './ListingPriceBatch'
+import EditorialListings from './EditorialListings'
 import {useCallback, useContext, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode} from 'react'
 import {CalendarDays, ChevronRight, Copy, ExternalLink, Eye, EyeOff, Image as ImageIcon, Link2, Pencil, Plus, RotateCcw, Trash2, UtensilsCrossed, X} from 'lucide-react'
 import {db} from '../firebase'
@@ -29,9 +31,10 @@ export type AddOption = {label: string; hint: string; run: () => void}
 const page = 50
 const chip = 'min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold '
 
-export default function ListingDesk({build, refresh, notify, supplier, requests, editHome, calendar, add, destination, projects, uid}: {
+export default function ListingDesk({initialState,build, refresh, notify, supplier, requests, editHome, calendar, add, destination, projects, uid}: {
   /** Rows depend on the removed set, which only this desk loads. */
   key?: string
+  initialState?:ListingFilter['state']
   build: (trash: ReadonlySet<string>) => ListingRow[]
   refresh: () => Promise<void>
   notify: (text: string, kind?: 'error' | 'success') => void
@@ -57,7 +60,7 @@ export default function ListingDesk({build, refresh, notify, supplier, requests,
   const [trashDown, setTrashDown] = useState(false)
   const [text, setText] = useState('')
   const [group, setGroup] = useState<ListingGroup | ''>('')
-  const [state, setState] = useState<ListingFilter['state']>('')
+  const [state, setState] = useState<ListingFilter['state']>(initialState||'')
   const [limit, setLimit] = useState(page)
   const [busy, setBusy] = useState('')
   const [pickedKey, pick] = useState('')
@@ -214,6 +217,8 @@ export default function ListingDesk({build, refresh, notify, supplier, requests,
         className="min-h-11 min-w-0 flex-1 rounded-ctl border border-line bg-white px-3 text-base"/>
       <button type="button" onClick={() => adder.current?.showModal()} aria-haspopup="dialog" className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-ctl bg-brand px-4 font-semibold text-white"><Plus className="size-5" aria-hidden/>{t('Добавить', 'Add')}</button>
     </div>
+    {(destination==='phuket'||destination==='bali')&&<EditorialListings dest={destination} query={text}/>}
+    <ListingPriceBatch rows={shown} refresh={refresh}/>
     <div role="group" aria-label={t('Показать', 'Show')} className="flex flex-wrap gap-2">
       {views.map(([id, label]) => ({id, label, count: filterListings(rows, {text, group, state: id}, source).length}))
         // Empty side views only take room.
