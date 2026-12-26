@@ -314,6 +314,66 @@ try {
     await publisher.close();
     await author.close();
   }
+  // Run after the editorial permission assertions, with a separate administrator.
+  const owner=actors.outsider, email=credentials.get('outsider')!.email;
+  const operator=await auth.createUser({email:'operator'+stamp+'@example.test',password,emailVerified:true});
+  await db.doc('admins/'+operator.uid).set({active:true,uid:operator.uid});
+  await db.doc('appMeta/seedState').set({seeded:true});
+  const desk=await login('author',1280), supplier=await login('outsider',390);
+  await desk.evaluate(async ({email,password})=>{
+    const sdk=await import('/src/firebase.ts' as string);
+    await sdk.signInWithEmailAndPassword(sdk.auth,email,password);
+  },{email:operator.email!,password});
+  const invite=await desk.evaluate(async email=>{
+    const {invitation}=await import('/src/services/partnerInvites.ts' as string);
+    return invitation('create',{dest:'phuket',lang:'ru',lane:'services',email});
+  },email);
+  assert.ok(invite.id);
+  const ref=db.doc('partnerInvitations/'+invite.id);
+  const path=await desk.evaluate(async id=>{
+    const {supplierHref}=await import('/src/domain/invite.ts' as string);
+    return supplierHref('phuket','ru','services')+'&invitation='+id;
+  },invite.id);
+  supplier.setDefaultTimeout(60000);
+  await supplier.goto(base+path,{waitUntil:'domcontentloaded'});
+  const form=supplier.locator('#partner-form');
+  const fields=form.locator('input[type=text][required]');
+  for(const [i,value] of ['Partner QA '+stamp,'QA Contact','+12025550123'].entries())await fields.nth(i).fill(value);
+  await form.locator('input[type=email]').fill(email);
+  await form.locator('textarea').fill('Synthetic test service in Kata');
+  const submission=supplier.waitForResponse(r=>r.url().endsWith('/api/partner-invites')&&r.request().postDataJSON().action==='submitted');
+  await form.locator('button[type=submit]').click();
+  assert.equal((await submission).status(),200);
+  const tracked=await ref.get(),partnerId=tracked.get('partnerId');
+  assert.ok(tracked.get('opened')&&tracked.get('started')&&tracked.get('submitted')&&partnerId);
+  const account=db.doc('partnerAccounts/'+partnerId);
+  assert.equal((await account.get()).get('status'),'pending');
+  assert.equal((await account.get()).get('userId'),owner);
+  await desk.evaluate(async partnerId=>{
+    const api=await import('/src/services/firestoreService.ts' as string);
+    await api.updatePartnerAccountAdmin({partnerId,status:'approved',verificationTier:'verified_partner',commissionOverridePct:12});
+  },partnerId);
+  assert.equal((await account.get()).get('status'),'approved');
+  const listing=await supplier.evaluate(async owner=>{
+    const api=await import('/src/services/firestoreService.ts' as string);
+    return api.createServiceProviderListing({destinationId:'phuket',name:'Invited QA Service',category:'legal',area:'Kata',priceAmount:135,description:'Synthetic test service in Kata'},owner,false);
+  },owner);
+  const card=db.doc('serviceProviders/'+listing);
+  assert.equal((await card.get()).get('approvalStatus'),'pending');
+  assert.equal((await card.get()).get('ownerId'),owner);
+  await supplier.evaluate(async()=>{const sdk=await import('/src/firebase.ts' as string);await sdk.auth.signOut()});
+  const visible=()=>supplier.evaluate(async id=>{
+    const api=await import('/src/services/firestoreService.ts' as string);
+    return (await api.fetchServiceProviders()).some((row:{id:string})=>row.id===id);
+  },listing);
+  assert.equal(await visible(),false);
+  await desk.evaluate(async id=>{
+    const api=await import('/src/services/firestoreService.ts' as string);
+    await api.moderateListing('serviceProviders',id,'approved');
+  },listing);
+  assert.equal(await visible(),true);
+  console.log('PASS personal link, 390px application, approval, same supplier service, guest hidden then published');
+  await supplier.close();await desk.close();
   assert.deepEqual(errors,[]);
 }catch(error){
  console.error('Publishing page errors:',errors);
