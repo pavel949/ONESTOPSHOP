@@ -6,6 +6,7 @@ import {RequestReceipt} from './RequestFields'
 import {BuyerBrief} from './BuyerBrief'
 import {CatalogState} from '../domain/catalogState';
 import {niches} from '../domain/marketHubs';
+import {marketLabel} from '../domain/marketCopy';
 import {ProjectDirectory,useProjects} from './ProjectDirectory';
 import {alsoOfferedForRent,saleSlice,eligibleSales,unitSaleMode} from '../domain/projectShowcase';
 import { AccountShelf } from './AccountShelf';
@@ -479,7 +480,7 @@ export default function InvestmentRealEstate({
   return (
     <div className="space-y-4">
       <MarketplacePageHeader
-        title={collection ? t(collection[2], collection[3]) : t('Покупка недвижимости', 'Homes for sale')}
+        title={collection ? t(collection[2], collection[3]) : marketLabel(t, 'investments')}
         destinationLabel={destinationName}
         backAction={
           activeSection !== 'all'

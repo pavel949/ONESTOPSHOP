@@ -112,6 +112,7 @@ after(async () => {
 });
 import * as storefront from '../src/domain/storefrontSearch';
 import {showcase,saleSlice,eligibleSales} from '../src/domain/projectShowcase'
+import {matchOfferingToExperienceShowcase} from '../src/domain/dailyCollections'
 import {vehicleInventory} from '../src/domain/vehicleInventory'
 import {vehicleKey,vehicleMatches} from '../src/domain/vehicleTerms'
 import {anyBoat,yachtMatches} from '../src/domain/yachtOptions'
@@ -154,11 +155,11 @@ function extract(file, names) {
       projectForMarket, guideLinks: {}, ...selectors, ...storefront, ...treeNodes, cuisines,
       // No extra quick filters or local label overrides in this fixture.
       situations:[],
+      // Editorial content is not part of this fixture.
+      destinationEvents:[],destinationPlaces:[],matchOfferingToExperienceShowcase,
       areas:[],classes:[],browse: {matches:()=>true,count:0}, shelf:{find:()=>undefined,text:()=>''},
       useMemo: (fn) => fn(),
       guestCatalogOfferings,
-      // App's search also reads published events and island guides; this fixture has none.
-      destinationEvents: [], destinationPlaces: [],
       preview: false,
       getPropertyDisplayCode,
       subcategoryLabel,

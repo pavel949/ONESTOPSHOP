@@ -636,7 +636,7 @@ export default function ExperiencesAndCatalog({
       ['yachts',t('Яхты и катамараны','Yachts & catamarans')],
       ['restaurants',t('Рестораны и гастрономия','Restaurants & dining')],
       ['shows',t('Шоу и билеты','Shows & tickets')],
-      ['wellness',t('Спа, велнес и отдых','Spa, wellness & leisure')],
+      ['wellness',t('Спа и велнес','Spa & wellness')],
     ] as const).flatMap(([slug,title])=>{
       const page=niches.find(n=>n[0]==='experiences'&&n[1]===slug);
       return page?[{id:slug,title,active:false,open:()=>browseNav.open(page)}]:[];
@@ -1161,7 +1161,7 @@ export default function ExperiencesAndCatalog({
           ]}/>}
           <SearchAssistance initialGuests={minGuests} destinationId={destinationId} key={JSON.stringify([destinationId, selectedVerticalId,dateFilter,guests,searchQuery])} type="experience_enquiry" topic={t('Подбор впечатлений','Experience request')+' · '+destinationName}
             initialDate={dateFilter} kind={restaurantNiche?'dining':yachting?'yacht':'tour'}
-            criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны и гастрономия','Restaurants & dining'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):wellnessNiche?t('Спа, велнес и отдых','Spa, wellness & leisure'):'',searchQuery.trim()]}
+            criteria={[activeVertical?getVerticalTitle(activeVertical):restaurantNiche?t('Рестораны и гастрономия','Restaurants & dining'):selectedVerticalId==='hub:yachts'?t('Яхты и катамараны','Yachts & catamarans'):wellnessNiche?t('Спа и велнес','Spa & wellness'):'',searchQuery.trim()]}
             authenticated={isAuthenticated} login={onRequireAuth} send={onCreateEnquiry}/>
         </div>
       )}
