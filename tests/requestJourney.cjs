@@ -13,10 +13,8 @@ try{
  await p.goto('http://127.0.0.1:3177/?tab=home&lang=ru')
  await p.locator('[data-support]').waitFor()
  const service=key==='services'
- // A demand-ordered shelf can move the category cards without changing their booking flow.
- // Select the user-visible category, not its previous ordinal position.
- const category=['Яхты и катамараны','Экскурсии','Рестораны и гастрономия'][i]
- const card=service?p.locator('main button[data-shortcut='+['transfers','car-rental','fast-track'][i]+']'):p.locator('[data-shelf='+key+'] .offer-strip > *').filter({has:p.getByText(category,{exact:true})})
+ // Every category opens from the list of things the team arranges.
+ const card=p.locator('main button[data-shortcut='+(service?['transfers','car-rental','fast-track']:['yachts','tours','restaurants'])[i]+']')
  await card.tap()
  if(!service){
  const route=['yachts','tours','restaurants'][i]

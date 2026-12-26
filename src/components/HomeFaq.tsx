@@ -2,7 +2,8 @@ import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLanguage } from '../i18n';
 
-export const HomeFaq: React.FC = () => {
+/** The usual questions, closed until asked. */
+export function FaqList({ firstOpen = false }: { firstOpen?: boolean }) {
   const { t } = useLanguage();
 
   const items = [
@@ -39,6 +40,30 @@ export const HomeFaq: React.FC = () => {
   ];
 
   return (
+    <div className="divide-y divide-line border-y border-line">
+      {items.map((item, idx) => (
+        <details key={item.q} open={firstOpen && idx === 0} className="group py-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
+            <span className="text-base font-semibold text-ink">
+              {item.q}
+            </span>
+            <ChevronDown
+              className="size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <p className="pt-2 pr-6 text-sm text-muted leading-relaxed">
+            {item.a}
+          </p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+export const HomeFaq: React.FC = () => {
+  const { t } = useLanguage();
+  return (
     <section
       data-home-faq=""
       aria-label={t('Вопросы и ответы', 'Questions and answers')}
@@ -56,23 +81,8 @@ export const HomeFaq: React.FC = () => {
         </p>
       </div>
 
-      <div className="lg:col-span-8 divide-y divide-line border-y border-line">
-        {items.map((item, idx) => (
-          <details key={item.q} open={idx === 0} className="group py-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">
-              <span className="text-base font-semibold text-ink">
-                {item.q}
-              </span>
-              <ChevronDown
-                className="size-4 shrink-0 text-muted transition-transform duration-150 group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <p className="pt-2 pr-6 text-sm text-muted leading-relaxed">
-              {item.a}
-            </p>
-          </details>
-        ))}
+      <div className="lg:col-span-8">
+        <FaqList firstOpen />
       </div>
     </section>
   );

@@ -221,12 +221,10 @@ export function renderPage(template: string, origin: string, req: PageRequest, p
   const lifestyleLink = home ? `<a href="/lifestyle/phuket?lang=${lang}">Phuket Lifestyle</a>` : '';
   const aboutLink = home ? `<a href="${aboutHref('about', lang)}">${escapeHtml(aboutCopy[lang].links.about)}</a>` : '';
   if (home && preload) {
-    const heroTitle = lang === 'ru'
+    const heroTitle = lang === 'ru' ? 'Где вы проснётесь на Пхукете?' : 'Where will you wake up in Phuket?';
+    const heroSubtitle = lang === 'ru'
       ? 'Виллы и жильё на Пхукете с местной командой'
       : 'Villas and stays in Phuket, backed by a local team';
-    const heroSubtitle = lang === 'ru'
-      ? 'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.'
-      : 'Rent or buy a home, book island experiences, and get everyday errands handled in one place.';
     const intro = `<div id="root">${launchHeader}<main class="launch-home"><section class="launch-hero"><img src="${preload[1]}"${preload[2] ? ` srcset="${preload[2]}" sizes="100vw"` : ''} fetchpriority="high" alt=""/><span class="launch-hero-scrim" aria-hidden="true"></span><div class="launch-hero-copy"><h1>${heroTitle}</h1><p>${heroSubtitle}</p></div></section><nav class="launch-links"><a href="/phuket/guides" hreflang="ru">${lang === 'ru' ? 'Гиды по Пхукету' : 'Phuket guides · RU'}</a>${safetyLink}${aboutLink}${lifestyleLink}</nav></main></div>`;
     return html.replace('<div id="root"></div>', () => intro);
   }

@@ -40,6 +40,9 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         const magazine = page.locator('a[href^="/lifestyle/phuket"]:not([href*="read="]):visible').first();
         await magazine.click();
         await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
+        // From the home it lands on the guides themselves; from the edition they are one tap away.
+        await page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' }).waitFor();
+        await open('/lifestyle/phuket?lang=en');
         const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});
         await archive.locator('summary').click();
         const search = page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' });

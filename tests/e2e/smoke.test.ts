@@ -74,15 +74,16 @@ describe('public pages', () => {
       const arrive = form.getByLabel('Заезд', { exact: true });
       const depart = form.getByLabel('Выезд', { exact: true });
       const main = page.locator('main');
-      await main.getByRole('heading', { name: /Виллы и жильё на Пхукете/, level: 1 }).waitFor();
+      await main.getByRole('heading', { name: 'Где вы проснётесь на Пхукете?', level: 1 }).waitFor();
       const shortcuts = await main.locator('[data-home-popular-services] [data-shortcut]').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-shortcut')));
       assert.deepEqual(shortcuts.slice(0, 2), ['events', 'tours'], 'Experiences lead in menu order');
       const experiences = ['events', 'tours', 'yachts', 'restaurants', 'shows', 'wellness'];
       assert.equal(shortcuts.find(id => !experiences.includes(id)), 'car-rental', 'Phuket demand-ranked services');
       assert.equal(shortcuts.filter(id => id === 'transfers').length, 1, 'transfer shortcut remains available');
-      await main.getByRole('button', { name: 'Выбрать даты' }).click();
-      assert.equal(await main.locator('[data-deck-card="rent"]').getAttribute('aria-selected'), 'true');
-      assert.equal(await arrive.evaluate((e) => e === document.activeElement), true);
+      // Four equal first steps; a stay is only the one already open.
+      const steps = main.getByRole('group', { name: 'С чего начнём?' }).getByRole('button');
+      assert.deepEqual(await steps.allInnerTexts(), ['Снять жильё', 'Купить жильё', 'Спросить команду', 'Читать журнал']);
+      assert.equal(await steps.first().getAttribute('aria-pressed'), 'true');
       const fallbackIn = await arrive.inputValue();
       const after = (offset: number) => new Date(Date.parse(fallbackIn) + offset * 86400000).toISOString().slice(0, 10);
       await arrive.fill(after(3));
@@ -240,7 +241,7 @@ describe('home page', () => {
     const body = await page.evaluate(() => document.body.innerText);
     assert.doesNotMatch(body, /40\+/);
     assert.doesNotMatch(body, /@ignatevestate/);
-    const find = await page.getByRole('button', { name: 'Найти', exact: true }).first().boundingBox();
+    const find = await page.getByRole('button', { name: 'Показать жильё', exact: true }).boundingBox();
     assert.ok(find && find.y + find.height / 2 <= 844, `search button at y=${find?.y}`);
     await ctx.close();
   });
@@ -251,9 +252,10 @@ describe('search history and constraints', () => {
     const page = await browser.newPage(MOBILE);
     try {
       await open(page, 'tab=home&lang=ru');
-      const submit = page.locator('form button[type=submit]').first();
+      const submit = page.locator('#hero-marketplace-search button[type=submit]');
+      await page.locator('#hero-search-query').fill('я');
       await submit.click();
-      await page.locator('.search-categories[open]').waitFor();await page.keyboard.press('Escape');
+      await page.locator('#hero-query-hint').waitFor();
       await page.locator('#hero-search-query').fill('zzzz999xyz');
       await submit.click();
       assert.ok(await page.getByText(/ничего не нашли/).isVisible());
@@ -261,17 +263,59 @@ describe('search history and constraints', () => {
     } finally { await page.close(); }
   });
 
+  it('takes each first step of the Phuket home where it promises', async () => {
+    const page = await browser.newPage(MOBILE);
+    try {
+      const start = async (step: string, text: string) => {
+        await open(page, 'tab=home&lang=ru');
+        await page.locator(`[data-hero-intent=${step}]`).click();
+        if (text) await page.locator('#hero-search-query').fill(text);
+        await page.locator('#hero-marketplace-search button[type=submit]').click();
+      };
+      await start('stay', 'Банг Тао');
+      await page.waitForURL((url) => url.pathname === '/phuket/real-estate/rentals');
+      assert.ok(await page.evaluate(() => history.state.search?.checkInDate));
+      await page.goBack();
+      await page.locator('[data-hero-intent=stay][aria-pressed=true]').waitFor();
+      await start('buy', '');
+      await page.waitForURL((url) => url.searchParams.get('tab') === 'investments');
+      await page.goBack();
+      await page.locator('[data-hero-intent=buy][aria-pressed=true]').waitFor();
+      await start('read', 'Камала');
+      await page.waitForURL((url) => url.pathname === '/lifestyle/phuket');
+      assert.equal(new URL(page.url()).searchParams.get('q'), 'Камала');
+      await open(page, 'tab=home&lang=ru');
+      await page.evaluate(() => { window.open = ((url: string) => { (window as any).sent = url; return null; }) as any; });
+      await page.locator('[data-hero-intent=ask]').click();
+      await page.locator('#hero-search-query').fill('Трансфер на пятерых');
+      await page.locator('#hero-marketplace-search button[type=submit]').click();
+      const sent = new URL(await page.evaluate(() => (window as any).sent));
+      assert.match(sent.href, /66954243332/);
+      assert.match(sent.searchParams.get('text') ?? '', /Трансфер на пятерых/);
+    } finally { await page.close(); }
+  });
+
+  it('does not call the rental catalogue empty while our own homes are in it', async () => {
+    const page = await browser.newPage(MOBILE);
+    try {
+      await open(page, 'tab=home&lang=ru');
+      await page.locator('[data-search-mode]').click();
+      await page.locator('[data-mode=rent]').click();
+      await page.locator('[data-shelf=rentals]').waitFor();
+      assert.equal(await page.getByText('В этом разделе пока нет предложений.').count(), 0);
+    } finally { await page.close(); }
+  });
+
   it('lets users choose a result group for Bangtao', async () => {
     const page = await browser.newPage(MOBILE);
     try {
       await open(page, 'tab=home&lang=ru');
-      const form = page.locator('form:has(#hero-search-query)');
-      assert.equal(await form.locator('#hero-guests').count(),0);
       await page.locator('#hero-search-query').fill('Bangtao');
-      await form.locator('button[type=submit]').click();
+      await page.locator('#all-results [data-result-group=services]').waitFor();
       assert.equal(new URL(page.url()).searchParams.get('tab'),'home');
       await page.locator('#all-results [data-result-group=services] header button').click();
       await page.waitForURL(/tab=services/, {timeout:10000});
+      assert.equal(await page.evaluate(() => history.state.search?.checkInDate), '', 'stay dates stay with stays');
       await page.reload();
       await page.waitForFunction(() => [...document.querySelectorAll('input')].some(i=>i.value==='Bangtao'));
       await page.goBack();
@@ -691,7 +735,7 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    await page.waitForURL(/\/phuket\/sos/)
    await page.locator('[data-sos-route] a[href="tel:1669"]').first().waitFor()
    await open(page,'tab=home&lang=en')
-   await page.getByRole('link',{name:'Browse all guides'}).click()
+   await page.getByRole('link',{name:'All areas and guides'}).click()
    await page.waitForURL(/lifestyle\/phuket\?lang=en#lifestyle-library/)
    const library=page.locator('#lifestyle-library')
    await library.getByRole('button',{name:'Moving',exact:true}).click()
@@ -705,7 +749,7 @@ it('Phuket knowledge search, saved checks, safety and rental handoff on phone an
    assert.ok(await library.evaluate(el=>el.scrollWidth<=el.clientWidth))
    assert.equal(await dialog.count(),0)
    await open(page,'tab=home&lang=en')
-   await page.locator('[data-magazine] a[href*="read=rawai"]').click()
+   await page.locator('[data-home-neighbourhoods] a[href*="read=rawai"]').click()
    await page.locator('#lifestyle-library').getByText(/Find stays · Rawai/).click()
    await page.waitForURL(/tab=stays/)
    assert.ok(!page.url().includes('read='))
@@ -727,7 +771,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
     await page.setViewportSize({width,height:900})
     await page.waitForTimeout(200)
     const utilityScope=page.locator('header.site-header')
-    const guide=page.locator('[data-magazine] a[data-open-edition]')
+    const guide=page.locator('[data-home-neighbourhoods] a[href$="#lifestyle-library"]').first()
     const assistance=utilityScope.getByRole('button',{name:'SOS',exact:true})
     assert.equal(await guide.count(),1,lang+' guide '+width)
     assert.equal(await assistance.count(),1,lang+' emergency access '+width)
@@ -736,7 +780,7 @@ it('home and guide controls fit eight viewport widths with keyboard access',asyn
      assert.ok(box&&box.height>=44&&box.x>=0&&box.x+box.width<=width+1,lang+' utility '+width)
     }
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),lang+' home '+width)
-    assert.equal(await guide.getAttribute('href'),'/lifestyle/phuket?lang='+lang)
+    assert.equal(await guide.getAttribute('href'),'/lifestyle/phuket?lang='+lang+'#lifestyle-library')
     const trigger=assistance
     await trigger.focus()
     await page.keyboard.press('Enter')

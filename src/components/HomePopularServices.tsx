@@ -38,7 +38,7 @@ type ShortcutChip = {
   shop?: string;
 };
 
-const SERVICE_CHIPS: ShortcutChip[] = [
+export const SERVICE_CHIPS: ShortcutChip[] = [
   { slug: 'transfers', ru: 'Трансферы', en: 'Transfers', Icon: PlaneLanding },
   { slug: 'car-rental', ru: 'Аренда авто', en: 'Car rental', Icon: Car },
   { slug: 'bike-rental', ru: 'Аренда байков', en: 'Bike rental', Icon: Bike, shop: 'bikes' },
@@ -48,7 +48,7 @@ const SERVICE_CHIPS: ShortcutChip[] = [
   { slug: 'visas', ru: 'Визы', en: 'Visas', Icon: Stamp },
 ];
 
-const EXPERIENCE_CHIPS: ShortcutChip[] = [
+export const EXPERIENCE_CHIPS: ShortcutChip[] = [
   { slug: 'events', ru: 'Афиша событий', en: 'Events', Icon: Calendar },
   { slug: 'tours', ru: 'Экскурсии', en: 'Tours', Icon: Map },
   { slug: 'yachts', ru: 'Яхты и катамараны', en: 'Yachts & catamarans', Icon: Sailboat },

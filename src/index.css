@@ -64,6 +64,23 @@
   @media (width >= 40rem) { font-size: 40px; line-height: 1.12; }
   @media (width >= 64rem) { font-size: 48px; line-height: 1.12; letter-spacing: -0.025em; }
 }
+/* The Phuket home speaks louder than a working page. */
+@utility text-hero {
+  font-family: var(--font-display);
+  font-size: 40px; line-height: 1.04; font-weight: 600; letter-spacing: -0.03em;
+  @media (width >= 40rem) { font-size: 56px; }
+  @media (width >= 64rem) { font-size: 72px; }
+}
+@utility text-statement {
+  font-family: var(--font-display);
+  font-size: 36px; line-height: 1.08; font-weight: 600; letter-spacing: -0.025em;
+  @media (width >= 64rem) { font-size: 56px; }
+}
+@utility text-home {
+  font-family: var(--font-display);
+  font-size: 30px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;
+  @media (width >= 40rem) { font-size: 44px; }
+}
 @utility text-page {
   font-family: var(--font-display);
   font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em;
@@ -264,29 +281,28 @@
 .launch-nav a:hover { color: var(--color-ink); }
 .launch-tools { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
 .launch-sos { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: 0 8px; border-radius: var(--radius-ctl); font-size: 14px; font-weight: 700; color: var(--color-danger); text-decoration: none; }
-.launch-home, .launch-page { max-width: 1360px; margin: 0 auto; padding: 12px 16px 48px; }
-.launch-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end; min-height: 220px; overflow: hidden; border-radius: var(--radius-sheet); background: var(--color-navy-surface); padding: 24px 20px; color: #fff; }
-.launch-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
-.launch-hero-scrim { position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(13 37 48 / 95%), rgb(13 37 48 / 75%) 55%, rgb(13 37 48 / 35%)); }
-.launch-hero-copy { max-width: 36rem; }
-.launch-hero h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.2; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 10px; text-wrap: balance; }
-.launch-hero p { font-size: 14px; line-height: 1.625; color: var(--color-navy-muted); margin: 0; text-wrap: pretty; }
-.launch-links { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; font-size: 13px; color: var(--color-muted); }
+.launch-page { max-width: 1360px; margin: 0 auto; padding: 24px 16px 48px; }
+.launch-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; background: var(--color-navy-surface); color: #fff; }
+.launch-hero img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 62% center; }
+.launch-hero-scrim { position: absolute; inset: 0; z-index: -1; }
+.launch-hero-copy { box-sizing: border-box; width: 100%; max-width: 1360px; margin: 0 auto; padding: 0 16px; }
+.launch-hero h1 { font-family: var(--font-display); font-size: 40px; line-height: 1.04; font-weight: 600; letter-spacing: -0.03em; max-width: 13em; margin: 0 0 12px; text-wrap: balance; }
+.launch-hero p { font-size: 16px; line-height: 1.5; color: var(--color-navy-muted); margin: 0; }
+.launch-links { display: flex; flex-wrap: wrap; gap: 8px 16px; max-width: 1360px; margin: 16px auto 0; padding: 0 16px; font-size: 13px; color: var(--color-muted); }
 .launch-links a { color: inherit; text-decoration: none; padding: 6px 0; }
 .launch-links a:hover { color: var(--color-brand); text-decoration: underline; }
-.launch-page { padding-top: 24px; }
 .launch-page h1 { font-family: var(--font-display); font-size: 30px; line-height: 1.2; font-weight: 700; color: var(--color-ink); margin: 0 0 10px; }
 .launch-page p { font-size: 15px; line-height: 1.6; color: var(--color-muted); max-width: 44rem; }
 @media (min-width: 640px) {
   .launch-masthead { padding: 0 24px; height: 63px; gap: 12px; }
   .launch-brand { font-size: 20px; gap: 6px; }
-  .launch-home, .launch-page { padding: 20px 32px 48px; }
-  .launch-hero { min-height: 340px; justify-content: center; padding: 40px; }
-  .launch-hero-scrim { background: linear-gradient(to right, rgb(13 37 48 / 95%), rgb(13 37 48 / 75%) 55%, rgb(13 37 48 / 30%)); }
-  .launch-hero h1 { font-size: 48px; line-height: 1.12; letter-spacing: -0.02em; }
-  .launch-hero p { font-size: 16px; }
+  .launch-page { padding: 24px 32px 48px; }
+  .launch-hero-copy, .launch-links { padding-inline: 32px; }
+  .launch-hero h1 { font-size: 56px; }
+  .launch-hero p { font-size: 18px; }
 }
 @media (min-width: 1024px) {
+  .launch-hero h1 { font-size: 72px; }
   .launch-masthead { height: 67px; }
   .launch-nav { display: flex; flex: 1; justify-content: center; }
 }
@@ -301,6 +317,23 @@
   .text-\[\#8A929A\]:not(svg),
   .text-\[\#7C848D\]:not(svg) { color: var(--text-secondary); }
 }
+
+/* Guests in the one-row home search: the row itself is the box. */
+main .home-hero select:not(.opacity-0):not([multiple]):not([size]) { min-height: 28px; padding: 0 1.5rem 0 0; border: 0; border-radius: 4px; background-position: right center; font-size: 16px; }
+
+/* First screen of the Phuket home. The server shell and the page share one height, scrim and text position. */
+.home-bleed { margin-inline: calc(50% - 50vw); }
+.home-hero, .launch-hero { min-height: 640px; padding-block: 32px 20px; }
+.launch-hero { justify-content: flex-end; }
+/* Room for the steps and the search form, so the headline does not move when the page takes over. */
+.launch-hero-copy { margin-bottom: 369px; }
+@media (min-width: 640px) { .launch-hero-copy { margin-bottom: 338px; } }
+@media (min-width: 1024px) { .launch-hero-copy { margin-bottom: 217px; } }
+.home-hero-scrim, .launch-hero-scrim { background: linear-gradient(to top, rgb(5 20 28 / 90%), rgb(5 20 28 / 64%) 50%, rgb(5 20 28 / 8%)); }
+.home-hero-photo { animation: home-photo 0.35s ease-out; }
+@keyframes home-photo { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .home-hero-photo { animation: none; } }
+@media (min-width: 1024px) { .home-hero, .launch-hero { min-height: 660px; padding-block: 72px 32px; } }
 
 /* Destination search keeps crisp spacing across desktop and mobile. */
 .intro-search[data-compact=true]{

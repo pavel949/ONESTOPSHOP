@@ -9,12 +9,13 @@ import ConfirmHost, { askConfirm } from './components/ConfirmDialog';
 import {Publications,usePublications} from './components/ProjectDirectory';
 import { PAGE_FILTER_KEYS } from './hooks/useUrlFilters';
 import {rememberHomeScroll, restoreHomeScroll} from './components/homeScroll'
-import {HomeRentals} from './components/HomeRail'
-import { prioritizePhuketDemand } from './domain/phuketDemand';
+import {HomeRentals,HomeStays} from './components/HomeRail'
+import {HomeStayThenBuy} from './components/HomeStayThenBuy'
+import {HomeAsk} from './components/HomeAsk'
+import {HomeToday} from './components/HomeToday'
 import {GuestRequestHost,GuestRequests,sendAsGuest} from './components/GuestRequest'
 import type {GuestChannel} from './domain/guestRequest'
 import { editorialDevelopment } from './data/developments';
-import {HomeTrust} from './components/HomeTrust';
 import {HeaderPreferences,useThemePreference} from './components/HeaderPreferences';
 import {useWide} from './hooks/useWide';
 import {HomeNeighbourhoods} from './components/HomeNeighbourhoods';
@@ -285,7 +286,7 @@ import { subscribeUserOps, type AppNotification } from './services/realtime';
 import type { SearchSources } from './utils/federatedSearch';
 import {BrowseContext,Suggestions} from './components/Discover';
 import MarketplaceGrid,{NicheLinks} from './components/MarketplaceGrid';
-import { StartVisit, VisitPlanner } from './components/VisitPlanner';
+import { VisitPlanner } from './components/VisitPlanner';
 import { fromQuiz, visitTarget, type Task as VisitTask, type Preferences, type Visit } from './domain/visit';
 import { supplierHref, supplierLane } from './domain/invite';
 import { RequestMember } from './components/RequestSignIn';
@@ -2605,6 +2606,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     setActiveTab('relocation');
     window.scrollTo(0, 0);
   }
+  function bookTransfer() {
+    const own = latestConfirmedTransferStay(bookings, liveUid, activeDestinationId);
+    handleNavigateQuickAction({tab:'services',serviceCategory:'transfer',...(own ? {relatedBookingId: own.id} : {})});
+    window.scrollTo(0,0);
+  }
   function openTrip() {
     setAccountMenuOpen(false);
     setOpenNavMenu(null);
@@ -2683,6 +2689,14 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     } else void handleRoleSwitch('admin');
   };
 
+  /** The Phuket home. Its other search modes and the other cities keep the catalogue layout. */
+  const phuketHome = activeTab === 'home' && homeMode === 'all' && activeDestinationId === 'phuket';
+  const homePromos = homeMode === 'all' && !dbLoading && !catalogError && (
+    <PromoSpotlightBand
+      promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
+      onSelectPromo={handleSelectPromo}
+    />
+  );
   const catalogNotice = preview ? (
     <p role="status" className="py-1 text-xs text-center">{t('Демокаталог · Фото для примера', 'Demo catalog · Illustrative photos')}</p>
   ) : retryingCatalog ? (
@@ -3041,6 +3055,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       </a>
                       <button type="button" className="flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={openTrip}>
                         <ListChecks size={17}/>{t('План поездки','Trip plan')}
+                      </button>
+                      <button type="button" data-plan aria-haspopup="dialog" className="flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setPlannerOpen(true)}}>
+                        <Compass size={17}/>{visit ? t('С чего начать','Your next steps') : t('Что вы планируете?','What brings you here?')}
                       </button>
                       {bundleItems.length>0&&<button type="button" className="xl:hidden flex gap-2 items-center min-h-11 px-3 text-sm font-medium text-brand" onClick={()=>{setAccountMenuOpen(false);setBundleDrawerOpen(true)}}>
                         <ShoppingBag size={17}/>{t('Корзина','Basket')} · {bundleItems.length}
@@ -3575,11 +3592,6 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         onOpenMarketHub={(hub) => (hub === 'situations' ? openSituation() : openMarket(hub))}
                         topics={chapters}
                         onHeroSearch={routeHeroSearch}
-                        onOpenBookedStay={() => {
-                          const own = latestConfirmedTransferStay(bookings, liveUid, activeDestinationId);
-                          handleNavigateQuickAction({tab:'services',serviceCategory:'transfer',...(own ? {relatedBookingId: own.id} : {})});
-                          window.scrollTo(0,0);
-                        }}
                         regionalSources={regionalSources}
                         searchSources={searchSources}
                         marketStats={{
@@ -3628,6 +3640,32 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
+                      {phuketHome ? (
+                      <div className="flex flex-col gap-14 pt-8 sm:pt-12 lg:gap-24 lg:pt-16">
+                        {(!catalogError||preview)&&catalogNotice}
+                        <HomeStays
+                          projects={market.projects}
+                          region="phuket"
+                          open={openHomeProject}
+                          all={()=>{openMarket('stays');setRealEstateView('projects')}}
+                        />
+                        <HomeStayThenBuy
+                          projects={market.projects}
+                          rent={openHomeProject}
+                          all={()=>routeHeroSearch({marketMode:'buy',query:'',checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
+                        />
+                        <HomeNeighbourhoods allHref={magazineHref} />
+                        {homePromos}
+                        <HomeToday all={()=>openEventsWithParams({})} />
+                        <Suspense fallback={null}><DestinationDiscovery fresh dest="phuket" magazine={magazineHref}/></Suspense>
+                        <HomeAsk
+                          open={openMarket}
+                          openShop={(id) => { openMarket('services'); setShopId(id); }}
+                          openTrip={activeRole==='tourist'||activeRole==='expat'?openTrip:undefined}
+                          bookTransfer={bookTransfer}
+                        />
+                      </div>
+                      ) : (
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
 
@@ -3670,14 +3708,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </div>
                         )}
 
-                        {homeMode === 'all' && !dbLoading && !catalogError && (
-                          <PromoSpotlightBand
-                            promotions={getActivePromosForDestination(promotions,activeDestinationId).filter(p=>linkedPromotion(p,market))}
-                            onSelectPromo={handleSelectPromo}
-                          />
-                        )}
+                        {homePromos}
 
-                        {prioritizePhuketDemand(activeDestinationId === 'phuket' && homeMode === 'all', [
+                        {[
                           {slot:'rentals', element: (homeMode === 'all' || homeMode === 'rent') && (
                           <HomeRentals
                             projects={market.projects}
@@ -3686,7 +3719,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             all={()=>{openMarket('stays');setRealEstateView('projects')}}
                           />
                         )},
-                          {slot:'neighbourhoods', element: activeDestinationId === 'phuket' && (homeMode === 'all' || homeMode === 'rent') && (
+                          {slot:'neighbourhoods', element: activeDestinationId === 'phuket' && homeMode === 'rent' && (
                           <HomeNeighbourhoods allHref={magazineHref} />
                         )},
                           {slot:'suggestions', element: (homeMode === 'all' || homeMode === 'experiences' || homeMode === 'services') && (
@@ -3695,14 +3728,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             services={market.services}
                             tours={market.tours}
                             reviews={reviews}
-                            only={homeMode === 'services' ? 'services' : activeDestinationId === 'phuket' && homeMode === 'all' ? undefined : 'experiences'}
-                            demandOrder={activeDestinationId === 'phuket' && homeMode === 'all'}
+                            only={homeMode === 'services' ? 'services' : 'experiences'}
                             search={(marketMode,query)=>routeHeroSearch({marketMode,query,checkInDate:'',checkOutDate:'',guests:1,timestamp:Date.now()})}
                           />
                         )},
                           {slot:'popular-services', element: homeMode === 'all' && (
                           <HomePopularServices
-                            demandOrder={activeDestinationId === 'phuket'}
                             onOpen={openMarket}
                             onOpenShop={(id) => { openMarket('services'); setShopId(id); }}
                           />
@@ -3724,12 +3755,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                             }}
                           />
                         )},
-                        ], row=>row.slot).map(({slot,element})=><React.Fragment key={slot}>{element}</React.Fragment>)}
+                        ].map(({slot,element})=><React.Fragment key={slot}>{element}</React.Fragment>)}
 
                         {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&<Suspense fallback={null}><DestinationDiscovery dest={activeDestinationId} magazine={magazineHref}/></Suspense>}
                         {homeMode === 'all' && <HomeFaq />}
-                        {homeMode === 'all' && <div className="sm:hidden"><StartVisit resume={!!visit} open={()=>setPlannerOpen(true)}/></div>}
-                        {activeDestinationId==='phuket' && homeMode === 'all' && <HomeTrust locale={locale}/>}
                         {!canPublish && homeMode === 'all' && <a data-supply-home href={supplierHref(activeDestinationId,locale,'stays')} className="group flex flex-wrap gap-3 items-center justify-between rounded-card p-4 bg-field border border-line hover:border-ocean">
                           <span className="font-semibold text-ink">{t('Сдаёте жильё, проводите экскурсии или оказываете услуги?','Have a property, activity or service to offer?')}</span>
                           <span className="min-h-11 inline-flex items-center rounded-full px-4 bg-mist text-brand font-bold group-hover:underline">{t('Стать партнёром','Become a partner')} →</span>
@@ -3744,6 +3773,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           </div>
                         </section>
                       </MarketplaceGrid>
+                      )}
                                     </motion.div>
               )}
 

@@ -12,6 +12,7 @@ import { destinationDay } from '../domain/destinationClock';
 import { commonAreas } from '../data/commonAreas';
 import { publishedPrice } from '../domain/catalogPresentation';
 import { CardImage } from './CardImage';
+import { rentable } from '../domain/homeStays';
 import type { PropertyComplex } from '../types';
 
 const LAYANTARA_ID = 'layantara-villa-resort';
@@ -85,29 +86,20 @@ export function HomeRail({
   );
 }
 
-export function HomeRentals({
-  projects,
-  region,
-  open,
-  all,
-}: {
+type RentalsProps = {
   projects: PropertyComplex[];
   region: string;
   open: (key: string) => void;
   all: () => void;
-}) {
+};
+
+/** Residences for rent in one region, each with its photo, contents and the lowest price we can stand behind. */
+function useHomeRentals(projects: PropertyComplex[], region: string) {
   const { t } = useLanguage();
   const { formatPrice } = useCurrency();
   const stock = useStock();
   const units = configuredHomes(stock);
-  const rows = useProjects(region, projects).filter(
-    (r) =>
-      r.visible &&
-      r.setting.rent !== false &&
-      (r.rent ||
-        r.rental ||
-        (region === 'phuket' && units.some((u) => u.project === r.id)))
-  );
+  const rows = useProjects(region, projects).filter((r) => rentable(r, region));
   if (region === 'phuket') {
     // Featured only if present and visible in the city's existing rental inventory.
     rows.sort((a, b) => Number(b.id === LAYANTARA_ID) - Number(a.id === LAYANTARA_ID));
@@ -122,17 +114,7 @@ export function HomeRentals({
     return Number.isFinite(minVal) ? Math.round(minVal / 100) : null;
   };
 
-  return (
-      <HomeRail
-        id="rentals"
-        title={t('Жильё в аренду', 'Homes for rent')}
-        subtitle={t(
-          'Виллы и квартиры по дням и помесячно. Даты и цену подтверждает команда на Пхукете.',
-          'Villas and apartments by the night or month. Our Phuket team confirms dates and price.'
-        )}
-        all={all}
-      >
-        {rows.map((r, i) => {
+  return rows.map((r, i) => {
           const photo =
             commonAreas(r.id)[0] ||
             (r.id === LAYANTARA_ID
@@ -197,6 +179,24 @@ export function HomeRentals({
               ? t('Виллы с бассейном', 'Pool villas')
               : '';
 
+          return { row: r, photo, priceNode, inventoryLabel, homes: groups[i] };
+  });
+}
+
+export function HomeRentals({ projects, region, open, all }: RentalsProps) {
+  const { t } = useLanguage();
+  const rows = useHomeRentals(projects, region);
+  return (
+      <HomeRail
+        id="rentals"
+        title={t('Жильё в аренду', 'Homes for rent')}
+        subtitle={t(
+          'Виллы и квартиры по дням и помесячно. Даты и цену подтверждает команда на Пхукете.',
+          'Villas and apartments by the night or month. Our Phuket team confirms dates and price.'
+        )}
+        all={all}
+      >
+        {rows.map(({ row: r, photo, priceNode, inventoryLabel }) => {
           return (
             <button
               type="button"
@@ -240,5 +240,55 @@ export function HomeRentals({
           );
         })}
       </HomeRail>
+  );
+}
+
+/** The Phuket home shows three residences, ours first. The rest is one tap away. */
+export function HomeStays({ projects, region, open, all }: RentalsProps) {
+  const { t } = useLanguage();
+  const rows = useHomeRentals(projects, region)
+    .sort((a, b) => Number(b.row.id === LAYANTARA_ID) - Number(a.row.id === LAYANTARA_ID) || b.homes.length - a.homes.length)
+    .slice(0, 3);
+  if (!rows.length) return null;
+  return (
+    <section data-shelf="rentals" aria-labelledby="home-stays" className="space-y-6 sm:space-y-9">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 id="home-stays" className="text-home text-ink">{t('Жильё, которое наша команда знает лично', 'Stay somewhere our team knows')}</h2>
+        <button type="button" data-all-rentals onClick={all} className="min-h-11 text-base font-semibold text-ocean hover:underline cursor-pointer">
+          {t('Всё жильё в аренду', 'All homes for rent')}
+        </button>
+      </div>
+      <div className="grid gap-8 md:grid-cols-3 md:gap-6">
+        {rows.map(({ row, photo, priceNode, homes }) => {
+          // An apartment as it looks inside beats a rendering of the building; one that is also for sale has its own place below.
+          const cover = (homes.find((h) => !h.sale) ?? homes[0])?.images[0];
+          const beach = homes.length && homes.every((h) => h.beach === homes[0].beach) && homes[0].beach ? homes[0].beach : 0;
+          const facts = [
+            row.id === LAYANTARA_ID
+              ? t('Виллы с бассейном, 2 или 3 спальни', 'Pool villas, 2 or 3 bedrooms')
+              : homes.length > 0 && `${t('Квартир', 'Apartments')}: ${homes.length}`,
+            beach > 0 && beach < 1000 && beach + t(' м до пляжа', ' m from the beach'),
+            row.area && areaLabel(row.area, t),
+          ].filter(Boolean);
+          const src = cover != null ? `/bang/apartments/${cover}.webp` : photo;
+          return (
+            <button key={row.key} type="button" data-home-stay={row.id} onClick={() => open(row.id)} className="group flex flex-col gap-3.5 text-left cursor-pointer">
+              <CardImage
+                {...(src ? responsive(src, '(min-width: 768px) 420px, 100vw') : { src: undefined })}
+                alt={row.title}
+                aspectClass="h-[250px] md:h-[340px] lg:h-[420px]"
+                containerClassName="rounded-sheet"
+                className={cover != null ? 'object-[center_65%]' : ''}
+              />
+              <span className="space-y-1">
+                <strong className="block text-panel text-ink group-hover:underline">{row.title}</strong>
+                <span className="block text-base text-muted">{facts.join(' · ')}</span>
+                <span className="block text-base text-ink">{priceNode}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 }

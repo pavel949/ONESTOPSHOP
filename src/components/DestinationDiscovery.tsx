@@ -12,7 +12,7 @@ const reading = [
  ['phuket-rental-handover','Что проверить при заселении','Rental handover checklist'],
 ] as const
 
-export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bali';magazine:string}){
+export default function DestinationDiscovery({dest,magazine,fresh}:{dest:'phuket'|'bali';magazine:string;/** Show the section only when there are published stories. */fresh?:boolean}){
  const {t,lang}=useLanguage()
  const {rows:guideRows}=useGuides()
  const {articles,state}=usePublishedArticles(dest)
@@ -24,14 +24,15 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
      label:article.publishedAt?new Intl.DateTimeFormat(lang,{day:'numeric',month:'long',year:'numeric',timeZone:dest==='phuket'?'Asia/Bangkok':'Asia/Makassar'}).format(article.publishedAt):'Lifestyle'}
  })
  const guides=dest==='phuket'?lifestyleGuides(lang,guideRows):[]
- if(dest==='phuket'&&state!=='loading')for(const [id,ru,en] of reading){
+ if(dest==='phuket'&&!fresh&&state!=='loading')for(const [id,ru,en] of reading){
    if(cards.length===3)break
    const article=guides.find(g=>g.id===id)
    if(article)cards.push({href:article.href,title:t(ru,en),summary:article.summary,src:article.image,alt:article.alt,guide:true,label:t('Гид','Guide')})
  }
+ if(fresh&&!latest.length)return null
  return <section data-magazine className="space-y-4">
    <div className="flex flex-wrap items-end justify-between gap-2">
-    <h2 className="text-section text-ink">{dest==='phuket'?t('Журнал о Пхукете','Phuket journal'):t('Журнал о Бали','Bali journal')}</h2>
+    <h2 className={fresh?"text-home text-ink":"text-section text-ink"}>{dest==='phuket'?t('Журнал о Пхукете','Phuket journal'):t('Журнал о Бали','Bali journal')}</h2>
     <a data-open-edition className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand" href={magazine}>{t('Открыть журнал','Open magazine')} <ChevronRight size={16}/></a>
    </div>
    {state==='error'&&<p role="status" className="text-sm text-muted">{cards.length?t('Не удалось загрузить свежие статьи. Путеводители по Пхукету доступны.','Latest stories couldn’t load. Phuket guides are still available.'):t('Журнал временно недоступен.','The magazine is temporarily unavailable.')}</p>}
@@ -45,7 +46,7 @@ export default function DestinationDiscovery({dest,magazine}:{dest:'phuket'|'bal
       {summary&&<p className="mx-4 mb-4 text-sm text-muted line-clamp-3">{summary}</p>}
     </a>)}
    </div>}
-   {dest==='phuket'&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-ocean">
+   {dest==='phuket'&&!fresh&&<div className="flex flex-wrap items-center gap-x-5 text-sm font-semibold text-ocean">
     <span className="text-ink">{t('Гиды по Пхукету','Phuket guides')}</span>
     {Object.entries({bang: t('Бангтао', 'Bang Tao'), kamala: t('Камала', 'Kamala'), rawai: t('Раваи', 'Rawai')}).map(([id,name])=>
       <a key={id} className="inline-flex items-center min-h-11 hover:underline" href={magazine+'&read='+id+'#lifestyle-library'}>{name}<ChevronRight size={14}/></a>)}

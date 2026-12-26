@@ -27,10 +27,10 @@ try{
     }
     await width(390)
     await p.goto(base+'/?lang=en&tab=home',{waitUntil:'domcontentloaded'})
-    const planner=p.locator('[data-plan]')
-    await planner.waitFor({timeout:65000})
+    const plan=async()=>{await p.locator('.phone-menu').click({timeout:65000});await p.locator('[data-plan]').click()}
+    await p.locator('.home-hero').waitFor({timeout:65000})
     await shot('after-home')
-    await planner.click()
+    await plan()
     const visit=p.locator('dialog[data-visit]')
     await visit.waitFor()
     await shot('after-goals')
@@ -42,7 +42,7 @@ try{
     const url=await apply.getAttribute('href')
     assert.match(url,/track=experience_operator/)
     await p.goBack()
-    await planner.click()
+    await plan()
     await visit.locator('[data-step=yachts]').waitFor()
     await visit.getByText('Change goal').click()
     await visit.getByText('Customize my plan').click()

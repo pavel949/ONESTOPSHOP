@@ -1,7 +1,8 @@
 import { thb } from '../domain/thb';
-import heroBeach800 from '../assets/images/hero_phuket_beach_800.webp';
-import heroBeach1200 from '../assets/images/hero_phuket_beach_1200.webp';
-import { HERO_PHOTO_CREDIT } from '../assets/media';
+import { buyRequest, isHeroIntent, type HeroIntent } from '../domain/homeHero';
+import { rentable } from '../domain/homeStays';
+import { detectDistrictInQuery } from '../domain/searchIntent';
+import { HomeHero } from './HomeHero';
 import { availableResales, matchesManagedResale } from '../domain/managedResales';
 import {marketNames, marketLabel} from '../domain/marketCopy';
 import { heroDestinations, heroDestinationUrl } from '../domain/heroDestinations';
@@ -37,7 +38,7 @@ import {
 import { GuideContact } from './GuideContact';
 import { useProjects } from './ProjectDirectory';
 import { districtKeywords } from '../data/bangGuide';
-import { marketPath, niches, type Hub } from '../domain/marketHubs';
+import { niches, type Hub } from '../domain/marketHubs';
 import type { ChapterId } from '../domain/situations';
 import type { PlatformRole, DestinationConfig } from '../types';
 import {
@@ -108,6 +109,8 @@ export interface HeroSearchPayload {
   serviceGroup?: string;
   topic?: ChapterId;
   vertical?: string;
+  /** The step chosen on the Phuket home, so Back returns to it. */
+  step?: HeroIntent;
 }
 
 interface FirstScreenConciergeProps {
@@ -121,8 +124,6 @@ interface FirstScreenConciergeProps {
   retry?: () => void;
   onNavigateAction: (target: QuickActionTarget) => void;
   onOpenTrip: () => void;
-  /** Open the trip workflow; the link falls back to the public transfers page. */
-  onOpenBookedStay?: () => void;
   onOpenSosRoute: (topic?: SosTopicId) => void;
   onOpenMarketHub?: (hub: Hub | 'situations') => void;
   activeMode?: HeroSearchPayload['marketMode'];
@@ -171,11 +172,9 @@ const QUERY_SPAN: Record<number, string> = {
 };
 
 export default function FirstScreenConcierge({
-  activeRole,
   activeDestination,
   retry,
   onOpenTrip,
-  onOpenBookedStay,
   onOpenSosRoute,
   onOpenMarketHub,
   activeMode,
@@ -198,6 +197,7 @@ export default function FirstScreenConcierge({
     locale
   );
 
+  const phuketHome = destId === 'phuket';
   const [query, setQuery] = useState(initialSearch?.query ?? '');
   const defaults = stayDefaults(
     destId,
@@ -210,6 +210,8 @@ export default function FirstScreenConcierge({
   const [marketMode, setMarketMode] = useState<MarketMode>(
     initialSearch?.marketMode ?? 'all'
   );
+  /** The Phuket home: four equal steps instead of a row of catalogue tabs. */
+  const showcase = phuketHome && marketMode === 'all';
   const [rental, setRental] = useState(initialSearch?.rental ?? emptyRental);
   const filteredRent =
     marketMode === 'rent' &&
@@ -221,6 +223,9 @@ export default function FirstScreenConcierge({
     initialSearch?.buy ?? EMPTY_BUY_CRITERIA
   );
   const [menu, showMenu] = useState(false);
+  const [intent, setIntent] = useState<HeroIntent>(
+    isHeroIntent(initialSearch?.step) ? initialSearch.step : 'stay'
+  );
 
   const queries = React.useRef<Partial<Record<MarketMode, string>>>({});
   const recentKey = 'recentSearch:' + destId;
@@ -315,6 +320,8 @@ export default function FirstScreenConcierge({
         : [],
     [destId, guide, projects]
   );
+
+  const hasRentals = projects.some((row) => rentable(row, destId));
 
   const resaleMatches = useMemo(() => {
     if ((marketMode !== 'all' && marketMode !== 'buy') || query.trim().length < 2)
@@ -459,16 +466,25 @@ export default function FirstScreenConcierge({
     timestamp: Date.now(),
   });
 
+  /** Dates chosen on the home follow the guest into a home, and only there. */
+  const criteriaFor = (group: MarketGroup): HeroSearchPayload =>
+    showcase && intent === 'stay' && group === 'rentals'
+      ? { ...criteria(), checkInDate, checkOutDate, guests, rentalMode: mode }
+      : criteria();
+
   useEffect(() => {
     window.history.replaceState(
-      { ...window.history.state, draft: criteria() },
+      {
+        ...window.history.state,
+        draft: { ...criteria(), ...(showcase ? { checkInDate, checkOutDate, guests, step: intent } : {}) },
+      },
       ''
     );
-  }, [query, checkInDate, checkOutDate, guests, marketMode, buy, mode, rental]);
+  }, [query, checkInDate, checkOutDate, guests, marketMode, buy, mode, rental, intent, showcase]);
 
   useEffect(() => {
     setHint(false);
-  }, [query, marketMode]);
+  }, [query, marketMode, intent]);
 
   useEffect(() => {
     const text = query.trim();
@@ -550,37 +566,75 @@ export default function FirstScreenConcierge({
         ].find((v) => nearName(term, areaKey(v)))
       : undefined;
 
+  function showResults() {
+    const results = document.getElementById('all-results');
+    results?.focus({ preventScroll: true });
+    results?.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Each step of the Phuket home ends where it promises: homes, homes for sale, our WhatsApp or the journal. */
+  function submitStep(text: string) {
+    if (intent === 'ask') {
+      track('contact_click', { channel: 'whatsapp', kind: 'home' });
+      window.open(
+        buildAdminWhatsAppUrl(text || t('Здравствуйте. Планирую поездку на Пхукет, нужна помощь.', 'Hello! I am planning a trip to Phuket and need help.')),
+        '_blank',
+        'noopener'
+      );
+      return;
+    }
+    if (intent === 'read') {
+      window.location.assign(magazine);
+      return;
+    }
+    const base = { ...criteria(), timestamp: Date.now() };
+    if (intent === 'buy') {
+      if (text && (resaleMatches.length || profiles.length)) return showResults();
+      const filters = text && !federated?.totals.buy ? buyRequest(text) : undefined;
+      if (text && !filters && !federated?.totals.buy) return showResults();
+      onHeroSearch?.({ ...base, marketMode: 'buy', query: filters ? '' : text, buy: filters ?? EMPTY_BUY_CRITERIA });
+      return;
+    }
+    if (!searchForm.current?.reportValidity()) return;
+    const district = text ? detectDistrictInQuery(text) : undefined;
+    // "Bang Tao" is a place to filter by, even though residences carry it in their names.
+    const place = !!district && areaKey(text) === areaKey(district);
+    if (text && !place && profiles.length) return showResults();
+    const area = place || !federated?.totals.rentals ? district : undefined;
+    if (text && !area && !federated?.totals.rentals) return showResults();
+    onHeroSearch?.({
+      ...base, marketMode: 'rent', query: area ? '' : text, checkInDate, checkOutDate, guests, rentalMode: mode,
+      ...(area ? { rental: { ...emptyRental, areas: [area] } } : {}),
+    });
+  }
+
   const handleSubmitSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (marketMode === 'all' && !query.trim()) {
+    if (!showcase && marketMode === 'all' && !query.trim()) {
       showMenu(true);
       return;
     }
     const text = query.trim();
     if (
       marketMode !== 'situations' &&
+      !(showcase && intent === 'ask') &&
       text.length >= 2 &&
       text.length <= 60 &&
       !/[0-9@]/.test(text)
     ) {
       updateRecent([text, ...recent.filter((q) => q !== text)].slice(0, 5));
     }
-    if (marketMode === 'all' && query.trim().length < 2) {
+    if (marketMode === 'all' && (showcase ? text.length === 1 : text.length < 2)) {
       setHint(true);
       document.getElementById('hero-search-query')?.focus();
       return;
     }
+    if (showcase && (!matchedSosTopics.length || intent === 'ask')) return submitStep(text);
     if (matchedSosTopics.length > 0 && marketMode === 'all') {
-      const results = document.getElementById('all-results');
-      results?.focus({ preventScroll: true });
-      results?.scrollIntoView({ block: 'nearest' });
-      return;
+      return showResults();
     }
     if (marketMode === 'all' || resaleMatches.length) {
-      const results = document.getElementById('all-results');
-      results?.focus({ preventScroll: true });
-      results?.scrollIntoView({ block: 'nearest' });
-      return;
+      return showResults();
     }
     onHeroSearch?.(criteria());
     if (marketMode === 'rent') {
@@ -661,25 +715,6 @@ export default function FirstScreenConcierge({
       : marketStats?.[marketMode];
 
   const searchForm = React.useRef<HTMLFormElement>(null);
-  const focusStayDates = React.useRef(false);
-  const focusArrival = () => searchForm.current?.querySelector<HTMLInputElement>('input[type="date"]')?.focus();
-
-  function openStaySearch() {
-    if (marketMode === 'rent') {
-      focusArrival();
-    } else {
-      focusStayDates.current = true;
-      chooseMode('rent');
-    }
-  }
-
-  useEffect(() => {
-    if (marketMode === 'rent' && focusStayDates.current) {
-      focusStayDates.current = false;
-      focusArrival();
-    }
-  }, [marketMode]);
-
   const validFor = (group: MarketGroup) =>
     (group !== 'rentals' && group !== 'experiences') ||
     searchForm.current?.reportValidity();
@@ -735,98 +770,139 @@ export default function FirstScreenConcierge({
   ];
 
   const compact = marketMode === 'all';
-  const phuketHome = destId === 'phuket';
-  const showcase = phuketHome && compact;
-  const bookedStayParams = new URLSearchParams({ dest: destId, tab: 'services', svc: 'transfer' });
-  const bookedStayUrl = marketPath(bookedStayParams) + '?' + new URLSearchParams({ lang: locale });
-  const myTripUrl = '/?' + new URLSearchParams({
-    tab: 'trip', dest: destId, lang: locale,
-  });
-  const customerView = activeRole === 'tourist' || activeRole === 'expat';
   const activeModeLabel =
     searchModes.find((m) => m.id === marketMode)?.label || '';
+
+  function changeArrival(next: string) {
+    setCheckInDate(next);
+    if (checkOutDate <= next || checkOutDate > nextDay(next, 180)) setCheckOutDate(nextDay(next, 5));
+  }
+
+  function focusFirstResult() {
+    const first = document.querySelector<HTMLElement>('#all-results button,#all-results a');
+    first?.focus();
+    return !!first;
+  }
+
+  const scopeButton = (
+            <button
+              type="button"
+              data-search-mode={marketMode}
+              aria-haspopup="dialog"
+              aria-expanded={menu}
+              aria-label={
+                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
+              }
+              title={
+                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
+              }
+              onClick={() => showMenu(true)}
+              className={
+                compact
+                  ? 'size-11 rounded-ctl bg-field border border-line hover:bg-wash text-ink grid place-items-center transition-colors cursor-pointer shrink-0'
+                  : 'min-w-0 inline-flex items-center gap-1.5 bg-field border border-line hover:bg-wash rounded-ctl min-h-11 px-3 font-semibold text-ink text-xs sm:text-sm transition-colors cursor-pointer'
+              }
+            >
+              <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
+              {!compact && (
+                <>
+                  <span className="truncate">{activeModeLabel}</span>
+                  <CategoryArrow size={15} className="shrink-0" />
+                </>
+              )}
+            </button>
+  );
+
+  const recentRow = recentOpen &&
+            marketMode === 'all' &&
+            !query &&
+            recent.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto px-3 pt-1.5 pb-1 border-t border-line/70 items-center">
+                <span className="text-xs font-semibold text-muted">
+                  {t('Недавние', 'Recent')}
+                </span>
+                {recent.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className={quickChip + ' shrink-0'}
+                    onClick={() => {
+                      setQuery(q);
+                      showRecent(false);
+                    }}
+                  >
+                    {q}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="text-xs text-brand underline min-h-9 px-1"
+                  onClick={() => updateRecent([])}
+                >
+                  {t('Очистить', 'Clear')}
+                </button>
+              </div>
+            );
 
   return (
     <section
       aria-label={t('Главный экран и поиск', 'Hero & Search')}
-      className="destination-intro pt-3 sm:pt-5 pb-2"
+      className={'destination-intro ' + (showcase ? '' : 'pt-3 sm:pt-5 pb-2')}
     >
+      {showcase ? (
+        <HomeHero
+          intent={intent}
+          choose={setIntent}
+          query={query}
+          setQuery={setQuery}
+          hint={hint}
+          formRef={searchForm}
+          onSubmit={handleSubmitSearch}
+          onFocus={(e) => {
+            if (e.target.id === 'hero-search-query' && !query) showRecent(true);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) showRecent(false);
+          }}
+          onArrowDown={focusFirstResult}
+          scope={scopeButton}
+          dates={intent === 'stay' && (
+            <StayFields
+              strip
+              t={t}
+              min={defaults.today}
+              from={checkInDate}
+              until={checkOutDate}
+              guests={guests}
+              maxNights={180}
+              onArrival={changeArrival}
+              onDeparture={setCheckOutDate}
+              onGuests={(n) => setGuests(Number(n))}
+            />
+          )}
+          recent={recentRow}
+        />
+      ) : (
       <div className="space-y-4">
-        <div className={showcase
-          ? 'relative isolate flex min-h-[220px] flex-col justify-end overflow-hidden rounded-sheet bg-navy-surface px-5 py-6 text-white sm:min-h-[340px] sm:justify-center sm:px-10 sm:py-10'
-          : 'flex flex-wrap items-center justify-between gap-x-4 gap-y-2'}>
-          {showcase && (
-            <>
-              {/* Same files and srcset as the preload in index.html and the server shell: one download, no swap. */}
-              <img
-                src={heroBeach1200}
-                srcSet={`${heroBeach800} 800w, ${heroBeach1200} 1200w`}
-                sizes="100vw"
-                alt=""
-                fetchPriority="high"
-                decoding="async"
-                className="absolute inset-0 -z-20 h-full w-full object-cover object-[center_62%]"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 -z-10 bg-gradient-to-t from-navy-surface/95 via-navy-surface/75 to-navy-surface/35 sm:bg-gradient-to-r sm:from-navy-surface/95 sm:via-navy-surface/75 sm:to-navy-surface/30"
-              />
-              <a
-                href={HERO_PHOTO_CREDIT.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hidden sm:inline absolute right-4 bottom-3 text-xs leading-none text-white/75 hover:text-white"
-              >
-                {t('Пляж Сурин', 'Surin Beach')} · {HERO_PHOTO_CREDIT.author}, {HERO_PHOTO_CREDIT.license}
-              </a>
-            </>
-          )}
-          <div className={showcase ? 'max-w-xl space-y-2.5' : ''}>
-            <h1 className={showcase
-              ? 'text-page text-white text-balance'
-              : 'text-page text-ink text-balance'}>
-              {phuketHome
-                ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
-                : t('Отдых и жизнь · ', 'Explore ') + destName}
-            </h1>
-            {showcase && (
-              <p className="text-sm sm:text-base text-navy-muted leading-relaxed text-pretty">
-                {t(
-                  'Аренда и покупка жилья, впечатления и бытовые услуги в одном месте.',
-                  'Rent or buy a home, book island experiences, and get everyday errands handled in one place.'
-                )}
-              </p>
-            )}
-          </div>
-          {showcase ? (
-            <button
-              type="button"
-              data-find-stay
-              aria-controls="hero-marketplace-search"
-              onClick={openStaySearch}
-              className="mt-4 sm:hidden inline-flex min-h-11 w-fit max-w-full items-center gap-2 rounded-full bg-white px-4 text-left text-sm font-semibold text-navy-surface hover:bg-ocean-50 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <Calendar className="size-4 shrink-0" aria-hidden="true" />
-              {t('Выбрать даты', 'Pick dates')}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenTrip}
-              className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>
-                {t('План поездки', 'Trip plan')}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          )}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <h1 className="text-page text-ink text-balance">
+            {phuketHome
+              ? t('Виллы и жильё на Пхукете с местной командой', 'Villas and stays in Phuket, backed by a local team')
+              : t('Отдых и жизнь · ', 'Explore ') + destName}
+          </h1>
+          <button
+            type="button"
+            onClick={onOpenTrip}
+            className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:underline transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <span>
+              {t('План поездки', 'Trip plan')}
+            </span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
         </div>
 
-        {/* Elevated Floating Search Card */}
-        <div className={showcase
-          ? 'relative z-10 sm:-mt-10 sm:mx-6 rounded-card border border-line bg-field p-4 sm:p-5 shadow-raised space-y-4'
-          : 'space-y-3'}>
+        <div className="space-y-3">
         {/* 2. Clean Pill Tab Switcher Row with "Ask our Phuket team →" on the right */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
@@ -866,44 +942,6 @@ export default function FirstScreenConcierge({
               );
             })}
           </div>
-
-          {showcase && (
-            <div className="flex items-center gap-4 shrink-0 max-sm:order-last max-sm:justify-center" data-phuket-stay-entry>
-              <a
-                data-booked-stay
-                href={bookedStayUrl}
-                onClick={(e) => {
-                  if (!onOpenBookedStay || e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-                  e.preventDefault();
-                  onOpenBookedStay();
-                }}
-                className="inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-muted hover:text-ocean hover:underline"
-              >
-                {t('Заказать трансфер', 'Book a transfer')}
-              </a>
-              {customerView && (
-                <a
-                  data-open-my-trip
-                  href={myTripUrl}
-                  onClick={(e) => {
-                    if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-                    e.preventDefault();
-                    onOpenTrip();
-                  }}
-                  className="inline-flex min-h-11 items-center text-xs font-semibold text-muted hover:text-ocean hover:underline"
-                >
-                  {t('План поездки', 'Trip plan')}
-                </a>
-              )}
-              <a
-                href="#how-we-work"
-                className="hidden sm:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ocean hover:text-brand whitespace-nowrap"
-              >
-                <span>{t('Спросить команду на Пхукете', 'Ask our Phuket team')}</span>
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </a>
-            </div>
-          )}
         </div>
 
         {/* 3. Search Bar / Card */}
@@ -936,32 +974,7 @@ export default function FirstScreenConcierge({
               compact ? '' : 'px-1 sm:px-0'
             }`}
           >
-            <button
-              type="button"
-              data-search-mode={marketMode}
-              aria-haspopup="dialog"
-              aria-expanded={menu}
-              aria-label={
-                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
-              }
-              title={
-                t('Область поиска', 'Search category') + ' · ' + activeModeLabel
-              }
-              onClick={() => showMenu(true)}
-              className={
-                compact
-                  ? 'size-11 rounded-ctl bg-field border border-line hover:bg-wash text-ink grid place-items-center transition-colors cursor-pointer shrink-0'
-                  : 'min-w-0 inline-flex items-center gap-1.5 bg-field border border-line hover:bg-wash rounded-ctl min-h-11 px-3 font-semibold text-ink text-xs sm:text-sm transition-colors cursor-pointer'
-              }
-            >
-              <LayoutGrid className="w-4 h-4 shrink-0" strokeWidth={1.85} />
-              {!compact && (
-                <>
-                  <span className="truncate">{activeModeLabel}</span>
-                  <CategoryArrow size={15} className="shrink-0" />
-                </>
-              )}
-            </button>
+            {scopeButton}
 
             {!compact && (
               <button
@@ -1040,15 +1053,7 @@ export default function FirstScreenConcierge({
                         setQuery('');
                         setHint(false);
                       }
-                      if (e.key === 'ArrowDown') {
-                        const first = document.querySelector<HTMLElement>(
-                          '#all-results button,#all-results a'
-                        );
-                        if (first) {
-                          e.preventDefault();
-                          first.focus();
-                        }
-                      }
+                      if (e.key === 'ArrowDown' && focusFirstResult()) e.preventDefault();
                     }}
                     aria-describedby={hint ? 'hero-query-hint' : undefined}
                     value={query}
@@ -1094,7 +1099,7 @@ export default function FirstScreenConcierge({
             </div>
 
             {/* 3b. Inline Dates & Guests Segment in 'All' Mode (Tablet/Desktop) */}
-            {marketMode === 'all' && !showcase && (
+            {marketMode === 'all' && (
               <div className="intro-extra hidden md:flex items-center border-l border-line pl-2">
                 <button
                   type="button"
@@ -1130,14 +1135,7 @@ export default function FirstScreenConcierge({
                   until={checkOutDate}
                   guests={guests}
                   maxNights={180}
-                  onArrival={(next) => {
-                    setCheckInDate(next);
-                    if (
-                      checkOutDate <= next ||
-                      checkOutDate > nextDay(next, 180)
-                    )
-                      setCheckOutDate(nextDay(next, 5));
-                  }}
+                  onArrival={changeArrival}
                   onDeparture={setCheckOutDate}
                   onGuests={(n) => setGuests(Number(n))}
                 />
@@ -1245,36 +1243,7 @@ export default function FirstScreenConcierge({
             </details>
           )}
 
-          {recentOpen &&
-            marketMode === 'all' &&
-            !query &&
-            recent.length > 0 && (
-              <div className="flex gap-2 overflow-x-auto px-3 pt-1.5 pb-1 border-t border-line/70 items-center">
-                <span className="text-xs font-semibold text-muted">
-                  {t('Недавние', 'Recent')}
-                </span>
-                {recent.map((q) => (
-                  <button
-                    key={q}
-                    type="button"
-                    className={quickChip + ' shrink-0'}
-                    onClick={() => {
-                      setQuery(q);
-                      showRecent(false);
-                    }}
-                  >
-                    {q}
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  className="text-xs text-brand underline min-h-9 px-1"
-                  onClick={() => updateRecent([])}
-                >
-                  {t('Очистить', 'Clear')}
-                </button>
-              </div>
-            )}
+          {recentRow}
 
           {marketMode === 'buy' && (
             <div className="border-t border-ink/[0.06] px-2 pt-3 pb-1 space-y-2.5">
@@ -1447,6 +1416,9 @@ export default function FirstScreenConcierge({
           )}
         </form>
         </div>
+      </div>
+      )}
+      <div className="space-y-4">
 
         {menu && (
           <SearchCategories
@@ -1469,7 +1441,7 @@ export default function FirstScreenConcierge({
           />
         )}
 
-        {catalogState === 'loading' && (
+        {catalogState === 'loading' && !showcase && (
           <div
             role="status"
             aria-busy="true"
@@ -1506,7 +1478,7 @@ export default function FirstScreenConcierge({
 
         {catalogState === 'ready' &&
           (emptyAll ||
-            (stat?.count === 0 && !(managed.length && marketMode === 'buy'))) &&
+            (stat?.count === 0 && !(marketMode === 'buy' && managed.length) && !(marketMode === 'rent' && hasRentals))) &&
           query.trim().length < 2 && (
             <p
               role="status"
@@ -1783,12 +1755,12 @@ export default function FirstScreenConcierge({
                 onOpenEvents={onOpenEvents}
                 onOpenHit={(hit) =>
                   validFor(hit.group) &&
-                  onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))
+                  onOpenSearchHit?.(hit, hitCriteria(criteriaFor(hit.group), hit))
                 }
                 onSeeAll={(group) =>
                   validFor(group) && onSeeAllInGroup?.(group, (() => {
                     const route = marketMode === 'all' ? demandAlias(query, destId) : undefined;
-                    return route?.group === group ? {...criteria(), query:route.alias} : criteria();
+                    return route?.group === group ? {...criteriaFor(group), query:route.alias} : criteriaFor(group);
                   })())
                 }
               />
