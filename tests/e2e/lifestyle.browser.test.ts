@@ -39,8 +39,10 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         const magazine = page.locator('a[href^="/lifestyle/phuket"]:visible').first();
         await magazine.click();
         await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
+        // A home link may open the guide library directly (#lifestyle-library) instead of the folded archive.
         const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});
-        await archive.locator('summary').click();
+        await page.locator('#guide-archive, #lifestyle-library').first().waitFor();
+        if (await archive.count()) await archive.locator('summary').click();
         const search = page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' });
         await search.fill('school');
         const title = page.locator('#lifestyle-library').getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();

@@ -590,7 +590,8 @@ it('opens standalone marketplace collections from visible navigation',async()=>{
         await open(page,'lang=ru&tab='+(tab==='services'?'home':tab));
         const nav=page.getByRole('navigation',{name:'Категории недвижимости'});
         if(tab==='investments') await nav.getByRole('button',{name:new RegExp(label)}).first().click();
-        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:label,exact:true}).click();
+        // The experiences hub strip and the market chips both name the collection; the strip comes first.
+        else if(tab==='experiences') await page.locator('main').getByRole('button',{name:label,exact:true}).first().click();
         else await page.locator('button[data-shortcut=car-rental]').click();
         await page.waitForURL(url=>url.pathname==='/phuket/'+path);
         if(tab==='investments'){
