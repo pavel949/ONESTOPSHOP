@@ -48,8 +48,8 @@ try {
     const desk = p.locator('[data-listing-desk]'), menu = consoleMenu(p)
     const row = (id: string) => desk.locator(`[data-record="${id}"]`)
     const act = async (id: string, name: string) => {
-      await row(id).getByRole('button', {name: /^Действия/}).click()
-      await p.getByRole('dialog', {name: 'Действия с объявлением'}).getByRole('button', {name}).click()
+      await row(id).getByRole('button').click()
+      await p.getByRole('dialog', {name: 'Объект', exact: true}).getByRole('button', {name}).click()
     }
     const agree = () => p.getByRole('button', {name: 'Подтвердить', exact: true}).click()
     const snap = async (name: string) => { if (shots) { await p.waitForTimeout(400); await p.screenshot({path: `${shots}/${name}.png`}) } }
@@ -67,7 +67,8 @@ try {
 
     // The drawer reaches every section, finds one by name and closes with Escape; the bar opens daily sections.
     const drawer = p.locator('[data-console-drawer]')
-    await p.locator('[data-console-bar]').getByRole('button', {name: 'Меню'}).click()
+    assert.deepEqual(await p.locator('[data-console-bar] button').evaluateAll(list => list.map(b => b.querySelector('span')!.textContent)), ['Сегодня', 'Клиенты', 'Каталог', 'Партнёры', 'Деньги', 'Сайт'])
+    await menu.current.click()
     await drawer.waitFor()
     await snap('drawer')
     await drawer.getByRole('searchbox').fill('правил')
@@ -84,7 +85,12 @@ try {
     // Search and edit.
     await desk.getByRole('searchbox').fill('первый')
     await row('desktwo').waitFor({state: 'detached'})
-    await row('deskone').locator('button').first().click()
+    await row('deskone').getByRole('button').click()
+    const card = p.locator('[data-listing-window]')
+    await card.getByText('Заявки').waitFor()
+    await card.getByText('Нет договора').waitFor()
+    await snap('window')
+    await card.getByRole('button', {name: 'Изменить'}).click()
     const editor = p.getByRole('dialog', {name: 'Правка объявления'})
     await editor.getByLabel('Название на русском').fill('Катер Новый')
     await editor.getByLabel('Цена за день, USD').fill('950')
@@ -112,7 +118,7 @@ try {
     await desk.getByRole('button', {name: /^Корзина/}).click()
     await act(twinId, 'Вернуть из корзины')
     await row(twinId).waitFor({state: 'detached'})
-    await desk.getByRole('button', {name: /^Корзина/}).click()
+    await desk.getByRole('button', {name: /^Всё/}).click()
     await desk.locator(`[data-record="${twinId}"][data-state=off]`).waitFor()
     await act('desktwo', 'Удалить'); await agree()
     await p.getByText(/Удалить нельзя: незавершённых заказов · 1/).waitFor()

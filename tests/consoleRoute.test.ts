@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {caseFromNote,caseFromSearch,consoleSection,consoleUrl,roleAfterAccountLoad} from '../src/domain/consoleRoute'
+import {caseFromNote,caseFromSearch,consoleSection,consoleUrl,deskGroupOf,deskGroups,roleAfterAccountLoad} from '../src/domain/consoleRoute'
 test('desk deep links require the current role and destination',()=>{
  for(const key of ['customers','results','signals']){
    assert.equal(consoleSection(key,'admin',true,false,'phuket'),'overview')
@@ -13,6 +13,19 @@ test('desk deep links require the current role and destination',()=>{
  assert.equal(consoleSection('content','admin',true,true,'phuket'),'content')
  assert.equal(consoleSection('listings','admin',true,false,'phuket'),'listings')
  assert.equal(consoleSection(null,'admin',false,false,'phuket'),'owner')
+})
+test('six groups hold every section once, and old links still open',()=>{
+ const all=Object.values(deskGroups).flat()
+ assert.equal(Object.keys(deskGroups).length,6)
+ assert.equal(new Set(all).size,all.length)
+ for(const id of ['overview','admin','tasks','dispatch','crm','customers','listings','offers','owner','provider','developers','partners','contracts',
+   'finance','commissions','costs','results','signals','promos','verticals','content','access']){
+   const section=consoleSection(id,'admin',true,true,'phuket')
+   assert.equal(section,id)
+   assert.ok(deskGroupOf(section),id)
+ }
+ assert.equal(consoleSection('portfolio','admin',true,true,'phuket'),'listings')
+ assert.equal(consoleSection('portfolio','provider',false,false,'phuket'),'provider')
 })
 test('section selection preserves destination, role and language',()=>{
  const url=consoleUrl('https://example.org/?dest=phuket&role=admin&tab=consoles&lang=ru&desk=overview','crm')

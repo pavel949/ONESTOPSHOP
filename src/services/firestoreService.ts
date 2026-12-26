@@ -623,7 +623,18 @@ export async function fetchCharters(
   }
 }
 
-// 5. Fetch Scoped Operational Records
+/** Lists an operator needs only inside one section, so signing in does not read them whole. */
+export type DeskRecords = 'investmentInquiries' | 'workOrders' | 'crmLeads';
+export async function fetchDeskRecords(kind: DeskRecords): Promise<unknown[]> {
+  await sdk();
+  try {
+    return (await getAllPages(kind)).map(row => row.data);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, kind);
+  }
+}
+
+// 5. Fetch Scoped Operational Records. An administrator's section lists come from fetchDeskRecords.
 export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liveQueues = false) {
   await sdk();
   try {
@@ -653,11 +664,7 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
         : getDocs(
             query(collection(db, 'serviceTickets'), where('providerOwnerId', '==', uid))
           ),
-      isAdmin
-        ? getDocs(query(collection(db, 'investmentInquiries')))
-        : getDocs(
-            query(collection(db, 'investmentInquiries'), where('userId', '==', uid))
-          ),
+      getDocs(query(collection(db, 'investmentInquiries'), where('userId', '==', uid))),
       isAdmin
         ? Promise.resolve(null)
         : getDocs(
@@ -674,10 +681,10 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
         ? Promise.resolve(null)
         : getDocs(query(collection(db, 'invoices'), where('payeeId', '==', uid))),
       isAdmin
-        ? getDocs(query(collection(db, 'workOrders')))
+        ? null
         : getDocs(query(collection(db, 'workOrders'), where('ownerId', '==', uid))),
       isAdmin
-        ? getDocs(query(collection(db, 'crmLeads')))
+        ? null
         : getDocs(query(collection(db, 'crmLeads'), where('userId', '==', uid))),
     ]);
 
@@ -702,8 +709,8 @@ export async function fetchOperationalRecords(uid: string, isAdmin: boolean, liv
       serviceTickets: mergeMap<ServiceTicket>(ticketsUser, ticketsOwner),
       investmentInquiries: mergeMap<InvestmentInquiry>(inquiriesUser, inquiriesOwner),
       invoices: mergeMap<Invoice>(invoicesUser, invoicesPayee),
-      workOrders: workOrdersSnap.docs.map((d) => d.data() as WorkOrder),
-      crmLeads: leadsSnap.docs.map((d) => d.data() as CrmLead),
+      workOrders: workOrdersSnap?.docs.map((d) => d.data() as WorkOrder) ?? [],
+      crmLeads: leadsSnap?.docs.map((d) => d.data() as CrmLead) ?? [],
     };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, 'operationalRecords');

@@ -80,8 +80,8 @@ try {
     };
     const admin = async () => {
       await open('consoles&role=admin');
-      await consoleMenu(p).selectOption('admin');
-      await p.getByRole('heading', {name:/Опубликовать предложение/}).waitFor();
+      await consoleMenu(p).selectOption('listings');
+      await p.locator('[data-listing-desk]').getByRole('button', {name:'Добавить', exact:true}).click();
     };
     const modal = () => p.getByRole('dialog');
     const pending = 'На модерацию';
@@ -160,7 +160,8 @@ try {
     console.log('PASS guest SDK and storefront hide pending cards, show explicit publications');
 
     await login(adminEmail);
-    await admin();
+    await open('consoles&role=admin');
+    await consoleMenu(p).selectOption('admin');
     const section = p.locator('section').filter({has:p.getByRole('heading', {name:/Услуги и программы: модерация и правка/})});
     await section.getByLabel('Статус публикации').selectOption('pending');
     for (const [name, label] of [[serviceName,'Проверить и опубликовать'],[experienceName,'Одобрить и опубликовать']]) {

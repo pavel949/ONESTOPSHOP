@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {existsSync} from 'node:fs'
-import {filterListings, listingLink, listingRows} from '../src/domain/listingDesk'
+import {deskGaps, filterListings, listingLink, listingRows, requestsOf} from '../src/domain/listingDesk'
 import {siteListings} from '../src/domain/siteListings'
 import {showcase, type Placements} from '../src/domain/projectShowcase'
 import {homes} from '../src/data/bangGuide'
@@ -110,4 +110,26 @@ test('a published project record wins over the card that ships with the site', (
   const row = showcase('phuket', [p], id => id === 'capri-residence-bang-tao' ? {propertyId: 'prop_1', completed: false} : undefined, {}).find(r => r.key === 'prop_1')!
   assert.deepEqual([row.title, row.area, row.image, row.developer, row.villas], ['Stored name', 'Kamala', 'https://x.test/p.jpg', 'Stored developer', true])
   assert.deepEqual(projects().filter(r => r.villas).map(r => r.id), ['layantara-villa-resort'])
+})
+
+test('missing data counts the supplier account and the managed calendar, and judges nothing it could not read', () => {
+  const home = listingRows(sources(), 'phuket', verticals, new Set()).find(r => r.id === 'home')!
+  assert.deepEqual(deskGaps(home, {supplier: 'Andaman Co', today: '2026-01-01'}), [])
+  assert.deepEqual(deskGaps(home, {today: '2026-01-01'}), ['agreement'])
+  const flat = siteListings('phuket', projects(), {}).find(r => r.unit)!
+  const gaps = (stock?: object) => deskGaps(flat, {stock: stock as never, today: '2026-01-01'})
+  assert.deepEqual(gaps(), [])
+  assert.deepEqual(gaps({}), ['price', 'calendar'])
+  assert.deepEqual(gaps({[flat.id]: {monthly: 2080000, blocks: [{from: '2026-02-01', until: '2026-03-01', value: 1}]}}), [])
+  const rows = [{...home, gaps: ['agreement' as const]}, {...home, id: 'full', gaps: []}]
+  assert.deepEqual(filterListings(rows, {text: '', group: '', state: 'gaps'}, () => '').map(r => r.id), ['home'])
+})
+test('a listing shows its own requests, open ones first', () => {
+  const home = listingRows(sources(), 'phuket', verticals, new Set()).find(r => r.id === 'home')!
+  const got = requestsOf(home, {
+    enquiries: [{id: 'e1', propertyId: 'home', clientName: 'A', status: 'closed'}, {id: 'e2', propertyId: 'other', clientName: 'B', status: 'new'}],
+    bookings: [{id: 'b1', stayId: 'home', clientName: 'C', status: 'pending', checkInDate: '2026-02-01'}],
+    inquiries: [{id: 'i1', propertyId: 'home', clientName: 'D', status: 'new'}],
+  })
+  assert.deepEqual(got.map(r => [r.id, r.kind, r.open]), [['b1', 'booking', true], ['i1', 'purchase', true], ['e1', 'enquiry', false]])
 })
