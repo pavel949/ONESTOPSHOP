@@ -204,6 +204,7 @@ import {
 
 // Below the fold on home, or only inside drawers that are lazy themselves.
 const DestinationDiscovery = lazy(() => import('./components/DestinationDiscovery'));
+const HomeEventCalendar=lazy(()=>import('./components/DestinationDiscovery').then(m=>({default:m.HomeEventCalendar})));
 const TripPlan = lazy(() => import('./components/TripPlan'));
 import type { TripChoice } from './components/TripPlan';
 import { enquirySteps, isTripTask, noteAsked, ownTask, stepOfCategory, tripDetails, tripTaskId, type StepLookup, type Trip } from './domain/tripPlan';
@@ -3520,6 +3521,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         }}
                       />
 
+                      {(activeDestinationId==='phuket'||activeDestinationId==='bali')&&(homeMode==='all'||homeMode==='experiences')&&<Suspense fallback={null}><HomeEventCalendar dest={activeDestinationId}/></Suspense>}
                       <MarketplaceGrid>
                         {(!catalogError||preview)&&catalogNotice}
 

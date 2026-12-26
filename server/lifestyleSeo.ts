@@ -1,7 +1,7 @@
 import type { Express } from 'express';
 import type { Firestore } from 'firebase-admin/firestore';
 import { publicOrigin } from './seo';
-import { editionDay, matchItem, sectionIds, sections, storyItem, type Section } from '../src/domain/edition';
+import { editionDay, eventFilters, matchItem, sectionIds, sections, storyItem, type Section } from '../src/domain/edition';
 import {
   editorialByline, publicByline, lifestyle, lifestyleArticleUrl,
   type LifestyleArticle,
@@ -81,7 +81,7 @@ function articleContent(a: LifestyleArticle, origin: string, canonical: string) 
   });
   const event = a.kind === 'event' && a.event && a.venue ?
     {'@type':'Event', name:a.title, startDate:a.event.startsAt, endDate:a.event.endsAt,
-      location:{'@type':'Place', name:a.venue, ...(publicUrl(a.mapUrl) ? {hasMap:a.mapUrl} : {})}} : undefined;
+      location:{'@type':'Place', name:a.venue, ...(a.event.coordinates?{geo:{'@type':'GeoCoordinates',latitude:a.event.coordinates.lat,longitude:a.event.coordinates.lng}}:{}), ...(publicUrl(a.mapUrl) ? {hasMap:a.mapUrl} : {})}} : undefined;
   const schema = {
     '@context':'https://schema.org', '@type':a.kind === 'news' ? 'NewsArticle' : 'Article',
     headline:a.title, description:a.summary, inLanguage:a.locale, mainEntityOfPage:canonical,
@@ -127,7 +127,7 @@ export function renderLifestyleHtml(
     list.filter(a => matchItem(storyItem(a), slug, params, day, destination)) : list;
   const missing = kind === 'articles' && !article;
   const original = missing && published.find(a => a.slug === slug && a.locale !== locale);
-  const category = sectionIds.includes(slug as Section) ? sections[slug as Section][ru ? 0 : 1] : slug;
+  const category = slug==='events' ? (ru?'Афиша событий':'Events calendar') : sectionIds.includes(slug as Section) ? sections[slug as Section][ru ? 0 : 1] : slug;
   const section = kind === 'archive' ? (ru ? 'Архив' : 'Archive') : kind === 'category' ? category : '';
   const title = article?.title || (missing ? (ru ? 'Материал не найден' : 'Story not found') :
     [section, ru ? edition.ru : edition.en].filter(Boolean).join(' · '));
@@ -232,7 +232,7 @@ export function registerLifestylePages(
     const articles: LifestyleArticle[] = [];
     const options: RenderOptions = {unavailable:!db};
     let status = !db && kind === 'articles' ? 503 : 0;
-    const filters = ['q','audience','area','kind','when'];
+    const filters = ['q','audience','area','kind','when',...eventFilters];
     const filtered = ['read','topic','section','view','cursor','saved',...filters].some(k => Object.hasOwn(req.query,k));
     try {
       if (db) {

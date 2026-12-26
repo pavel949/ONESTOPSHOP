@@ -1,5 +1,5 @@
 import { sensitiveArticle } from '../domain/editionActions';
-import { sections, sectionFor, editionLink } from '../domain/edition';
+import { sections, sectionFor, editionLink, eventCategories } from '../domain/edition';
 import { useState, type ReactNode } from 'react';
 import { EditorialMediaPreview } from './LifestyleMediaDesk';
 import {
@@ -153,6 +153,14 @@ function EventFields({
   t: Writer;
 }) {
   const event = s.event || { startsAt: '', endsAt: '' };
+  const [lat,setLat]=useState(event.coordinates?.lat.toString()||'');
+  const [lng,setLng]=useState(event.coordinates?.lng.toString()||'');
+  const savePoint=(a:string,b:string)=>{
+    setLat(a);setLng(b);
+    const x=Number(a),y=Number(b);
+    const {coordinates,...dates}=event;
+    patch({event:{...dates,...(a.trim()&&b.trim()&&Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x)<=90&&Math.abs(y)<=180?{coordinates:{lat:x,lng:y}}:{})}});
+  };
   const [timed, setTimed] = useState(event.startsAt.includes('T') || event.endsAt.includes('T'));
   const asDay = (value: string) =>
     value.includes('T') ? localDateTime(s.destination, value).slice(0, 10) : value;
@@ -166,7 +174,7 @@ function EventFields({
             const enabled = e.target.checked;
             setTimed(enabled);
             const convert = (value: string) => (enabled ? '' : asDay(value));
-            patch({ event: { startsAt: convert(event.startsAt), endsAt: convert(event.endsAt) } });
+            patch({ event: { ...event, startsAt: convert(event.startsAt), endsAt: convert(event.endsAt) } });
           }}
         />
         {t('Указать точное время по месту события', 'Use exact local times')}
@@ -182,6 +190,11 @@ function EventFields({
           />
         ))}
       </div>
+      <div className={two}>
+        <Field name={t('Широта (необязательно)','Latitude (optional)')} value={lat} set={v=>savePoint(v,lng)}/>
+        <Field name={t('Долгота (необязательно)','Longitude (optional)')} value={lng} set={v=>savePoint(lat,v)}/>
+      </div>
+      {(lat||lng)&&!event.coordinates&&<p role="status" className="text-sm text-ochre">{t('Для карты нужны корректные широта и долгота.','The map needs valid latitude and longitude.')}</p>}
     </>
   );
 }
@@ -319,8 +332,9 @@ const prompts: Record<string, [string, string]> = {
 type EditorProps = { article: Story; patch: (p: Partial<Story>) => void; t: Writer; library: () => void };
 export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
   const visibleSection = sections[sectionFor(s.topic, s.kind)];
-  const tags = (s.tags || []).filter((key) => Object.hasOwn(flags, key));
-  const extra = (s.tags || []).filter((key) => !Object.hasOwn(flags, key));
+  const choices = s.kind==='event'?{...flags,...eventCategories}:flags;
+  const tags = (s.tags || []).filter((key) => Object.hasOwn(choices, key));
+  const extra = (s.tags || []).filter((key) => !Object.hasOwn(choices, key));
   const source = (index: number, part: Partial<Story['sources'][number]>) =>
     patch({ sources: s.sources.map((v, i) => (index === i ? { ...v, ...part } : v)) });
   return (
@@ -441,7 +455,7 @@ export function StoryEditor({ article: s, patch, t, library }: EditorProps) {
         </div>
         <Multi
           title={t('Метки для поиска и проверки фактов', 'Search and verification tags')}
-          choices={flags}
+          choices={choices}
           values={tags}
           set={(next) => patch({ tags: [...next, ...extra] })}
           t={t}

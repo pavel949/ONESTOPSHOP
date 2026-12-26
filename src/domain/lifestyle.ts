@@ -38,7 +38,7 @@ export type LifestyleArticle = {
     caption?:string; capturedAt?:string; credit?:string; poster?:string; durationSeconds?:number;
   }[];
   relatedCategories:string[]; revision:number; status:string; updatedAt:number|null; publishedAt?:number|null;
-  event?:{startsAt:string;endsAt:string}; eventPast?:boolean; venue?:string; mapUrl?:string; cost?:string; tags?:string[];
+  event?:{startsAt:string;endsAt:string;coordinates?:{lat:number;lng:number}}; eventPast?:boolean; venue?:string; mapUrl?:string; cost?:string; tags?:string[];
   storyId?:string; nextReviewAt?:string; disclosure?:string; correction?:string;
   publishAt?:string; expiresAt?:string;
 };

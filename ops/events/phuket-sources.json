@@ -1,0 +1,114 @@
+[
+  {
+    "id": "tat",
+    "name": "Tourism Authority of Thailand — official festivals",
+    "url": "https://www.tourismthailand.org/Search-result/event?menu=event&page=1&perpage=15&sort_by=datetime_updated_desc",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official tourism calendar; Phuket only."
+  },
+  {
+    "id": "tat-th",
+    "name": "Tourism Authority of Thailand — Thai calendar",
+    "url": "https://thai.tourismthailand.org/Events-and-Festivals",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official Thai-language festival detail pages; Phuket only."
+  },
+  {
+    "id": "jungceylon",
+    "name": "Jungceylon — Events & Activities",
+    "url": "https://jungceylon.com/en/happening_events",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Family, exhibitions, shopping-centre events; Patong."
+  },
+  {
+    "id": "central-phuket",
+    "name": "Central Phuket — What's Happening",
+    "url": "https://centralphuket.com/th/whats-happening",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Family, markets, entertainment, festivals; Wichit."
+  },
+  {
+    "id": "laguna-phuket",
+    "name": "Laguna Phuket — What's On",
+    "url": "https://www.lagunaphuket.com/th/whats-on/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Resort activities, markets, family, wellness; Cherngtalay."
+  },
+  {
+    "id": "blue-tree",
+    "name": "Blue Tree Phuket — What’s Happening",
+    "url": "https://www.bluetreephuket.co/whats-happening/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Family, workshops, markets; older listings must be date-checked."
+  },
+  {
+    "id": "brixland",
+    "name": "BrixLand — Phuket branch",
+    "url": "https://brixland.co.th/branches/phuket/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Children’s indoor activities; Robinson Lifestyle Thalang."
+  },
+  {
+    "id": "carnival-magic",
+    "name": "Carnival Magic — entertainment",
+    "url": "https://www.carnivalmagic.fun/eng/attractions.php?link=tab3&sub=21",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Family shows; routine attractions are not events unless dated and confirmed."
+  },
+  {
+    "id": "royal-phuket-marina",
+    "name": "Royal Phuket Marina — Events",
+    "url": "https://royalphuketmarina.com/events/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Marine and community activities; page includes past news."
+  },
+  {
+    "id": "phuket-yacht-club",
+    "name": "Phuket Yacht Club — club racing",
+    "url": "https://phuketyachtclub.com/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Regattas and racing; verify year and public access."
+  },
+  {
+    "id": "phuket-kings-cup",
+    "name": "Phuket King’s Cup Regatta",
+    "url": "https://kingscup.com/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official regatta organiser; verify dates for next edition."
+  },
+  {
+    "id": "thailand-boat-show",
+    "name": "Thailand International Boat Show",
+    "url": "https://www.thailandinternationalboatshow.com/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official annual exhibition; Phuket Yacht Haven Marina."
+  },
+  {
+    "id": "phuket-marathon",
+    "name": "Laguna Phuket Marathon — race information",
+    "url": "https://phuketmarathon.com/race-information/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official race schedule including junior and community runs."
+  },
+  {
+    "id": "laguna-triathlon",
+    "name": "Laguna Phuket Triathlon — race information",
+    "url": "https://www.lagunaphukettri.com/lpt-individual/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Official race organiser; check date against organiser site."
+  },
+  {
+    "id": "cafe-del-mar",
+    "name": "Café del Mar Phuket — upcoming events",
+    "url": "https://phuket.cafedelmar.com/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Live music and 20+ club events; never label family without evidence."
+  },
+  {
+    "id": "catch-beach-club",
+    "name": "Catch Beach Club — official venue",
+    "url": "https://www.catchbeachclub.com/",
+    "enabled": true,
+    "permission": "Public primary source for independently written factual drafts; no media, copied descriptions, or automated site scraping permission assumed. Beach club, dining and seasonal programmes; primary venue only."
+  }
+]
