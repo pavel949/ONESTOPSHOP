@@ -13,6 +13,7 @@ import {
 } from "../domain/resortLookup";
 import { RequestReceipt } from "./RequestFields";
 import { useCurrency } from "../currency";
+import { usePaymentRails } from "../services/paymentRails";
 import {
   loadDraft,
   saveDraft,
@@ -178,6 +179,7 @@ export function Layantara({
   overview?: React.ReactNode;
 } = {}) {
   const { t, locale } = useLanguage();
+  const { layantaraLive } = usePaymentRails();
   const contact = useContext(GuideContact);
   const [mount, setMount] = useState<HTMLElement | null>(null);
   useEffect(() => setMount(document.getElementById("resort-search")), []);
@@ -301,8 +303,8 @@ export function Layantara({
   };
 
   const unavailable = t(
-    "Расписание недоступно для этих дат. Уточните наличие у команды курорта.",
-    "We cannot verify those dates. Please request availability from the resort team.",
+    "Живой календарь курорта не подключён — выберите виллу и отправьте запрос, команда проверит даты.",
+    "Live resort calendar is offline — choose a villa and send a request for our team to confirm dates.",
   );
   const changed = t(
     "Цена или наличие изменились. Выберите виллы заново.",
@@ -311,6 +313,12 @@ export function Layantara({
 
   useEffect(() => {
     if (!dates || sent || busy) return;
+    if (layantaraLive === false) {
+      show(undefined);
+      failLookup(false);
+      say(unavailable);
+      return;
+    }
     let live = true;
     let timer: ReturnType<typeof setTimeout>;
     let expiry: ReturnType<typeof setTimeout>;
@@ -318,6 +326,7 @@ export function Layantara({
     async function load() {
       request = new AbortController();
       const deadline = setTimeout(() => request.abort(), 15000);
+      let calendarOffline = false;
       try {
         const next: Search = await call(
           "search",
@@ -365,9 +374,11 @@ export function Layantara({
       } catch (error) {
         if (live) {
           show(undefined);
-          failLookup(true);
+          const status = error instanceof Error ? error.message : "";
+          calendarOffline = status === "503";
+          failLookup(!calendarOffline);
           say(
-            error instanceof Error && error.message === "422"
+            status === "422"
               ? t(
                   "Даты вне календаря курорта · Уточнить у специалиста",
                   "Dates outside the resort calendar · Ask for availability",
@@ -378,7 +389,7 @@ export function Layantara({
       } finally {
         clearTimeout(deadline);
       }
-      if (live) timer = setTimeout(load, 60000);
+      if (live && !calendarOffline) timer = setTimeout(load, 60000);
     }
     void load();
     return () => {
@@ -398,6 +409,7 @@ export function Layantara({
     beds,
     recheck,
     contact?.authenticated,
+    layantaraLive,
   ]);
 
   const selected =
@@ -728,10 +740,12 @@ export function Layantara({
         {dates && (
           <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
             <span role="status" className="font-medium text-ink tabular-nums">
-              {note ||
-                (result
-                  ? capacitySummary
-                  : t("Проверяем наличие…", "Checking availability…"))}
+              {note === unavailable
+                ? t("Наличие по запросу", "Availability on request")
+                : note ||
+                  (result
+                    ? capacitySummary
+                    : t("Проверяем наличие…", "Checking availability…"))}
             </span>
             <button
               type="button"

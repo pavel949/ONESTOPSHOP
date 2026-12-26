@@ -2,7 +2,7 @@ import { checkoutBaht, checkoutTotals, promoForDisplay as resolvePromoDiscountPc
 import { formatThb, getThbPerUsd, isValidThbPerUsd } from '../domain/seasonRules';
 import { buildAdminWhatsAppUrl } from '../utils/contactRouting';
 import { authHeaders } from '../services/ledgerClient';
-import { usePaymentRails, type BankWireDetails } from '../services/paymentRails';
+import { isDemoBankAccount, usePaymentRails, type BankWireDetails } from '../services/paymentRails';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   CreditCard,
@@ -181,6 +181,21 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
   const estimate = (usd: number) => currency === 'THB'
     ? formatThb(Math.round(checkoutBaht(usd, liveThbRate)))
     : formatPrice(usd, undefined, { exact: true });
+  const sandboxBank = isDemoBankAccount(paymentRails.bankWire);
+  const bankRail = {
+    id: 'bank_wire' as const,
+    label: t('Банковским переводом', 'Bank transfer'),
+    sub: sandboxBank
+      ? t('Тестовый счёт (песочница)', 'Sandbox test account')
+      : t('По реквизитам из счёта', 'To the account on the invoice'),
+    icon: Landmark,
+  };
+  const managerRail = {
+    id: 'manager_invoice' as const,
+    label: t('Через специалиста', 'Via manager'),
+    sub: t('Подтвердим и пришлём счёт', 'We confirm and send an invoice'),
+    icon: FileText,
+  };
   const allRails: Array<{
     id: PaymentMethodId;
     label: string;
@@ -193,22 +208,9 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
       sub: 'Stripe · USD',
       icon: CreditCard,
     },
-    {
-      id: 'bank_wire',
-      label: t('Банковским переводом', 'Bank transfer'),
-      sub: t('По реквизитам из счёта', 'To the account on the invoice'),
-      icon: Landmark,
-    },
-    ...(allowDeferredInvoice
-      ? [
-          {
-            id: 'manager_invoice' as const,
-            label: t('Через специалиста', 'Via manager'),
-            sub: t('Договоримся в WhatsApp', 'Agreed on WhatsApp'),
-            icon: FileText,
-          },
-        ]
-      : []),
+    ...(sandboxBank && allowDeferredInvoice
+      ? [managerRail, bankRail]
+      : [bankRail, ...(allowDeferredInvoice ? [managerRail] : [])]),
   ];
   // Rails the server has not configured (no bank account, no live PromptPay) are never offered.
   const rails = allRails.filter((r) =>
@@ -307,7 +309,19 @@ export const CheckoutSettlementPanel: React.FC<CheckoutSettlementPanelProps> = (
         })}
       </div>
 
-      {paymentRails.demo && <p role="alert">{t('Тестовый режим. Не переводите деньги.', 'Test mode. Do not send money.')}</p>}
+      {paymentRails.demo && (
+        <p role="alert" className="rounded-ctl border border-ochre/30 bg-ochre-50 px-3 py-2 text-xs text-ochre leading-relaxed">
+          {allowDeferredInvoice && paymentRails.managerInvoice
+            ? t(
+                'Тестовый режим оплаты: списания отключены. Для реального заказа выберите «Через специалиста» — команда проверит даты и выставит актуальный счёт.',
+                'Payment sandbox active: live charges are off. For a real order, choose "Via manager" — our team will verify dates and send a confirmed invoice.',
+              )
+            : t(
+                'Тестовый режим оплаты. Не переводите деньги по тестовым реквизитам.',
+                'Test payment mode. Do not send money to sandbox account details.',
+              )}
+        </p>
+      )}
       {!first && (
         <div className="rounded-card bg-brand-50 p-3 text-sm text-ink">
           <p role="status">{t(

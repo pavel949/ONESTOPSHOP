@@ -47,8 +47,7 @@ try {
     await open('experiences');
     await p.getByLabel('Поиск впечатлений', { exact: true }).fill('Рача-Яй');
     const panel = p.locator('[data-trip=hkt_trip_diving] [data-assistance]');
-    await panel.locator('summary').tap();
-    await panel.getByRole('button', { name: /Вставить вопрос/ }).tap();
+    await panel.locator('button[data-offer-action]').tap();
     await panel.getByRole('button', { name: /Отправить запрос/ }).tap();
     await p.getByText(/Заявка на подбор отправлена/).waitFor();
     const rows = await db

@@ -17,6 +17,16 @@ export interface PaymentRails {
   managerInvoice: boolean;
   directSupplier: boolean;
   card: boolean;
+  layantaraLive?: boolean;
+}
+
+export function isDemoBankAccount(bank: BankWireDetails | null | undefined): boolean {
+  if (!bank) return false;
+  return (
+    /demo|sandbox/i.test(bank.bankName) ||
+    bank.swiftCode === 'DEMOTHBK' ||
+    bank.accountNumber === '000-0-00000-0'
+  );
 }
 
 // Missing configuration must never expose demo accounts or unconfigured payment methods.

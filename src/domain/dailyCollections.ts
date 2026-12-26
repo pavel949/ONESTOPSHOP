@@ -130,8 +130,8 @@ function offeringText(o: CatalogOffering): string {
     o.subcategory,
     o.description,
     o.descriptionRu,
-    ...(o.highlights ?? []),
-    ...(o.highlightsRu ?? []),
+    ...(Array.isArray(o.highlights) ? o.highlights : []),
+    ...(Array.isArray(o.highlightsRu) ? o.highlightsRu : []),
   ]
     .filter(Boolean)
     .join(' ');
@@ -190,7 +190,8 @@ function eventToRef(
   article: LifestyleArticle,
   userCoords?: { lat: number; lng: number },
 ): CollectionItemRef {
-  const photo = article.media.find((m) => m.kind === 'image' && safeLifestyleUrl(m.url));
+  const media = Array.isArray(article.media) ? article.media : [];
+  const photo = media.find((m) => m?.kind === 'image' && safeLifestyleUrl(m.url));
   const distanceKm =
     userCoords && article.coordinates ? haversineKm(userCoords, article.coordinates) : undefined;
   return {

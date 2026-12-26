@@ -18,6 +18,8 @@ import {Layantara} from './Layantara'
 import {Development} from './Development'
 import type {useMarketResults} from './MarketResults';
 import { GuideContact } from './GuideContact';
+import { GuestRequests, guestCancelled } from './GuestRequest';
+import { GuestContactFields, replyText, useGuestContact } from './GuestContact';
 import { button } from './kit';
 export { GuideContact };
 import React, { useState, useRef, useEffect } from 'react';
@@ -527,6 +529,8 @@ export function ProfileFields({ item,onChoice,offers,onResortEnquiry }: { onReso
 
 export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitName,capacity,initialNote="" }: { resortEnquiry?:ResortEnquiry;stockId?:string;unitName?:string;capacity?:number;selection?:string; initialNote?:string; item: BangCard;intent?:"rent"|"buy" }) {
   const contact = React.useContext(GuideContact);
+  const guestRequests = React.useContext(GuestRequests);
+  const guestContact = useGuestContact();
   const { t } = useLanguage();
   const stay=React.useContext(StayDates)
   const rent=intent==='rent' && item.id!=='layantara-villa-resort' && !!item.project
@@ -558,16 +562,28 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
     item.priceTHB!=null?t('Ориентир ','Estimate ')+price(item.priceTHB):''].filter(Boolean).join(' · '):rent?rentBase+(quoted?' · '+quoted:''):''
   const reviewSummary=rent?rentBase:summary
   const [stockWarning,setStockWarning]=useState('')
+  const [guestWarn,setGuestWarn]=useState('')
   React.useEffect(()=>{setStockWarning('')},[stockId,party,arrival,departure])
+  React.useEffect(()=>{setGuestWarn('')},[guestContact.draft])
   const [receipt,thread]=useState<{id:string;title:string;detail:string}>()
   const [note, edit] = useState(initialNote);
   const [status, set] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
   const lock = useRef(false);
   if (!contact) return null;
+  const canSubmitDirect = contact.authenticated || guestRequests;
   if (status === 'sent')
     return (
       <div className="space-y-2">
-        <RequestReceipt id={receipt?.id} title={receipt?.title||item.name} detail={[t('Запрос отправлен команде. Дождитесь подтверждения условий.', 'Request sent. Wait for the team to confirm terms.'),receipt?.detail].filter(Boolean).join(' ')}/>
+        <RequestReceipt
+          id={receipt?.id}
+          title={receipt?.title||item.name}
+          detail={[
+            !contact.authenticated && guestContact.value
+              ? replyText(guestContact.value, t)
+              : t('Запрос отправлен команде. Дождитесь подтверждения условий.', 'Request sent. Wait for the team to confirm terms.'),
+            receipt?.detail,
+          ].filter(Boolean).join(' ')}
+        />
         {receipt && <a className="inline-flex min-h-11 items-center text-brand underline" target="_blank" rel="noopener noreferrer"
           href={buildAdminWhatsAppUrl([t("По заявке","Regarding request")+" #"+receipt.id,receipt.title,receipt.detail].filter(Boolean).join("\n"))}>
           {t("Уточнить по заявке в WhatsApp","Follow up on WhatsApp")}
@@ -578,16 +594,13 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
   const subjectTitle = [intent==='rent'?t('Аренда','Rent'):intent==='buy'?t('Покупка','Buy'):'',item.name, unitName, item.supplier, item.area || 'Bangtao']
     .filter(Boolean)
     .join(' · ');
-  // WhatsApp needs no account and carries what the guest has filled in so far. For a guest who
-  // is not signed in it is the main way to reach the team; signing in to send a tracked request
-  // stays available as the second option.
   const wa=(
-      <a className={"flex min-h-12 items-center justify-center gap-2 rounded-ctl text-center font-semibold py-2 "+(contact.authenticated?"border border-brand/30 bg-white text-brand":"bg-confirmed text-white")}
+      <a className={"flex min-h-12 items-center justify-center gap-2 rounded-ctl text-center font-semibold py-2 "+(canSubmitDirect?"border border-brand/30 bg-white text-brand":"bg-confirmed text-white")}
         target="_blank" rel="noopener noreferrer" data-request-whatsapp=""
         onClick={()=>track('contact_click',{channel:'whatsapp',project:item.id,kind:intent||'request'})}
         href={buildAdminWhatsAppUrl([t('Здравствуйте. Прошу уточнить наличие и условия','Hello! Please check availability and terms'),subjectTitle,invalid?'':summary,selection,note.trim()].filter(Boolean).join('\n'))}>
         <MessageCircle className="w-4 h-4" aria-hidden="true"/>
-        {contact.authenticated?t('Написать в WhatsApp','Message via WhatsApp'):t('WhatsApp — без регистрации','WhatsApp — no sign-up')}
+        {canSubmitDirect?t('Написать в WhatsApp','Message via WhatsApp'):t('WhatsApp — без регистрации','WhatsApp — no sign-up')}
       </a>)
   return (
     <div className="space-y-3 rounded-card bg-brand-50 p-3 text-sm [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
@@ -628,22 +641,42 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
             : t('Расскажите, что вам нужно и на какие даты', 'Dates and preferences')}
         />
       </label>
+      {!contact.authenticated && guestRequests && (
+        <GuestContactFields
+          contact={guestContact}
+          id={'guide-contact-' + item.id + (unitName ? '-' + unitName : '')}
+          busy={status === 'busy'}
+          signIn={() => void contact.signIn()}
+        />
+      )}
+      {guestWarn && <p role="alert" className="text-sm font-medium text-danger">{guestWarn}</p>}
       {!invalid&&reviewSummary&&<RequestReview title={subjectTitle} body={[reviewSummary,selection,note.trim()].filter(Boolean).join('\n')}/>}
-      {!contact.authenticated&&wa}
+      {!canSubmitDirect&&wa}
       <button
         type="button"
-        disabled={(contact.authenticated&&invalid)||status === 'busy'}
-        className={"w-full min-h-12 rounded-ctl "+(contact.authenticated?"bg-brand text-white":"border border-line bg-white text-ink")}
+        disabled={(canSubmitDirect&&invalid)||status === 'busy'}
+        className={"w-full min-h-12 rounded-ctl font-semibold cursor-pointer disabled:opacity-50 "+(canSubmitDirect?"bg-brand hover:bg-brand-hover text-white":"border border-line bg-white text-ink")}
         onClick={async () => {
           if (lock.current) return;
-          lock.current = true;
-          set('busy');
-          try {
-            if (!contact.authenticated) {
+          if (!contact.authenticated && !guestRequests) {
+            lock.current = true;
+            set('busy');
+            try {
               await contact.signIn();
               set('idle');
-              return;
+            } finally {
+              lock.current = false;
             }
+            return;
+          }
+          if (!contact.authenticated && guestRequests && !guestContact.value) {
+            setGuestWarn(t('Укажите имя и телефон с кодом страны.', 'Add your name and a phone number with the country code.'));
+            return;
+          }
+          lock.current = true;
+          setGuestWarn('');
+          set('busy');
+          try {
             if(stockId){
               const fresh=await refreshStock()
               const now=stayPrice(fresh,stockId,today,{from:arrival,until:departure})
@@ -658,6 +691,13 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
             }
             await contact.send({
               onCreated:id=>thread({id,title:subjectTitle,detail:[summary,selection].filter(Boolean).join(" · ")}),
+              ...(!contact.authenticated && guestContact.value
+                ? {
+                    clientName: guestContact.value.name,
+                    clientPhone: guestContact.value.phone,
+                    guestChannel: guestContact.value.channel,
+                  }
+                : {}),
               ...(flower?{checkInDate:day}:{}),
               subjectTitle,
               ...(item.project
@@ -692,24 +732,25 @@ export function GuideRequest({ resortEnquiry,stockId,item,intent,selection,unitN
                 .join('\n'),
             });
             forgetSchedule(draftKey);set('sent');
-          } catch {
-            set('error');
+          } catch (err) {
+            set(guestCancelled(err) ? 'idle' : 'error');
           } finally {
             lock.current = false;
           }
         }}
       >
-        {contact.authenticated
-          ? flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
+        {canSubmitDirect
+          ? status === 'busy'
+            ? t('Отправляем…', 'Sending…')
+            : flower?t('Запросить цену с доставкой','Request delivery quote'):t('Отправить запрос', 'Send enquiry')
           : t('Или войти и отправить заявку на сайте', 'Or sign in to send it here')}
       </button>
-      {contact.authenticated&&wa}
+      {canSubmitDirect&&wa}
       {status === 'error' && (
-        <p role="alert">
-          {t(
-            'Прежде чем отправлять запрос ещё раз, проверьте его статус в личном кабинете.',
-            'Check your account before retrying.',
-          )}
+        <p role="alert" className="text-sm text-danger">
+          {contact.authenticated
+            ? t('Прежде чем отправлять запрос ещё раз, проверьте его статус в личном кабинете.', 'Check your account before retrying.')
+            : t('Не удалось отправить заявку. Проверьте связь или напишите нам в WhatsApp.', 'Could not send the request. Check your connection or message us on WhatsApp.')}
         </p>
       )}
     </div>

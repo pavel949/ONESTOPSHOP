@@ -1,11 +1,12 @@
 import {areaLabel} from '../domain/areaNames';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Map as GoogleMap,
-  AdvancedMarker,
   InfoWindow,
   useMap,
+  useMapsLibrary,
 } from '@vis.gl/react-google-maps';
 import {
   Building2,
@@ -181,6 +182,58 @@ function DirectoryBoundsController({
   }, [map, disabled, points, pointsKey]);
 
   return null;
+}
+
+/** Guards AdvancedMarkerElement teardown against Google Maps v3.67 getRootNode crash when React detaches the map first. */
+const SafeAdvancedMarker: React.FC<{
+  position: { lat: number; lng: number };
+  zIndex?: number;
+  onClick?: () => void;
+  children?: React.ReactNode;
+}> = ({ position, zIndex, onClick, children }) => {
+  const map = useMap();
+  const markerLib = useMapsLibrary('marker');
+  const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  const markerRef = useRef<google.maps.marker.AdvancedMarkerElement | null>(null);
+  const onClickRef = useRef(onClick);
+  onClickRef.current = onClick;
+
+  useEffect(() => {
+    if (!map || !markerLib) return;
+    const el = document.createElement('div');
+    const marker = new markerLib.AdvancedMarkerElement({
+      map,
+      position,
+      zIndex,
+      content: el,
+    });
+    const listener = marker.addListener('gmp-click', () => onClickRef.current?.());
+    markerRef.current = marker;
+    setContainer(el);
+    return () => {
+      try {
+        google.maps.event.removeListener(listener);
+      } catch {
+        // Ignore teardown errors when map container is already detached.
+      }
+      try {
+        marker.map = null;
+      } catch {
+        // Google Maps JS v3.67 may throw getRootNode on detached containers during React unmount.
+      }
+      el.remove();
+      markerRef.current = null;
+      setContainer(null);
+    };
+  }, [map, markerLib]);
+
+  useEffect(() => {
+    if (!markerRef.current) return;
+    markerRef.current.position = position;
+    markerRef.current.zIndex = zIndex;
+  }, [position.lat, position.lng, zIndex]);
+
+  return container && children ? createPortal(children, container) : null;
 }
 
 export default function ProjectInteractiveMap({
@@ -445,7 +498,7 @@ export default function ProjectInteractiveMap({
               const availableUnitsTotal = inventoryCount(proj.unitSummaries);
 
               return (
-                <AdvancedMarker
+                <SafeAdvancedMarker
                   key={proj.id}
                   position={proj.coordinates}
                   zIndex={isHighlighted ? 50 : 10}
@@ -482,7 +535,7 @@ export default function ProjectInteractiveMap({
                       </span>
                     )}
                   </div>
-                </AdvancedMarker>
+                </SafeAdvancedMarker>
               );
             })}
 
@@ -561,7 +614,7 @@ export default function ProjectInteractiveMap({
           {/* SINGLE PROJECT MODE: Project Pin + Surrounding Landmark Pins */}
           {mode === 'single' && project?.coordinates && (
             <>
-              <AdvancedMarker
+              <SafeAdvancedMarker
                 position={project.coordinates}
                 zIndex={60}
                 onClick={() => onSelectLandmark?.(null)}
@@ -572,13 +625,13 @@ export default function ProjectInteractiveMap({
                     {project.title}
                   </span>
                 </div>
-              </AdvancedMarker>
+              </SafeAdvancedMarker>
 
               {singleLandmarks.map((lm) => {
                 const style = CATEGORY_STYLE[lm.category] || CATEGORY_STYLE.dining;
                 const isSelected = lm.label === activeLandmarkLabel;
                 return (
-                  <AdvancedMarker
+                  <SafeAdvancedMarker
                     key={lm.label}
                     position={lm.coords}
                     zIndex={isSelected ? 55 : 20}
@@ -598,7 +651,7 @@ export default function ProjectInteractiveMap({
                         {lm.label}
                       </span>
                     </div>
-                  </AdvancedMarker>
+                  </SafeAdvancedMarker>
                 );
               })}
 

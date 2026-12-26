@@ -11,9 +11,10 @@ import {
   Search,
   Ticket,
   UserCheck,
+  X,
 } from 'lucide-react';
 import type { CatalogOffering, CharterListing } from '../types';
-import { useLanguage } from '../i18n';
+import { useLanguage, matchesBilingualQuery } from '../i18n';
 import { useCurrency } from '../currency';
 import { areaLabel, areaKey } from '../domain/areaNames';
 import {
@@ -56,6 +57,7 @@ interface EventsAgendaShowcaseProps {
   catalogShows: CatalogOffering[];
   allOfferings?: CatalogOffering[];
   charters?: CharterListing[];
+  isAdmin?: boolean;
   onOpenOffering: (off: CatalogOffering) => void;
   onOpenShows: () => void;
 }
@@ -67,6 +69,7 @@ export function EventsAgendaShowcase({
   catalogShows,
   allOfferings = [],
   charters = [],
+  isAdmin = false,
   onOpenOffering,
   onOpenShows,
 }: EventsAgendaShowcaseProps) {
@@ -176,19 +179,23 @@ export function EventsAgendaShowcase({
 
   const areaChoices = useMemo(() => {
     const map = new Map<string, string>();
-    for (const a of editorialEvents) {
-      if (a.area?.trim()) {
-        const key = areaKey(a.area);
-        if (!map.has(key)) map.set(key, areaLabel(a.area, t));
-      }
+    const addArea = (raw?: string) => {
+      if (!raw?.trim()) return;
+      const key = areaKey(raw);
+      if (key && !map.has(key)) map.set(key, areaLabel(raw, t));
+    };
+    for (const a of editorialEvents) addArea(a.area);
+    for (const col of collections) {
+      for (const item of col.items) addArea(item.area);
     }
-    return [...map.entries()];
-  }, [editorialEvents, t]);
+    for (const show of catalogShows) addArea(show.area);
+    return [...map.entries()].slice(0, 10);
+  }, [editorialEvents, collections, catalogShows, t]);
 
   const activeWhen = period === 'date' ? selectedDate : period === 'upcoming' ? '' : period;
 
   const visibleEvents = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = query.trim();
     return editorialEvents.filter((a) => {
       if (selectedArea && areaKey(a.area || '') !== selectedArea) return false;
       if (selectedCategory && a.eventCategory !== selectedCategory) return false;
@@ -200,9 +207,8 @@ export function EventsAgendaShowcase({
       if (q) {
         const hay = [a.title, a.summary, a.venue, a.area, a.organizer, a.topic, ...(a.tags || [])]
           .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        if (!hay.includes(q)) return false;
+          .join(' ');
+        if (!matchesBilingualQuery(hay, q)) return false;
       }
       return true;
     });
@@ -213,11 +219,52 @@ export function EventsAgendaShowcase({
     [allOfferings, catalogShows],
   );
 
-  const highlightedShows = useMemo(() => catalogShows.slice(0, 3), [catalogShows]);
-  const selectedCollectionData = useMemo(
-    () => collections.find((c) => c.id === activeCollection),
-    [collections, activeCollection],
-  );
+  const highlightedShows = useMemo(() => {
+    const q = query.trim();
+    const filtered = catalogShows.filter((off) => {
+      if (selectedArea && areaKey(off.area || '') !== selectedArea) return false;
+      if (attributes.includes('free')) return false;
+      if (q) {
+        const hay = [off.title, off.titleRu, off.description, off.descriptionRu, off.area, off.subcategory]
+          .filter(Boolean)
+          .join(' ');
+        if (!matchesBilingualQuery(hay, q)) return false;
+      }
+      return true;
+    });
+    return filtered.slice(0, 3);
+  }, [catalogShows, query, selectedArea, attributes]);
+
+  // When no one-off calendar events are published yet, automatically surface the best matching
+  // daily collection so the showcase is immediately useful without fabricating fake events.
+  const defaultCollectionId = useMemo<DynamicCollectionId | ''>(() => {
+    if (editorialEvents.length > 0) return '';
+    const populated = collections.find((c) => c.items.length > 0);
+    return populated ? populated.id : '';
+  }, [editorialEvents.length, collections]);
+
+  const effectiveCollectionId: DynamicCollectionId | '' =
+    activeCollection || (editorialEvents.length === 0 ? defaultCollectionId : '');
+
+  const selectedCollectionData = useMemo(() => {
+    const base = collections.find((c) => c.id === effectiveCollectionId);
+    if (!base) return undefined;
+    const q = query.trim();
+    const onlyFree = attributes.includes('free');
+    if (!q && !selectedArea && !onlyFree) return base;
+    return {
+      ...base,
+      items: base.items.filter((item) => {
+        if (selectedArea && areaKey(item.area || '') !== selectedArea) return false;
+        if (onlyFree && !item.isFree) return false;
+        if (q) {
+          const hay = [item.title, item.subtitle, item.area, item.cost].filter(Boolean).join(' ');
+          if (!matchesBilingualQuery(hay, q)) return false;
+        }
+        return true;
+      }),
+    };
+  }, [collections, effectiveCollectionId, query, selectedArea, attributes]);
 
   const presets: Array<{ id: Exclude<AgendaPeriod, 'date'>; label: string }> = [
     { id: 'upcoming', label: t('Ближайшие', 'Upcoming') },
@@ -234,8 +281,23 @@ export function EventsAgendaShowcase({
     { id: 'reservation', label: t('По записи', 'Registration required') },
   ];
 
-  const toggleAttribute = (id: QuickAttribute) =>
-    setAttributes((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const syncCollectionForPreset = (nextPeriod: AgendaPeriod, nextAttrs: QuickAttribute[]) => {
+    if (editorialEvents.length > 0) return;
+    if (nextAttrs.includes('indoor')) return setActiveCollection('rainy-day');
+    if (nextAttrs.includes('free')) return setActiveCollection('free-things');
+    if (nextAttrs.includes('family')) return setActiveCollection('family-weekend');
+    if (nextPeriod === 'weekend') return setActiveCollection('family-weekend');
+    if (nextPeriod === 'week') return setActiveCollection('week-plan');
+    if (nextPeriod === 'today' || nextPeriod === 'tomorrow' || nextPeriod === 'upcoming') {
+      return setActiveCollection('today');
+    }
+  };
+
+  const toggleAttribute = (id: QuickAttribute) => {
+    const next = attributes.includes(id) ? attributes.filter((x) => x !== id) : [...attributes, id];
+    setAttributes(next);
+    syncCollectionForPreset(period, next);
+  };
 
   const handleDateChange = (value: string) => {
     setSelectedDate(value);
@@ -492,6 +554,7 @@ export function EventsAgendaShowcase({
                   onClick={() => {
                     setPeriod(preset.id);
                     setSelectedDate('');
+                    syncCollectionForPreset(preset.id, attributes);
                   }}
                   className={`min-h-11 px-3.5 rounded-ctl text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${
                     active
@@ -505,37 +568,65 @@ export function EventsAgendaShowcase({
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line bg-mist px-3 text-sm text-ink focus-within:border-brand flex-1 sm:flex-initial">
-              <Search className="size-4 shrink-0 text-muted" aria-hidden="true" />
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 lg:max-w-xl">
+            <div className="flex min-h-12 flex-1 items-center gap-2.5 rounded-ctl border border-line bg-mist px-3.5 text-ink transition-colors focus-within:border-brand focus-within:bg-field">
+              <Search className="size-4.5 shrink-0 text-ocean" aria-hidden="true" />
               <input
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('Поиск по событиям, площадке', 'Search events or venues')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && query) {
+                    e.preventDefault();
+                    setQuery('');
+                  }
+                }}
+                placeholder={t('Поиск по событиям, местам, районам', 'Search events, places or areas')}
                 aria-label={t('Поиск по афише', 'Search events')}
-                className="bg-transparent text-sm text-ink placeholder:text-subtle outline-none focus-visible:outline-none w-full sm:w-48"
+                className="w-full min-w-0 bg-transparent text-base font-medium text-ink placeholder:text-subtle outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:hidden"
               />
-            </label>
-            <label className="inline-flex min-h-11 items-center gap-2 rounded-ctl border border-line bg-mist px-3 text-sm text-ink focus-within:border-brand">
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery('')}
+                  aria-label={t('Очистить поиск', 'Clear search')}
+                  className="grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-wash hover:text-ink cursor-pointer transition-colors"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+            <div className="inline-flex min-h-12 items-center gap-2 rounded-ctl border border-line bg-mist px-3.5 text-ink transition-colors focus-within:border-brand focus-within:bg-field shrink-0">
               <Calendar className="size-4 shrink-0 text-ocean" aria-hidden="true" />
-              <span className="text-xs font-semibold text-muted whitespace-nowrap">
-                {t('Дата', 'Date')}
-              </span>
-              <input
-                type="date"
-                min={today}
-                value={selectedDate}
-                onChange={(e) => handleDateChange(e.target.value)}
-                aria-label={t('Выбрать дату в афише', 'Choose agenda date')}
-                className="bg-transparent text-sm font-semibold text-ink tabular-nums outline-none focus-visible:outline-none cursor-pointer"
-              />
-            </label>
+              <label className="inline-flex items-center gap-2 cursor-pointer">
+                <span className="text-xs font-semibold text-muted whitespace-nowrap">
+                  {t('Дата', 'Date')}
+                </span>
+                <input
+                  type="date"
+                  min={today}
+                  value={selectedDate}
+                  onChange={(e) => handleDateChange(e.target.value)}
+                  aria-label={t('Выбрать дату в афише', 'Choose agenda date')}
+                  className="bg-transparent text-base font-medium text-ink tabular-nums outline-none focus-visible:outline-none cursor-pointer"
+                />
+              </label>
+              {selectedDate && (
+                <button
+                  type="button"
+                  onClick={() => handleDateChange('')}
+                  aria-label={t('Сбросить дату', 'Clear date')}
+                  className="grid size-8 shrink-0 place-items-center rounded-full text-muted hover:bg-wash hover:text-ink cursor-pointer transition-colors"
+                >
+                  <X className="size-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Quick attributes & event categories */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-3 border-t border-line-soft">
+        {/* Quick attributes, event categories & direct reset */}
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line-soft">
           {quickAttrs.map((attr) => {
             const active = attributes.includes(attr.id);
             return (
@@ -544,9 +635,9 @@ export function EventsAgendaShowcase({
                 type="button"
                 aria-pressed={active}
                 onClick={() => toggleAttribute(attr.id)}
-                className={`min-h-9 px-3 rounded-ctl border text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
+                className={`min-h-11 px-3.5 rounded-ctl border text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
                   active
-                    ? 'border-ocean bg-ocean-50 text-ocean'
+                    ? 'border-ocean bg-ocean-50 text-ocean-ink'
                     : 'border-line bg-field text-ink hover:border-ocean'
                 }`}
               >
@@ -555,36 +646,47 @@ export function EventsAgendaShowcase({
             );
           })}
 
-          <label className="inline-flex items-center gap-1.5 ml-auto text-xs font-semibold text-muted">
-            <span>{t('Категория:', 'Category:')}</span>
-            <select
-              value={selectedCategory}
-              onChange={(e) => setSelectedCategory(e.target.value as EventCategory | '')}
-              aria-label={t('Категория события', 'Event category')}
-              className="min-h-9 rounded-ctl border border-line bg-field px-2.5 text-xs font-semibold text-ink cursor-pointer"
-            >
-              <option value="">{t('Все категории', 'All categories')}</option>
-              {eventCategories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {t(eventCategoryLabels[cat][0], eventCategoryLabels[cat][1])}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="flex flex-wrap items-center gap-2.5 ml-auto">
+            <label className="inline-flex items-center gap-2 text-sm font-medium text-muted">
+              <span>{t('Категория:', 'Category:')}</span>
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value as EventCategory | '')}
+                aria-label={t('Категория события', 'Event category')}
+                className="min-h-11 rounded-ctl border border-line bg-field px-3 text-base font-medium text-ink cursor-pointer"
+              >
+                <option value="">{t('Все категории', 'All categories')}</option>
+                {eventCategories.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {t(eventCategoryLabels[cat][0], eventCategoryLabels[cat][1])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="min-h-11 px-3 rounded-ctl text-sm font-semibold text-brand underline underline-offset-4 hover:text-ocean cursor-pointer"
+              >
+                {t('Сбросить', 'Clear')}
+              </button>
+            )}
+          </div>
         </div>
 
         {areaChoices.length >= 2 && (
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line-soft">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted">
-              <MapPin className="size-3.5 text-ocean" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted">
+              <MapPin className="size-4 text-ocean" aria-hidden="true" />
               {t('Район:', 'Area:')}
             </span>
             <button
               type="button"
               aria-pressed={!selectedArea}
               onClick={() => setSelectedArea('')}
-              className={`min-h-9 px-3 rounded-ctl text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
-                !selectedArea ? 'bg-brand-50 text-brand' : 'text-muted hover:text-ink hover:bg-mist'
+              className={`min-h-11 px-3.5 rounded-ctl text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
+                !selectedArea ? 'bg-brand text-white' : 'text-ink bg-mist hover:bg-wash'
               }`}
             >
               {t('Все районы', 'All areas')}
@@ -597,8 +699,8 @@ export function EventsAgendaShowcase({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedArea(active ? '' : key)}
-                  className={`min-h-9 px-3 rounded-ctl text-xs font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
-                    active ? 'bg-brand-50 text-brand' : 'text-muted hover:text-ink hover:bg-mist'
+                  className={`min-h-11 px-3.5 rounded-ctl text-sm font-semibold transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
+                    active ? 'bg-brand text-white' : 'text-ink bg-mist hover:bg-wash'
                   }`}
                 >
                   {label}
@@ -654,7 +756,7 @@ export function EventsAgendaShowcase({
                 )}
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-base">
               <label className="space-y-1">
                 <span className="text-xs font-semibold text-ink">{t('Название события *', 'Event title *')}</span>
                 <input
@@ -662,7 +764,7 @@ export function EventsAgendaShowcase({
                   maxLength={160}
                   value={submission.title}
                   onChange={(e) => setSubmission((p) => ({ ...p, title: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -671,7 +773,7 @@ export function EventsAgendaShowcase({
                   maxLength={160}
                   value={submission.organizer}
                   onChange={(e) => setSubmission((p) => ({ ...p, organizer: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -682,7 +784,7 @@ export function EventsAgendaShowcase({
                   min={today}
                   value={submission.startsAt}
                   onChange={(e) => setSubmission((p) => ({ ...p, startsAt: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -691,7 +793,7 @@ export function EventsAgendaShowcase({
                   maxLength={200}
                   value={submission.venue}
                   onChange={(e) => setSubmission((p) => ({ ...p, venue: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -700,7 +802,7 @@ export function EventsAgendaShowcase({
                   maxLength={100}
                   value={submission.area}
                   onChange={(e) => setSubmission((p) => ({ ...p, area: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -711,7 +813,7 @@ export function EventsAgendaShowcase({
                   placeholder="https://..."
                   value={submission.sourceUrl}
                   onChange={(e) => setSubmission((p) => ({ ...p, sourceUrl: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1">
@@ -721,7 +823,7 @@ export function EventsAgendaShowcase({
                   placeholder={t('Бесплатно / от 500 THB', 'Free / from 500 THB')}
                   value={submission.cost}
                   onChange={(e) => setSubmission((p) => ({ ...p, cost: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
               <label className="space-y-1 sm:col-span-2">
@@ -730,7 +832,7 @@ export function EventsAgendaShowcase({
                   maxLength={400}
                   value={submission.summary}
                   onChange={(e) => setSubmission((p) => ({ ...p, summary: e.target.value }))}
-                  className="w-full min-h-10 rounded-ctl border border-line bg-field px-3 text-sm"
+                  className="w-full min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base"
                 />
               </label>
             </div>
@@ -765,51 +867,53 @@ export function EventsAgendaShowcase({
             {visibleEvents.map(renderEventCard)}
           </div>
         ) : (
-          <div className="rounded-card border border-line bg-field p-6 sm:p-8 text-center space-y-3">
-            <p className="text-base font-semibold text-ink">
-              {hasActiveFilters
-                ? t(
-                    'По выбранным параметрам в афише пока нет подтверждённых событий.',
-                    'No confirmed events match the selected filters yet.',
-                  )
-                : t(
-                    `В регионе «${destinationName}» пока нет опубликованных календарных событий.`,
-                    `No upcoming calendar events are published in ${destinationName} yet.`,
-                  )}
-            </p>
-            <p className="text-sm text-muted max-w-xl mx-auto">
-              {t(
-                'Посмотрите динамические подборки ниже или выберите регулярные программы в разделе «Шоу и билеты».',
-                'Explore the curated collections below or browse recurring programmes in Shows & tickets.',
-              )}
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+          <div className="rounded-card border border-line bg-mist/60 px-4 py-4 sm:px-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <div className="space-y-1 min-w-0">
+              <p className="text-sm font-semibold text-ink">
+                {hasActiveFilters
+                  ? t(
+                      'По выбранным параметрам календарных событий пока нет.',
+                      'No dated calendar events match these filters yet.',
+                    )
+                  : t(
+                      `Редакционная афиша «${destinationName}» обновляется — смотрите актуальные подборки на сегодня и регулярные программы ниже.`,
+                      `The ${destinationName} dated calendar is being updated — browse today’s live picks and regular programmes below.`,
+                    )}
+              </p>
+              <p className="text-xs text-muted">
+                {t(
+                  'Организаторы могут отправить анонс на проверку редакции — после подтверждения события появятся в календаре.',
+                  'Organizers can submit an announcement for editorial verification to appear in the calendar.',
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="min-h-11 px-4 rounded-ctl bg-brand text-white text-sm font-semibold hover:bg-brand-hover cursor-pointer"
+                  className="min-h-10 px-3.5 rounded-ctl bg-brand text-white text-xs font-semibold hover:bg-brand-hover cursor-pointer"
                 >
                   {t('Сбросить фильтры', 'Clear filters')}
                 </button>
               )}
+              {isAdmin && (
+                <a
+                  href={`/?tab=admin&dest=${editionDest}&lang=${editionLang}`}
+                  className="min-h-10 px-3.5 rounded-ctl bg-brand text-white text-xs font-semibold hover:bg-brand-hover inline-flex items-center gap-1.5"
+                >
+                  <span>{t('Опубликовать в редакции', 'Publish in CMS')}</span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </a>
+              )}
               <button
                 type="button"
                 onClick={onOpenShows}
-                className="min-h-11 px-4 rounded-ctl border border-line bg-field text-ink hover:border-ocean hover:text-ocean text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-10 px-3.5 rounded-ctl border border-line bg-field text-ink hover:border-ocean hover:text-ocean text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <Ticket className="size-4" aria-hidden="true" />
+                <Ticket className="size-3.5" aria-hidden="true" />
                 <span>{t('Шоу и билеты', 'Shows & tickets')}</span>
               </button>
-              {supportsEditorial && (
-                <a
-                  href={`/lifestyle/${editionDest}?lang=${editionLang}`}
-                  className="min-h-11 px-4 rounded-ctl text-ocean hover:underline text-sm font-semibold inline-flex items-center gap-1"
-                >
-                  <span>{t('Журнал Lifestyle', 'Lifestyle journal')}</span>
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </a>
-              )}
             </div>
           </div>
         )}
@@ -829,13 +933,13 @@ export function EventsAgendaShowcase({
 
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {collections.map((col) => {
-            const active = activeCollection === col.id;
+            const active = effectiveCollectionId === col.id;
             return (
               <button
                 key={col.id}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setActiveCollection(active ? '' : col.id)}
+                onClick={() => setActiveCollection(col.id)}
                 className={`min-h-10 px-3.5 rounded-ctl border text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
                   active
                     ? 'border-brand bg-brand text-white'

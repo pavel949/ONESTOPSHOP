@@ -353,15 +353,17 @@ main .home-hero select:not(.opacity-0):not([multiple]):not([size]) { min-height:
   .intro-search[data-compact=true] .intro-submit button{min-width:8rem}
 }
 .destination-intro :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.intro-search[data-compact=true]:has(#hero-search-query:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+.intro-search[data-compact=true] #hero-search-query:focus-visible { outline: none; box-shadow: none; }
 @media (width < 40rem) {
   .intro-search input { font-size: 16px; }
   .intro-search[data-compact=true] .intro-extra { display: none; }
   .intro-search:not([data-compact=true]) .intro-fields { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .intro-fields .intro-extra, .intro-dates { grid-column: 1/-1; }
   .intro-dates { background: var(--color-mist); border-radius: 12px; }
-  .intro-search[data-compact=true] .intro-submit button { padding: 0; width: 44px; height: 44px; justify-content: center; border-radius: 9999px; }
+  .intro-search[data-compact=true] .intro-submit button { padding: 0; width: 46px; height: 46px; justify-content: center; border-radius: 9999px; }
   .intro-search[data-compact=true] .intro-submit button span { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
-  .intro-submit svg { width:19px; height:19px; }
+  .intro-submit svg { width:20px; height:20px; }
   .intro-search[data-compact=true] .intro-query label {
     position: absolute;
     width: 1px;
@@ -369,10 +371,10 @@ main .home-hero select:not(.opacity-0):not([multiple]):not([size]) { min-height:
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; padding-inline: 6px; }
+  .intro-search[data-compact=true] .intro-fields > div:first-child { gap: 0; padding-inline: 8px; }
   .intro-search[data-compact=true] .intro-fields > div:first-child > svg { display:none; }
   .intro-query input:placeholder-shown { padding-right: 0.25rem; }
-  .intro-query input::placeholder { font-size: 14px; }
+  .intro-query input::placeholder { font-size: 16px; }
 }
 
 /* Shared booking, enquiry and publishing surfaces. */
@@ -530,7 +532,7 @@ select:where(:not([class*="px-"],[class*="pl-"],[class*="p-"],[class*="bg-transp
 .site-footer li {margin:0}
 .site-footer li button:hover {text-decoration:underline;text-underline-offset:4px}
 @media(max-width:767px){.site-footer>div:first-child>div+div {border-top:1px solid var(--color-navy-panel);padding-top:1rem}}
-.catalog-facet {position:relative;min-width:0;max-width:100%;border:1px solid var(--color-line);background:var(--color-field);border-radius:12px;font-size:.875rem;color:var(--color-ink);transition:border-color .15s,box-shadow .15s}
+.catalog-facet {position:relative;min-width:0;max-width:100%;border:1px solid var(--color-line);background:var(--color-field);border-radius:12px;font-size:.9375rem;color:var(--color-ink);transition:border-color .15s,box-shadow .15s}
 .catalog-facet:not([open]):hover {border-color:color-mix(in srgb, var(--color-brand) 45%, transparent);background:var(--color-mist)}
 .catalog-facet summary,.catalog-facet label {display:flex;align-items:center;gap:.625rem;min-height:44px;padding:.5rem .875rem;cursor:pointer;overflow-wrap:anywhere}
 .catalog-facet summary {font-weight:600;list-style:none;user-select:none}
@@ -773,15 +775,15 @@ body:has(.search-categories[open]){overflow:hidden}
 }
 /* A condition inside the search shares its frame and has none of its own. */
 .market-field {
-  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding-inline: 14px;
-  cursor: pointer; text-align: start; font-size: 15px; font-weight: 500; color: var(--color-ink);
+  display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 48px; padding-inline: 14px;
+  cursor: pointer; text-align: start; font-size: 16px; font-weight: 500; color: var(--color-ink);
 }
 .market-field:hover { background: var(--color-mist); }
 .market-field:last-child { border-end-end-radius: 15px; }
 .market-field:first-child { border-end-start-radius: 15px; }
 .market-field:has(:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: -2px; }
 @media (width >= 48rem) {
-  .market-field { min-width: 11.5rem; max-width: 17rem; }
+  .market-field { min-width: 11.5rem; max-width: 17.5rem; }
   .market-field:last-child { border-start-end-radius: 15px; }
   .market-field:first-child { border-end-start-radius: 0; }
 }

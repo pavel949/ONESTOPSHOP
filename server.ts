@@ -8,6 +8,7 @@ import {registerLifestyleEditorialOps} from './server/lifestyleEditorialOps';
 import {estimateTransfer,loadTransferTerms} from './server/airportTransfer'
 import {changeExperienceProposal} from './server/experienceProposal'
 import {registerLayantara} from './server/layantara'
+import {enabled as layantaraEnabled} from './server/layantaraSync'
 import {registerGuestRequests} from './server/guestRequest'
 import {emailReady,registerLeadDesk,telegramReady} from './server/leadDesk'
 import {registerOwnerAlerts} from './server/ownerAlerts'
@@ -417,6 +418,7 @@ app.get('/api/public-config', async (req, res) => {
     directSupplier: ready && Boolean(commissionDays()),
     bankWire: ready ? bankWire : null,
     card: ready && Boolean(stripeConfig()),
+    layantaraLive: layantaraEnabled() && Boolean(ledgerDb()),
   } });
 });
 
@@ -877,6 +879,42 @@ async function startServer() {
     const vite = await createViteServer({
       server: { middlewareMode: true, allowedHosts: true },
       appType: 'spa',
+    });
+    // Pre-transform the primary entry graph in memory so cold preview loads don't burst 260 uncached transforms.
+    void Promise.allSettled([
+      vite.warmupRequest('/src/index.css'),
+      vite.warmupRequest('/src/main.tsx'),
+      vite.warmupRequest('/src/App.tsx'),
+    ]);
+    // Dev-only boot shell: shows the warm myUNO canvas immediately while Vite streams dev modules
+    // and auto-recovers once if a transient 502/504/module load error occurs in studio preview.
+    const devIndexPath = path.resolve(process.cwd(), 'index.html');
+    const devBootHead = `<style id="myuno-dev-boot-css">html,body{margin:0;background:#FFF9EF;color:#1D1B16;font-family:system-ui,-apple-system,sans-serif}.myuno-dev-boot{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}.myuno-dev-boot-mark{font-weight:700;font-size:20px;letter-spacing:-0.02em;color:#0D2530}.myuno-dev-boot-sub{font-size:14px;color:#42474B;max-width:340px;line-height:1.5}.myuno-dev-boot-btn{display:none;margin-top:4px;padding:10px 18px;border:0;border-radius:12px;background:#0D2530;color:#fff;font-size:14px;font-weight:600;cursor:pointer}</style>`;
+    const devBootMarkup = `<div id="root"><div data-dev-boot class="myuno-dev-boot"><div class="myuno-dev-boot-mark">myUNO</div><div id="myuno-dev-boot-msg" class="myuno-dev-boot-sub">Загружаем платформу…</div><button id="myuno-dev-boot-reload" type="button" class="myuno-dev-boot-btn">Обновить</button></div></div>`;
+    const devBootWatchdog = `<script>(function(){var shown=false;function show(msg){if(shown)return;var boot=document.querySelector('[data-dev-boot]');if(!boot)return;shown=true;var el=document.getElementById('myuno-dev-boot-msg');var btn=document.getElementById('myuno-dev-boot-reload');if(el)el.textContent=msg;if(btn){btn.style.display='inline-block';btn.onclick=function(){location.reload();};}}function tryRecover(msg){var boot=document.querySelector('[data-dev-boot]');if(!boot)return;try{var k='myuno_dev_boot_retry';var last=Number(sessionStorage.getItem(k)||0);if(Date.now()-last>15000){sessionStorage.setItem(k,String(Date.now()));location.reload();return;}}catch(e){}show(msg);}window.addEventListener('error',function(ev){if(!document.querySelector('[data-dev-boot]'))return;var t=ev&&ev.target;if(t&&t!==window&&t.tagName!=='SCRIPT')return;var m=(ev&&ev.message)||'Не удалось загрузить модуль приложения.';tryRecover('Ошибка загрузки preview: '+m);},true);window.addEventListener('unhandledrejection',function(ev){if(document.querySelector('[data-dev-boot]')){var r=ev&&ev.reason;var m=(r&&r.message)?r.message:String(r||'Ошибка запуска');tryRecover('Ошибка загрузки preview: '+m);}});setTimeout(function(){if(document.querySelector('[data-dev-boot]')){show('Загрузка заняла дольше обычного. Нажмите «Обновить».');}},14000);})();</script>`;
+    app.use(async (req, res, next) => {
+      if (
+        req.method !== 'GET' ||
+        !String(req.headers.accept || '').includes('text/html') ||
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/') ||
+        /\.[a-z0-9]{1,8}$/i.test(req.path)
+      ) {
+        return next();
+      }
+      try {
+        const raw = await readFile(devIndexPath, 'utf8');
+        const transformed = await vite.transformIndexHtml(req.originalUrl, raw);
+        const withShell = transformed
+          .replace('</head>', () => devBootHead + devBootWatchdog + '</head>')
+          .replace('<div id="root"></div>', () => devBootMarkup);
+        res.status(200).set({ 'Content-Type': 'text/html', 'Cache-Control': 'no-cache' }).end(withShell);
+      } catch (err) {
+        vite.ssrFixStacktrace(err as Error);
+        next(err);
+      }
     });
     app.use(vite.middlewares);
   } else {

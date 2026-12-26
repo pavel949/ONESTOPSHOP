@@ -103,7 +103,13 @@ function RecipientChoice(props: Props & Required<Pick<Props, 'source'>> & {item:
       <p role="status">{mode ? t('Забронировать на сайте сейчас нельзя. Напишите нам, и мы проверим даты и примем бронь.', 'Online booking is unavailable right now. Message us and we will check the dates and take your booking.')
         : t('Загружаем способы оплаты…', 'Loading payment options…')} {draft && t('Корзина не резервирует даты.', 'Dates are not reserved by adding to the basket.')}</p>
       {mode && <a className="inline-flex min-h-11 items-center rounded-ctl bg-brand px-4 font-semibold text-white" target="_blank" rel="noopener noreferrer"
-        href={buildAdminWhatsAppUrl(t(`Здравствуйте. Хочу забронировать жильё с ${props.date}. Объект ${item.id}.`, `Hello. I would like to book from ${props.date}. Listing ${item.id}.`))}>
+        href={buildAdminWhatsAppUrl(
+          source === 'charters'
+            ? t(`Здравствуйте. Хочу забронировать яхту на ${props.date}. Позиция ${item.id}.`, `Hello. I would like to book a yacht for ${props.date}. Listing ${item.id}.`)
+            : source === 'mobility'
+              ? t(`Здравствуйте. Хочу арендовать транспорт с ${props.date}. Позиция ${item.id}.`, `Hello. I would like to book a vehicle from ${props.date}. Listing ${item.id}.`)
+              : t(`Здравствуйте. Хочу забронировать жильё с ${props.date}. Объект ${item.id}.`, `Hello. I would like to book a stay from ${props.date}. Listing ${item.id}.`)
+        )}>
         {t('Забронировать в WhatsApp', 'Book on WhatsApp')}</a>}
     </div>
   </>;

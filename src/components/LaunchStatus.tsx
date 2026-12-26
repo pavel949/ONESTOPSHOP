@@ -25,6 +25,10 @@ export default function LaunchStatus() {
       )?.content;
       const match = !!local && local === release?.sourceId;
       const rails = config?.paymentRails;
+      const demoBank =
+        rails?.bankWire &&
+        (/demo|sandbox/i.test(String(rails.bankWire.bankName || '')) ||
+          rails.bankWire.accountNumber === '000-0-00000-0');
       const rail = (label: string, value: unknown): Row => [
         label,
         !rails ? 'Нет данных' : value ? 'Доступно по настройкам' : 'Отключено',
@@ -44,8 +48,35 @@ export default function LaunchStatus() {
         ],
         rail('Счёт от менеджера', rails?.managerInvoice),
         rail('Заказы у партнёров', rails?.directSupplier),
-        rail('Банковский перевод', rails?.bankWire),
-        rail('Оплата картой', rails?.card),
+        [
+          'Банковский перевод',
+          !rails
+            ? 'Нет данных'
+            : demoBank
+              ? 'Песочница (укажите реальный счёт в «Оплате» или .env)'
+              : rails.bankWire
+                ? 'Настроен боевой счёт'
+                : 'Отключено',
+          Boolean(rails?.bankWire && !demoBank),
+        ],
+        [
+          'Оплата картой (Stripe)',
+          !rails
+            ? 'Нет данных'
+            : rails.card
+              ? 'Подключён'
+              : 'Отключено (требуются STRIPE_SECRET_KEY и STRIPE_WEBHOOK_SECRET)',
+          Boolean(rails?.card),
+        ],
+        [
+          'Живой календарь Layantara',
+          !rails
+            ? 'Нет данных'
+            : rails.layantaraLive
+              ? 'Синхронизация активна'
+              : 'Режим «по запросу» (LAYANTARA_ENABLED не включён)',
+          Boolean(rails?.layantaraLive),
+        ],
         rail('Google Maps', config?.mapsApiKey),
       ]);
     } finally {

@@ -11,6 +11,9 @@ type GuideMessage = {
   message: string;
   propertyId?: string;
   serviceId?: string;
+  clientName?: string;
+  clientPhone?: string;
+  guestChannel?: import('../domain/guestRequest').GuestChannel;
 };
 export const GuideContact = React.createContext<{
   projects?:import('../types').PropertyComplex[];

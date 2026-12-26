@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Bell,
@@ -42,6 +42,7 @@ import {
 } from '../domain/personalization';
 import { useGuides } from '../services/guidesLive';
 import { usePublishedArticles } from './LifestyleSuggestions';
+import DestinationWeatherStrip from './DestinationWeatherStrip';
 
 type PulseTab = 'today' | 'weekend' | 'kids' | 'nearby' | 'for-you';
 
@@ -101,6 +102,7 @@ export default function DailyDestinationHome({
   const [selectedCollectionId, setSelectedCollectionId] = useState<DynamicCollectionId>('today');
   const [prefsOpen, setPrefsOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
+  const collectionsRef = useRef<HTMLDivElement>(null);
 
   const localDay = useMemo(() => editionDay(editionDest), [editionDest]);
   const readableToday = useMemo(
@@ -388,6 +390,16 @@ export default function DailyDestinationHome({
           </div>
         </div>
 
+        {/* Live current weather + 5-day forecast for the destination */}
+        <DestinationWeatherStrip
+          destinationId={destinationId}
+          destinationName={destinationName}
+          onOpenRainyDay={() => {
+            setSelectedCollectionId('rainy-day');
+            collectionsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+
         {/* Instant mobile-accessible daily actions */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1">
           <button
@@ -509,7 +521,7 @@ export default function DailyDestinationHome({
                       value={prefs.kidsAges}
                       onChange={(e) => updatePrefs({ kidsAges: e.target.value })}
                       placeholder={t('Например, 4 и 9 лет', 'For example, 4 and 9')}
-                      className="w-full max-w-xs min-h-10 rounded-ctl border border-line bg-field px-3 text-sm text-ink"
+                      className="w-full max-w-xs min-h-11 rounded-ctl border border-line bg-field px-3.5 text-base text-ink"
                     />
                   </label>
                 )}
@@ -766,7 +778,7 @@ export default function DailyDestinationHome({
       </div>
 
       {/* Dynamic Collections Showcase */}
-      <div className="rounded-card border border-line bg-field p-4 sm:p-6 space-y-4">
+      <div ref={collectionsRef} className="rounded-card border border-line bg-field p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-panel text-ink">

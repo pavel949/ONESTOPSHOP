@@ -1,5 +1,5 @@
 import {useContext, useEffect, useId, useRef, useState, type ReactNode} from 'react'
-import {ArrowUpDown, MapPin, SlidersHorizontal} from 'lucide-react'
+import {ArrowUpDown, ChevronDown, MapPin, SlidersHorizontal} from 'lucide-react'
 import {CatalogState} from '../domain/catalogState'
 import {useLanguage} from '../i18n'
 import {FilterSheet} from './FilterSheet'
@@ -65,9 +65,10 @@ export function MarketBar({label, chips, children, count = 0, total, status, res
       </span>
       {reset && <button type="button" onClick={reset} className={tool + ' font-semibold text-brand underline underline-offset-4'}>{t('Сбросить', 'Clear')}</button>}
       <span className="ml-auto flex items-center gap-x-4">
-        {sort && <label className={tool + ' relative'}>
+        {sort && <label className={tool + ' relative px-2.5 hover:bg-mist transition-colors'}>
           <ArrowUpDown className="size-4 shrink-0 text-ocean" strokeWidth={1.75} aria-hidden="true"/>
           <span aria-hidden="true">{sort.options.find(([value]) => value === sort.value)?.[1]}</span>
+          <ChevronDown className="size-3.5 shrink-0 text-muted" aria-hidden="true"/>
           <select aria-label={t('Сортировка', 'Sort by')} value={sort.value} onChange={(e) => sort.change(e.target.value)} className="absolute inset-0 size-full cursor-pointer opacity-0">
             {sort.options.map(([value, title]) => <option key={value} value={value}>{title}</option>)}
           </select>

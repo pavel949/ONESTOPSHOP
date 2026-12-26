@@ -1067,6 +1067,7 @@ export default function ExperiencesAndCatalog({
           catalogShows={nicheOfferings}
           allOfferings={scopedOfferings}
           charters={charters}
+          isAdmin={isAdmin}
           onOpenOffering={chooseExperience}
           onOpenShows={() => {
             if (browseNav && showsNicheEntry) browseNav.open(showsNicheEntry);

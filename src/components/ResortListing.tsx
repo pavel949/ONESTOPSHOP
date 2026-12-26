@@ -5,6 +5,7 @@ import {validLookup,lookupLifetime} from '../domain/resortLookup'
 import {ResidenceCounts} from './ResidenceCounts'
 import { createContext, useEffect, useState } from "react";
 import {useLanguage} from "../i18n";
+import { usePaymentRails } from "../services/paymentRails";
 import categories from "../data/layantara.json";
 type Selection = {
   from: string;
@@ -32,14 +33,19 @@ export function ResortListing({
   onToggleSave?: () => void;
 }) {
   const {locale}=useLanguage();
+  const { layantaraLive } = usePaymentRails();
   const [refresh,reload]=useState(0)
   const [result, updateResult] = useState({key:"",text:""});
   const { from, until, bedrooms, guests } = dates || {};
-  const key = JSON.stringify([from,until,bedrooms,guests,locale,selectionKey]);
+  const key = JSON.stringify([from,until,bedrooms,guests,locale,selectionKey,layantaraLive]);
   const summary = result.key === key ? result.text : t("Проверяем даты…","Checking dates…");
   useEffect(() => {
     const set = (text:string) => updateResult({key,text});
     verify?.("");
+    if (layantaraLive === false) {
+      set(t("Наличие по запросу", "Availability on request"));
+      return;
+    }
     set(t("Проверяем даты…","Checking dates…"));
     if (!from || !until || until <= from) {
       set(t("Выберите даты заезда и выезда","Choose check-in and check-out dates"));
@@ -115,7 +121,7 @@ export function ResortListing({
       c.abort();
       clearTimeout(timer);clearTimeout(expire);
     };
-  }, [from, until, guests, bedrooms, t, verify, selectionKey, key, refresh]);
+  }, [from, until, guests, bedrooms, t, verify, selectionKey, key, refresh, layantaraLive]);
 
   if (compactCard) {
     // Every outcome of the date check is shown: a price, "none free", a minimum stay or a failed check.

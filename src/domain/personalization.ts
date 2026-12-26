@@ -316,20 +316,21 @@ export function buildPersonalRecommendations(input: {
       reasonRu = `Рядом · ${a.area}`;
       reasonEn = `Nearby · ${a.area}`;
     }
+    const audience = Array.isArray(a.audience) ? a.audience : [];
     if (
       prefs.familyMode &&
       (a.eventCategory === 'family' ||
         a.tags?.includes('family') ||
-        a.audience.includes('family'))
+        audience.includes('family'))
     ) {
       score += 5;
       reasonRu = 'Подходит для отдыха с детьми';
       reasonEn = 'Suitable for families with kids';
     }
-    if (prefs.visitorMode === 'resident' && a.audience.includes('resident')) {
+    if (prefs.visitorMode === 'resident' && audience.includes('resident')) {
       score += 3;
     }
-    const text = [a.title, a.summary, a.topic, a.eventCategory, ...(a.tags || [])].join(' ');
+    const text = [a.title, a.summary, a.topic, a.eventCategory, ...(Array.isArray(a.tags) ? a.tags : [])].join(' ');
     for (const interest of prefs.interests) {
       if (interestKeywords[interest].test(text)) {
         score += 4;
@@ -338,7 +339,8 @@ export function buildPersonalRecommendations(input: {
         break;
       }
     }
-    const photo = a.media.find((m) => m.kind === 'image' && safeLifestyleUrl(m.url));
+    const media = Array.isArray(a.media) ? a.media : [];
+    const photo = media.find((m) => m?.kind === 'image' && safeLifestyleUrl(m.url));
     scored.push({
       score,
       reasonRu,

@@ -441,9 +441,9 @@ function GooglePlacesSearchInputInner({
           }
           className={
             inputClassName ||
-            `w-full ${leadingIcon !== 'none' ? 'pl-8' : 'pl-3'} ${
-              enableGps || enableMiniMap ? 'pr-20' : 'pr-8'
-            } py-2 rounded-card border text-xs outline-none transition-colors ${
+            `w-full min-h-11 ${leadingIcon !== 'none' ? 'pl-9' : 'pl-3.5'} ${
+              enableGps || enableMiniMap ? 'pr-22' : 'pr-10'
+            } py-2.5 rounded-ctl border text-base outline-none transition-colors ${
               isDark
                 ? 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
                 : 'bg-mist border-line focus:border-brand text-ink placeholder-subtle'
@@ -451,7 +451,7 @@ function GooglePlacesSearchInputInner({
           }
         />
 
-        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        <div className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {value && (
             <button
               type="button"
@@ -461,11 +461,11 @@ function GooglePlacesSearchInputInner({
                 resetSession();
               }}
               aria-label={t('Очистить', 'Clear')}
-              className={`p-1 rounded cursor-pointer ${
-                isDark ? 'text-muted hover:text-white' : 'text-subtle hover:text-ink'
+              className={`grid size-9 place-items-center rounded-full cursor-pointer transition-colors ${
+                isDark ? 'text-muted hover:text-white hover:bg-ink/10' : 'text-muted hover:text-ink hover:bg-mist'
               }`}
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-4 h-4" />
             </button>
           )}
           {enableGps && (
@@ -562,12 +562,12 @@ function GooglePlacesSearchInputInner({
                 }`}
               >
                 <MapPin
-                  className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${
+                  className={`w-4 h-4 shrink-0 mt-0.5 ${
                     isDark ? 'text-brand' : 'text-brand'
                   }`}
                 />
                 <div className="min-w-0">
-                  <div className="text-xs font-semibold truncate">
+                  <div className="text-sm font-semibold truncate">
                     {pred.mainText?.text || pred.text?.text}
                   </div>
                   {pred.secondaryText?.text && (

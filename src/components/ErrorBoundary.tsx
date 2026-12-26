@@ -31,7 +31,15 @@ export default class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       // Class component: cannot use the language hook, so read the persisted choice directly.
-      const isRu = (typeof window === 'undefined' ? 'ru' : window.localStorage.getItem('osa_lang') || 'ru') !== 'en';
+      let storedLang = 'ru';
+      if (typeof window !== 'undefined') {
+        try {
+          storedLang = window.localStorage.getItem('osa_lang') || 'ru';
+        } catch {
+          storedLang = (typeof navigator !== 'undefined' && /^en\b/i.test(navigator.language || '')) ? 'en' : 'ru';
+        }
+      }
+      const isRu = storedLang !== 'en';
       if (this.state.updating) return (
         <p role="status" className="min-h-screen bg-mist text-ink flex items-center justify-center p-6">
           {isRu ? 'Сайт обновился. Загружаем новую версию…' : 'The site was updated. Loading the new version…'}

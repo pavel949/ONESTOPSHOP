@@ -87,8 +87,19 @@ export function findTrips(f: {
   const words=f.query.toLowerCase().split(/\s+/).filter(Boolean);
   const rows=shown.filter(r=>{
     if (r.hidden) return false;
-    if (f.niche==='hub:yachts' ? r.sub!=='Sailing Catamarans' : f.niche==='hub:tours' ?
-      !['islands','nature','diving','food_culture'].includes(r.root) : !['all',r.vertical,r.root].includes(f.niche)) return false;
+    if (
+      f.niche === 'hub:yachts'
+        ? r.sub !== 'Sailing Catamarans'
+        : f.niche === 'hub:tours'
+          ? !['islands', 'nature', 'diving', 'food_culture'].includes(r.root)
+          : f.niche === 'hub:family'
+            ? !tripFamily(r.id)
+            : f.niche === 'hub:sports'
+              ? !['diving', 'golf'].includes(r.root)
+              : f.niche === 'hub:attractions'
+                ? !(r.vertical === 'shows_events' || r.root === 'islands' || r.root === 'nature')
+                : !['all', r.vertical, r.root].includes(f.niche)
+    ) return false;
     if(f.sub!=='All' && f.sub!==r.sub) return false;
     if(f.trail.length>2 || (f.trail[0] && f.trail[0]!==r.root) || (f.trail[1] && f.trail[1]!==r.sub)) return false;
     if(f.transfer && r.root!=='islands') return false;

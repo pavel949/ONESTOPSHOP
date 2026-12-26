@@ -1,3 +1,4 @@
+import './index.css';
 import {TranslationProvider} from './components/Translations';
 import {captureTouch} from './domain/attribution';
 import {normalizeTeamUrl} from './domain/about';
@@ -23,7 +24,6 @@ const PlaceRequestPage=lazyRetry(()=>import('./components/PlaceRequestPage'),'/s
 import ErrorBoundary from './components/ErrorBoundary.tsx';
 import { LanguageProvider } from './i18n.tsx';
 import { CurrencyProvider } from './currency.tsx';
-import './index.css';
 
 // Apply saved dark theme before React paints so the header never flashes light-to-dark.
 try {

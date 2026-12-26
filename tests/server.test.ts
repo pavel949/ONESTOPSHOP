@@ -394,6 +394,9 @@ test('SEO links retain language and destination and exclude booking parameters',
   const wellnessHtml = renderPage(TEMPLATE, 'https://example.test', { tab: 'experiences', dest: 'phuket', lang: 'en', market: '/phuket/experiences/wellness' });
   assert.match(wellnessHtml, /<h1>Spa &amp; wellness<\/h1>/);
   assert.match(wellnessHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/wellness\?lang=en"/);
+  const familyHtml = renderPage(TEMPLATE, 'https://example.test', { tab: 'experiences', dest: 'phuket', lang: 'ru', market: '/phuket/experiences/family' });
+  assert.match(familyHtml, /<h1>Семейный досуг<\/h1>/);
+  assert.match(familyHtml, /rel="canonical" href="https:\/\/example\.test\/phuket\/experiences\/family\?lang=ru"/);
   assert.equal(publicOrigin('file:///tmp/page', 'example.test', 'https'), 'https://example.test');
 });
 
