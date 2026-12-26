@@ -503,6 +503,7 @@ it('opens each vertical, filters and clears the query on mobile and desktop',asy
     const search=page.locator('main input[placeholder]:visible').first()
     await search.waitFor({timeout:12000})
     const main=page.locator('main')
+    await main.locator('[data-market-results][aria-busy="false"]').first().waitFor()
     const visibleResults=/Найдено ·\s*([1-9]\d*)/
     await main.getByText(visibleResults).first().waitFor()
     if(slug==='restaurants')await main.getByText('Catch Beach Club',{exact:true}).first().waitFor()
