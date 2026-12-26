@@ -1,8 +1,7 @@
 import {areaLabel} from '../domain/areaNames';
 import {validPoint,landmarkDetails,mapRoute} from '../domain/catalogPresentation';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  APIProvider,
   Map as GoogleMap,
   AdvancedMarker,
   InfoWindow,
@@ -27,6 +26,7 @@ import { useLanguage } from '../i18n';
 import { inventoryCount } from '../domain/projectInventory';
 
 import { useMapsApiKey } from '../services/mapsKey';
+import GoogleMapsProvider, { GMP_ATTRIBUTION_IDS } from './GoogleMapsProvider';
 
 interface ProjectInteractiveMapProps {
   mode: 'directory' | 'single';
@@ -48,6 +48,7 @@ const DESTINATION_CENTERS: Record<string, { lat: number; lng: number; zoom: numb
   phuket: { lat: 7.995, lng: 98.302, zoom: 12 },
   bali: { lat: -8.65, lng: 115.14, zoom: 12 },
   chiang_mai: { lat: 18.798, lng: 98.969, zoom: 13 },
+  bangkok: { lat: 13.7563, lng: 100.5018, zoom: 12 },
 };
 
 const CATEGORY_STYLE: Record<
@@ -131,14 +132,53 @@ function MapViewportController({
   zoom?: number;
 }) {
   const map = useMap();
+  const lat = target?.lat;
+  const lng = target?.lng;
 
   useEffect(() => {
-    if (!map || !target) return;
-    map.panTo(target);
+    if (!map || lat === undefined || lng === undefined) return;
+    map.panTo({ lat, lng });
     if (typeof zoom === 'number') {
       map.setZoom(zoom);
     }
-  }, [map, target, zoom]);
+  }, [map, lat, lng, zoom]);
+
+  return null;
+}
+
+function DirectoryBoundsController({
+  points,
+  disabled,
+}: {
+  points: { lat: number; lng: number }[];
+  disabled: boolean;
+}) {
+  const map = useMap();
+  const lastFittedKeyRef = useRef<string>('');
+  const pointsKey = useMemo(
+    () => points.map((p) => `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`).join('|'),
+    [points]
+  );
+
+  useEffect(() => {
+    if (!map || disabled || points.length < 2 || !pointsKey) return;
+    if (lastFittedKeyRef.current === pointsKey) return;
+    if (typeof google === 'undefined' || !google.maps?.LatLngBounds) return;
+    lastFittedKeyRef.current = pointsKey;
+    const bounds = new google.maps.LatLngBounds();
+    for (const pt of points) {
+      bounds.extend(pt);
+    }
+    map.fitBounds(bounds, 48);
+    const listener = google.maps.event.addListenerOnce(map, 'idle', () => {
+      if ((map.getZoom() ?? 0) > 15) {
+        map.setZoom(15);
+      }
+    });
+    return () => {
+      google.maps.event.removeListener(listener);
+    };
+  }, [map, disabled, points, pointsKey]);
 
   return null;
 }
@@ -213,10 +253,15 @@ export default function ProjectInteractiveMap({
     return activeDirectoryProject ? 13 : undefined;
   }, [mode, activeLandmark, activeDirectoryProject]);
 
+  const directoryPoints = useMemo(
+    () => (mode === 'directory' ? projects.flatMap((p) => (p.coordinates ? [p.coordinates] : [])) : []),
+    [mode, projects]
+  );
+
   const [mapReady,setMapReady]=useState(false);
   useEffect(()=>{
     if(!MAPS_API_KEY||mapsError||mapReady)return;
-    const timer=window.setTimeout(()=>setMapsError(true),10000);
+    const timer=window.setTimeout(()=>setMapsError(true),15000);
     return ()=>window.clearTimeout(timer);
   },[MAPS_API_KEY,mapsError,mapReady]);
   if(mode==='single'?!validPoint(project?.coordinates):!projects.length)
@@ -360,9 +405,8 @@ export default function ProjectInteractiveMap({
           : 'bg-brand-50 border-ink/[0.1]'
       }`}
     >
-      <APIProvider
+      <GoogleMapsProvider
         apiKey={MAPS_API_KEY}
-        libraries={['marker']}
         language={lang}
         region={destinationId === 'bali' ? 'ID' : 'TH'}
         onError={() => setMapsError(true)}
@@ -370,7 +414,7 @@ export default function ProjectInteractiveMap({
         <GoogleMap
           onTilesLoaded={()=>setMapReady(true)}
           mapId="DEMO_MAP_ID"
-          internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+          internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
           defaultCenter={projectCoords}
           defaultZoom={mode === 'single' ? 13 : fallbackCenter.zoom}
           gestureHandling="greedy"
@@ -385,6 +429,12 @@ export default function ProjectInteractiveMap({
           }}
         >
           <MapViewportController target={panTarget} zoom={panZoom} />
+          {mode === 'directory' && (
+            <DirectoryBoundsController
+              points={directoryPoints}
+              disabled={Boolean(activeDirectoryProject)}
+            />
+          )}
 
           {/* DIRECTORY MODE: Multi-Project Pins */}
           {mode === 'directory' &&
@@ -577,15 +627,25 @@ export default function ProjectInteractiveMap({
             </>
           )}
         </GoogleMap>
-      </APIProvider>
+      </GoogleMapsProvider>
 
-      {/* Subtle Floating Coordinate Badge (Single Mode) */}
+      {/* Subtle Floating Coordinate & Directions Badge (Single Mode) */}
       {mode === 'single' && project?.coordinates && (
-        <div className="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-mist/85 border border-line text-xs font-mono text-muted tabular-nums flex items-center gap-1.5">
-          <Navigation className="w-3 h-3 text-brand" />
-          <span>
-            {project.coordinates.lat.toFixed(4)}, {project.coordinates.lng.toFixed(4)}
+        <div className=" absolute bottom-3 left-3 px-2.5 py-1 rounded-ctl bg-mist/90 border border-line text-xs font-mono text-muted tabular-nums flex items-center gap-2">
+          <span className="pointer-events-none inline-flex items-center gap-1.5">
+            <Navigation className="w-3 h-3 text-brand" />
+            <span>
+              {project.coordinates.lat.toFixed(4)}, {project.coordinates.lng.toFixed(4)}
+            </span>
           </span>
+          <a
+            href={mapRoute(project)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-sans font-medium text-brand underline"
+          >
+            {t('Маршрут', 'Directions')}
+          </a>
         </div>
       )}
     </div>

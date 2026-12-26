@@ -1,3 +1,5 @@
+import type { User as FirebaseAuthUser } from 'firebase/auth';
+import { AccountSecurityCard } from './AccountSecurityCard';
 import {OpenPlaceRequest} from './OpenPlaceRequest';
 import { formatThb } from "../domain/seasonRules";
 import PaymentInstructions from './PaymentInstructions';
@@ -168,6 +170,9 @@ interface CrmProfileHubProps {
     invoice?: Invoice;
     reason?: string;
   }) => Promise<void>;
+  authUser?: FirebaseAuthUser | null;
+  authRevision?: number;
+  onAuthUserUpdated?: () => void;
 }
 
 const DEFAULT_PREFS: UserPreferences = {
@@ -237,6 +242,9 @@ export default function CrmProfileHub({
   onReleaseOrRefundInvoice,
   onSettleInvoice,
   onCancelBooking,
+  authUser,
+  authRevision,
+  onAuthUserUpdated,
 }: CrmProfileHubProps) {
   const { currency, formatPrice, convertFromUsd, setCurrency } = useCurrency();
   const { t, lang, locale } = useLanguage();
@@ -2209,6 +2217,13 @@ export default function CrmProfileHub({
                 )}
               </div>
             </div>
+
+            <AccountSecurityCard
+              authUser={authUser}
+              fallbackEmail={profile.email}
+              authRevision={authRevision}
+              onAuthUserUpdated={onAuthUserUpdated}
+            />
 
             {/* Partner Application Status Card (if user has applied via Become a Partner) */}
             {partnerAccounts.length > 0 && (

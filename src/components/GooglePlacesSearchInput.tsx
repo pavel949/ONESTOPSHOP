@@ -1,7 +1,6 @@
 import {areaChoices,areaStartsLike,quickChip} from '../domain/areaNames';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  APIProvider,
   Map as GoogleMap,
   AdvancedMarker,
   useMap,
@@ -19,6 +18,7 @@ import { ProjectCoordinates } from '../types';
 import { useLanguage } from '../i18n';
 
 import { useMapsApiKey } from '../services/mapsKey';
+import GoogleMapsProvider, { GMP_ATTRIBUTION_IDS } from './GoogleMapsProvider';
 
 interface SelectedPlacePayload {
   name: string;
@@ -62,6 +62,11 @@ const DESTINATION_REGION_CONFIG: Record<
     regionCode: 'TH',
     areas: ['Nimman', 'Old City', 'Santitham', 'Hang Dong', 'Mae Rim', 'Riverside'],
   },
+  bangkok: {
+    center: { lat: 13.7563, lng: 100.5018 },
+    regionCode: 'TH',
+    areas: ['Sukhumvit', 'Thonglor', 'Ekkamai', 'Sathorn', 'Silom', 'Riverside', 'Ari'],
+  },
 };
 
 function inferAreaFromText(text: string, destinationId: string): string {
@@ -77,10 +82,12 @@ function inferAreaFromText(text: string, destinationId: string): string {
 
 function MiniMapPanHelper({ target }: { target: ProjectCoordinates }) {
   const map = useMap();
+  const lat = target.lat;
+  const lng = target.lng;
   useEffect(() => {
     if (!map) return;
-    map.panTo(target);
-  }, [map, target.lat, target.lng]);
+    map.panTo({ lat, lng });
+  }, [map, lat, lng]);
   return null;
 }
 
@@ -131,6 +138,8 @@ function GooglePlacesSearchInputInner({
   canUsePlacesApi,
 }: InnerProps) {
   const { t } = useLanguage();
+  const tRef = useRef(t);
+  tRef.current = t;
   const placesLib = useMapsLibrary('places');
 
   const cfg = DESTINATION_REGION_CONFIG[destinationId] || DESTINATION_REGION_CONFIG.phuket;
@@ -234,7 +243,9 @@ function GooglePlacesSearchInputInner({
           setSuggestions([]);
           setLoading(false);
           setFetchError(
-            err instanceof Error ? err.message : t('Не удалось загрузить подсказки. Введите адрес вручную.', 'Places search error')
+            err instanceof Error
+              ? err.message
+              : tRef.current('Не удалось загрузить подсказки. Введите адрес вручную.', 'Places search error')
           );
         });
     }, 320);
@@ -257,7 +268,6 @@ function GooglePlacesSearchInputInner({
     cfg.center.lat,
     cfg.center.lng,
     cfg.regionCode,
-    t,
   ]);
 
   const handleSelectSuggestion = async (suggestion: google.maps.places.AutocompleteSuggestion) => {
@@ -610,7 +620,7 @@ function GooglePlacesSearchInputInner({
         <div className="mt-2 rounded-card overflow-hidden border border-line h-44 relative">
           <GoogleMap
             mapId="DEMO_MAP_ID"
-            internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
+            internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
             defaultCenter={fallbackCoords}
             defaultZoom={13}
             gestureHandling="greedy"
@@ -626,6 +636,10 @@ function GooglePlacesSearchInputInner({
                   lng: Number(latLng.lng.toFixed(6)),
                 };
                 onCoordinatesChange?.(next);
+                if (!value.trim()) {
+                  skipNextAutocompleteRef.current = true;
+                  onChange(`${next.lat.toFixed(5)}, ${next.lng.toFixed(5)}`);
+                }
               }
             }}
           >
@@ -638,10 +652,15 @@ function GooglePlacesSearchInputInner({
                 if (pos) {
                   const lat = typeof pos.lat === 'function' ? pos.lat() : Number(pos.lat);
                   const lng = typeof pos.lng === 'function' ? pos.lng() : Number(pos.lng);
-                  onCoordinatesChange?.({
+                  const next = {
                     lat: Number(lat.toFixed(6)),
                     lng: Number(lng.toFixed(6)),
-                  });
+                  };
+                  onCoordinatesChange?.(next);
+                  if (!value.trim()) {
+                    skipNextAutocompleteRef.current = true;
+                    onChange(`${next.lat.toFixed(5)}, ${next.lng.toFixed(5)}`);
+                  }
                 }
               }}
             >
@@ -651,7 +670,7 @@ function GooglePlacesSearchInputInner({
               </div>
             </AdvancedMarker>
           </GoogleMap>
-          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded bg-ink/90 text-xs font-mono text-ink border border-ink/10">
+          <div className="pointer-events-none absolute bottom-1.5 left-2 px-2 py-0.5 rounded-ctl bg-mist/90 text-xs font-mono text-ink border border-line">
             {fallbackCoords.lat.toFixed(4)}, {fallbackCoords.lng.toFixed(4)}
           </div>
         </div>
@@ -675,14 +694,13 @@ export default function GooglePlacesSearchInput(props: GooglePlacesSearchInputPr
   }
 
   return (
-    <APIProvider
+    <GoogleMapsProvider
       apiKey={MAPS_API_KEY}
-      libraries={['places', 'marker']}
       language={lang}
       region={region}
       onError={() => setMapsError(true)}
     >
       <GooglePlacesSearchInputInner {...props} canUsePlacesApi={true} />
-    </APIProvider>
+    </GoogleMapsProvider>
   );
 }

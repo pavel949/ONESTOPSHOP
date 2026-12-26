@@ -1,8 +1,9 @@
 import {editionTrip, withEditionTrip} from '../domain/editionTrip';
 import React, {lazy, Suspense, useEffect, useRef, useState} from 'react';
-import {onAuthStateChanged,signInWithPopup} from 'firebase/auth';
+import {onAuthStateChanged,signOut,type User} from 'firebase/auth';
 import {Bookmark, ChevronDown, Menu, Search, X, ArrowLeft, ArrowUpRight, Globe2} from 'lucide-react';
-import {auth,googleProvider} from '../firebase';
+import {auth} from '../firebase';
+import {AuthModal} from './AuthDialog';
 import {useLanguage} from '../i18n';
 import {type LifestylePageId} from '../domain/lifestyle';
 import {editionHref, editionFilters, routeState, editionLink, type Language} from '../domain/edition';
@@ -131,21 +132,31 @@ export default function Lifestyle({page}:{page:LifestylePageId}) {
 }
 
 function GuideLibrary({lang}:{lang:Language}) {
+  const [authUser,setAuthUser]=useState<User|null>(null);
   const [uid,setUid]=useState<string|null>(null);
-  const [authError,setAuthError]=useState(false);
+  const [authOpen,setAuthOpen]=useState(false);
   const t=(a:string,b:string)=>lang==='ru'?a:b;
-  useEffect(()=>onAuthStateChanged(auth,user=>setUid(user?.emailVerified?user.uid:null)),[]);
+  useEffect(()=>onAuthStateChanged(auth,user=>{
+    setAuthUser(user);
+    setUid(user?.emailVerified?user.uid:null);
+  }),[]);
   const scroll=()=>requestAnimationFrame(()=>document.getElementById('lifestyle-library')?.scrollIntoView({block:'start'}));
   return <div className="pt-3">
     <nav className="flex flex-wrap gap-x-5" aria-label={t('Виды материалов','Guide formats')}>
       {['','photos','tools'].map((id,i)=><a key={id} className="ed-link" href={editionHref('phuket',lang)+(id?'&view='+id:'')+'#lifestyle-library'}>
         {t(['Все гиды','Фотоподборки','Чек-листы'][i],['All guides','Photo collections','Checklists'][i])}</a>)}
     </nav>
-    {authError&&<p role="alert">{t('Статьи доступны без входа.','You can read guides without signing in.')}</p>}
     <Suspense fallback={<p role="status">{t('Загружаем гиды…','Loading guides…')}</p>}>
-      <IslandLibrary page uid={uid} editor={false} close={()=>{}} login={()=>{setAuthError(false);void signInWithPopup(auth,googleProvider).catch(()=>setAuthError(true))}}
+      <IslandLibrary page uid={uid} editor={false} close={()=>{}} login={()=>setAuthOpen(true)}
         explore={(mode,area,vertical)=>{const qs=new URLSearchParams({dest:'phuket',lang,tab:mode==='rent'?'stays':'services'});if(area){qs.set('q',area);if(mode==='rent')qs.set('area',area);}if(vertical)qs.set('svc',vertical);location.assign(withEditionTrip('/?'+qs,mode==='rent'?editionTrip(new URLSearchParams(location.search),'phuket','stays'):new URLSearchParams()));}}
         onNavigate={scroll}/>
     </Suspense>
+    <AuthModal
+      open={authOpen}
+      unverifiedUser={authUser&&!authUser.emailVerified?authUser:null}
+      onClose={()=>setAuthOpen(false)}
+      onVerified={u=>{setAuthUser(u);setUid(u.uid);}}
+      onSignOut={async()=>{await signOut(auth);setAuthUser(null);setUid(null);}}
+    />
   </div>;
 }

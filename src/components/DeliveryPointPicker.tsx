@@ -1,6 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import {
-  APIProvider,
   AdvancedMarker,
   Map as GoogleMap,
   useMap,
@@ -8,6 +7,7 @@ import {
 import { MapPin, Navigation, ExternalLink } from 'lucide-react';
 import { useLanguage } from '../i18n';
 import { useMapsApiKey } from '../services/mapsKey';
+import GoogleMapsProvider, { GMP_ATTRIBUTION_IDS } from './GoogleMapsProvider';
 import {
   mapUrl,
   parseDeliveryPoint,
@@ -32,12 +32,14 @@ const coordinates = (point?: DeliveryPoint) =>
 
 function PanToPoint({ point }: { point?: DeliveryPoint }) {
   const map = useMap();
+  const lat = point?.lat;
+  const lng = point?.lng;
   useEffect(() => {
-    if (map && point) {
-      map.panTo(point);
+    if (map && lat !== undefined && lng !== undefined) {
+      map.panTo({ lat, lng });
       if ((map.getZoom() ?? 0) < 16) map.setZoom(16);
     }
-  }, [map, point?.lat, point?.lng]);
+  }, [map, lat, lng]);
   return null;
 }
 
@@ -191,21 +193,23 @@ export default function DeliveryPointPicker({
             )}
           </p>
           <div className="h-56 w-full overflow-hidden rounded-card">
-            <APIProvider
+            <GoogleMapsProvider
               apiKey={key}
-              libraries={['places', 'marker']}
               language={lang}
               region={destinationId === 'bali' ? 'ID' : 'TH'}
               onError={() => setMapError(true)}
             >
               <GoogleMap
                 mapId="DEMO_MAP_ID"
+                internalUsageAttributionIds={GMP_ATTRIBUTION_IDS}
                 defaultCenter={
                   value ?? centers[destinationId] ?? centers.phuket
                 }
                 defaultZoom={value ? 16 : 11}
+                gestureHandling="greedy"
                 streetViewControl={false}
                 mapTypeControl={false}
+                style={{ width: '100%', height: '100%' }}
                 onClick={(e) => {
                   const pos = e.detail.latLng;
                   if (pos) pin(pos.lat, pos.lng);
@@ -222,7 +226,7 @@ export default function DeliveryPointPicker({
                   />
                 )}
               </GoogleMap>
-            </APIProvider>
+            </GoogleMapsProvider>
           </div>
         </>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup } from 'firebase/auth';
-import { auth, googleProvider } from '../firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { auth } from '../firebase';
+import { AuthModal } from './AuthDialog';
 import { useLanguage } from '../i18n';
 import { lifestyleArticleUrl } from '../domain/lifestyle';
 import {
@@ -37,10 +38,12 @@ type List = { articles: Story[]; nextCursor?: string | null };
 
 export default function LifestyleEditorialDesk() {
   const { t, lang } = useLanguage();
-  const [user, setUser] = useState(auth.currentUser),
-    [message, setMessage] = useState('');
+  const [user, setUser] = useState(auth.currentUser);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [, setAuthTick] = useState(0);
   const destination = new URLSearchParams(location.search).get('destination') === 'bali' ? 'bali' : 'phuket';
   useEffect(() => onAuthStateChanged(auth, setUser), []);
+  const unverified = Boolean(user && !user.emailVerified);
   return (
     <main className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 text-ink [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4">
@@ -55,21 +58,49 @@ export default function LifestyleEditorialDesk() {
         </span>
       </div>
       <h1 className="text-page mt-5">{t('Редакция Lifestyle', 'Lifestyle editorial desk')}</h1>
-      {user ? (
+      {user && user.emailVerified ? (
         <Session key={user.uid + ':' + destination} uid={user.uid} destination={destination} />
       ) : (
         <div className="my-5 space-y-3">
-          <button
-            className={primaryButton}
-            onClick={() =>
-              void signInWithPopup(auth, googleProvider).catch(() =>
-                setMessage(t('Не удалось войти', 'Sign-in failed')),
-              )
-            }
-          >
-            {t('Войти в редакцию', 'Sign in to the desk')}
-          </button>
-          <p role="status">{message}</p>
+          {unverified && (
+            <p className="text-sm text-muted">
+              {t(
+                `Подтвердите адрес ${user?.email || ''}, чтобы открыть доступ к редакции.`,
+                `Verify ${user?.email || 'your email'} to enter the editorial desk.`
+              )}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className={primaryButton}
+              onClick={() => setAuthOpen(true)}
+            >
+              {unverified
+                ? t('Подтвердить почту', 'Verify email')
+                : t('Войти в редакцию', 'Sign in to the desk')}
+            </button>
+            {unverified && (
+              <button
+                type="button"
+                className={deskButton}
+                onClick={() => void signOut(auth)}
+              >
+                {t('Выйти', 'Sign out')}
+              </button>
+            )}
+          </div>
+          <AuthModal
+            open={authOpen}
+            initialMode={unverified ? 'verify' : 'signin'}
+            unverifiedUser={unverified ? user : null}
+            onClose={() => setAuthOpen(false)}
+            onVerified={(verifiedUser) => {
+              setUser(verifiedUser);
+              setAuthTick((n) => n + 1);
+            }}
+            onSignOut={() => signOut(auth)}
+          />
         </div>
       )}
     </main>

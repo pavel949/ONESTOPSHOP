@@ -82,7 +82,7 @@ import {
   Moon,
   Sun,
 } from 'lucide-react';
-import { describeSignInError } from './domain/authMessages';
+import { AuthExperience, AuthModal, type AuthViewMode } from './components/AuthDialog';
 import type { User } from 'firebase/auth';
 
 import type {ProjectLink} from './services/projectLinks';
@@ -422,7 +422,10 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const pendingAptRef = useRef<string | null>(null);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState<AuthViewMode>('signin');
+  const [authRevision, setAuthRevision] = useState(0);
+  const authWaitersRef = useRef<Array<() => void>>([]);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -645,6 +648,7 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
   const [serviceLoading, setServiceLoading] = useState(false);
 
   const isAuthenticated = Boolean(firebaseUser && firebaseUser.emailVerified);
+  const hasUnverifiedSession = Boolean(firebaseUser && !firebaseUser.emailVerified);
   const canPublish =
     isAdmin || Boolean(profile?.activeRoles?.some((r) => r === 'owner' || r === 'provider'));
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
@@ -887,6 +891,11 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
     [syncCanonicalCurrencies]
   );
 
+  const resolveAuthWaiters = useCallback(() => {
+    const waiters = authWaitersRef.current.splice(0, authWaitersRef.current.length);
+    for (const done of waiters) done();
+  }, []);
+
   useEffect(() => {
     // The first render does not wait for Firebase. The SDK restores a session asynchronously, so
     // the boot scope is anonymous exactly as before; the auth listener switches it once known.
@@ -897,37 +906,55 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
     return live(({ au, auth }) => au.onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user);
+      setAuthRevision((r) => r + 1);
       if (user) setAuthError(null);
+      if (user?.emailVerified) {
+        setAuthModalOpen(false);
+        resolveAuthWaiters();
+      }
       setAuthReady(true);
       const nextScope = `${destinationRef.current}|${user?.emailVerified ? user.uid : 'anon'}`;
       if (lastBootScopeRef.current === nextScope) return;
       lastBootScopeRef.current = nextScope;
       void loadWorkspaceData(user, destinationRef.current);
     }));
-  }, [loadWorkspaceData]);
+  }, [loadWorkspaceData, resolveAuthWaiters]);
 
-  const handleSignIn = async () => {
-    if (signingIn) return;
-    setSigningIn(true);
-    setAuthError(null);
-    try {
-      // Open the popup without yielding when the SDK is loaded, so the click still counts as a gesture.
-      const { au, auth, googleProvider } = firebaseIfLoaded() ?? await firebase();
-      await au.signInWithPopup(auth, googleProvider);
-    } catch (err: unknown) {
-      const code =
-        typeof err === 'object' && err !== null && 'code' in err
-          ? String((err as { code?: unknown }).code)
-          : '';
-      // Closing or cancelling the Google sign-in window is a normal user action, not a crash.
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return;
+  const handleEmailVerified = useCallback(
+    (verifiedUser: User) => {
+      setFirebaseUser(verifiedUser);
+      setAuthRevision((r) => r + 1);
+      setAuthError(null);
+      const nextScope = `${destinationRef.current}|${verifiedUser.uid}`;
+      if (lastBootScopeRef.current !== nextScope) {
+        lastBootScopeRef.current = nextScope;
+        void loadWorkspaceData(verifiedUser, destinationRef.current);
       }
-      setAuthError(describeSignInError(code, lang === 'ru').message);
-    } finally {
-      setSigningIn(false);
-    }
-  };
+      resolveAuthWaiters();
+    },
+    [loadWorkspaceData, resolveAuthWaiters]
+  );
+
+  const openAuthDialog = useCallback(
+    (requestedMode?: AuthViewMode): Promise<void> => {
+      setAuthError(null);
+      const mode: AuthViewMode =
+        firebaseUser && !firebaseUser.emailVerified ? 'verify' : requestedMode ?? 'signin';
+      setAuthModalMode(mode);
+      setAuthModalOpen(true);
+      return new Promise<void>((resolve) => {
+        authWaitersRef.current.push(resolve);
+      });
+    },
+    [firebaseUser]
+  );
+
+  const closeAuthDialog = useCallback(() => {
+    setAuthModalOpen(false);
+    resolveAuthWaiters();
+  }, [resolveAuthWaiters]);
+
+  const handleSignIn = useCallback(() => openAuthDialog(), [openAuthDialog]);
 
   const handleSignOut = async () => {
     // Only a loaded Drive module can hold a token; import() of a loaded module resolves at once.
@@ -2764,10 +2791,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                         <div className="font-display font-bold text-sm text-ink truncate">
                           {isAuthenticated
                             ? profile?.name || firebaseUser?.displayName || t('Клиент', 'Guest')
-                            : t('Гостевой доступ', 'Guest Mode')}
+                            : hasUnverifiedSession
+                              ? t('Подтвердите почту', 'Verify your email')
+                              : t('Гостевой доступ', 'Guest Mode')}
                         </div>
                         <div className="text-xs text-muted break-words mt-0.5">
-                          {isAuthenticated
+                          {isAuthenticated || hasUnverifiedSession
                             ? firebaseUser?.email
                             : t('Войдите, чтобы увидеть свои бронирования и заявки', 'Sign in for bookings & My Hub')}
                         </div>
@@ -2789,6 +2818,30 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                           <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
                           <span>{t('Выйти', 'Sign Out')}</span>
                         </button>
+                      ) : hasUnverifiedSession ? (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              void openAuthDialog('verify');
+                            }}
+                            className="min-h-10 px-3 py-1.5 rounded-ctl bg-brand hover:bg-brand-hover text-white font-semibold inline-flex items-center transition-colors cursor-pointer whitespace-nowrap"
+                          >
+                            {t('Подтвердить', 'Verify')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAccountMenuOpen(false);
+                              void handleSignOut();
+                            }}
+                            aria-label={t('Выйти', 'Sign Out')}
+                            className="min-h-10 min-w-10 px-2.5 py-1.5 rounded-ctl border border-line text-muted hover:text-ink hover:bg-mist inline-flex items-center justify-center transition-colors cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
@@ -3283,6 +3336,15 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
 
           <ConfirmHost />
           <GuestRequestHost signIn={()=>void handleSignIn()}/>
+          <AuthModal
+            open={authModalOpen}
+            initialMode={authModalMode}
+            unverifiedUser={hasUnverifiedSession ? firebaseUser : null}
+            onClose={closeAuthDialog}
+            onAuthenticated={resolveAuthWaiters}
+            onVerified={handleEmailVerified}
+            onSignOut={handleSignOut}
+          />
 
           {liveUid && !queueReady && (
             <div role="status" className="p-3 text-center">
@@ -3815,6 +3877,9 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       onSettleInvoice={handleSettleInvoice}
                       onCancelBooking={handleCancelBookingRefund}
                       onReleaseOrRefundInvoice={handleReleaseOrRefundInvoice}
+                      authUser={firebaseUser}
+                      authRevision={authRevision}
+                      onAuthUserUpdated={() => setAuthRevision((r) => r + 1)}
                     /></>
                   ) : liveUid && dbLoading ? (
                     <div role="status" className="py-24 flex flex-col items-center justify-center text-center text-ink">
@@ -3822,22 +3887,40 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
                       <p className="text-sm text-muted">{t('Загружаем профиль…', 'Loading account…')}</p>
                     </div>
                   ) : (
-                    <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-sheet border border-line bg-white md:my-12 md:grid-cols-2">
-                      <div className="relative h-36 md:h-auto">
-                        <img src="/guides/bang.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <section className="mx-auto my-4 grid max-w-4xl overflow-hidden rounded-sheet border border-line bg-white shadow-card md:my-10 md:grid-cols-12 items-stretch">
+                      <div className="relative min-h-44 md:col-span-5 md:min-h-full">
+                        <img
+                          src="/guides/bang.webp"
+                          alt={t('Побережье Пхукета', 'Phuket coastline')}
+                          referrerPolicy="no-referrer"
+                          className="absolute inset-0 h-full w-full object-cover"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+                        <div className="relative flex h-full flex-col justify-end p-6 sm:p-7 text-white space-y-2">
+                          <span className="text-xs font-semibold tracking-tight text-navy-muted">
+                            myUNO · {activeDestinationName}
+                          </span>
+                          <p className="text-base font-semibold leading-snug text-balance">
+                            {t(
+                              'Единый кабинет для аренды, услуг, документов и связи с командой на месте.',
+                              'One account for stays, local services, documents, and direct team support.'
+                            )}
+                          </p>
+                          <p className="text-xs text-navy-muted leading-relaxed">
+                            {t(
+                              'Уже отправляли заявку ранее? Используйте тот же адрес электронной почты.',
+                              'Already sent an enquiry earlier? Sign in with the same email address.'
+                            )}
+                          </p>
+                        </div>
                       </div>
-                      <div className="space-y-5 p-5 sm:p-9">
-                        <h1 className="text-2xl font-bold text-ink">{t('Войдите в личный кабинет','Sign in to your account')}</h1>
-                        <p className="text-base leading-relaxed text-muted">
-                          {t('Здесь вы найдёте свои бронирования, ответы команды и избранные предложения.',
-                             'Find your bookings, messages from our team and saved offers here.')}
-                        </p>
-                        <button type="button" onClick={handleSignIn}
-                          className="flex w-full min-h-12 items-center justify-center gap-3 rounded-ctl bg-brand px-4 text-base font-semibold text-white hover:bg-brand-hover">
-                          <LogIn size={19} aria-hidden />
-                          {t('Войти через Google', 'Sign in with Google')}
-                        </button>
-                        <p className="text-sm text-muted">{t('Уже отправляли заявку? Выберите тот же аккаунт Google.', 'Already sent a request? Use the same Google account.')}</p>
+                      <div className="p-5 sm:p-8 md:col-span-7">
+                        <AuthExperience
+                          variant="inline"
+                          unverifiedUser={hasUnverifiedSession ? firebaseUser : null}
+                          onVerified={handleEmailVerified}
+                          onSignOut={handleSignOut}
+                        />
                       </div>
                     </section>
                   )}
@@ -4277,10 +4360,12 @@ function AppContent({ resetWorkspace }: { resetWorkspace: () => void }) {
               ) : (
                 <button
                   type="button"
-                  onClick={handleSignIn}
+                  onClick={() => void handleSignIn()}
                   className="min-h-11 text-navy-ink hover:text-white font-semibold hover:underline cursor-pointer"
                 >
-                  {t('Войти через Google →', 'Sign In with Google →')}
+                  {hasUnverifiedSession
+                    ? t('Подтвердить почту →', 'Verify email →')
+                    : t('Войти в личный кабинет →', 'Sign in to account →')}
                 </button>
               )}
               </span>
