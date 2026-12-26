@@ -54,7 +54,7 @@ const EXPERIENCE_CHIPS: ShortcutChip[] = [
   { slug: 'yachts', ru: 'Яхты и катамараны', en: 'Yachts & catamarans', Icon: Sailboat },
   { slug: 'restaurants', ru: 'Рестораны и гастрономия', en: 'Restaurants & dining', Icon: Utensils },
   { slug: 'shows', ru: 'Шоу и билеты', en: 'Shows & tickets', Icon: Ticket },
-  { slug: 'wellness', ru: 'Спа, велнес и отдых', en: 'Spa, wellness & leisure', Icon: Sparkles },
+  { slug: 'wellness', ru: 'Спа и велнес', en: 'Spa & wellness', Icon: Sparkles },
 ];
 
 export const HomePopularServices: React.FC<HomePopularServicesProps> = ({

@@ -36,7 +36,8 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Bali/i);
         assert.doesNotMatch(await page.getByRole('main').innerText(), /Choosing a Phuket school|Bangtao|Layantara|\bTHB\b/i);
         await open('/?tab=home&dest=phuket&lang=en');
-        const magazine = page.locator('a[href^="/lifestyle/phuket"]:visible').first();
+        // Guide cards open one guide; the magazine link opens the edition itself.
+        const magazine = page.locator('a[href^="/lifestyle/phuket"]:not([href*="read="]):visible').first();
         await magazine.click();
         await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
         const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});

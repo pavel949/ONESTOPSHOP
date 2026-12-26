@@ -15,7 +15,7 @@ try{
  const service=key==='services'
  // A demand-ordered shelf can move the category cards without changing their booking flow.
  // Select the user-visible category, not its previous ordinal position.
- const category=['Яхты и катамараны','Экскурсии по Пхукету','Рестораны и пляжные клубы'][i]
+ const category=['Яхты и катамараны','Экскурсии','Рестораны и гастрономия'][i]
  const card=service?p.locator('main button[data-shortcut='+['transfers','car-rental','fast-track'][i]+']'):p.locator('[data-shelf='+key+'] .offer-strip > *').filter({has:p.getByText(category,{exact:true})})
  await card.tap()
  if(!service){
