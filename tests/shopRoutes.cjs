@@ -26,10 +26,13 @@ const headings={flowers:'Цветы и подарки','car-rental':'Аренд�
  await tile.waitFor({state:'detached'})
  await collections.waitFor({state:'detached'})
  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+ // The events agenda is a calendar view with no filter bar of its own.
+ if(slug!=='events'){
  await p.locator('[data-market-bar] [aria-haspopup=dialog]').click()
  const panel=p.locator('dialog.filter-sheet[open]')
  await panel.locator('footer').getByRole('button',{name:/^(Показать|Ничего не найдено)/}).click()
  await panel.waitFor({state:'detached'})
+ }
  await p.reload()
  await heading.waitFor()
  assert(p.url().includes(slug))

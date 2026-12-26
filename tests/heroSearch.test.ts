@@ -97,7 +97,7 @@ test('Purchase criteria combine developer alternatives with area and budget',()=
 import {heroDestinations,heroDestinationUrl} from '../src/domain/heroDestinations'
 import {marketRoute} from '../src/domain/marketHubs'
 test('hero shortcuts keep category, destination and language across public routes',()=>{
- for(const [term,id] of [['букет','flowers'],['аренда авто','car-rental'],['афиша','shows'],['яхта','yachts'],['туры','tours'],['новостройка','new-developments'],['вторичка','resale'],['жилье','rentals']]){
+ for(const [term,id] of [['букет','flowers'],['аренда авто','car-rental'],['афиша','events'],['шоу','shows'],['яхта','yachts'],['туры','tours'],['новостройка','new-developments'],['вторичка','resale'],['жилье','rentals']]){
   const match=heroDestinations(term).find(n=>n[1]===id)
   assert.ok(match,term)
   const url=new URL(heroDestinationUrl(match,'phuket','ru'),'https://preview.local')
