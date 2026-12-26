@@ -36,13 +36,12 @@ test('Lifestyle deep links, destination isolation, keyboard and back on phone an
         assert.match(await page.getByRole('heading', { level: 1 }).innerText(), /Bali/i);
         assert.doesNotMatch(await page.getByRole('main').innerText(), /Choosing a Phuket school|Bangtao|Layantara|\bTHB\b/i);
         await open('/?tab=home&dest=phuket&lang=en');
-        const magazine = page.locator('a[href^="/lifestyle/phuket"]:visible').first();
+        // The home page also links straight to single guides (read=…); this step follows the journal link itself.
+        const magazine = page.locator('a[href^="/lifestyle/phuket"]:not([href*="read="]):not([href*="#"]):not([href*="/articles/"]):visible').first();
         await magazine.click();
         await page.waitForURL(url => url.pathname === '/lifestyle/phuket' && url.searchParams.get('lang') === 'en');
-        // A home link may open the guide library directly (#lifestyle-library) instead of the folded archive.
         const archive = page.locator('details').filter({has:page.locator('summary', {hasText:'Phuket guide archive'})});
-        await page.locator('#guide-archive, #lifestyle-library').first().waitFor();
-        if (await archive.count()) await archive.locator('summary').click();
+        await archive.locator('summary').click();
         const search = page.locator('#lifestyle-library').getByRole('textbox', { name: 'Search guides' });
         await search.fill('school');
         const title = page.locator('#lifestyle-library').getByText('Choosing a Phuket school before signing a lease', { exact:true }).first();
