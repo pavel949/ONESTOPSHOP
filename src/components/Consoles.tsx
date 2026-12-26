@@ -1,3 +1,4 @@
+import {partnerInventory} from '../domain/partnerActivation';
 import { areaLabel } from '../domain/areaNames';
 import {serviceCategoryOptions,canCreateServiceCategory} from '../domain/serviceCategoryRegistry';
 import {subcategoryLabel} from '../domain/catalogTaxonomy';
@@ -872,6 +873,14 @@ Internal statement only. Not a tax receipt or proof of transfer.
   const menuExtras: MenuExtra[] = [...(isAdmin ? [caseCentre,...siteTools] : []),...accountTools];
   // Tools that open their own window or page stand next to the sections of the same question.
   const groupTools: MenuExtra[] = !currentGroup ? [] : currentGroup.title===groupLook.clients[0] ? [caseCentre] : currentGroup.title===groupLook.site[0] ? siteTools : [];
+  const invitationInventory=React.useMemo(()=>isAdmin&&synced&&consoleView==='partners'?partnerInventory({propertyComplexes,catalogOfferings,catalogVerticals,providers,charters}):null,[isAdmin,synced,consoleView,propertyComplexes,catalogOfferings,catalogVerticals,providers,charters]);
+  function invitationProgress(id:string){
+    const account=partnerAccounts.find(p=>p.id===id&&p.destinationId===activeDestinationId);
+    if(!account||!invitationInventory)return t('Ожидаем данные партнёра','Awaiting partner data');
+    const {milestone}=invitationInventory.activation(account);
+    const state=account.status==='approved'?t('Партнёр одобрен','Partner approved'):account.status==='pending'?t('Партнёр на проверке','Partner in review'):account.status==='suspended'?t('Доступ приостановлен','Suspended'):t('Нужны исправления','Changes requested');
+    return state+' · '+t('Привязано карточек','Linked listings')+' '+milestone.linked+' · '+t('На проверке','In review')+' '+milestone.pending+' · '+t('Одобрено','Approved')+' '+milestone.live;
+  }
   const eventDesk='/lifestyle/editorial?destination='+activeDestinationId+'&lang='+lang+'&desk=events';
   const hasEvents=activeDestinationId==='phuket'||activeDestinationId==='bali';
   const [createOpen,setCreateOpen]=useState(false);
@@ -3657,7 +3666,7 @@ Internal statement only. Not a tax receipt or proof of transfer.
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16 }}
             >
-              {isAdmin && consoleView==='partners' && <InviteLinks destination={activeDestinationId}/>}
+              {isAdmin && consoleView==='partners' && <InviteLinks destination={activeDestinationId} progress={invitationProgress}/>}
               <AdminPlatformGrowthPanels
                 focusPartnerId={target?.desk==='partners'?target.id:undefined}
                 charters={charters}

@@ -154,6 +154,7 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
     sending.current = false;
     say(denied);
   }
+  const requestedEvent=useRef(new URLSearchParams(location.search).get('eventId'));
   async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const version = epoch.current;
     const token = await auth.currentUser?.getIdToken();
@@ -220,6 +221,12 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
         setItems(all);
         setRole(access.role);
         say('');
+        if(requestedEvent.current){
+          const item=all.find(row=>row.id===requestedEvent.current&&row.kind==='event');
+          requestedEvent.current=null;
+          if(item)activate(item);
+          else say(t('Событие не найдено в этой редакции.','Event not found in this edition.'));
+        }
       }
     } catch (error) {
       if (current(version)) say((error as Error).message);

@@ -31,8 +31,11 @@ export function registerPartnerInvites(app:Express){
       if(action!=='opened'&&!user)return res.sendStatus(401);
       if(!progress&&!await isLedgerAdmin(user!))return res.sendStatus(403);
       if(action==='list'&&regions.includes(dest)){
-        const docs=await rows.where('dest','==',dest).limit(500).get();
-        return res.json({ready:emailReady(),items:docs.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>b.created-a.created)});
+        const query=rows.where('dest','==',dest).orderBy('__name__');
+        const cursor=req.body.cursor;
+        if(cursor&&(typeof cursor!=='string'||!/^[-a-f0-9]{36}$/.test(cursor)))return res.sendStatus(400);
+        const docs=await (cursor?query.startAfter(cursor):query).limit(500).get();
+        return res.json({ready:emailReady()&&!process.env.FIRESTORE_EMULATOR_HOST,cursor:docs.size===500?docs.docs[499].id:null,items:docs.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>b.created-a.created)});
       }
       if(action==='create'&&validInvite(req.body)){
         const ref=rows.doc(randomUUID()),now=Date.now();

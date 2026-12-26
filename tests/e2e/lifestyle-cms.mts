@@ -77,6 +77,9 @@ try {
   assert.equal((await invite('outsider','create')).status,403);
   const invitationId=(await (await invite('boss','create')).json()).id;
   assert.ok(invitationId);
+  assert.equal((await invite('outsider','list')).status,403);
+  assert.ok((await (await invite('boss','list')).json()).items.some((i:any)=>i.id===invitationId));
+  assert.equal((await invite('boss','send',invitationId)).status,503);
   const invitationRef=db.doc('partnerInvitations/'+invitationId);
   assert.equal((await invite(undefined,'opened',invitationId)).status,200);
   assert.ok((await invitationRef.get()).get('opened'));
