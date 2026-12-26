@@ -119,6 +119,7 @@ export function startTranslation(source: Story): Story {
     audience: source.audience,
     relatedCategories: source.relatedCategories,
     ...(source.event ? { event: source.event } : {}),
+    ...(source.tags ? { tags: source.tags } : {}),
     ...(source.mapUrl ? { mapUrl: source.mapUrl } : {}),
     ...(source.organizer ? { organizer: source.organizer } : {}),
     ...(source.eventCategory ? { eventCategory: source.eventCategory } : {}),

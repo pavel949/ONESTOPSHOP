@@ -101,3 +101,13 @@ test('every arrival service of the catalogue finds its step', () => {
   assert.equal(stepOfCategory('Airport Transfer'), 'transfer');
   assert.equal(stepOfCategory('cleaning'), undefined);
 });
+
+test('editorial events become personal plan items only, deduplicated and bounded',async()=>{
+  const {appendEventToTrip,emptyTrip}=await import('../src/domain/tripPlan');
+  const initial={...emptyTrip(),own:[]};
+  const added=appendEventToTrip(initial,'event-id','Workshop · 26 Dec');
+  assert.ok(added);
+  assert.deepEqual(added.own,[{id:'event-id',title:'Workshop · 26 Dec',done:false}]);
+  assert.equal(appendEventToTrip(added,'event-id','Workshop · 26 Dec'),added);
+  assert.equal(appendEventToTrip({...initial,own:Array.from({length:30},(_,i)=>({id:String(i),title:String(i),done:false}))},'new','New event'),null);
+});

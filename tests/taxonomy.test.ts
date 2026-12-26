@@ -1,3 +1,4 @@
+import {marketParams,marketPath} from '../src/domain/marketHubs';
 // The whole catalogue must hang together: category -> subcategory -> card, district -> project -> home.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -71,7 +72,14 @@ test('every niche link opens an existing category', () => {
   ]);
   for (const [hub, slug, , , key, value] of [...niches, monthly]) {
     assert.ok(parentHub(hub), slug);
-    if (key === 'svc' || key === 'exp') assert.ok(known.has(value), `${slug} points to ${value}`);
+    // Calendar entries come from the editorial CMS, not a supplier vertical.
+    if (slug==='events'){
+      assert.deepEqual([hub,key,value],['experiences','exp','events']);
+      const path='/phuket/experiences/events';
+      const params=marketParams(path,'?exp=shows_events');
+      assert.equal(params.get('exp'),'events');
+      assert.equal(marketPath(params),path);
+    }else if (key === 'svc' || key === 'exp') assert.ok(known.has(value), `${slug} points to ${value}`);
   }
   assert.equal(new Set(niches.map(n => n[1])).size, niches.length);
 });

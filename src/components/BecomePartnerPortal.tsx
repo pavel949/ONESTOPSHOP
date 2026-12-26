@@ -1,3 +1,4 @@
+import {invitation} from '../services/partnerInvites';
 import {revisionFields} from '../domain/partnerJourney';
 import {askConfirm} from './ConfirmDialog';
 import {partnerCapability,normalizedCompany} from '../domain/partnerQueue';
@@ -67,7 +68,7 @@ interface BecomePartnerPortalProps {
     calendarPreference: CalendarOwnership;
     portfolioSummary: string;
     unitOrServiceCount: number;
-  }) => Promise<void>;
+  }) => Promise<string | void>;
 }
 
 function currentIntent() {
@@ -119,6 +120,17 @@ function PartnerForm({
   const [submittedNotice, setSubmittedNotice] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const sending = useRef(false);
+  const inviteId=new URLSearchParams(location.search).get('invitation');
+  function reportInvite(action:string,partnerId?:string|void){
+    if(inviteId)return invitation(action,{id:inviteId,lane,dest:destinationId,partnerId}).catch(()=>{});
+  }
+  useEffect(()=>{reportInvite('opened')},[inviteId,lane,destinationId]);
+  const startedInvite=useRef('');
+  useEffect(()=>{
+    if(uid&&inviteId&&companyName.trim()&&startedInvite.current!==inviteId){
+      startedInvite.current=inviteId;reportInvite('started');
+    }
+  },[uid,inviteId,companyName]);
   const selectedDest = destinations.find(d => d.id === destinationId);
   const tracks: {id: ApplicationPath, title: string}[] = [
     {id: 'property_owner', title: t('Собственник, брокер или застройщик', 'Property owner, broker or developer')},
@@ -263,7 +275,7 @@ function PartnerForm({
     sending.current = true;
     setSubmitting(true);
     try {
-      await onSubmitApplication({
+      const partnerId=await onSubmitApplication({
         companyName: companyName.trim(),
         contactName: contactName.trim(),
         email: email.trim(),
@@ -276,6 +288,7 @@ function PartnerForm({
         portfolioSummary: prefix + details.portfolioSummary,
         unitOrServiceCount,
       });
+      if(partnerId)await reportInvite('submitted',partnerId);
       if (saved?.lane === lane && saved.destinationId === destinationId &&
         (!saved.companyName.trim() || normalizedCompany(saved.companyName) === normalizedCompany(companyName))) discard();
       setSubmittedNotice(
