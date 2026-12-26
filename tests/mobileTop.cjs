@@ -26,7 +26,7 @@ if(width===390||width===1440){
  assert.equal(await top.getByRole('button',{name:/Безопасность/}).count(),0)
  assert.equal(await top.getByRole('button',{name:/^SOS$/}).count(),1)
  const shortcuts=await p.locator('main button[data-shortcut]').evaluateAll(nodes=>nodes.map(n=>n.dataset.shortcut).filter(Boolean).sort())
- assert.deepEqual(shortcuts,['bike-rental','car-rental','cleaning','fast-track','flowers','restaurants','shows','tours','transfers','visas','yachts'])
+ assert.deepEqual(shortcuts,['bike-rental','car-rental','cleaning','events','fast-track','flowers','restaurants','shows','tours','transfers','visas','wellness','yachts'])
  assert.equal(await p.getByText(/Каталог временно недоступен/).count(),0)
  await top.getByRole('button',{name:/^SOS$/}).click()
  await p.waitForURL(/\/phuket\/sos/)

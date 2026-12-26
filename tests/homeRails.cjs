@@ -14,7 +14,8 @@ console.log(width,layout)
 for(const img of await p.locator('.offer-strip img,[data-home-homes] img,main img[src^="/guides/"]').all())await img.evaluate(async el=>{el.loading='eager';await el.decode()})
 if(process.env.SNAPS)await p.screenshot({path:process.env.SNAPS+width+'.jpg',fullPage:true})
 assert.deepEqual(layout.map(x=>x[0]),['rentals','services','experiences','sale','SECTION','FOOTER'])
-assert.equal(await p.locator('[data-home-popular-services] [data-shortcut]').first().getAttribute('data-shortcut'),'car-rental')
+// Experiences lead the rail in menu order (events agenda first, then tours).
+assert.equal(await p.locator('[data-home-popular-services] [data-shortcut]').first().getAttribute('data-shortcut'),'events')
 assert.equal(await p.locator('[data-home-popular-services] [data-shortcut]').nth(1).getAttribute('data-shortcut'),'tours')
 // Phones keep the footer folded; desktop shows every column open.
 assert(layout.at(-1)[1]<(width<1024?380:700))
