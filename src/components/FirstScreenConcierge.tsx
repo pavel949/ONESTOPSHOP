@@ -72,6 +72,7 @@ import {
   type SearchHit,
   type SearchSources,
 } from '../utils/federatedSearch';
+import type { ParsedSearchIntent } from '../domain/searchIntent';
 import {
   matchSosTopics,
   type SosTopicId,
@@ -132,6 +133,8 @@ interface FirstScreenConciergeProps {
   searchSources?: SearchSources;
   onOpenSearchHit?: (hit: SearchHit, criteria: HeroSearchPayload) => void;
   onSeeAllInGroup?: (group: MarketGroup, criteria: HeroSearchPayload) => void;
+  onApplyIntent?: (intent: ParsedSearchIntent) => void;
+  onOpenEvents?: () => void;
   /** Live size of each marketplace, shown on the tabs and in the preview strip. */
   marketStats?: Partial<
     Record<
@@ -183,6 +186,8 @@ export default function FirstScreenConcierge({
   searchSources,
   onOpenSearchHit,
   onSeeAllInGroup,
+  onApplyIntent,
+  onOpenEvents,
   marketStats,
 }: FirstScreenConciergeProps) {
   const { lang, locale, t } = useLanguage();
@@ -510,6 +515,9 @@ export default function FirstScreenConcierge({
         [g]: federated.groups[g],
       } as typeof federated.groups,
       totals: { ...zero, [g]: federated.totals[g] },
+      events: g === 'experiences' ? federated.events : [],
+      places: g === 'experiences' ? federated.places : [],
+      intent: federated.intent,
     };
   }, [federated, ui.group]);
 
@@ -596,8 +604,8 @@ export default function FirstScreenConcierge({
     all: {
       label: t('Что вы ищете?', 'What are you looking for?'),
       placeholder: destId === 'phuket'
-        ? t('Вилла, яхта, трансфер, услуга', 'Villa, yacht, transfer, service')
-        : t('Район, комплекс, яхта, авто или вопрос…', 'Area, project, yacht, car or question…'),
+        ? t('События сегодня, с детьми, ужин в Бангтао, вилла, авто', 'Events today, with kids, dinner in Bangtao, villa, car')
+        : t('События, район, вилла, яхта, авто или вопрос…', 'Events, area, villa, yacht, car or question…'),
       cta: t('Найти', 'Search'),
     },
     rent: {
@@ -1762,11 +1770,17 @@ export default function FirstScreenConcierge({
               !correction &&
               !cards.length &&
               !matchedSosTopics.length) ||
-              Object.values(scoped.totals).some((n) => Number(n) > 0)) && (
+              Object.values(scoped.totals).some((n) => Number(n) > 0) ||
+              Boolean(scoped.events?.length || scoped.places?.length || scoped.intent?.confident)) && (
               <FederatedResults
                 query={query}
                 groups={scoped.groups}
                 totals={scoped.totals}
+                events={scoped.events}
+                places={scoped.places}
+                intent={scoped.intent}
+                onApplyIntent={onApplyIntent}
+                onOpenEvents={onOpenEvents}
                 onOpenHit={(hit) =>
                   validFor(hit.group) &&
                   onOpenSearchHit?.(hit, hitCriteria(criteria(), hit))

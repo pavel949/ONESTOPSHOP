@@ -23,12 +23,16 @@ import {
 import { deskButton, deskField, primaryButton, StoryEditor, StoryPreview } from './LifestyleStoryEditor';
 import LifestyleMediaDesk from './LifestyleMediaDesk';
 import LifestyleIssueDesk from './LifestyleIssueDesk';
+import LifestyleDailyOps from './LifestyleDailyOps';
 
 const tabs = {
   articles: ['Материалы', 'Stories'],
-  media: ['Медиатека', 'Media'],
   events: ['Афиша', 'Events'],
-  issues: ['Выпуски', 'Issues'],
+  sources: ['Источники', 'Sources'],
+  submissions: ['Заявки', 'Submissions'],
+  issues: ['Выпуски и подборки', 'Issues & collections'],
+  quality: ['Качество данных', 'Data quality'],
+  media: ['Медиатека', 'Media'],
   ads: ['Реклама', 'Advertising'],
 } as const;
 type Tab = keyof typeof tabs;
@@ -825,30 +829,18 @@ function Session({ uid, destination }: { uid: string; destination: Island; key?:
               : undefined
           }
         />
-      ) : tab === 'events' ? (
-        <section className="space-y-4">
-          <button
-            className={primaryButton}
-            disabled={busy}
-            onClick={() => void open(createStory(destination, 'event', lang))}
-          >
-            {t('Создать событие', 'New event')}
-          </button>
-          {items
-            .filter((x) => x.kind === 'event')
-            .sort((a, b) => (a.event?.startsAt || '').localeCompare(b.event?.startsAt || ''))
-            .map((item) => (
-              <article className="border border-line p-4 rounded-card" key={item.id}>
-                <h3 className="font-semibold">{title(item)}</h3>
-                <p>
-                  {item.event?.startsAt} — {item.event?.endsAt} · {status(item)}
-                </p>
-                <button className={deskButton} onClick={() => void open(item)}>
-                  {t('Редактировать событие', 'Edit event')}
-                </button>
-              </article>
-            ))}
-        </section>
+      ) : tab === 'events' || tab === 'sources' || tab === 'submissions' || tab === 'quality' ? (
+        <LifestyleDailyOps
+          view={tab}
+          destination={destination}
+          role={role}
+          items={items}
+          now={now}
+          busy={busy}
+          request={request}
+          onOpenStory={open}
+          onRefreshStories={load}
+        />
       ) : (
         <LifestyleIssueDesk
           destination={destination}

@@ -29,6 +29,30 @@ export const lifestyleRank = (title:string, query:string) => {
   if(n===q)return 100;
   return (n.startsWith(q)?30:n.includes(q)?15:0)+q.split(' ').filter(w=>n.split(' ').some(token=>token.startsWith(w))).length*3;
 };
+export const eventCategories = [
+  'music',
+  'family',
+  'sports',
+  'food',
+  'culture',
+  'wellness',
+  'market',
+  'nightlife',
+  'community',
+] as const;
+export type EventCategory = (typeof eventCategories)[number];
+export const eventCategoryLabels: Record<EventCategory, [ru: string, en: string]> = {
+  music: ['Музыка и концерты', 'Music & live'],
+  family: ['С детьми', 'Family & kids'],
+  sports: ['Спорт и активность', 'Sports & active'],
+  food: ['Гастрономия', 'Food & dining'],
+  culture: ['Культура и искусство', 'Culture & art'],
+  wellness: ['Спа и велнес', 'Wellness & yoga'],
+  market: ['Ярмарки и маркеты', 'Markets & fairs'],
+  nightlife: ['Вечерняя программа', 'Evening & nightlife'],
+  community: ['Сообщество и встречи', 'Community & talks'],
+};
+export type EventCoordinates = { lat: number; lng: number };
 export type LifestyleArticle = {
   id:string; destination:'phuket'|'bali'; locale:'ru'|'en'; slug:string;
   title:string; summary:string; body:string; topic:string; audience:string[]; kind:string;
@@ -39,6 +63,9 @@ export type LifestyleArticle = {
   }[];
   relatedCategories:string[]; revision:number; status:string; updatedAt:number|null; publishedAt?:number|null;
   event?:{startsAt:string;endsAt:string}; eventPast?:boolean; venue?:string; mapUrl?:string; cost?:string; tags?:string[];
+  organizer?:string; eventCategory?:EventCategory; ageRange?:string; coordinates?:EventCoordinates;
+  isFree?:boolean; registrationRequired?:boolean; bookableOfferingId?:string; sourceId?:string;
+  eventStatus?:'scheduled'|'postponed'|'cancelled';
   storyId?:string; nextReviewAt?:string; disclosure?:string; correction?:string;
   publishAt?:string; expiresAt?:string;
 };
